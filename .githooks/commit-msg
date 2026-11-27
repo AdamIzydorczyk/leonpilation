@@ -12,10 +12,12 @@ case "$subject" in
 esac
 
 TYPES=(feat fix refactor perf test docs build ci chore revert)
-# Scopes are hierarchical: 'area[/part...]' — first segment from the
-# area (or level-slug) vocabulary, deeper segments freeform slugs.
-# Level-specific changes carry the level slug as a segment, last
-# (gadgets/zaria-01, or a bare zaria-01). See CONTRIBUTING.md.
+# Tags follow the type, each in its own [brackets]. The first tag
+# must come from the area (or bare level-slug) vocabulary; later
+# tags are freeform lowercase slugs — subsystems ([repo][git]),
+# families ([gadgets][palma]) or, last, the level a change is
+# specific to ([gadgets][zaria-01], bare [zaria-01]). See
+# CONTRIBUTING.md.
 SCOPES=(assets cook creatures docs format game gadgets harness lion repo terrain water)
 # Level slugs = cooked bundle names under assets_cooked/.
 LEVELS=(zaria-01)
@@ -30,14 +32,14 @@ CONTRIBUTING.md commit rules violated: $1
 
   subject (yours): $subject
 
-  expected:  type(area): subject               area change
-             type(area[/part...]): subject     deeper: repo/git,
-                                               gadgets/palma,
-                                               area/zaria-01 for
+  expected:  type[area]: subject               area change
+             type[area][part...]: subject      more tags: [repo][git],
+                                               [gadgets][palma],
+                                               [area][zaria-01] for
                                                level-specific changes
              type:   ${TYPES[*]}
              area:   ${SCOPES[*]} ${LEVELS[*]}
-             parts:  lowercase slugs, '/'-separated
+             parts:  lowercase slugs, one per [brackets]
              subject: imperative, lowercase start, no trailing dot, <= 72 chars
 
   Escape hatch: git commit --no-verify
@@ -45,16 +47,16 @@ EOF
   exit 1
 }
 
-# Grammar: type [ (area[/segment]...) ] !? : subject
-# The first segment must come from the vocabulary (areas OR a bare
-# level slug); deeper segments are freeform lowercase slugs —
-# subsystems (repo/git), families (gadgets/palma) or levels
-# (gadgets/zaria-01). Vocabularies never mix: 'zaria-01/gadgets'
-# is invalid grammar only by convention, but 'ZARIA.01' anywhere
-# and an unknown first segment are rejected.
-seg='[a-z0-9]+(-[a-z0-9]+)*'
-if [[ ! "$subject" =~ ^($type_re)(\(($scope_re|$level_re)(/($seg))*\))?!?:\ [a-z0-9-].*$ ]]; then
-  fail "subject is not 'type(area[/part...]): subject' (lowercase slugs, '/'-separated, unknown area rejected)"
+# Grammar: type [tag]... !? : subject — each tag its own brackets,
+# no separators. FIRST tag must come from the vocabulary (areas OR a
+# bare level slug); later tags are freeform lowercase slugs —
+# subsystems (chore[repo][git]), families (gadgets[palma]) or the
+# level a change is specific to (feat[gadgets][zaria-01], or a bare
+# fix[zaria-01]). 'ZARIA.01' anywhere and an unknown first tag are
+# rejected.
+seg_re='[a-z0-9]+(-[a-z0-9]+)*'
+if [[ ! "$subject" =~ ^($type_re)(\[($scope_re|$level_re)\](\[$seg_re\])*)?!?:\ [a-z0-9-].*$ ]]; then
+  fail "subject is not 'type[area][part...]: subject' (one tag per brackets, lowercase, unknown area rejected)"
 fi
 [[ "$subject" == *. ]] && fail "subject ends with a period"
 ((${#subject} <= 72)) || fail "subject is ${#subject} chars (max 72)"

@@ -250,13 +250,15 @@ cargo test --workspace                   # parser pins, cook e2e, GPU round-trip
 
 ## Git conventions
 
-Commits follow Conventional Commits — `type(scope): subject` with
-hierarchical `/`-separated scopes: area vocabulary first
-(`lion`, `gadgets`, `cook`, `harness`, …), deeper segments for
-subsystems or the level a change is specific to
-(`chore(repo/git): …`, `feat(gadgets/zaria-01): …`). Annotated
-`v0.N` tags mark window-verified milestones.
-Full rules and the allowed type/scope lists:
+Commits use tagged subject lines — `type[area][part...]: subject`.
+The type vocabulary follows Conventional Commits (`feat`, `fix`,
+`chore`, …); tags each get their own square brackets: area first
+(`[lion]`, `[gadgets]`, `[cook]`, `[harness]`, …), deeper tags for
+subsystems (`chore[repo][git]: …`), and a level slug as the last
+tag when a change is specific to that level
+(`feat[gadgets][zaria-01]: …`). Annotated `v0.N` tags mark
+window-verified milestones.
+Full rules and the vocabulary lists:
 [CONTRIBUTING.md](CONTRIBUTING.md). The format is checked by
 `.githooks/commit-msg`; after cloning:
 
