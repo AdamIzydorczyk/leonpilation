@@ -39,30 +39,39 @@ authored, sound: decode the `SOUND` archive → SFX through the
 cook. Accept: from process start, through intro/menu, into a
 level, with sound.
 
-## v0.3 … v0.9 — the remaining levels, one per version
+## v0.3 … v0.9 — the remaining 11 levels, grouped by world
 
-The seven other authored records in `ETAPY`, in stage-number order
-(each brings its own `.mov`/`.PLT`/`.BLK` resources):
+Verified against the archive and the era's sources: the game has
+**12 levels** (Wikipedia/GOG say 12; `ll-cook dump data/ETAPY`
+holds exactly 12 level records + `JUNCTION` (the hub between
+levels — game code logs "Lew zszedl w Junction...") + `CHEATS`
+(cheat codes — neither is a level).
 
-| tag  | level record                         |
-|------|--------------------------------------|
-| v0.3 | ZARIA.02 (shares ZARIA art with 0.1) |
-| v0.4 | RAN.01                               |
-| v0.5 | ENA.03                               |
-| v0.6 | LONA.05                              |
-| v0.7 | SADES.06                             |
-| v0.8 | KADMAR.07                            |
-| v0.9 | MKARA.07 — the last level            |
+The authored `.NN` suffixes read as stage numbers 01–12 with the
+un-numbered continuations filling the gaps (`ENA2`→04,
+`KADMAR2`→08); exact placement of `RAN.01`, `KARA.07`, `MKARA.07`
+gets confirmed against the game's level table when the JUNCTION
+hub is implemented. Roadmap grouping by world:
+
+| tag  | levels                                      |
+|------|---------------------------------------------|
+| v0.3 | ZARIA.02 + RAN.01 (ZARIA art shared w/ 0.1) |
+| v0.4 | ENA.03 + ENA2                               |
+| v0.5 | LONA.05                                     |
+| v0.6 | SADES.06                                    |
+| v0.7 | KADMAR.07 + KADMAR2                         |
+| v0.8 | KARA.07 + MKARA.07                          |
+| v0.9 | TUNGA.11 + TUNGA2.12 — the last level       |
 
 Accept per level: cook clean (no unknown-record fallbacks), a
 `--script` route through it, window-verified feel.
 
 ## v1.0 — full end to end
 
-The whole game wired and played through: all nine levels
-sequenced start → finish with the v0.2 frame, end/credits as
-authored. Accept: one uninterrupted playthrough, menu to
-credits, window-verified.
+The whole game wired and played through: all twelve levels and
+the JUNCTION hub sequenced start → finish with the v0.2 frame,
+end/credits as authored. Accept: one uninterrupted playthrough,
+menu to credits, window-verified.
 
 ## v1.x — improvements (post-faithful)
 
