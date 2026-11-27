@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# commit-msg hook — enforces the message rules in CONTRIBUTING.md.
+# Active via: git config core.hooksPath .githooks
+set -u
+
+msgfile=$1
+subject=$(head -n 1 "$msgfile")
+
+# Git's own machinery and deliberate escapes pass through.
+case "$subject" in
+  Merge\ * | Revert\ * | fixup!* | squash!*) exit 0 ;;
+esac
+
+TYPES=(feat fix refactor perf test docs build ci chore revert)
+SCOPES=(assets cook creatures docs format game gadgets harness lion repo terrain water)
+
+type_re=$(IFS='|'; echo "${TYPES[*]}")
+scope_re=$(IFS='|'; echo "${SCOPES[*]}")
+
+fail() {
+  cat >&2 <<EOF
+CONTRIBUTING.md commit rules violated: $1
+
+  subject (yours): $subject
+
+  expected:  type(scope): subject
+             type:  ${TYPES[*]}
+             scope: ${SCOPES[*]}   (optional; '!' before ':' = breaking)
+             subject: imperative, lowercase start, no trailing dot, <= 72 chars
+
+  Escape hatch: git commit --no-verify
+EOF
+  exit 1
+}
+
+if [[ ! "$subject" =~ ^($type_re)(\(($scope_re)\))?!?:\ [a-z0-9-].*$ ]]; then
+  fail "subject is not 'type(scope): subject' (scope optional, must be lowercase)"
+fi
+[[ "$subject" == *. ]] && fail "subject ends with a period"
+((${#subject} <= 72)) || fail "subject is ${#subject} chars (max 72)"
+
+exit 0
