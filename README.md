@@ -76,18 +76,18 @@ Driving the game from the shell without a keyboard:
 ```sh
 # walk to the opening palm, hop onto it, stand through the catch —
 # expect: katapult triggered -> catapult fling -> drabinka triggered
-cargo run -p ll_game -q -- --script "w3.5,i0.2,j0.6,i2.5"
+cargo run -p ll_game -q -- --script "w2.8,i0.2,j0.6,i2.5"
 
 # same, but walk off the plant during the cocking gesture — the
 # throw must NOT happen (still-on check cancels it)
-cargo run -p ll_game -q -- --script "w3.5,i0.2,j0.6,w0.8"
+cargo run -p ll_game -q -- --script "w2.8,i0.2,j0.6,w0.8"
 
 # the whole opening route: fling → ladder unrolls → walk onto it and
 # CLIMB to the upper platform → run right (the rope drops on the way)
 # → hop the gap onto the second floor
 # expect: katapult triggered -> fling -> drabinka triggered
 #         -> lion gripping the ladder -> lina triggered
-cargo run -p ll_game -q -- --script "w3.5,i0.2,j0.6,i1.0,w0.5,u2.5,w4.6,j0.6,i2.0"
+cargo run -p ll_game -q -- --script "w2.8,i0.2,j0.6,i1.0,w0.5,u2.5,w2.2,j0.6,i2.0"
 
 # the AUTHORED PALMA climb — every palm crown is one-way ground, and
 # the crowns overlap in x, so the chain is climbed with straight-up

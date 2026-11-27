@@ -53,7 +53,8 @@ const LIFT_TICKS: i64 = 14;
 const COYOTE_TICKS: i64 = 12;
 const BUFFER_TICKS: i64 = 14;
 
-pub const RUN_SPEED: f32 = 80.0; // tuned down from 150 per user feel checks
+pub const RUN_SPEED: f32 = 100.0; // 80 felt sluggish next to the tuned jump,
+                                    // 150 far too fast in earlier windows
 const GROUND_ACCEL: f32 = RUN_SPEED / 0.08; // top speed in 0.08 s
 const AIR_ACCEL: f32 = GROUND_ACCEL * 0.65;
 
@@ -68,9 +69,11 @@ const AIR_ACCEL: f32 = GROUND_ACCEL * 0.65;
 /// into the water, yet the next stone `(1214,624)` is never a
 /// one-jump skip (window: "even reachable next stone on the
 /// lake, but shouldn't be in one jump" — the stones are steps,
-/// not overflyable). 140 ≈ 1.75x walk 80, which stays close to
-/// the authored A_JUMP/A_WALK ratio of 1.8. No glide: releasing
-/// the stick brakes in the air as always, and short hops (rock →
+/// not overflyable). It stays above walk (110) so held jumps read
+/// as propulsion, but far under the raw authored ratio (A_JUMP
+/// F=180 vs A_WALK F=100 → 1.8x walk would clear the whole
+/// lake). No glide: releasing the stick brakes in the air as
+/// always, and short hops (rock →
 /// palm-crown steps) stay gentle because of that.
 pub const AIR_INTENT: f32 = 140.0;
 
@@ -647,9 +650,9 @@ mod tests {
         for _ in 0..30 {
             lion.step(&input, &terrain, 2240.0);
         }
-        // 0.25 s at 80 px/s from rest: 10-tick accel ramp, then top
-        // speed → ~17 px of travel.
-        assert!((lion.x - 117.1).abs() < 2.0);
+        // 0.25 s at 100 px/s from rest: 10-tick accel ramp, then top
+        // speed → ~21 px of travel.
+        assert!((lion.x - 120.7).abs() < 2.0);
         assert!(lion.grounded());
         assert_eq!(lion.action(), Action::Walk);
     }
