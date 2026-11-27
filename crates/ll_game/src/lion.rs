@@ -3,11 +3,12 @@
 //! The physics runs on a fixed 120 Hz step (`PHYS_DT`), never on the
 //! render `dt` — jump height, coyote time and the walk feel are identical
 //! at any frame rate (`physics-tuning` skill). Feel constants derive from
-//! the `platformer` skill's targets (96 px apex at 0.45 s, ≈0.7 s
-//! airtime) solved *including* the apex hang: with half gravity below
-//! 40% of launch speed, `t_apex = 1.4·v0/g_rise` and
-//! `height = 1.16·v0²/(2·g_rise)` — the calculator's plain-euler numbers
-//! (427/948) land 16% too high once hang is on, so launch/gravity are
+//! the AUTHORED geometry: ZARIA.01's palm crowns chain the pond at
+//! +95 px rises (475→380→320), so the full jump must clear 95 px with
+//! margin — designed apex ~113 px. Solved *including* the apex hang:
+//! with half gravity below 40% of launch speed, `t_apex = 1.4·v0/g_rise`
+//! and `height = 1.16·v0²/(2·g_rise)` — the calculator's plain-euler
+//! numbers land 16% too high once hang is on, so launch/gravity are
 //! scaled accordingly. These are clean tuned values; the legacy
 //! `.MOV`/`speed=` hints stay in the manifest as reference only.
 
@@ -19,7 +20,7 @@ use crate::terrain::Terrain;
 /// interpolation is needed (physics never lags a rendered frame).
 pub const PHYS_DT: f32 = 1.0 / 120.0;
 
-const JUMP_VELOCITY: f32 = 515.0;
+const JUMP_VELOCITY: f32 = 560.0;
 const GRAVITY_RISE: f32 = 1602.0;
 const GRAVITY_FALL: f32 = 2884.0; // 1.8x rise
 const APEX_HANG: f32 = 0.5; // half gravity near the apex while held
@@ -645,9 +646,10 @@ mod tests {
             apex = apex.min(lion.y);
         }
         let height = start_y - apex;
-        // Design target 96 px apex including the apex hang (see module
-        // docs); the platformer skill's check requires ±5%.
-        assert!((89.0..=101.0).contains(&height), "apex height was {height}");
+        // Design target 113 px apex including the apex hang (see module
+        // docs: must clear ZARIA.01's authored 95 px crown hops); the
+        // platformer skill's check requires ±5%.
+        assert!((105.0..=121.0).contains(&height), "apex height was {height}");
         assert!(lion.grounded(), "lands back on the floor");
     }
 

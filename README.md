@@ -89,12 +89,15 @@ cargo run -p ll_game -q -- --script "w3.5,i0.2,j0.6,w0.8"
 #         -> lion gripping the ladder -> lina triggered
 cargo run -p ll_game -q -- --script "w3.5,i0.2,j0.6,i1.0,w0.5,u2.5,w4.6,j0.6,i2.0"
 
-# the mid-map palm crown as a plain platform — no need to replay the
-# opening chain: `--spawn X,Y` starts the lion anywhere. Spawn on the
-# authored rock terrace right of the palm and hop onto its crown.
-# expect: palma triggered, then final lion x=875 y=475 (the authored
-# crown line 838..900) grounded, standing in the crown
-cargo run -p ll_game -q -- --spawn "940,508" --script "a0.25,j0.55,i1.5"
+# the AUTHORED PALMA chain — every palm crown is one-way ground and
+# the jump (apex ~113 px) clears the authored +95 px crown rises.
+# Verified as segments with --spawn (start anywhere):
+# rock 549 -> crown 475: expect final x=848 y=475 grounded
+cargo run -p ll_game -q -- --spawn "830,549" --script "j0.4,w0.25,i1.0"
+# crown 475 -> crown 380 (palm 2 holds): expect final x=910 y=380
+cargo run -p ll_game -q -- --spawn "876,475" --script "j0.55,w0.15,i1.0"
+# crown 380 -> crown 320 (palm 3 holds): expect final x=940 y=320
+cargo run -p ll_game -q -- --spawn "940,380" --script "i0.5,j0.5,i1.5"
 
 # add --shot out.png to save the final frame (works with --script
 # and with --frames N: the last simulated frame is captured)
@@ -212,15 +215,15 @@ land forward like a player's do. A scenario run exits by itself
 - Palms (`PALMA`) are plain platforms, exactly as the original
   authored them: each placement carries a `1 x,y;x,y` collision line
   (its crown surface), which the cook resolves to world coordinates
-  (`PlacedObject::collision`). But only the FIRST palm in authored
-  (manifest) order is ground — its crown bakes as one-way terrain
-  (`palm_platforms` → `first_palm_crown`); the lion jumps onto that
-  one like any other terrace. The later palms are decoration: the
-  lion falls straight through their crowns (they still shake when
-  brushed). Palms are NOT climbables (the original's `A_PALMA` lion
-  state is an action-button interaction, a different mechanic, not
-  part of placed-palm physics). The sway is edge-triggered: real
-  body contact with the art box starts exactly one sway cycle
+  (`PlacedObject::collision`) and the level bakes as one-way terrain
+  (`palm_platforms`). ALL authored crowns hold the lion — they are
+  the pond route itself (549 rock → 475 → 380 → 320). This is also
+  why the lion's full jump has a designed apex of ~113 px: the
+  authored crown rises are +95 px, and the physics must clear its
+  own level (see `lion` module docs). Palms are NOT climbables
+  (the original's `A_PALMA` lion state is an action-button
+  interaction, a different mechanic). The sway is edge-triggered:
+  real body contact with the art box starts exactly one sway cycle
   (`Gadget::contact`); standing on a crown never re-arms it.
 - Physics boxes follow the renderer exactly, mirroring included: a
   flipped frame draws at `pos + anchor - w .. pos + anchor`
