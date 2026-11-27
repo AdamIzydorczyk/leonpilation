@@ -391,8 +391,9 @@ impl Game {
             self.jump_latch = false;
             if input.equip_pressed {
                 self.inventory.cycle_selected();
-                log::debug!("equipment cycled");
+                log::info!("equipment: {}", self.inventory.selected_tool().map_or("none", ItemKind::label));
             }
+            self.equip_latch = false;
             if let Some(terrain) = &self.terrain {
                 lion.set_climb(climb_zone(&self.gadgets, level, lion));
                 lion.step(&input, terrain, ww);
