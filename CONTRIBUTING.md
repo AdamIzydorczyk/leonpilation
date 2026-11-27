@@ -88,8 +88,9 @@ work it describes is **both**:
 Created on `main` at the commit that completes the version's
 scope (see Branches: versions are tags, not branches).
 
-Bump `N` per verified increment. `v1.0` is reserved for the finished
-ZARIA.01 slice. Inspect with `git log --oneline --decorate --tags`.
+Bump `N` per verified increment; the meaning of each version is in
+ROADMAP.md (`v1.0` = full end-to-end game). Inspect with
+`git log --oneline --decorate --tags`.
 
 ## History hygiene
 

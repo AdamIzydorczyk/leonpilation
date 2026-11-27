@@ -3,8 +3,8 @@
 A from-scratch Rust engine that loads the original game assets in `data/`,
 converts them to modern formats, and runs the ZARIA.01 map with an
 animated, player-controlled lion. Progress is versioned as tags per
-[ROADMAP.md](ROADMAP.md): currently at v0.1 (ZARIA.01 opening slice),
-toward v0.2 (full ZARIA.01).
+[ROADMAP.md](ROADMAP.md): tagged baseline v0.0 (ZARIA.01 opening
+slice), next v0.1 (ZARIA.01 complete), up to v1.0 (full game).
 
 `data/` is treated as read-only original data — never modified.
 `LL_RECOMPILE` (a sibling project) is used only as a *reference* for file
