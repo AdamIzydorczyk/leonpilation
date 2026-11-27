@@ -75,17 +75,18 @@ Enforcement: `.githooks/commit-msg` rejects malformed subjects.
 After cloning this repo: `git config core.hooksPath .githooks`.
 `--no-verify` exists — use it only deliberately.
 
-## Version tags — annotated `v0.N`
+## Version tags — annotated `v0.N` on `main`
 
-Every tag marks a state that is **both**:
+Version meanings are in ROADMAP.md; a tag is created only when the
+work it describes is **both**:
 
 1. `cargo test` + `cargo clippy` green, and
 2. verified live in the window (feel-checked by hand).
 
     git tag -a v0.2 -m "what this state does / was verified"
 
-Created at the tip of the `v0.2` milestone branch, then `main`
-fast-forwards to it (see Branches).
+Created on `main` at the commit that completes the version's
+scope (see Branches: versions are tags, not branches).
 
 Bump `N` per verified increment. `v1.0` is reserved for the finished
 ZARIA.01 slice. Inspect with `git log --oneline --decorate --tags`.
@@ -97,30 +98,17 @@ filter-branch) is fine until something is pushed. Commit as reviewed
 steps — no WIP/fixup noise; intermediate tuning goes into the body of
 one step.
 
-## Branches — one per version milestone
+## Branches — work happens on `main`
 
-Branches follow the version scheme, not features:
+    main     the only working line: every reviewed step lands here
+    (tags)   versions are GOALS, not branches — a version exists
+             when its tag lands on main (ROADMAP.md defines what
+             each version means; Version tags above says when)
 
-    main     integration line — always green, HEAD of the newest
-             completed milestone
-    v0.N     the branch ASSEMBLING milestone v0.N (e.g. `v0.2`
-             while the next verified state is in the works)
-
-Lifecycle:
-
-- Cut the next milestone branch from the last tag:
-  `git switch -c v0.3 v0.2`. Work toward the milestone lands there,
-  commit format unchanged.
-- When the milestone is complete and verified (tests green AND
-  window feel-check), tag the branch tip `v0.N` (see Version tags),
-  then `main` fast-forwards to that tag. The branch is kept as the
-  milestone's line — history and tags line up branch ↔ tag.
-- A half-finished milestone branch is NOT merged to main — main
-  only ever points at verified states, same rule as tags.
-- Throwaway sketches that will never merge (physics experiments and
-  the like) may run detached or in `exp/…` scratch refs, and get
-  deleted once decided; their lesson goes into a commit body or the
-  README, not into a kept branch.
-
-Branch names beyond milestone versions are convention, not
-hook-enforced.
+No milestone branches, no feature branches: a step that can't be
+judged yet stays uncommitted, not parked on a side branch.
+Maintenance branches appear only once a released line must receive
+fixes while `main` moves ahead — named after the line they fix
+(`v1.x`-maintenance). Deleted when the line is done.
+Throwaway sketches run detached (or in a scratch ref) and die with
+the decision; the lesson goes into a commit body, not a branch.
