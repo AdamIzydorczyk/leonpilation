@@ -25,12 +25,13 @@
 //! icon *shape* is the contract here, the texture is a one-line
 //! swap when the original groups are cooked.
 //!
-//! The HUD replicates the original interface's item slot (bottom
-//! right of the reference frames): a red-bordered cyan panel that
-//! counts coconuts in chunky red digits beside the fruit icon, and
-//! shows collected tool icons. The original's bottom-left lion face
-//! and life count come from `BELKA*.DES` HUD art the cook does not
-//! read yet — that half waits for it.
+//! The HUD is the original's own: the level's `belka.des` belt
+//! (parsed by `ll_cook`, baked into `manifest.hud`) lays out the
+//! energy head + lives digits bottom-left and the framed item slot
+//! bottom-right — every position and every pixel authored, the
+//! slot's tool icons included (`tools` frames). Only the tools'
+//! WORLD art is still placeholder (`icon_rgba`) until the
+//! KIJ/KILOF/SIATKA GRP groups are cooked.
 
 use std::collections::BTreeMap;
 
@@ -191,53 +192,6 @@ fn render_art(art: &[&str]) -> (u32, u32, Vec<u8>) {
     (w, h, rgba)
 }
 
-/// The original's corner slot: dark-red border, bright cyan panel
-/// (the fruit-count panel in the reference frames, ~0x62-B2-D6
-/// interior with a maroon frame). Drawn scaled, so any window size
-/// keeps the same look.
-pub fn slot_rgba() -> (u32, u32, Vec<u8>) {
-    const S: usize = 32;
-    let mut rgba = vec![0u8; S * S * 4];
-    for y in 0..S {
-        for x in 0..S {
-            let c = if x < 2 || y < 2 || x >= S - 2 || y >= S - 2 {
-                [120, 25, 25, 255] // dark red frame
-            } else if x < 3 || y < 3 || x >= S - 3 || y >= S - 3 {
-                [70, 12, 12, 255] // inner frame shade
-            } else {
-                [98, 178, 214, 255] // cyan panel
-            };
-            let i = (y * S + x) * 4;
-            rgba[i..i + 4].copy_from_slice(&c);
-        }
-    }
-    (S as u32, S as u32, rgba)
-}
-
-/// Chunky red count digits (the original shows "03" for three
-/// fruit): a strip of ten 5x7 glyphs, 0-9 left to right, drawn
-/// through the shared palette ('#' = digit red).
-pub fn digits_rgba() -> (u32, u32, Vec<u8>) {
-    let rows: Vec<String> = (0..7)
-        .map(|r| (0..10).flat_map(|d| DIGITS[d][r].chars()).collect())
-        .collect();
-    let art: Vec<&str> = rows.iter().map(String::as_str).collect();
-    render_art(&art)
-}
-
-const DIGITS: [[&str; 7]; 10] = [
-    [".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###."], // 0
-    ["..#..", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."], // 1
-    [".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####"], // 2
-    [".###.", "....#", "...#.", "..##.", "...#.", "#...#", ".###."], // 3
-    ["#..#.", "#..#.", "#..#.", "#####", "...#.", "...#.", "...#."], // 4
-    ["#####", "#....", "####.", "....#", "....#", "#...#", ".###."], // 5
-    [".###.", "#...#", "#....", "####.", "#...#", "#...#", ".###."], // 6
-    ["#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..."], // 7
-    [".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###."], // 8
-    [".###.", "#...#", "#...#", ".####", "....#", "....#", ".###."], // 9
-];
-
 fn pixel(c: char) -> [u8; 4] {
     match c {
         'r' => [200, 70, 60, 255],   // net hoop
@@ -248,7 +202,6 @@ fn pixel(c: char) -> [u8; 4] {
         'H' => [185, 130, 70, 255],  // wood
         'b' => [120, 80, 40, 255],   // stick bark
         'g' => [70, 150, 60, 255],   // leaf
-        '#' => [215, 25, 15, 255],   // digit red (count glyphs)
         _ => [0, 0, 0, 0],           // transparent
     }
 }
@@ -436,24 +389,5 @@ mod tests {
             assert!(solid > 40, "{} icon is almost empty", kind.label());
         }
         assert!(icon_rgba(ItemKind::Coconut).is_none(), "it has real art");
-    }
-
-    #[test]
-    fn hud_slot_panel_and_digits_render() {
-        let (w, h, rgba) = slot_rgba();
-        assert_eq!((w, h), (32, 32));
-        assert_eq!(&rgba[0..4], &[120, 25, 25, 255], "red frame corner");
-        let mid = ((16 * 32) + 16) * 4;
-        assert_eq!(&rgba[mid..mid + 4], &[98, 178, 214, 255], "cyan panel");
-
-        let (w, h, rgba) = digits_rgba();
-        assert_eq!((w, h), (50, 7), "ten 5x7 glyphs");
-        for d in 0..10u32 {
-            let red = (0..5)
-                .flat_map(|x| (0..7).map(move |y| ((y * 50 + d * 5 + x) * 4) as usize))
-                .filter(|i| rgba[*i] > 150)
-                .count();
-            assert!(red >= 8, "digit {d} is only {red} px — unreadable");
-        }
     }
 }

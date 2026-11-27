@@ -40,8 +40,9 @@ cargo run -p ll_cook -q -- cook \
 
 Output: `assets_cooked/zaria-01/manifest.ron` + layer PNGs
 (`plan1` 2240×700, `plan2`, `plan3`) + sprite-sheet PNGs (full lion
-moveset). The manifest schema is versioned (`FORMAT_VERSION`); the game
-refuses mismatched bundles.
+moveset) + the authored interface (the level's `belka.des` belt →
+`hud/` sheets + `manifest.hud` positions). The manifest schema is
+versioned (`FORMAT_VERSION`); the game refuses mismatched bundles.
 
 ## Running the slice
 
@@ -118,14 +119,15 @@ cargo run -p ll_game -q -- --spawn "700,640" --script "i0.3,w0.2,j0.7,i0.5"
 # loose ground coconuts. One hop under the tree's low cluster takes
 # all three: expect 3x "collected coconut … holding 3"
 cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6"
-# and --shot shows the original interface's item panel: bottom-right,
-# red-bordered cyan slot, chunky red count over the fruit icon
+# and --shot shows the AUTHORED interface (level's belka.des belt):
+# lion energy head + lives number bottom-left, and the framed item
+# slot bottom-right — fruit bowl with red count digits over it
 cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6" --shot out.png
 # the tools are engine-placed on the authored routes (stick on the
 # opening walk, net as the terrace-hop reward, pickaxe on the high
 # KAMIEN terrace — their authored KIJ/KILOF/SIATKA groups are not
 # cooked yet). Expect: collected stick at (300,683); with no fruit
-# the panel shows the tool icon along its top edge instead
+# the slot shows the original's own framed stick icon (`tools` sheet)
 cargo run -p ll_game -q -- --script "w2.6,i0.5"
 
 # add --shot out.png to save the final frame (works with --script

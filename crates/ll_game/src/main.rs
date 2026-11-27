@@ -155,16 +155,6 @@ struct Game {
     /// Manifest indexes of collected authored objects (fruit) — they
     /// stop drawing once taken.
     hidden_objects: Vec<usize>,
-    /// Corner-slot frame + count-digit textures for the HUD (see
-    /// `items::slot_rgba` / `items::digits_rgba`). The HUD also
-    /// keeps its OWN copies of the tool and coconut icons: texture
-    /// batches anchor where a texture first appears in the sprite
-    /// list, so sharing world textures would sink HUD icons under
-    /// the panel (see `assets::upload_png`).
-    hud_slot_tex: Option<TexId>,
-    hud_digits_tex: Option<TexId>,
-    hud_tool_tex: BTreeMap<ItemKind, (TexId, u32, u32)>,
-    hud_coconut_tex: Option<TexId>,
 }
 
 impl Game {
@@ -256,9 +246,10 @@ impl Game {
         // Collectibles for this level: the engine-placed tools plus
         // the AUTHORED fruit (`POCISK`/`pocisk_kokos` placements —
         // the coconuts hanging on tree and palms, exactly where the
-        // reference shows them). Tool icons are generated placeholders
-        // (KIJ/KILOF/SIATKA groups are not cooked yet); the slot
-        // frame + digits replicate the original's corner panel.
+        // reference shows them). Tool WORLD art is generated
+        // placeholder pixels (KIJ/KILOF/SIATKA groups are not
+        // cooked yet); the HUD needs nothing extra — its art is the
+        // level's own cooked belt sheets (`manifest.hud`).
         self.items = items::level_items(&level.manifest.level.name);
         self.items.extend(items::authored_fruit(&level.manifest.objects));
         for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
@@ -267,28 +258,10 @@ impl Game {
                 self.tool_tex.insert(kind, (tex, w, h));
             }
         }
-        let (w, h, rgba) = items::slot_rgba();
-        self.hud_slot_tex = Some(renderer.upload_rgba("hud-slot", w, h, &rgba));
-        let (w, h, rgba) = items::digits_rgba();
-        self.hud_digits_tex = Some(renderer.upload_rgba("hud-digits", w, h, &rgba));
-        // HUD-only icon copies (see the field docs): the same pixels,
-        // their own textures, so their batch anchors on top of the
-        // panel instead of wherever the world draws them.
-        for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
-            if let Some((w, h, rgba)) = items::icon_rgba(kind) {
-                let tex = renderer.upload_rgba(&format!("hud-{kind:?}"), w, h, &rgba);
-                self.hud_tool_tex.insert(kind, (tex, w, h));
-            }
-        }
-        if let Some(sd) = level.manifest.sheets.iter().find(|s| s.name == "pocisk_kokos") {
-            match assets::upload_png(&mut renderer, "hud-coconut", &self.args.assets.join(&sd.png)) {
-                Ok(tex) => self.hud_coconut_tex = Some(tex),
-                Err(e) => log::warn!("no HUD coconut icon: {e}"),
-            }
-        }
         log::info!(
-            "collectibles on the map: {} (authored fruit included)",
-            self.items.len()
+            "collectibles on the map: {} (authored fruit included); interface belt items: {}",
+            self.items.len(),
+            level.manifest.hud.len()
         );
         let mut ground = level.manifest.ground.polylines.clone();
         ground.extend(palm_platforms(&level));
@@ -642,20 +615,11 @@ impl Game {
             sprites.push(spr);
         }
 
-        // HUD: the original interface's item slot — a red-bordered
-        // cyan panel in the BOTTOM-right corner counting coconuts and
-        // showing collected tools (see `hud_sprites`).
-        if let (Some(slot), Some(digit_tex)) = (self.hud_slot_tex, self.hud_digits_tex) {
-            sprites.extend(hud_sprites(
-                &self.inventory,
-                &self.hud_tool_tex,
-                self.hud_coconut_tex,
-                slot,
-                digit_tex,
-                level,
-                cam,
-            ));
-        }
+        // HUD: the authored interface — energy head + lives digits
+        // bottom-left, the item slot bottom-right — every pixel and
+        // position from this level's `belka.des` belt (see
+        // `hud_sprites`).
+        sprites.extend(hud_sprites(&self.inventory, level, cam));
 
         let camera = Camera::new(cam.left, cam.top, cam.view_w, cam.view_h);
 
@@ -1246,75 +1210,107 @@ fn item_sprite(
     })
 }
 
-/// The original interface's item panel (every reference frame shows
-/// it bottom-right): a red-bordered cyan square. It counts coconuts
-/// in chunky red digits above the fruit icon — exactly the "03" +
-/// coconut panel from the LP frames — and lists held tool icons
-/// along its top edge. Sized as a constant fraction of the view, so
-/// it keeps its on-screen size at any zoom, and rides the camera
-/// like a real HUD. All icon textures are the HUD's own copies
-/// (see the `hud_tool_tex` field docs).
-fn hud_sprites(
-    inventory: &Inventory,
-    hud_tool_tex: &BTreeMap<ItemKind, (TexId, u32, u32)>,
-    hud_coconut_tex: Option<TexId>,
-    slot: TexId,
-    digits: TexId,
-    level: &LevelAssets,
-    cam: &FollowCam,
-) -> Vec<Sprite> {
+/// The interface, exactly as authored. The level's `belka.des`
+/// belt (cooked into `manifest.hud`) names every part and its
+/// top-left on the original 320x200 screen: the energy head
+/// (`energia` — 10 frames, the lion's face fading to a bald head
+/// as energy drains) and the lives digits (`cyfryd`) bottom-left;
+/// bottom-right, ONE framed slot picture: `ikoko` is the whole
+/// panel with its red fruit bowl, the count digits are a separate
+/// digit-per-frame sheet (`cyfry_m`), and `tools` carries framed
+/// slot images for the held tools. The reference frames settle
+/// which shows when: with fruit in the pack the slot is the bowl
+/// panel + the count ("03" over it); with a tool held the slot is
+/// that tool's frame. Positions hang from the view's bottom edge
+/// at their authored distance from the near side, at 1 art px =
+/// 2 world px — the original showed this 320x200 screen exactly
+/// 2x, the ratio our camera runs at. Neither energy nor lives has
+/// a system yet, so the head shows its full frame and the lives
+/// number keeps the authored level-start value (the LP frame for
+/// ZARIA.01 shows 6); wiring both to real state is roadmap work.
+fn hud_sprites(inventory: &Inventory, level: &LevelAssets, cam: &FollowCam) -> Vec<Sprite> {
+    const S: f32 = 2.0;
+    const SCREEN_W: i32 = 320;
+    const SCREEN_H: i32 = 200;
+    /// Lives as the original starts the level with — the LP frame,
+    /// until death accounting exists to maintain a real number.
+    const LIVES_AT_START: u32 = 6;
     let mut out = Vec::new();
-    let s = cam.view_h * 0.20; // panel size: constant on screen
-    let inset = cam.view_h * 0.03;
-    let x = cam.left + cam.view_w - s - inset;
-    let y = cam.top + cam.view_h - s - inset;
-    out.push(Sprite { tex: slot, src: [0, 0, 32, 32], dst: [x, y, s, s] });
 
-    let held: Vec<(TexId, u32, u32)> = [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick]
-        .into_iter()
-        .filter(|k| inventory.count(*k) > 0)
-        .filter_map(|k| hud_tool_tex.get(&k).copied())
-        .collect();
-    if !held.is_empty() {
-        let th = s * 0.22;
-        let gap = s * 0.04;
-        let total = held.len() as f32 * th + held.len().saturating_sub(1) as f32 * gap;
-        let mut tx = x + (s - total) / 2.0;
-        for (tex, w, h) in &held {
-            out.push(Sprite {
-                tex: *tex,
-                src: [0, 0, *w, *h],
-                dst: [tx, y + s * 0.08, th * *w as f32 / *h as f32, th],
-            });
-            tx += th + gap;
+    // The belt was authored for the full 320x200 screen; our view
+    // may show a little less of it — keep every element at its
+    // authored distance from the bottom edge and the nearer side.
+    let place = |x: i32, y: i32| -> (f32, f32) {
+        let sx = if x < SCREEN_W / 2 {
+            cam.left + x as f32 * S
+        } else {
+            cam.left + cam.view_w - (SCREEN_W - x) as f32 * S
+        };
+        (sx, cam.top + cam.view_h - (SCREEN_H - y) as f32 * S)
+    };
+    let frame_sprite = |sheet: &str, frame: usize, dx: f32, x: i32, y: i32| -> Option<Sprite> {
+        let (Some(&tex), Some(f)) = (level.sheets.get(sheet), sheet_frame(level, sheet, frame))
+        else {
+            return None;
+        };
+        let (sx, sy) = place(x, y);
+        Some(Sprite {
+            tex,
+            src: [f.x, f.y, f.w, f.h],
+            dst: [sx + dx, sy, f.w as f32 * S, f.h as f32 * S],
+        })
+    };
+    // A number through one of the belt's digit sheets: one frame
+    // per digit laid adjacent — exactly the "03" in the frames.
+    let digits = |sheet: &str, label: &str, x: i32, y: i32| -> Vec<Sprite> {
+        let mut row = Vec::new();
+        let mut dx = 0.0;
+        for ch in label.chars() {
+            let d = usize::from(ch as u8 - b'0');
+            if let Some(spr) = frame_sprite(sheet, d, dx, x, y) {
+                if let Some(f) = sheet_frame(level, sheet, d) {
+                    dx += f.w as f32 * S;
+                }
+                row.push(spr);
+            }
         }
+        row
+    };
+    let placed_of = |sheet: &str| level.manifest.hud.iter().find(|h| h.sheet == sheet);
+
+    // Bottom-left: the energy head (frame 0 = full, no system yet)
+    // and the lives number, straight from the belt.
+    if let Some(p) = placed_of("hud_energia") {
+        out.extend(frame_sprite("hud_energia", 0, 0.0, p.x, p.y));
+    }
+    if let Some(p) = placed_of("hud_cyfryd") {
+        out.extend(digits("hud_cyfryd", &LIVES_AT_START.to_string(), p.x, p.y));
     }
 
+    // Bottom-right: ONE slot state at a time, as the reference
+    // shows it — the fruit bowl with its count, or the held tool.
     let fruit = inventory.count(ItemKind::Coconut);
     if fruit > 0 {
-        let top = if held.is_empty() { 0.12 } else { 0.34 };
-        let label = format!("{fruit:02}");
-        let dh = s * 0.24;
-        let dw = dh * 5.0 / 7.0;
-        let mut dx = x + (s - dw * label.len() as f32) / 2.0;
-        for ch in label.chars() {
-            let d = (ch as u8 - b'0') as u32;
-            out.push(Sprite {
-                tex: digits,
-                src: [d * 5, 0, 5, 7],
-                dst: [dx, y + s * top, dw, dh],
-            });
-            dx += dw;
+        if let Some(p) = placed_of("hud_ikoko") {
+            out.extend(frame_sprite("hud_ikoko", 0, 0.0, p.x, p.y));
         }
-        // The fruit itself under its count, like the original panel.
-        if let (Some(tex), Some(f)) = (hud_coconut_tex, sheet_frame(level, "pocisk_kokos", 0)) {
-            let fh = s * 0.30;
-            let fw = fh * f.w as f32 / f.h as f32;
-            out.push(Sprite {
-                tex,
-                src: [f.x, f.y, f.w, f.h],
-                dst: [x + (s - fw) / 2.0, y + s * top + dh + s * 0.03, fw, fh],
-            });
+        if let Some(p) = placed_of("hud_cyfry_m") {
+            out.extend(digits("hud_cyfry_m", &format!("{fruit:02}"), p.x, p.y));
+        }
+    } else {
+        // `tools` frames: 0 = the net, 1 = the stick, 3 = the
+        // pickaxe (frame 2 is the original's alternate stick
+        // state). Framed slot images drawn as authored.
+        let frame = [
+            (ItemKind::InsectNet, 0),
+            (ItemKind::Stick, 1),
+            (ItemKind::Pickaxe, 3),
+        ]
+        .into_iter()
+        .find(|(k, _)| inventory.count(*k) > 0)
+        .map(|(_, f)| f);
+        if let (Some(frame), Some(p)) = (frame, placed_of("hud_tools")) {
+            out.extend(frame_sprite("hud_tools", frame, 0.0, p.x, p.y));
         }
     }
     out
@@ -1443,10 +1439,6 @@ fn main() -> std::process::ExitCode {
         inventory: Inventory::default(),
         tool_tex: BTreeMap::new(),
         hidden_objects: Vec::new(),
-        hud_slot_tex: None,
-        hud_digits_tex: None,
-        hud_tool_tex: BTreeMap::new(),
-        hud_coconut_tex: None,
     };
     let Ok(event_loop) = EventLoop::new() else {
         eprintln!("error: no display available");

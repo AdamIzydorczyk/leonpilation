@@ -22,17 +22,25 @@ opening chain. Concrete gaps to close:
 - pickups as authored objects (`KAMIEN` stones, `KPALMA`
   coconuts) and the lion's interact states (`A_PALMA`,
   `A_KAMIEN`, `A_PATYK`) — action-button family
-  *(coconuts ARE collected as authored objects now — every
-  `POCISK`/`pocisk_kokos` placement is a pickable fruit, counted in
-  the original's bottom-right corner panel (`items.rs`); the tools
-  stay engine-placed with placeholder icons until the GRABOBJ
-  groups (`KIJ`/`KILOF`/`SIATKA`, OI-065 GRP format) are cooked,
-  and the interact states + the face/lives half of the HUD
-  (`BELKA*.DES`) remain open)*
+  *(the authored interface is live: each level's `belka.des`
+  belt is cooked (`des::parse_hud` → `manifest.hud` + `hud/`
+  art) and drawn verbatim — energy head + lives digits
+  bottom-left, the framed slot (fruit bowl + count digits /
+  tool icons) bottom-right; still open: driving the head/
+  lives from real energy & death state, the GRABOBJ world
+  groups (`KIJ`/`KILOF`/`SIATKA`, OI-065 GRP format), and
+  the interact states)*
 - creatures as hazards: contact damage (`damage`/`energy` props
   are cooked but unused), lion health/lives, death → respawn
+  (this also drives the HUD's energy head + lives number, which
+  currently show the authored level-start state)
 - the level's exit/goal and what finishing it does for now
 - camera bounds per authored region, layer completeness audit
+- palette ramp check: the reference video shows the ZAR.PAL
+  blue/green ramp (entries ~12–17) brighter at runtime than the
+  static data (item-slot interior, water) — likely a runtime
+  palette cycle the engine applies; settle before claiming
+  pixel-color fidelity beyond the baked palette
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.

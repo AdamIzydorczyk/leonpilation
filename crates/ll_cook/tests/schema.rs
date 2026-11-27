@@ -2,8 +2,8 @@
 //! to read back exactly. No data files required.
 
 use ll_cook::manifest::{
-    BakedLayer, Ground, LevelInfo, Manifest, ObjectAnim, ObjectPhysics, PlacedObject, PointI32,
-    SizeU32, SpriteFrame, SpriteSheet, StateTimeline, FORMAT_VERSION,
+    BakedLayer, Ground, HudItem, LevelInfo, Manifest, ObjectAnim, ObjectPhysics, PlacedObject,
+    PointI32, SizeU32, SpriteFrame, SpriteSheet, StateTimeline, FORMAT_VERSION,
 };
 
 fn sample() -> Manifest {
@@ -68,6 +68,7 @@ fn sample() -> Manifest {
         ground: Ground {
             polylines: vec![vec![PointI32 { x: -100, y: 1500 }, PointI32 { x: 3000, y: 1500 }]],
         },
+        hud: vec![HudItem { sheet: "hud_ikoko".into(), x: 285, y: 165 }],
     }
 }
 

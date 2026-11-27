@@ -224,6 +224,26 @@ fn zaria1_level_descriptor_from_leveldes() {
     assert_eq!(d.get("main_back"), Some("2"));
     assert_eq!(d.get("platformy"), Some("zaria_a.plt"));
     assert_eq!(d.get("paleta"), Some("zar.pal"));
+    assert_eq!(d.get("belka"), Some("belka.des"), "the interface belt is named");
+}
+
+#[test]
+fn belka_belt_describes_the_original_interface() {
+    let Some(tree) = ref_tree() else { eprintln!("skip: reference tree absent"); return };
+    let bytes = std::fs::read(tree.join("LEO_HDD/ETAPY")).unwrap();
+    let c = llrs::Container::parse(&bytes).unwrap();
+    let zaria = c.find("ZARIA.01").unwrap();
+    let rec = c.block_find(zaria, "BELKA.DES").unwrap().unwrap();
+    let text = std::str::from_utf8(c.payload(&rec).unwrap()).unwrap();
+    let items = des::parse_hud(text).unwrap();
+    assert_eq!(items.len(), 5, "face, lives digits, slot, count digits, fruit bowl");
+    let at = |name: &str| items.iter().find(|i| i.name == name).unwrap();
+    assert_eq!((at("energia.seq").x, at("energia.seq").y), (3, 158));
+    assert_eq!(at("energia.seq").frames_hint, Some(10), "the one count line in the belt");
+    assert_eq!((at("cyfryd.seq").x, at("cyfryd.seq").y), (40, 173));
+    assert_eq!((at("tools.seq").x, at("tools.seq").y), (285, 165));
+    assert_eq!((at("cyfry_m.seq").x, at("cyfry_m.seq").y), (289, 168));
+    assert_eq!((at("ikoko.seq").x, at("ikoko.seq").y), (285, 165));
 }
 
 #[test]

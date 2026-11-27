@@ -41,6 +41,7 @@ pub struct CookSummary {
     pub animations: usize,
     pub objects: usize,
     pub polylines: usize,
+    pub hud: usize,
 }
 
 pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
@@ -134,6 +135,14 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
         &mut manifest.sheets,
     )?;
     summary.objects = manifest.objects.len();
+
+    // The interface itself: `belka.des` lays out the original HUD
+    // (energy head + lives digits bottom-left, item slot
+    // bottom-right) and names the SEQ art of every part. Bake it
+    // like any sheet; the game draws it at the authored positions.
+    summary.hud = bake_hud(
+        opts, &level_dir, &level_des, &etapy_cd, &etapy_hd, &palette, &mut manifest,
+    )?;
 
     let ron = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
         .map_err(|e| CookError::Format { what: "manifest".into(), message: e.to_string() })?;
@@ -617,6 +626,98 @@ fn parse_object_script(
         }
     }
     (!states.is_empty()).then_some(ObjectScript { leaf, states, physics })
+}
+
+/// Bake the level's authored HUD (`belka=` in the descriptor): parse
+/// the belt layout, bake each named SEQ (records inside the level's
+/// ETAPY block, CD first then HD) into a strip PNG, and record the
+/// placements. A level without a belt simply gets no HUD.
+fn bake_hud(
+    opts: &CookOptions,
+    level_dir: &Path,
+    level_des: &des::LevelDes,
+    etapy_cd: &Container,
+    etapy_hd: &Container,
+    palette: &pal::Palette,
+    manifest: &mut Manifest,
+) -> Result<usize, CookError> {
+    let Some(belt_name) = level_des.get("belka") else { return Ok(0) };
+    let found = find_record(etapy_hd, opts.level, belt_name)
+        .map(|r| (etapy_hd, r))
+        .or_else(|_| find_record(etapy_cd, opts.level, belt_name).map(|r| (etapy_cd, r)))
+        .map_err(|_| CookError::Format {
+            what: belt_name.into(),
+            message: "belt not found in either ETAPY tree".into(),
+        })?;
+    let text = decode_text(payload(found.0, &found.1)?);
+    let items = des::parse_hud(&text).map_err(fmt_err("belka"))?;
+    let pal = pal_rgb(palette);
+    let mut baked = 0;
+    for item in &items {
+        let found = find_record(etapy_cd, opts.level, &item.name)
+            .map(|r| (etapy_cd, r))
+            .or_else(|_| find_record(etapy_hd, opts.level, &item.name).map(|r| (etapy_hd, r)))
+            .map_err(|_| CookError::Format {
+                what: item.name.clone(),
+                message: "HUD art not found in either ETAPY tree".into(),
+            })?;
+        let blob = seq::SeqBlob::parse(payload(found.0, &found.1)?)
+            .map_err(|e| CookError::Format { what: item.name.clone(), message: e.to_string() })?;
+        // Flat strip, one source canvas per frame: HUD art has no
+        // foot anchor and no water ring — the game draws frame boxes
+        // at the belt's positions verbatim.
+        let rendered: Vec<_> = blob
+            .frames()
+            .iter()
+            .map(|f| blob.render(f))
+            .collect::<Result<_, _>>()
+            .map_err(|e| CookError::Format { what: item.name.clone(), message: e.to_string() })?;
+        let canvas_w: usize = rendered.iter().map(|r| r.width).sum();
+        let height: usize = rendered.iter().map(|r| r.height).max().unwrap_or(0);
+        let mut rgba = vec![0u8; canvas_w * height * 4];
+        let mut frames = Vec::with_capacity(rendered.len());
+        let mut x_off = 0usize;
+        for r in &rendered {
+            for y in 0..r.height {
+                for x in 0..r.width {
+                    let src = y * r.width + x;
+                    if r.mask[src] == 0 {
+                        continue;
+                    }
+                    let [p, q, s] = pal[r.indices[src] as usize];
+                    let dst = (y * canvas_w + x_off + x) * 4;
+                    rgba[dst..dst + 4].copy_from_slice(&[p, q, s, 255]);
+                }
+            }
+            frames.push(SpriteFrame {
+                x: x_off as u32,
+                y: 0,
+                w: r.width as u32,
+                h: r.height as u32,
+                anchor: PointI32 { x: 0, y: 0 },
+                source_anchor: PointI32 { x: 0, y: 0 },
+                water_line: None,
+            });
+            x_off += r.width;
+        }
+        let stem = item.name.rsplit_once('.').map_or(item.name.as_str(), |(s, _)| s);
+        let rel = format!("hud/{stem}.png");
+        write_png(&level_dir.join(&rel), canvas_w, height, &rgba)?;
+        let sheet_name = format!("hud_{stem}");
+        manifest.sheets.push(SpriteSheet {
+            name: sheet_name.clone(),
+            png: rel,
+            size: SizeU32 { w: canvas_w as u32, h: height as u32 },
+            frames,
+        });
+        manifest.hud.push(crate::manifest::HudItem {
+            sheet: sheet_name,
+            x: item.x,
+            y: item.y,
+        });
+        baked += 1;
+    }
+    Ok(baked)
 }
 
 /// Render one SEQ blob into a horizontal strip PNG (one full source canvas

@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 9;
+pub const FORMAT_VERSION: u32 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -239,6 +239,19 @@ pub struct PlacedObject {
     pub physics: Option<ObjectPhysics>,
 }
 
+/// One authored interface element (the level's `belka.des` belt):
+/// which baked sheet to draw at which top-left position of the
+/// 320x200 game screen, in original art pixels. This is the
+/// original's own HUD layout — the engine replicates it, it does
+/// not design its own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct HudItem {
+    /// Sheet name in `sheets` (baked from the belt's SEQ art).
+    pub sheet: String,
+    pub x: i32,
+    pub y: i32,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
     pub format_version: u32,
@@ -249,6 +262,10 @@ pub struct Manifest {
     pub animations: Vec<StateTimeline>,
     pub objects: Vec<PlacedObject>,
     pub ground: Ground,
+    /// Authored HUD (`belka=`); empty for levels whose belt the
+    /// cook could not read.
+    #[serde(default)]
+    pub hud: Vec<HudItem>,
 }
 
 impl Manifest {
@@ -266,6 +283,7 @@ impl Manifest {
             animations: Vec::new(),
             objects: Vec::new(),
             ground: Ground { polylines: Vec::new() },
+            hud: Vec::new(),
         }
     }
 }

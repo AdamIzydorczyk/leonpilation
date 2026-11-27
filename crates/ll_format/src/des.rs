@@ -3,6 +3,10 @@
 //! **Level descriptor** (`LEVELDES/<CHAPTER>.DES`): flat `key=value` lines
 //! wiring a level together (`tlo`, `main_back`, `speed`, `pozycja`, `lew`,
 //! `platformy`, `paleta`, `animacje`/`zwierzaki`/`ani_plat`, `belka`, …).
+//!
+//! A third, tiny dialect is the HUD belt the descriptor names via
+//! `belka=` (`BELKA.DES` inside the level's ETAPY block) — see
+//! [`parse_hud`].
 //! Values are kept verbatim; interpretation belongs to the loader/cooker.
 //!
 //! **Placement files** (`ANI*.DES`, `ZWIERZ*.DES` referenced from the level
@@ -135,4 +139,56 @@ pub fn parse_placement(text: &str) -> Result<PlacementDoc> {
 
 fn parse_coord(s: &str, line: usize) -> Result<i32> {
     s.trim().parse().map_err(|_| FormatError::Text { line, reason: format!("bad coord {s:?}") })
+}
+
+// --- HUD belt (`belka.des`, the level descriptor's `belka=`) ---------------
+
+/// One authored interface element: art file + its top-left on the
+/// 320x200 game screen. Shipped belts lay out the energy head and
+/// lives digits bottom-left, and the item slot (frame, count
+/// digits, coconut icon) bottom-right — exactly what the reference
+/// videos show.
+#[derive(Clone, Debug)]
+pub struct HudItem {
+    pub x: i32,
+    pub y: i32,
+    /// Art file as authored (`energia.seq`, verbatim).
+    pub name: String,
+    /// The optional numeric prefix before the name (`10 energia.seq`):
+    /// the original's frame/state count for that art.
+    pub frames_hint: Option<u32>,
+}
+
+/// Grammar (verified against `ZARIA.01`'s belt): pairs of lines —
+///
+/// ```text
+/// x,y
+/// [N ]name.seq
+/// ```
+pub fn parse_hud(text: &str) -> Result<Vec<HudItem>> {
+    let mut items = Vec::new();
+    let mut pending: Option<(i32, i32)> = None;
+    for (lineno, raw) in text.lines().enumerate() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with(';') || line.starts_with('#') {
+            continue;
+        }
+        if let Some((xs, ys)) = line.split_once(',') {
+            pending = Some((parse_coord(xs, lineno)?, parse_coord(ys, lineno)?));
+            continue;
+        }
+        let (frames_hint, name) = match line.split_once(char::is_whitespace) {
+            Some((n, rest)) => match n.trim().parse::<u32>() {
+                Ok(n) => (Some(n), rest.trim()),
+                Err(_) => (None, line),
+            },
+            None => (None, line),
+        };
+        let (x, y) = pending.take().ok_or(FormatError::Text {
+            line: lineno,
+            reason: "art line without a preceding coordinate".into(),
+        })?;
+        items.push(HudItem { x, y, name: name.to_owned(), frames_hint });
+    }
+    Ok(items)
 }

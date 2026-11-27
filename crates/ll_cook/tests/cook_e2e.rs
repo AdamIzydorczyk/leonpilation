@@ -39,6 +39,32 @@ fn cook_zaria01_end_to_end() {
     assert_eq!(m.level.world_size.h, 700);
     assert_eq!(m.level.spawn, ll_cook::manifest::PointI32 { x: 50, y: 640 });
 
+    // The interface: ZARIA's `belka.des` belt, baked verbatim —
+    // energy head + lives digits bottom-left, the framed item slot
+    // bottom-right (bowl panel, count digits, tool icons).
+    assert_eq!(summary.hud, 5, "the belt describes five interface parts");
+    for (sheet, x, y) in [
+        ("hud_energia", 3, 158),
+        ("hud_cyfryd", 40, 173),
+        ("hud_tools", 285, 165),
+        ("hud_cyfry_m", 289, 168),
+        ("hud_ikoko", 285, 165),
+    ] {
+        let h = m.hud.iter().find(|h| h.sheet == sheet).expect("belt item cooked");
+        assert_eq!((h.x, h.y), (x, y), "belt position verbatim");
+        let s = m.sheets.iter().find(|s| s.name == sheet).expect("belt art baked");
+        assert!(!s.frames.is_empty());
+        assert!(dir.join(&s.png).exists(), "belt PNG on disk");
+    }
+    let face = m.sheets.iter().find(|s| s.name == "hud_energia").unwrap();
+    assert_eq!(face.frames.len(), 10, "energy head: one frame per energy state");
+    let digits = m.sheets.iter().find(|s| s.name == "hud_cyfry_m").unwrap();
+    assert_eq!(digits.frames.len(), 10, "a digit frame per digit");
+    let tools = m.sheets.iter().find(|s| s.name == "hud_tools").unwrap();
+    assert_eq!(tools.frames.len(), 4, "framed icons for the tools");
+    let bowl = m.sheets.iter().find(|s| s.name == "hud_ikoko").unwrap();
+    assert_eq!(bowl.frames.len(), 1, "the slot panel is a single picture");
+
     // Layer PNGs exist and match the geometry in the manifest. The same
     // check on sheets pins the class of bug where two leaves share a
     // stem (LICHA/SEP `move`) and the second bake overwrites the first

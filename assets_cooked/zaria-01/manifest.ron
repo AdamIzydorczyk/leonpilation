@@ -1,5 +1,5 @@
 (
-    format_version: 9,
+    format_version: 10,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -12472,6 +12472,581 @@
                 ),
             ],
         ),
+        (
+            name: "hud_energia",
+            png: "hud/energia.png",
+            size: (
+                w: 330,
+                h: 42,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 34,
+                    h: 42,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 34,
+                    y: 0,
+                    w: 30,
+                    h: 41,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 64,
+                    y: 0,
+                    w: 30,
+                    h: 41,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 94,
+                    y: 0,
+                    w: 32,
+                    h: 41,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 126,
+                    y: 0,
+                    w: 34,
+                    h: 42,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 160,
+                    y: 0,
+                    w: 36,
+                    h: 42,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 196,
+                    y: 0,
+                    w: 38,
+                    h: 42,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 234,
+                    y: 0,
+                    w: 32,
+                    h: 41,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 266,
+                    y: 0,
+                    w: 32,
+                    h: 41,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 298,
+                    y: 0,
+                    w: 32,
+                    h: 42,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "hud_cyfryd",
+            png: "hud/cyfryd.png",
+            size: (
+                w: 130,
+                h: 29,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 24,
+                    h: 29,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 24,
+                    y: 0,
+                    w: 6,
+                    h: 19,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 30,
+                    y: 0,
+                    w: 14,
+                    h: 20,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 44,
+                    y: 0,
+                    w: 10,
+                    h: 19,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 54,
+                    y: 0,
+                    w: 12,
+                    h: 18,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 66,
+                    y: 0,
+                    w: 14,
+                    h: 20,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 80,
+                    y: 0,
+                    w: 14,
+                    h: 19,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 94,
+                    y: 0,
+                    w: 12,
+                    h: 19,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 106,
+                    y: 0,
+                    w: 12,
+                    h: 20,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 118,
+                    y: 0,
+                    w: 12,
+                    h: 21,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "hud_tools",
+            png: "hud/tools.png",
+            size: (
+                w: 112,
+                h: 31,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 28,
+                    h: 31,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 28,
+                    y: 0,
+                    w: 28,
+                    h: 31,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 56,
+                    y: 0,
+                    w: 28,
+                    h: 31,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 84,
+                    y: 0,
+                    w: 28,
+                    h: 31,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "hud_cyfry_m",
+            png: "hud/cyfry_m.png",
+            size: (
+                w: 102,
+                h: 15,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 12,
+                    h: 13,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 12,
+                    y: 0,
+                    w: 6,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 18,
+                    y: 0,
+                    w: 12,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 30,
+                    y: 0,
+                    w: 10,
+                    h: 13,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 40,
+                    y: 0,
+                    w: 12,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 52,
+                    y: 0,
+                    w: 10,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 62,
+                    y: 0,
+                    w: 10,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 72,
+                    y: 0,
+                    w: 10,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 82,
+                    y: 0,
+                    w: 10,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 92,
+                    y: 0,
+                    w: 10,
+                    h: 15,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "hud_ikoko",
+            png: "hud/ikoko.png",
+            size: (
+                w: 28,
+                h: 31,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 28,
+                    h: 31,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
     ],
     animations: [
         (
@@ -17481,4 +18056,31 @@
             ],
         ],
     ),
+    hud: [
+        (
+            sheet: "hud_energia",
+            x: 3,
+            y: 158,
+        ),
+        (
+            sheet: "hud_cyfryd",
+            x: 40,
+            y: 173,
+        ),
+        (
+            sheet: "hud_tools",
+            x: 285,
+            y: 165,
+        ),
+        (
+            sheet: "hud_cyfry_m",
+            x: 289,
+            y: 168,
+        ),
+        (
+            sheet: "hud_ikoko",
+            x: 285,
+            y: 165,
+        ),
+    ],
 )
