@@ -1,47 +1,58 @@
 //! Collectibles: the items a level offers on its map, the inventory,
 //! and the corner HUD that shows what the lion carries.
 //!
-//! Coconuts are AUTHORED objects: ZARIA.01 places 16 `POCISK`
-//! elements with the `pocisk_kokos` sheet — the red fruit hanging on
-//! the big tree and the palms, exactly what the reference
-//! playthrough shows the lion picking up and throwing
-//! (`reference/video/zax37/ZARIA.01.mkv`), with the corner slot
-//! counting them. They already draw as placed objects; collecting
-//! one only hides the placement and counts it (`authored_fruit`).
-//! Do NOT invent loose ground coconuts — the reference and the user
-//! both reject them ("big coconuts appear on the level what
-//! shouldn't appear").
+//! EVERY collectible is an authored object — nothing here is placed
+//! by the engine and nothing invents art. ZARIA.01's whole pickup
+//! set lives in its own data:
 //!
-//! The tools are the open half: the original placed them as separate
-//! object groups (the GRABOBJ family — `KIJ`, `KILOF`, `SIATKA` — a
-//! DES section `ll_cook` does not parse yet), so their placements
-//! here are engine-side data, laid ON the authored ground polylines
-//! so the level's own routes lead past them: the stick on the
-//! opening walk, the insect net as the reward for the authored
-//! terrace hop, the pickaxe on the high terrace beside the `KAMIEN`
-//! rocks it is meant for. A placement test checks them against the
-//! real ground so the data cannot drift away from the level. The
-//! tools carry generated placeholder pixel art (`icon_rgba`) — the
-//! icon *shape* is the contract here, the texture is a one-line
-//! swap when the original groups are cooked.
+//! - 16 `POCISK` placements with the `pocisk_kokos` sheet: the red
+//!   fruit hanging on the big tree and the palms — exactly what the
+//!   reference playthrough shows the lion picking up and throwing
+//!   (`reference/video/zax37/ZARIA.01.mkv`), counted by the corner
+//!   slot. Do NOT invent loose ground coconuts (the user's "big
+//!   coconuts appear on the level what shouldn't appear").
+//! - `GRABG` group headers (ANI2.DES) whose `.grp` members are
+//!   `GRABOBJ` placements — the stick (`kijek.seq`) at 190,210 on
+//!   the left canopy and the pickaxe (`kilof.seq`) at 2113,350 at
+//!   the far east. `ll_cook` expands the groups, so they arrive as
+//!   ordinary placed objects with their real sprites.
 //!
-//! The HUD is the original's own: the level's `belka.des` belt
-//! (parsed by `ll_cook`, baked into `manifest.hud`) lays out the
-//! energy head + lives digits bottom-left and the framed item slot
-//! bottom-right — every position and every pixel authored, the
-//! slot's tool icons included (`tools` frames). Only the tools'
-//! WORLD art is still placeholder (`icon_rgba`) until the
-//! KIJ/KILOF/SIATKA GRP groups are cooked.
+//! The lion's basic equipment is NOT found in the level: he carries
+//! the machete and the insect swatter (packa) from the start, like
+//! the reference shows — the slot holds the machete from the very
+//! first HUD frame (`zax37/ZARIA.01.mkv` t≈205), and the shipped
+//! data places no such items anywhere (that is why no machete or
+//! `SIATKA` world art exists in ANIMACJE). Only the pickaxe and the
+//! stick are pickable.
+//!
+//! These objects already draw through the object pipeline at their
+//! authored spots; collecting one only hides the placement
+//! (`src_index`) and counts it — the world never shows generated
+//! "icons" for items.
+//!
+//! The HUD is the original's own too: the level's `belka.des` belt
+//! (cooked into `manifest.hud`) lays out the energy head + lives
+//! digits bottom-left and the framed item slot bottom-right —
+//! every pixel and position authored, the slot's tool icons
+//! included (`tools` frames).
 
 use std::collections::BTreeMap;
 
-use ll_cook::manifest::PlacedObject;
+use ll_cook::manifest::Manifest;
 
-/// What can be collected. Tools are unique; coconuts stack. The
-/// declaration order is the HUD order (tools first, fruit last).
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+/// Everything the lion can carry. The machete and the insect
+/// swatter (packa) are STARTING equipment — held from the first
+/// frame, never placed on the map. The pickaxe and stick are
+/// unique pickups; coconuts stack. Declaration order is the
+/// equipment cycle order (tools first, fruit last), and `frame`
+/// is the item's icon in the belt's `tools` sheet — read off the
+/// framed art: 0 the machete blade, 1 the swatter (bag on a
+/// stick), 2 the plain stick, 3 the pickaxe.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default)]
 pub enum ItemKind {
-    InsectNet,
+    #[default]
+    Machete,
+    Packa,
     Pickaxe,
     Stick,
     Coconut,
@@ -50,17 +61,31 @@ pub enum ItemKind {
 impl ItemKind {
     pub fn label(self) -> &'static str {
         match self {
-            ItemKind::InsectNet => "insect net",
+            ItemKind::Machete => "machete",
+            ItemKind::Packa => "packa",
             ItemKind::Pickaxe => "pickaxe",
             ItemKind::Stick => "stick",
             ItemKind::Coconut => "coconut",
         }
     }
+
+    /// Icon frame in the belt `tools` sheet; only tools have one
+    /// (the fruit has its own bowl panel).
+    pub fn tools_frame(self) -> Option<usize> {
+        match self {
+            ItemKind::Machete => Some(0),
+            ItemKind::Packa => Some(1),
+            ItemKind::Stick => Some(2),
+            ItemKind::Pickaxe => Some(3),
+            ItemKind::Coconut => None,
+        }
+    }
 }
 
-/// One collectible lying on the map; `(x, y)` is its foot point, on
-/// the ground surface itself. Authored objects carry the manifest
-/// index in `src_index` so collecting can hide the placement.
+/// One collectible lying on the map; `(x, y)` is its foot point —
+/// derived from the placement and its drawn frame box, so it matches
+/// exactly what the object pipeline paints. `src_index` is the
+/// manifest placement collecting hides.
 pub struct WorldItem {
     pub kind: ItemKind,
     pub x: f32,
@@ -70,12 +95,16 @@ pub struct WorldItem {
 }
 
 impl WorldItem {
-    fn new(kind: ItemKind, x: f32, y: f32) -> Self {
-        Self { kind, x, y, src_index: None, taken: false }
-    }
-
-    pub fn taken(&self) -> bool {
-        self.taken
+    fn at(kind: ItemKind, objects: &Manifest, index: usize) -> Option<Self> {
+        let o = &objects.objects[index];
+        let a = o.anims.first()?;
+        let sheet = objects.sheets.iter().find(|s| s.name == a.sheet)?;
+        let f = sheet.frames.get(a.frame as usize)?;
+        // Objects draw at `pos - source_anchor`; foot = bottom edge.
+        let an = f.source_anchor;
+        let x = o.pos.x as f32 - an.x as f32 + f.w as f32 / 2.0;
+        let y = o.pos.y as f32 - an.y as f32 + f.h as f32;
+        Some(Self { kind, x, y, src_index: Some(index), taken: false })
     }
 
     /// Body-vs-item overlap: the lion's box (feet at `(x, y)`, body
@@ -100,13 +129,27 @@ impl WorldItem {
     }
 }
 
-/// What the lion carries. Tools are held once; coconuts count.
+/// What the lion carries. Tools are held once; coconuts count. The
+/// lion starts the level equipped — machete and packa — exactly as
+/// the reference shows the slot from the first HUD frame; a picked
+/// tool joins the kit. `selected` is what the corner slot draws
+/// while no fruit is carried (the LP shows the player cycling the
+/// kit and the slot following), the machete first.
 #[derive(Default)]
 pub struct Inventory {
     counts: BTreeMap<ItemKind, u32>,
+    selected: ItemKind,
 }
 
 impl Inventory {
+    /// The kit at level start: the machete and the insect swatter.
+    pub fn starting() -> Self {
+        let mut inv = Self::default();
+        inv.add(ItemKind::Machete);
+        inv.add(ItemKind::Packa);
+        inv
+    }
+
     pub fn add(&mut self, kind: ItemKind) -> u32 {
         let n = self.counts.entry(kind).or_insert(0);
         // Tools never stack; fruit does.
@@ -117,218 +160,100 @@ impl Inventory {
     pub fn count(&self, kind: ItemKind) -> u32 {
         self.counts.get(&kind).copied().unwrap_or(0)
     }
-}
 
-/// The engine-placed tools of a level. Only ZARIA.01 has curated
-/// placements for now; every other level offers none rather than
-/// guessing. (Coconuts are NOT here — they are authored, see
-/// `authored_fruit`.)
-pub fn level_items(level_name: &str) -> Vec<WorldItem> {
-    if !level_name.eq_ignore_ascii_case("ZARIA.01") {
-        return Vec::new();
+    /// The held tools in kit order.
+    pub fn tools(&self) -> Vec<ItemKind> {
+        [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick]
+            .into_iter()
+            .filter(|k| self.count(*k) > 0)
+            .collect()
     }
-    // Every y is the authored ground line at that x — do not "fix"
-    // one without the placement test, which checks them all.
-    vec![
-        // The opening walk.
-        WorldItem::new(ItemKind::Stick, 300.0, 683.0),
-        // Reward for the authored shore → rock-terrace hop.
-        WorldItem::new(ItemKind::InsectNet, 810.0, 552.0),
-        // The high terrace above the KAMIEN rocks — the pickaxe's
-        // own job is those rocks, so they share a ledge.
-        WorldItem::new(ItemKind::Pickaxe, 1470.0, 231.0),
-    ]
-}
 
-/// The authored fruit of a level: every `POCISK` placement drawing
-/// from the `pocisk_kokos` sheet is a pickable coconut (hanging on
-/// the tree and palms — that is how the original shows them). The
-/// foot point is derived from the drawn frame box, and the manifest
-/// index is kept so a collected fruit stops drawing.
-pub fn authored_fruit(objects: &[PlacedObject]) -> Vec<WorldItem> {
-    // `pocisk_kokos` is one 12x13 frame anchored top-left at pos,
-    // so the fruit occupies (pos.x, pos.y)..(pos.x+12, pos.y+13).
-    let (fruit_w, fruit_h) = (12.0f32, 13.0f32);
-    objects
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| {
-            o.kind.eq_ignore_ascii_case("POCISK")
-                && o.anims.iter().any(|a| a.sheet == "pocisk_kokos")
-        })
-        .map(|(i, o)| {
-            let mut it = WorldItem::new(
-                ItemKind::Coconut,
-                o.pos.x as f32 + fruit_w / 2.0,
-                o.pos.y as f32 + fruit_h,
-            );
-            it.src_index = Some(i);
-            it
-        })
-        .collect()
-}
-
-/// Placeholder icon art for a tool: RGBA, top-down rows. `None` for
-/// the coconut — it has real authored art, never a placeholder.
-pub fn icon_rgba(kind: ItemKind) -> Option<(u32, u32, Vec<u8>)> {
-    let art: &[&str] = match kind {
-        ItemKind::InsectNet => &NET_ART,
-        ItemKind::Pickaxe => &PICKAXE_ART,
-        ItemKind::Stick => &STICK_ART,
-        ItemKind::Coconut => return None,
-    };
-    Some(render_art(art))
-}
-
-fn render_art(art: &[&str]) -> (u32, u32, Vec<u8>) {
-    let h = art.len() as u32;
-    let w = art[0].chars().count() as u32;
-    let mut rgba = Vec::with_capacity((w * h * 4) as usize);
-    for row in art {
-        for c in row.chars() {
-            rgba.extend_from_slice(&pixel(c));
+    /// What the slot shows: the selected tool if it is still held
+    /// (the starting kit is never lost, so in practice it always
+    /// is), else the first held one.
+    pub fn selected_tool(&self) -> Option<ItemKind> {
+        if self.count(self.selected) > 0 {
+            Some(self.selected)
+        } else {
+            self.tools().first().copied()
         }
     }
-    (w, h, rgba)
-}
 
-fn pixel(c: char) -> [u8; 4] {
-    match c {
-        'r' => [200, 70, 60, 255],   // net hoop
-        'm' => [235, 235, 215, 255], // net mesh
-        'd' => [70, 75, 90, 255],    // dark steel
-        'D' => [170, 175, 190, 255], // steel
-        'h' => [110, 70, 35, 255],   // dark wood
-        'H' => [185, 130, 70, 255],  // wood
-        'b' => [120, 80, 40, 255],   // stick bark
-        'g' => [70, 150, 60, 255],   // leaf
-        _ => [0, 0, 0, 0],           // transparent
+    /// Cycle to the next held tool (the player's equipment key).
+    pub fn cycle_selected(&mut self) {
+        let tools = self.tools();
+        if tools.is_empty() {
+            return;
+        }
+        let i = tools.iter().position(|k| *k == self.selected).map_or(0, |i| (i + 1) % tools.len());
+        self.selected = tools[i];
     }
 }
 
-const NET_ART: [&str; 16] = [
-    "................",
-    ".....rrrrrr.....",
-    "....r.....r.....",
-    "...r.m.m.m.r....",
-    "...r.mmmmm.r....",
-    "...r.m.m.m.r....",
-    "...r.mmmmm.r....",
-    "...r.m.m.m.r....",
-    "....r.....r.....",
-    ".....rr.rrr.....",
-    "........hh......",
-    ".......hh.......",
-    "......hh........",
-    ".....hh.........",
-    "....hh..........",
-    "................",
-];
+/// Which pickable a `GRABOBJ` member is, by its baked sheet stem.
+fn grabobj_kind(sheet: &str) -> Option<ItemKind> {
+    match sheet {
+        "grabobj_kijek" => Some(ItemKind::Stick),
+        "grabobj_kilof" => Some(ItemKind::Pickaxe),
+        _ => None,
+    }
+}
 
-const PICKAXE_ART: [&str; 16] = [
-    "................",
-    "..dd........dd..",
-    ".dd.dddddddd.dd.",
-    ".dDDDDDDDDDDDDd.",
-    "..dDDDDhhDDDDd..",
-    ".......hHh......",
-    ".......hHh......",
-    ".......hHh......",
-    ".......hHh......",
-    ".......hHh......",
-    ".......hHh......",
-    ".......hHh......",
-    "......hHh.......",
-    "......hHh.......",
-    ".....hhh........",
-    "................",
-];
-
-const STICK_ART: [&str; 16] = [
-    "................",
-    ".............bb.",
-    "............bbb.",
-    "..........bbb...",
-    "....g...bbb.....",
-    "...ggg.bbb......",
-    "....g..bbb......",
-    ".......bbb......",
-    "......bbb.......",
-    ".....bbb........",
-    "....bbb.........",
-    "...bbb..........",
-    "..bbb...........",
-    ".bbb............",
-    "bbb.............",
-    "................",
-];
+/// The level's whole pickup set, read off its authored placements:
+/// fruit from `POCISK`/`pocisk_kokos`, tools from the expanded
+/// `GRABG` groups' `GRABOBJ` members. An unknown `GRABOBJ` art is
+/// skipped (never guessed at) with a warning naming the sheet.
+pub fn authored_pickups(objects: &Manifest) -> Vec<WorldItem> {
+    let mut out = Vec::new();
+    for (i, o) in objects.objects.iter().enumerate() {
+        let kind = if o.kind.eq_ignore_ascii_case("POCISK")
+            && o.anims.iter().any(|a| a.sheet == "pocisk_kokos")
+        {
+            ItemKind::Coconut
+        } else if o.kind.eq_ignore_ascii_case("GRABOBJ") {
+            match o.anims.first().and_then(|a| grabobj_kind(&a.sheet)) {
+                Some(k) => k,
+                None => {
+                    if let Some(a) = o.anims.first() {
+                        log::warn!("unknown GRABOBJ art {} at ({},{}) — not pickable",
+                            a.sheet, o.pos.x, o.pos.y);
+                    }
+                    continue;
+                }
+            }
+        } else {
+            continue;
+        };
+        if let Some(it) = WorldItem::at(kind, objects, i) {
+            out.push(it);
+        }
+    }
+    out
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::terrain::Terrain;
     use std::path::Path;
 
-    /// The curated tool placements are only honest while they stand
-    /// on the REAL level ground — check every one against the cooked
-    /// polylines — and the coconuts must be the AUTHORED fruit, not
-    /// invented ground spots (the user's "big coconuts appear on the
-    /// level what shouldn't appear").
-    #[test]
-    fn curated_zaria_items_stand_on_the_authored_ground() {
+    fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
         let text = std::fs::read_to_string(dir.join("manifest.ron"))
             .expect("cooked ZARIA.01 manifest (test needs it)");
-        let m: ll_cook::manifest::Manifest =
-            ron::from_str(&text).expect("parse manifest.ron");
-        let terrain = Terrain::from_polylines(&m.ground.polylines, m.level.world_size.h as f32);
-
-        let items = level_items(&m.level.name);
-        assert!(
-            items.iter().all(|i| i.kind != ItemKind::Coconut),
-            "coconuts are authored objects, never invented spots"
-        );
-        for kind in [ItemKind::Stick, ItemKind::InsectNet, ItemKind::Pickaxe] {
-            assert_eq!(
-                items.iter().filter(|i| i.kind == kind).count(),
-                1,
-                "exactly one {}",
-                kind.label()
-            );
-        }
-
-        for it in &items {
-            assert!(it.x > 0.0 && it.x < m.level.world_size.w as f32);
-            let (_, y) = terrain.support(it.x, it.y, 2.0).unwrap_or_else(|| {
-                panic!(
-                    "{} at ({},{}) floats — no authored ground line at x={}",
-                    it.kind.label(),
-                    it.x,
-                    it.y,
-                    it.x
-                )
-            });
-            assert!(
-                (y - it.y).abs() <= 2.0,
-                "{} at ({},{}) drifts off the surface at y={y}",
-                it.kind.label(),
-                it.x,
-                it.y
-            );
-        }
+        ron::from_str(&text).expect("parse manifest.ron")
     }
 
-    /// The level's own fruit is the collection: ZARIA.01 places the
-    /// `pocisk_kokos` fruit on tree and palms; every one of them
-    /// must become a pickable, and nothing else may.
+    /// The level's own placements ARE the collection: every authored
+    /// fruit and every group-placed tool becomes a pickable, nothing
+    /// else may, and their foot points sit exactly on what the
+    /// object pipeline draws (`pos - source_anchor + frame box`).
     #[test]
-    fn the_authored_fruit_is_the_coconut_collection() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron")).unwrap();
-        let m: ll_cook::manifest::Manifest = ron::from_str(&text).unwrap();
+    fn the_authored_placements_are_the_whole_collection() {
+        let m = zaria();
+        let items = authored_pickups(&m);
 
-        let fruit = authored_fruit(&m.objects);
-        let authored = m
+        let fruit_authored = m
             .objects
             .iter()
             .filter(|o| {
@@ -336,32 +261,51 @@ mod tests {
                     && o.anims.iter().any(|a| a.sheet == "pocisk_kokos")
             })
             .count();
-        assert!(authored >= 10, "the map hangs real fruit");
-        assert_eq!(fruit.len(), authored);
-        for f in &fruit {
-            assert_eq!(f.kind, ItemKind::Coconut);
-            let i = f.src_index.expect("fruit tracks its placement");
-            assert!(matches!(m.objects[i].kind.as_str(), "POCISK"));
+        assert!(fruit_authored >= 10, "the map hangs real fruit");
+        assert_eq!(
+            items.iter().filter(|i| i.kind == ItemKind::Coconut).count(),
+            fruit_authored
+        );
+        for kind in [ItemKind::Stick, ItemKind::Pickaxe] {
+            assert_eq!(
+                items.iter().filter(|i| i.kind == kind).count(),
+                1,
+                "exactly one {} (the level's GRABG groups place one)",
+                kind.label()
+            );
         }
-    }
 
-    #[test]
-    fn other_levels_are_empty_for_now() {
-        assert!(level_items("ENA2").is_empty());
+        // Foot points must match the authored draw boxes: pick the
+        // stick's placement and recompute where it paints.
+        let stick = items.iter().find(|i| i.kind == ItemKind::Stick).unwrap();
+        let i = stick.src_index.expect("items track their placement");
+        let o = &m.objects[i];
+        assert_eq!(o.kind, "GRABOBJ");
+        assert_eq!((o.pos.x, o.pos.y), (190, 210), "the authored position");
+        let a = o.anims.first().unwrap();
+        let sheet = m.sheets.iter().find(|s| s.name == a.sheet).unwrap();
+        let f = &sheet.frames[a.frame as usize];
+        assert_eq!(
+            (stick.x, stick.y),
+            (
+                o.pos.x as f32 - f.source_anchor.x as f32 + f.w as f32 / 2.0,
+                o.pos.y as f32 - f.source_anchor.y as f32 + f.h as f32,
+            )
+        );
     }
 
     #[test]
     fn walking_or_jumping_into_an_item_collects_it_once() {
-        let mut it = WorldItem::new(ItemKind::Coconut, 100.0, 200.0);
+        let mut it = WorldItem { kind: ItemKind::Coconut, x: 100.0, y: 200.0, src_index: None, taken: false };
         // Walking past on the same surface.
         assert!(it.collect(118.0, 200.0));
         assert!(!it.collect(100.0, 200.0), "never picked twice");
         // Brushing it mid-jump just above the shelf works…
-        let mut it = WorldItem::new(ItemKind::Coconut, 100.0, 200.0);
+        let mut it = WorldItem { kind: ItemKind::Coconut, x: 100.0, y: 200.0, src_index: None, taken: false };
         assert!(it.collect(100.0, 170.0));
         // …but leaping well over it, passing fully below it, or
         // wide of it never does.
-        let mut it = WorldItem::new(ItemKind::Coconut, 100.0, 200.0);
+        let mut it = WorldItem { kind: ItemKind::Coconut, x: 100.0, y: 200.0, src_index: None, taken: false };
         assert!(!it.collect(100.0, 150.0));
         assert!(!it.collect(100.0, 270.0));
         assert!(!it.collect(130.0, 200.0));
@@ -379,15 +323,36 @@ mod tests {
         assert_eq!(inv.count(ItemKind::Stick), 0);
     }
 
+    /// The lion starts equipped (machete + packa) exactly as the LP
+    /// shows the slot from its first frame, and the cycle steps
+    /// only through what is actually held.
     #[test]
-    fn tool_icons_are_real_pixels_and_coconut_has_none() {
-        for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
-            let (w, h, rgba) = icon_rgba(kind).unwrap();
-            assert_eq!((w, h), (16, 16));
-            assert_eq!(rgba.len(), (w * h * 4) as usize);
-            let solid = rgba.chunks_exact(4).filter(|p| p[3] > 0).count();
-            assert!(solid > 40, "{} icon is almost empty", kind.label());
+    fn the_lion_starts_equipped_and_cycles_held_tools_only() {
+        let mut inv = Inventory::starting();
+        assert_eq!(inv.count(ItemKind::Machete), 1);
+        assert_eq!(inv.count(ItemKind::Packa), 1);
+        assert_eq!(inv.selected_tool(), Some(ItemKind::Machete), "machete first");
+        inv.cycle_selected();
+        assert_eq!(inv.selected_tool(), Some(ItemKind::Packa));
+        inv.add(ItemKind::Stick); // picked up on the way
+        inv.cycle_selected();
+        assert_eq!(inv.selected_tool(), Some(ItemKind::Stick), "skips nothing held");
+        inv.cycle_selected();
+        assert_eq!(inv.selected_tool(), Some(ItemKind::Machete), "wraps around");
+    }
+
+    /// The `tools` belt sheet holds four framed icons; read off the
+    /// art they are: machete, packa (bag on a stick), stick, pickaxe.
+    #[test]
+    fn every_tool_maps_to_its_frame_in_the_belt() {
+        for (kind, frame) in [
+            (ItemKind::Machete, 0),
+            (ItemKind::Packa, 1),
+            (ItemKind::Stick, 2),
+            (ItemKind::Pickaxe, 3),
+        ] {
+            assert_eq!(kind.tools_frame(), Some(frame));
         }
-        assert!(icon_rgba(ItemKind::Coconut).is_none(), "it has real art");
+        assert_eq!(ItemKind::Coconut.tools_frame(), None, "fruit has its own panel");
     }
 }

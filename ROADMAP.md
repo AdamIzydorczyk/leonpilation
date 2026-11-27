@@ -24,12 +24,18 @@ opening chain. Concrete gaps to close:
   `A_KAMIEN`, `A_PATYK`) — action-button family
   *(the authored interface is live: each level's `belka.des`
   belt is cooked (`des::parse_hud` → `manifest.hud` + `hud/`
-  art) and drawn verbatim — energy head + lives digits
-  bottom-left, the framed slot (fruit bowl + count digits /
-  tool icons) bottom-right; still open: driving the head/
-  lives from real energy & death state, the GRABOBJ world
-  groups (`KIJ`/`KILOF`/`SIATKA`, OI-065 GRP format), and
-  the interact states)*
+  art) and drawn verbatim at view-proportionate scale — energy
+  head + lives digits bottom-left, the framed slot bottom-right
+  (fruit bowl + count digits, or the SELECTED equipment item:
+  the lion starts equipped with machete + packa, Tab/`e` cycles
+  the kit). The pickables are authored too — `GRABG` headers
+  expand through their `.grp` members into `GRABOBJ` placements
+  (stick, pickaxe) with their real sprites and class-correct
+  GWIAZDKI sparkles. Still open: driving the head/lives from
+  real energy & death state, and the lion's interact states
+  (`A_PALMA`, `A_KAMIEN`, `A_PATYK`) — items are picked up on
+  touch today; whether the original required the action key is
+  unsettled)*
 - creatures as hazards: contact damage (`damage`/`energy` props
   are cooked but unused), lion health/lives, death → respawn
   (this also drives the HUD's energy head + lives number, which

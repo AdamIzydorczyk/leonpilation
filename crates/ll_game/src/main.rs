@@ -117,6 +117,8 @@ struct Game {
     right_held: bool,
     jump_held: bool,
     jump_latch: bool,
+    /// Tab press awaiting the next physics tick (equipment cycle).
+    equip_latch: bool,
     phys_acc: f32,
     phys_steps: u64,
     last: Instant,
@@ -146,14 +148,12 @@ struct Game {
     water_tracks: BTreeMap<String, Vec<i32>>,
     debug_tex: Option<TexId>,
     /// Collectibles on the map and what the lion has picked up (see
-    /// the `items` module). `tool_tex` holds the generated tool-icon
-    /// textures with their sizes; coconuts draw from the authored
-    /// `pocisk_kokos` sheet.
+    /// the `items` module): every one is an authored placement, drawn
+    /// by the object pipeline until it is taken.
     items: Vec<WorldItem>,
     inventory: Inventory,
-    tool_tex: BTreeMap<ItemKind, (TexId, u32, u32)>,
-    /// Manifest indexes of collected authored objects (fruit) — they
-    /// stop drawing once taken.
+    /// Manifest indexes of collected authored objects (fruit, tools)
+    /// — they stop drawing once taken.
     hidden_objects: Vec<usize>,
 }
 
@@ -243,23 +243,15 @@ impl Game {
             .filter_map(|(i, o)| Gadget::from_placed(i, o))
             .collect();
         log::info!("creatures alive: {}, gadgets armed: {}", self.creatures.len(), self.gadgets.len());
-        // Collectibles for this level: the engine-placed tools plus
-        // the AUTHORED fruit (`POCISK`/`pocisk_kokos` placements —
-        // the coconuts hanging on tree and palms, exactly where the
-        // reference shows them). Tool WORLD art is generated
-        // placeholder pixels (KIJ/KILOF/SIATKA groups are not
-        // cooked yet); the HUD needs nothing extra — its art is the
-        // level's own cooked belt sheets (`manifest.hud`).
-        self.items = items::level_items(&level.manifest.level.name);
-        self.items.extend(items::authored_fruit(&level.manifest.objects));
-        for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
-            if let Some((w, h, rgba)) = items::icon_rgba(kind) {
-                let tex = renderer.upload_rgba(&format!("item-{kind:?}"), w, h, &rgba);
-                self.tool_tex.insert(kind, (tex, w, h));
-            }
-        }
+        // Collectibles for this level: every one read off the level's
+        // own authored placements — `POCISK` fruit and the expanded
+        // `GRABG` groups' `GRABOBJ` tools — drawn by the object
+        // pipeline with their real sprites until collected. The HUD
+        // needs nothing extra either: its art is the level's cooked
+        // belt sheets (`manifest.hud`).
+        self.items = items::authored_pickups(&level.manifest);
         log::info!(
-            "collectibles on the map: {} (authored fruit included); interface belt items: {}",
+            "pickables on the map: {} (all authored); interface belt items: {}",
             self.items.len(),
             level.manifest.hud.len()
         );
@@ -327,6 +319,7 @@ impl Game {
                 self.resize_view();
             }
             KeyCode::KeyR if down => self.reset_lion(),
+            KeyCode::Tab if down => self.equip_latch = true,
             KeyCode::Escape => event_loop.exit(),
             _ => {}
         }
@@ -383,6 +376,7 @@ impl Game {
                     jump_held: self.phys_steps % 90 >= 60 && self.phys_steps % 90 < 100,
                     up: false,
                     down: false,
+                    equip_pressed: false,
                 }
             } else {
                 StepInput {
@@ -391,9 +385,14 @@ impl Game {
                     jump_held: self.jump_held,
                     up: self.up_held,
                     down: self.down_held,
+                    equip_pressed: self.equip_latch,
                 }
             };
             self.jump_latch = false;
+            if input.equip_pressed {
+                self.inventory.cycle_selected();
+                log::debug!("equipment cycled");
+            }
             if let Some(terrain) = &self.terrain {
                 lion.set_climb(climb_zone(&self.gadgets, level, lion));
                 lion.step(&input, terrain, ww);
@@ -599,18 +598,6 @@ impl Game {
             }
         }
 
-        // Engine-placed tools draw over the props, under the lion; a
-        // small bob makes them read as pickups. (Authored fruit like
-        // the coconuts draw through the object pipeline at their
-        // authored spots — collected ones are skipped there.)
-        let t = self.phys_steps as f32 * PHYS_DT;
-        for it in self.items.iter().filter(|i| !i.taken() && i.src_index.is_none()) {
-            let bob = (t * 3.0 + it.x * 0.7).sin() * 2.0;
-            if let Some(spr) = item_sprite(&self.tool_tex, it, bob) {
-                sprites.push(spr);
-            }
-        }
-
         if let Some(spr) = lion_sprite(level, lion, frame_idx) {
             sprites.push(spr);
         }
@@ -779,20 +766,6 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
         let (frame, mirrored) =
             anim.map_or((0, false), |a| (a.frame as usize, a.mirrored));
         if let Some(spr) = object_sprite(&level, obj, frame, mirrored) {
-            sprites.push(spr);
-        }
-    }
-    // Engine-placed tools on the map (`--shot` is a placement check;
-    // the authored fruit already drew through the object pipeline).
-    let mut tool_tex = BTreeMap::new();
-    for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
-        if let Some((w, h, rgba)) = items::icon_rgba(kind) {
-            let tex = renderer.upload_rgba(&format!("item-{kind:?}"), w, h, &rgba);
-            tool_tex.insert(kind, (tex, w, h));
-        }
-    }
-    for it in &items::level_items(&level.manifest.level.name) {
-        if let Some(spr) = item_sprite(&tool_tex, it, 0.0) {
             sprites.push(spr);
         }
     }
@@ -1191,25 +1164,6 @@ fn sheet_frame<'a>(
     sheet.frames.get(frame_idx.min(sheet.frames.len() - 1))
 }
 
-/// Render of an uncollected ENGINE-PLACED tool at its spot, drawn
-/// 2× so it reads against the lion's own size, from its generated
-/// icon texture (the authored KIJ/KILOF/SIATKA groups are not
-/// cooked — see the `items` module). Authored objects like the
-/// coconut fruit draw through the normal object pipeline instead.
-fn item_sprite(
-    tool_tex: &BTreeMap<ItemKind, (TexId, u32, u32)>,
-    it: &WorldItem,
-    bob: f32,
-) -> Option<Sprite> {
-    let (tex, sw, sh) = *tool_tex.get(&it.kind)?;
-    let (w, h) = (sw as f32 * 2.0, sh as f32 * 2.0);
-    Some(Sprite {
-        tex,
-        src: [0, 0, sw, sh],
-        dst: [it.x - w / 2.0, it.y + bob - h, w, h],
-    })
-}
-
 /// The interface, exactly as authored. The level's `belka.des`
 /// belt (cooked into `manifest.hud`) names every part and its
 /// top-left on the original 320x200 screen: the energy head
@@ -1221,32 +1175,36 @@ fn item_sprite(
 /// slot images for the held tools. The reference frames settle
 /// which shows when: with fruit in the pack the slot is the bowl
 /// panel + the count ("03" over it); with a tool held the slot is
-/// that tool's frame. Positions hang from the view's bottom edge
-/// at their authored distance from the near side, at 1 art px =
-/// 2 world px — the original showed this 320x200 screen exactly
-/// 2x, the ratio our camera runs at. Neither energy nor lives has
-/// a system yet, so the head shows its full frame and the lives
-/// number keeps the authored level-start value (the LP frame for
-/// ZARIA.01 shows 6); wiring both to real state is roadmap work.
+/// that tool's frame.
+///
+/// Like the original, the interface belongs to the SCREEN, not to
+/// the world: it is authored for the 320x200 picture the game
+/// shows, so it scales with the current view (`view/320` per art
+/// px) and hangs at its authored distance from the view's bottom
+/// corners — identical proportion and layout at any window size or
+/// zoom. Neither energy nor lives has a system yet, so the head
+/// shows its full frame and the lives number keeps the authored
+/// level-start value (the LP frame for ZARIA.01 shows 6); wiring
+/// both to real state is roadmap work.
 fn hud_sprites(inventory: &Inventory, level: &LevelAssets, cam: &FollowCam) -> Vec<Sprite> {
-    const S: f32 = 2.0;
-    const SCREEN_W: i32 = 320;
-    const SCREEN_H: i32 = 200;
+    const SCREEN_W: f32 = 320.0;
+    const SCREEN_H: f32 = 200.0;
     /// Lives as the original starts the level with — the LP frame,
     /// until death accounting exists to maintain a real number.
     const LIVES_AT_START: u32 = 6;
     let mut out = Vec::new();
 
-    // The belt was authored for the full 320x200 screen; our view
-    // may show a little less of it — keep every element at its
-    // authored distance from the bottom edge and the nearer side.
+    // Art px -> world px for the CURRENT view; positions are kept
+    // at their authored distance from the bottom edge and the near
+    // side (the view may show less than the full 200 rows).
+    let s = cam.view_w / SCREEN_W;
     let place = |x: i32, y: i32| -> (f32, f32) {
-        let sx = if x < SCREEN_W / 2 {
-            cam.left + x as f32 * S
+        let sx = if (x as f32) < SCREEN_W / 2.0 {
+            cam.left + x as f32 * s
         } else {
-            cam.left + cam.view_w - (SCREEN_W - x) as f32 * S
+            cam.left + cam.view_w - (SCREEN_W - x as f32) * s
         };
-        (sx, cam.top + cam.view_h - (SCREEN_H - y) as f32 * S)
+        (sx, cam.top + cam.view_h - (SCREEN_H - y as f32) * s)
     };
     let frame_sprite = |sheet: &str, frame: usize, dx: f32, x: i32, y: i32| -> Option<Sprite> {
         let (Some(&tex), Some(f)) = (level.sheets.get(sheet), sheet_frame(level, sheet, frame))
@@ -1257,7 +1215,7 @@ fn hud_sprites(inventory: &Inventory, level: &LevelAssets, cam: &FollowCam) -> V
         Some(Sprite {
             tex,
             src: [f.x, f.y, f.w, f.h],
-            dst: [sx + dx, sy, f.w as f32 * S, f.h as f32 * S],
+            dst: [sx + dx, sy, f.w as f32 * s, f.h as f32 * s],
         })
     };
     // A number through one of the belt's digit sheets: one frame
@@ -1269,7 +1227,7 @@ fn hud_sprites(inventory: &Inventory, level: &LevelAssets, cam: &FollowCam) -> V
             let d = usize::from(ch as u8 - b'0');
             if let Some(spr) = frame_sprite(sheet, d, dx, x, y) {
                 if let Some(f) = sheet_frame(level, sheet, d) {
-                    dx += f.w as f32 * S;
+                    dx += f.w as f32 * s;
                 }
                 row.push(spr);
             }
@@ -1288,7 +1246,11 @@ fn hud_sprites(inventory: &Inventory, level: &LevelAssets, cam: &FollowCam) -> V
     }
 
     // Bottom-right: ONE slot state at a time, as the reference
-    // shows it — the fruit bowl with its count, or the held tool.
+    // shows it — the fruit bowl with its count, or the SELECTED
+    // piece of equipment. The lion starts the level equipped (the
+    // slot holds the machete from the first HUD frame in the LP),
+    // and the player cycles the kit; each item draws its framed
+    // `tools` sheet icon exactly as authored (`ItemKind::tools_frame`).
     let fruit = inventory.count(ItemKind::Coconut);
     if fruit > 0 {
         if let Some(p) = placed_of("hud_ikoko") {
@@ -1297,21 +1259,10 @@ fn hud_sprites(inventory: &Inventory, level: &LevelAssets, cam: &FollowCam) -> V
         if let Some(p) = placed_of("hud_cyfry_m") {
             out.extend(digits("hud_cyfry_m", &format!("{fruit:02}"), p.x, p.y));
         }
-    } else {
-        // `tools` frames: 0 = the net, 1 = the stick, 3 = the
-        // pickaxe (frame 2 is the original's alternate stick
-        // state). Framed slot images drawn as authored.
-        let frame = [
-            (ItemKind::InsectNet, 0),
-            (ItemKind::Stick, 1),
-            (ItemKind::Pickaxe, 3),
-        ]
-        .into_iter()
-        .find(|(k, _)| inventory.count(*k) > 0)
-        .map(|(_, f)| f);
-        if let (Some(frame), Some(p)) = (frame, placed_of("hud_tools")) {
-            out.extend(frame_sprite("hud_tools", frame, 0.0, p.x, p.y));
-        }
+    } else if let (Some(frame), Some(p)) =
+        (inventory.selected_tool().and_then(ItemKind::tools_frame), placed_of("hud_tools"))
+    {
+        out.extend(frame_sprite("hud_tools", frame, 0.0, p.x, p.y));
     }
     out
 }
@@ -1418,6 +1369,7 @@ fn main() -> std::process::ExitCode {
         right_held: false,
         jump_held: false,
         jump_latch: false,
+        equip_latch: false,
         phys_acc: 0.0,
         phys_steps: 0,
         last: Instant::now(),
@@ -1436,8 +1388,7 @@ fn main() -> std::process::ExitCode {
         water_tracks: BTreeMap::new(),
         debug_tex: None,
         items: Vec::new(),
-        inventory: Inventory::default(),
-        tool_tex: BTreeMap::new(),
+        inventory: Inventory::starting(),
         hidden_objects: Vec::new(),
     };
     let Ok(event_loop) = EventLoop::new() else {

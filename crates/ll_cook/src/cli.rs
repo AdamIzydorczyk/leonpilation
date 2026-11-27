@@ -145,6 +145,24 @@ fn dump(file: PathBuf, block: Option<String>, record: Option<String>) -> Result<
                 rec.size,
                 rec.name.clone().unwrap_or_else(|| hexkey(&rec.key))
             );
+            // Leaf tables nest one level deeper (GRABOBJ -> KIJ…);
+            // list those children too so `dump` can probe a class.
+            if rec.id == 2 {
+                for inner in c.block(&rec)? {
+                    if inner.id == 0 {
+                        continue;
+                    }
+                    println!(
+                        "    {} {}: id={} off={:#x} size={:#x} {}",
+                        name,
+                        rec.name.clone().unwrap_or_else(|| hexkey(&rec.key)),
+                        inner.id,
+                        inner.data_off,
+                        inner.size,
+                        inner.name.clone().unwrap_or_else(|| hexkey(&inner.key))
+                    );
+                }
+            }
         }
         if let Some(rec_name) = record {
             let rec = c

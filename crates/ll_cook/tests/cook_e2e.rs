@@ -65,6 +65,27 @@ fn cook_zaria01_end_to_end() {
     let bowl = m.sheets.iter().find(|s| s.name == "hud_ikoko").unwrap();
     assert_eq!(bowl.frames.len(), 1, "the slot panel is a single picture");
 
+    // GRABG group headers expand into their members — the level's
+    // pickables: the stick on the left canopy, the pickaxe at the
+    // far cliff, and each group's GWIAZDKI sparkles. Every member's
+    // art resolves in the leaf its KIND names: GWIAZDKI owns its own
+    // ZARIA.SEQ under leaf GWIAZDKI, even though its script
+    // zaria01.mov lives under leaf SURPRISE (the same script drives
+    // both — taking the script's leaf painted balloons over the
+    // tools, the bug this pins).
+    for (kind, x, y, sheet) in [
+        ("GRABOBJ", 190, 210, "grabobj_kijek"),
+        ("GRABOBJ", 2113, 350, "grabobj_kilof"),
+    ] {
+        let o = m.objects.iter().find(|o| o.kind == kind && o.pos.x == x && o.pos.y == y)
+            .expect("group member placed at the authored spot");
+        assert_eq!(o.anims[0].sheet, sheet);
+    }
+    let sparkles: Vec<&ll_cook::manifest::PlacedObject> =
+        m.objects.iter().filter(|o| o.kind == "GWIAZDKI").collect();
+    assert_eq!(sparkles.len(), 4, "two sparkles per group");
+    assert!(sparkles.iter().all(|o| o.anims[0].sheet == "gwiazdki_zaria"), "class leaf wins over script leaf");
+
     // Layer PNGs exist and match the geometry in the manifest. The same
     // check on sheets pins the class of bug where two leaves share a
     // stem (LICHA/SEP `move`) and the second bake overwrites the first

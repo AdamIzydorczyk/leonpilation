@@ -6,8 +6,14 @@
 //! - First non-empty line: entry count (ignored; we parse what is there).
 //! - `TYPE,dummy|<art>.ani,<script>.mov,x,y[,extra]` — a movable object
 //!   (creature/mechanism); its states live in `<script>.mov`.
-//! - `PICT,<art>.seq,x,y` — a static picture placed at x,y (extra
-//!   backdrop planes `plan4..6`, foliage `lisc*`, …).
+//! - `<TYPE>,<art>.seq,x,y` — a static picture placed at x,y: `PICT`
+//!   (backdrop planes `plan4..6`, foliage `lisc*`, …) and the members
+//!   of an expanded group (`GRABOBJ,kijek.seq,0,0`) use this form.
+//! - `GRABG,x,y,<stem>.grp` — a GROUP HEADER: the `.grp` record
+//!   (ANIMACJE leaf table `GRABG`) is itself a placement list whose
+//!   entries are offsets from the header position. This is how the
+//!   original places the pickables (ZARIA.01: the stick at
+//!   190,210, the pickaxe at 2113,350). The cooker expands them.
 //! - Property lines (`damage=20`), movement-parameter lines (`1 33,-3`,
 //!   `23,30;53,160`), rect lines (`DRECT,...`) and blank lines are not
 //!   placements and are skipped.
@@ -31,6 +37,9 @@ pub struct Placement {
     /// Per-entry property lines attached to this placement (bounds=,
     /// scope=, damage=, energy=), key and raw value verbatim.
     pub props: Vec<(String, String)>,
+    /// For a `GRABG` group header: the `.grp` record naming its
+    /// members (verbatim, e.g. "kij.grp"). None for every other line.
+    pub group: Option<String>,
 }
 
 pub fn parse_placements(text: &str) -> Vec<Placement> {
@@ -68,10 +77,9 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
             continue;
         }
         match fields.as_slice() {
-            // PICT,art.seq,x,y
-            [kind, art, x, y]
-                if kind.eq_ignore_ascii_case("PICT") && art.len() > 4 =>
-            {
+            // <KIND>,<art>.seq,x,y — a static picture or a group member
+            // (PICT planes, GRABOBJ tools…): art given directly, no script.
+            [kind, art, x, y] if art.ends_with(".seq") => {
                 if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
                     out.push(Placement {
                         kind: (*kind).to_owned(),
@@ -80,6 +88,21 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         x,
                         y,
                         props: Vec::new(),
+                        group: None,
+                    });
+                }
+            }
+            // GRABG,x,y,<stem>.grp — group header; expanded by the cooker.
+            [kind, x, y, grp] if kind.eq_ignore_ascii_case("GRABG") && grp.ends_with(".grp") => {
+                if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
+                    out.push(Placement {
+                        kind: (*kind).to_owned(),
+                        seq_stem: None,
+                        mov: None,
+                        x,
+                        y,
+                        props: Vec::new(),
+                        group: Some(grp.to_lowercase()),
                     });
                 }
             }
@@ -93,6 +116,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         x,
                         y,
                         props: Vec::new(),
+                        group: None,
                     });
                 }
             }
@@ -175,6 +199,28 @@ mod tests {
         assert_eq!(collide("PALMA").as_deref(), Some("18,40;80,40"));
         assert_eq!(collide("KATAPULT").as_deref(), Some("7,45;40,45"));
         assert_eq!(collide("DRABINKA"), None);
+    }
+
+    #[test]
+    fn parses_grabg_headers_and_group_members() {
+        let p = parse_placements("1\r\nGRABG,190,210,kij.grp\r\n");
+        assert_eq!(p.len(), 1);
+        assert_eq!(p[0].kind, "GRABG");
+        assert_eq!(p[0].group.as_deref(), Some("kij.grp"));
+        assert_eq!((p[0].x, p[0].y), (190, 210));
+
+        // The .grp body is the same grammar: members are placements at
+        // offsets from the header, their props (FKey=) bind to the member.
+        let m = parse_placements(
+            "3\r\nGRABOBJ,kijek.seq,0,0\r\nsample=10\r\nFKey=3\r\n\
+             GWIAZDKI,dummy,zaria01.mov,20,-10\r\n",
+        );
+        assert_eq!(m.len(), 2);
+        assert_eq!(m[0].kind, "GRABOBJ");
+        assert_eq!(m[0].seq_stem.as_deref(), Some("kijek"));
+        assert!(m[0].props.contains(&("sample".to_owned(), "10".to_owned())));
+        assert!(m[0].props.contains(&("fkey".to_owned(), "3".to_owned())));
+        assert_eq!(m[1].kind, "GWIAZDKI");
     }
 
     #[test]

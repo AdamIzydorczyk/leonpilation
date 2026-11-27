@@ -393,6 +393,32 @@ fn bake_objects(
         }
     }
 
+    // Group expansion: `GRABG,x,y,stem.grp` headers place the members
+    // written in the `.grp` record (ANIMACJE, leaf table GRABG) at
+    // offsets from the header — how the original places its
+    // pickables (ZARIA.01: stick 190,210, pickaxe 2113,350).
+    let mut expanded = Vec::new();
+    for p in placements {
+        let Some(grp) = p.group.clone() else {
+            expanded.push(p);
+            continue;
+        };
+        let found = find_record(ctx.anim_hd, ctx.opts.level, &grp)
+            .map(|r| (ctx.anim_hd, r))
+            .or_else(|_| find_record(ctx.anim_cd, ctx.opts.level, &grp).map(|r| (ctx.anim_cd, r)));
+        let Ok((cont, rec)) = found else {
+            log::warn!("group {grp} not found (GRABG at {},{})", p.x, p.y);
+            continue;
+        };
+        let text = decode_text(payload(cont, &rec)?);
+        for mut m in objects::parse_placements(&text) {
+            m.x += p.x;
+            m.y += p.y;
+            expanded.push(m);
+        }
+    }
+    let placements = expanded;
+
     let mut script_cache: BTreeMap<(String, String), Option<ObjectScript>> = BTreeMap::new();
     let mut out = Vec::new();
     for p in placements {
@@ -584,7 +610,18 @@ fn parse_object_script(
             });
     }
     let (container, slot) = found.ok()?;
-    let leaf = if container.find(ctx.opts.level).is_some() {
+    // Art resolves in the leaf the PLACEMENT names — that is where its
+    // class's tables live (GWIAZDKI owns a ZARIA.SEQ even when its
+    // script zaria01.mov lives under SURPRISE: the same script drives
+    // both, the class picks the art). The owner of the mov only wins
+    // when the placement's kind names no leaf table at all.
+    let names_leaf = container.find(ctx.opts.level).is_some()
+        && [ctx.anim_hd, ctx.anim_cd]
+            .iter()
+            .any(|c| find_record(c, ctx.opts.level, kind_leaf).is_ok());
+    let leaf = if names_leaf {
+        kind_leaf.to_owned()
+    } else if container.find(ctx.opts.level).is_some() {
         owning_leaf(container, ctx.opts.level, mov_name).unwrap_or_else(|| kind_leaf.to_owned())
     } else {
         kind_leaf.to_owned()

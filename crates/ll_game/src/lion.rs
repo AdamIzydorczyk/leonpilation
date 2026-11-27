@@ -105,6 +105,9 @@ pub struct StepInput {
     /// Up/Down currently held (ladder & rope climbing intent).
     pub up: bool,
     pub down: bool,
+    /// A fresh equipment-cycle press this tick (handled by the HUD,
+    /// not by the lion).
+    pub equip_pressed: bool,
 }
 
 pub struct Animator {
@@ -646,7 +649,7 @@ mod tests {
         settle(&mut lion, &terrain);
         assert!((lion.y - 680.0).abs() < 0.01);
 
-        let input = StepInput { dir: 1, jump_pressed: false, jump_held: false, up: false, down: false };
+        let input = StepInput { dir: 1, jump_pressed: false, jump_held: false, up: false, down: false, equip_pressed: false };
         for _ in 0..30 {
             lion.step(&input, &terrain, 2240.0);
         }
@@ -671,6 +674,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
+                equip_pressed: false,
             };
             lion.step(&input, &terrain, 2240.0);
             apex = apex.min(lion.y);
@@ -698,6 +702,7 @@ mod tests {
                 jump_held: i == 0, // released immediately: tap hop
                 up: false,
                 down: false,
+                equip_pressed: false,
             };
             lion.step(&input, &terrain, 2240.0);
             apex = apex.min(lion.y);
@@ -729,7 +734,7 @@ mod tests {
                     press_at = Some(i as i64);
                 }
                 let held = press_at.is_some_and(|p| i as i64 <= p + 40);
-                let input = StepInput { dir: 1, jump_pressed: press, jump_held: held, up: false, down: false };
+                let input = StepInput { dir: 1, jump_pressed: press, jump_held: held, up: false, down: false, equip_pressed: false };
                 lion.step(&input, &edge, 2240.0);
                 if press_at.is_some() {
                     apex = apex.min(lion.y);
@@ -755,7 +760,7 @@ mod tests {
             // Press a few ticks before contact: the buffer must survive
             // the remaining fall and fire on the landing tick.
             let press = !pressed && lion.vy > 0.0 && (680.0 - lion.y) <= 10.0;
-            let input = StepInput { dir: 0, jump_pressed: press, jump_held: true, up: false, down: false };
+            let input = StepInput { dir: 0, jump_pressed: press, jump_held: true, up: false, down: false, equip_pressed: false };
             lion.step(&input, &terrain, 2240.0);
             pressed |= press;
             if landed_y == 0.0 && lion.grounded() {
@@ -853,7 +858,7 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let up =
-            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false };
+            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false, equip_pressed: false };
         for _ in 0..60 {
             lion.set_climb(Some(ladder_zone()));
             lion.step(&up, &terrain, 2240.0);
@@ -882,7 +887,7 @@ mod tests {
             700.0,
         );
         let up =
-            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false };
+            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false, equip_pressed: false };
         for _ in 0..60 {
             lion.set_climb(Some(ladder_zone()));
             lion.step(&up, &terrain, 2240.0);
@@ -907,7 +912,7 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let up =
-            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false };
+            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false, equip_pressed: false };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&up, &terrain, 2240.0);
         assert!(lion.climbing_moving(), "hand-over-hand while pushing up");
@@ -928,7 +933,7 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let up =
-            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false };
+            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false, equip_pressed: false };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&up, &terrain, 2240.0);
         assert_eq!(lion.action(), Action::Climb);
@@ -943,7 +948,7 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let up =
-            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false };
+            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false, equip_pressed: false };
         for _ in 0..20 {
             lion.step(&up, &terrain, 2240.0);
         }
@@ -962,7 +967,7 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let space =
-            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: false, down: false };
+            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: false, down: false, equip_pressed: false };
         lion.step(&space, &terrain, 2240.0);
         assert!(!lion.grounded(), "Space is the jump key");
         assert!(lion.vy < 0.0);
@@ -1000,6 +1005,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
+                equip_pressed: false,
             };
             lion.step(&jump, &terrain, 2240.0);
         }
@@ -1039,6 +1045,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
+                equip_pressed: false,
             };
             lion.step(&jump, &terrain, 2240.0);
             if !lion.grounded() && lion.y > 672.0 {
@@ -1076,6 +1083,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
+                equip_pressed: false,
             };
             lion.step(&step, &terrain, 2240.0);
         }
@@ -1114,6 +1122,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
+                equip_pressed: false,
             };
             lion.step(&step, &terrain, 2240.0);
         }
@@ -1131,14 +1140,14 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let up_press =
-            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: true, down: false };
+            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: true, down: false, equip_pressed: false };
         for _ in 0..3 {
             lion.set_climb(Some(ladder_zone()));
             lion.step(&up_press, &terrain, 2240.0); // a press alongside Up never ejects
         }
         assert_eq!(lion.action(), Action::Climb, "tapping Up to climb keeps the grip");
         let space =
-            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: false, down: false };
+            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: false, down: false, equip_pressed: false };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&space, &terrain, 2240.0);
         assert_ne!(lion.action(), Action::Climb, "Space hops off the rung");

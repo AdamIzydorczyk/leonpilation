@@ -113,34 +113,45 @@ cargo run -p ll_game -q -- --spawn "1040,600" --script "i0.3,w0.12,j1.5,i0.4"
 # height. Expect final x~822 y~551 grounded mid-terrace
 cargo run -p ll_game -q -- --spawn "700,640" --script "i0.3,w0.2,j0.7,i0.5"
 
-# COLLECTIBLES (see items.rs). Coconuts are the AUTHORED fruit —
-# the red `POCISK`/`pocisk_kokos` balls hanging on the big tree and
-# the palms (exactly the spots the reference LP shows); never invent
-# loose ground coconuts. One hop under the tree's low cluster takes
-# all three: expect 3x "collected coconut … holding 3"
+# COLLECTIBLES (see items.rs). EVERYTHING on the map is authored:
+# coconuts are the red `POCISK`/`pocisk_kokos` balls hanging on the
+# big tree and the palms (exactly the spots the reference LP shows);
+# never invent loose ground coconuts. One hop under the tree's low
+# cluster takes all three: expect 3x "collected coconut … holding 3"
 cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6"
 # and --shot shows the AUTHORED interface (level's belka.des belt):
 # lion energy head + lives number bottom-left, and the framed item
 # slot bottom-right — fruit bowl with red count digits over it
 cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6" --shot out.png
-# the tools are engine-placed on the authored routes (stick on the
-# opening walk, net as the terrace-hop reward, pickaxe on the high
-# KAMIEN terrace — their authored KIJ/KILOF/SIATKA groups are not
-# cooked yet). Expect: collected stick at (300,683); with no fruit
-# the slot shows the original's own framed stick icon (`tools` sheet)
-cargo run -p ll_game -q -- --script "w2.6,i0.5"
+# The tools come from the level's own `GRABG` group headers (ANI2.DES
+# + the .grp members in ANIMACJE) — real sprites with the original's
+# twinkling GWIAZDKI sparkles. The stick sits in the left canopy at
+# (190,210): hop into it from the little shelf below; expect
+# "collected stick at (224,237)" (see also: the pickaxe, authored
+# into the far cliff face at 2113,350, reaches the kit on touch).
+cargo run -p ll_game -q -- --spawn "205,295" --script "i0.3,j0.62,i0.3"
+# EQUIPMENT: the lion starts the level carrying the machete and the
+# packa (insect swatter) — like the reference, the slot holds the
+# machete from the first frame. Tab (`e` in a script) cycles the
+# held kit; the slot follows, drawing each item's framed `tools`
+# icon verbatim (see the belt). While fruit is carried the bowl
+# +count wins the slot, as in the LP.
+cargo run -p ll_game -q -- --script "i0.4,e" --shot out.png
 
 # add --shot out.png to save the final frame (works with --script
-# and with --frames N: the last simulated frame is captured)
+# and with --frames N: the last simulated frame is captured). The
+# interface scales with the view: at any window size the belt keeps
+# its original proportion (the 320x200 screen scaled to fit).
 ```
 
 DSL: comma-separated `w<s>` walk right, `a<s>` walk left, `i<s>`
 idle, `j<s>` jump (press + hold `<s>` seconds; short `<s>` = low
 tap hop), `u<s>` hold up / `d<s>` hold down (ladder & rope
-climbing). Durations are seconds; defaults 1 s / 0.4 s (jump). A
-`j` step inherits the previous step's direction, so run-up jumps
-land forward like a player's do. A scenario run exits by itself
-(scenario + 2 s settle); parser errors abort startup.
+climbing), `e<s>` cycle equipment (one press at the step's start).
+Durations are seconds; defaults 1 s / 0.4 s (jump) / 0.2 s
+(equipment). A `j` step inherits the previous step's direction, so
+run-up jumps land forward like a player's do. A scenario run exits
+by itself (scenario + 2 s settle); parser errors abort startup.
 
 ## Engine conventions (load-bearing, kept from the originals)
 
