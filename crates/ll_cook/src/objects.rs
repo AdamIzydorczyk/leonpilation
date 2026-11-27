@@ -40,6 +40,9 @@ pub struct Placement {
     /// For a `GRABG` group header: the `.grp` record naming its
     /// members (verbatim, e.g. "kij.grp"). None for every other line.
     pub group: Option<String>,
+    /// Set by the cooker on the members of an expanded group: the
+    /// header's position. Members sharing it are one authored set.
+    pub from_group: Option<(i32, i32)>,
 }
 
 pub fn parse_placements(text: &str) -> Vec<Placement> {
@@ -89,6 +92,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         y,
                         props: Vec::new(),
                         group: None,
+                        from_group: None,
                     });
                 }
             }
@@ -103,6 +107,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         y,
                         props: Vec::new(),
                         group: Some(grp.to_lowercase()),
+                        from_group: None,
                     });
                 }
             }
@@ -117,6 +122,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         y,
                         props: Vec::new(),
                         group: None,
+                        from_group: None,
                     });
                 }
             }

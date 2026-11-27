@@ -235,6 +235,7 @@ mod tests {
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         }
     }
 

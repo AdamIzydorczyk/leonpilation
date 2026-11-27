@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 10;
+pub const FORMAT_VERSION: u32 = 11;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -237,6 +237,12 @@ pub struct PlacedObject {
     /// lion).
     #[serde(default)]
     pub physics: Option<ObjectPhysics>,
+    /// For a member of an expanded `GRABG` group (the pickables and
+    /// their GWIAZDKI sparkles): the world position of the group
+    /// header that placed it. Placements sharing a header are one
+    /// authored set — collecting the member removes the whole set.
+    #[serde(default)]
+    pub group: Option<PointI32>,
 }
 
 /// One authored interface element (the level's `belka.des` belt):

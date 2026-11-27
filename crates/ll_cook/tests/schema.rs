@@ -64,6 +64,7 @@ fn sample() -> Manifest {
                 cap: [40.0, 0.0],
                 gravity: [0.0, 100.0],
             }),
+            group: None,
         }],
         ground: Ground {
             polylines: vec![vec![PointI32 { x: -100, y: 1500 }, PointI32 { x: 3000, y: 1500 }]],

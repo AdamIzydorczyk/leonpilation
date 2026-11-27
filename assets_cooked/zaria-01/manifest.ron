@@ -1,5 +1,5 @@
 (
-    format_version: 10,
+    format_version: 11,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -14092,6 +14092,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14118,6 +14119,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14144,6 +14146,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14170,6 +14173,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14196,6 +14200,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14222,6 +14227,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14248,6 +14254,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14274,6 +14281,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14300,6 +14308,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14326,6 +14335,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14352,6 +14362,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14378,6 +14389,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14404,6 +14416,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PICT",
@@ -14430,6 +14443,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "ANIBACK",
@@ -14474,6 +14488,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "ANIBACK",
@@ -14531,6 +14546,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "ANITAB",
@@ -14559,6 +14575,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "ANITAB",
@@ -14587,6 +14604,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "KORONA",
@@ -14671,6 +14689,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "DRABINKA",
@@ -14735,6 +14754,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "LINA",
@@ -14798,6 +14818,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "LINA",
@@ -14861,6 +14882,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "GRABOBJ",
@@ -14887,6 +14909,10 @@
             damage: None,
             energy: None,
             physics: None,
+            group: Some((
+                x: 2113,
+                y: 350,
+            )),
         ),
         (
             kind: "GWIAZDKI",
@@ -14934,6 +14960,10 @@
             damage: None,
             energy: None,
             physics: None,
+            group: Some((
+                x: 2113,
+                y: 350,
+            )),
         ),
         (
             kind: "GWIAZDKI",
@@ -14981,6 +15011,10 @@
             damage: None,
             energy: None,
             physics: None,
+            group: Some((
+                x: 2113,
+                y: 350,
+            )),
         ),
         (
             kind: "GRABOBJ",
@@ -15007,6 +15041,10 @@
             damage: None,
             energy: None,
             physics: None,
+            group: Some((
+                x: 190,
+                y: 210,
+            )),
         ),
         (
             kind: "GWIAZDKI",
@@ -15054,6 +15092,10 @@
             damage: None,
             energy: None,
             physics: None,
+            group: Some((
+                x: 190,
+                y: 210,
+            )),
         ),
         (
             kind: "GWIAZDKI",
@@ -15101,6 +15143,10 @@
             damage: None,
             energy: None,
             physics: None,
+            group: Some((
+                x: 190,
+                y: 210,
+            )),
         ),
         (
             kind: "BAL",
@@ -15162,6 +15208,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "BAL",
@@ -15223,6 +15270,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "BAL",
@@ -15284,6 +15332,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "BAL",
@@ -15345,6 +15394,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "BAL",
@@ -15406,6 +15456,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "BAL",
@@ -15467,6 +15518,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "WODA",
@@ -15515,6 +15567,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -15577,6 +15630,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -15639,6 +15693,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -15701,6 +15756,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -15763,6 +15819,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -15825,6 +15882,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -15887,6 +15945,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -15949,6 +16008,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -16011,6 +16071,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -16073,6 +16134,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -16135,6 +16197,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -16197,6 +16260,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -16259,6 +16323,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -16321,6 +16386,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -16383,6 +16449,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -16445,6 +16512,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "POCISK",
@@ -16507,6 +16575,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "ZARROW",
@@ -16564,6 +16633,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "SURPRISE",
@@ -16651,6 +16721,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "SURPRISE",
@@ -16738,6 +16809,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "KAMIEN",
@@ -16813,6 +16885,7 @@
                 cap: (12.0, 1.0),
                 gravity: (-70.0, 70.0),
             )),
+            group: None,
         ),
         (
             kind: "KAMIEN",
@@ -16888,6 +16961,7 @@
                 cap: (12.0, 1.0),
                 gravity: (-70.0, 60.0),
             )),
+            group: None,
         ),
         (
             kind: "KAMIEN",
@@ -16963,6 +17037,7 @@
                 cap: (12.0, 1.0),
                 gravity: (-75.0, 70.0),
             )),
+            group: None,
         ),
         (
             kind: "RYBA",
@@ -17016,6 +17091,7 @@
                 cap: (100.0, 100.0),
                 gravity: (0.0, 0.0),
             )),
+            group: None,
         ),
         (
             kind: "RYBA",
@@ -17068,6 +17144,7 @@
                 cap: (100.0, 100.0),
                 gravity: (0.0, 0.0),
             )),
+            group: None,
         ),
         (
             kind: "LICHA",
@@ -17173,6 +17250,7 @@
                 cap: (40.0, 0.0),
                 gravity: (0.0, 100.0),
             )),
+            group: None,
         ),
         (
             kind: "LICHA",
@@ -17278,6 +17356,7 @@
                 cap: (40.0, 0.0),
                 gravity: (0.0, 100.0),
             )),
+            group: None,
         ),
         (
             kind: "LICHA",
@@ -17383,6 +17462,7 @@
                 cap: (40.0, 0.0),
                 gravity: (0.0, 100.0),
             )),
+            group: None,
         ),
         (
             kind: "PAJAK",
@@ -17491,6 +17571,7 @@
                 cap: (40.0, 0.0),
                 gravity: (0.0, 100.0),
             )),
+            group: None,
         ),
         (
             kind: "PAJAK",
@@ -17599,6 +17680,7 @@
                 cap: (40.0, 0.0),
                 gravity: (0.0, 100.0),
             )),
+            group: None,
         ),
         (
             kind: "SEP2",
@@ -17704,6 +17786,7 @@
                 cap: (40.0, 10.0),
                 gravity: (0.0, 100.0),
             )),
+            group: None,
         ),
         (
             kind: "SEP",
@@ -17822,6 +17905,7 @@
                 cap: (40.0, 10.0),
                 gravity: (0.0, 100.0),
             )),
+            group: None,
         ),
         (
             kind: "NOSOROG",
@@ -17940,6 +18024,7 @@
                 cap: (40.0, 0.0),
                 gravity: (0.0, 100.0),
             )),
+            group: None,
         ),
         (
             kind: "KATAPULT",
@@ -17986,6 +18071,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PALMA",
@@ -18036,6 +18122,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PALMA",
@@ -18086,6 +18173,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
         (
             kind: "PALMA",
@@ -18136,6 +18224,7 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         ),
     ],
     ground: (

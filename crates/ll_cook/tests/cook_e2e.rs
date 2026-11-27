@@ -80,6 +80,14 @@ fn cook_zaria01_end_to_end() {
         let o = m.objects.iter().find(|o| o.kind == kind && o.pos.x == x && o.pos.y == y)
             .expect("group member placed at the authored spot");
         assert_eq!(o.anims[0].sheet, sheet);
+        // The whole set shares its header, so the game can remove it
+        // as one (tool collected → its sparkles go too).
+        let members = m
+            .objects
+            .iter()
+            .filter(|o| o.group == Some(ll_cook::manifest::PointI32 { x, y }))
+            .count();
+        assert_eq!(members, 3, "tool + two sparkles per group");
     }
     let sparkles: Vec<&ll_cook::manifest::PlacedObject> =
         m.objects.iter().filter(|o| o.kind == "GWIAZDKI").collect();

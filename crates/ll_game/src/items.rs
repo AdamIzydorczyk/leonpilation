@@ -26,9 +26,12 @@
 //! stick are pickable.
 //!
 //! These objects already draw through the object pipeline at their
-//! authored spots; collecting one only hides the placement
-//! (`src_index`) and counts it — the world never shows generated
-//! "icons" for items.
+//! authored spots; collecting one hides its whole authored GROUP —
+//! the `.grp` members are one set, so the tool's GWIAZDKI sparkles
+//! vanish with it (`group_siblings`) — and a taken tool equips
+//! itself into the corner slot, as the LP shows (the slot switches
+//! to the fresh pickup; the player cycles the kit from then on).
+//! The world never shows generated "icons" for items.
 //!
 //! The HUD is the original's own too: the level's `belka.des` belt
 //! (cooked into `manifest.hud`) lays out the energy head + lives
@@ -147,6 +150,9 @@ impl Inventory {
         let mut inv = Self::default();
         inv.add(ItemKind::Machete);
         inv.add(ItemKind::Packa);
+        // …and the machete is what the slot holds at level start —
+        // the LP's first HUD frame shows it, before anything moves.
+        inv.selected = ItemKind::Machete;
         inv
     }
 
@@ -154,6 +160,12 @@ impl Inventory {
         let n = self.counts.entry(kind).or_insert(0);
         // Tools never stack; fruit does.
         *n = (*n + 1).min(if kind == ItemKind::Coconut { u32::MAX } else { 1 });
+        // Pickup equips: in the LP the slot switches to the tool the
+        // moment the lion takes it (stick t≈210, pickaxe t≈220);
+        // only then does the player cycle by hand.
+        if kind.tools_frame().is_some() && *n > 0 {
+            self.selected = kind;
+        }
         *n
     }
 
@@ -198,6 +210,22 @@ fn grabobj_kind(sheet: &str) -> Option<ItemKind> {
         "grabobj_kilof" => Some(ItemKind::Pickaxe),
         _ => None,
     }
+}
+
+/// The other placements sharing `idx`'s authored group (the tool and
+/// its GWIAZDKI sparkles were placed as ONE set — collecting the
+/// member takes the whole set, sparkles included). Empty when `idx`
+/// is a standalone placement.
+pub fn group_siblings(objects: &[ll_cook::manifest::PlacedObject], idx: usize) -> Vec<usize> {
+    let Some(g) = objects[idx].group else {
+        return Vec::new();
+    };
+    objects
+        .iter()
+        .enumerate()
+        .filter(|(j, o)| *j != idx && o.group == Some(g))
+        .map(|(j, _)| j)
+        .collect()
 }
 
 /// The level's whole pickup set, read off its authored placements:
@@ -323,22 +351,52 @@ mod tests {
         assert_eq!(inv.count(ItemKind::Stick), 0);
     }
 
-    /// The lion starts equipped (machete + packa) exactly as the LP
-    /// shows the slot from its first frame, and the cycle steps
-    /// only through what is actually held.
+    /// The lion starts equipped (machete + packa, machete in hand)
+    /// exactly as the LP shows the slot from its first frame; taking
+    /// a tool equips it (the LP's slot switches to freshly picked
+    /// items), and the cycle steps only through what is held.
     #[test]
-    fn the_lion_starts_equipped_and_cycles_held_tools_only() {
+    fn the_lion_starts_equipped_pickups_equip_and_cycle_walks_the_kit() {
         let mut inv = Inventory::starting();
         assert_eq!(inv.count(ItemKind::Machete), 1);
         assert_eq!(inv.count(ItemKind::Packa), 1);
         assert_eq!(inv.selected_tool(), Some(ItemKind::Machete), "machete first");
+        inv.add(ItemKind::Stick);
+        assert_eq!(inv.selected_tool(), Some(ItemKind::Stick), "pickup takes the slot");
+        inv.cycle_selected();
+        assert_eq!(inv.selected_tool(), Some(ItemKind::Machete), "wraps, held tools only");
         inv.cycle_selected();
         assert_eq!(inv.selected_tool(), Some(ItemKind::Packa));
-        inv.add(ItemKind::Stick); // picked up on the way
         inv.cycle_selected();
-        assert_eq!(inv.selected_tool(), Some(ItemKind::Stick), "skips nothing held");
-        inv.cycle_selected();
-        assert_eq!(inv.selected_tool(), Some(ItemKind::Machete), "wraps around");
+        assert_eq!(inv.selected_tool(), Some(ItemKind::Stick));
+    }
+
+    /// Each `.grp` member carries its group header: the tool and its
+    /// two GWIAZDKI sparkles are ONE authored set — collecting the
+    /// member must take the sparkles with it.
+    #[test]
+    fn a_pickup_shares_its_group_with_its_sparkles() {
+        let m = zaria();
+        for (x, y) in [(190, 210), (2113, 350)] {
+            let i = m
+                .objects
+                .iter()
+                .position(|o| o.kind == "GRABOBJ" && o.pos.x == x && o.pos.y == y)
+                .expect("authored pickable");
+            let g = m.objects[i].group.expect("member knows its group header");
+            assert_eq!((g.x, g.y), (x, y), "the header IS at the authored spot");
+            let mut joined = group_siblings(&m.objects, i);
+            assert_eq!(joined.len(), 2, "the two sparkles");
+            joined.sort();
+            assert!(joined.iter().all(|&j| m.objects[j].kind == "GWIAZDKI"));
+            // A standalone placement (fruit) has no group.
+            let fruit = m
+                .objects
+                .iter()
+                .position(|o| o.kind == "POCISK" && o.anims.iter().any(|a| a.sheet == "pocisk_kokos"))
+                .unwrap();
+            assert!(group_siblings(&m.objects, fruit).is_empty());
+        }
     }
 
     /// The `tools` belt sheet holds four framed icons; read off the

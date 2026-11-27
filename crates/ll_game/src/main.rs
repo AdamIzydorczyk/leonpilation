@@ -407,6 +407,10 @@ impl Game {
                         let held = self.inventory.add(it.kind);
                         if let Some(i) = it.src_index {
                             self.hidden_objects.push(i);
+                            // An authored group is ONE set: picking up
+                            // the tool takes its GWIAZDKI sparkles too.
+                            self.hidden_objects
+                                .extend(items::group_siblings(&level.manifest.objects, i));
                         }
                         log::info!(
                             "collected {} at ({:.0},{:.0}) — holding {held}",
@@ -1575,6 +1579,7 @@ mod tests {
             damage: None,
             energy: None,
             physics: None,
+            group: None,
         }
     }
 

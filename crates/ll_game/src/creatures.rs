@@ -401,6 +401,7 @@ mod tests {
                 cap: [40.0, 0.0],
                 gravity: [0.0, 100.0],
             }),
+            group: None,
         }
     }
 

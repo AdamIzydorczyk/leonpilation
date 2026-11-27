@@ -125,17 +125,20 @@ cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6"
 cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6" --shot out.png
 # The tools come from the level's own `GRABG` group headers (ANI2.DES
 # + the .grp members in ANIMACJE) — real sprites with the original's
-# twinkling GWIAZDKI sparkles. The stick sits in the left canopy at
-# (190,210): hop into it from the little shelf below; expect
-# "collected stick at (224,237)" (see also: the pickaxe, authored
-# into the far cliff face at 2113,350, reaches the kit on touch).
+# twinkling GWIAZDKI sparkles, and the group is ONE set: collecting
+# the tool takes its sparkles with it. The stick sits in the left
+# canopy at (190,210): hop into it from the little shelf below;
+# expect "collected stick at (224,237)" (see also: the pickaxe,
+# authored into the far cliff face at 2113,350, reaches the kit on
+# touch).
 cargo run -p ll_game -q -- --spawn "205,295" --script "i0.3,j0.62,i0.3"
 # EQUIPMENT: the lion starts the level carrying the machete and the
 # packa (insect swatter) — like the reference, the slot holds the
-# machete from the first frame. Tab (`e` in a script) cycles the
-# held kit; the slot follows, drawing each item's framed `tools`
-# icon verbatim (see the belt). While fruit is carried the bowl
-# +count wins the slot, as in the LP.
+# machete from the first frame. PICKING UP a tool equips it (the
+# LP's slot switches to fresh pickups); Tab (`e` in a script) cycles
+# the held kit from then on, each item drawing its framed `tools`
+# icon verbatim (0 machete, 1 packa, 2 stick, 3 pickaxe). While
+# fruit is carried the bowl +count wins the slot, as in the LP.
 cargo run -p ll_game -q -- --script "i0.4,e" --shot out.png
 
 # add --shot out.png to save the final frame (works with --script

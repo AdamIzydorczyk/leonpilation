@@ -414,6 +414,9 @@ fn bake_objects(
         for mut m in objects::parse_placements(&text) {
             m.x += p.x;
             m.y += p.y;
+            // Remember the header: the members of one group are one
+            // authored set (the game removes the whole set together).
+            m.from_group = Some((p.x, p.y));
             expanded.push(m);
         }
     }
@@ -534,6 +537,7 @@ fn bake_objects(
             damage: prop("damage").into_iter().flatten().next(),
             energy: prop("energy").into_iter().flatten().next(),
             physics: script.physics,
+            group: p.from_group.map(|(x, y)| PointI32 { x, y }),
         });
     }
     // Backdrop pictures first so actors draw on top of them.
