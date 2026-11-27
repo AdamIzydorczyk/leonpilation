@@ -23,6 +23,7 @@ mod creatures;
 mod gadgets;
 mod inputs;
 mod follow;
+mod items;
 mod lion;
 mod terrain;
 
@@ -30,6 +31,7 @@ use assets::LevelAssets;
 use creatures::Creature;
 use gadgets::Gadget;
 use inputs::Script;
+use items::{Inventory, ItemKind, WorldItem};
 use follow::FollowCam;
 use lion::{Action, Animator, ClimbZone, Facing, Lion, StepInput, Tempo, PHYS_DT};
 use terrain::Terrain;
@@ -143,6 +145,13 @@ struct Game {
     /// Water-line track per swimmer sheet (see `water_track`).
     water_tracks: BTreeMap<String, Vec<i32>>,
     debug_tex: Option<TexId>,
+    /// Collectibles on the map and what the lion has picked up (see
+    /// the `items` module). `tool_tex` holds the generated tool-icon
+    /// textures with their sizes; coconuts draw from the authored
+    /// `pocisk_kokos` sheet.
+    items: Vec<WorldItem>,
+    inventory: Inventory,
+    tool_tex: BTreeMap<ItemKind, (TexId, u32, u32)>,
 }
 
 impl Game {
@@ -231,6 +240,17 @@ impl Game {
             .filter_map(|(i, o)| Gadget::from_placed(i, o))
             .collect();
         log::info!("creatures alive: {}, gadgets armed: {}", self.creatures.len(), self.gadgets.len());
+        // Collectibles for this level + placeholder tool-icon textures
+        // (coconuts draw from the authored `pocisk_kokos` sheet, see
+        // the `items` module for why tools use generated art).
+        self.items = items::level_items(&level.manifest.level.name);
+        for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
+            if let Some((w, h, rgba)) = items::icon_rgba(kind) {
+                let tex = renderer.upload_rgba(&format!("item-{kind:?}"), w, h, &rgba);
+                self.tool_tex.insert(kind, (tex, w, h));
+            }
+        }
+        log::info!("collectibles on the map: {}", self.items.len());
         let mut ground = level.manifest.ground.polylines.clone();
         ground.extend(palm_platforms(&level));
         let terrain = Terrain::from_polylines(
@@ -370,6 +390,17 @@ impl Game {
                     c.step(PHYS_DT, terrain, lion_pos, wh);
                 }
                 tick_gadgets(&mut self.gadgets, level, lion);
+                for it in &mut self.items {
+                    if it.collect(lion.x, lion.y) {
+                        let held = self.inventory.add(it.kind);
+                        log::info!(
+                            "collected {} at ({:.0},{:.0}) — holding {held}",
+                            it.kind.label(),
+                            it.x,
+                            it.y
+                        );
+                    }
+                }
             }
             self.phys_steps += 1;
             self.phys_acc -= PHYS_DT;
@@ -550,9 +581,25 @@ impl Game {
             }
         }
 
+        // Collectibles draw over the props, under the lion; a small
+        // bob makes them read as pickups.
+        let t = self.phys_steps as f32 * PHYS_DT;
+        for it in self.items.iter().filter(|i| !i.taken()) {
+            let bob = (t * 3.0 + it.x * 0.7).sin() * 2.0;
+            if let Some(spr) = item_sprite(level, &self.tool_tex, it, bob) {
+                sprites.push(spr);
+            }
+        }
+
         if let Some(spr) = lion_sprite(level, lion, frame_idx) {
             sprites.push(spr);
         }
+
+        // HUD corner: what the lion carries shows as icons once
+        // collected (user rule). Pinned to the view's top-left and
+        // sized in world px that divide out the zoom — so icons are
+        // a constant on-screen size whatever the camera shows.
+        sprites.extend(hud_sprites(&self.inventory, &self.tool_tex, level, cam, self.zoom));
 
         let camera = Camera::new(cam.left, cam.top, cam.view_w, cam.view_h);
 
@@ -712,6 +759,20 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
         let (frame, mirrored) =
             anim.map_or((0, false), |a| (a.frame as usize, a.mirrored));
         if let Some(spr) = object_sprite(&level, obj, frame, mirrored) {
+            sprites.push(spr);
+        }
+    }
+    // Collectibles on the map (`--shot` is a placement check: the
+    // inventory is empty here, so no HUD — just what lies where).
+    let mut tool_tex = BTreeMap::new();
+    for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
+        if let Some((w, h, rgba)) = items::icon_rgba(kind) {
+            let tex = renderer.upload_rgba(&format!("item-{kind:?}"), w, h, &rgba);
+            tool_tex.insert(kind, (tex, w, h));
+        }
+    }
+    for it in &items::level_items(&level.manifest.level.name) {
+        if let Some(spr) = item_sprite(&level, &tool_tex, it, 0.0) {
             sprites.push(spr);
         }
     }
@@ -1110,6 +1171,81 @@ fn sheet_frame<'a>(
     sheet.frames.get(frame_idx.min(sheet.frames.len() - 1))
 }
 
+/// Render of an uncollected item at its spot, drawn 2× so it reads
+/// against the lion's own size: coconuts use the authored fruit bake
+/// (`pocisk_kokos` — the same pixels as the palm's `kokos`), tools
+/// use their generated icon textures until the authored
+/// KIJ/KILOF/SIATKA groups are cooked (see the `items` module).
+fn item_sprite(
+    level: &LevelAssets,
+    tool_tex: &BTreeMap<ItemKind, (TexId, u32, u32)>,
+    it: &WorldItem,
+    bob: f32,
+) -> Option<Sprite> {
+    let (tex, sw, sh) = if it.kind == ItemKind::Coconut {
+        let f = sheet_frame(level, "pocisk_kokos", 0)?;
+        (*level.sheets.get("pocisk_kokos")?, f.w, f.h)
+    } else {
+        let (tex, sw, sh) = *tool_tex.get(&it.kind)?;
+        (tex, sw, sh)
+    };
+    let (w, h) = (sw as f32 * 2.0, sh as f32 * 2.0);
+    Some(Sprite {
+        tex,
+        src: [0, 0, sw, sh],
+        dst: [it.x - w / 2.0, it.y + bob - h, w, h],
+    })
+}
+
+/// HUD icons of what the lion carries: anchored to the VIEW's top
+/// left (they ride the camera), sized in world px divided by zoom so
+/// they keep a constant on-screen size. Tools show one icon each,
+/// coconuts one per held fruit (capped — a wall of icons that wide
+/// would cover the picture).
+fn hud_sprites(
+    inventory: &Inventory,
+    tool_tex: &BTreeMap<ItemKind, (TexId, u32, u32)>,
+    level: &LevelAssets,
+    cam: &FollowCam,
+    zoom: f32,
+) -> Vec<Sprite> {
+    let mut out = Vec::new();
+    let icon = 20.0 / zoom; // world px → a constant 20 screen px
+    let step = 26.0 / zoom;
+    let y = cam.top + 8.0 / zoom;
+    let mut x = cam.left + 8.0 / zoom;
+    for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
+        if inventory.count(kind) == 0 {
+            continue;
+        }
+        let Some(&(tex, w, h)) = tool_tex.get(&kind) else { continue };
+        out.push(Sprite {
+            tex,
+            src: [0, 0, w, h],
+            dst: [x, y, icon, icon * h as f32 / w as f32],
+        });
+        x += step;
+    }
+    let n = inventory.count(ItemKind::Coconut).min(12);
+    if n > 0 {
+        let (Some(&tex), Some(f)) = (
+            level.sheets.get("pocisk_kokos"),
+            sheet_frame(level, "pocisk_kokos", 0),
+        ) else {
+            return out;
+        };
+        for _ in 0..n {
+            out.push(Sprite {
+                tex,
+                src: [f.x, f.y, f.w, f.h],
+                dst: [x, y, icon * f.w as f32 / f.h as f32, icon],
+            });
+            x += step;
+        }
+    }
+    out
+}
+
 fn lion_sprite(level: &LevelAssets, lion: &Lion, frame_idx: usize) -> Option<Sprite> {
     let sheet_name = match lion.action() {
         Action::Walk => "walk",
@@ -1229,6 +1365,9 @@ fn main() -> std::process::ExitCode {
         script: None,
         water_tracks: BTreeMap::new(),
         debug_tex: None,
+        items: Vec::new(),
+        inventory: Inventory::default(),
+        tool_tex: BTreeMap::new(),
     };
     let Ok(event_loop) = EventLoop::new() else {
         eprintln!("error: no display available");

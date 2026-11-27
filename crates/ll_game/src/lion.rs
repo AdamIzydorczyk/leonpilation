@@ -1103,8 +1103,6 @@ mod tests {
             lion.step(&StepInput::default(), &terrain, 2240.0);
         }
         assert!(lion.grounded());
-        let jump =
-            StepInput { dir: 1, jump_pressed: true, jump_held: true, up: false, down: false };
         // Press once, hold the jump through the rise (releasing early
         // CUTS it — the variable-height mechanic), steering right for
         // only its first 10 ticks: the ramp keeps drift ~25 px and

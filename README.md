@@ -17,7 +17,7 @@ formats and layer conventions; no architecture was copied from it.
 | `crates/ll_format` | Hand-written, bounds-checked parsers for the legacy container formats (LLRS, PCX, PCM, SEQ, PAL, PLT, MOV, DES) with `thiserror` diagnostics. |
 | `crates/ll_cook` | Offline conversion pipeline + `ll-cook` CLI: dumps legacy data (`dump`, `cat`) and bakes a level bundle (`cook`) into PNGs + a RON manifest. |
 | `crates/ll_render` | wgpu 30 renderer: orthographic camera, one instanced-quad pipeline, texture-batched sprites, offscreen render targets with pixel readback, and a window-surface lifecycle generic over any window provider. |
-| `crates/ll_game` | The ZARIA.01 vertical slice: winit event loop, asset loading, lion input + timeline animation, follow camera, debug overlays. |
+| `crates/ll_game` | The ZARIA.01 vertical slice: winit event loop, asset loading, lion input + timeline animation, follow camera, creatures/gadgets/collectibles with a corner HUD, debug overlays. |
 
 ## Asset pipeline (cook once, ship PNG+RON)
 
@@ -111,6 +111,19 @@ cargo run -p ll_game -q -- --spawn "1040,600" --script "i0.3,w0.12,j1.5,i0.4"
 # `(782,555)-(843,549)`, the ~128 px rise that floors the jump
 # height. Expect final x~822 y~551 grounded mid-terrace
 cargo run -p ll_game -q -- --spawn "700,640" --script "i0.3,w0.2,j0.7,i0.5"
+
+# COLLECTIBLES (see items.rs): tools lie ON the authored routes —
+# stick on the opening walk, net as the terrace-hop reward, pickaxe
+# on the high KAMIEN terrace; coconuts under the palms + the far
+# lake stone. Expect: collected stick at (300,683)
+cargo run -p ll_game -q -- --script "w2.6,i0.5"
+# net + a coconut on the terrace, corner HUD in the shot (icons are
+# at the view's top-left once carried — coconut art is the authored
+# fruit bake, tool icons are placeholders until KIJ/KILOF/SIATKA cook)
+cargo run -p ll_game -q -- --spawn "790,530" --script "i0.3,w0.45,i0.4" --shot out.png
+# the far lake stone pays a coconut too: hop from the far stone,
+# land, walk onto it — expect: collected coconut at (1360,659)
+cargo run -p ll_game -q -- --spawn "1230,590" --script "i0.3,w0.15,j0.6,i0.3,w0.3,i0.3"
 
 # add --shot out.png to save the final frame (works with --script
 # and with --frames N: the last simulated frame is captured)

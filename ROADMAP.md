@@ -22,6 +22,12 @@ opening chain. Concrete gaps to close:
 - pickups as authored objects (`KAMIEN` stones, `KPALMA`
   coconuts) and the lion's interact states (`A_PALMA`,
   `A_KAMIEN`, `A_PATYK`) — action-button family
+  *(first slice landed: collectibles with inventory + corner
+  HUD icons exist (`items.rs`), engine-placed on authored
+  ground — coconuts use the real `kokos` art; the authored
+  GRABOBJ groups (`KIJ`/`KILOF`/`SIATKA`, OI-065 GRP format)
+  and the interact states remain open, tool icons are
+  placeholders until then)*
 - creatures as hazards: contact damage (`damage`/`energy` props
   are cooked but unused), lion health/lives, death → respawn
 - the level's exit/goal and what finishing it does for now
