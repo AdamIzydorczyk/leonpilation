@@ -47,7 +47,13 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     Ok(LevelAssets { manifest, layers, sheets })
 }
 
-fn upload_png(renderer: &mut Renderer, label: &str, path: &Path) -> Result<TexId> {
+/// Upload one image file as a texture. Public so the game can
+/// upload HUD-only copies of art that also draws in the world:
+/// `ll_render` anchors a texture's batch where it first appears in
+/// the sprite list, so sharing one texture between world and HUD
+/// would paint the HUD icon inside the world batch — under the HUD
+/// panel — instead of on top.
+pub fn upload_png(renderer: &mut Renderer, label: &str, path: &Path) -> Result<TexId> {
     let img = image::ImageReader::open(path)
         .with_context(|| format!("opening {}", path.display()))?
         .with_guessed_format()

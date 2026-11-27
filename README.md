@@ -112,18 +112,21 @@ cargo run -p ll_game -q -- --spawn "1040,600" --script "i0.3,w0.12,j1.5,i0.4"
 # height. Expect final x~822 y~551 grounded mid-terrace
 cargo run -p ll_game -q -- --spawn "700,640" --script "i0.3,w0.2,j0.7,i0.5"
 
-# COLLECTIBLES (see items.rs): tools lie ON the authored routes —
-# stick on the opening walk, net as the terrace-hop reward, pickaxe
-# on the high KAMIEN terrace; coconuts under the palms + the far
-# lake stone. Expect: collected stick at (300,683)
+# COLLECTIBLES (see items.rs). Coconuts are the AUTHORED fruit —
+# the red `POCISK`/`pocisk_kokos` balls hanging on the big tree and
+# the palms (exactly the spots the reference LP shows); never invent
+# loose ground coconuts. One hop under the tree's low cluster takes
+# all three: expect 3x "collected coconut … holding 3"
+cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6"
+# and --shot shows the original interface's item panel: bottom-right,
+# red-bordered cyan slot, chunky red count over the fruit icon
+cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6" --shot out.png
+# the tools are engine-placed on the authored routes (stick on the
+# opening walk, net as the terrace-hop reward, pickaxe on the high
+# KAMIEN terrace — their authored KIJ/KILOF/SIATKA groups are not
+# cooked yet). Expect: collected stick at (300,683); with no fruit
+# the panel shows the tool icon along its top edge instead
 cargo run -p ll_game -q -- --script "w2.6,i0.5"
-# net + a coconut on the terrace, corner HUD in the shot (icons are
-# at the view's top-left once carried — coconut art is the authored
-# fruit bake, tool icons are placeholders until KIJ/KILOF/SIATKA cook)
-cargo run -p ll_game -q -- --spawn "790,530" --script "i0.3,w0.45,i0.4" --shot out.png
-# the far lake stone pays a coconut too: hop from the far stone,
-# land, walk onto it — expect: collected coconut at (1360,659)
-cargo run -p ll_game -q -- --spawn "1230,590" --script "i0.3,w0.15,j0.6,i0.3,w0.3,i0.3"
 
 # add --shot out.png to save the final frame (works with --script
 # and with --frames N: the last simulated frame is captured)

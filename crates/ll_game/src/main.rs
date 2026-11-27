@@ -152,6 +152,19 @@ struct Game {
     items: Vec<WorldItem>,
     inventory: Inventory,
     tool_tex: BTreeMap<ItemKind, (TexId, u32, u32)>,
+    /// Manifest indexes of collected authored objects (fruit) — they
+    /// stop drawing once taken.
+    hidden_objects: Vec<usize>,
+    /// Corner-slot frame + count-digit textures for the HUD (see
+    /// `items::slot_rgba` / `items::digits_rgba`). The HUD also
+    /// keeps its OWN copies of the tool and coconut icons: texture
+    /// batches anchor where a texture first appears in the sprite
+    /// list, so sharing world textures would sink HUD icons under
+    /// the panel (see `assets::upload_png`).
+    hud_slot_tex: Option<TexId>,
+    hud_digits_tex: Option<TexId>,
+    hud_tool_tex: BTreeMap<ItemKind, (TexId, u32, u32)>,
+    hud_coconut_tex: Option<TexId>,
 }
 
 impl Game {
@@ -240,17 +253,43 @@ impl Game {
             .filter_map(|(i, o)| Gadget::from_placed(i, o))
             .collect();
         log::info!("creatures alive: {}, gadgets armed: {}", self.creatures.len(), self.gadgets.len());
-        // Collectibles for this level + placeholder tool-icon textures
-        // (coconuts draw from the authored `pocisk_kokos` sheet, see
-        // the `items` module for why tools use generated art).
+        // Collectibles for this level: the engine-placed tools plus
+        // the AUTHORED fruit (`POCISK`/`pocisk_kokos` placements —
+        // the coconuts hanging on tree and palms, exactly where the
+        // reference shows them). Tool icons are generated placeholders
+        // (KIJ/KILOF/SIATKA groups are not cooked yet); the slot
+        // frame + digits replicate the original's corner panel.
         self.items = items::level_items(&level.manifest.level.name);
+        self.items.extend(items::authored_fruit(&level.manifest.objects));
         for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
             if let Some((w, h, rgba)) = items::icon_rgba(kind) {
                 let tex = renderer.upload_rgba(&format!("item-{kind:?}"), w, h, &rgba);
                 self.tool_tex.insert(kind, (tex, w, h));
             }
         }
-        log::info!("collectibles on the map: {}", self.items.len());
+        let (w, h, rgba) = items::slot_rgba();
+        self.hud_slot_tex = Some(renderer.upload_rgba("hud-slot", w, h, &rgba));
+        let (w, h, rgba) = items::digits_rgba();
+        self.hud_digits_tex = Some(renderer.upload_rgba("hud-digits", w, h, &rgba));
+        // HUD-only icon copies (see the field docs): the same pixels,
+        // their own textures, so their batch anchors on top of the
+        // panel instead of wherever the world draws them.
+        for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
+            if let Some((w, h, rgba)) = items::icon_rgba(kind) {
+                let tex = renderer.upload_rgba(&format!("hud-{kind:?}"), w, h, &rgba);
+                self.hud_tool_tex.insert(kind, (tex, w, h));
+            }
+        }
+        if let Some(sd) = level.manifest.sheets.iter().find(|s| s.name == "pocisk_kokos") {
+            match assets::upload_png(&mut renderer, "hud-coconut", &self.args.assets.join(&sd.png)) {
+                Ok(tex) => self.hud_coconut_tex = Some(tex),
+                Err(e) => log::warn!("no HUD coconut icon: {e}"),
+            }
+        }
+        log::info!(
+            "collectibles on the map: {} (authored fruit included)",
+            self.items.len()
+        );
         let mut ground = level.manifest.ground.polylines.clone();
         ground.extend(palm_platforms(&level));
         let terrain = Terrain::from_polylines(
@@ -393,6 +432,9 @@ impl Game {
                 for it in &mut self.items {
                     if it.collect(lion.x, lion.y) {
                         let held = self.inventory.add(it.kind);
+                        if let Some(i) = it.src_index {
+                            self.hidden_objects.push(i);
+                        }
                         log::info!(
                             "collected {} at ({:.0},{:.0}) — holding {held}",
                             it.kind.label(),
@@ -514,6 +556,9 @@ impl Game {
         // else at the authored position.
         let order = draw_order(&level.manifest.objects);
         for &i in &order {
+            if self.hidden_objects.contains(&i) {
+                continue; // a collected authored object (fruit) is gone
+            }
             let obj = &level.manifest.objects[i];
             let anim = &mut self.object_anims[i];
             if let Some(g) = self.gadgets.iter().find(|g| g.src_index == i) {
@@ -581,12 +626,14 @@ impl Game {
             }
         }
 
-        // Collectibles draw over the props, under the lion; a small
-        // bob makes them read as pickups.
+        // Engine-placed tools draw over the props, under the lion; a
+        // small bob makes them read as pickups. (Authored fruit like
+        // the coconuts draw through the object pipeline at their
+        // authored spots — collected ones are skipped there.)
         let t = self.phys_steps as f32 * PHYS_DT;
-        for it in self.items.iter().filter(|i| !i.taken()) {
+        for it in self.items.iter().filter(|i| !i.taken() && i.src_index.is_none()) {
             let bob = (t * 3.0 + it.x * 0.7).sin() * 2.0;
-            if let Some(spr) = item_sprite(level, &self.tool_tex, it, bob) {
+            if let Some(spr) = item_sprite(&self.tool_tex, it, bob) {
                 sprites.push(spr);
             }
         }
@@ -595,11 +642,20 @@ impl Game {
             sprites.push(spr);
         }
 
-        // HUD corner: what the lion carries shows as icons once
-        // collected (user rule). Pinned to the view's top-left and
-        // sized in world px that divide out the zoom — so icons are
-        // a constant on-screen size whatever the camera shows.
-        sprites.extend(hud_sprites(&self.inventory, &self.tool_tex, level, cam, self.zoom));
+        // HUD: the original interface's item slot — a red-bordered
+        // cyan panel in the BOTTOM-right corner counting coconuts and
+        // showing collected tools (see `hud_sprites`).
+        if let (Some(slot), Some(digit_tex)) = (self.hud_slot_tex, self.hud_digits_tex) {
+            sprites.extend(hud_sprites(
+                &self.inventory,
+                &self.hud_tool_tex,
+                self.hud_coconut_tex,
+                slot,
+                digit_tex,
+                level,
+                cam,
+            ));
+        }
 
         let camera = Camera::new(cam.left, cam.top, cam.view_w, cam.view_h);
 
@@ -762,8 +818,8 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
             sprites.push(spr);
         }
     }
-    // Collectibles on the map (`--shot` is a placement check: the
-    // inventory is empty here, so no HUD — just what lies where).
+    // Engine-placed tools on the map (`--shot` is a placement check;
+    // the authored fruit already drew through the object pipeline).
     let mut tool_tex = BTreeMap::new();
     for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
         if let Some((w, h, rgba)) = items::icon_rgba(kind) {
@@ -772,7 +828,7 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
         }
     }
     for it in &items::level_items(&level.manifest.level.name) {
-        if let Some(spr) = item_sprite(&level, &tool_tex, it, 0.0) {
+        if let Some(spr) = item_sprite(&tool_tex, it, 0.0) {
             sprites.push(spr);
         }
     }
@@ -1171,24 +1227,17 @@ fn sheet_frame<'a>(
     sheet.frames.get(frame_idx.min(sheet.frames.len() - 1))
 }
 
-/// Render of an uncollected item at its spot, drawn 2× so it reads
-/// against the lion's own size: coconuts use the authored fruit bake
-/// (`pocisk_kokos` — the same pixels as the palm's `kokos`), tools
-/// use their generated icon textures until the authored
-/// KIJ/KILOF/SIATKA groups are cooked (see the `items` module).
+/// Render of an uncollected ENGINE-PLACED tool at its spot, drawn
+/// 2× so it reads against the lion's own size, from its generated
+/// icon texture (the authored KIJ/KILOF/SIATKA groups are not
+/// cooked — see the `items` module). Authored objects like the
+/// coconut fruit draw through the normal object pipeline instead.
 fn item_sprite(
-    level: &LevelAssets,
     tool_tex: &BTreeMap<ItemKind, (TexId, u32, u32)>,
     it: &WorldItem,
     bob: f32,
 ) -> Option<Sprite> {
-    let (tex, sw, sh) = if it.kind == ItemKind::Coconut {
-        let f = sheet_frame(level, "pocisk_kokos", 0)?;
-        (*level.sheets.get("pocisk_kokos")?, f.w, f.h)
-    } else {
-        let (tex, sw, sh) = *tool_tex.get(&it.kind)?;
-        (tex, sw, sh)
-    };
+    let (tex, sw, sh) = *tool_tex.get(&it.kind)?;
     let (w, h) = (sw as f32 * 2.0, sh as f32 * 2.0);
     Some(Sprite {
         tex,
@@ -1197,50 +1246,75 @@ fn item_sprite(
     })
 }
 
-/// HUD icons of what the lion carries: anchored to the VIEW's top
-/// left (they ride the camera), sized in world px divided by zoom so
-/// they keep a constant on-screen size. Tools show one icon each,
-/// coconuts one per held fruit (capped — a wall of icons that wide
-/// would cover the picture).
+/// The original interface's item panel (every reference frame shows
+/// it bottom-right): a red-bordered cyan square. It counts coconuts
+/// in chunky red digits above the fruit icon — exactly the "03" +
+/// coconut panel from the LP frames — and lists held tool icons
+/// along its top edge. Sized as a constant fraction of the view, so
+/// it keeps its on-screen size at any zoom, and rides the camera
+/// like a real HUD. All icon textures are the HUD's own copies
+/// (see the `hud_tool_tex` field docs).
 fn hud_sprites(
     inventory: &Inventory,
-    tool_tex: &BTreeMap<ItemKind, (TexId, u32, u32)>,
+    hud_tool_tex: &BTreeMap<ItemKind, (TexId, u32, u32)>,
+    hud_coconut_tex: Option<TexId>,
+    slot: TexId,
+    digits: TexId,
     level: &LevelAssets,
     cam: &FollowCam,
-    zoom: f32,
 ) -> Vec<Sprite> {
     let mut out = Vec::new();
-    let icon = 20.0 / zoom; // world px → a constant 20 screen px
-    let step = 26.0 / zoom;
-    let y = cam.top + 8.0 / zoom;
-    let mut x = cam.left + 8.0 / zoom;
-    for kind in [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick] {
-        if inventory.count(kind) == 0 {
-            continue;
+    let s = cam.view_h * 0.20; // panel size: constant on screen
+    let inset = cam.view_h * 0.03;
+    let x = cam.left + cam.view_w - s - inset;
+    let y = cam.top + cam.view_h - s - inset;
+    out.push(Sprite { tex: slot, src: [0, 0, 32, 32], dst: [x, y, s, s] });
+
+    let held: Vec<(TexId, u32, u32)> = [ItemKind::InsectNet, ItemKind::Pickaxe, ItemKind::Stick]
+        .into_iter()
+        .filter(|k| inventory.count(*k) > 0)
+        .filter_map(|k| hud_tool_tex.get(&k).copied())
+        .collect();
+    if !held.is_empty() {
+        let th = s * 0.22;
+        let gap = s * 0.04;
+        let total = held.len() as f32 * th + held.len().saturating_sub(1) as f32 * gap;
+        let mut tx = x + (s - total) / 2.0;
+        for (tex, w, h) in &held {
+            out.push(Sprite {
+                tex: *tex,
+                src: [0, 0, *w, *h],
+                dst: [tx, y + s * 0.08, th * *w as f32 / *h as f32, th],
+            });
+            tx += th + gap;
         }
-        let Some(&(tex, w, h)) = tool_tex.get(&kind) else { continue };
-        out.push(Sprite {
-            tex,
-            src: [0, 0, w, h],
-            dst: [x, y, icon, icon * h as f32 / w as f32],
-        });
-        x += step;
     }
-    let n = inventory.count(ItemKind::Coconut).min(12);
-    if n > 0 {
-        let (Some(&tex), Some(f)) = (
-            level.sheets.get("pocisk_kokos"),
-            sheet_frame(level, "pocisk_kokos", 0),
-        ) else {
-            return out;
-        };
-        for _ in 0..n {
+
+    let fruit = inventory.count(ItemKind::Coconut);
+    if fruit > 0 {
+        let top = if held.is_empty() { 0.12 } else { 0.34 };
+        let label = format!("{fruit:02}");
+        let dh = s * 0.24;
+        let dw = dh * 5.0 / 7.0;
+        let mut dx = x + (s - dw * label.len() as f32) / 2.0;
+        for ch in label.chars() {
+            let d = (ch as u8 - b'0') as u32;
+            out.push(Sprite {
+                tex: digits,
+                src: [d * 5, 0, 5, 7],
+                dst: [dx, y + s * top, dw, dh],
+            });
+            dx += dw;
+        }
+        // The fruit itself under its count, like the original panel.
+        if let (Some(tex), Some(f)) = (hud_coconut_tex, sheet_frame(level, "pocisk_kokos", 0)) {
+            let fh = s * 0.30;
+            let fw = fh * f.w as f32 / f.h as f32;
             out.push(Sprite {
                 tex,
                 src: [f.x, f.y, f.w, f.h],
-                dst: [x, y, icon * f.w as f32 / f.h as f32, icon],
+                dst: [x + (s - fw) / 2.0, y + s * top + dh + s * 0.03, fw, fh],
             });
-            x += step;
         }
     }
     out
@@ -1368,6 +1442,11 @@ fn main() -> std::process::ExitCode {
         items: Vec::new(),
         inventory: Inventory::default(),
         tool_tex: BTreeMap::new(),
+        hidden_objects: Vec::new(),
+        hud_slot_tex: None,
+        hud_digits_tex: None,
+        hud_tool_tex: BTreeMap::new(),
+        hud_coconut_tex: None,
     };
     let Ok(event_loop) = EventLoop::new() else {
         eprintln!("error: no display available");
