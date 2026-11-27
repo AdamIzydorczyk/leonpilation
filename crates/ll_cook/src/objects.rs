@@ -1,0 +1,187 @@
+//! Parser for the level's object-placement lists (the `animacje=`,
+//! `zwierzaki=`, `ani_plat=` records from the level DES).
+//!
+//! Line grammar observed in ZARIA/KADMAR level data:
+//!
+//! - First non-empty line: entry count (ignored; we parse what is there).
+//! - `TYPE,dummy|<art>.ani,<script>.mov,x,y[,extra]` — a movable object
+//!   (creature/mechanism); its states live in `<script>.mov`.
+//! - `PICT,<art>.seq,x,y` — a static picture placed at x,y (extra
+//!   backdrop planes `plan4..6`, foliage `lisc*`, …).
+//! - Property lines (`damage=20`), movement-parameter lines (`1 33,-3`,
+//!   `23,30;53,160`), rect lines (`DRECT,...`) and blank lines are not
+//!   placements and are skipped.
+//! - One exception: a line of the form `<flag> x1,y1;x2,y2[ …]` right
+//!   below a placement is its AUTHORED collision polyline, offsets from
+//!   the placement position (PALMA crowns, KATAPULT bases …). It is
+//!   attached to the placement as the `collide` property, verbatim.
+
+/// One placed object instance.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Placement {
+    /// Source kind token: KAMIEN, PALMA, PICT, LICHA, ... Also names the
+    /// ANIMACJE leaf table holding the object's art.
+    pub kind: String,
+    /// Direct SEQ art (static PICT entries).
+    pub seq_stem: Option<String>,
+    /// Script whose first state selects the art (movable objects).
+    pub mov: Option<String>,
+    pub x: i32,
+    pub y: i32,
+    /// Per-entry property lines attached to this placement (bounds=,
+    /// scope=, damage=, energy=), key and raw value verbatim.
+    pub props: Vec<(String, String)>,
+}
+
+pub fn parse_placements(text: &str) -> Vec<Placement> {
+    let mut out: Vec<Placement> = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.bytes().all(|c| c.is_ascii_digit()) {
+            continue; // blank or the leading count line
+        }
+        let fields: Vec<&str> = line.split(',').map(str::trim).collect();
+        // Property lines belong to the placement above them.
+        if let Some((k, v)) = line.split_once('=')
+            && is_ident(k)
+            && let Some(last) = out.last_mut()
+        {
+            last.props.push((k.trim().to_lowercase(), v.trim().to_owned()));
+            continue;
+        }
+        // Authored collision polylines belong to the placement above:
+        // `1 18,40;80,40` (flag, then ≥2 `x,y` points joined by `;`).
+        // A trailing space-separated group (`-6300,-1350`) is other
+        // movement data, not part of the polyline — only the first
+        // group is kept.
+        if let Some(rest) = line.split_whitespace().nth(1)
+            && line.bytes().next().is_some_and(|b| b.is_ascii_digit())
+            && rest.contains(';')
+            && points_ok(rest)
+            && let Some(last) = out.last_mut()
+        {
+            last.props.push(("collide".to_owned(), rest.to_owned()));
+            continue;
+        }
+        // Parameter/rect lines are not placements.
+        if line.contains('=') || fields.first().is_some_and(|f| f.as_bytes().first().is_some_and(u8::is_ascii_digit)) {
+            continue;
+        }
+        match fields.as_slice() {
+            // PICT,art.seq,x,y
+            [kind, art, x, y]
+                if kind.eq_ignore_ascii_case("PICT") && art.len() > 4 =>
+            {
+                if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
+                    out.push(Placement {
+                        kind: (*kind).to_owned(),
+                        seq_stem: Some(art[..art.len() - 4].to_lowercase()),
+                        mov: None,
+                        x,
+                        y,
+                        props: Vec::new(),
+                    });
+                }
+            }
+            // TYPE,art.ani|dummy,script.mov,x,y[,extra...]
+            [kind, _art, script, x, y, ..] if script.len() > 4 => {
+                if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
+                    out.push(Placement {
+                        kind: (*kind).to_owned(),
+                        seq_stem: None,
+                        mov: Some(script.to_lowercase()),
+                        x,
+                        y,
+                        props: Vec::new(),
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+fn is_ident(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// True if `s` is two or more `x,y` integer points joined by `;`.
+fn points_ok(s: &str) -> bool {
+    let mut pts = s.split(';');
+    let first_ok = pts
+        .next()
+        .is_some_and(|p| split_point(p).is_some());
+    first_ok && pts.all(|p| split_point(p).is_some()) && s.contains(';')
+}
+
+/// One `x,y` integer point, if `p` is exactly that.
+fn split_point(p: &str) -> Option<(i32, i32)> {
+    let (x, y) = p.split_once(',')?;
+    Some((x.parse().ok()?, y.parse().ok()?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_movables_picts_and_skips_noise() {
+        let src = "10\n\
+            KAMIEN,dummy,kamien1.mov,1360,250,1308\n\
+            \n\
+            LICHA,dummy,licha3.mov,120,650\n\
+            damage=20\n\
+            bounds=100,180\n\
+            \n\
+            2\n\
+            ANIBACK,dummy,pajecz.mov,1280,390\n\
+            PICT,lisc0.seq,140,660\n\
+            DRABINKA,drab.ani,drab.mov,180,510\n\
+            1 33,-3\n\
+            23,30;53,160\n\
+            DRECT,988,645;1340,750\n\
+            PALMA,palm.ani,palm.mov,820,435\n\
+            1 18,40;80,40\n\
+            KATAPULT,kat.ani,kat.mov,300,588\n\
+            1 7,45;40,45 -6300,-1350\n\
+            ZWODOSPD,992,610,wodospad.grp\n";
+        let p = parse_placements(src);
+        type Expected<'a> = (&'a str, Option<&'a str>, Option<&'a str>, i32, i32);
+        let want: Vec<Expected> = vec![
+            ("KAMIEN", None, Some("kamien1.mov"), 1360, 250),
+            ("LICHA", None, Some("licha3.mov"), 120, 650),
+            ("ANIBACK", None, Some("pajecz.mov"), 1280, 390),
+            ("PICT", Some("lisc0"), None, 140, 660),
+            ("DRABINKA", None, Some("drab.mov"), 180, 510),
+            ("PALMA", None, Some("palm.mov"), 820, 435),
+            ("KATAPULT", None, Some("kat.mov"), 300, 588),
+        ];
+        assert_eq!(p.len(), want.len(), "{p:?}");
+        for (got, (k, s, m, x, y)) in p.iter().zip(want) {
+            assert_eq!(got.kind, k);
+            assert_eq!(got.seq_stem.as_deref(), s);
+            assert_eq!(got.mov.as_deref(), m);
+            assert_eq!((got.x, got.y), (x, y));
+        }
+        // Authored collision polylines ride along as `collide`;
+        // single-point movement parameters (`1 33,-3`) do not.
+        let collide = |kind: &str| {
+            p.iter()
+                .find(|o| o.kind == kind)
+                .and_then(|o| o.props.iter().find(|(k, _)| k == "collide"))
+                .map(|(_, v)| v.clone())
+        };
+        assert_eq!(collide("PALMA").as_deref(), Some("18,40;80,40"));
+        assert_eq!(collide("KATAPULT").as_deref(), Some("7,45;40,45"));
+        assert_eq!(collide("DRABINKA"), None);
+    }
+
+    #[test]
+    fn ignores_an_all_digits_line_only_when_standalone() {
+        // The `2` count line was skipped above, but a malformed object
+        // line must not become a placement either.
+        let p = parse_placements("3\n12345\n");
+        assert!(p.is_empty());
+    }
+}

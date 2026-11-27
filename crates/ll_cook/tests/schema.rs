@@ -1,0 +1,79 @@
+//! Schema round-trip guard: what `ll-cook` writes, `ll-game` must be able
+//! to read back exactly. No data files required.
+
+use ll_cook::manifest::{
+    BakedLayer, Ground, LevelInfo, Manifest, ObjectAnim, ObjectPhysics, PlacedObject, PointI32,
+    SizeU32, SpriteFrame, SpriteSheet, StateTimeline, FORMAT_VERSION,
+};
+
+fn sample() -> Manifest {
+    Manifest {
+        format_version: FORMAT_VERSION,
+        level: LevelInfo {
+            name: "ZARIA.01".into(),
+            world_size: SizeU32 { w: 2240, h: 700 },
+            spawn: PointI32 { x: 50, y: 640 },
+        },
+        layers: vec![BakedLayer {
+            name: "plan1".into(),
+            z: 2,
+            png: "layers/plan1.png".into(),
+            size: SizeU32 { w: 2240, h: 700 },
+        }],
+        props: vec![],
+        sheets: vec![SpriteSheet {
+            name: "walk".into(),
+            png: "sheets/walk.png".into(),
+            size: SizeU32 { w: 668, h: 66 },
+            frames: vec![SpriteFrame {
+                x: 0,
+                y: 0,
+                w: 66,
+                h: 64,
+                anchor: PointI32 { x: 32, y: 63 },
+                source_anchor: PointI32 { x: 32, y: 31 },
+                water_line: None,
+            }],
+        }],
+        animations: vec![StateTimeline {
+            state: "A_WALK".into(),
+            sheet: "walk".into(),
+            timeline: vec![(9, 6), (10, 6)],
+        }],
+        objects: vec![PlacedObject {
+            kind: "LICHA".into(),
+            pos: PointI32 { x: 120, y: 650 },
+            raw: false,
+            collision: Vec::new(),
+            anims: vec![ObjectAnim {
+                state: "A_RUN".into(),
+                sheet: "licha_move".into(),
+                frame: 0,
+                mirrored: true,
+                timeline: vec![(1, 400, true), (2, 400, true)],
+                by_x: true,
+                gate: None,
+                transitions: vec![],
+            }],
+            bounds: Some([100, 180]),
+            scope: vec![20],
+            damage: Some(15),
+            energy: Some(20),
+            physics: Some(ObjectPhysics {
+                accel: [100.0, 0.0],
+                cap: [40.0, 0.0],
+                gravity: [0.0, 100.0],
+            }),
+        }],
+        ground: Ground {
+            polylines: vec![vec![PointI32 { x: -100, y: 1500 }, PointI32 { x: 3000, y: 1500 }]],
+        },
+    }
+}
+
+#[test]
+fn manifest_round_trips_through_ron() {
+    let text = ron::ser::to_string_pretty(&sample(), ron::ser::PrettyConfig::default()).unwrap();
+    let back: Manifest = ron::from_str(&text).unwrap();
+    assert_eq!(sample(), back);
+}

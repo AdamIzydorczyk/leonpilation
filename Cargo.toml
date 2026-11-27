@@ -1,0 +1,53 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/ll_format",
+    "crates/ll_cook",
+    "crates/ll_render",
+    "crates/ll_game",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+ll_format = { path = "crates/ll_format" }
+ll_cook = { path = "crates/ll_cook" }
+ll_render = { path = "crates/ll_render" }
+
+anyhow = "1.0"
+thiserror = "2.0"
+log = "0.4"
+env_logger = "0.11"
+clap = { version = "4.6", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+ron = "0.10"
+image = { version = "0.25", default-features = false, features = ["png"] }
+winit = "0.30"
+wgpu = "30.0"
+glam = "0.32"
+bytemuck = { version = "1.25", features = ["derive"] }
+pollster = "0.4"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+correctness = "deny"
+suspicious = "warn"
+style = "warn"
+complexity = "warn"
+perf = "warn"
+
+[workspace.lints.cargo]
+unused_dependencies = "warn"
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"

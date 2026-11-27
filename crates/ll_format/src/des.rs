@@ -1,0 +1,138 @@
+//! `*.DES` text records — two distinct dialects:
+//!
+//! **Level descriptor** (`LEVELDES/<CHAPTER>.DES`): flat `key=value` lines
+//! wiring a level together (`tlo`, `main_back`, `speed`, `pozycja`, `lew`,
+//! `platformy`, `paleta`, `animacje`/`zwierzaki`/`ani_plat`, `belka`, …).
+//! Values are kept verbatim; interpretation belongs to the loader/cooker.
+//!
+//! **Placement files** (`ANI*.DES`, `ZWIERZ*.DES` referenced from the level
+//! descriptor): a count line followed by placement entries —
+//!
+//! ```text
+//! count
+//! class,dummy,script.mov,x,y      object placement (5 fields)
+//! LEAF,name.seq,x,y               static single image (3 fields)
+//! (entries authored at 0,0 follow another entry and are attached CHILDREN
+//!  of it — parsed and linked, never placed at the world origin)
+//! ```
+//!
+//! then indented property lines (`damage=`, `bounds=`, `scope=`, `energy=`,
+//! `sample=`, `effects=`, `count=`) attached to the preceding entry.
+
+use crate::error::{FormatError, Result};
+
+// --- level descriptor ------------------------------------------------------
+
+#[derive(Clone, Debug, Default)]
+pub struct LevelDes {
+    pub entries: Vec<(String, String)>,
+}
+
+impl LevelDes {
+    pub fn parse(text: &str) -> Result<Self> {
+        let mut entries = Vec::new();
+        for (lineno, raw) in text.lines().enumerate() {
+            let line = raw.trim();
+            if line.is_empty() || line.starts_with(';') || line.starts_with('#') {
+                continue;
+            }
+            let (k, v) = line.split_once('=').ok_or(FormatError::Text {
+                line: lineno,
+                reason: format!("no '=' in {line:?}"),
+            })?;
+            entries.push((k.trim().to_string(), v.trim().to_string()));
+        }
+        Ok(Self { entries })
+    }
+
+    pub fn get(&self, key: &str) -> Option<&str> {
+        self.entries
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(key))
+            .map(|(_, v)| v.as_str())
+    }
+}
+
+// --- placement files -------------------------------------------------------
+
+#[derive(Clone, Debug)]
+pub struct PlacedObject {
+    /// Class token (`RYBA`, `LICHA`, `PICT`, …; verbatim).
+    pub class: String,
+    /// Script/art fields as authored (`dummy,script.mov` or `name.seq`).
+    pub art: Vec<String>,
+    pub x: i32,
+    pub y: i32,
+    /// Properties from the following `key=value` lines.
+    pub props: Vec<(String, String)>,
+    /// True for entries authored at (0,0): attached to the previous entry.
+    pub is_child_of_previous: bool,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct PlacementDoc {
+    pub entries: Vec<PlacedObject>,
+}
+
+pub fn parse_placement(text: &str) -> Result<PlacementDoc> {
+    let mut doc = PlacementDoc::default();
+    let mut lines = text.lines().map(|l| l.trim()).filter(|l| !l.is_empty());
+    let header = lines.next().ok_or(FormatError::Text {
+        line: 0,
+        reason: "placement file without count line".into(),
+    })?;
+    let declared: u32 = header
+        .trim_end_matches(';')
+        .parse()
+        .map_err(|_| FormatError::Text { line: 0, reason: format!("bad count {header:?}") })?;
+    for (i, line) in lines.enumerate() {
+        let lineno = i + 1;
+        if line.contains('=') && !line.contains(',') {
+            // property line attached to the last entry
+            let (k, v) = line.split_once('=').unwrap();
+            match doc.entries.last_mut() {
+                Some(e) => e.props.push((k.trim().to_string(), v.trim().to_string())),
+                None => {
+                    return Err(FormatError::Text {
+                        line: lineno,
+                        reason: "property before any entry".into(),
+                    });
+                }
+            }
+            continue;
+        }
+        let fields: Vec<&str> = line.split(',').map(str::trim).collect();
+        let (class, art, x, y) = match fields.len() {
+            5 => (fields[0].to_string(), vec![fields[1].to_string(), fields[2].to_string()],
+                  parse_coord(fields[3], lineno)?, parse_coord(fields[4], lineno)?),
+            4 => (fields[0].to_string(), vec![fields[1].to_string()],
+                  parse_coord(fields[2], lineno)?, parse_coord(fields[3], lineno)?),
+            3 => ("PICT".to_string(), vec![fields[0].to_string()],
+                  parse_coord(fields[1], lineno)?, parse_coord(fields[2], lineno)?),
+            n => {
+                return Err(FormatError::Text {
+                    line: lineno,
+                    reason: format!("{n} fields in placement line {line:?}"),
+                });
+            }
+        };
+        let is_child = x == 0 && y == 0 && !doc.entries.is_empty();
+        doc.entries.push(PlacedObject {
+            class,
+            art,
+            x,
+            y,
+            props: Vec::new(),
+            is_child_of_previous: is_child,
+        });
+    }
+    let placed = doc.entries.iter().filter(|e| !e.is_child_of_previous).count() as u32;
+    if placed > declared {
+        log::warn!("placement: header declares {declared}, found {placed}");
+    }
+    Ok(doc)
+}
+
+fn parse_coord(s: &str, line: usize) -> Result<i32> {
+    s.trim().parse().map_err(|_| FormatError::Text { line, reason: format!("bad coord {s:?}") })
+}

@@ -1,0 +1,24 @@
+[package]
+name = "ll_game"
+description = "Lew Leon engine — ZARIA.01 vertical slice: main loop, input, animated lion, debug camera and overlays."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ll_format.workspace = true
+ll_cook.workspace = true
+ll_render.workspace = true
+anyhow.workspace = true
+log.workspace = true
+env_logger.workspace = true
+clap.workspace = true
+ron.workspace = true
+image.workspace = true
+winit.workspace = true
+wgpu.workspace = true
+glam.workspace = true
+pollster.workspace = true
+
+[lints]
+workspace = true

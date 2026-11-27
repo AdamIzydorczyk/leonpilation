@@ -1,0 +1,717 @@
+//! The `cook` pipeline: locate the original assets of one level, bake them
+//! to PNG, and describe everything in a RON manifest for the engine.
+//!
+//! Layout of the input trees:
+//! - `--data` (CD): image/bitmaps — ETAPY (layers), ANIMACJE (sprite SEQs).
+//! - `--reference` (HD install): the text layer — LEVELDES wiring, and the
+//!   HD ETAPY/ANIMACJE holding `.DES`, `.PAL`, `.PLT`, `.MOV` records.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use ll_format::{des, mov, pal, pcx, pcm, plt, seq};
+use ll_format::llrs::Container;
+
+use crate::cook::{
+    decode_text, find_leaf_record, find_record, owning_leaf, payload, read_file, write_bytes,
+    CookError,
+};
+use crate::manifest::{
+    BakedLayer, Ground, LevelInfo, Manifest, ObjectAnim, ObjectPhysics, PlacedObject, PointI32,
+    SizeU32, SpriteFrame, SpriteSheet, StateTimeline,
+};
+use crate::objects;
+
+/// What to cook and where to read/write.
+pub struct CookOptions<'a> {
+    pub data: &'a Path,
+    pub reference: &'a Path,
+    pub out: &'a Path,
+    /// Level block key, e.g. `ZARIA.01`.
+    pub level: &'a str,
+}
+
+/// What was produced, for CLI reporting.
+#[derive(Debug, Default)]
+pub struct CookSummary {
+    pub dir: PathBuf,
+    pub layers: usize,
+    pub sheets: usize,
+    pub animations: usize,
+    pub objects: usize,
+    pub polylines: usize,
+}
+
+pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
+    let level_dir = opts.out.join(opts.level.to_lowercase().replace('.', "-"));
+    std::fs::create_dir_all(&level_dir).map_err(|e| CookError::Io {
+        path: level_dir.display().to_string(),
+        source: e,
+    })?;
+
+    // Load every input container once. (Files are small; the CD trees are
+    // a few MiB.)
+    let des_raw = load_first(&[
+        opts.reference.join("LEO/LEVELDES"),
+        opts.reference.join("LEO_HDD/LEVELDES"),
+    ])?;
+    let etapy_cd = read_file(&opts.data.join("ETAPY"))?;
+    let etapy_hd = load_first(&[
+        opts.reference.join("LEO_HDD/ETAPY"),
+        opts.reference.join("LEO/ETAPY"),
+    ])?;
+    let anim_cd = read_file(&opts.data.join("ANIMACJE"))?;
+    let anim_hd = load_first(&[
+        opts.reference.join("LEO_HDD/ANIMACJE"),
+        opts.reference.join("LEO/ANIMACJE"),
+    ])?;
+
+    let des_c = Container::parse(&des_raw).map_err(fmt_err("LEVELDES"))?;
+    let etapy_cd = Container::parse(&etapy_cd).map_err(fmt_err("ETAPY (CD)"))?;
+    let etapy_hd = Container::parse(&etapy_hd).map_err(fmt_err("ETAPY (HD)"))?;
+    let anim_cd = Container::parse(&anim_cd).map_err(fmt_err("ANIMACJE (CD)"))?;
+    let anim_hd = Container::parse(&anim_hd).map_err(fmt_err("ANIMACJE (HD)"))?;
+
+    let level_des = find_level_des(&des_c, opts.level)?;
+    let mut manifest = Manifest::new(opts.level);
+
+    let palette = bake_palette(&etapy_hd, opts.level, &level_des)?;
+
+    let mut summary = CookSummary { dir: level_dir.clone(), ..Default::default() };
+
+    // Background layers (tlo list; entry main_back defines the world).
+    let world = bake_layers(opts, &level_dir, &etapy_cd, &etapy_hd, &level_des, &palette, &mut manifest)?;
+    summary.layers = manifest.layers.len();
+
+    // Protagonist start.
+    manifest.level = LevelInfo {
+        name: opts.level.to_owned(),
+        world_size: world,
+        spawn: parse_point(level_des.get("pozycja").unwrap_or("0,0"))
+            .ok_or_else(|| CookError::Format {
+                what: "pozycja".into(),
+                message: "expected x,y".into(),
+            })?,
+    };
+
+    // Ground polylines.
+    let ground_rec = find_record(&etapy_hd, opts.level, level_des.get("platformy").unwrap_or(""))?;
+    let doc = plt::parse(&decode_text(payload(&etapy_hd, &ground_rec)?))
+        .map_err(fmt_err("platformy"))?;
+    manifest.ground = Ground {
+        polylines: doc
+            .polylines
+            .iter()
+            .map(|p| p.points.iter().map(|&[x, y]| PointI32 { x, y }).collect())
+            .collect(),
+    };
+    summary.polylines = manifest.ground.polylines.len();
+
+    // Hero animations: the .MOV state machine names SEQ sheets via `seq=`.
+    let bake = BakeCtx::new(opts, &level_dir, &anim_cd, &anim_hd, &palette);
+    let mut sheet_idx_by_stem: BTreeMap<String, usize> = BTreeMap::new();
+    let mut sheets: Vec<SpriteSheet> = Vec::new();
+    let mut timelines: Vec<StateTimeline> = Vec::new();
+    bake_animations(
+        &bake,
+        &level_des,
+        &mut sheet_idx_by_stem,
+        &mut sheets,
+        &mut timelines,
+    )?;
+    manifest.sheets = sheets;
+    manifest.animations = timelines;
+    summary.sheets = manifest.sheets.len();
+    summary.animations = manifest.animations.len();
+
+    // Level objects (statics + idle actors), placed at their map coords.
+    manifest.objects = bake_objects(
+        &bake,
+        &etapy_hd,
+        &level_des,
+        &mut sheet_idx_by_stem,
+        &mut manifest.sheets,
+    )?;
+    summary.objects = manifest.objects.len();
+
+    let ron = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
+        .map_err(|e| CookError::Format { what: "manifest".into(), message: e.to_string() })?;
+    write_bytes(&level_dir.join("manifest.ron"), ron.as_bytes())?;
+    Ok(summary)
+}
+
+fn fmt_err(what: &str) -> impl Fn(ll_format::FormatError) -> CookError + '_ {
+    move |e| CookError::Format { what: what.to_owned(), message: e.to_string() }
+}
+
+fn load_first(candidates: &[PathBuf]) -> Result<Vec<u8>, CookError> {
+    for path in candidates {
+        if path.exists() {
+            return read_file(path);
+        }
+    }
+    Err(CookError::NotFound {
+        what: format!("one of {:?}", candidates.iter().map(|p| p.display().to_string()).collect::<Vec<_>>()),
+    })
+}
+
+/// Locate the DES whose `dir=` key matches the requested level.
+fn find_level_des(des_c: &Container<'_>, level: &str) -> Result<des::LevelDes, CookError> {
+    for slot in des_c.slots().iter().filter(|s| s.id == 1) {
+        let is_des = slot.name.as_deref().is_some_and(|n| n.to_ascii_lowercase().ends_with(".des"));
+        if !is_des {
+            continue;
+        }
+        let text = decode_text(payload(des_c, slot)?);
+        let Ok(parsed) = des::LevelDes::parse(&text) else { continue };
+        if parsed.get("dir").is_some_and(|d| d.eq_ignore_ascii_case(level)) {
+            return Ok(parsed);
+        }
+    }
+    Err(CookError::NotFound { what: format!("level descriptor for {level}") })
+}
+
+fn parse_point(s: &str) -> Option<PointI32> {
+    let (x, y) = s.trim().split_once(',')?;
+    Some(PointI32 { x: x.trim().parse().ok()?, y: y.trim().parse().ok()? })
+}
+
+fn bake_palette(
+    etapy_hd: &Container<'_>,
+    level: &str,
+    level_des: &des::LevelDes,
+) -> Result<pal::Palette, CookError> {
+    let rec = find_record(etapy_hd, level, level_des.get("paleta").unwrap_or(""))?;
+    pal::parse(payload(etapy_hd, &rec)?).map_err(fmt_err("paleta"))
+}
+
+/// Bake every `tlo=` background in list order; z-order follows the list.
+/// Returns the world size taken from the `main_back` entry.
+fn bake_layers(
+    opts: &CookOptions<'_>,
+    level_dir: &Path,
+    etapy_cd: &Container<'_>,
+    etapy_hd: &Container<'_>,
+    level_des: &des::LevelDes,
+    palette: &pal::Palette,
+    manifest: &mut Manifest,
+) -> Result<SizeU32, CookError> {
+    let tlo = level_des.get("tlo").unwrap_or("");
+    let main_back: usize = level_des
+        .get("main_back")
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0);
+    let mut world = SizeU32 { w: 0, h: 0 };
+
+    for (z, spec) in tlo.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()).enumerate() {
+        let found = find_record(etapy_cd, opts.level, spec)
+            .or_else(|_| find_record(etapy_hd, opts.level, spec))?;
+        let bytes = payload(etapy_cd, &found).or_else(|_| payload(etapy_hd, &found))?;
+
+        let stem = spec.rsplit_once('.').map_or(spec, |(s, _)| s).to_ascii_lowercase();
+        let (w, h, rgba) = match spec.rsplit('.').next().unwrap_or("").to_ascii_lowercase().as_str() {
+            "pcx" => {
+                let img = pcx::PcxImage::decode(bytes).map_err(fmt_err(spec))?;
+                let own_pal: Vec<[u8; 3]> = img.palette.as_chunks::<3>().0.to_vec();
+                (img.width, img.height, bake_rgba(&img.indices, None, &own_pal))
+            }
+            "pcm" => {
+                let layer = pcm::PcmLayer::decode(bytes).map_err(fmt_err(spec))?;
+                (layer.width, layer.height, bake_rgba(&layer.indices, Some(&layer.painted), &pal_rgb(palette)))
+            }
+            other => {
+                return Err(CookError::Format {
+                    what: spec.to_owned(),
+                    message: format!("unknown layer type .{other}"),
+                });
+            }
+        };
+
+        let rel = format!("layers/{stem}.png");
+        write_png(&level_dir.join(&rel), w, h, &rgba)?;
+        manifest.layers.push(BakedLayer { name: stem, z: z as i32, png: rel, size: SizeU32 { w: w as u32, h: h as u32 } });
+        if z == main_back {
+            world = SizeU32 { w: w as u32, h: h as u32 };
+        }
+    }
+    if world.w == 0 || world.h == 0 {
+        return Err(CookError::Format {
+            what: "main_back".into(),
+            message: "main backdrop layer missing or empty".into(),
+        });
+    }
+    Ok(world)
+}
+
+fn pal_rgb(p: &pal::Palette) -> Vec<[u8; 3]> {
+    p.rgb.to_vec()
+}
+
+fn bake_rgba(indices: &[u8], mask: Option<&[u8]>, palette: &[[u8; 3]]) -> Vec<u8> {
+    let mut out = vec![0u8; indices.len() * 4];
+    for (i, &idx) in indices.iter().enumerate() {
+        if mask.is_some_and(|m| m[i] == 0) {
+            continue;
+        }
+        let [r, g, b] = palette[idx as usize];
+        out[i * 4..i * 4 + 4].copy_from_slice(&[r, g, b, 255]);
+    }
+    out
+}
+
+fn write_png(path: &Path, w: usize, h: usize, rgba: &[u8]) -> Result<(), CookError> {
+    std::fs::create_dir_all(path.parent().unwrap_or(path)).map_err(|e| CookError::Io {
+        path: path.parent().unwrap_or(path).display().to_string(),
+        source: e,
+    })?;
+    image::save_buffer_with_format(
+        path,
+        rgba,
+        w as u32,
+        h as u32,
+        image::ColorType::Rgba8,
+        image::ImageFormat::Png,
+    )
+    .map_err(|e| CookError::Image { path: path.display().to_string(), source: e })
+}
+
+/// Bake sprite sheets for every SEQ stem the .MOV state machine references,
+/// plus one timeline per state that plays a sheet.
+/// Everything the sprite bakers need that is shared across levels and
+/// stages: both ANIMACJE trees (CD art, HD scripts) and the level
+/// palette. Bundling it keeps the bake functions under the argument
+/// limit instead of growing signatures every time a stage needs one more.
+struct BakeCtx<'a> {
+    opts: &'a CookOptions<'a>,
+    level_dir: &'a Path,
+    anim_cd: &'a Container<'a>,
+    anim_hd: &'a Container<'a>,
+    pal: Vec<[u8; 3]>,
+}
+
+impl<'a> BakeCtx<'a> {
+    fn new(
+        opts: &'a CookOptions<'a>,
+        level_dir: &'a Path,
+        anim_cd: &'a Container<'a>,
+        anim_hd: &'a Container<'a>,
+        palette: &pal::Palette,
+    ) -> Self {
+        Self { opts, level_dir, anim_cd, anim_hd, pal: pal_rgb(palette) }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn bake_animations(
+    ctx: &BakeCtx<'_>,
+    level_des: &des::LevelDes,
+    sheets: &mut BTreeMap<String, usize>,
+    sheet_list: &mut Vec<SpriteSheet>,
+    timelines: &mut Vec<StateTimeline>,
+) -> Result<(), CookError> {
+    // `lew=Class,LeafBlock,Script.MOV,Script.DES` — the leaf table names
+    // the hero's own art tables.
+    let lew = level_des.get("lew").unwrap_or("");
+    let fields: Vec<&str> = lew.split(',').map(str::trim).collect();
+    let leaf = fields[1].to_lowercase();
+    let script_name = fields.get(2).copied().unwrap_or("lew.mov");
+    let mov_rec = find_record(ctx.anim_hd, ctx.opts.level, script_name)?;
+    let script = mov::parse(&decode_text(payload(ctx.anim_hd, &mov_rec)?))
+        .map_err(fmt_err(script_name))?;
+
+    for (state, mstate) in &script.states {
+        let Some(stem) = mstate.seq.as_deref().map(str::to_lowercase) else { continue };
+        if mstate.frames.is_empty() {
+            continue;
+        }
+        let sheet_idx = match sheets.get(&stem) {
+            Some(i) => *i,
+            None => {
+                let sheet = bake_sheet(ctx, &leaf, &stem, &stem)?;
+                sheet_list.push(sheet);
+                let i = sheet_list.len() - 1;
+                sheets.insert(stem.clone(), i);
+                i
+            }
+        };
+        let frame_count = sheet_list[sheet_idx].frames.len();
+        let timeline: Vec<(usize, u32)> = mstate
+            .frames
+            .iter()
+            .filter_map(|f| {
+                let idx = f.frame_index_1based.checked_sub(1)? as usize;
+                (idx < frame_count).then_some((idx, f.duration_ms))
+            })
+            .collect();
+        if !timeline.is_empty() {
+            timelines.push(StateTimeline {
+                state: state.clone(),
+                sheet: sheet_list[sheet_idx].name.clone(),
+                timeline,
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Resolve the level's object-placement lists into world instances:
+/// kind, every art state of the object's script (rest loop first), the
+/// authored position, and the authored behaviour data (bounds=, scope=,
+/// F/T/G physics) that makes creatures walk.
+fn bake_objects(
+    ctx: &BakeCtx<'_>,
+    etapy_hd: &Container<'_>,
+    level_des: &des::LevelDes,
+    sheets: &mut BTreeMap<String, usize>,
+    sheet_list: &mut Vec<SpriteSheet>,
+) -> Result<Vec<PlacedObject>, CookError> {
+    let mut placements = Vec::new();
+    for key in ["animacje", "zwierzaki", "ani_plat"] {
+        for list_name in level_des.get(key).unwrap_or("").split(',').map(str::trim) {
+            if list_name.is_empty() || list_name.eq_ignore_ascii_case("none") {
+                continue;
+            }
+            let Ok(rec) = find_record(etapy_hd, ctx.opts.level, list_name) else {
+                continue; // list not present for this level
+            };
+            let text = decode_text(payload(etapy_hd, &rec)?);
+            placements.extend(objects::parse_placements(&text));
+        }
+    }
+
+    let mut script_cache: BTreeMap<(String, String), Option<ObjectScript>> = BTreeMap::new();
+    let mut out = Vec::new();
+    for p in placements {
+        // The creature-list placeholders (`POCISK,…,jajo.mov,0,0`) name
+        // no object: an empty ammo slot, not an egg at the world origin.
+        if p.x == 0 && p.y == 0 && matches!(p.kind.as_str(), "POCISK" | "ZARROW") {
+            continue;
+        }
+        // Field 1 of a placement names the ANIMACJE leaf table; art and
+        // scripts resolve inside it (SEP and LICHA both own a MOVE.SEQ).
+        let kind_leaf = p.kind.to_lowercase();
+        let script = match (&p.seq_stem, &p.mov) {
+            (Some(stem), _) => Some(ObjectScript {
+                leaf: kind_leaf.clone(),
+                states: vec![ObjState {
+                    stem: stem.clone(),
+                    name: String::new(),
+                    lines: Vec::new(),
+                    by_x: false,
+                    gate: None,
+                    transitions: Vec::new(),
+                }],
+                physics: None,
+            }),
+            (None, Some(mov_name)) => match script_cache
+                .get(&(kind_leaf.clone(), mov_name.clone()))
+            {
+                Some(hit) => hit.clone(),
+                None => {
+                    let hit = parse_object_script(ctx, &kind_leaf, mov_name);
+                    script_cache.insert((kind_leaf.clone(), mov_name.clone()), hit.clone());
+                    hit
+                }
+            },
+            (None, None) => None,
+        };
+        let Some(script) = script else { continue };
+
+        // Bake every art state of the script; index 0 is the rest state.
+        let mut anims = Vec::new();
+        for st in &script.states {
+            // Leaf-qualify object sheet names: the same stem (move,
+            // attack, death…) legitimately exists in several leaves.
+            let sheet_name = format!("{}_{}", script.leaf, st.stem);
+            let sheet_idx = match sheets.get(&sheet_name) {
+                Some(i) => *i,
+                None => match bake_sheet(ctx, &script.leaf, &st.stem, &sheet_name) {
+                    Ok(sheet) => {
+                        let i = sheet_list.len();
+                        sheet_list.push(sheet);
+                        sheets.insert(sheet_name.clone(), i);
+                        i
+                    }
+                    Err(_) => continue, // art hole: skip this state
+                },
+            };
+            // Retarget to 0-based sheet indices; the authored 0 ("draw
+            // nothing") and out-of-range frames are dropped.
+            let frame_count = sheet_list[sheet_idx].frames.len();
+            let timeline: Vec<(usize, u32, bool)> = st.lines
+                .iter()
+                .filter_map(|(f, mirrored, d)| Some((*f as usize, *d, *mirrored)).filter(|(i, _, _)| *i > 0).map(|(i, d, m)| (i - 1, d, m)))
+                .filter(|(i, _, _)| *i < frame_count)
+                .collect();
+            let (frame, mirrored) =
+                timeline.first().map_or((0, false), |(i, _, m)| (*i as u32, *m));
+            anims.push(ObjectAnim {
+                state: st.name.clone(),
+                sheet: sheet_name,
+                frame,
+                mirrored,
+                timeline,
+                by_x: st.by_x,
+                gate: st.gate.clone(),
+                transitions: st.transitions.clone(),
+            });
+        }
+        if anims.is_empty() {
+            continue;
+        }
+
+        let prop = |name: &str| {
+            p.props.iter().find(|(k, _)| k == name).map(|(_, v)| {
+                v.split(',').filter_map(|n| n.trim().parse().ok()).collect::<Vec<i32>>()
+            })
+        };
+        let bounds = prop("bounds")
+            .filter(|v| v.len() == 2)
+            .map(|v| [v[0].min(v[1]), v[0].max(v[1])]);
+        // Authored collision polyline: `x,y` offsets resolved to world.
+        let collision = p
+            .props
+            .iter()
+            .find(|(k, _)| k == "collide")
+            .map(|(_, v)| {
+                v.split(';')
+                    .filter_map(|pt| {
+                        let (x, y) = pt.split_once(',')?;
+                        Some(PointI32 {
+                            x: p.x + x.trim().parse::<i32>().ok()?,
+                            y: p.y + y.trim().parse::<i32>().ok()?,
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        out.push(PlacedObject {
+            kind: p.kind.clone(),
+            pos: PointI32 { x: p.x, y: p.y },
+            raw: p.kind.eq_ignore_ascii_case("PICT"),
+            collision,
+            anims,
+            bounds,
+            scope: prop("scope").unwrap_or_default(),
+            damage: prop("damage").into_iter().flatten().next(),
+            energy: prop("energy").into_iter().flatten().next(),
+            physics: script.physics,
+        });
+    }
+    // Backdrop pictures first so actors draw on top of them.
+    out.sort_by_key(|o| u8::from(!o.raw));
+    Ok(out)
+}
+
+/// A parsed object script: its art states in document order (the game's
+/// own first art state is the rest pose — alphabetical order would pick
+/// a worm's A_ATAK over its A_RUN), and the locomotion parameters of
+/// its walking (BY_X) state.
+#[derive(Clone)]
+struct ObjectScript {
+    /// Leaf the script (and therefore its art) actually lives in.
+    leaf: String,
+    states: Vec<ObjState>,
+    physics: Option<ObjectPhysics>,
+}
+
+/// Authored frame lines of a state: (1-based index, mirror, step).
+/// The step is a duration in ms for time-fed states, or a per-frame
+/// distance threshold in px when the state is BY_X.
+type FrameLines = Vec<(u32, bool, u32)>;
+
+/// One art state of an object script as parsed from its .MOV.
+#[derive(Clone)]
+struct ObjState {
+    stem: String,
+    name: String,
+    lines: FrameLines,
+    by_x: bool,
+    /// First row's WAIT condition ("K_GEN1", "K_NEVER", …), if any.
+    gate: Option<String>,
+    /// Transition lines (target state, condition), verbatim.
+    transitions: Vec<(String, String)>,
+}
+
+fn parse_object_script(
+    ctx: &BakeCtx<'_>,
+    kind_leaf: &str,
+    mov_name: &str,
+) -> Option<ObjectScript> {
+    // The script lives in the leaf the placement names (its art tables
+    // live there too); a flat scan is only a fallback — and then the
+    // OWNING leaf wins (SEP2.MOV lives in leaf SEP).
+    let mut found = find_leaf_record(ctx.anim_hd, ctx.opts.level, kind_leaf, mov_name)
+        .map(|r| (ctx.anim_hd, r))
+        .or_else(|_| {
+            find_leaf_record(ctx.anim_cd, ctx.opts.level, kind_leaf, mov_name)
+                .map(|r| (ctx.anim_cd, r))
+        });
+    if found.is_err() {
+        found = find_record(ctx.anim_hd, ctx.opts.level, mov_name)
+            .map(|r| (ctx.anim_hd, r))
+            .or_else(|_| {
+                find_record(ctx.anim_cd, ctx.opts.level, mov_name).map(|r| (ctx.anim_cd, r))
+            });
+    }
+    let (container, slot) = found.ok()?;
+    let leaf = if container.find(ctx.opts.level).is_some() {
+        owning_leaf(container, ctx.opts.level, mov_name).unwrap_or_else(|| kind_leaf.to_owned())
+    } else {
+        kind_leaf.to_owned()
+    };
+    let script = mov::parse(&decode_text(payload(container, &slot).ok()?)).ok()?;
+    let mut states = Vec::new();
+    let mut physics = None;
+    for name in &script.order {
+        let mstate = &script.states[name];
+        let Some(stem) = mstate.seq.as_deref().map(str::to_lowercase) else { continue };
+        let lines = mstate
+            .frames
+            .iter()
+            .map(|f| (f.frame_index_1based, f.mirrored, f.duration_ms))
+            .collect();
+        let by_x = mstate.control_flags.iter().any(|f| f == "BY_X");
+        // The first row's WAIT directive gates the state: it holds the
+        // rest pose until the named condition (K_GEN1 = lion contact).
+        let gate = mstate
+            .frames
+            .first()
+            .and_then(|f| f.directives.iter().find_map(|d| d.strip_prefix("WAIT ").map(str::to_owned)));
+        let transitions =
+            mstate.transitions.iter().map(|(t, _, c)| (t.clone(), c.clone())).collect();
+        states.push(ObjState { stem, name: name.clone(), lines, by_x, gate, transitions });
+        // The walking/moving state drives the physics: BY_X control,
+        // or a DANGER flag (authored hostile mover — e.g. the fish,
+        // BY_TIME|DANGER), with the authored F (accel), T (speed cap)
+        // and G (gravity).
+        let danger = mstate.control_flags.iter().any(|f| f == "DANGER");
+        if physics.is_none() && (by_x || danger)
+            && let (Some(accel), Some(cap), Some(gravity)) = (mstate.f, mstate.t, mstate.g)
+        {
+            physics = Some(ObjectPhysics {
+                accel: [accel[0] as f32, accel[1] as f32],
+                cap: [cap[0] as f32, cap[1] as f32],
+                gravity: [gravity[0] as f32, gravity[1] as f32],
+            });
+        }
+    }
+    (!states.is_empty()).then_some(ObjectScript { leaf, states, physics })
+}
+
+/// Render one SEQ blob into a horizontal strip PNG (one full source canvas
+/// per frame, so anchor and mirror math stay exact). Art is looked up in
+/// the CD tree first, then the HD tree.
+fn bake_sheet(ctx: &BakeCtx<'_>, leaf: &str, stem: &str, sheet_name: &str) -> Result<SpriteSheet, CookError> {
+    let name = format!("{stem}.seq");
+    // Leaf-scoped first (the original's join), flat scan only as fallback.
+    let found = find_leaf_record(ctx.anim_cd, ctx.opts.level, leaf, &name)
+        .map(|r| (ctx.anim_cd, r))
+        .or_else(|_| {
+            find_leaf_record(ctx.anim_hd, ctx.opts.level, leaf, &name).map(|r| (ctx.anim_hd, r))
+        })
+        .or_else(|_| find_record(ctx.anim_cd, ctx.opts.level, &name).map(|r| (ctx.anim_cd, r)))
+        .or_else(|_| find_record(ctx.anim_hd, ctx.opts.level, &name).map(|r| (ctx.anim_hd, r)))
+        .map_err(|_| CookError::Format {
+            what: name.clone(),
+            message: "not found in either ANIMACJE tree".into(),
+        })?;
+    let blob = seq::SeqBlob::parse(payload(found.0, &found.1)?)
+        .map_err(|e| CookError::Format { what: name, message: e.to_string() })?;
+
+    let frames = blob.frames();
+    let mut canvas_w = 0usize;
+    let mut height = 0usize;
+    let mut rendered = Vec::with_capacity(frames.len());
+    for f in frames {
+        let r = blob.render(f).map_err(|e| CookError::Format {
+            what: format!("{stem}.seq"),
+            message: e.to_string(),
+        })?;
+        canvas_w += r.width;
+        height = height.max(r.height);
+        rendered.push((r, f));
+    }
+
+    let mut rgba = vec![0u8; canvas_w * height * 4];
+    let mut placed = Vec::with_capacity(rendered.len());
+    let mut x_off = 0usize;
+    for (r, f) in &rendered {
+        for y in 0..r.height {
+            for x in 0..r.width {
+                let src = y * r.width + x;
+                if r.mask[src] == 0 {
+                    continue;
+                }
+                let [p, q, s] = ctx.pal[r.indices[src] as usize];
+                let dst = (y * canvas_w + x_off + x) * 4;
+                rgba[dst..dst + 4].copy_from_slice(&[p, q, s, 255]);
+            }
+        }
+        // The source anchor.x (the body origin, used for centring and
+        // mirroring) is kept. The source anchor.y is a body-mid origin
+        // (a constant ~31 in LEO data) while the art is packed to the
+        // feet, so we normalize anchor.y to the foot line: the last row
+        // from the bottom that holds opaque pixels, +1 — drawing with
+        // the feet at the ground line then places the lion exactly on
+        // the terrain.
+        let foot_row = (0..r.height)
+            .rev()
+            .find(|y| (0..r.width).any(|x| r.mask[y * r.width + x] != 0))
+            .unwrap_or(r.height - 1);
+        let anchor_x = f.anchor.map_or(r.width as i32 / 2, |a| a[0]);
+        // Water-life frames: the bright-teal ring ellipse the art
+        // paints at the pond surface (a palette signature: high G+B,
+        // low R). Find it from the bottom up: the ring is the widest
+        // teal band near the frame bottom; its top row is the water
+        // line of that frame. Frames without a ring get None (the
+        // game falls back to their foot line).
+        let water_line = {
+            let mut counts = vec![0u32; r.height];
+            for (y, row) in counts.iter_mut().enumerate() {
+                for x in 0..r.width {
+                    let src = y * r.width + x;
+                    if r.mask[src] == 0 {
+                        continue;
+                    }
+                    let [p, q, s] = ctx.pal[r.indices[src] as usize];
+                    if q > 140 && s > 140 && p < 80 {
+                        *row += 1;
+                    }
+                }
+            }
+            counts.iter().any(|&c| c >= 6).then(|| {
+                let base = (0..r.height).rev().find(|&y| counts[y] >= 3).unwrap_or(0);
+                let mut top = base;
+                while top > 0 && counts[top - 1] >= 1 {
+                    top -= 1;
+                }
+                top as i32
+            })
+        };
+        placed.push(SpriteFrame {
+            x: x_off as u32,
+            y: 0,
+            w: r.width as u32,
+            h: r.height as u32,
+            anchor: PointI32 { x: anchor_x, y: foot_row as i32 + 1 },
+            source_anchor: f.anchor.map_or(PointI32 { x: 0, y: 0 }, |a| PointI32 {
+                x: a[0],
+                y: a[1],
+            }),
+            water_line,
+        });
+        x_off += r.width;
+    }
+
+    // sheet_name (not stem) keys the PNG: the same stem exists in several
+    // leaves (LICHA and SEP both own move.SEQ) and each needs its file.
+    let rel = format!("sheets/{sheet_name}.png");
+    write_png(&ctx.level_dir.join(&rel), canvas_w, height, &rgba)?;
+    Ok(SpriteSheet {
+        name: sheet_name.to_owned(),
+        png: rel,
+        size: SizeU32 { w: canvas_w as u32, h: height as u32 },
+        frames: placed,
+    })
+}

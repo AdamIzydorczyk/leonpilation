@@ -1,0 +1,13 @@
+# Normalise line endings on checkin; checkout keeps them as stored.
+* text=auto
+
+# Engine assets are binary — never diff or merge them.
+*.png binary
+*.IS binary
+data/ANIMACJE binary
+data/ETAPY binary
+data/SOUND binary
+
+# .opencode/ is intentionally tracked (project skills/config): all of
+# it is plain text and covered by text=auto. The skill checkout at
+# .opencode/skills/rust-skills is a git submodule (see .gitmodules).

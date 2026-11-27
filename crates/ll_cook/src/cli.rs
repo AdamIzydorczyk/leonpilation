@@ -1,0 +1,222 @@
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
+use clap::Parser;
+use crate::cook;
+use crate::pipeline;
+use ll_format::{llrs, mov, pal, pcx, pcm, plt, seq, des};
+
+#[derive(Parser)]
+#[command(name = "ll-cook", about = "Lew Leon asset inspector / converter")]
+enum Cli {
+    /// Inspect containers and records: list blocks, dump record summaries as JSON-ish text.
+    Dump {
+        /// Container file (ETAPY, ANIMACJE, LEVELDES, SOUND, …).
+        file: PathBuf,
+        /// Nested block key to inspect (e.g. ZARIA.01 or LEW.ZAR).
+        #[arg(long)]
+        block: Option<String>,
+        /// Record name inside the block to decode and summarize.
+        #[arg(long)]
+        record: Option<String>,
+    },
+    /// Print the raw payload of a text record (DES/MOV/PLT/PAL summaries aside).
+    Cat {
+        /// Container file (LEVELDES, ETAPY, ANIMACJE, …).
+        file: PathBuf,
+        /// Block to search first (e.g. ZARIA.01); all blocks are searched as fallback.
+        #[arg(long, default_value = "")]
+        block: String,
+        /// Record name to print.
+        record: String,
+    },
+    /// Convert a level's assets to PNG + RON under an output directory.
+    Cook {
+        /// Directory holding the original CD containers (ANIMACJE, ETAPY, …).
+        #[arg(long)]
+        data: PathBuf,
+        /// Reference tree with the HD-install text records (LEVELDES + HD ANIMACJE/ETAPY).
+        #[arg(long)]
+        reference: PathBuf,
+        /// Output directory for the cooked bundle.
+        #[arg(long)]
+        out: PathBuf,
+        /// Level to cook (default: ZARIA.01).
+        #[arg(long, default_value = "ZARIA.01")]
+        level: String,
+    },
+}
+
+pub fn run() -> i32 {
+    let cli = Cli::parse();
+    let result = match cli {
+        Cli::Dump { file, block, record } => dump(file, block, record),
+        Cli::Cat { file, block, record } => cat(file, block, record),
+        Cli::Cook { data, reference, out, level } => cook_cmd(&data, &reference, &out, &level),
+    };
+    match result {
+        Ok(()) => 0,
+        Err(e) => {
+            eprintln!("error: {e:#}");
+            1
+        }
+    }
+}
+
+fn read(file: &PathBuf) -> Result<Vec<u8>> {
+    std::fs::read(file).with_context(|| format!("reading {}", file.display()))
+}
+
+fn cook_cmd(data: &Path, reference: &Path, out: &Path, level: &str) -> Result<()> {
+    let summary = pipeline::run(&pipeline::CookOptions { data, reference, out, level })
+        .map_err(|e| anyhow::anyhow!("{e:#}"))?;
+    println!(
+        "cooked {} (layers={} sheets={} animations={} objects={} polylines={})",
+        summary.dir.display(),
+        summary.layers,
+        summary.sheets,
+        summary.animations,
+        summary.objects,
+        summary.polylines,
+    );
+    Ok(())
+}
+
+fn cat(file: PathBuf, block: String, record: String) -> Result<()> {    let bytes = read(&file)?;
+    let c = llrs::Container::parse(&bytes).context("parsing container")?;
+    let slot = cook::find_record(&c, &block, &record).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let payload = cook::payload(&c, &slot).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let text = std::str::from_utf8(payload).context("payload is not valid UTF-8 text")?;
+    print!("{text}");
+    Ok(())
+}
+
+fn hexkey(key: &[u8; 14]) -> String {
+    let mut s = String::from("<binary ");
+    for b in key {
+        s.push_str(&format!("{b:02x}"));
+    }
+    s.push('>');
+    s
+}
+
+fn dump(file: PathBuf, block: Option<String>, record: Option<String>) -> Result<()> {
+    let bytes = read(&file)?;
+    let c = llrs::Container::parse(&bytes).context("parsing container")?;
+    println!(
+        "# {} llrs v1 cap={} actual={} data@{:#x}",
+        file.display(),
+        c.capacity(),
+        c.actual(),
+        c.data_start()
+    );
+    for s in c.slots() {
+        println!(
+            "  id={} off={:#x} size={:#x} {}",
+            s.id,
+            s.data_off,
+            s.size,
+            s.name.clone().unwrap_or_else(|| hexkey(&s.key))
+        );
+    }
+    if let Some(name) = block {
+        let slot = match c.find(&name) {
+            Some(s) => s.clone(),
+            None => {
+                // Nested leaf tables (LEW.ZAR, …) live one level deeper.
+                let mut found = None;
+                for top in c.slots().iter().filter(|s| s.id == 2) {
+                    if let Some(rec) = c.block_find(top, &name)? {
+                        found = Some(rec);
+                        break;
+                    }
+                }
+                found.with_context(|| format!("block {name} not found"))?
+            }
+        };
+        for rec in c.block(&slot)? {
+            if rec.id == 0 {
+                continue;
+            }
+            println!(
+                "  block {name}: id={} off={:#x} size={:#x} {}",
+                rec.id,
+                rec.data_off,
+                rec.size,
+                rec.name.clone().unwrap_or_else(|| hexkey(&rec.key))
+            );
+        }
+        if let Some(rec_name) = record {
+            let rec = c
+                .block_find(&slot, &rec_name)?
+                .with_context(|| format!("record {rec_name} not in block {name}"))?;
+            summarize(&c, &rec, &rec_name)?;
+        }
+    }
+    Ok(())
+}
+
+fn summarize(c: &llrs::Container, rec: &llrs::Slot, name: &str) -> Result<()> {
+    let payload = c.payload(rec)?;
+    let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    match ext.as_str() {
+        "pcx" => {
+            let img = pcx::PcxImage::decode(payload).context("decoding pcx")?;
+            println!("  pcx: {}x{}, palette tail present", img.width, img.height);
+        }
+        "pcm" => {
+            let layer = pcm::PcmLayer::decode(payload).context("decoding pcm")?;
+            let painted = layer.painted.iter().filter(|&&p| p != 0).count();
+            println!(
+                "  pcm: {}x{} tile_h={} painted_px={}",
+                layer.width,
+                layer.height,
+                layer.tile_height,
+                painted
+            );
+        }
+        "seq" => {
+            let blob = seq::SeqBlob::parse(payload).context("decoding seq")?;
+            println!("  seq: {} frames", blob.frames().len());
+            for (i, f) in blob.frames().iter().enumerate() {
+                println!(
+                    "    frame {i}: {}x{} (declared rows {}) anchor={:?} codec={:?} chunks={} margins={}",
+                    f.width,
+                    f.shape_rows.max(0),
+                    f.shape_rows,
+                    f.anchor,
+                    f.codec,
+                    f.chunks.len(),
+                    f.left_margins.is_some(),
+                );
+            }
+        }
+        "pal" => {
+            let p = pal::parse(payload).context("decoding pal")?;
+            println!("  pal: 256 colors, scaled_from_6bit={}", p.scaled_from_6bit);
+        }
+        "plt" => {
+            let d = plt::parse(std::str::from_utf8(payload)?).context("decoding plt")?;
+            println!("  plt: {} polylines", d.polylines.len());
+        }
+        "mov" => {
+            let m = mov::parse(std::str::from_utf8(payload)?).context("decoding mov")?;
+            println!(
+                "  mov: {} declared states, {} blocks, {} ignored lines",
+                m.declared.len(),
+                m.states.len(),
+                m.ignored.len()
+            );
+        }
+        "des" => {
+            let text = std::str::from_utf8(payload)?;
+            if let Ok(d) = des::LevelDes::parse(text) {
+                println!("  des: level descriptor, {} keys", d.entries.len());
+            } else if let Ok(p) = des::parse_placement(text) {
+                println!("  des: placement file, {} entries", p.entries.len());
+            }
+        }
+        _ => println!("  record {name}: {} bytes (no decoder for this type)", payload.len()),
+    }
+    Ok(())
+}

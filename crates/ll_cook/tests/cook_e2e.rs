@@ -1,0 +1,181 @@
+//! End-to-end cook against the real shipped trees. Skips when the original
+//! data or the reference install is absent.
+
+use std::path::{Path, PathBuf};
+
+fn repo_data() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")
+}
+
+fn ref_tree() -> Option<PathBuf> {
+    let p = PathBuf::from("/home/aizy/Projects/LL_RECOMPILE/LL_CD");
+    p.exists().then_some(p)
+}
+
+#[test]
+fn cook_zaria01_end_to_end() {
+    let (Some(reference), true) = (ref_tree(), repo_data().exists()) else {
+        eprintln!("skip: data or reference tree absent");
+        return;
+    };
+    let out = std::env::temp_dir().join("leo-cook-test-e2e");
+    let summary = ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
+        data: &repo_data(),
+        reference: &reference,
+        out: &out,
+        level: "ZARIA.01",
+    })
+    .expect("cook fails");
+
+    assert_eq!(summary.layers, 3);
+    assert_eq!(summary.polylines, 45);
+    assert!(summary.sheets >= 2, "hero needs at least walk/idle/stand");
+    assert!(summary.animations >= 2);
+
+    let dir = out.join("zaria-01");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).unwrap();
+    let m: ll_cook::manifest::Manifest = ron::from_str(&text).unwrap();
+    assert_eq!(m.level.world_size.w, 2240);
+    assert_eq!(m.level.world_size.h, 700);
+    assert_eq!(m.level.spawn, ll_cook::manifest::PointI32 { x: 50, y: 640 });
+
+    // Layer PNGs exist and match the geometry in the manifest. The same
+    // check on sheets pins the class of bug where two leaves share a
+    // stem (LICHA/SEP `move`) and the second bake overwrites the first
+    // PNG while both frames still reference it.
+    for layer in &m.layers {
+        let img = image::ImageReader::open(dir.join(&layer.png))
+            .unwrap()
+            .with_guessed_format()
+            .unwrap()
+            .decode()
+            .unwrap();
+        assert_eq!((img.width(), img.height()), (layer.size.w, layer.size.h), "{}", layer.name);
+    }
+    let mut sheet_files = 0;
+    for sheet in &m.sheets {
+        let img = image::ImageReader::open(dir.join(&sheet.png))
+            .unwrap_or_else(|e| panic!("{}: {}", sheet.png, e))
+            .with_guessed_format()
+            .unwrap()
+            .decode()
+            .unwrap();
+        assert_eq!((img.width(), img.height()), (sheet.size.w, sheet.size.h), "{}", sheet.name);
+        sheet_files += 1;
+    }
+    let uniq: std::collections::HashSet<&str> =
+        m.sheets.iter().map(|s| s.png.as_str()).collect();
+    assert_eq!(uniq.len(), sheet_files, "sheet PNG paths must be unique per sheet");
+    assert!(m.layers.iter().any(|l| l.name == "plan1" && l.size.w == 2240));
+
+    // The walk sheet carries every frame with its anchor: source x kept,
+    // y normalized to the foot line (art is packed to the bottom minus
+    // 2px of padding, so foot line = h - 1).
+    let walk = m.sheets.iter().find(|s| s.name == "walk").expect("walk sheet cooked");
+    assert_eq!(walk.frames.len(), 12);
+    assert!(walk.frames.iter().all(|f| f.anchor.x > 0 && f.anchor.x < f.w as i32));
+    assert!(
+        walk.frames.iter().all(|f| f.anchor.y == f.h as i32 - 1),
+        "anchors must land on the art foot line"
+    );
+    let walk_state = m.animations.iter().find(|a| a.state == "A_WALK").expect("A_WALK timeline");
+    assert!(!walk_state.timeline.is_empty());
+    assert!(walk_state.timeline.iter().all(|(i, _)| *i < walk.frames.len()));
+
+    // Placed objects resolve the DOCUMENT-FIRST art state of the object's
+    // script (the rest pose): the spawn worms run A_RUN/`move`, never the
+    // alphabetically-first A_ATAK. Their authored positions subtract the
+    // SOURCE anchor (a body mid-point ~31), which puts feet on the
+    // terrain — the normalized foot anchor is for physics actors only.
+    let worms: Vec<&ll_cook::manifest::PlacedObject> =
+        m.objects.iter().filter(|o| o.kind == "LICHA" && o.pos.y == 650).collect();
+    assert!(worms.iter().any(|o| o.pos.x == 120) && worms.iter().any(|o| o.pos.x == 250));
+    let worm = &worms[0];
+    // All art states of the worm script are baked, rest state first:
+    // A_RUN/`licha_move` (its walk cycle), plus A_ATAK for combat.
+    assert_eq!(worm.anims[0].state, "A_RUN");
+    assert_eq!(worm.anims[0].sheet, "licha_move");
+    assert!(worm.anims.iter().any(|a| a.state == "A_ATAK" && a.sheet == "licha_attack"));
+    assert!(worm.anims[0].timeline.len() >= 9); // the authored 9-step run cycle
+    assert!(worm.anims[0].timeline.iter().all(|(_, _, mirrored)| *mirrored)); // all "-n" lines
+    // BY_X walk states are DISTANCE-fed in the original (measured
+    // obj_walk): their per-frame steps are px thresholds (2..10), not
+    // ms. Time-fed combat states keep real ms (400). This flag is what
+    // keeps playback pacing sane at runtime.
+    assert!(worm.anims[0].by_x, "A_RUN is authored control=BY_X");
+    assert_eq!(worm.anims[0].timeline[0].1, 4); // 4 px per frame, not 4 ms
+    assert!(!worm.anims.iter().any(|a| a.state == "A_ATAK" && a.by_x));
+    assert!(worm.anims.iter().any(|a| a.state == "A_ATAK" && a.timeline[0].1 == 400));
+    // Authored behaviour data carried verbatim.
+    assert_eq!(worm.bounds, Some([100, 180]));
+    assert_eq!(worm.scope, vec![20]);
+    assert_eq!(worm.damage, Some(15));
+    let phys = worm.physics.expect("worm has authored walk physics");
+    assert_eq!(phys.accel[0], 100.0);
+    assert_eq!(phys.cap[0], 40.0);
+    assert_eq!(phys.gravity[1], 100.0);
+    let move_sheet = m.sheets.iter().find(|s| s.name == "licha_move").expect("LICHA leaf move sheet cooked");
+    let anchor = move_sheet.frames[worm.anims[0].frame as usize].source_anchor;
+    // A real per-frame body anchor near its own centre — crucially the
+    // LICHA leaf's art, not SEP's (the flat-scan bug).
+    assert!(anchor.y > 0 && anchor.y < move_sheet.frames[worm.anims[0].frame as usize].h as i32, "bad anchor {anchor:?}");
+    assert!(m.objects.iter().any(|o| o.kind == "PICT" && o.anims[0].timeline.is_empty()));
+
+    // Gadget machines come through authored, not invented: the ladder
+    // (DRABINKA) and ropes (LINA) hold their stowed frame on
+    // `WAIT K_GEN1`, transition to A_DROP on contact, and park in
+    // A_DOWN (`WAIT K_NEVER`) once extended; the catapult and palms
+    // gate their one-shot the same way but carry no transitions.
+    let ladder = m.objects.iter().find(|o| o.kind == "DRABINKA").expect("ladder placed");
+    assert_eq!(ladder.pos, ll_cook::manifest::PointI32 { x: 180, y: 510 });
+    assert_eq!(ladder.anims[0].state, "A_UP");
+    assert_eq!(ladder.anims[0].gate.as_deref(), Some("K_GEN1"));
+    assert!(ladder.anims[0].timeline.len() == 1); // stowed frame, duration 0
+    assert!(ladder.anims.iter().any(|a| a.state == "A_DROP"
+        && a.transitions.iter().any(|(t, c)| t == "A_DOWN" && c == "AC_BREAK_NEXT")
+        && a.timeline.len() >= 9)); // the authored unroll frames
+    assert!(ladder.anims.iter().any(|a| a.state == "A_DOWN"
+        && a.gate.as_deref() == Some("K_NEVER")));
+    let cat = m.objects.iter().find(|o| o.kind == "KATAPULT").expect("catapult placed");
+    assert_eq!(cat.anims[0].gate.as_deref(), Some("K_GEN1"));
+    assert!(cat.anims[0].transitions.is_empty()); // the one-shot re-holds
+    assert!(cat.anims[0].timeline.len() >= 10);
+    assert!(m.objects.iter().any(|o| o.kind == "PALMA" && o.anims[0].gate.is_some()));
+    // The authored crown platforms (the `1 x,y;x,y` line under each
+    // placement, resolved to world) — the geometry the lion stands
+    // on and climbs to, mirrored variants included.
+    let crown = |x: i32, y: i32| -> Vec<(i32, i32)> {
+        m.objects
+            .iter()
+            .find(|o| o.kind == "PALMA" && o.pos.x == x && o.pos.y == y)
+            .map(|o| o.collision.iter().map(|p| (p.x, p.y)).collect())
+            .unwrap_or_default()
+    };
+    assert_eq!(crown(820, 435), vec![(838, 475), (900, 475)]);
+    assert_eq!(crown(965, 335), vec![(885, 380), (947, 380)]);
+    assert_eq!(crown(1010, 275), vec![(930, 320), (992, 320)]);
+    let cat_line: Vec<(i32, i32)> = m
+        .objects
+        .iter()
+        .find(|o| o.kind == "KATAPULT")
+        .map(|o| o.collision.iter().map(|p| (p.x, p.y)).collect())
+        .unwrap_or_default();
+    assert_eq!(cat_line, vec![(307, 633), (340, 633)]);
+
+    // Fish (RYBA) are DANGER-flagged swimmers: physics comes from their
+    // BY_TIME|DANGER state (not only BY_X), and their leap frames carry
+    // the baked surface ring (`water_line`) the game pins to the pond —
+    // the ring row sits near the frame bottom on ringed frames; the
+    // fish-only mid-loop frames carry no ring (None).
+    let fish = m.objects.iter().find(|o| o.kind == "RYBA").expect("fish placed");
+    assert!(fish.bounds.is_none()); // the pond owns them, no authored patrol
+    let phys = fish.physics.expect("fish physics from the DANGER state");
+    assert_eq!(phys.cap[0], 100.0);
+    assert_eq!(phys.gravity[1], 0.0);
+    let fish_sheet =
+        m.sheets.iter().find(|s| s.name == fish.anims[0].sheet).expect("fish sheet cooked");
+    let rings: Vec<Option<i32>> = fish_sheet.frames.iter().map(|f| f.water_line).collect();
+    assert_eq!(rings[0], Some(9), "rest-frame ring");
+    assert_eq!(rings[5], Some(85), "leap-apex frame: ring far below the fish");
+    assert!(rings[7..15].iter().all(Option::is_none), "mid-loop frames carry no ring");
+}

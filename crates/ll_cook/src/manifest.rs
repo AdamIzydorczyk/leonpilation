@@ -1,0 +1,247 @@
+//! RON manifest schema produced by `ll-cook` and consumed by `ll-game`.
+//!
+//! Keep this schema lean: it describes what the renderer needs to draw the
+//! scene, not the legacy pipeline that produced it. Palettes are baked into
+//! the RGBA PNGs at cook time, so the runtime never handles palettes.
+
+use serde::{Deserialize, Serialize};
+
+/// Current manifest schema version; bump on incompatible layout changes.
+pub const FORMAT_VERSION: u32 = 8;
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct SizeU32 {
+    pub w: u32,
+    pub h: u32,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PointI32 {
+    pub x: i32,
+    pub y: i32,
+}
+
+/// Where and how the engine starts the level.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LevelInfo {
+    pub name: String,
+    /// Playfield extent in pixels (the main backdrop's size).
+    pub world_size: SizeU32,
+    /// Protagonist start position in world pixels, y down.
+    pub spawn: PointI32,
+}
+
+/// A baked background layer, already RGBA.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BakedLayer {
+    pub name: String,
+    /// Relative draw order; higher draws on top. Backdrop is below props.
+    pub z: i32,
+    /// Path relative to the manifest file.
+    pub png: String,
+    pub size: SizeU32,
+}
+
+/// One sprite of a baked prop layer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PropRect {
+    /// Rectangle inside the props PNG.
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
+    /// World position of the sprite's top-left corner, y down.
+    pub pos: PointI32,
+}
+
+/// A props sheet: one PNG, sprite placement baked from the level DES.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PropsSheet {
+    pub name: String,
+    pub z: i32,
+    pub png: String,
+    pub size: SizeU32,
+    pub props: Vec<PropRect>,
+}
+
+/// One frame inside a sprite-sheet PNG.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SpriteFrame {
+    pub x: u32,
+    pub y: u32,
+    pub w: u32,
+    pub h: u32,
+    /// Anchor inside the frame: the body's reference point. x is the
+    /// source body origin (flipped frames mirror it across the frame
+    /// width); y is normalized at cook time to the art's foot line (last
+    /// opaque row + 1), which is what the ground collision places
+    /// against the terrain.
+    pub anchor: PointI32,
+    /// The source anchor verbatim (0,0 when the frame had none). The
+    /// level's object placements were authored against THIS point — the
+    /// game draws an element at `pos - (f0, f2)` — so placed objects
+    /// must not use the normalized foot anchor.
+    #[serde(default)]
+    pub source_anchor: PointI32,
+    /// Water-life frames only: the row of the bright-teal surface ring
+    /// the art carries at the pond line (topmost row of the ring,
+    /// detected at cook time). A frame packed around a leap keeps its
+    /// ring wherever the art put it, so no global anchor rule aligns
+    /// such a loop — the game pins THIS row to the water line instead.
+    /// None for frames without a ring (fall back to the foot line).
+    #[serde(default)]
+    pub water_line: Option<i32>,
+}
+
+/// A baked sprite sheet: one PNG plus the frames packed into it.
+/// Art is shared; per-state playback lives in `StateTimeline`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SpriteSheet {
+    /// Engine-facing name (the `.MOV` `seq=` stem, e.g. "walk").
+    pub name: String,
+    pub png: String,
+    pub size: SizeU32,
+    pub frames: Vec<SpriteFrame>,
+}
+
+/// Playback of one animation state: frames of a shared sheet with durations.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct StateTimeline {
+    /// Legacy state name, e.g. "A_WALK" (engine maps inputs to these).
+    pub state: String,
+    /// Sheet this state plays from.
+    pub sheet: String,
+    /// (frame index into the sheet, display duration ms).
+    /// Durations come from the legacy `.MOV`; gameplay timings are tunable.
+    pub timeline: Vec<(usize, u32)>,
+}
+
+/// Static ground polylines in world pixels, y down (cooked from `.PLT`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Ground {
+    pub polylines: Vec<Vec<PointI32>>,
+}
+
+/// One playable state of an object's script, baked: which (leaf-scoped)
+/// sheet it draws and its authored timeline (frame index, per-frame
+/// step, mirror flag from negative frame numbers).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ObjectAnim {
+    /// Script state name: A_RUN (rest/locomotion), A_ATAK, A_DOSTAL, ...
+    pub state: String,
+    pub sheet: String,
+    /// Frame this state opens with (its rest pose).
+    #[serde(default)]
+    pub frame: u32,
+    /// The opening frame's authored mirror flag.
+    #[serde(default)]
+    pub mirrored: bool,
+    /// Empty = static hold of `frame`. The middle value is per-frame
+    /// duration in ms for time-fed states — or, when `by_x` is set,
+    /// the distance threshold in px travelled before that frame
+    /// advances (measured `obj_walk` law: BY_X states are fed by
+    /// distance, and their authored steps are 2..10 px, not ms).
+    #[serde(default)]
+    pub timeline: Vec<(usize, u32, bool)>,
+    /// `control=BY_X`: locomotion state, animation fed by distance.
+    #[serde(default)]
+    pub by_x: bool,
+    /// The first frame line's `WAIT <cond>` directive, kept verbatim:
+    /// the state HOLDS its rest frame until the engine condition fires.
+    /// In the shipped data: `K_GEN1` = contact with the lion (catapult
+    /// / palm / ladder trigger), `K_NEVER` = hold forever (the ladder's
+    /// final extended state).
+    #[serde(default)]
+    pub gate: Option<String>,
+    /// Authored transition lines `(target state, condition)` verbatim;
+    /// the engine maps `K_GEN1` to contact and `AC_BREAK_NEXT` to
+    /// "this one-shot finished" and never fires `K_NEVER`.
+    #[serde(default)]
+    pub transitions: Vec<(String, String)>,
+}
+
+/// Locomotion parameters authored in the walk state, kept verbatim:
+/// F (acceleration px/s^2), T (speed cap px/s), G (gravity px/s^2).
+/// The originals are authored in world px and s — they ARE the feel.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct ObjectPhysics {
+    pub accel: [f32; 2],
+    pub cap: [f32; 2],
+    pub gravity: [f32; 2],
+}
+
+/// A world object placed by the level's `animacje=`/`zwierzaki=`/
+/// `ani_plat=` lists, with everything baked that brings it to life:
+/// its script states, authored patrol bounds / notice ranges, and
+/// physics. Pure statics (PICT) carry one timeline-less anim.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PlacedObject {
+    /// Source kind token: KAMIEN, PALMA, PICT, LICHA, ... (leaf name).
+    pub kind: String,
+    /// World position the level author assigned, y down. The engine
+    /// draws each frame at `pos - frame.source_anchor`, exactly like
+    /// the original (the anchor is per element, so it is read from the
+    /// sheet frame being shown). Also the physics spawn point.
+    pub pos: PointI32,
+    /// True for `PICT` entries: raw bitmaps whose x,y is the top-left
+    /// corner (their elements carry no anchor).
+    #[serde(default)]
+    pub raw: bool,
+    /// AUTHORED collision polyline from the placement's `1 x,y;x,y`
+    /// property line, offsets already resolved to world (absolute, y
+    /// down): PALMA crowns and the like are real platforms in the
+    /// original — this is their exact surface geometry.
+    #[serde(default)]
+    pub collision: Vec<PointI32>,
+    /// The object script's art states in document order; index 0 is the
+    /// rest/idle state (the game's own first art state).
+    #[serde(default)]
+    pub anims: Vec<ObjectAnim>,
+    /// Authored patrol interval on x, `bounds=x0,x1` (creature only).
+    #[serde(default)]
+    pub bounds: Option<[i32; 2]>,
+    /// Authored notice range `scope=` (one value, or x,y — as authored).
+    #[serde(default)]
+    pub scope: Vec<i32>,
+    /// Authored contact damage / drop, kept for the combat pass.
+    #[serde(default)]
+    pub damage: Option<i32>,
+    #[serde(default)]
+    pub energy: Option<i32>,
+    /// Present when the script has a walking (BY_X) state: this object
+    /// is a physics actor (authored F/T/G, one-way terrain like the
+    /// lion).
+    #[serde(default)]
+    pub physics: Option<ObjectPhysics>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Manifest {
+    pub format_version: u32,
+    pub level: LevelInfo,
+    pub layers: Vec<BakedLayer>,
+    pub props: Vec<PropsSheet>,
+    pub sheets: Vec<SpriteSheet>,
+    pub animations: Vec<StateTimeline>,
+    pub objects: Vec<PlacedObject>,
+    pub ground: Ground,
+}
+
+impl Manifest {
+    pub fn new(level_name: &str) -> Self {
+        Manifest {
+            format_version: FORMAT_VERSION,
+            level: LevelInfo {
+                name: level_name.to_owned(),
+                world_size: SizeU32 { w: 0, h: 0 },
+                spawn: PointI32 { x: 0, y: 0 },
+            },
+            layers: Vec::new(),
+            props: Vec::new(),
+            sheets: Vec::new(),
+            animations: Vec::new(),
+            objects: Vec::new(),
+            ground: Ground { polylines: Vec::new() },
+        }
+    }
+}

@@ -1,0 +1,247 @@
+# leo-v2 — a new 2D engine for "Lew Leon" (Longsoft, 1997)
+
+A from-scratch Rust engine that loads the original game assets in `data/`,
+converts them to modern formats, and runs the ZARIA.01 map with an
+animated, player-controlled lion (Milestone 1).
+
+`data/` is treated as read-only original data — never modified.
+`LL_RECOMPILE` (a sibling project) is used only as a *reference* for file
+formats and layer conventions; no architecture was copied from it.
+
+## Workspace
+
+| Crate | Role |
+|---|---|
+| `crates/ll_format` | Hand-written, bounds-checked parsers for the legacy container formats (LLRS, PCX, PCM, SEQ, PAL, PLT, MOV, DES) with `thiserror` diagnostics. |
+| `crates/ll_cook` | Offline conversion pipeline + `ll-cook` CLI: dumps legacy data (`dump`, `cat`) and bakes a level bundle (`cook`) into PNGs + a RON manifest. |
+| `crates/ll_render` | wgpu 30 renderer: orthographic camera, one instanced-quad pipeline, texture-batched sprites, offscreen render targets with pixel readback, and a window-surface lifecycle generic over any window provider. |
+| `crates/ll_game` | The ZARIA.01 vertical slice: winit event loop, asset loading, lion input + timeline animation, follow camera, debug overlays. |
+
+## Asset pipeline (cook once, ship PNG+RON)
+
+Legacy palettes are baked into RGBA at cook time — the runtime never
+sees a palette. The manifest records world size, spawn, baked background
+layers (z-order + parallax reference), sprite sheets (art keyed by the
+`seq=` stem, shared across states), per-state frame timelines
+(e.g. `A_WALK` → frame indices + legacy durations), placed level objects
+(from the level's `animacje=`/`zwierzaki=`/`ani_plat=` lists: kind,
+sheet, rest frame, in-place idle loop, world position) and ground
+polylines.
+
+```sh
+cargo run -p ll_cook -q -- cook \
+    --data data \
+    --reference /home/aizy/Projects/LL_RECOMPILE/LL_CD \
+    --out assets_cooked \
+    --level ZARIA.01
+```
+
+Output: `assets_cooked/zaria-01/manifest.ron` + layer PNGs
+(`plan1` 2240×700, `plan2`, `plan3`) + sprite-sheet PNGs (full lion
+moveset). The manifest schema is versioned (`FORMAT_VERSION`); the game
+refuses mismatched bundles.
+
+## Running the slice
+
+```sh
+cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
+```
+
+| Key | Action |
+|---|---|
+| ← → or A/D | walk, turn |
+| Space | jump — the ONLY jump key (variable height: release early for a hop) |
+| ↑ / W | look up (authored A_LOOKUP pose) away from climbables; on an extended ladder/rope it grabs and climbs instead |
+| ↓ / S | climb DOWN an extended ladder/rope; on the ground, nothing |
+| G | toggle ground-polyline overlay |
+| R | reset to spawn |
+| +/- | zoom (1×–6×) |
+| Esc | quit |
+
+Headless/CI check: `--frames N` exits after N presented frames.
+`--shot level.png` renders one full-world still (all layers, every
+placed object at its rest frame, lion at spawn) and exits — no window.
+`--shot out.png --sim 12` advances the creature simulation 12 s on the
+fixed step first and draws their live positions — movement, terrain
+landing and bounds verified headless. `--spawn X,Y` starts the lion at
+any world position (feet at y) — scenario tests begin right at the
+mechanism under test instead of replaying the level opening.
+
+## Live test scenarios
+
+Driving the game from the shell without a keyboard:
+
+```sh
+# walk to the opening palm, hop onto it, stand through the catch —
+# expect: katapult triggered -> catapult fling -> drabinka triggered
+cargo run -p ll_game -q -- --script "w3.5,i0.2,j0.6,i2.5"
+
+# same, but walk off the plant during the cocking gesture — the
+# throw must NOT happen (still-on check cancels it)
+cargo run -p ll_game -q -- --script "w3.5,i0.2,j0.6,w0.8"
+
+# the whole opening route: fling → ladder unrolls → walk onto it and
+# CLIMB to the upper platform → run right (the rope drops on the way)
+# → hop the gap onto the second floor
+# expect: katapult triggered -> fling -> drabinka triggered
+#         -> lion gripping the ladder -> lina triggered
+cargo run -p ll_game -q -- --script "w3.5,i0.2,j0.6,i1.0,w0.5,u2.5,w4.6,j0.6,i2.0"
+
+# the mid-map palm crown as a plain platform — no need to replay the
+# opening chain: `--spawn X,Y` starts the lion anywhere. Spawn on the
+# authored rock terrace right of the palm and hop onto its crown.
+# expect: palma triggered, then final lion x=875 y=475 (the authored
+# crown line 838..900) grounded, standing in the crown
+cargo run -p ll_game -q -- --spawn "940,508" --script "a0.25,j0.55,i1.5"
+
+# add --shot out.png to save the final frame (works with --script
+# and with --frames N: the last simulated frame is captured)
+```
+
+DSL: comma-separated `w<s>` walk right, `a<s>` walk left, `i<s>`
+idle, `j<s>` jump (press + hold `<s>` seconds; short `<s>` = low
+tap hop), `u<s>` hold up / `d<s>` hold down (ladder & rope
+climbing). Durations are seconds; defaults 1 s / 0.4 s (jump). A
+`j` step inherits the previous step's direction, so run-up jumps
+land forward like a player's do. A scenario run exits by itself
+(scenario + 2 s settle); parser errors abort startup.
+
+## Engine conventions (load-bearing, kept from the originals)
+
+- Sprite anchors are subtracted; negative `dst.w` mirrors a sprite across
+  its frame width with the anchor pinned exactly at the world position.
+  The cook keeps each frame's SOURCE anchor (`source_anchor`, verbatim)
+  and adds a normalized one: anchor.y rewritten to the art's foot line
+  (the source value is a constant body-mid origin ~31 while the art is
+  packed to the feet); anchor.x keeps the source body origin. Physics
+  actors (the lion) use the foot anchor; STATIC level objects must use
+  the source anchor — their authored positions subtract it, so drawing
+  with the foot anchor would sink them ~31px. (Live creatures are the
+  deliberate exception: see the conventions below.)
+- `.MOV` frame numbers are 1-based and a NEGATIVE sign means mirrored
+  (not a negative index); states are ordered as authored and an object's
+  document-first art state is its rest pose (a worm's `A_RUN`, not the
+  alphabetically-first `A_ATAK`). Creatures draw flipped when facing
+  right and unflipped facing left — all animal art is authored `-n`
+  (its natural pose faces left), and play shows creatures must face
+  their travel direction. Per-entry durations are real ms for
+  `BY_TIME` states — but they are authored as multiples of the engine's
+  100-unit row clock (the reference's census), so creature combat plays
+  at a `TIME_FEED_SCALE` of that (attacks read snappy, not 400 ms/
+  frame); `BY_X` walk states are fed by DISTANCE — their per-frame
+  numbers are px thresholds (4–7 px in this game), not ms, so legs
+  stay synced to the stride and a standing creature holds its pose.
+  Playing BY_X on a millisecond clock buzzes (a worm cycle in 36 ms ≈
+  14× the lion's tempo — the pacing bug this law prevents).
+  Idle/ambient loops play at source tempo; only walk tempo is tuned.
+- Layer order: `plan1` (back, parallax ~40%) → `plan2` (~70%) →
+  `plan3` / gameplay (100%). Within the gameplay pass, backdrop kinds
+  (`PICT`, `ANIBACK`, `ANITAB`, `WODA`, and the decorative `PALMA`
+  palms) draw before interactive props and actors: the shipped bake
+  order lists the central palms after their coconuts (`kokos`),
+  which hid the fruit behind the leaves.
+- World size for ZARIA.01 is 2240×700; spawn (50, 640).
+- A placed object is a live creature exactly when the level authored it
+  as one: a `bounds=` interval **and** a script with a `BY_X` state
+  carrying `F`/`T`/`G`. Everything else is drawn statically at its
+  authored spot. The one extension: authored **swimmers** (`RYBA`)
+  carry `F`/`T`/`G` + a DANGER flag (the cook extracts physics from
+  DANGER states too, not only `BY_X`) but no `bounds=` — the pond
+  owns them. Their art (ripple ellipse at every frame's bottom,
+  grow → leap → turn → dive) shows a **spot loop**, not a side
+  swim: they hold their post, are never mirrored (the loop turns
+  the fish itself), and they draw by their **water line**: the cook
+  detects the bright-teal surface ring each frame paints (palette
+  signature, baked as `frame.water_line`), and the game pins that
+  row to the placed spot — the art packs the ring wherever each
+  leap needs it, so no global anchor rule (bottom-line OR source
+  anchor) keeps such a loop in one piece; the ring row does. The
+  dive frames are drawn WITHOUT any ring: their water line is
+  interpolated between the neighbouring ringed frames, so the fish
+  visibly sinks back into the pond instead of teleporting. Creature movement uses the authored numbers verbatim
+  (`F` = acceleration, `T` = speed cap, `G` = gravity px/s²) — the
+  originals *are* the feel, so unlike the lion's tuned constants these
+  are not retuned. `bounds=` is a hard interval, `scope=` is the notice
+  range, `G=0` means the script keeps its authored height (nothing
+  falls). Contact damage, `energy=` and attack art are baked into the
+  manifest but not applied to the lion yet.
+- Creature physics is the lion's physics: same 120 Hz step, same
+  one-way swept polylines, same `STEP_TOL` ledge tolerance. Their body
+  point is the rest frame's **bottom line**, which is why they land
+  standing on the ground instead of floating by the source anchor.
+- Scripted set pieces (palms/catapult, ladder `DRABINKA`, ropes
+  `LINA`) run their authored row machines: a state whose first row
+  says `WAIT K_GEN1` holds its rest frame until lion contact;
+  `AC_BREAK_NEXT` ends a one-shot into its parked state, and a
+  `WAIT K_NEVER` gate never releases (a parked ladder stays parked).
+  The catapult *catches* the lion on contact and releases him with
+  the upswing of the authored one-shot gesture — full cocking motion
+  first, impulse at ~80% of the cycle (`FLING_MOMENT`), never after
+  it settles; and only if the lion is still on the plant when the
+  release lands, else the cycle completes into nothing. Trigger
+  rules differ per family (`gadget_touches`): a plain jump never
+  triggers a `DRABINKA` ladder — only contact inside a launch arc
+  does (`Lion::launched`) — while a `LINA` rope drops on ANY body
+  contact (its spot is above walkable ground: the lion taps it on
+  the way past). The throw's aim
+  (`FLING_VELOCITY`/`FLING_DRIFT_X`) is a balanced tuning pair that
+  lands the lion beside the ladder, never above it.
+- Climbing: a PARKED ladder/rope (its `K_NEVER` gate) offers its
+  extended art box as a `ClimbZone` (`climb_zone` → `Lion::set_climb`,
+  same ±18 px offer window as the trigger slack). Up/down inside it
+  swaps the platformer laws for a constant-speed hand-over-hand
+  slide (`CLIMB_SPEED`, no gravity, body drawn onto the rung
+  column); holding still hangs on and the climb pose FREEZES — the
+  animation advances only while the grip actually moves. Space hops
+  off; at either end a walk-off steps onto that floor (the authored
+  ends sit exactly on the floor/platform lines). Pushing UP at the
+  top ends the climb with a CLIMB-OUT: a plain, brief straight rise
+  over the edge with the pose held — NO animation (the authored
+  `A_WYJSCIE` "exit" is a water-egest gesture, wrong on a ladder;
+  it stays unused) — then normal physics resumes onto the platform
+  the ladder tops into. Near the top, Up never (re)grabs (no
+  bounce); Down still descends. Poses are the authored climb
+  states: `A_WSP` (sheet `climb`) for ladders, `A_WSP_LIN` (sheet
+  `climb_r`) for ropes — chosen by which kind is gripped.
+- Jump is the Space key ALONE. Up held on the ground away from a
+  climbable plays the authored look-up gesture (`A_LOOKUP`, sheet
+  `look_up`) — a source-paced loop of rising, glancing, and coming
+  back while the key is held — and moves nothing.
+- Palms (`PALMA`) are plain platforms, exactly as the original
+  authored them: each placement carries a `1 x,y;x,y` collision line
+  (its crown surface), which the cook resolves to world coordinates
+  (`PlacedObject::collision`) and the level bakes as one-way terrain
+  (`palm_platforms`) — the lion jumps onto crowns like any other
+  terrace here; palms are NOT climbables (the original's `A_PALMA`
+  lion state is an action-button interaction, a different mechanic,
+  not part of placed-palm physics). The authored crowns chain the
+  pond terraces upward. The sway is edge-triggered: real body
+  contact with the art box starts exactly one sway cycle
+  (`Gadget::contact`); standing on a crown never re-arms it.
+- Physics boxes follow the renderer exactly, mirroring included: a
+  flipped frame draws at `pos + anchor - w .. pos + anchor`
+  (`frame_box`). The level's palms are mostly the mirrored `palml`
+  variant — ignoring the flip leaves their physics one frame-width
+  (~94 px) away from the art, and the palms "never react".
+- Draw order is exactly sprite-push order (later = on top): the
+  renderer batches per texture but places each texture's batch where
+  that sheet FIRST appears in the list. Sorting by texture id
+  instead lets any sheet paint over later-pushed art (it put the
+  ladder over the climbing lion).
+- Numeric tuning (speeds, animation cycles, parallax percentages,
+  camera feel) is clean tuned values — the legacy `speed=`/`.MOV`
+  durations are kept in the manifest as reference, not chased 1:1.
+- All timing is wall-clock (`dt`) driven: identical feel at any frame
+  rate (camera smoothing uses `1 - exp(-rate·dt)`).
+- Physics runs on a fixed 120 Hz step with a render-frame accumulator
+  (clamped substeps); ground is the cooked polylines as one-way swept
+  surfaces. Jump feel: ~96 px apex at 0.45 s, coyote 12 ticks, jump
+  buffer 14 ticks, release-cut tap hop, asymmetric gravity with apex
+  hang — tuned targets, verified by unit tests.
+
+## Quality gates
+
+```sh
+cargo clippy --workspace --all-targets   # must be warning-free
+cargo test --workspace                   # parser pins, cook e2e, GPU round-trips, sim unit tests
+```

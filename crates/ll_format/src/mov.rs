@@ -1,0 +1,192 @@
+//! `*.MOV` object scripts: plain-text state machines ("A_WALK", "A_JUMP", …).
+//!
+//! Grammar (verified on the shipped scripts; unknown lines are collected for
+//! diagnostics, never fatal):
+//!
+//! ```text
+//! file     state-name declaration lines (bare identifiers)
+//!          then `[STATE]` blocks:
+//! block    control=<flag|flag|...> | F=a,b | T=a,b | G=a,b | seq=<stem>
+//!          | sample=N | transition lines `STATE[(start)] = COND`
+//!          | frame lines `idx,duration[,directive...]`
+//!          | art-switch frame lines `s <stem> idx,duration[,directive...]`
+//! COND     comma = AND, `|` = OR, `!` = NOT over condition tokens
+//! ```
+//!
+//! Frame lines index the current `seq=` blob's frames; the original 1-based
+//! indexing is preserved verbatim here (`frame_index_1based`) — the mapping
+//! onto actual frames is a documented heuristic performed by the cooker,
+//! which logs anything out of range. Frame durations and the F/T/G physics
+//! numbers are kept as **legacy hints**: the engine runs on its own clean
+//! physics constants and its own animation timings (a level manifest may
+//! copy these numbers, but nothing in the engine interprets their original
+//! units).
+
+use std::collections::BTreeMap;
+
+use crate::error::Result;
+
+#[derive(Clone, Debug, Default)]
+pub struct MovState {
+    pub name: String,
+    pub control_flags: Vec<String>,
+    /// Raw `F=a,b` / `T=a,b` / `G=a,b` physics words, kept verbatim.
+    pub f: Option<[i32; 2]>,
+    pub t: Option<[i32; 2]>,
+    pub g: Option<[i32; 2]>,
+    /// Art stem selected by `seq=` (names a `<stem>.SEQ` in the leaf table).
+    pub seq: Option<String>,
+    pub sample: Option<u32>,
+    /// Transitions: `(target_state, authored start row or None, condition text)`.
+    pub transitions: Vec<(String, Option<String>, String)>,
+    pub frames: Vec<MovFrameLine>,
+    pub properties: Vec<(String, String)>,
+}
+
+#[derive(Clone, Debug)]
+pub struct MovFrameLine {
+    /// 1-based frame index into the current art blob. The authored sign is
+    /// not an index: a negative number means the SAME frame drawn mirrored
+    /// (verified against the original blitter, PR-49/FUN_00051660);
+    /// 0 = draw no element.
+    pub frame_index_1based: u32,
+    /// True when the authored line was negative (mirrored drawing).
+    pub mirrored: bool,
+    /// Nominal duration in milliseconds, as authored (validated/clamped later).
+    pub duration_ms: u32,
+    /// Art stem from an `s <stem>` prefixed line, if any.
+    pub art_stem: Option<String>,
+    /// Trailing directive tokens, kept verbatim for engine-side mapping.
+    pub directives: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct MovScript {
+    /// State names declared before the blocks (the game's own enumeration).
+    pub declared: Vec<String>,
+    pub states: BTreeMap<String, MovState>,
+    /// State names in document order — the game reads the script top-down;
+    /// the first art state is usually the rest/idle pose, so alphabetical
+    /// map order is NOT a substitute.
+    pub order: Vec<String>,
+    /// Lines the parser did not recognize — surfaced for logging.
+    pub ignored: Vec<(usize, String)>,
+}
+
+pub fn parse(text: &str) -> Result<MovScript> {
+    let mut out = MovScript::default();
+    let mut current: Option<MovState> = None;
+    for (lineno, raw) in text.lines().enumerate() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with(';') || line.starts_with('#') {
+            continue;
+        }
+        if let Some(name) = line.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+            if let Some(state) = current.take() {
+                out.order.push(state.name.clone());
+                out.states.insert(state.name.clone(), state);
+            }
+            current = Some(MovState { name: name.trim().to_string(), ..Default::default() });
+            continue;
+        }
+        let state = match current.as_mut() {
+            Some(s) => s,
+            None => {
+                // Declaration-section identifier (or junk before any block).
+                if is_ident(line) {
+                    out.declared.push(line.to_string());
+                } else {
+                    out.ignored.push((lineno, raw.to_string()));
+                }
+                continue;
+            }
+        };
+
+        if line.starts_with("s ") {
+            // art-switch frame line: `s <stem> <idx>,<dur>[,directives...]`
+            let mut it = line.splitn(3, ' ').filter(|p| !p.is_empty());
+            let stem = it.nth(1).unwrap_or_default().to_string();
+            if let Some(rest) = it.next() {
+                if let Some(fl) = parse_frame_line(rest) {
+                    state.frames.push(MovFrameLine { art_stem: Some(stem), ..fl });
+                } else {
+                    out.ignored.push((lineno, raw.to_string()));
+                }
+            }
+            continue;
+        }
+
+        if let Some((key, value)) = line.split_once('=') {
+            let key = key.trim();
+            match key {
+                "control" => {
+                    state.control_flags = value.split('|').map(|s| s.trim().to_string()).collect();
+                }
+                "F" | "T" | "G" => {
+                    let pair = parse_pair(value);
+                    match key {
+                        "F" => state.f = pair,
+                        "T" => state.t = pair,
+                        _ => state.g = pair,
+                    }
+                }
+                "seq" => state.seq = Some(value.trim().to_string()),
+                "sample" => state.sample = value.trim().parse().ok(),
+                _ => {
+                    // transition: TARGET[(start)] = COND — only when the key
+                    // is an identifier once any (start) suffix is stripped.
+                    let (target, start) = match key.split_once('(') {
+                        Some((t, rest)) => (t.trim().to_string(), rest.strip_suffix(')').map(str::to_string)),
+                        None => (key.to_string(), None),
+                    };
+                    if is_ident(&target) {
+                        state.transitions.push((target, start, value.trim().to_string()));
+                    } else {
+                        state.properties.push((key.to_string(), value.trim().to_string()));
+                    }
+                }
+            }
+            continue;
+        }
+
+        if let Some(fl) = parse_frame_line(line) {
+            state.frames.push(fl);
+            continue;
+        }
+
+        out.ignored.push((lineno, raw.to_string()));
+    }
+    if let Some(state) = current.take() {
+        out.order.push(state.name.clone());
+        out.states.insert(state.name.clone(), state);
+    }
+    Ok(out)
+}
+
+fn parse_frame_line(s: &str) -> Option<MovFrameLine> {
+    let mut parts = s.split(',');
+    // Authored sign = mirror flag, magnitude = the 1-based index.
+    let raw: i32 = parts.next()?.trim().parse().ok()?;
+    let dur: u32 = parts.next()?.trim().parse().ok()?;
+    let directives = parts.map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect();
+    Some(MovFrameLine {
+        frame_index_1based: raw.unsigned_abs(),
+        mirrored: raw < 0,
+        duration_ms: dur,
+        art_stem: None,
+        directives,
+    })
+}
+
+fn parse_pair(value: &str) -> Option<[i32; 2]> {
+    let mut it = value.split(',');
+    let a = it.next()?.trim().parse().ok()?;
+    let b = it.next()?.trim().parse().ok()?;
+    Some([a, b])
+}
+
+fn is_ident(s: &str) -> bool {
+    !s.is_empty()
+        && !s.contains(',')
+        && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+}

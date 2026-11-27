@@ -1,0 +1,992 @@
+//! The playable lion: fixed-step platformer physics + timeline animation.
+//!
+//! The physics runs on a fixed 120 Hz step (`PHYS_DT`), never on the
+//! render `dt` — jump height, coyote time and the walk feel are identical
+//! at any frame rate (`physics-tuning` skill). Feel constants derive from
+//! the `platformer` skill's targets (96 px apex at 0.45 s, ≈0.7 s
+//! airtime) solved *including* the apex hang: with half gravity below
+//! 40% of launch speed, `t_apex = 1.4·v0/g_rise` and
+//! `height = 1.16·v0²/(2·g_rise)` — the calculator's plain-euler numbers
+//! (427/948) land 16% too high once hang is on, so launch/gravity are
+//! scaled accordingly. These are clean tuned values; the legacy
+//! `.MOV`/`speed=` hints stay in the manifest as reference only.
+
+use ll_cook::manifest::StateTimeline;
+
+use crate::terrain::Terrain;
+
+/// Simulation step: 120 Hz. Twice typical vsync, so no render
+/// interpolation is needed (physics never lags a rendered frame).
+pub const PHYS_DT: f32 = 1.0 / 120.0;
+
+const JUMP_VELOCITY: f32 = 515.0;
+const GRAVITY_RISE: f32 = 1602.0;
+const GRAVITY_FALL: f32 = 2884.0; // 1.8x rise
+const APEX_HANG: f32 = 0.5; // half gravity near the apex while held
+const APEX_THRESHOLD: f32 = JUMP_VELOCITY * 0.4;
+const MAX_FALL: f32 = 700.0; // 700 px/s * PHYS_DT = 5.8 px/tick, well under thin geometry
+const JUMP_CUT: f32 = 0.45; // release while rising → tap hop
+
+/// Hand-over-hand speed on a ladder/rope (px/s). A steady, controllable
+/// climb — not the ballistic jump arc — that the climb animation feeds.
+pub const CLIMB_SPEED: f32 = 150.0;
+
+/// The climb OUT at the top: a plain straight rise over the edge
+/// (~13 px at constant speed) with the pose held — no exit animation
+/// (the authored A_WYJSCIE is a water-egest gesture, wrong on a
+/// ladder). Physics resumes right after: the lion lands on the
+/// platform the ladder tops into, or falls if there is nothing.
+const LIFT_SPEED: f32 = 110.0; // px/s
+const LIFT_TICKS: i64 = 14;
+
+/// Grace windows as whole ticks at 120 Hz (0.10 s / 0.117 s).
+const COYOTE_TICKS: i64 = 12;
+const BUFFER_TICKS: i64 = 14;
+
+pub const RUN_SPEED: f32 = 80.0; // tuned down from 150 per user feel checks
+const GROUND_ACCEL: f32 = RUN_SPEED / 0.08; // top speed in 0.08 s
+const AIR_ACCEL: f32 = GROUND_ACCEL * 0.65;
+
+/// Walk off a ledge / climb a step up to this height without jumping.
+pub const STEP_TOL: f32 = 12.0;
+
+/// Body half-width: keeps the lion's body inside the world rect.
+pub const BODY_HALF: f32 = 32.0;
+
+const NEVER: i64 = -1_000_000_000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Facing {
+    Right,
+    Left,
+}
+
+/// One physics tick of player intent, latched by the event loop between
+/// frames (winit delivers presses as events; the fixed step consumes
+/// them — `platformer` skill: record in Update, consume in the tick).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StepInput {
+    /// -1, 0, +1 horizontal intent.
+    pub dir: i32,
+    /// A fresh press this tick (true on exactly one tick per press).
+    pub jump_pressed: bool,
+    /// Jump key currently down.
+    pub jump_held: bool,
+    /// Up/Down currently held (ladder & rope climbing intent).
+    pub up: bool,
+    pub down: bool,
+}
+
+pub struct Animator {
+    timeline: Vec<(usize, u32)>,
+    tempo: Tempo,
+    clock: f32,
+}
+
+/// How a timeline's per-entry durations (milliseconds in the source
+/// data) map to wall-clock playback.
+#[derive(Debug, Clone, Copy)]
+pub enum Tempo {
+    /// Source durations as-is (ms → s), looping. The data carries real
+    /// timings: idle pose sequences ~15 s, jump arcs ~2 s — that pacing
+    /// is the original feel, so it is used verbatim.
+    LegacyLoop,
+    /// Source durations, played once; the last entry is held (jump: a
+    /// long hang must not replay the launch animation mid-flight).
+    LegacyHold,
+    /// Uniform steps over a fixed cycle length, looping (walk: the one
+    /// tempo that is tuned, not sourced).
+    Cycle(f32),
+}
+
+impl Animator {
+    /// Tuned walk tempo: one full cycle in ~0.5 s regardless of frame
+    /// rate. (Other states play their source-durations timelines.)
+    pub const WALK_CYCLE_SECONDS: f32 = 0.5;
+
+    pub fn new() -> Self {
+        Self { timeline: Vec::new(), tempo: Tempo::LegacyLoop, clock: 0.0 }
+    }
+
+    pub fn set_timeline(&mut self, timeline: &StateTimeline, tempo: Tempo) {
+        if self.timeline != timeline.timeline {
+            self.timeline = timeline.timeline.clone();
+            self.clock = 0.0;
+        }
+        self.tempo = tempo;
+    }
+
+    /// Rewind to the start of the timeline (state re-entry, e.g. a new
+    /// jump while still holding the previous one's last frame).
+    pub fn restart(&mut self) {
+        self.clock = 0.0;
+    }
+
+    /// Total cycle length in seconds for the current timeline+tempo.
+    fn cycle_seconds(&self) -> f32 {
+        match self.tempo {
+            Tempo::LegacyLoop | Tempo::LegacyHold => {
+                self.timeline.iter().map(|(_, d)| *d as f32).sum::<f32>() / 1000.0
+            }
+            Tempo::Cycle(t) => t,
+        }
+    }
+
+    /// Uniform per-entry step (Cycle), or None to use source durations.
+    fn uniform_step(&self) -> Option<f32> {
+        match self.tempo {
+            Tempo::Cycle(t) => Some(t / self.timeline.len().max(1) as f32),
+            _ => None,
+        }
+    }
+
+    fn loops(&self) -> bool {
+        !matches!(self.tempo, Tempo::LegacyHold)
+    }
+
+    /// Advance playback and return the frame index inside the sheet.
+    pub fn advance(&mut self, dt: f32) -> usize {
+        let entry = self.advance_entry(dt);
+        self.timeline[entry].0
+    }
+
+    /// Like `advance`, but returns the timeline ENTRY index — placed
+    /// objects keep per-entry data (the authored mirror flag) that a
+    /// bare frame index cannot carry.
+    pub fn advance_entry(&mut self, dt: f32) -> usize {
+        if self.timeline.is_empty() {
+            return 0;
+        }
+        let total = self.cycle_seconds().max(1e-4);
+        self.clock = if self.loops() {
+            (self.clock + dt) % total
+        } else {
+            (self.clock + dt).min(total)
+        };
+        let step = self.uniform_step();
+        let last = self.timeline.len() - 1;
+        let mut acc = 0.0;
+        let mut entry = 0;
+        for (i, (_, d)) in self.timeline.iter().enumerate() {
+            acc += step.unwrap_or(*d as f32 / 1000.0);
+            entry = i;
+            if self.clock < acc || i == last {
+                break;
+            }
+        }
+        entry
+    }
+
+    #[cfg(test)]
+    fn clock(&self) -> f32 {
+        self.clock
+    }
+}
+
+impl Default for Animator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    Idle,
+    Walk,
+    Air,
+    Climb,
+    /// The authored look-up gesture (`A_LOOKUP`) while the up key is
+    /// held on the ground away from a climbable — watching the heights,
+    /// never a jump.
+    LookUp,
+}
+
+pub struct Lion {
+    /// Foot position (the sprite anchor), world pixels, y down.
+    pub x: f32,
+    pub y: f32,
+    pub vx: f32,
+    pub vy: f32,
+    pub facing: Facing,
+    /// Index of the terrain segment the feet are attached to.
+    grounding: Option<usize>,
+    animator: Animator,
+
+    tick: i64,
+    last_ground_tick: i64,
+    last_press_tick: i64,
+    prev_jump_held: bool,
+    jump_cut: bool,
+    /// True while in an external launch arc (catapult throw) — set by
+    /// `launch`, cleared on any landing. Gadges like ladders only
+    /// react to contact inside this arc, never to plain jumps.
+    pub launched: bool,
+    /// Horizontal base speed of an active launch arc (see `launched`):
+    /// while airborne from a fling, air control steers AROUND this
+    /// value instead of erasing it. Zero for ordinary jumps.
+    launch_vx: f32,
+
+    /// A ladder/rope the game offered this tick (its fully-extended
+    /// rungs), set by the caller before each `step`; None otherwise.
+    climb: Option<ClimbZone>,
+    /// True while gripping a climbable (up/down held inside `climb`):
+    /// constant vertical speed, no gravity. See `step`.
+    climbing: bool,
+    /// Which pose family the current climb uses (ladder vs rope).
+    climbing_rope: bool,
+    /// True only on ticks where a grip actually MOVES the body: the
+    /// climb pose advances hand-over-hand while climbing and freezes —
+    /// hanging on still must not cycle the animation.
+    climbing_moving: bool,
+    /// Ticks left of the climb-out rise (`LIFT_SPEED`): a straight
+    /// vertical move over the top edge with the pose held, then the
+    /// ordinary step resumes.
+    lift_ticks: i64,
+    /// Up intent of the latest step: on the ground away from a
+    /// climbable it becomes the look-up pose, never a jump — jump is
+    /// the Space key alone.
+    up_intent: bool,
+}
+
+/// A climbable prop offered to the lion for one tick: the column of
+/// a fully-extended ladder/rope — horizontal span `left..right` and
+/// the rung run `top..bottom`. `rope` selects the A_WSP_LIN pose.
+#[derive(Debug, Clone, Copy)]
+pub struct ClimbZone {
+    pub left: f32,
+    pub right: f32,
+    pub top: f32,
+    pub bottom: f32,
+    pub rope: bool,
+}
+
+impl Lion {
+    /// Offer (or withdraw) a climbable for the next tick.
+    pub fn set_climb(&mut self, zone: Option<ClimbZone>) {
+        self.climb = zone;
+    }
+
+    /// Which climb pose the current climb draws (rope vs ladder).
+    pub fn climbing_rope(&self) -> bool {
+        self.climbing_rope
+    }
+
+    /// True while the grip is actually moving the body — the climb
+    /// animation advances only on these ticks (see `climbing_moving`).
+    pub fn climbing_moving(&self) -> bool {
+        self.climbing_moving
+    }
+
+    pub fn new(x: f32, y: f32) -> Self {
+        Self {
+            x,
+            y,
+            vx: 0.0,
+            vy: 0.0,
+            facing: Facing::Right,
+            grounding: None,
+            animator: Animator::new(),
+            tick: 0,
+            last_ground_tick: NEVER,
+            last_press_tick: NEVER,
+            prev_jump_held: false,
+            jump_cut: false,
+            launched: false,
+            launch_vx: 0.0,
+            climb: None,
+            climbing: false,
+            climbing_rope: false,
+            climbing_moving: false,
+            lift_ticks: 0,
+            up_intent: false,
+        }
+    }
+
+    /// External launch (a catapult fling): override vertical velocity
+    /// and leave the ground. Jump-cut and grace stamps are neutralized
+    /// so the fling cannot be cut or chained into a coyote jump.
+    pub fn launch(&mut self, speed: f32, drift_x: f32) {
+        self.vy = -speed;
+        self.vx = drift_x;
+        self.launch_vx = drift_x;
+        // Turn toward the throw's target (a catapult aims at the
+        // ladder on its left); the player can still steer mid-arc.
+        if drift_x < 0.0 {
+            self.facing = Facing::Left;
+        } else if drift_x > 0.0 {
+            self.facing = Facing::Right;
+        }
+        self.grounding = None;
+        self.jump_cut = true;
+        self.launched = true;
+        self.last_ground_tick = NEVER;
+        self.last_press_tick = NEVER;
+    }
+
+    pub fn respawn(&mut self, x: f32, y: f32) {
+        self.x = x;
+        self.y = y;
+        self.vx = 0.0;
+        self.vy = 0.0;
+        self.grounding = None;
+        self.launched = false;
+        self.launch_vx = 0.0;
+        self.climbing = false;
+        self.climbing_moving = false;
+        self.lift_ticks = 0;
+        self.up_intent = false;
+        // Stale grace stamps must not fire a phantom jump at the spawn.
+        self.last_ground_tick = NEVER;
+        self.last_press_tick = NEVER;
+        self.prev_jump_held = false;
+        self.jump_cut = false;
+    }
+
+    pub fn grounded(&self) -> bool {
+        self.grounding.is_some()
+    }
+
+    /// Stand on a temporary support — a gadget's animated surface
+    /// (the catapult plant while its throw cycle plays). The caller
+    /// re-applies it each tick while active, exactly like terrain
+    /// re-grounds every step; walking or jumping off breaks it
+    /// naturally. The sentinel index never matches a terrain
+    /// segment, so the ordinary grounded-follow just lets go.
+    pub fn set_temp_ground(&mut self) {
+        self.grounding = Some(usize::MAX);
+    }
+
+    pub fn fell_out_of_the_world(&self, world_h: f32) -> bool {
+        self.y > world_h
+    }
+
+    pub fn action(&self) -> Action {
+        if self.climbing {
+            Action::Climb
+        } else if self.grounded() && self.up_intent && self.vx.abs() <= 5.0 {
+            Action::LookUp
+        } else if !self.grounded() {
+            Action::Air
+        } else if self.vx.abs() > 5.0 {
+            Action::Walk
+        } else {
+            Action::Idle
+        }
+    }
+
+    pub fn animator(&mut self) -> &mut Animator {
+        &mut self.animator
+    }
+
+    /// One fixed physics tick. Order follows the `platformer` skill's
+    /// feel core: stamps → climb/jump → release cut → gravity → move.
+    pub fn step(&mut self, input: &StepInput, terrain: &Terrain, world_w: f32) {
+        self.tick += 1;
+
+        // Climb-pose bookkeeping: the pose advances only while the
+        // grip actually moves.
+        self.climbing_moving = false;
+        self.up_intent = input.up;
+
+        // The climb-out rise (top mount): a plain straight rise with
+        // the pose held, no animation; then ordinary physics resumes,
+        // landing on the top platform — or falling if there is none.
+        if self.lift_ticks > 0 {
+            self.lift_ticks -= 1;
+            self.y -= LIFT_SPEED * PHYS_DT;
+            if self.lift_ticks == 0 {
+                self.climbing = false;
+            }
+            return;
+        }
+
+        // Ladder / rope climbing: the caller offers the rung column of
+        // an extended gadget via `set_climb`. Grab it with up/down and
+        // the ordinary laws swap for a steady hand-over-hand slide at
+        // CLIMB_SPEED, body gripped to the column, no gravity — hold
+        // still and you hang on. Let go, walk off, or reach either end
+        // and the platformer step resumes (the ladder ends sit ON the
+        // floor/platform lines, so release there means standing).
+        if let Some(z) = self.climb {
+            // Same generous window the game used to OFFER the climbable
+            // (see `climb_zone`): the grip then draws the body onto the
+            // rung column, so a slightly-off stance still catches.
+            let in_x = self.x > z.left - 18.0 && self.x < z.right + 18.0;
+            let in_y = self.y > z.top - 6.0 && self.y - 56.0 < z.bottom + 6.0;
+            let at_top = self.y <= z.top + 0.5;
+            let at_bottom = self.y >= z.bottom - 0.5;
+            if input.jump_pressed && self.climbing && !(input.up || input.down) {
+                // A pure jump press (Space) while gripping hops off the
+                // rung. Up/Down doubles as the jump key, so re-pressing
+                // it mid-climb keeps the grip — tapping Up climbs.
+                self.climbing = false;
+                self.vy = -JUMP_VELOCITY * 0.7;
+                self.last_press_tick = NEVER;
+            } else if self.climbing && at_top && input.up {
+                // Reaching the TOP while still pushing up ends the
+                // climb: a climb-out — the plain little rise over the
+                // edge (see `LIFT_SPEED`), pose held, no exit
+                // animation. Normal physics resumes right after: the
+                // lion lands on the platform the ladder tops into (the
+                // ends sit exactly on its line), or falls if there is
+                // nothing there.
+                self.lift_ticks = LIFT_TICKS;
+            } else if self.climbing && (at_top || at_bottom) && input.dir != 0 {
+                // At either end, walking off steps onto that floor —
+                // the ladder ends sit exactly on its floor line.
+                self.climbing = false;
+            } else {
+                // Grab intent — with one exception: near the TOP of an
+                // extended ladder, Up never (re)grabs: the climb-out
+                // already got the lion there, and this keeps its fall
+                // from re-gripping itself into a bounce. Down still
+                // grabs, and Up below the top zone climbs normally.
+                let wants = (input.up || input.down)
+                    && self.lift_ticks == 0
+                    && !(input.up && self.y <= z.top + STEP_TOL);
+                if in_x && in_y && (wants || self.climbing) {
+                    if !self.climbing {
+                        log::info!(
+                            "lion gripping the {} at ({:.0},{:.0})",
+                            if z.rope { "rope" } else { "ladder" },
+                            self.x,
+                            self.y
+                        );
+                    }
+                    self.climbing = true;
+                    self.climbing_rope = z.rope;
+                    self.grounding = None;
+                    self.launched = false;
+                    self.launch_vx = 0.0;
+                    self.vx = 0.0;
+                    let center = (z.left + z.right) * 0.5;
+                    self.x = approach(self.x, center, 400.0 * PHYS_DT);
+                    let dir = if input.up {
+                        -1.0
+                    } else if input.down {
+                        1.0
+                    } else {
+                        0.0
+                    };
+                    let y_before = self.y;
+                    self.y = (self.y + dir * CLIMB_SPEED * PHYS_DT).clamp(z.top, z.bottom);
+                    self.climbing_moving = (self.y - y_before).abs() > 0.001;
+                    self.prev_jump_held = input.jump_held;
+                    return;
+                } else {
+                    self.climbing = false;
+                }
+            }
+        } else {
+            self.climbing = false;
+        }
+
+        // Grace-window bookkeeping: refresh coyote only while standing and
+        // not rising; latch the press stamp on the press tick.
+        if self.grounded() && self.vy >= 0.0 {
+            self.last_ground_tick = self.tick;
+        }
+        if input.jump_pressed {
+            self.last_press_tick = self.tick;
+        }
+
+        // Buffered/coyote jump: a press inside BUFFER_TICKS is honoured on
+        // any tick we are back on (or still on) ground inside COYOTE_TICKS.
+        if self.tick - self.last_press_tick <= BUFFER_TICKS
+            && self.tick - self.last_ground_tick <= COYOTE_TICKS
+        {
+            self.vy = -JUMP_VELOCITY;
+            self.grounding = None;
+            self.jump_cut = false;
+            // Consume both windows: no double jump on the next tick.
+            self.last_press_tick = NEVER;
+            self.last_ground_tick = NEVER;
+            if !input.jump_held {
+                self.vy *= JUMP_CUT;
+                self.jump_cut = true;
+            }
+        }
+
+        // Releasing early while rising cuts the jump (fixed minimum hop).
+        if self.prev_jump_held && !input.jump_held && self.vy < 0.0 && !self.jump_cut {
+            self.vy *= JUMP_CUT;
+            self.jump_cut = true;
+        }
+        self.prev_jump_held = input.jump_held;
+
+        // Gravity: heavier on the fall, half near the apex while held.
+        let mut g = if self.vy > 0.0 { GRAVITY_FALL } else { GRAVITY_RISE };
+        if input.jump_held && self.vy.abs() < APEX_THRESHOLD {
+            g *= APEX_HANG;
+        }
+        self.vy = (self.vy + g * PHYS_DT).min(MAX_FALL);
+
+        // Horizontal: accelerate toward the intent (crisper on ground).
+        // Inside a launch arc the intent steers around the fling's
+        // base speed, so a catapult throw still lands where aimed.
+        let target_vx = self.launch_vx + input.dir as f32 * RUN_SPEED;
+        let accel = if self.grounded() { GROUND_ACCEL } else { AIR_ACCEL };
+        self.vx = approach(self.vx, target_vx, accel * PHYS_DT);
+        match input.dir {
+            d if d < 0 => self.facing = Facing::Left,
+            d if d > 0 => self.facing = Facing::Right,
+            _ => {}
+        }
+
+        // Horizontal move, then surface follow or fall.
+        let prev_y = self.y;
+        self.x = (self.x + self.vx * PHYS_DT).clamp(BODY_HALF, world_w - BODY_HALF);
+
+        if self.grounding.is_some() {
+            match terrain.support(self.x, prev_y, STEP_TOL) {
+                // Slope follow / small steps: snap the feet onto the
+                // surface within tolerance and stay grounded.
+                Some((s, y)) => {
+                    self.grounding = Some(s);
+                    self.y = y;
+                    self.vy = 0.0;
+                }
+                // Walked off a ledge: coyote time now owns the grace.
+                None => self.grounding = None,
+            }
+        }
+
+        // Vertical integration with a swept one-way landing: a segment is
+        // hit if it lies between the previous and new feet position. The
+        // band starts a hair above the feet so a body resting exactly on
+        // a surface (or sinking onto it by an epsilon) still lands.
+        if !self.grounded() {
+            self.y += self.vy * PHYS_DT;
+            if self.vy > 0.0
+                && let Some((s, y)) = terrain.surface_below(self.x, prev_y - 0.01, self.y)
+            {
+                self.y = y;
+                self.vy = 0.0;
+                self.grounding = Some(s);
+                self.launched = false;
+                self.launch_vx = 0.0;
+            }
+        }
+    }
+}
+
+/// Move `v` toward `target` by at most `max_delta` (constant-accel
+/// ramp; shared by the lion and the creatures).
+pub fn approach(v: f32, target: f32, max_delta: f32) -> f32 {
+    (target - v).abs().min(max_delta).copysign(target - v) + v
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_temporary_support_stands_him_and_a_throw_faces_its_aim() {
+        let mut lion = Lion::new(300.0, 610.0);
+        assert!(matches!(lion.action(), Action::Air), "unsupported: the flying pose");
+        lion.set_temp_ground();
+        assert!(lion.grounded(), "a gadget's surface grounds him");
+        assert!(matches!(lion.action(), Action::Idle), "grounded: the standing pose");
+        lion.launch(420.0, -260.0);
+        assert!(matches!(lion.facing, Facing::Left), "the throw turns him toward its target");
+        assert!(matches!(lion.action(), Action::Air), "and he flies off it");
+    }
+    use super::*;
+    use ll_cook::manifest::PointI32;
+
+    fn pt(x: i32, y: i32) -> PointI32 {
+        PointI32 { x, y }
+    }
+
+    fn flat_terrain() -> Terrain {
+        Terrain::from_polylines(&[vec![pt(-100, 680), pt(5000, 680)]], 700.0)
+    }
+
+    fn settle(lion: &mut Lion, terrain: &Terrain) {
+        let input = StepInput::default();
+        for _ in 0..60 {
+            lion.step(&input, terrain, 2240.0);
+        }
+        assert!(lion.grounded());
+    }
+
+    #[test]
+    fn lands_and_walks_on_the_ground() {
+        let mut lion = Lion::new(100.0, 640.0); // spawn slightly above ground
+        let terrain = flat_terrain();
+        settle(&mut lion, &terrain);
+        assert!((lion.y - 680.0).abs() < 0.01);
+
+        let input = StepInput { dir: 1, jump_pressed: false, jump_held: false, up: false, down: false };
+        for _ in 0..30 {
+            lion.step(&input, &terrain, 2240.0);
+        }
+        // 0.25 s at 80 px/s from rest: 10-tick accel ramp, then top
+        // speed → ~17 px of travel.
+        assert!((lion.x - 117.1).abs() < 2.0);
+        assert!(lion.grounded());
+        assert_eq!(lion.action(), Action::Walk);
+    }
+
+    #[test]
+    fn full_jump_reaches_the_designed_apex() {
+        let mut lion = Lion::new(500.0, 680.0);
+        let terrain = flat_terrain();
+        settle(&mut lion, &terrain);
+        let start_y = lion.y;
+        let mut apex = start_y;
+        for i in 0..140 {
+            let input = StepInput {
+                dir: 0,
+                jump_pressed: i == 0,
+                jump_held: true,
+                up: false,
+                down: false,
+            };
+            lion.step(&input, &terrain, 2240.0);
+            apex = apex.min(lion.y);
+        }
+        let height = start_y - apex;
+        // Design target 96 px apex including the apex hang (see module
+        // docs); the platformer skill's check requires ±5%.
+        assert!((89.0..=101.0).contains(&height), "apex height was {height}");
+        assert!(lion.grounded(), "lands back on the floor");
+    }
+
+    #[test]
+    fn tap_hop_is_about_a_quarter_of_the_full_jump() {
+        let mut lion = Lion::new(500.0, 680.0);
+        let terrain = flat_terrain();
+        settle(&mut lion, &terrain);
+        let start_y = lion.y;
+
+        let mut apex = start_y;
+        for i in 0..140 {
+            let input = StepInput {
+                dir: 0,
+                jump_pressed: i == 0,
+                jump_held: i == 0, // released immediately: tap hop
+                up: false,
+                down: false,
+            };
+            lion.step(&input, &terrain, 2240.0);
+            apex = apex.min(lion.y);
+        }
+        let height = start_y - apex;
+        assert!((18.0..34.0).contains(&height), "tap hop was {height} px");
+    }
+
+    #[test]
+    fn coyote_time_graces_the_ledge_escape_for_12_ticks() {
+        let edge = Terrain::from_polylines(&[vec![pt(-100, 680), pt(400, 680)]], 700.0);
+
+        let try_after = |grace_ticks: i64| {
+            let mut lion = Lion::new(300.0, 680.0);
+            // last grounded step, then press exactly `grace_ticks` after
+            // the last ground refresh — measuring against the same stamp
+            // the physics uses.
+            let mut last_g: Option<i64> = None;
+            let mut press_at: Option<i64> = None;
+            let mut apex = 680.0f32;
+            for i in 0..300 {
+                if lion.grounding.is_some() {
+                    last_g = Some(i as i64);
+                }
+                let press = lion.grounding.is_none()
+                    && last_g.is_some_and(|g| i as i64 - g == grace_ticks)
+                    && press_at.is_none();
+                if press {
+                    press_at = Some(i as i64);
+                }
+                let held = press_at.is_some_and(|p| i as i64 <= p + 40);
+                let input = StepInput { dir: 1, jump_pressed: press, jump_held: held, up: false, down: false };
+                lion.step(&input, &edge, 2240.0);
+                if press_at.is_some() {
+                    apex = apex.min(lion.y);
+                }
+            }
+            680.0 - apex
+        };
+
+        assert!(try_after(10) > 40.0, "10 ticks after the ledge: jump must work");
+        assert!(try_after(12) > 40.0, "12 ticks (the exact window): jump must work");
+        assert!(try_after(13) < 1.0, "13 ticks: grace is over, no jump");
+    }
+
+    #[test]
+    fn buffered_press_fires_on_landing() {
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(500.0, 500.0); // falling from a height
+
+        let mut pressed = false;
+        let mut landed_y = 0.0;
+        let mut min_y_after_landing = f32::MAX;
+        for _ in 0..400 {
+            // Press a few ticks before contact: the buffer must survive
+            // the remaining fall and fire on the landing tick.
+            let press = !pressed && lion.vy > 0.0 && (680.0 - lion.y) <= 10.0;
+            let input = StepInput { dir: 0, jump_pressed: press, jump_held: true, up: false, down: false };
+            lion.step(&input, &terrain, 2240.0);
+            pressed |= press;
+            if landed_y == 0.0 && lion.grounded() {
+                landed_y = lion.y;
+            } else if landed_y > 0.0 {
+                min_y_after_landing = min_y_after_landing.min(lion.y);
+            }
+        }
+        assert!(pressed, "the press should have fired near contact");
+        assert!(landed_y > 0.0, "the lion should have landed");
+        let rise = landed_y - min_y_after_landing;
+        // Held through the buffer window → full jump, not the cut hop.
+        assert!(rise > 60.0, "buffered press must jump after landing (rose {rise})");
+    }
+
+    #[test]
+    fn falling_below_the_world_is_death() {
+        let pit = Terrain::from_polylines(&[], 700.0);
+        let mut lion = Lion::new(500.0, 600.0);
+        let input = StepInput::default();
+        for _ in 0..60 {
+            lion.step(&input, &pit, 2240.0);
+        }
+        assert!(lion.fell_out_of_the_world(700.0));
+    }
+
+    #[test]
+    fn walk_timeline_uses_source_frame_order() {
+        let mut a = Animator::new();
+        a.set_timeline(&walk(), Tempo::Cycle(0.4));
+        assert_eq!(a.advance(0.0), 9);
+        assert_eq!(a.advance(0.1), 10);
+        assert_eq!(a.advance(0.1), 11);
+        assert_eq!(a.advance(0.2), 9); // exactly one cycle later: wraps
+    }
+
+    #[test]
+    fn legacy_tempos_use_source_durations() {
+        // 0.1s, 0.1s, 0.3s per entry (units are milliseconds).
+        let tl = StateTimeline {
+            state: "A_TEST".into(),
+            sheet: "x".into(),
+            timeline: vec![(4, 100), (5, 100), (6, 300)],
+        };
+        let mut a = Animator::new();
+        a.set_timeline(&tl, Tempo::LegacyHold);
+        assert_eq!(a.advance(0.05), 4); // t=0.05, entry 1 [0, 0.1)
+        assert_eq!(a.advance(0.05), 5); // t=0.10, entry 2 [0.1, 0.2)
+        assert_eq!(a.advance(0.10), 6); // t=0.20, entry 3 [0.2, 0.5)
+        assert_eq!(a.advance(5.0), 6); // holds the last entry, never replays
+
+        let mut b = Animator::new();
+        b.set_timeline(&tl, Tempo::LegacyLoop);
+        b.advance(0.5); // completes the cycle exactly → wraps to the start
+        assert_eq!(b.advance(0.01), 4);
+    }
+
+    #[test]
+    fn playback_is_frame_rate_independent() {
+        let clock_at = |dt: f32| {
+            let mut a = Animator::new();
+            a.set_timeline(&walk(), Tempo::Cycle(0.8));
+            let steps = (1.2 / dt).round() as usize;
+            for _ in 0..steps {
+                a.advance(dt);
+            }
+            a.clock()
+        };
+        let (slow, fast) = (clock_at(1.0 / 30.0), clock_at(1.0 / 120.0));
+        let raw = (slow - fast).abs();
+        let circ = raw.min(0.8 - raw);
+        assert!(circ < 1e-3, "cycle position diverges: {slow} vs {fast}");
+    }
+
+    fn timeline() -> Vec<(usize, u32)> {
+        vec![(9, 6), (10, 6), (11, 6), (12, 6)]
+    }
+
+    fn walk() -> StateTimeline {
+        StateTimeline {
+            state: "A_WALK".into(),
+            sheet: "walk".into(),
+            timeline: timeline(),
+        }
+    }
+
+    // A ladder column over the flat floor: rungs x 190..232, y 510..680.
+    fn ladder_zone() -> ClimbZone {
+        ClimbZone { left: 190.0, right: 232.0, top: 510.0, bottom: 680.0, rope: false }
+    }
+
+    #[test]
+    fn climbing_up_a_ladder_moves_at_climb_speed_not_a_jump() {
+        let mut lion = Lion::new(210.0, 680.0);
+        let terrain = flat_terrain();
+        settle(&mut lion, &terrain);
+        let up =
+            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false };
+        for _ in 0..60 {
+            lion.set_climb(Some(ladder_zone()));
+            lion.step(&up, &terrain, 2240.0);
+        }
+        // 0.5 s hand-over-hand: ~75 px up, on the rungs, never a jump arc.
+        assert!((lion.y - (680.0 - 75.0)).abs() < 6.0, "y={}", lion.y);
+        assert_eq!(lion.action(), Action::Climb);
+        assert_eq!(lion.x, 211.0, "gripped to the rung column centre");
+        assert!(!lion.grounded());
+    }
+
+    #[test]
+    fn the_top_of_a_climb_ends_with_a_climb_out_onto_the_platform() {
+        // Ladders/ropes top out exactly on the platform they belong to;
+        // pushing up at the top ENDS the climb with a plain little rise
+        // over the edge (no gesture) — never the climb pose cycling in
+        // mid-air, never a re-grip bounce while the key stays held.
+        let mut lion = Lion::new(210.0, 520.0);
+        let terrain = Terrain::from_polylines(
+            &[
+                vec![pt(-100, 680), pt(5000, 680)],
+                // The platform line sits a few px below the ladder top,
+                // exactly as the real ZARIA upper platform does.
+                vec![pt(150, 520), pt(600, 520)],
+            ],
+            700.0,
+        );
+        let up =
+            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false };
+        for _ in 0..60 {
+            lion.set_climb(Some(ladder_zone()));
+            lion.step(&up, &terrain, 2240.0);
+        }
+        assert!(!lion.climbing, "the climb ended at the top");
+        assert!(lion.grounded(), "standing on the upper platform");
+        assert!((lion.y - 520.0).abs() < 1.0, "y={}", lion.y);
+        assert_ne!(lion.action(), Action::Climb);
+        // Key stays held: no re-grip, no bounce — the lion simply stands.
+        for _ in 0..120 {
+            lion.set_climb(Some(ladder_zone()));
+            lion.step(&up, &terrain, 2240.0);
+        }
+        assert!(!lion.climbing);
+        assert!((lion.y - 520.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn the_climb_pose_freezes_while_the_grip_hangs_still() {
+        // The climb animation advances only while the grip moves.
+        let mut lion = Lion::new(210.0, 680.0);
+        let terrain = flat_terrain();
+        settle(&mut lion, &terrain);
+        let up =
+            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false };
+        lion.set_climb(Some(ladder_zone()));
+        lion.step(&up, &terrain, 2240.0);
+        assert!(lion.climbing_moving(), "hand-over-hand while pushing up");
+        for _ in 0..5 {
+            lion.set_climb(Some(ladder_zone()));
+            lion.step(&StepInput::default(), &terrain, 2240.0);
+        }
+        assert!(lion.climbing, "still gripping the ladder");
+        assert!(!lion.climbing_moving(), "hanging on still: the pose must hold");
+    }
+
+    #[test]
+    fn a_grip_catches_from_the_offer_window_not_just_the_art_column() {
+        // The game OFFERS the climbable ±18 px around the rungs
+        // (`climb_zone`); the grip in `step` must accept the same
+        // window — a narrower one silently ate grips at the foot.
+        let mut lion = Lion::new(175.0, 680.0); // 15 px left of `left`
+        let terrain = flat_terrain();
+        settle(&mut lion, &terrain);
+        let up =
+            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false };
+        lion.set_climb(Some(ladder_zone()));
+        lion.step(&up, &terrain, 2240.0);
+        assert_eq!(lion.action(), Action::Climb);
+    }
+
+    #[test]
+    fn up_on_the_ground_is_a_look_up_not_a_jump() {
+        // Jump is the Space key alone. Up held on the ground away from
+        // a climbable plays the authored look-up pose — no lift, no
+        // horizontal change, and it stops the moment the key is released.
+        let mut lion = Lion::new(500.0, 680.0);
+        let terrain = flat_terrain();
+        settle(&mut lion, &terrain);
+        let up =
+            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false };
+        for _ in 0..20 {
+            lion.step(&up, &terrain, 2240.0);
+        }
+        assert_eq!(lion.action(), Action::LookUp);
+        assert!(lion.grounded(), "looking up is not a jump");
+        assert_eq!(lion.vy, 0.0);
+        for _ in 0..5 {
+            lion.step(&StepInput::default(), &terrain, 2240.0);
+        }
+        assert_eq!(lion.action(), Action::Idle);
+    }
+
+    #[test]
+    fn space_jumps_while_up_never_does() {
+        let mut lion = Lion::new(500.0, 680.0);
+        let terrain = flat_terrain();
+        settle(&mut lion, &terrain);
+        let space =
+            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: false, down: false };
+        lion.step(&space, &terrain, 2240.0);
+        assert!(!lion.grounded(), "Space is the jump key");
+        assert!(lion.vy < 0.0);
+    }
+
+    #[test]
+    fn the_lion_lands_on_a_palm_crown_and_stands_there() {
+        // The AUTHORED collision lines baked for the mid-map PALMA at
+        // (820,435): its crown platform `(838,475)-(900,475)`, next
+        // to the authored rock terrace it was placed on.
+        let terrain = Terrain::from_polylines(
+            &[
+                vec![pt(922, 508), pt(968, 508)], // rock terrace
+                vec![pt(838, 475), pt(900, 475)], // palm crown platform
+            ],
+            700.0,
+        );
+        let mut lion = Lion::new(940.0, 508.0);
+        for _ in 0..5 {
+            lion.step(&StepInput::default(), &terrain, 2240.0);
+        }
+        assert!(lion.grounded());
+        // Face left, jump across onto the crown: the crown line is
+        // passed on the way up (one-way) and caught on the way down.
+        let jump =
+            StepInput { dir: -1, jump_pressed: true, jump_held: true, up: false, down: false };
+        // Keep steering left through the fall — the authored crown
+        // (838..900) is a narrower target than the rock terrace.
+        for _ in 0..60 {
+            lion.step(&jump, &terrain, 2240.0);
+        }
+        for _ in 0..120 {
+            lion.step(&StepInput::default(), &terrain, 2240.0);
+        }
+        assert!(lion.grounded(), "stood on the palm crown at x={}", lion.x);
+        assert!((lion.y - 475.0).abs() < 1.0, "y={}", lion.y);
+        assert!(lion.x > 838.0 && lion.x < 900.0, "x={}", lion.x);
+    }
+
+    #[test]
+    fn re_pressing_up_keeps_the_grip_a_space_press_hops_off() {
+        let mut lion = Lion::new(210.0, 680.0);
+        let terrain = flat_terrain();
+        settle(&mut lion, &terrain);
+        let up_press =
+            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: true, down: false };
+        for _ in 0..3 {
+            lion.set_climb(Some(ladder_zone()));
+            lion.step(&up_press, &terrain, 2240.0); // a press alongside Up never ejects
+        }
+        assert_eq!(lion.action(), Action::Climb, "tapping Up to climb keeps the grip");
+        let space =
+            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: false, down: false };
+        lion.set_climb(Some(ladder_zone()));
+        lion.step(&space, &terrain, 2240.0);
+        assert_ne!(lion.action(), Action::Climb, "Space hops off the rung");
+        assert!(lion.vy < 0.0);
+    }
+}

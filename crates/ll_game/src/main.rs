@@ -1,0 +1,1391 @@
+//! ZARIA.01 vertical slice: loads the cooked bundle, runs the winit event
+//! loop, animates and moves the lion, follows it with a proper 2D camera.
+//!
+//! Debug keys: arrows/A/D walk; G toggles the ground-polyline overlay;
+//! R resets the lion; +/- change zoom; Esc quits.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::time::Instant;
+
+use anyhow::Result;
+use clap::Parser;
+use ll_cook::manifest::{PlacedObject, StateTimeline};
+use ll_render::{Camera, FrameUnavailable, Renderer, Sprite, TexId, WindowBinding};
+use winit::application::ApplicationHandler;
+use winit::event::{ElementState, KeyEvent, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::window::{Window, WindowAttributes, WindowId};
+
+mod assets;
+mod creatures;
+mod gadgets;
+mod inputs;
+mod follow;
+mod lion;
+mod terrain;
+
+use assets::LevelAssets;
+use creatures::Creature;
+use gadgets::Gadget;
+use inputs::Script;
+use follow::FollowCam;
+use lion::{Action, Animator, ClimbZone, Facing, Lion, StepInput, Tempo, PHYS_DT};
+use terrain::Terrain;
+
+#[derive(Parser)]
+#[command(name = "ll-game", about = "Lew Leon engine — ZARIA.01 vertical slice")]
+struct Args {
+    /// Cooked level bundle directory.
+    #[arg(long, default_value = "assets_cooked/zaria-01")]
+    assets: PathBuf,
+    /// Exit after this many frames (automated verification).
+    #[arg(long)]
+    frames: Option<u64>,
+    /// Initial zoom: screen pixels per world pixel.
+    #[arg(long, default_value_t = 2.0)]
+    zoom: f32,
+    /// Start with the ground overlay visible.
+    #[arg(long)]
+    ground: bool,
+    /// Debug: synthesize walking right (no keyboard needed).
+    #[arg(long, hide = true)]
+    auto_walk: bool,
+    /// Scripted input scenario for reproducible live tests (no
+    /// keyboard): comma-separated steps `w<a>`/`a<a>`/`i<a>` (walk
+    /// right/left/idle for <a> seconds) and `j<a>` (jump, key held
+    /// <a>). Example — ride the opening catapult to the ladder:
+    /// --script "w0.4,i0.2,j0.55,i2.5,w1.5". The run exits when
+    /// the scenario plus a 2 s settle is done; combine with --shot
+    /// to save the final frame.
+    #[arg(long, value_name = "DSL")]
+    script: Option<String>,
+    /// Start the lion at this world position (feet at y) instead of
+    /// the level spawn — scenario tests can begin at the interesting
+    /// spot instead of replaying the whole opening chain. Combine
+    /// with --script/--shot.
+    #[arg(long, value_name = "X,Y", value_parser = parse_xy)]
+    spawn: Option<(i32, i32)>,
+    /// Render one full-world still (every layer, object, the lion) to a
+    /// PNG and exit — no window, for checking placement.
+    #[arg(long, value_name = "PATH")]
+    shot: Option<PathBuf>,    /// With --shot: advance the creature simulation this many seconds
+    /// before capturing, to check movement headlessly.
+    #[arg(long, default_value_t = 0.0)]
+    sim: f32,
+}
+
+/// `--spawn X,Y` value parser.
+fn parse_xy(s: &str) -> Result<(i32, i32), String> {
+    let (x, y) = s.split_once(',').ok_or_else(|| "expected X,Y".to_owned())?;
+    Ok((
+        x.trim().parse().map_err(|_| "bad X")?,
+        y.trim().parse().map_err(|_| "bad Y")?,
+    ))
+}
+
+/// Where the lion starts: the `--spawn` override (scenario tests
+/// begin at the spot under test — no need to replay the opening
+/// chain) or the authored level spawn.
+fn spawn_point(args: &Args, level: &LevelAssets) -> (f32, f32) {
+    args.spawn.map_or_else(
+        || {
+            let s = &level.manifest.level.spawn;
+            (s.x as f32, s.y as f32)
+        },
+        |(x, y)| (x as f32, y as f32),
+    )
+}
+
+struct Game {
+    args: Args,
+    renderer: Option<Renderer>,
+    window: Option<std::sync::Arc<Window>>,
+    surface: Option<WindowBinding<'static>>,
+    level: Option<LevelAssets>,
+    lion: Option<Lion>,
+    terrain: Option<Terrain>,
+    cam: Option<FollowCam>,
+    zoom: f32,
+    show_ground: bool,
+    left_held: bool,
+    up_held: bool,
+    down_held: bool,
+    right_held: bool,
+    jump_held: bool,
+    jump_latch: bool,
+    phys_acc: f32,
+    phys_steps: u64,
+    last: Instant,
+    frame_count: u64,
+    walk_timeline: Option<StateTimeline>,
+    idle_timeline: Option<StateTimeline>,
+    jump_timeline: Option<StateTimeline>,
+    /// The lion's authored climb performances (A_WSP / A_WSP_LIN) and
+    /// its authored look-up gesture (A_LOOKUP: Up held on the ground,
+    /// away from a climbable, is watching — never a jump).
+    ladder_timeline: Option<StateTimeline>,
+    rope_timeline: Option<StateTimeline>,
+    lookup_timeline: Option<StateTimeline>,
+    prev_action: Option<Action>,
+    /// Per-object playback state, parallel to `manifest.objects`
+    /// (None for static pictures and for creatures — those own their
+    /// `Creature` state, whose animator covers playback).
+    object_anims: Vec<Option<Animator>>,
+    /// Living creatures (bounds + BY_X physics placements), in manifest
+    /// order of `src_index`.
+    creatures: Vec<Creature>,
+    /// Scripted set pieces (gated WAIT machines), manifest order too.
+    gadgets: Vec<Gadget>,
+    /// Parsed `--script` scenario, when given.
+    script: Option<Script>,
+    /// Water-line track per swimmer sheet (see `water_track`).
+    water_tracks: BTreeMap<String, Vec<i32>>,
+    debug_tex: Option<TexId>,
+}
+
+impl Game {
+    fn init(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
+        let window = std::sync::Arc::new(
+            event_loop
+                .create_window(
+                    WindowAttributes::default()
+                        .with_title("Lew Leon — ZARIA.01 (WIP)")
+                        .with_inner_size(winit::dpi::PhysicalSize::new(1280, 720)),
+                )
+                .map_err(|e| anyhow::anyhow!("window: {e}"))?,
+        );
+        let mut renderer = pollster::block_on(Renderer::new())?;
+        let mut surface = pollster::block_on(renderer.bind_window(window.clone()))?;
+        self.zoom = self.args.zoom;
+        self.show_ground = self.args.ground;
+        let size = window.inner_size();
+        renderer.configure(&mut surface, size.width, size.height);
+        self.debug_tex = Some(renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]));
+
+        self.script = self
+            .args
+            .script
+            .as_deref()
+            .map(Script::parse)
+            .transpose()
+            .map_err(|e| anyhow::anyhow!("--script: {e}"))?;
+
+        let level = assets::load(&mut renderer, &self.args.assets)?;
+        self.water_tracks = build_water_tracks(&level);
+        let (sx, sy) = spawn_point(&self.args, &level);
+        let lion = Lion::new(sx, sy);
+
+        self.walk_timeline = find_timeline(&level.manifest.animations, "A_WALK", "walk").cloned();
+        // A_DRAP is the real idle performance: a long pose/breathing
+        // loop (~15 s of source durations). There is no "A_IDLE" state.
+        self.idle_timeline = find_timeline(&level.manifest.animations, "A_DRAP", "idle").cloned();
+        self.jump_timeline = find_timeline(&level.manifest.animations, "A_JUMP", "jump").cloned();
+        self.ladder_timeline = find_timeline(&level.manifest.animations, "A_WSP", "climb").cloned();
+        self.rope_timeline =
+            find_timeline(&level.manifest.animations, "A_WSP_LIN", "climb_r").cloned();
+        self.lookup_timeline =
+            find_timeline(&level.manifest.animations, "A_LOOKUP", "look_up").cloned();
+        // Placed objects animate their own baked idle loops in place;
+        // creatures (actors) are excluded — their Creature state drives
+        // playback along with their physics.
+        self.object_anims = level
+            .manifest
+            .objects
+            .iter()
+            .map(|o| {
+                if creatures::is_actor(o) || gadgets::is_gadget(o) {
+                    return None; // their own state machines drive them
+                }
+                let anim = o.anims.first()?;
+                (!anim.timeline.is_empty()).then(|| {
+                    let tl = StateTimeline {
+                        state: anim.state.clone(),
+                        sheet: anim.sheet.clone(),
+                        timeline: anim.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
+                    };
+                    let mut a = Animator::new();
+                    a.set_timeline(&tl, Tempo::LegacyLoop);
+                    a
+                })
+            })
+            .collect();
+        self.creatures = level
+            .manifest
+            .objects
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| creatures::is_actor(o))
+            .filter_map(|(i, o)| {
+                let anim_i = o.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
+                let frame = sheet_frame(&level, &o.anims[anim_i].sheet, creatures::rest_frame(o))?;
+                Creature::from_placed(i, o, frame.h as i32)
+            })
+            .collect();
+        self.gadgets = level
+            .manifest
+            .objects
+            .iter()
+            .enumerate()
+            .filter_map(|(i, o)| Gadget::from_placed(i, o))
+            .collect();
+        log::info!("creatures alive: {}, gadgets armed: {}", self.creatures.len(), self.gadgets.len());
+        let mut ground = level.manifest.ground.polylines.clone();
+        ground.extend(palm_platforms(&level));
+        let terrain = Terrain::from_polylines(
+            &ground,
+            level.manifest.level.world_size.h as f32,
+        );
+        let (vw, vh) = self.view_size(size.width, size.height);
+        let (ww, wh) = world_size(&level);
+        let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh);
+
+        self.renderer = Some(renderer);
+        self.window = Some(window);
+        self.surface = Some(surface);
+        self.level = Some(level);
+        self.lion = Some(lion);
+        self.terrain = Some(terrain);
+        self.cam = Some(cam);
+        self.last = Instant::now();
+        Ok(())
+    }
+
+    fn view_size(&self, win_w: u32, win_h: u32) -> (f32, f32) {
+        (win_w as f32 / self.zoom, win_h as f32 / self.zoom)
+    }
+
+    fn on_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) {
+        let PhysicalKey::Code(code) = event.physical_key else { return };
+        let down = event.state == ElementState::Pressed;
+        log::debug!("key {code:?} {}", if down { "down" } else { "up" });
+        match code {
+            KeyCode::ArrowLeft | KeyCode::KeyA => self.left_held = down,
+            KeyCode::ArrowRight | KeyCode::KeyD => self.right_held = down,
+            KeyCode::Space => {
+                self.jump_held = down;
+                // Latch the press for the fixed step to consume: winit
+                // delivers events between frames, physics runs in ticks
+                // (`platformer` skill: record in Update, consume on tick).
+                if down {
+                    self.jump_latch = true;
+                }
+            }
+            // Space is the ONLY jump key: Up is the climb grip on an
+            // extended ladder/rope, and the look-up pose elsewhere
+            // (`Lion::up_intent` → `A_LOOKUP`).
+            KeyCode::ArrowUp | KeyCode::KeyW => self.up_held = down,
+            KeyCode::ArrowDown | KeyCode::KeyS => self.down_held = down,
+            KeyCode::KeyG if down => self.show_ground = !self.show_ground,
+            KeyCode::Minus if down => {
+                self.zoom = match self.zoom {
+                    z if z > 4.0 => 4.0,
+                    z if z > 2.0 => 2.0,
+                    _ => 1.0,
+                };
+                self.resize_view();
+            }
+            KeyCode::Equal | KeyCode::NumpadAdd if down => {
+                self.zoom = match self.zoom {
+                    z if z < 2.0 => 2.0,
+                    z if z < 4.0 => 4.0,
+                    _ => 6.0,
+                };
+                self.resize_view();
+            }
+            KeyCode::KeyR if down => self.reset_lion(),
+            KeyCode::Escape => event_loop.exit(),
+            _ => {}
+        }
+    }
+
+    fn resize_view(&mut self) {
+        let (Some(window), Some(level)) = (self.window.as_ref(), self.level.as_ref()) else {
+            return;
+        };
+        let size = window.inner_size();
+        let (vw, vh) = self.view_size(size.width, size.height);
+        let (ww, wh) = world_size(level);
+        if let Some(cam) = self.cam.as_mut() {
+            cam.set_view_size(vw, vh, ww, wh);
+        }
+    }
+
+    fn reset_lion(&mut self) {
+        let (Some(lion), Some(level)) = (&mut self.lion, &self.level) else { return };
+        let (sx, sy) = spawn_point(&self.args, level);
+        lion.respawn(sx, sy);
+    }
+
+    fn frame(&mut self) {
+        let dt = self.last.elapsed().as_secs_f32().min(0.05);
+        self.last = Instant::now();
+
+        // Field-by-field borrows: input flags and world state are disjoint.
+        let dir = if self.args.auto_walk {
+            1
+        } else {
+            (self.right_held as i32) - (self.left_held as i32)
+        };
+        let (Some(level), Some(lion), Some(cam)) =
+            (&self.level, &mut self.lion, &mut self.cam)
+        else {
+            return;
+        };
+        let (ww, wh) = world_size(level);
+
+        // --- simulate on the fixed 120 Hz step (`physics-tuning` skill:
+        // forces and collisions only ever run at the fixed dt; rendering
+        // presents once per vsync and never feeds the simulation).
+        self.phys_acc += dt;
+        let mut steps = 0;
+        while self.phys_acc >= PHYS_DT && steps < 8 {
+            let input = if let Some(sc) = &self.script {
+                sc.input_at(self.phys_steps)
+            } else if self.args.auto_walk {
+                // Walk right, jump in a regular rhythm (headless smoke).
+                StepInput {
+                    dir: 1,
+                    jump_pressed: self.phys_steps % 90 == 60,
+                    jump_held: self.phys_steps % 90 >= 60 && self.phys_steps % 90 < 100,
+                    up: false,
+                    down: false,
+                }
+            } else {
+                StepInput {
+                    dir,
+                    jump_pressed: self.jump_latch,
+                    jump_held: self.jump_held,
+                    up: self.up_held,
+                    down: self.down_held,
+                }
+            };
+            self.jump_latch = false;
+            if let Some(terrain) = &self.terrain {
+                lion.set_climb(climb_zone(&self.gadgets, level, lion));
+                lion.step(&input, terrain, ww);
+                let lion_pos = (lion.x, lion.y);
+                for c in &mut self.creatures {
+                    c.step(PHYS_DT, terrain, lion_pos, wh);
+                }
+                tick_gadgets(&mut self.gadgets, level, lion);
+            }
+            self.phys_steps += 1;
+            self.phys_acc -= PHYS_DT;
+            steps += 1;
+        }
+        if steps == 8 {
+            // After a long hitch, drop time rather than spiral into it.
+            self.phys_acc = 0.0;
+        }
+
+        if lion.fell_out_of_the_world(wh) {
+            log::warn!("lion fell out of the world — respawning");
+            let (sx, sy) = spawn_point(&self.args, level);
+            lion.respawn(sx, sy);
+        }
+
+        // --- animation follows the physical state
+        let action = lion.action();
+        if matches!(action, Action::Air | Action::Climb | Action::LookUp)
+            && self.prev_action != Some(action)
+        {
+            // Fresh jump or fresh grip: replay the state from frame 0
+            // even if we held the previous state's last frame.
+            lion.animator().restart();
+        }
+        self.prev_action = Some(action);
+        let timeline = match action {
+            Action::Walk => self
+                .walk_timeline
+                .as_ref()
+                .map(|t| (t, Tempo::Cycle(Animator::WALK_CYCLE_SECONDS))),
+            Action::Idle => self.idle_timeline.as_ref().map(|t| (t, Tempo::LegacyLoop)),
+            Action::Air => self
+                .jump_timeline
+                .as_ref()
+                .or(self.walk_timeline.as_ref())
+                .map(|t| (t, Tempo::LegacyHold)),
+            // Looking up (Up held on the ground, no climbable near):
+            // the authored gesture — it rises, glances, comes back —
+            // looped at source pacing while the key is held.
+            Action::LookUp => self
+                .lookup_timeline
+                .as_ref()
+                .or(self.idle_timeline.as_ref())
+                .map(|t| (t, Tempo::LegacyLoop)),
+            // Hand-over-hand loops, authored row lengths at the state
+            // feed scale (A_WSP 2200 / A_WSP_LIN 1700 row-ms, ÷4).
+            Action::Climb => if lion.climbing_rope() {
+                &self.rope_timeline
+            } else {
+                &self.ladder_timeline
+            }
+            .as_ref()
+            .map(|t| (t, Tempo::Cycle(if lion.climbing_rope() { 0.425 } else { 0.55 }))),
+        };
+        if let Some((tl, tempo)) = timeline {
+            lion.animator().set_timeline(tl, tempo);
+        }
+        // Climb poses advance only while the grip actually MOVES:
+        // hanging still (or topping out) holds the pose instead of
+        // cycling it — the animation runs when the lion climbs.
+        let anim_dt = if action == Action::Climb && !lion.climbing_moving() {
+            0.0
+        } else {
+            dt
+        };
+        let frame_idx = lion.animator().advance(anim_dt);
+        if self.frame_count.is_multiple_of(60) {
+            log::debug!(
+                "frame {}: lion x={:.1} y={:.1} vy={:.0} action={:?} frame={frame_idx}",
+                self.frame_count,
+                lion.x,
+                lion.y,
+                lion.vy,
+                action
+            );
+        }
+        cam.update(dt, lion.x, lion.y, lion.vx, ww, wh);
+
+        // --- advance object + creature playback (render-paced, like
+        // the lion's own animator)
+        for c in &mut self.creatures {
+            if let Some(obj) = level.manifest.objects.get(c.src_index) {
+                c.advance_playback(obj, dt);
+            }
+        }
+
+        // --- build the sprite list
+        let mut sprites: Vec<Sprite> = Vec::new();
+        for layer in &level.manifest.layers {
+            let Some(tex) = level.layers.get(&layer.name) else { continue };
+            let (lw, lh) = (layer.size.w as f32, layer.size.h as f32);
+            // Parallax: a layer at percent p scrolls as if the camera
+            // moved p of its real distance; tiles cover the view.
+            let p = parallax_for(layer.z);
+            let base_x = cam.left * (1.0 - p);
+            let first = ((cam.left * p) / lw).floor() as i64 - 1;
+            let last = first + (cam.view_w / lw).ceil() as i64 + 2;
+            for k in first..=last {
+                sprites.push(Sprite {
+                    tex: *tex,
+                    src: [0, 0, layer.size.w, layer.size.h],
+                    dst: [base_x + k as f32 * lw, wh - lh + cam.top * (1.0 - p), lw, lh],
+                });
+            }
+        }
+
+        // Backdrop scenery first, interactive props/actors after
+        // (see `draw_order`); within each group, manifest order.
+        // Actors draw through their live Creature body; everything
+        // else at the authored position.
+        let order = draw_order(&level.manifest.objects);
+        for &i in &order {
+            let obj = &level.manifest.objects[i];
+            let anim = &mut self.object_anims[i];
+            if let Some(g) = self.gadgets.iter().find(|g| g.src_index == i) {
+                let (frame, mirrored) = g.current_frame(obj);
+                if let Some(spr) = object_sprite(level, obj, frame, mirrored) {
+                    sprites.push(spr);
+                }
+                continue;
+            }
+            let creature = match creatures::is_actor(obj) {
+                true => self.creatures.binary_search_by_key(&i, |c| c.src_index).ok(),
+                false => None,
+            };
+            if let Some(c) = creature.map(|k| &self.creatures[k]) {
+                let (anim_i, frame, mirrored) = c.current_frame(obj);
+                let spr = if creatures::is_swimmer(obj) {
+                    let sheet = &obj.anims[anim_i].sheet;
+                    let ring = self
+                        .water_tracks
+                        .get(sheet)
+                        .and_then(|t| t.get(frame))
+                        .copied()
+                        .unwrap_or(0);
+                    swimmer_sprite(level, ring, sheet, frame, mirrored, c.x, c.y)
+                } else {
+                    actor_sprite(level, &obj.anims[anim_i].sheet, frame, mirrored, c.x, c.y)
+                };
+                if let Some(spr) = spr {
+                    sprites.push(spr);
+                }
+                continue;
+            }
+            let (frame, mirrored) = match anim.as_mut() {
+                Some(a) => {
+                    let anim = obj.anims.first().unwrap();
+                    let entry = a.advance_entry(dt).min(anim.timeline.len() - 1);
+                    let (_, _, m) = anim.timeline[entry];
+                    (anim.timeline[entry].0, m)
+                }
+                None => (obj.anims.first().map_or(0, |a| a.frame as usize), false),
+            };
+            if let Some(spr) = object_sprite(level, obj, frame, mirrored) {
+                sprites.push(spr);
+            }
+        }
+
+        if self.show_ground
+            && let Some(dtex) = self.debug_tex
+        {
+            for poly in &level.manifest.ground.polylines {
+                for w in poly.windows(2) {
+                    let (x1, y1) = (w[0].x as f32, w[0].y as f32);
+                    let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+                    sprites.push(Sprite {
+                        tex: dtex,
+                        src: [0, 0, 1, 1],
+                        dst: [
+                            x1.min(x2),
+                            y1.min(y2),
+                            (x2 - x1).abs().max(1.0),
+                            (y2 - y1).abs().max(1.0),
+                        ],
+                    });
+                }
+            }
+        }
+
+        if let Some(spr) = lion_sprite(level, lion, frame_idx) {
+            sprites.push(spr);
+        }
+
+        let camera = Camera::new(cam.left, cam.top, cam.view_w, cam.view_h);
+
+        // --- present
+        let (Some(renderer), Some(surface)) = (&mut self.renderer, &self.surface) else {
+            return;
+        };
+        match renderer.begin_frame(surface) {
+            Ok(frame) => {
+                renderer.draw_to_window(&frame, &camera, &sprites);
+                renderer.end_frame(frame);
+            }
+            Err(FrameUnavailable::Outdated | FrameUnavailable::Lost) => {
+                let size = self.window.as_ref().unwrap().inner_size();
+                let Some(surface) = &mut self.surface else { return };
+                renderer.configure(surface, size.width, size.height);
+            }
+            Err(FrameUnavailable::Skipped) => {}
+        }
+
+        self.frame_count += 1;
+
+        // Last frame of a `--frames`/`--script` run with --shot:
+        // save what the simulation ended looking like (visible check
+        // of time-relative states, e.g. a mid-throw frame).
+        if self.done()
+            && let (Some(path), Some(renderer)) = (self.args.shot.clone(), &mut self.renderer)
+        {
+            let (pw, ph) = (camera.view_width.max(1.0) as u32, camera.view_height.max(1.0) as u32);
+            let target = renderer.create_render_target("end-shot", pw, ph);
+            renderer.draw(&target, &camera, &sprites);
+            match renderer.read_rgba(&target) {
+                Ok(rgba) => {
+                    let _ = image::save_buffer(&path, &rgba, pw, ph, image::ColorType::Rgba8);
+                    log::info!("wrote {}/{}", path.display(), pw);
+                }
+                Err(e) => log::warn!("end-shot failed: {e}"),
+            }
+        }
+    }
+
+    fn done(&self) -> bool {
+        if self.args.frames.is_some_and(|max| self.frame_count >= max) {
+            return true;
+        }
+        // A scripted scenario exits on its own: scenario + 2 s settle.
+        self.script
+            .as_ref()
+            .is_some_and(|sc| self.phys_steps >= sc.end_tick() + (2.0 / PHYS_DT) as u64)
+    }
+}
+
+/// Offscreen full-world still: draws the whole level once and saves it,
+/// so placements can be checked without a window or a playtest.
+fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
+    let mut renderer = pollster::block_on(Renderer::new())?;
+    let level = assets::load(&mut renderer, &args.assets)?;
+    let (ww, wh) = world_size(&level);
+    let (sx, sy) = spawn_point(args, &level);
+    let lion = Lion::new(sx, sy);
+
+    let mut sprites: Vec<Sprite> = Vec::new();
+    for layer in &level.manifest.layers {
+        let Some(tex) = level.layers.get(&layer.name) else { continue };
+        let (lw, lh) = (layer.size.w as f32, layer.size.h as f32);
+        let p = parallax_for(layer.z);
+        for k in 0..(ww / lw).ceil() as i64 + 1 {
+            sprites.push(Sprite {
+                tex: *tex,
+                src: [0, 0, layer.size.w, layer.size.h],
+                dst: [k as f32 * lw * p.max(0.2), wh - lh, lw, lh],
+            });
+        }
+    }
+    // Optional headless simulation: advance every creature on the fixed
+    // step before capturing, so movement can be verified without a
+    // window (`--sim 12`).
+    let water_tracks = build_water_tracks(&level);
+    let mut ground = level.manifest.ground.polylines.clone();
+    ground.extend(palm_platforms(&level));
+    let terrain = terrain::Terrain::from_polylines(
+        &ground,
+        level.manifest.level.world_size.h as f32,
+    );
+    let mut creatures: Vec<Creature> = level
+        .manifest
+        .objects
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| creatures::is_actor(o))
+        .filter_map(|(i, o)| {
+            let anim_i = o.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
+            let frame = sheet_frame(&level, &o.anims[anim_i].sheet, creatures::rest_frame(o))?;
+            Creature::from_placed(i, o, frame.h as i32)
+        })
+        .collect();
+    let lion_pos = (lion.x, lion.y);
+    let ticks = (args.sim / PHYS_DT).round() as u64;
+    for t in 0..ticks {
+        for c in &mut creatures {
+            c.step(PHYS_DT, &terrain, lion_pos, wh);
+            if let Some(obj) = level.manifest.objects.get(c.src_index) {
+                c.advance_playback(obj, PHYS_DT);
+            }
+        }
+        if t % 120 == 0 {
+            log::debug!("sim t={:.1}s creatures={}", t as f32 * PHYS_DT, creature_states(&creatures, &level.manifest.objects));
+        }
+    }
+    log::info!("sim done t={}s {}", args.sim, creature_states(&creatures, &level.manifest.objects));
+
+    let order = draw_order(&level.manifest.objects);
+    for &i in &order {
+        let obj = &level.manifest.objects[i];
+        if creatures::is_actor(obj) {
+            // Live body once simulated (`--sim`); the rest pose at the
+            // authored position otherwise — the bottom-line anchor
+            // reproduces the authored placement exactly.
+            let c = creatures.iter().find(|c| c.src_index == i);
+            let (anim_i, frame, mirrored, x, y) = match c {
+                Some(c) => {
+                    let (a, f, m) = c.current_frame(obj);
+                    (a, f, m, c.x, c.y)
+                }
+                None => {
+                    let anim_i = obj.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
+                    let frame = creatures::rest_frame(obj);
+                    let h = sheet_frame(&level, &obj.anims[anim_i].sheet, frame).map_or(0, |f| f.h);
+                    // Rest pose faces left (the authored `-n` natural
+                    // pose): drawn unflipped. Swimmers draw as
+                    // authored, never flipped.
+                    let mirrored = !creatures::is_swimmer(obj) && !obj.anims[anim_i].mirrored;
+                    let foot = obj.pos.y as f32 + h as f32;
+                    (anim_i, frame, mirrored, obj.pos.x as f32, foot)
+                }
+            };
+            let spr = if creatures::is_swimmer(obj) {
+                // Swimmers are pinned to the pond line through their
+                // water track; `y` equals pos.y for a resting swimmer.
+                let origin_y = c.map_or(obj.pos.y as f32, |_| y);
+                let sheet = &obj.anims[anim_i].sheet;
+                let ring = water_tracks
+                    .get(sheet)
+                    .and_then(|t| t.get(frame))
+                    .copied()
+                    .unwrap_or(0);
+                swimmer_sprite(&level, ring, sheet, frame, mirrored, x, origin_y)
+            } else {
+                actor_sprite(&level, &obj.anims[anim_i].sheet, frame, mirrored, x, y)
+            };
+            if let Some(spr) = spr {
+                sprites.push(spr);
+            }
+            continue;
+        }
+        let anim = obj.anims.first();
+        let (frame, mirrored) =
+            anim.map_or((0, false), |a| (a.frame as usize, a.mirrored));
+        if let Some(spr) = object_sprite(&level, obj, frame, mirrored) {
+            sprites.push(spr);
+        }
+    }
+    if let Some(spr) = lion_sprite(&level, &lion, 0) {
+        sprites.push(spr);
+    }
+
+    let (pw, ph) = (ww as u32, wh as u32);
+    let target = renderer.create_render_target("shot", pw, ph);
+    let camera = Camera::new(0.0, 0.0, ww, wh);
+    renderer.draw(&target, &camera, &sprites);
+    let rgba = renderer.read_rgba(&target)?;
+    image::save_buffer(path, &rgba, pw, ph, image::ColorType::Rgba8)?;
+    log::info!("wrote {}/{}", path.display(), pw);
+    Ok(())
+}
+
+fn world_size(level: &LevelAssets) -> (f32, f32) {
+    (
+        level.manifest.level.world_size.w as f32,
+        level.manifest.level.world_size.h as f32,
+    )
+}
+
+/// Advance the scripted set pieces and test the lion against them:
+/// the catapult needs a landing from above, everything else fires
+/// on body contact (ladders/ropes unroll, palms shake).
+/// Scenery kinds draw BEFORE interactive content: the shipped bake
+/// order lists the central palms (ANIPL2) after their coconuts
+/// (ANI2, `kokos`), which hid the fruit behind the leaves. Palms,
+/// backdrop pictures and water paint behind props and actors.
+fn is_backdrop(obj: &ll_cook::manifest::PlacedObject) -> bool {
+    matches!(obj.kind.as_str(), "PICT" | "ANIBACK" | "ANITAB" | "WODA" | "PALMA")
+}
+
+/// Draw order: backdrops first (each group keeps manifest order).
+fn draw_order(objects: &[ll_cook::manifest::PlacedObject]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..objects.len()).collect();
+    order.sort_by_key(|&i| !is_backdrop(&objects[i])); // stable sort
+    order
+}
+
+fn tick_gadgets(gadgets: &mut [Gadget], level: &LevelAssets, lion: &mut Lion) {
+    for g in gadgets {
+        let Some(obj) = level.manifest.objects.get(g.src_index) else { continue };
+        g.step(obj, PHYS_DT);
+        // The throw invokes at the END of the plant's animation —
+        // and only while the lion is still on it. If he walked or
+        // jumped off meanwhile, the cycle completes into nothing.
+        if g.take_fling() {
+            let still_on = gadget_box(level, obj, 0, obj.anims[0].mirrored).is_some_and(|b| {
+                lion.x + 20.0 > b.0
+                    && lion.x - 20.0 < b.2
+                    && lion.y > b.1 - 40.0
+                    && lion.y < b.1 + 60.0
+            });
+            if still_on {
+                lion.launch(gadgets::FLING_VELOCITY, gadgets::FLING_DRIFT_X);
+                log::info!("catapult fling at ({:.0},{:.0})", lion.x, lion.y);
+            } else {
+                log::debug!("catapult throw cancelled: the lion left the plant");
+            }
+            continue;
+        }
+        if g.winding() {
+            // While the plant animates, its (moving) top is a
+            // temporary one-way surface: the lion can stand on it —
+            // natural idle pose, can walk or jump off like any
+            // ground — and it carries him down through the bend.
+            let (frame, mirrored) = g.current_frame(obj);
+            let Some(b) = gadget_box(level, obj, frame, mirrored) else {
+                continue;
+            };
+            if lion.vy >= 0.0
+                && lion.x + 20.0 > b.0
+                && lion.x - 20.0 < b.2
+                && lion.y >= b.1 - 6.0
+                && lion.y <= b.1 + 30.0
+            {
+                lion.y = b.1;
+                lion.vy = 0.0;
+                lion.set_temp_ground();
+            }
+            continue;
+        }
+        if !g.held() {
+            continue;
+        }
+        let (frame, mirrored) = g.current_frame(obj);
+        let Some(b) = gadget_box(level, obj, frame, mirrored) else { continue };
+        // PALMA crowns answer the rising edge only — one brush is
+        // exactly one sway cycle, standing on one never re-arms it.
+        if !g.contact(obj, gadget_touches(&obj.kind, b, lion)) {
+            continue;
+        }
+        if g.touch(obj) {
+            log::info!("gadget {} triggered", obj.kind.to_lowercase());
+        }
+    }
+    }
+
+/// Who may trigger a gadget, per family:
+/// - `KATAPULT`: only landing ON it from above (a fling, not a brush);
+/// - `PALMA`: real body contact with the art box only — one sway
+///   cycle per brush (edge-triggered, see `Gadget::contact`);
+/// - `LINA` ropes: any body contact — you jump up and grab the rope,
+///   and it drops down to the ground where you can climb it;
+/// - `DRABINKA` ladders: contact only inside a catapult-launched arc
+///   (the level's opening routes the lion through the throw), so a
+///   running or ordinary jump must not unroll them.
+fn gadget_touches(kind: &str, b: (f32, f32, f32, f32), lion: &Lion) -> bool {
+    if kind.eq_ignore_ascii_case("KATAPULT") {
+        return lion.vy > 0.0
+            && lion.y > b.1 - 8.0
+            && lion.y < b.1 + 24.0
+            && (lion.x - (b.0 + b.2) / 2.0).abs() < ((b.2 - b.0) / 2.0 - 4.0).max(8.0);
+    }
+    if kind.eq_ignore_ascii_case("PALMA") {
+        // Palms are platforms: their sway starts on REAL contact
+        // only — body inside the art box, no halo — and
+        // `Gadget::contact` fires exactly one sway cycle per brush.
+        return lion.y > b.1
+            && lion.y - 56.0 < b.3
+            && lion.x + 20.0 > b.0
+            && lion.x - 20.0 < b.2;
+    }
+    // Shared body-vs-box test; `slack_x` widens the horizontal span
+    // (ladders/ropes are thin props — their trigger zone reaches
+    // ~25 px beyond the art box so a gentle aimed hop taps them).
+    let in_y = lion.y > b.1 - 58.0 && lion.y - 56.0 < b.3;
+    let x_overlap = |slack_x: f32| {
+        lion.x + 20.0 + slack_x > b.0 && lion.x - 20.0 - slack_x < b.2
+    };
+    if kind.eq_ignore_ascii_case("DRABINKA") {
+        lion.launched && in_y && x_overlap(25.0)
+    } else {
+        in_y && x_overlap(25.0)
+    }
+}
+
+/// The drawn art box of one frame at a placement — the exact geometry
+/// of `Sprite::anchored`, mirroring included. Every trigger, climb
+/// window and collision query uses this, so physics always matches
+/// what is on screen.
+fn frame_box(
+    pos: ll_cook::manifest::PointI32,
+    f: &ll_cook::manifest::SpriteFrame,
+    mirrored: bool,
+) -> (f32, f32, f32, f32) {
+    let (x, y) = (pos.x as f32, pos.y as f32);
+    let (ax, ay) = (f.source_anchor.x as f32, f.source_anchor.y as f32);
+    // Mirroring follows `Sprite::anchored`: a flipped frame draws at
+    // `pos + anchor - w .. pos + anchor`. Ignoring it leaves a
+    // mirrored prop's physics ~one frame-width off its art.
+    let l = if mirrored { x + ax - f.w as f32 } else { x - ax };
+    (l, y - ay, l + f.w as f32, y - ay + f.h as f32)
+}
+
+/// Palms are platforms in the original — literally: each placement
+/// carries an authored `1 x,y;x,y` collision line (the crown surface),
+/// resolved to world coordinates by the cook. Every PALMA here has
+/// one, so its crown is exactly what the lion stands on — plain
+/// one-way surfaces, jumped onto like every other terrace here.
+fn palm_platforms(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::PointI32>> {
+    level
+        .manifest
+        .objects
+        .iter()
+        .filter(|o| o.kind.eq_ignore_ascii_case("PALMA") && o.collision.len() >= 2)
+        .map(|o| o.collision.clone())
+        .collect()
+}
+
+/// The drawn art box of a gadget's current frame — the same geometry
+/// the renderer uses, so a mirrored prop's physics sits on its art.
+fn gadget_box(
+    level: &LevelAssets,
+    obj: &ll_cook::manifest::PlacedObject,
+    frame_idx: usize,
+    mirrored: bool,
+) -> Option<(f32, f32, f32, f32)> {
+    let f = sheet_frame(level, &obj.anims[0].sheet, frame_idx)?;
+    Some(frame_box(obj.pos, f, mirrored))
+}
+
+/// The climbable the lion can grip right now, if any: a ladder/rope
+/// that has REACHED its extended (parked) state, whose rung column
+/// the body is inside. (Palms are NOT climbables — the authored data
+/// makes their crowns plain one-way platforms, jumped onto.) Feeds
+/// `Lion::set_climb` each tick.
+fn climb_zone(gadgets: &[Gadget], level: &LevelAssets, lion: &Lion) -> Option<ClimbZone> {
+    gadgets.iter().find_map(|g| {
+        let obj = level.manifest.objects.get(g.src_index)?;
+        let rope = obj.kind.eq_ignore_ascii_case("LINA");
+        if !rope && !obj.kind.eq_ignore_ascii_case("DRABINKA") {
+            return None;
+        }
+        if !g.parked(obj) {
+            return None; // still stowed or mid-unroll
+        }
+        let (frame, mirrored) = g.current_frame(obj);
+        let (l, t, r, b) = gadget_box(level, obj, frame, mirrored)?;
+        let z = ClimbZone { left: l, right: r, top: t, bottom: b, rope };
+        in_reach(lion, &z).then_some(z)
+    })
+}
+
+/// Offer window for every climbable — deliberately identical to the
+/// grip window inside `Lion::step` (the lesson of the ladder parity
+/// bug: a narrower offer silently eats grips).
+fn in_reach(lion: &Lion, z: &ClimbZone) -> bool {
+    lion.x > z.left - 18.0
+        && lion.x < z.right + 18.0
+        && lion.y > z.top - 6.0
+        && lion.y - 56.0 < z.bottom + 6.0
+}
+
+/// One-line debug view of every live creature (kind @ x, foot y).
+fn creature_states(creatures: &[Creature], objects: &[ll_cook::manifest::PlacedObject]) -> String {
+    creatures
+        .iter()
+        .map(|c| {
+            format!(
+                "{}@({:.0},{:.0})",
+                objects[c.src_index].kind.to_lowercase(),
+                c.x,
+                c.y
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Tuned clean parallax percentages per depth layer (the legacy `speed=`
+/// table is reference, not chased 1:1).
+fn parallax_for(z: i32) -> f32 {
+    match z {
+        0 => 0.4,
+        1 => 0.7,
+        _ => 1.0,
+    }
+}
+
+fn find_timeline<'a>(
+    anims: &'a [StateTimeline],
+    state: &str,
+    sheet: &str,
+) -> Option<&'a StateTimeline> {
+    anims
+        .iter()
+        .find(|a| a.state == state)
+        .or_else(|| anims.iter().find(|a| a.sheet == sheet))
+}
+
+/// Render of a placed level object at one animation frame, faithful to
+/// the original blitter: the frame is drawn at `pos` minus its own
+/// SOURCE anchor (0,0 when it has none — raw bitmaps land top-left),
+/// mirrored when the authored frame number was negative. The normalized
+/// foot anchor belongs to the lion's physics only, not to placements.
+fn object_sprite(
+    level: &LevelAssets,
+    obj: &PlacedObject,
+    frame_idx: usize,
+    mirrored: bool,
+) -> Option<Sprite> {
+    let sheet = level.manifest.sheets.iter().find(|s| s.name == obj.anims[0].sheet)?;
+    let tex = level.sheets.get(&sheet.name)?;
+    let idx = frame_idx.min(sheet.frames.len().checked_sub(1)?);
+    let f = sheet.frames.get(idx)?;
+    Some(Sprite::anchored(
+        *tex,
+        [f.x, f.y, f.w, f.h],
+        [f.source_anchor.x, f.source_anchor.y],
+        obj.pos.x as f32,
+        obj.pos.y as f32,
+        mirrored,
+    ))
+}
+
+/// Render of a living creature: same art as a placement, but anchored
+/// at the frame's BOTTOM line at the physics body — grounded art stands
+/// on the terrain whatever the element's own anchor says. At rest this
+/// reproduces the authored placement exactly (`pos.y + h - h`).
+fn actor_sprite(
+    level: &LevelAssets,
+    sheet_name: &str,
+    frame_idx: usize,
+    mirrored: bool,
+    x: f32,
+    foot_y: f32,
+) -> Option<Sprite> {
+    let f = sheet_frame(level, sheet_name, frame_idx)?;
+    Some(Sprite::anchored(
+        *level.sheets.get(sheet_name)?,
+        [f.x, f.y, f.w, f.h],
+        [(f.w / 2) as i32, f.h as i32],
+        x,
+        foot_y,
+        mirrored,
+    ))
+}
+
+/// One water-line track per sheet any swimmer object draws from.
+fn build_water_tracks(level: &LevelAssets) -> BTreeMap<String, Vec<i32>> {
+    let mut tracks = BTreeMap::new();
+    for obj in &level.manifest.objects {
+        if !creatures::is_swimmer(obj) {
+            continue;
+        }
+        for anim in &obj.anims {
+            if tracks.contains_key(&anim.sheet) {
+                continue;
+            }
+            if let Some(sheet) = level.manifest.sheets.iter().find(|sh| sh.name == anim.sheet) {
+                tracks.insert(sheet.name.clone(), water_track(&sheet.frames));
+            }
+        }
+    }
+    tracks
+}
+
+/// Water-line track for one swimmer sheet: the ring row per frame
+/// where the art has a ring (`water_line`, baked by the cook), and
+/// for ring-less frames (the head-down dive after the leap was
+/// drawn without water) the ring position INTERPOLATED between the
+/// neighbouring ringed frames. A virtual line may sit below the
+/// frame (row > h) — that's exactly the art lifting off the water
+/// for the dive. Frames before/after the first/last ring copy it;
+/// a sheet with no rings at all falls back to the foot line.
+fn water_track(frames: &[ll_cook::manifest::SpriteFrame]) -> Vec<i32> {
+    let n = frames.len();
+    let nearest = |i: usize, from: usize| frames[from].water_line.unwrap_or(frames[i].h as i32 - 1);
+    let mut track = Vec::with_capacity(n);
+    for i in 0..n {
+        if let Some(wl) = frames[i].water_line {
+            track.push(wl);
+            continue;
+        }
+        let prev = (0..i).rev().find(|&j| frames[j].water_line.is_some());
+        let next = (i + 1..n).find(|&j| frames[j].water_line.is_some());
+        let wl = match (prev, next) {
+            (Some(p), Some(q)) => {
+                let (a, b) = (frames[p].water_line.unwrap(), frames[q].water_line.unwrap());
+                let t = (i - p) as f64 / (q - p) as f64;
+                (a as f64 + (b - a) as f64 * t).round() as i32
+            }
+            // Only one side (or neither): hold the ring level.
+            (Some(p), None) => nearest(i, p),
+            (None, Some(q)) => frames[q].water_line.unwrap(),
+            (None, None) => frames[i].h as i32 - 1,
+        };
+        track.push(wl);
+    }
+    track
+}
+
+/// Render of a swimmer: pin the frame's (possibly interpolated)
+/// water-line row to the pond line at the placed spot — the whole
+/// loop then reads as one continuous piece of water: fish leaping
+/// out of a fixed hole, diving back in, settling.
+fn swimmer_sprite(
+    level: &LevelAssets,
+    ring: i32,
+    sheet_name: &str,
+    frame_idx: usize,
+    mirrored: bool,
+    x: f32,
+    water_y: f32,
+) -> Option<Sprite> {
+    let f = sheet_frame(level, sheet_name, frame_idx)?;
+    Some(Sprite::anchored(
+        *level.sheets.get(sheet_name)?,
+        [f.x, f.y, f.w, f.h],
+        [f.source_anchor.x, ring],
+        x,
+        water_y,
+        mirrored,
+    ))
+}
+
+fn sheet_frame<'a>(
+    level: &'a LevelAssets,
+    sheet_name: &str,
+    frame_idx: usize,
+) -> Option<&'a ll_cook::manifest::SpriteFrame> {
+    let sheet = level.manifest.sheets.iter().find(|s| s.name == sheet_name)?;
+    sheet.frames.get(frame_idx.min(sheet.frames.len() - 1))
+}
+
+fn lion_sprite(level: &LevelAssets, lion: &Lion, frame_idx: usize) -> Option<Sprite> {
+    let sheet_name = match lion.action() {
+        Action::Walk => "walk",
+        Action::Idle => "idle",
+        Action::Air => "jump",
+        Action::Climb => if lion.climbing_rope() { "climb_r" } else { "climb" },
+        Action::LookUp => "look_up",
+    };
+    let sheet = level
+        .manifest
+        .sheets
+        .iter()
+        .find(|s| s.name == sheet_name)
+        .or_else(|| level.manifest.sheets.iter().find(|s| s.name == "walk"))?;
+    let tex = level.sheets.get(&sheet.name)?;
+    let idx = frame_idx.min(sheet.frames.len() - 1);
+    let f = sheet.frames.get(idx)?;
+    Some(Sprite::anchored(
+        *tex,
+        [f.x, f.y, f.w, f.h],
+        [f.anchor.x, f.anchor.y],
+        lion.x,
+        lion.y,
+        lion.facing == Facing::Left,
+    ))
+}
+
+impl ApplicationHandler for Game {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_some() {
+            return; // wayland re-entry
+        }
+        if let Err(e) = self.init(event_loop) {
+            eprintln!("error: {e:#}");
+            event_loop.exit();
+        }
+    }
+
+    fn window_event(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        _id: WindowId,
+        event: WindowEvent,
+    ) {
+        match event {
+            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::KeyboardInput { event, .. } => self.on_key(&event, event_loop),
+            WindowEvent::Resized(size) => {
+                if let (Some(renderer), Some(surface)) = (&self.renderer, &mut self.surface) {
+                    renderer.configure(surface, size.width, size.height);
+                }
+                self.resize_view();
+            }
+            WindowEvent::RedrawRequested => {
+                self.frame();
+                if self.done() {
+                    event_loop.exit();
+                } else if let Some(window) = &self.window {
+                    // Wayland only sends the next RedrawRequested after we
+                    // request it (tied to the compositor's frame callback);
+                    // this keeps the loop running, vsync-paced, on every
+                    // backend.
+                    window.request_redraw();
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+fn main() -> std::process::ExitCode {
+    env_logger::init();
+    let args = Args::parse();
+    if let Some(path) = &args.shot
+        && args.frames.is_none()
+        && args.script.is_none()
+    {
+        match run_shot(&args, path) {
+            Ok(()) => return std::process::ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("error: {e:#}");
+                return std::process::ExitCode::FAILURE;
+            }
+        }
+    }
+    let mut game = Game {
+        args,
+        renderer: None,
+        window: None,
+        surface: None,
+        level: None,
+        lion: None,
+        terrain: None,
+        cam: None,
+        zoom: 2.0,
+        show_ground: false,
+        left_held: false,
+        up_held: false,
+        down_held: false,
+        right_held: false,
+        jump_held: false,
+        jump_latch: false,
+        phys_acc: 0.0,
+        phys_steps: 0,
+        last: Instant::now(),
+        frame_count: 0,
+        walk_timeline: None,
+        idle_timeline: None,
+        jump_timeline: None,
+        ladder_timeline: None,
+        rope_timeline: None,
+        lookup_timeline: None,
+        prev_action: None,
+        object_anims: Vec::new(),
+        creatures: Vec::new(),
+        gadgets: Vec::new(),
+        script: None,
+        water_tracks: BTreeMap::new(),
+        debug_tex: None,
+    };
+    let Ok(event_loop) = EventLoop::new() else {
+        eprintln!("error: no display available");
+        return std::process::ExitCode::FAILURE;
+    };
+    // The frame loop is driven by request_redraw (see RedrawRequested), so
+    // the loop may sleep between events.
+    event_loop.set_control_flow(ControlFlow::Wait);
+    match event_loop.run_app(&mut game) {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("error: {e}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn wf(water_line: Option<i32>, h: u32) -> ll_cook::manifest::SpriteFrame {
+        ll_cook::manifest::SpriteFrame {
+            x: 0,
+            y: 0,
+            w: 10,
+            h,
+            anchor: ll_cook::manifest::PointI32 { x: 5, y: h as i32 },
+            source_anchor: ll_cook::manifest::PointI32 { x: 5, y: 5 },
+            water_line,
+        }
+    }
+
+    #[test]
+    fn water_track_interpolates_the_dive_between_rings() {
+        // Ring at 93, a ring-less dive segment (the art has no water
+        // there), then a ring at 15: the dive gets a virtual water
+        // line that steps smoothly from one real ring to the next.
+        let frames = vec![
+            wf(Some(93), 100),
+            wf(None, 16),
+            wf(None, 20),
+            wf(Some(15), 22),
+        ];
+        assert_eq!(water_track(&frames), vec![93, 67, 41, 15]);
+    }
+
+    #[test]
+    fn water_track_holds_edges_and_falls_back_to_feet() {
+        let frames = vec![wf(None, 10), wf(Some(20), 22), wf(None, 12)];
+        assert_eq!(water_track(&frames), vec![20, 20, 20], "no interpolation past the ends");
+        let dry = vec![wf(None, 13), wf(None, 20)];
+        assert_eq!(water_track(&dry), vec![12, 19], "no rings at all: foot lines");
+    }
+
+    // A box like the stowed ladder's art at (180, 510).
+    const LADDER: (f32, f32, f32, f32) = (190.0, 512.0, 232.0, 560.0);
+
+    fn lion_on_ladder() -> Lion {
+        Lion::new(210.0, 540.0)
+    }
+
+    #[test]
+    fn a_walking_or_jumping_lion_never_triggers_the_ladder() {
+        let lion = lion_on_ladder();
+        assert!(!lion.launched);
+        assert!(
+            !gadget_touches("DRABINKA", LADDER, &lion),
+            "body contact on the ground or from a plain jump must not unroll it"
+        );
+
+        // Even mid-jump past it: same answer.
+        let mut jumping = lion_on_ladder();
+        jumping.vy = -500.0;
+        assert!(!gadget_touches("DRABINKA", LADDER, &jumping));
+    }
+
+    // A rope box like the stowed LINA's art at (525, 525).
+    const ROPE: (f32, f32, f32, f32) = (541.0, 532.0, 565.0, 600.0);
+
+    #[test]
+    fn a_plain_jump_drops_the_rope_the_ladder_stays_stowed() {
+        // The rope hangs over the route: tapping it on the way past
+        // (no launch arc) is exactly what unrolls it. The ladder, at
+        // the same spot in the same jump, does NOT move.
+        let mut jumping = Lion::new(550.0, 590.0);
+        jumping.vy = -300.0;
+        assert!(!jumping.launched);
+        assert!(gadget_touches("LINA", ROPE, &jumping));
+        assert!(!gadget_touches("DRABINKA", LADDER, &jumping));
+    }
+
+    #[test]
+    fn only_the_catapult_launch_arc_unrolls_the_ladder() {
+        let mut lion = lion_on_ladder();
+        lion.launch(gadgets::FLING_VELOCITY, gadgets::FLING_DRIFT_X);
+        assert!(lion.launched, "the fling marks the arc");
+        assert!(gadget_touches("DRABINKA", LADDER, &lion));
+    }
+
+    #[test]
+    fn the_catapult_needs_a_landing_from_above() {
+        let cat = (293.0, 566.0, 329.0, 642.0);
+        let mut falling = Lion::new(310.0, 580.0); // feet just past the top edge
+        falling.vy = 300.0;
+        assert!(gadget_touches("KATAPULT", cat, &falling));
+        let rising = Lion::new(310.0, 580.0);
+        assert!(
+            !gadget_touches("KATAPULT", cat, &rising),
+            "running into the plant from the side does nothing"
+        );
+    }
+
+    // The mid-map PALMA at (820,435): its unmirrored rest-frame art
+    // box — the same geometry `gadget_box` yields and the renderer
+    // draws. (The other two palms are the MIRRORED `palml` variant;
+    // their boxes live on the other side of `pos`, see the
+    // mirror test below.)
+    const PALMA_BOX: (f32, f32, f32, f32) = (826.0, 447.0, 920.0, 551.0);
+
+    #[test]
+    fn the_palm_sway_starts_on_real_contact_not_near_it() {
+        // Feet still above the crown: the old 58 px halo would have
+        // rustled it already — now nothing happens until he touches.
+        let above = Lion::new(873.0, 400.0);
+        assert!(!gadget_touches("PALMA", PALMA_BOX, &above));
+        // Just short of the crown's side: the old 25 px slack would
+        // have answered too.
+        let beside = Lion::new(960.0, 500.0);
+        assert!(!gadget_touches("PALMA", PALMA_BOX, &beside));
+        // A real brush starts it.
+        let brushing = Lion::new(873.0, 460.0);
+        assert!(gadget_touches("PALMA", PALMA_BOX, &brushing));
+    }
+
+    #[test]
+    fn a_mirrored_frame_s_box_sits_on_the_other_side_of_its_position() {
+        // The `palma_palm` rest frame: 94x104 anchored at (-6,-12),
+        // and the `palml` placement at (965,335) drawn flipped.
+        let pos = ll_cook::manifest::PointI32 { x: 965, y: 335 };
+        let f = ll_cook::manifest::SpriteFrame {
+            x: 0,
+            y: 0,
+            w: 94,
+            h: 104,
+            anchor: ll_cook::manifest::PointI32 { x: 47, y: 52 },
+            source_anchor: ll_cook::manifest::PointI32 { x: -6, y: -12 },
+            water_line: None,
+        };
+        assert_eq!(frame_box(pos, &f, false), (971.0, 347.0, 1065.0, 451.0));
+        assert_eq!(frame_box(pos, &f, true), (865.0, 347.0, 959.0, 451.0));
+        // The authored crown line (885,380)-(947,380) for this
+        // placement lies inside the MIRRORED box — physics that
+        // ignored the flip missed the drawn palm by ~100 px, which
+        // is why only the first, unmirrored palm ever reacted.
+        let flip = frame_box(pos, &f, true);
+        assert!(flip.0 < 885.0 && 947.0 < flip.2);
+    }
+
+    #[test]
+    fn spawn_arg_parses_a_world_point() {
+        // `--spawn X,Y` lets a scenario start anywhere — the parser
+        // accepts clean and spaced points, rejects everything else.
+        assert_eq!(parse_xy("940,508"), Ok((940, 508)));
+        assert_eq!(parse_xy(" -12, 690 "), Ok((-12, 690)));
+        assert!(parse_xy("940").is_err());
+        assert!(parse_xy("a,b").is_err());
+    }
+}

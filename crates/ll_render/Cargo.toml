@@ -1,0 +1,19 @@
+[package]
+name = "ll_render"
+description = "wgpu-based 2D sprite batcher and orthographic camera for the Lew Leon engine."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+wgpu.workspace = true
+glam.workspace = true
+bytemuck.workspace = true
+thiserror.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true
+
+[lints]
+workspace = true

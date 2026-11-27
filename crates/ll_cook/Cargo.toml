@@ -1,0 +1,28 @@
+[package]
+name = "ll_cook"
+description = "Asset cooker: reads the original Lew Leon containers and converts ZARIA.01 layers, sprite animations, palettes, ground and level wiring into PNG atlases + RON manifests."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "ll_cook"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ll-cook"
+path = "src/main.rs"
+
+[dependencies]
+ll_format.workspace = true
+anyhow.workspace = true
+thiserror.workspace = true
+clap.workspace = true
+serde.workspace = true
+ron.workspace = true
+image.workspace = true
+log.workspace = true
+env_logger.workspace = true
+
+[lints]
+workspace = true

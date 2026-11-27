@@ -1,0 +1,110 @@
+//! Offscreen end-to-end test: upload → batch → render → read back.
+//! Exercises the WGSL pipeline, ortho matrix, nearest sampling, alpha
+//! blending, and the anchored placement / mirror math. Runs on any GPU
+//! backend; skips cleanly when no adapter exists.
+
+use ll_render::{Camera, Renderer, Sprite};
+
+const W: u32 = 64;
+const H: u32 = 32;
+
+/// 4x4 checkerboard: top-left and bottom-right quarters opaque, others
+/// transparent, so both blend and layout are observable.
+fn checker() -> Vec<u8> {
+    let mut px = vec![0u8; 4 * 4 * 4];
+    for y in 0..4u32 {
+        for x in 0..4u32 {
+            let opaque = (x + y) % 2 == 0;
+            let i = ((y * 4 + x) as usize) * 4;
+            if opaque {
+                px[i..i + 4].copy_from_slice(&[255, 0, 255, 255]);
+            }
+        }
+    }
+    px
+}
+
+fn at(px: &[u8], x: u32, y: u32) -> [u8; 4] {
+    let i = ((y * W + x) as usize) * 4;
+    [px[i], px[i + 1], px[i + 2], px[i + 3]]
+}
+
+#[test]
+fn renders_anchored_and_mirrored_sprites() {
+    let Ok(renderer_result) = pollster::block_on(Renderer::new()) else {
+        eprintln!("skip: no GPU adapter");
+        return;
+    };
+    let mut renderer = renderer_result;
+    let target = renderer.create_render_target("test", W, H);
+
+    let tex = renderer.upload_rgba("checker", 4, 4, &checker());
+    let full = [0u32, 0, 4, 4];
+
+    // Unanchored: sprite drawn at world (10, 5) at 8x8 px (2x zoom).
+    let plain = Sprite { tex, src: full, dst: [10.0, 5.0, 8.0, 8.0] };
+    // Anchored at its center, placed at (40, 20), mirrored.
+    let mirrored = Sprite::anchored(tex, full, [2, 2], 40.0, 20.0, true);
+
+    let camera = Camera::new(0.0, 0.0, W as f32, H as f32);
+    renderer.draw(&target, &camera, &[plain, mirrored]);
+
+    let rgba = renderer.read_rgba(&target).unwrap();
+
+    // The 2x-scaled checker maps texture cell (x,y) to an 2x2 px block;
+    // cell (0,0) is opaque → screen (10,5) must be magenta, (11,6) too,
+    // and cell (1,0) transparent → screen (12,5) clear.
+    assert_eq!(at(&rgba, 10, 5), [255, 0, 255, 255], "top-left cell");
+    assert_eq!(at(&rgba, 11, 6), [255, 0, 255, 255], "inside same cell");
+    assert_eq!(at(&rgba, 12, 5), [0, 0, 0, 0], "transparent cell stays clear");
+    assert_eq!(at(&rgba, 9, 5), [0, 0, 0, 0], "outside the sprite stays clear");
+
+    // Mirrored sprite: anchor (2,2) placed at (40,20). With a negative
+    // width the quad spans [38,42] and texture columns run backwards:
+    // src col 0 lands at screen x=41 (right of the anchor), col 3 at 38.
+    // Screen rows: dy = 20-2 = 18, so row 18 = src row 0.
+    assert_eq!(at(&rgba, 41, 18), [255, 0, 255, 255], "src col 0 mirrored to the right edge");
+    assert_eq!(at(&rgba, 40, 18), [0, 0, 0, 0], "anchor stays exactly at x=40");
+    assert_eq!(at(&rgba, 39, 18), [255, 0, 255, 255]);
+    assert_eq!(at(&rgba, 38, 18), [0, 0, 0, 0], "src col 3 mirrored to the left edge");
+
+    // Camera scroll: moving the camera right by 10 shifts world content
+    // left on screen.
+    renderer.draw(&target, &Camera::new(10.0, 0.0, W as f32, H as f32), &[plain]);
+    let rgba = renderer.read_rgba(&target).unwrap();
+    assert_eq!(at(&rgba, 0, 5), [255, 0, 255, 255], "world (10,5) now at screen (0,5)");
+    // Texel 0 spans world [10,12) at 2x → screen [0,2); texel 1 is the
+    // transparent one, starting at screen x=2.
+    assert_eq!(at(&rgba, 1, 5), [255, 0, 255, 255], "texel 0 still under screen x=1");
+    assert_eq!(at(&rgba, 2, 5), [0, 0, 0, 0], "transparent texel 1 starts at x=2");
+}
+
+#[test]
+fn batches_multiple_textures_without_artifacts() {
+    let Ok(renderer_result) = pollster::block_on(Renderer::new()) else {
+        eprintln!("skip: no GPU adapter");
+        return;
+    };
+    let mut renderer = renderer_result;
+    let target = renderer.create_render_target("test2", W, H);
+    let solid = |c: [u8; 4]| {
+        let mut px = vec![0u8; 2 * 2 * 4];
+        for p in px.chunks_mut(4) {
+            p.copy_from_slice(&c);
+        }
+        px
+    };
+    let red = renderer.upload_rgba("red", 2, 2, &solid([255, 0, 0, 255]));
+    let blue = renderer.upload_rgba("blue", 2, 2, &solid([0, 0, 255, 255]));
+
+    let sprites = [
+        Sprite { tex: red, src: [0, 0, 2, 2], dst: [0.0, 0.0, 16.0, 16.0] },
+        Sprite { tex: blue, src: [0, 0, 2, 2], dst: [4.0, 4.0, 16.0, 16.0] }, // drawn over red
+        Sprite { tex: red, src: [0, 0, 2, 2], dst: [48.0, 0.0, 16.0, 16.0] }, // same tex again
+    ];
+    renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &sprites);
+    let rgba = renderer.read_rgba(&target).unwrap();
+    assert_eq!(at(&rgba, 1, 1), [255, 0, 0, 255], "red under the overlap");
+    assert_eq!(at(&rgba, 8, 8), [0, 0, 255, 255], "blue on top (draw order kept)");
+    assert_eq!(at(&rgba, 50, 1), [255, 0, 0, 255], "second red batch intact");
+}
