@@ -12,12 +12,15 @@ case "$subject" in
 esac
 
 TYPES=(feat fix refactor perf test docs build ci chore revert)
-# Scopes are engine areas; level slugs (assets_cooked/ bundle names)
-# are scopes too — use them when a change is specific to one level.
-SCOPES=(assets cook creatures docs format game gadgets harness lion repo terrain water zaria-01)
+# Scopes are engine areas (crate/module names). Levels are a SEPARATE
+# tag — a second parenthesis after the scope (see CONTRIBUTING.md).
+SCOPES=(assets cook creatures docs format game gadgets harness lion repo terrain water)
+# Level slugs = cooked bundle names under assets_cooked/.
+LEVELS=(zaria-01)
 
 type_re=$(IFS='|'; echo "${TYPES[*]}")
 scope_re=$(IFS='|'; echo "${SCOPES[*]}")
+level_re=$(IFS='|'; echo "${LEVELS[*]}")
 
 fail() {
   cat >&2 <<EOF
@@ -25,9 +28,12 @@ CONTRIBUTING.md commit rules violated: $1
 
   subject (yours): $subject
 
-  expected:  type(scope): subject
-             type:  ${TYPES[*]}
-             scope: ${SCOPES[*]}   (optional; '!' before ':' = breaking)
+  expected:  type(scope): subject              area change
+             type(scope)(level): subject       ...touching one level
+             type(level): subject              that level's data only
+             type:   ${TYPES[*]}
+             scope:  ${SCOPES[*]}
+             level:  ${LEVELS[*]}
              subject: imperative, lowercase start, no trailing dot, <= 72 chars
 
   Escape hatch: git commit --no-verify
@@ -35,8 +41,11 @@ EOF
   exit 1
 }
 
-if [[ ! "$subject" =~ ^($type_re)(\(($scope_re)\))?!?:\ [a-z0-9-].*$ ]]; then
-  fail "subject is not 'type(scope): subject' (scope optional, must be lowercase)"
+# Grammar: type [ (scope | level) ] [ (level) ] !? : subject
+# A level may stand in the first parenthesis only when no area scope
+# applies (pure level-data change); the level tag itself is always last.
+if [[ ! "$subject" =~ ^($type_re)(\(($scope_re|$level_re)\))?(\(($level_re)\))?!?:\ [a-z0-9-].*$ ]]; then
+  fail "subject is not 'type(scope)(level): subject' (parentheses optional, lowercase)"
 fi
 [[ "$subject" == *. ]] && fail "subject ends with a period"
 ((${#subject} <= 72)) || fail "subject is ${#subject} chars (max 72)"

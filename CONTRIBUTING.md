@@ -38,19 +38,25 @@ Scopes are the areas of the engine — use the crate/module names:
 - `game` (ll_game glue that is none of the above),
 - `repo`, `docs` (housekeeping, README/CONTRIBUTING).
 
-Level slugs are plain scopes too — when a change is specific to ONE
-level's authored data or affects only that level (its geometry
-numbers, a level quirk, its fixtures), use the level slug as the
-scope:
+Levels are tagged SEPARATELY from scopes — a second parenthesis,
+always after the scope, never mixed into it:
 
+    type(scope): subject              # engine-wide, any level's data
+    type(scope)(level): subject      # that area, specific to one level
+    type(level): subject             # that level's data only, no area
+
+    feat(gadgets)(zaria-01): one-sway-per-brush needs strict boxes
     fix(zaria-01): re-seat the pond fish on the authored water line
 
-Choosing between them: the mechanism itself general (works for any
-level's data) → area scope; only THIS level's data changes or only
-this level behaves differently → level slug. `zaria-01` is the
-authored level ZARIA.01 as cooked (assets_cooked/zaria-01) — slug
-form, lowercase. Find them all later with
-`git log --oneline --grep='zaria-01'`.
+When to attach `(level)`: the change only makes sense for one
+level's authored data (its geometry numbers, a level quirk, its
+fixtures). A mechanism that just reads whatever the data says is
+engine-wide and gets no level tag. Pure authored-data fixes with no
+engine area take the bare `type(level)`.
+
+Level slugs are the cooked-bundle names, lowercase (`zaria-01` = the
+authored ZARIA.01, assets_cooked/zaria-01). Find any level's
+history: `git log --oneline --grep='(zaria-01)'`.
 
 When a new area or level appears, add it here AND to
 `.githooks/commit-msg`.
