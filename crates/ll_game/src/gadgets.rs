@@ -14,7 +14,7 @@
 //! platform (SOLID-family) code the reference project still lists as
 //! unmodeled, so it is a clean tuned value like the lion's own.
 
-use ll_cook::manifest::{ObjectAnim, PlacedObject};
+use ll_cook::manifest::{ObjectAnim, PlacedObject, frame_at};
 
 use crate::creatures::TIME_FEED_SCALE;
 
@@ -106,26 +106,24 @@ impl Gadget {
     }
 
     /// What to draw: (frame index, authored mirror) of the live state.
+    /// Authored `0,duration` pacing rows hold the current picture
+    /// (`frame_at` resolves them), they are never drawn as an index.
     pub fn current_frame(&self, obj: &PlacedObject) -> (usize, bool) {
         let anim = &obj.anims[self.state];
+        let fallback = (anim.frame as usize, anim.mirrored);
         if self.held || anim.timeline.is_empty() {
-            return match anim.timeline.first() {
-                Some((f, _, m)) => (*f, *m),
-                None => (anim.frame as usize, anim.mirrored),
-            };
+            return frame_at(&anim.timeline, 0).unwrap_or(fallback);
         }
         let mut acc = 0.0;
         let mut entry = anim.timeline.len() - 1;
-        for (i, (f, d, m)) in anim.timeline.iter().enumerate() {
+        for (i, (_, d, _)) in anim.timeline.iter().enumerate() {
             acc += *d as f32 / 1000.0 / TIME_FEED_SCALE;
             if self.clock < acc {
                 entry = i;
                 break;
             }
-            let _ = (f, m);
         }
-        let (f, _, m) = anim.timeline[entry];
-        (f, m)
+        frame_at(&anim.timeline, entry).unwrap_or(fallback)
     }
 
     /// Advance one physics tick: play the one-shot, follow its

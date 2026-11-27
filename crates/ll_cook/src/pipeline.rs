@@ -17,6 +17,7 @@ use crate::cook::{
     CookError,
 };
 use crate::manifest::{
+    self,
     BakedLayer, Ground, LevelInfo, Manifest, ObjectAnim, ObjectPhysics, PlacedObject, PointI32,
     SizeU32, SpriteFrame, SpriteSheet, StateTimeline,
 };
@@ -335,6 +336,10 @@ fn bake_animations(
             }
         };
         let frame_count = sheet_list[sheet_idx].frames.len();
+        // NOTE: unlike object scripts (see `object_timeline`), the lion's
+        // `0,duration` pacing rows are dropped here: the hero's timing is
+        // separately tuned and window-verified (`lion` module), not fed
+        // by the row clock, so the authored holds must not change it.
         let timeline: Vec<(usize, u32)> = mstate
             .frames
             .iter()
@@ -438,13 +443,11 @@ fn bake_objects(
             // Retarget to 0-based sheet indices; the authored 0 ("draw
             // nothing") and out-of-range frames are dropped.
             let frame_count = sheet_list[sheet_idx].frames.len();
-            let timeline: Vec<(usize, u32, bool)> = st.lines
+            let timeline: Vec<(usize, u32, bool)> = object_timeline(&st.lines, frame_count);
+            let (frame, mirrored) = timeline
                 .iter()
-                .filter_map(|(f, mirrored, d)| Some((*f as usize, *d, *mirrored)).filter(|(i, _, _)| *i > 0).map(|(i, d, m)| (i - 1, d, m)))
-                .filter(|(i, _, _)| *i < frame_count)
-                .collect();
-            let (frame, mirrored) =
-                timeline.first().map_or((0, false), |(i, _, m)| (*i as u32, *m));
+                .find(|(i, _, _)| *i != manifest::NO_ART_FRAME)
+                .map_or((0, false), |&(i, _, m)| (i as u32, m));
             anims.push(ObjectAnim {
                 state: st.name.clone(),
                 sheet: sheet_name,
@@ -519,6 +522,23 @@ struct ObjectScript {
 /// The step is a duration in ms for time-fed states, or a per-frame
 /// distance threshold in px when the state is BY_X.
 type FrameLines = Vec<(u32, bool, u32)>;
+
+/// Bake authored frame lines into a playable timeline: 1-based indices
+/// map to sheet frames; a `0,duration` pacing line becomes a
+/// [`manifest::NO_ART_FRAME`] hold (draw nothing new, keep the current
+/// picture — every shipped object loop ends with one, e.g. the fish's
+/// `0,4400,GOTO 2` rests at its surface-ring frames between leaps);
+/// indices outside the sheet are dropped.
+fn object_timeline(lines: &FrameLines, frame_count: usize) -> Vec<(usize, u32, bool)> {
+    lines
+        .iter()
+        .filter_map(|(f, mirrored, d)| match *f {
+            0 => Some((manifest::NO_ART_FRAME, *d, *mirrored)),
+            f if (f as usize) <= frame_count => Some(((f - 1) as usize, *d, *mirrored)),
+            _ => None,
+        })
+        .collect()
+}
 
 /// One art state of an object script as parsed from its .MOV.
 #[derive(Clone)]
@@ -714,4 +734,27 @@ fn bake_sheet(ctx: &BakeCtx<'_>, leaf: &str, stem: &str, sheet_name: &str) -> Re
         size: SizeU32 { w: canvas_w as u32, h: height as u32 },
         frames: placed,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn object_timelines_keep_the_authored_pacing_rows() {
+        // The shape of the shipped `ryba1.mov` A_RUN: 1-based frame
+        // lines, a commented-out line (the mov parser already drops
+        // it), an out-of-range frame, and the trailing `0,4400` rest.
+        let lines: FrameLines =
+            vec![(1, false, 100), (2, false, 400), (99, false, 400), (0, false, 4400)];
+        assert_eq!(
+            object_timeline(&lines, 22),
+            vec![
+                (0, 100, false),
+                (1, 400, false),
+                (manifest::NO_ART_FRAME, 4400, false),
+            ],
+            "frames map to sheet indices, the pacing row survives as NO_ART"
+        );
+    }
 }

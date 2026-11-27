@@ -1,5 +1,5 @@
 (
-    format_version: 8,
+    format_version: 9,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -13681,7 +13681,9 @@
                     sheet: "korona_zkorona",
                     frame: 0,
                     mirrored: false,
-                    timeline: [],
+                    timeline: [
+                        (18446744073709551615, 100, false),
+                    ],
                     by_x: false,
                     gate: None,
                     transitions: [],
@@ -15359,7 +15361,9 @@
                     sheet: "zarrow_strzala",
                     frame: 0,
                     mirrored: false,
-                    timeline: [],
+                    timeline: [
+                        (18446744073709551615, 100, false),
+                    ],
                     by_x: false,
                     gate: None,
                     transitions: [],
@@ -15444,7 +15448,9 @@
                     sheet: "surprise_zaria_r",
                     frame: 0,
                     mirrored: false,
-                    timeline: [],
+                    timeline: [
+                        (18446744073709551615, 100, false),
+                    ],
                     by_x: false,
                     gate: None,
                     transitions: [],
@@ -15454,7 +15460,9 @@
                     sheet: "surprise_zaria_r",
                     frame: 0,
                     mirrored: false,
-                    timeline: [],
+                    timeline: [
+                        (18446744073709551615, 100, false),
+                    ],
                     by_x: false,
                     gate: None,
                     transitions: [
@@ -15527,7 +15535,9 @@
                     sheet: "surprise_zaria_o",
                     frame: 0,
                     mirrored: false,
-                    timeline: [],
+                    timeline: [
+                        (18446744073709551615, 100, false),
+                    ],
                     by_x: false,
                     gate: None,
                     transitions: [],
@@ -15537,7 +15547,9 @@
                     sheet: "surprise_zaria_o",
                     frame: 0,
                     mirrored: false,
-                    timeline: [],
+                    timeline: [
+                        (18446744073709551615, 100, false),
+                    ],
                     by_x: false,
                     gate: None,
                     transitions: [
@@ -15813,6 +15825,7 @@
                         (19, 200, false),
                         (20, 200, false),
                         (21, 400, false),
+                        (18446744073709551615, 4400, false),
                     ],
                     by_x: false,
                     gate: None,
@@ -15864,6 +15877,7 @@
                         (18, 300, false),
                         (19, 200, false),
                         (20, 200, false),
+                        (18446744073709551615, 2900, false),
                     ],
                     by_x: false,
                     gate: None,

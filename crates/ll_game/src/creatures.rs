@@ -26,7 +26,9 @@
 //! flip request for right). The draw flag is the authored sign XOR-ed
 //! with "facing right": `-n` art shows unflipped facing left.
 
-use ll_cook::manifest::{ObjectAnim, PlacedObject, StateTimeline};
+use ll_cook::manifest::{
+    NO_ART_FRAME, ObjectAnim, PlacedObject, StateTimeline, frame_at,
+};
 
 use crate::lion::{Animator, Facing, STEP_TOL, Tempo, approach};
 use crate::terrain::Terrain;
@@ -93,11 +95,15 @@ fn run_anim_index(obj: &PlacedObject) -> usize {
     obj.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0)
 }
 
-/// The rest frame an actor draws with: the first timeline entry of its
-/// standing state (or `frame` when the state is a static hold).
+/// The rest frame an actor draws with: the first real timeline entry of
+/// its standing state — authored `0,duration` pacing rows hold no art,
+/// so they are skipped (or `frame` when the state is a static hold).
 pub fn rest_frame(obj: &PlacedObject) -> usize {
     let anim = &obj.anims[run_anim_index(obj)];
-    anim.timeline.first().map_or(anim.frame as usize, |(f, _, _)| *f)
+    anim.timeline
+        .iter()
+        .find(|(f, _, _)| *f != NO_ART_FRAME)
+        .map_or(anim.frame as usize, |(f, _, _)| *f)
 }
 
 /// The actor spawn: physics `y` at the rest frame's bottom line, so
@@ -211,12 +217,12 @@ impl Creature {
         let anim = &obj.anims[self.active_anim()];
         let feed = if anim.by_x {
             std::mem::take(&mut self.moved) / 1000.0
-        } else if self.swimmer {
-            // Spot loops of water life are ambience: their authored
-            // 400 ms/frame ARE the intended tempo. The row-clock
-            // scale is a combat-pacing correction, not for these.
-            dt
         } else {
+            // All time-fed object rows — water life included — ride the
+            // original engine's row clock (authored durations are
+            // multiples of its 100-unit tick; see `TIME_FEED_SCALE`).
+            // The loops' authored trailing `0,4400`-style rest rows
+            // (preserved as NO_ART holds) set the pause between cycles.
             dt * TIME_FEED_SCALE
         };
         self.animator.set_timeline(&timeline_of(anim), Tempo::LegacyLoop);
@@ -232,8 +238,10 @@ impl Creature {
         let (frame, authored_mirror) = if anim.timeline.is_empty() {
             (anim.frame as usize, anim.mirrored)
         } else {
+            // A `NO_ART` pacing entry keeps the picture on screen: it
+            // resolves to the real frame it holds, never frame MAX.
             let e = self.entry.min(anim.timeline.len() - 1);
-            (anim.timeline[e].0, anim.timeline[e].2)
+            frame_at(&anim.timeline, e).unwrap_or((anim.frame as usize, anim.mirrored))
         };
         // Swimmer art is drawn exactly as authored: the loop turns
         // the fish itself; there is no travel direction to sync to.
@@ -398,6 +406,28 @@ mod tests {
 
     /// rest frame h = 31 → spawn foot = 681 (the authored foot line).
     const FOOT: i32 = 31;
+
+    #[test]
+    fn pacing_rows_hold_the_last_frame_never_an_index() {
+        // The authored fish shape: art rows then a trailing
+        // `0,4400,GOTO 2` rest. During the hold the actor keeps
+        // drawing the last real frame — nothing indexes frame usize::MAX.
+        let mut obj = worm();
+        obj.anims[0].by_x = false;
+        obj.anims[0].timeline =
+            vec![(0, 100, true), (1, 100, true), (NO_ART_FRAME, 4400, false)];
+        let mut c = Creature::from_placed(0, &obj, FOOT).unwrap();
+        // 40 fixed steps = 1/3 s of wall clock → row-clock feed 4/3 s:
+        // deep inside the authored hold (past the 0.2 s of art rows).
+        for _ in 0..40 {
+            c.advance_playback(&obj, PHYS_DT);
+        }
+        let (_, frame, _) = c.current_frame(&obj);
+        assert_eq!(frame, 1, "the hold draws the last real frame (surface ring)");
+        // A leading pacing row must not become the rest pose either.
+        obj.anims[0].timeline = vec![(NO_ART_FRAME, 100, false), (3, 100, false)];
+        assert_eq!(rest_frame(&obj), 3, "rest pose skips pacing rows");
+    }
 
     fn flat() -> Terrain {
         // The real ZARIA start ground sits at y≈681 for these placements

@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 8;
+pub const FORMAT_VERSION: u32 = 9;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -116,6 +116,28 @@ pub struct StateTimeline {
     pub timeline: Vec<(usize, u32)>,
 }
 
+/// Frame index for an authored `0,duration` pacing row: it advances no
+/// art — the current picture simply holds for that duration. Shipped
+/// scripts use these heavily (360+ rows; every object loop ends with
+/// one, e.g. the fish parks at its surface-ring frames between leaps:
+/// `0,4400,GOTO 2`). Resolve draw frames through [`frame_at`].
+pub const NO_ART_FRAME: usize = usize::MAX;
+
+/// The frame to draw for timeline entry `e`: a real frame resolves
+/// itself; an [`NO_ART_FRAME`] row holds the last real entry before it
+/// (the picture on screen), or the next real entry if it precedes all
+/// art. `None` only when the timeline carries no real frame at all —
+/// callers fall back to the state's own `frame`.
+pub fn frame_at(timeline: &[(usize, u32, bool)], e: usize) -> Option<(usize, bool)> {
+    let real = |i: usize| {
+        (i < timeline.len() && timeline[i].0 != NO_ART_FRAME).then(|| (timeline[i].0, timeline[i].2))
+    };
+    let e = e.min(timeline.len().saturating_sub(1));
+    real(e)
+        .or_else(|| (0..e).rev().find_map(real))
+        .or_else(|| (e + 1..timeline.len()).find_map(real))
+}
+
 /// Static ground polylines in world pixels, y down (cooked from `.PLT`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Ground {
@@ -141,6 +163,8 @@ pub struct ObjectAnim {
     /// the distance threshold in px travelled before that frame
     /// advances (measured `obj_walk` law: BY_X states are fed by
     /// distance, and their authored steps are 2..10 px, not ms).
+    /// A frame index of [`NO_ART_FRAME`] is an authored pacing row:
+    /// no new art, the current picture holds for that duration.
     #[serde(default)]
     pub timeline: Vec<(usize, u32, bool)>,
     /// `control=BY_X`: locomotion state, animation fed by distance.
