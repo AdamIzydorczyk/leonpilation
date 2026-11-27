@@ -84,6 +84,9 @@ Every tag marks a state that is **both**:
 
     git tag -a v0.2 -m "what this state does / was verified"
 
+Created at the tip of the `v0.2` milestone branch, then `main`
+fast-forwards to it (see Branches).
+
 Bump `N` per verified increment. `v1.0` is reserved for the finished
 ZARIA.01 slice. Inspect with `git log --oneline --decorate --tags`.
 
@@ -94,25 +97,30 @@ filter-branch) is fine until something is pushed. Commit as reviewed
 steps — no WIP/fixup noise; intermediate tuning goes into the body of
 one step.
 
-## Branch naming
+## Branches — one per version milestone
 
-`main` is the only permanent branch: always green, milestones get
-tags. Work that fits in a reviewed step or two goes straight on
-`main` — branches are for work that can't be judged yet:
+Branches follow the version scheme, not features:
 
-| prefix  | for                                                       |
-|---------|-----------------------------------------------------------|
-| `feat/` | a mechanic/tool too big for one review step                |
-| `fix/`  | a bug hunt across several steps                            |
-| `exp/`  | experiments — may end in deletion, not merge               |
+    main     integration line — always green, HEAD of the newest
+             completed milestone
+    v0.N     the branch ASSEMBLING milestone v0.N (e.g. `v0.2`
+             while the next verified state is in the works)
 
-Then a kebab-case slug, naming the area or family like commit tags
-do:
+Lifecycle:
 
-    feat/physics-water     fix/assets-palma-boxes    exp/palma-climbing
+- Cut the next milestone branch from the last tag:
+  `git switch -c v0.3 v0.2`. Work toward the milestone lands there,
+  commit format unchanged.
+- When the milestone is complete and verified (tests green AND
+  window feel-check), tag the branch tip `v0.N` (see Version tags),
+  then `main` fast-forwards to that tag. The branch is kept as the
+  milestone's line — history and tags line up branch ↔ tag.
+- A half-finished milestone branch is NOT merged to main — main
+  only ever points at verified states, same rule as tags.
+- Throwaway sketches that will never merge (physics experiments and
+  the like) may run detached or in `exp/…` scratch refs, and get
+  deleted once decided; their lesson goes into a commit body or the
+  README, not into a kept branch.
 
-Lifecycle: branches are short-lived — rebase onto `main`, merge
-fast-forward, delete. A finished `exp/` that was rejected is
-deleted too; what it taught goes into the body of the commit that
-supersedes it (or the README conventions section), not left as a
-dangling branch. Branch names are convention, not hook-enforced.
+Branch names beyond milestone versions are convention, not
+hook-enforced.
