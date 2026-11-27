@@ -28,38 +28,34 @@ Allowed types:
 | `chore`    | repo housekeeping (git, scripts, layout)        |
 | `revert`   | reverting a commit                             |
 
-Scopes are the areas of the engine — use the crate/module names:
+Scopes are hierarchical — `/`-separated path segments:
 
-- `cook` (ll_cook: format, pipeline, manifest), `format` (ll_format:
-  DES/ANIACJE/SPR readers)
-- `lion`, `gadgets`, `terrain`, `water`, `creatures` (ll_game systems)
-- `assets` (loading, drawing, layers, draw order),
-  `harness` (the `--script`/`--spawn`/`--shot`/`--frames` test tools)
-- `game` (ll_game glue that is none of the above),
-- `repo`, `docs` (housekeeping, README/CONTRIBUTING).
+    area[/part...]
 
-Levels are tagged SEPARATELY from scopes — a second parenthesis,
-always after the scope, never mixed into it:
+- The FIRST segment is the area, from this vocabulary (crate and
+  module names, plus level slugs):
+  `cook`, `format` (ll_format: DES/ANIACJE/SPR readers),
+  `lion`, `gadgets`, `terrain`, `water`, `creatures` (ll_game
+  systems), `assets` (loading, drawing, layers, draw order),
+  `harness` (the `--script`/`--spawn`/`--shot`/`--frames` tools),
+  `game` (ll_game glue), `repo` (housekeeping, git, scripts),
+  `docs`, and level slugs (`zaria-01`).
+- Later segments are descriptive, lowercase slugs: subsystems
+  (`repo/git`, `format/des`), object families (`gadgets/palma`),
+  level aspects (`zaria-01/fish`). Keep paths short — two segments
+  is the normal depth.
+- **A change specific to ONE level's authored data or affecting only
+  that level carries the level slug as a segment, last:**
+  `feat(gadgets/zaria-01): one-sway-per-brush needs strict boxes`,
+  or the bare `fix(zaria-01): re-seat the pond fish on the authored
+  water line` when no engine area applies. A mechanism that just
+  reads whatever the data says is engine-wide and gets no level
+  segment.
+- History queries work per segment:
+  `git log --oneline --grep='zaria-01'`, `--grep='(repo/git)'`.
 
-    type(scope): subject              # engine-wide, any level's data
-    type(scope)(level): subject      # that area, specific to one level
-    type(level): subject             # that level's data only, no area
-
-    feat(gadgets)(zaria-01): one-sway-per-brush needs strict boxes
-    fix(zaria-01): re-seat the pond fish on the authored water line
-
-When to attach `(level)`: the change only makes sense for one
-level's authored data (its geometry numbers, a level quirk, its
-fixtures). A mechanism that just reads whatever the data says is
-engine-wide and gets no level tag. Pure authored-data fixes with no
-engine area take the bare `type(level)`.
-
-Level slugs are the cooked-bundle names, lowercase (`zaria-01` = the
-authored ZARIA.01, assets_cooked/zaria-01). Find any level's
-history: `git log --oneline --grep='(zaria-01)'`.
-
-When a new area or level appears, add it here AND to
-`.githooks/commit-msg`.
+When a new AREA or LEVEL appears, add it here AND to the first-
+segment vocabulary in `.githooks/commit-msg`.
 
 Bodies: say what was verified. For behaviour changes include the
 reproduction — the `--script`/`--spawn` recipe used and the expected

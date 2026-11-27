@@ -251,10 +251,11 @@ cargo test --workspace                   # parser pins, cook e2e, GPU round-trip
 ## Git conventions
 
 Commits follow Conventional Commits — `type(scope): subject` with
-scopes named after engine areas (`lion`, `gadgets`, `cook`,
-`harness`, …), plus a separate `(level)` tag when the change is
-specific to one level (`feat(gadgets)(zaria-01): …`) — and
-annotated `v0.N` tags mark window-verified milestones.
+hierarchical `/`-separated scopes: area vocabulary first
+(`lion`, `gadgets`, `cook`, `harness`, …), deeper segments for
+subsystems or the level a change is specific to
+(`chore(repo/git): …`, `feat(gadgets/zaria-01): …`). Annotated
+`v0.N` tags mark window-verified milestones.
 Full rules and the allowed type/scope lists:
 [CONTRIBUTING.md](CONTRIBUTING.md). The format is checked by
 `.githooks/commit-msg`; after cloning:
