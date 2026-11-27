@@ -38,7 +38,22 @@ Scopes are the areas of the engine — use the crate/module names:
 - `game` (ll_game glue that is none of the above),
 - `repo`, `docs` (housekeeping, README/CONTRIBUTING).
 
-When a new area appears, add it here AND to `.githooks/commit-msg`.
+Level slugs are plain scopes too — when a change is specific to ONE
+level's authored data or affects only that level (its geometry
+numbers, a level quirk, its fixtures), use the level slug as the
+scope:
+
+    fix(zaria-01): re-seat the pond fish on the authored water line
+
+Choosing between them: the mechanism itself general (works for any
+level's data) → area scope; only THIS level's data changes or only
+this level behaves differently → level slug. `zaria-01` is the
+authored level ZARIA.01 as cooked (assets_cooked/zaria-01) — slug
+form, lowercase. Find them all later with
+`git log --oneline --grep='zaria-01'`.
+
+When a new area or level appears, add it here AND to
+`.githooks/commit-msg`.
 
 Bodies: say what was verified. For behaviour changes include the
 reproduction — the `--script`/`--spawn` recipe used and the expected

@@ -252,8 +252,9 @@ cargo test --workspace                   # parser pins, cook e2e, GPU round-trip
 
 Commits follow Conventional Commits — `type(scope): subject` with
 scopes named after engine areas (`lion`, `gadgets`, `cook`,
-`harness`, …) — and annotated `v0.N` tags mark window-verified
-milestones. Full rules and the allowed type/scope lists:
+`harness`, …) or a level slug (`zaria-01`) when the change is level
+specific — and annotated `v0.N` tags mark window-verified milestones.
+Full rules and the allowed type/scope lists:
 [CONTRIBUTING.md](CONTRIBUTING.md). The format is checked by
 `.githooks/commit-msg`; after cloning:
 

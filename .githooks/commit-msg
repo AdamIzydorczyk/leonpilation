@@ -12,7 +12,9 @@ case "$subject" in
 esac
 
 TYPES=(feat fix refactor perf test docs build ci chore revert)
-SCOPES=(assets cook creatures docs format game gadgets harness lion repo terrain water)
+# Scopes are engine areas; level slugs (assets_cooked/ bundle names)
+# are scopes too — use them when a change is specific to one level.
+SCOPES=(assets cook creatures docs format game gadgets harness lion repo terrain water zaria-01)
 
 type_re=$(IFS='|'; echo "${TYPES[*]}")
 scope_re=$(IFS='|'; echo "${SCOPES[*]}")
