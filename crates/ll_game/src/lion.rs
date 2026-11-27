@@ -3,14 +3,15 @@
 //! The physics runs on a fixed 120 Hz step (`PHYS_DT`), never on the
 //! render `dt` — jump height, coyote time and the walk feel are identical
 //! at any frame rate (`physics-tuning` skill). Feel constants derive from
-//! the AUTHORED geometry: ZARIA.01's palm crowns chain the pond at
-//! +95 px rises (475→380→320), so the full jump must clear 95 px with
-//! margin — designed apex ~113 px. Solved *including* the apex hang:
-//! with half gravity below 40% of launch speed, `t_apex = 1.4·v0/g_rise`
-//! and `height = 1.16·v0²/(2·g_rise)` — the calculator's plain-euler
-//! numbers land 16% too high once hang is on, so launch/gravity are
-//! scaled accordingly. These are clean tuned values; the legacy
-//! `.MOV`/`speed=` hints stay in the manifest as reference only.
+//! the AUTHORED geometry: ZARIA.01's pond crossing (bank → mid-lake
+//! stone, `(984,686)`→`(1115,662)`) demands a ~131 px jump, so the arc
+//! is long-floaty by design — apex ~150 px in ~0.85 s, ~1.4 s total —
+//! which carries that distance at ordinary horizontal speeds. Solved
+//! *including* the apex hang: with half gravity below 40% of launch
+//! speed, `t_apex = 1.4·v0/g_rise` and `height = 1.16·v0²/(2·g_rise)`
+//! — launch/gravity are scaled accordingly. These are clean tuned
+//! values; the legacy `.MOV`/`speed=` hints stay in the manifest as
+//! reference only.
 
 use ll_cook::manifest::StateTimeline;
 
@@ -20,9 +21,9 @@ use crate::terrain::Terrain;
 /// interpolation is needed (physics never lags a rendered frame).
 pub const PHYS_DT: f32 = 1.0 / 120.0;
 
-const JUMP_VELOCITY: f32 = 560.0;
-const GRAVITY_RISE: f32 = 1602.0;
-const GRAVITY_FALL: f32 = 2884.0; // 1.8x rise
+const JUMP_VELOCITY: f32 = 425.0;
+const GRAVITY_RISE: f32 = 700.0;
+const GRAVITY_FALL: f32 = 1050.0; // 1.5x rise — long floaty descent
 const APEX_HANG: f32 = 0.5; // half gravity near the apex while held
 const APEX_THRESHOLD: f32 = JUMP_VELOCITY * 0.4;
 const MAX_FALL: f32 = 700.0; // 700 px/s * PHYS_DT = 5.8 px/tick, well under thin geometry
@@ -48,27 +49,17 @@ pub const RUN_SPEED: f32 = 80.0; // tuned down from 150 per user feel checks
 const GROUND_ACCEL: f32 = RUN_SPEED / 0.08; // top speed in 0.08 s
 const AIR_ACCEL: f32 = GROUND_ACCEL * 0.65;
 
-/// In-air directional thrust — stronger than walking, and momentum is
-/// kept when the stick is released (a jump never decays sideways on
-/// its own). Direction from the authored scripts: `A_JUMP` carries
-/// F=180 against `A_WALK`'s F=100 — jumping propels the lion. The
-/// value itself is ours, set for the AUTHORED geometry: the pond
-/// crossing of ZARIA.01 steps bank → mid-lake stone
-/// ((984,686)→(1115,662), a 131 px gap) which a walk-speed hop
-/// ((984,686)→(1115,662), a 131 px gap) which a walk-speed hop
-/// cannot structurally reach. Airtime is fixed by the approved jump
-/// height (~0.8 s to bank level), so reach IS horizontal speed:
-/// 230 px/s lands a run-and-jump from the bank edge mid-stone with
-/// ~35 px margin, and a standing jump still clears the step (window
-/// feedback: 195 grazed the stone's edge plane 3 px low — exactly
-/// the "length is wrong" feel; 220 with a snappy ramp felt
-/// overdone). Short hops — the rock ledge (782..843 at 549) to the
-/// palm crown (838..900 at 475) is a ~25 px hop — stay controllable
-/// because thrust RAMPs (0.35 s of airtime to reach the cap), so
-/// tapping direction for a few ticks lands gentle. Walk stays 80.
-/// Engine units of the legacy F= numbers are unreliable — tune
-/// against our own levels and the window.
-pub const AIR_THRUST: f32 = 230.0;
+/// In-air directional intent, a modest step above walk speed. The
+/// authored scripts say jumping propels (`A_JUMP` F=180 against
+/// `A_WALK` F=100), but the strong thrust + kept momentum that
+/// follows from that read "strange" in the window; the length is
+/// instead carried by the ARC: a deliberately slow-floaty jump
+/// (apex ~150 px in ~0.8 s, see the gravity constants) makes the
+/// pond crossing of ZARIA.01 (bank → mid-lake stone, a 131 px gap
+/// at `(984,686)→(1115,662)`) reachable at ordinary speeds with
+/// room to spare. Walk stays 80. Engine units of the legacy F=
+/// numbers are unreliable — tune against our own levels.
+pub const AIR_INTENT: f32 = 135.0;
 
 /// Walk off a ledge / climb a step up to this height without jumping.
 pub const STEP_TOL: f32 = 12.0;
@@ -545,16 +536,10 @@ impl Lion {
         self.vy = (self.vy + g * PHYS_DT).min(MAX_FALL);
 
         // Horizontal: accelerate toward the intent (crisper on ground).
-        // In the air the thrust is stronger than walking (see
-        // `AIR_THRUST`), and an airborne lion with no input keeps his
-        // momentum — releasing the stick must never brake a jump.
         // Inside a launch arc the intent steers around the fling's
         // base speed, so a catapult throw still lands where aimed.
-        let thrust = if self.grounded() { RUN_SPEED } else { AIR_THRUST };
-        let mut target_vx = self.launch_vx + input.dir as f32 * thrust;
-        if input.dir == 0 && !self.grounded() {
-            target_vx = self.vx;
-        }
+        let thrust = if self.grounded() { RUN_SPEED } else { AIR_INTENT };
+        let target_vx = self.launch_vx + input.dir as f32 * thrust;
         let accel = if self.grounded() { GROUND_ACCEL } else { AIR_ACCEL };
         self.vx = approach(self.vx, target_vx, accel * PHYS_DT);
         match input.dir {
@@ -663,7 +648,7 @@ mod tests {
         settle(&mut lion, &terrain);
         let start_y = lion.y;
         let mut apex = start_y;
-        for i in 0..140 {
+        for i in 0..230 {
             let input = StepInput {
                 dir: 0,
                 jump_pressed: i == 0,
@@ -675,10 +660,10 @@ mod tests {
             apex = apex.min(lion.y);
         }
         let height = start_y - apex;
-        // Design target 113 px apex including the apex hang (see module
-        // docs: must clear ZARIA.01's authored 95 px crown hops); the
-        // platformer skill's check requires ±5%.
-        assert!((105.0..=121.0).contains(&height), "apex height was {height}");
+        // Design target ~150 px apex including the apex hang (see
+        // module docs: a long-floaty arc whose airtime carries the
+        // authored 131 px pond crossing); ±5% tolerance.
+        assert!((142.0..=158.0).contains(&height), "apex height was {height}");
         assert!(lion.grounded(), "lands back on the floor");
     }
 
@@ -992,9 +977,10 @@ mod tests {
         }
         // A natural run-and-jump a little before the bank's edge: the
         // retuned arc carries ~230 px, so aim mid-stone, not the edge.
-        for i in 0..100 {
-            // Press once; hold for full height. Re-pressing every tick
-            // would bunny-hop him straight back off the stone.
+        for i in 0..140 {
+            // Press once; hold jump AND the run direction through the
+            // arc — that is how a player crosses (and re-pressing each
+            // tick would bunny-hop him off the stone).
             let jump = StepInput {
                 dir: 1,
                 jump_pressed: i == 0,
@@ -1004,7 +990,7 @@ mod tests {
             };
             lion.step(&jump, &terrain, 2240.0);
         }
-        for _ in 0..40 {
+        for _ in 0..90 {
             lion.step(&StepInput::default(), &terrain, 2240.0);
         }
         assert!(lion.grounded(), "still in the air at x={}", lion.x);
@@ -1030,7 +1016,7 @@ mod tests {
             700.0,
         );
         let mut lion = Lion::new(825.0, 549.0);
-        for _ in 0..5 {
+        for _ in 0..30 {
             lion.step(&StepInput::default(), &terrain, 2240.0);
         }
         assert!(lion.grounded());
@@ -1042,7 +1028,7 @@ mod tests {
         // momentum coasts the arc onto the crown's left half.
         for i in 0..60 {
             let step = StepInput {
-                dir: if i < 10 { 1 } else { 0 },
+                dir: if i < 20 { 1 } else { 0 },
                 jump_pressed: i == 0,
                 jump_held: true,
                 up: false,
