@@ -163,7 +163,11 @@ land forward like a player's do. A scenario run exits by itself
   anchor) keeps such a loop in one piece; the ring row does. The
   dive frames are drawn WITHOUT any ring: their water line is
   interpolated between the neighbouring ringed frames, so the fish
-  visibly sinks back into the pond instead of teleporting. Creature movement uses the authored numbers verbatim
+  visibly sinks back into the pond instead of teleporting. Their loop
+  rides the same engine row clock as every other authored object
+  script, and every shipped loop's trailing `0,duration` rest row is
+  kept as a `NO_ART_FRAME` hold (draw nothing new, hold the picture):
+  the fish parks at its surface-ring frames between leaps. Creature movement uses the authored numbers verbatim
   (`F` = acceleration, `T` = speed cap, `G` = gravity px/s²) — the
   originals *are* the feel, so unlike the lion's tuned constants these
   are not retuned. `bounds=` is a hard interval, `scope=` is the notice
