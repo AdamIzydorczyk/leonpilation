@@ -28,7 +28,7 @@
 //! These objects already draw through the object pipeline at their
 //! authored spots; collecting one hides its whole authored GROUP —
 //! the `.grp` members are one set, so the tool's GWIAZDKI sparkles
-//! vanish with it (`group_siblings`) — and a taken tool equips
+//! vanish with it (`group_siblings`) — and a first pickup equips
 //! itself into the corner slot, as the LP shows (the slot switches
 //! to the fresh pickup; the player cycles the kit from then on).
 //! The world never shows generated "icons" for items.
@@ -135,9 +135,17 @@ impl WorldItem {
 /// What the lion carries. Tools are held once; coconuts count. The
 /// lion starts the level equipped — machete and packa — exactly as
 /// the reference shows the slot from the first HUD frame; a picked
-/// tool joins the kit. `selected` is what the corner slot draws
-/// while no fruit is carried (the LP shows the player cycling the
-/// kit and the slot following), the machete first.
+/// tool joins the kit. `selected` is what the corner slot draws —
+/// the LP shows the player cycling the kit and the slot following,
+/// the machete first.
+///
+/// Carrying fruit does NOT take that choice away. The belt places
+/// `hud_ikoko` (the bowl) at exactly the coordinates of `hud_tools`
+/// (see `manifest.hud`) — the fruit is one MORE thing to hold in
+/// that one slot, not a second panel that overrides it. So the bowl
+/// is the last entry of the kit: picking the first coconut puts it
+/// in the hand (the LP's slot shows the bowl while fruit is carried)
+/// and the equipment key switches off it again like any tool.
 #[derive(Default)]
 pub struct Inventory {
     counts: BTreeMap<ItemKind, u32>,
@@ -157,13 +165,16 @@ impl Inventory {
     }
 
     pub fn add(&mut self, kind: ItemKind) -> u32 {
+        // A kind only takes the slot the FIRST time it joins the kit:
+        // in the LP the slot switches to the tool the moment the lion
+        // takes it (stick t≈210, pickaxe t≈220). Re-picking the same
+        // fruit must NOT snap the slot back — that is what made the
+        // player's Tab feel dead under a tree.
+        let joins_kit = self.count(kind) == 0;
         let n = self.counts.entry(kind).or_insert(0);
         // Tools never stack; fruit does.
         *n = (*n + 1).min(if kind == ItemKind::Coconut { u32::MAX } else { 1 });
-        // Pickup equips: in the LP the slot switches to the tool the
-        // moment the lion takes it (stick t≈210, pickaxe t≈220);
-        // only then does the player cycle by hand.
-        if kind.tools_frame().is_some() && *n > 0 {
+        if joins_kit {
             self.selected = kind;
         }
         *n
@@ -181,25 +192,40 @@ impl Inventory {
             .collect()
     }
 
-    /// What the slot shows: the selected tool if it is still held
+    /// Everything the corner slot can show, in cycle order: the
+    /// tools, and the fruit LAST while any is carried (the belt puts
+    /// the bowl exactly where the tool frame draws, so it is one
+    /// more thing in the hand, not a second panel).
+    pub fn kit(&self) -> Vec<ItemKind> {
+        let mut k = self.tools();
+        if self.count(ItemKind::Coconut) > 0 {
+            k.push(ItemKind::Coconut);
+        }
+        k
+    }
+
+    /// What the slot shows: what the player holds, if still held
     /// (the starting kit is never lost, so in practice it always
-    /// is), else the first held one.
-    pub fn selected_tool(&self) -> Option<ItemKind> {
+    /// is), else the first thing in the kit.
+    pub fn selected(&self) -> Option<ItemKind> {
         if self.count(self.selected) > 0 {
             Some(self.selected)
         } else {
-            self.tools().first().copied()
+            self.kit().first().copied()
         }
     }
 
-    /// Cycle to the next held tool (the player's equipment key).
+    /// Cycle to the next thing held (the player's equipment key).
+    /// The fruit is part of the cycle, so the slot answers Tab even
+    /// under a tree with a full bag — the old "fruit always wins the
+    /// slot" rule made every press look dead.
     pub fn cycle_selected(&mut self) {
-        let tools = self.tools();
-        if tools.is_empty() {
+        let kit = self.kit();
+        if kit.is_empty() {
             return;
         }
-        let i = tools.iter().position(|k| *k == self.selected).map_or(0, |i| (i + 1) % tools.len());
-        self.selected = tools[i];
+        let i = kit.iter().position(|k| *k == self.selected).map_or(0, |i| (i + 1) % kit.len());
+        self.selected = kit[i];
     }
 }
 
@@ -352,23 +378,47 @@ mod tests {
     }
 
     /// The lion starts equipped (machete + packa, machete in hand)
-    /// exactly as the LP shows the slot from its first frame; taking
-    /// a tool equips it (the LP's slot switches to freshly picked
-    /// items), and the cycle steps only through what is held.
+    /// exactly as the LP shows the slot from its first frame; a first
+    /// pickup takes the slot (the LP's slot switches to freshly
+    /// picked items), and the cycle steps only through what is held.
     #[test]
     fn the_lion_starts_equipped_pickups_equip_and_cycle_walks_the_kit() {
         let mut inv = Inventory::starting();
         assert_eq!(inv.count(ItemKind::Machete), 1);
         assert_eq!(inv.count(ItemKind::Packa), 1);
-        assert_eq!(inv.selected_tool(), Some(ItemKind::Machete), "machete first");
+        assert_eq!(inv.selected(), Some(ItemKind::Machete), "machete first");
         inv.add(ItemKind::Stick);
-        assert_eq!(inv.selected_tool(), Some(ItemKind::Stick), "pickup takes the slot");
+        assert_eq!(inv.selected(), Some(ItemKind::Stick), "pickup takes the slot");
         inv.cycle_selected();
-        assert_eq!(inv.selected_tool(), Some(ItemKind::Machete), "wraps, held tools only");
+        assert_eq!(inv.selected(), Some(ItemKind::Machete), "wraps, held items only");
         inv.cycle_selected();
-        assert_eq!(inv.selected_tool(), Some(ItemKind::Packa));
+        assert_eq!(inv.selected(), Some(ItemKind::Packa));
         inv.cycle_selected();
-        assert_eq!(inv.selected_tool(), Some(ItemKind::Stick));
+        assert_eq!(inv.selected(), Some(ItemKind::Stick));
+    }
+
+    /// The corner slot answers the equipment key WITH a full bag:
+    /// the belt draws the fruit bowl over the tool frame (same
+    /// authored coordinates), so the fruit is one more thing to hold
+    /// — carrying it must never pin the slot, or every Tab press
+    /// looks dead under a tree. Picking the fruit puts it in hand
+    /// once; more fruit must not snap it back.
+    #[test]
+    fn carrying_fruit_still_cycles_and_never_pins_the_slot() {
+        let mut inv = Inventory::starting();
+        assert_eq!(inv.add(ItemKind::Coconut), 1);
+        assert_eq!(inv.selected(), Some(ItemKind::Coconut), "the fresh fruit takes the slot");
+        inv.cycle_selected();
+        assert_eq!(inv.selected(), Some(ItemKind::Machete), "the slot follows the key, not the bag");
+        inv.cycle_selected();
+        assert_eq!(inv.selected(), Some(ItemKind::Packa));
+        inv.cycle_selected();
+        assert_eq!(inv.selected(), Some(ItemKind::Coconut), "the bowl is part of the kit");
+        inv.cycle_selected();
+        assert_eq!(inv.selected(), Some(ItemKind::Machete));
+        // More fruit while a tool is held keeps that tool in hand.
+        assert_eq!(inv.add(ItemKind::Coconut), 2);
+        assert_eq!(inv.selected(), Some(ItemKind::Machete), "no snap-back for fruit already held");
     }
 
     /// Each `.grp` member carries its group header: the tool and its

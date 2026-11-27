@@ -26,9 +26,10 @@ opening chain. Concrete gaps to close:
   belt is cooked (`des::parse_hud` → `manifest.hud` + `hud/`
   art) and drawn verbatim at view-proportionate scale — energy
   head + lives digits bottom-left, the framed slot bottom-right
-  (fruit bowl + count digits, or the SELECTED equipment item:
-  the lion starts equipped with machete + packa, Tab/`e` cycles
-  the kit). The pickables are authored too — `GRABG` headers
+  (the belt puts the fruit bowl exactly on the tool frame, so the
+  slot holds ONE thing: the lion starts equipped with machete +
+  packa, a first pickup takes it, and Tab/`e` cycles the tools and
+  the carried fruit alike — carrying fruit never pins the slot). The pickables are authored too — `GRABG` headers
   expand through their `.grp` members into `GRABOBJ` placements
   (stick, pickaxe) with their real sprites and class-correct
   GWIAZDKI sparkles. Still open: driving the head/lives from

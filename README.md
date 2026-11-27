@@ -56,6 +56,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | Space | jump — the ONLY jump key (variable height: release early for a hop) |
 | ↑ / W | look up (authored A_LOOKUP pose) away from climbables; on an extended ladder/rope it grabs and climbs instead |
 | ↓ / S | climb DOWN an extended ladder/rope; on the ground, nothing |
+| Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
 | G | toggle ground-polyline overlay |
 | R | reset to spawn |
 | +/- | zoom (1×–6×) |
@@ -134,12 +135,16 @@ cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6" --shot ou
 cargo run -p ll_game -q -- --spawn "205,295" --script "i0.3,j0.62,i0.3"
 # EQUIPMENT: the lion starts the level carrying the machete and the
 # packa (insect swatter) — like the reference, the slot holds the
-# machete from the first frame. PICKING UP a tool equips it (the
-# LP's slot switches to fresh pickups); Tab (`e` in a script) cycles
-# the held kit from then on, each item drawing its framed `tools`
-# icon verbatim (0 machete, 1 packa, 2 stick, 3 pickaxe). While
-# fruit is carried the bowl +count wins the slot, as in the LP.
-cargo run -p ll_game -q -- --script "i0.4,e" --shot out.png
+# machete from the first frame. A first pickup takes the slot (the
+# LP's slot switches to fresh pickups); Tab (`e` in a script, E/Q
+# also work if the window manager keeps Tab) then cycles the kit,
+# each entry drawing its authored art verbatim — the framed `tools`
+# icons (0 machete, 1 packa, 2 stick, 3 pickaxe) and, while fruit
+# is carried, the bowl +count as the LAST entry. The belt places
+# hud_ikoko exactly on top of hud_tools: the slot shows ONE thing,
+# so carrying fruit never pins it — a full bag still answers the key.
+cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6,e,i0.2,e" --shot out.png
+#   → "equipment: machete" after the fruit; the slot really switches.
 
 # add --shot out.png to save the final frame (works with --script
 # and with --frames N: the last simulated frame is captured). The

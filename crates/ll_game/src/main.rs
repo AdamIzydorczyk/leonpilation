@@ -319,7 +319,13 @@ impl Game {
                 self.resize_view();
             }
             KeyCode::KeyR if down => self.reset_lion(),
-            KeyCode::Tab if down => self.equip_latch = true,
+            // The equipment cycle is an edge action: one switch per
+            // press, so held-key auto-repeat must not blur it. Tab
+            // is the primary key; E/Q are there in case the window
+            // manager takes Tab away from the game.
+            KeyCode::Tab | KeyCode::KeyE | KeyCode::KeyQ if down && !event.repeat => {
+                self.equip_latch = true;
+            }
             KeyCode::Escape => event_loop.exit(),
             _ => {}
         }
@@ -391,7 +397,7 @@ impl Game {
             self.jump_latch = false;
             if input.equip_pressed {
                 self.inventory.cycle_selected();
-                log::info!("equipment: {}", self.inventory.selected_tool().map_or("none", ItemKind::label));
+                log::info!("equipment: {}", self.inventory.selected().map_or("none", ItemKind::label));
             }
             self.equip_latch = false;
             if let Some(terrain) = &self.terrain {
@@ -1256,18 +1262,25 @@ fn hud_sprites(inventory: &Inventory, level: &LevelAssets, cam: &FollowCam) -> V
     // slot holds the machete from the first HUD frame in the LP),
     // and the player cycles the kit; each item draws its framed
     // `tools` sheet icon exactly as authored (`ItemKind::tools_frame`).
-    let fruit = inventory.count(ItemKind::Coconut);
-    if fruit > 0 {
-        if let Some(p) = placed_of("hud_ikoko") {
-            out.extend(frame_sprite("hud_ikoko", 0, 0.0, p.x, p.y));
+    // The belt places the bowl at exactly the tool frame's position,
+    // so the fruit is one MORE entry of that cycle — carrying it
+    // never overrides the key, or the switch would look dead.
+    match inventory.selected() {
+        Some(ItemKind::Coconut) => {
+            let fruit = inventory.count(ItemKind::Coconut);
+            if let Some(p) = placed_of("hud_ikoko") {
+                out.extend(frame_sprite("hud_ikoko", 0, 0.0, p.x, p.y));
+            }
+            if let Some(p) = placed_of("hud_cyfry_m") {
+                out.extend(digits("hud_cyfry_m", &format!("{fruit:02}"), p.x, p.y));
+            }
         }
-        if let Some(p) = placed_of("hud_cyfry_m") {
-            out.extend(digits("hud_cyfry_m", &format!("{fruit:02}"), p.x, p.y));
+        Some(tool) => {
+            if let (Some(frame), Some(p)) = (tool.tools_frame(), placed_of("hud_tools")) {
+                out.extend(frame_sprite("hud_tools", frame, 0.0, p.x, p.y));
+            }
         }
-    } else if let (Some(frame), Some(p)) =
-        (inventory.selected_tool().and_then(ItemKind::tools_frame), placed_of("hud_tools"))
-    {
-        out.extend(frame_sprite("hud_tools", frame, 0.0, p.x, p.y));
+        None => {}
     }
     out
 }
