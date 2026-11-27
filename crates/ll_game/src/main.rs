@@ -872,17 +872,25 @@ fn frame_box(
 
 /// Palms are platforms in the original — literally: each placement
 /// carries an authored `1 x,y;x,y` collision line (the crown surface),
-/// resolved to world coordinates by the cook. Every PALMA here has
-/// one, so its crown is exactly what the lion stands on — plain
-/// one-way surfaces, jumped onto like every other terrace here.
+/// resolved to world coordinates by the cook. But only the FIRST palm
+/// in authored order holds the lion: that crown is real one-way
+/// terrain. The later crowns are decoration — he falls through them
+/// (they still shake when brushed; see `Gadget::contact`).
 fn palm_platforms(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::PointI32>> {
-    level
-        .manifest
-        .objects
+    first_palm_crown(&level.manifest.objects)
+}
+
+/// The authored (manifest) order's first PALMA with a crown line —
+/// the level's only palm ground. Split out from `palm_platforms` so
+/// the ordering rule itself is testable without loaded assets.
+fn first_palm_crown(
+    objects: &[ll_cook::manifest::PlacedObject],
+) -> Vec<Vec<ll_cook::manifest::PointI32>> {
+    objects
         .iter()
-        .filter(|o| o.kind.eq_ignore_ascii_case("PALMA") && o.collision.len() >= 2)
-        .map(|o| o.collision.clone())
-        .collect()
+        .find(|o| o.kind.eq_ignore_ascii_case("PALMA") && o.collision.len() >= 2)
+        .map(|o| vec![o.collision.clone()])
+        .unwrap_or_default()
 }
 
 /// The drawn art box of a gadget's current frame — the same geometry
@@ -1387,5 +1395,49 @@ mod tests {
         assert_eq!(parse_xy(" -12, 690 "), Ok((-12, 690)));
         assert!(parse_xy("940").is_err());
         assert!(parse_xy("a,b").is_err());
+    }
+
+    /// A PALMA placement as the cook writes it — only the fields the
+    /// ordering rule reads matter; the rest are inert.
+    fn palm_at(x: i32, crown: [(i32, i32); 2]) -> ll_cook::manifest::PlacedObject {
+        let pt = |p: (i32, i32)| ll_cook::manifest::PointI32 { x: p.0, y: p.1 };
+        ll_cook::manifest::PlacedObject {
+            kind: "PALMA".into(),
+            pos: ll_cook::manifest::PointI32 { x, y: 0 },
+            raw: false,
+            collision: crown.map(pt).to_vec(),
+            anims: Vec::new(),
+            bounds: None,
+            scope: Vec::new(),
+            damage: None,
+            energy: None,
+            physics: None,
+        }
+    }
+
+    #[test]
+    fn only_the_first_palm_in_order_holds_the_lion() {
+        // The three ZARIA.01 palms in AUTHORED (manifest) order, with
+        // their authored crown lines. Only the first is ground.
+        let objects = [
+            palm_at(820, [(838, 475), (900, 475)]),
+            palm_at(965, [(885, 380), (947, 380)]),
+            palm_at(1010, [(930, 320), (992, 320)]),
+        ];
+        assert_eq!(
+            first_palm_crown(&objects),
+            vec![vec![
+                ll_cook::manifest::PointI32 { x: 838, y: 475 },
+                ll_cook::manifest::PointI32 { x: 900, y: 475 },
+            ]],
+            "only the first palm's crown is terrain"
+        );
+        // A palm without an authored line can never be the ground one.
+        let mut bare = palm_at(700, [(1, 2), (3, 4)]);
+        bare.collision = Vec::new();
+        assert!(
+            first_palm_crown(std::slice::from_ref(&bare)).is_empty(),
+            "no crown line, no platform"
+        );
     }
 }

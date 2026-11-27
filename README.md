@@ -210,13 +210,15 @@ land forward like a player's do. A scenario run exits by itself
 - Palms (`PALMA`) are plain platforms, exactly as the original
   authored them: each placement carries a `1 x,y;x,y` collision line
   (its crown surface), which the cook resolves to world coordinates
-  (`PlacedObject::collision`) and the level bakes as one-way terrain
-  (`palm_platforms`) — the lion jumps onto crowns like any other
-  terrace here; palms are NOT climbables (the original's `A_PALMA`
-  lion state is an action-button interaction, a different mechanic,
-  not part of placed-palm physics). The authored crowns chain the
-  pond terraces upward. The sway is edge-triggered: real body
-  contact with the art box starts exactly one sway cycle
+  (`PlacedObject::collision`). But only the FIRST palm in authored
+  (manifest) order is ground — its crown bakes as one-way terrain
+  (`palm_platforms` → `first_palm_crown`); the lion jumps onto that
+  one like any other terrace. The later palms are decoration: the
+  lion falls straight through their crowns (they still shake when
+  brushed). Palms are NOT climbables (the original's `A_PALMA` lion
+  state is an action-button interaction, a different mechanic, not
+  part of placed-palm physics). The sway is edge-triggered: real
+  body contact with the art box starts exactly one sway cycle
   (`Gadget::contact`); standing on a crown never re-arms it.
 - Physics boxes follow the renderer exactly, mirroring included: a
   flipped frame draws at `pos + anchor - w .. pos + anchor`
