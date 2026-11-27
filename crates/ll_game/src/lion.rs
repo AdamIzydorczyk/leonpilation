@@ -48,6 +48,28 @@ pub const RUN_SPEED: f32 = 80.0; // tuned down from 150 per user feel checks
 const GROUND_ACCEL: f32 = RUN_SPEED / 0.08; // top speed in 0.08 s
 const AIR_ACCEL: f32 = GROUND_ACCEL * 0.65;
 
+/// In-air directional thrust — stronger than walking, and momentum is
+/// kept when the stick is released (a jump never decays sideways on
+/// its own). Direction from the authored scripts: `A_JUMP` carries
+/// F=180 against `A_WALK`'s F=100 — jumping propels the lion. The
+/// value itself is ours, set for the AUTHORED geometry: the pond
+/// crossing of ZARIA.01 steps bank → mid-lake stone
+/// ((984,686)→(1115,662), a 131 px gap) which a walk-speed hop
+/// ((984,686)→(1115,662), a 131 px gap) which a walk-speed hop
+/// cannot structurally reach. Airtime is fixed by the approved jump
+/// height (~0.8 s to bank level), so reach IS horizontal speed:
+/// 230 px/s lands a run-and-jump from the bank edge mid-stone with
+/// ~35 px margin, and a standing jump still clears the step (window
+/// feedback: 195 grazed the stone's edge plane 3 px low — exactly
+/// the "length is wrong" feel; 220 with a snappy ramp felt
+/// overdone). Short hops — the rock ledge (782..843 at 549) to the
+/// palm crown (838..900 at 475) is a ~25 px hop — stay controllable
+/// because thrust RAMPs (0.35 s of airtime to reach the cap), so
+/// tapping direction for a few ticks lands gentle. Walk stays 80.
+/// Engine units of the legacy F= numbers are unreliable — tune
+/// against our own levels and the window.
+pub const AIR_THRUST: f32 = 230.0;
+
 /// Walk off a ledge / climb a step up to this height without jumping.
 pub const STEP_TOL: f32 = 12.0;
 
@@ -523,9 +545,16 @@ impl Lion {
         self.vy = (self.vy + g * PHYS_DT).min(MAX_FALL);
 
         // Horizontal: accelerate toward the intent (crisper on ground).
+        // In the air the thrust is stronger than walking (see
+        // `AIR_THRUST`), and an airborne lion with no input keeps his
+        // momentum — releasing the stick must never brake a jump.
         // Inside a launch arc the intent steers around the fling's
         // base speed, so a catapult throw still lands where aimed.
-        let target_vx = self.launch_vx + input.dir as f32 * RUN_SPEED;
+        let thrust = if self.grounded() { RUN_SPEED } else { AIR_THRUST };
+        let mut target_vx = self.launch_vx + input.dir as f32 * thrust;
+        if input.dir == 0 && !self.grounded() {
+            target_vx = self.vx;
+        }
         let accel = if self.grounded() { GROUND_ACCEL } else { AIR_ACCEL };
         self.vx = approach(self.vx, target_vx, accel * PHYS_DT);
         match input.dir {
@@ -939,35 +968,92 @@ mod tests {
     }
 
     #[test]
-    fn the_lion_lands_on_a_palm_crown_and_stands_there() {
-        // The AUTHORED collision lines baked for the mid-map PALMA at
-        // (820,435): its crown platform `(838,475)-(900,475)`, next
-        // to the authored rock terrace it was placed on.
+    fn the_authored_pond_crossing_reaches_the_mid_lake_stone() {
+        // The authored pond crossing of ZARIA.01 steps bank → mid-lake
+        // stone: `(624,673)-(984,686)` ends at (984,686), the stone
+        // `(1115,662)-(1183,655)` starts 131 px away. A walk-speed hop
+        // cannot structurally reach it (that was "the stone in the
+        // middle is out of range"); AIR_THRUST + momentum make it land.
         let terrain = Terrain::from_polylines(
             &[
-                vec![pt(922, 508), pt(968, 508)], // rock terrace
+                vec![pt(624, 673), pt(984, 686)],   // bank
+                vec![pt(1115, 662), pt(1183, 655)], // mid-lake stone
+            ],
+            700.0,
+        );
+        // A natural run-and-jump taken near the bank's edge (like a
+        // player at the brink, not 40 px short of it): the arc lands
+        // mid-stone.
+        let mut lion = Lion::new(950.0, 640.0);
+        settle(&mut lion, &terrain);
+        let run = StepInput { dir: 1, jump_pressed: false, jump_held: false, up: false, down: false };
+        for _ in 0..30 {
+            lion.step(&run, &terrain, 2240.0); // reach run speed on the bank
+        }
+        // A natural run-and-jump a little before the bank's edge: the
+        // retuned arc carries ~230 px, so aim mid-stone, not the edge.
+        for i in 0..100 {
+            // Press once; hold for full height. Re-pressing every tick
+            // would bunny-hop him straight back off the stone.
+            let jump = StepInput {
+                dir: 1,
+                jump_pressed: i == 0,
+                jump_held: true,
+                up: false,
+                down: false,
+            };
+            lion.step(&jump, &terrain, 2240.0);
+        }
+        for _ in 0..40 {
+            lion.step(&StepInput::default(), &terrain, 2240.0);
+        }
+        assert!(lion.grounded(), "still in the air at x={}", lion.x);
+        assert!(
+            lion.x > 1115.0 && lion.x < 1183.0,
+            "missed the mid-lake stone: x={}",
+            lion.x
+        );
+    }
+
+    #[test]
+    fn the_lion_lands_on_a_palm_crown_and_stands_there() {
+        // The AUTHORED pair: the rock terrace `(782,555)-(843,549)`
+        // and the mid-map PALMA's baked crown platform
+        // `(838,475)-(900,475)`. The two overlap in x at 838..843 —
+        // the canonical hop is a near-vertical rise from the rock's
+        // edge with a whisper of rightward drift, then brake.
+        let terrain = Terrain::from_polylines(
+            &[
+                vec![pt(782, 555), pt(843, 549)], // rock terrace
                 vec![pt(838, 475), pt(900, 475)], // palm crown platform
             ],
             700.0,
         );
-        let mut lion = Lion::new(940.0, 508.0);
+        let mut lion = Lion::new(825.0, 549.0);
         for _ in 0..5 {
             lion.step(&StepInput::default(), &terrain, 2240.0);
         }
         assert!(lion.grounded());
-        // Face left, jump across onto the crown: the crown line is
-        // passed on the way up (one-way) and caught on the way down.
         let jump =
-            StepInput { dir: -1, jump_pressed: true, jump_held: true, up: false, down: false };
-        // Keep steering left through the fall — the authored crown
-        // (838..900) is a narrower target than the rock terrace.
-        for _ in 0..60 {
-            lion.step(&jump, &terrain, 2240.0);
+            StepInput { dir: 1, jump_pressed: true, jump_held: true, up: false, down: false };
+        // Press once, hold the jump through the rise (releasing early
+        // CUTS it — the variable-height mechanic), steering right for
+        // only its first 10 ticks: the ramp keeps drift ~25 px and
+        // momentum coasts the arc onto the crown's left half.
+        for i in 0..60 {
+            let step = StepInput {
+                dir: if i < 10 { 1 } else { 0 },
+                jump_pressed: i == 0,
+                jump_held: true,
+                up: false,
+                down: false,
+            };
+            lion.step(&step, &terrain, 2240.0);
         }
         for _ in 0..120 {
             lion.step(&StepInput::default(), &terrain, 2240.0);
         }
-        assert!(lion.grounded(), "stood on the palm crown at x={}", lion.x);
+        assert!(lion.grounded(), "not on the palm crown: x={}, y={}", lion.x, lion.y);
         assert!((lion.y - 475.0).abs() < 1.0, "y={}", lion.y);
         assert!(lion.x > 838.0 && lion.x < 900.0, "x={}", lion.x);
     }

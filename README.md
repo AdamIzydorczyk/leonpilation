@@ -89,15 +89,19 @@ cargo run -p ll_game -q -- --script "w3.5,i0.2,j0.6,w0.8"
 #         -> lion gripping the ladder -> lina triggered
 cargo run -p ll_game -q -- --script "w3.5,i0.2,j0.6,i1.0,w0.5,u2.5,w4.6,j0.6,i2.0"
 
-# the AUTHORED PALMA chain — every palm crown is one-way ground and
-# the jump (apex ~113 px) clears the authored +95 px crown rises.
-# Verified as segments with --spawn (start anywhere):
-# rock 549 -> crown 475: expect final x=848 y=475 grounded
-cargo run -p ll_game -q -- --spawn "830,549" --script "j0.4,w0.25,i1.0"
-# crown 475 -> crown 380 (palm 2 holds): expect final x=910 y=380
-cargo run -p ll_game -q -- --spawn "876,475" --script "j0.55,w0.15,i1.0"
-# crown 380 -> crown 320 (palm 3 holds): expect final x=940 y=320
-cargo run -p ll_game -q -- --spawn "940,380" --script "i0.5,j0.5,i1.5"
+# the AUTHORED PALMA climb — every palm crown is one-way ground, and
+# the crowns overlap in x, so the chain is climbed with straight-up
+# held jumps at the overlap (verified with --spawn, start anywhere):
+# rock edge -> crown 475: expect final x=838 y=475 grounded
+cargo run -p ll_game -q -- --spawn "838,549" --script "i0.3,j0.6,i1.0"
+# crown 475 -> crown 380: expect final x=895 y=380
+cargo run -p ll_game -q -- --spawn "895,475" --script "i0.3,j0.55,i1.0"
+# crown 380 -> crown 320: expect final x=935 y=320
+cargo run -p ll_game -q -- --spawn "935,380" --script "i0.2,j0.45,i1.0"
+# the LAKE CROSSING — the authored long jump: run along the bank and
+# jump near its edge; the air thrust carries the 131 px gap to the
+# mid-lake stone. Expect final x>1115 y~657 grounded on the stone
+cargo run -p ll_game -q -- --spawn "950,683" --script "w0.3,j0.8,i1.2"
 
 # add --shot out.png to save the final frame (works with --script
 # and with --frames N: the last simulated frame is captured)
