@@ -3,13 +3,19 @@
 //! The physics runs on a fixed 120 Hz step (`PHYS_DT`), never on the
 //! render `dt` — jump height, coyote time and the walk feel are identical
 //! at any frame rate (`physics-tuning` skill). Feel constants derive from
-//! the AUTHORED geometry: ZARIA.01's pond crossing (bank → mid-lake
-//! stone, `(984,686)`→`(1115,662)`) demands a ~131 px jump, so the arc
-//! is long-floaty by design — apex ~150 px in ~0.85 s, ~1.4 s total —
-//! which carries that distance at ordinary horizontal speeds. Solved
-//! *including* the apex hang: with half gravity below 40% of launch
-//! speed, `t_apex = 1.4·v0/g_rise` and `height = 1.16·v0²/(2·g_rise)`
-//! — launch/gravity are scaled accordingly. These are clean tuned
+//! the AUTHORED geometry of ZARIA.01, confirmed hop-by-hop in the
+//! window: the HEIGHT floor is the shore → rock-terrace hop
+//! `(782,555)-(843,549)` — up to ~128 px above the sloping shore,
+//! the first hop the player takes ("jumping from shore, there is a
+//! platform above"). The lake itself is crossed from the lake-edge
+//! ledge `(953,654)→(1051,633)` (the user's 1030,630) onto the
+//! mid-lake stone `(1115,662)` — from the low bank that stone is
+//! out of range and that is fine. So: apex ~131 px in ~0.6 s (the
+//! terrace demands ≥128), and the crossing's length is carried by
+//! air speed, see `AIR_INTENT`. Solved *including* the apex hang:
+//! with half gravity below 40% of launch speed, `t_apex =
+//! 1.4·v0/g_rise` and `height = 1.16·v0²/(2·g_rise)` —
+//! launch/gravity are scaled accordingly. These are clean tuned
 //! values; the legacy `.MOV`/`speed=` hints stay in the manifest as
 //! reference only.
 
@@ -21,9 +27,9 @@ use crate::terrain::Terrain;
 /// interpolation is needed (physics never lags a rendered frame).
 pub const PHYS_DT: f32 = 1.0 / 120.0;
 
-const JUMP_VELOCITY: f32 = 425.0;
-const GRAVITY_RISE: f32 = 700.0;
-const GRAVITY_FALL: f32 = 1050.0; // 1.5x rise — long floaty descent
+const JUMP_VELOCITY: f32 = 520.0;
+const GRAVITY_RISE: f32 = 1200.0;
+const GRAVITY_FALL: f32 = 1800.0; // 1.5x rise
 const APEX_HANG: f32 = 0.5; // half gravity near the apex while held
 const APEX_THRESHOLD: f32 = JUMP_VELOCITY * 0.4;
 const MAX_FALL: f32 = 700.0; // 700 px/s * PHYS_DT = 5.8 px/tick, well under thin geometry
@@ -49,17 +55,18 @@ pub const RUN_SPEED: f32 = 80.0; // tuned down from 150 per user feel checks
 const GROUND_ACCEL: f32 = RUN_SPEED / 0.08; // top speed in 0.08 s
 const AIR_ACCEL: f32 = GROUND_ACCEL * 0.65;
 
-/// In-air directional intent, a modest step above walk speed. The
-/// authored scripts say jumping propels (`A_JUMP` F=180 against
-/// `A_WALK` F=100), but the strong thrust + kept momentum that
-/// follows from that read "strange" in the window; the length is
-/// instead carried by the ARC: a deliberately slow-floaty jump
-/// (apex ~150 px in ~0.8 s, see the gravity constants) makes the
-/// pond crossing of ZARIA.01 (bank → mid-lake stone, a 131 px gap
-/// at `(984,686)→(1115,662)`) reachable at ordinary speeds with
-/// room to spare. Walk stays 80. Engine units of the legacy F=
-/// numbers are unreliable — tune against our own levels.
-pub const AIR_INTENT: f32 = 135.0;
+/// In-air directional speed = the AUTHORED `A_JUMP F=180` value
+/// (against `A_WALK F=100` → our walk 80). The compact arc (apex
+/// ~131 px, airtime ~1 s) is height-floored by the terrace hop;
+/// the lake crossing's length comes from this instead — standing
+/// on the lake-edge ledge near (1030,630) and jumping to the
+/// mid-lake stone `(1115,662)` takes ~1.5x walk speed through
+/// the air (at walk speed alone the lion lands in the water, and
+/// from the low bank he can't reach at all — both match the
+/// window). No glide: releasing the stick brakes in the air as
+/// always, and short hops (rock → palm-crown steps) stay gentle
+/// because of that. Walk stays 80.
+pub const AIR_INTENT: f32 = 180.0;
 
 /// Walk off a ledge / climb a step up to this height without jumping.
 pub const STEP_TOL: f32 = 12.0;
@@ -620,7 +627,7 @@ mod tests {
         for _ in 0..60 {
             lion.step(&input, terrain, 2240.0);
         }
-        assert!(lion.grounded());
+        assert!(lion.grounded(), "settle failed at x={}, y={}, vy={}", lion.x, lion.y, lion.vy);
     }
 
     #[test]
@@ -660,10 +667,10 @@ mod tests {
             apex = apex.min(lion.y);
         }
         let height = start_y - apex;
-        // Design target ~150 px apex including the apex hang (see
-        // module docs: a long-floaty arc whose airtime carries the
-        // authored 131 px pond crossing); ±5% tolerance.
-        assert!((142.0..=158.0).contains(&height), "apex height was {height}");
+        // Design target ~131 px apex (the authored shore→rock-terrace
+        // hop demands a ~128 px rise — this is the floor plus a
+        // landable margin); ±5% tolerance.
+        assert!((124.0..=138.0).contains(&height), "apex height was {height}");
         assert!(lion.grounded(), "lands back on the floor");
     }
 
@@ -953,37 +960,34 @@ mod tests {
     }
 
     #[test]
-    fn the_authored_pond_crossing_reaches_the_mid_lake_stone() {
-        // The authored pond crossing of ZARIA.01 steps bank → mid-lake
-        // stone: `(624,673)-(984,686)` ends at (984,686), the stone
-        // `(1115,662)-(1183,655)` starts 131 px away. A walk-speed hop
-        // cannot structurally reach it (that was "the stone in the
-        // middle is out of range"); AIR_THRUST + momentum make it land.
+    fn the_authored_lake_crossing_steps_off_the_lake_edge_ledge() {
+        // The AUTHORED lake edge is not the low bank: the shore
+        // steps UP as a ledge — `(953,654)→(994,644)→(1007,646)→
+        // (1051,633)` (the point the user calls 1030,630) — and the
+        // crossing to the mid-lake stone `(1115,662)` is taken from
+        // that ledge. From the low bank the stone is out of range
+        // and is not the authored route.
         let terrain = Terrain::from_polylines(
             &[
-                vec![pt(624, 673), pt(984, 686)],   // bank
-                vec![pt(1115, 662), pt(1183, 655)], // mid-lake stone
+                vec![pt(624, 673), pt(984, 686)],                    // low bank
+                vec![pt(953, 654), pt(994, 644), pt(1007, 646), pt(1051, 633)], // lake ledge
+                vec![pt(1115, 662), pt(1183, 655)],                  // mid-lake stone
             ],
             700.0,
         );
-        // A natural run-and-jump taken near the bank's edge (like a
-        // player at the brink, not 40 px short of it): the arc lands
-        // mid-stone.
-        let mut lion = Lion::new(950.0, 640.0);
+        // Reach the ledge (the level delivers it from the crown side,
+        // hopping down onto it), run a few steps, and take the
+        // crossing hop off it — steering only through the first part
+        // of the arc so the air brake drops him onto the stone
+        // rather than past it (full steering sails to the water).
+        let mut lion = Lion::new(1000.0, 600.0);
         settle(&mut lion, &terrain);
-        let run = StepInput { dir: 1, jump_pressed: false, jump_held: false, up: false, down: false };
-        for _ in 0..30 {
-            lion.step(&run, &terrain, 2240.0); // reach run speed on the bank
-        }
-        // A natural run-and-jump a little before the bank's edge: the
-        // retuned arc carries ~230 px, so aim mid-stone, not the edge.
-        for i in 0..140 {
-            // Press once; hold jump AND the run direction through the
-            // arc — that is how a player crosses (and re-pressing each
-            // tick would bunny-hop him off the stone).
+        assert!(lion.grounded());
+        assert!(lion.y < 650.0, "should be standing on the ledge, y={}", lion.y);
+        for i in 0..90 {
             let jump = StepInput {
-                dir: 1,
-                jump_pressed: i == 0,
+                dir: if i < 88 { 1 } else { 0 }, // run 28, steer 60 more
+                jump_pressed: i == 28,
                 jump_held: true,
                 up: false,
                 down: false,
@@ -999,6 +1003,41 @@ mod tests {
             "missed the mid-lake stone: x={}",
             lion.x
         );
+    }
+
+    #[test]
+    fn the_authored_climb_route_hops_shore_to_the_rock_terrace() {
+        // The route as played in the window: from the shore you jump
+        // UP to the rock terrace `(782,555)-(843,549)` — a ~128 px
+        // rise at its right end, which (with the lake-ledge crossing
+        // test above) pins the apex floor. The terrace→crown hops
+        // are in `the_lion_lands_on_a_palm_crown…`.
+        let terrain = Terrain::from_polylines(
+            &[
+                vec![pt(624, 673), pt(984, 686)],                    // shore/bank
+                vec![pt(782, 555), pt(843, 549)],                    // rock terrace
+            ],
+            700.0,
+        );
+        // 1. Shore -> terrace: short run-up, and the direction is
+        //    only HELD for the first part of the arc — the air brake
+        //    drops the rest of it straight onto the terrace.
+        let mut lion = Lion::new(700.0, 640.0);
+        settle(&mut lion, &terrain);
+        assert!(lion.grounded());
+        for i in 0..130 {
+            let step = StepInput {
+                dir: if i < 70 { 1 } else { 0 }, // run 30, steer 40 more
+                jump_pressed: i == 30,
+                jump_held: true,
+                up: false,
+                down: false,
+            };
+            lion.step(&step, &terrain, 2240.0);
+        }
+        assert!(lion.grounded(), "never reached the terrace at x={}, y={}", lion.x, lion.y);
+        assert!((lion.y - 552.0).abs() < 3.0, "not on the terrace: y={}", lion.y);
+        assert!(lion.x > 782.0 && lion.x < 843.0, "terrace landing x={}", lion.x);
     }
 
     #[test]

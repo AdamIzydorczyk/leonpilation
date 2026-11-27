@@ -98,11 +98,16 @@ cargo run -p ll_game -q -- --spawn "838,549" --script "i0.3,j0.6,i1.0"
 cargo run -p ll_game -q -- --spawn "895,475" --script "i0.3,j0.55,i1.0"
 # crown 380 -> crown 320: expect final x=935 y=320
 cargo run -p ll_game -q -- --spawn "935,380" --script "i0.2,j0.45,i1.0"
-# the LAKE CROSSING — the authored long jump: hold the run AND the
-# jump through the whole arc (classic long jump); the long airtime
-# carries the 131 px gap to the mid-lake stone.
-# Expect final x~1167 y~657 grounded on the stone
-cargo run -p ll_game -q -- --spawn "950,683" --script "w0.3,j1.4,i1.2"
+# the LAKE — the authored crossing takes off from the rising shore
+# ledge `(953,654)→(1051,633)`, NOT the low bank (from there the
+# stone is out of range and isn't meant to be). Run off the ledge
+# holding the jump; AIR_INTENT carries it to the mid-lake stone.
+# Expect final x~1152 y~658 grounded on the stone
+cargo run -p ll_game -q -- --spawn "1000,600" --script "w0.23,j0.62,i0.6"
+# and the level's first big hop — shore UP onto the rock terrace
+# `(782,555)-(843,549)`, the ~128 px rise that floors the jump
+# height. Expect final x~817 y~552 grounded on the terrace
+cargo run -p ll_game -q -- --spawn "620,640" --script "w0.6,j1.0,i0.5"
 
 # add --shot out.png to save the final frame (works with --script
 # and with --frames N: the last simulated frame is captured)
