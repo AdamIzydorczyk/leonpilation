@@ -100,14 +100,17 @@ cargo run -p ll_game -q -- --spawn "895,475" --script "i0.3,j0.55,i1.0"
 cargo run -p ll_game -q -- --spawn "935,380" --script "i0.2,j0.45,i1.0"
 # the LAKE — the authored crossing takes off from the rising shore
 # ledge `(953,654)→(1051,633)`, NOT the low bank (from there the
-# stone is out of range and isn't meant to be). Run off the ledge
-# holding the jump; AIR_INTENT carries it to the mid-lake stone.
-# Expect final x~1152 y~658 grounded on the stone
-cargo run -p ll_game -q -- --spawn "1000,600" --script "w0.23,j0.62,i0.6"
+# stone is out of range and isn't meant to be). Expect final
+# x~1159 y~657 grounded on the mid-lake stone
+cargo run -p ll_game -q -- --spawn "1000,600" --script "i0.3,w0.3,j0.9,i0.8"
+# the stones are STEPS — the max leap off the ledge edge overshoots
+# the stone into the water but never clears the whole lake
+# ("lion fell out of the world" = it did NOT reach (1214,624))
+cargo run -p ll_game -q -- --spawn "1040,600" --script "i0.3,w0.12,j1.5,i0.4"
 # and the level's first big hop — shore UP onto the rock terrace
 # `(782,555)-(843,549)`, the ~128 px rise that floors the jump
-# height. Expect final x~817 y~552 grounded on the terrace
-cargo run -p ll_game -q -- --spawn "620,640" --script "w0.6,j1.0,i0.5"
+# height. Expect final x~822 y~551 grounded mid-terrace
+cargo run -p ll_game -q -- --spawn "700,640" --script "i0.3,w0.2,j0.7,i0.5"
 
 # add --shot out.png to save the final frame (works with --script
 # and with --frames N: the last simulated frame is captured)

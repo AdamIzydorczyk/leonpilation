@@ -11,8 +11,10 @@
 //! ledge `(953,654)→(1051,633)` (the user's 1030,630) onto the
 //! mid-lake stone `(1115,662)` — from the low bank that stone is
 //! out of range and that is fine. So: apex ~131 px in ~0.6 s (the
-//! terrace demands ≥128), and the crossing's length is carried by
-//! air speed, see `AIR_INTENT`. Solved *including* the apex hang:
+//! terrace demands ≥128); the crossing's length comes from air speed
+//! (`AIR_INTENT`) capped so the mid-lake stone is reachable but is
+//! never a one-jump skip past the NEXT stone — the stones are
+//! steps. Solved *including* the apex hang:
 //! with half gravity below 40% of launch speed, `t_apex =
 //! 1.4·v0/g_rise` and `height = 1.16·v0²/(2·g_rise)` —
 //! launch/gravity are scaled accordingly. These are clean tuned
@@ -55,18 +57,22 @@ pub const RUN_SPEED: f32 = 80.0; // tuned down from 150 per user feel checks
 const GROUND_ACCEL: f32 = RUN_SPEED / 0.08; // top speed in 0.08 s
 const AIR_ACCEL: f32 = GROUND_ACCEL * 0.65;
 
-/// In-air directional speed = the AUTHORED `A_JUMP F=180` value
-/// (against `A_WALK F=100` → our walk 80). The compact arc (apex
-/// ~131 px, airtime ~1 s) is height-floored by the terrace hop;
-/// the lake crossing's length comes from this instead — standing
-/// on the lake-edge ledge near (1030,630) and jumping to the
-/// mid-lake stone `(1115,662)` takes ~1.5x walk speed through
-/// the air (at walk speed alone the lion lands in the water, and
-/// from the low bank he can't reach at all — both match the
-/// window). No glide: releasing the stick brakes in the air as
-/// always, and short hops (rock → palm-crown steps) stay gentle
-/// because of that. Walk stays 80.
-pub const AIR_INTENT: f32 = 180.0;
+/// In-air directional speed — capped BELOW the authored `A_JUMP
+/// F=180` deliberately. The compact arc (apex ~131 px, airtime
+/// ~1 s) is height-floored by the terrace hop; the lake
+/// crossing's length comes from this value instead: a run off the
+/// lake-edge ledge near (1030,630) + held jump lands on the
+/// mid-lake stone `(1115,662)` — but the maximum single leap
+/// (full steering off the ledge's very edge) tops out around
+/// x≈1190, so the mid-lake stone can be reached and OVERFLOWN
+/// into the water, yet the next stone `(1214,624)` is never a
+/// one-jump skip (window: "even reachable next stone on the
+/// lake, but shouldn't be in one jump" — the stones are steps,
+/// not overflyable). 140 ≈ 1.75x walk 80, which stays close to
+/// the authored A_JUMP/A_WALK ratio of 1.8. No glide: releasing
+/// the stick brakes in the air as always, and short hops (rock →
+/// palm-crown steps) stay gentle because of that.
+pub const AIR_INTENT: f32 = 140.0;
 
 /// Walk off a ledge / climb a step up to this height without jumping.
 pub const STEP_TOL: f32 = 12.0;
@@ -976,18 +982,18 @@ mod tests {
             700.0,
         );
         // Reach the ledge (the level delivers it from the crown side,
-        // hopping down onto it), run a few steps, and take the
-        // crossing hop off it — steering only through the first part
-        // of the arc so the air brake drops him onto the stone
-        // rather than past it (full steering sails to the water).
+        // hopping down onto it), then hold the run AND the jump
+        // through the whole arc — the natural long jump. `AIR_INTENT`
+        // is what carries the gap; a walk-speed leap lands in the
+        // water short of the stone.
         let mut lion = Lion::new(1000.0, 600.0);
         settle(&mut lion, &terrain);
         assert!(lion.grounded());
         assert!(lion.y < 650.0, "should be standing on the ledge, y={}", lion.y);
-        for i in 0..90 {
+        for i in 0..160 {
             let jump = StepInput {
-                dir: if i < 88 { 1 } else { 0 }, // run 28, steer 60 more
-                jump_pressed: i == 28,
+                dir: 1,
+                jump_pressed: i == 35,
                 jump_held: true,
                 up: false,
                 down: false,
@@ -1003,6 +1009,41 @@ mod tests {
             "missed the mid-lake stone: x={}",
             lion.x
         );
+    }
+
+    #[test]
+    fn one_leap_can_skip_the_mid_lake_stone_into_the_water_but_not_reach_the_next_one() {
+        // The stones are STEPS: the max single leap off the ledge's
+        // edge overshoots the mid-lake stone into the water, but
+        // must never clear the whole lake to `(1214,624)` — that was
+        // the AIR_INTENT=180 window complaint ("even reachable the
+        // next stone on the lake, but shouldn't in one jump").
+        let terrain = Terrain::from_polylines(
+            &[
+                vec![pt(953, 654), pt(994, 644), pt(1007, 646), pt(1051, 633)], // lake ledge
+                vec![pt(1115, 662), pt(1183, 655)],                  // mid-lake stone
+                vec![pt(1214, 624), pt(1249, 623)],                  // next stone
+            ],
+            700.0,
+        );
+        let mut lion = Lion::new(1040.0, 600.0);
+        settle(&mut lion, &terrain);
+        assert!(lion.grounded());
+        for i in 0..170 {
+            let jump = StepInput {
+                dir: 1, // full steering all the way = the maximum leap
+                jump_pressed: i == 12,
+                jump_held: true,
+                up: false,
+                down: false,
+            };
+            lion.step(&jump, &terrain, 2240.0);
+            if !lion.grounded() && lion.y > 672.0 {
+                break; // in the water — the leap ended short of the next stone
+            }
+        }
+        assert!(!lion.grounded(), "landed at x={}, y={} — the lake was skipped in one leap", lion.x, lion.y);
+        assert!(lion.x < 1214.0, "reached the next stone in one leap: x={}", lion.x);
     }
 
     #[test]
@@ -1025,9 +1066,9 @@ mod tests {
         let mut lion = Lion::new(700.0, 640.0);
         settle(&mut lion, &terrain);
         assert!(lion.grounded());
-        for i in 0..130 {
+        for i in 0..140 {
             let step = StepInput {
-                dir: if i < 70 { 1 } else { 0 }, // run 30, steer 40 more
+                dir: if i < 85 { 1 } else { 0 }, // run 30, steer 55 more
                 jump_pressed: i == 30,
                 jump_held: true,
                 up: false,
