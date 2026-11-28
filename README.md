@@ -382,8 +382,36 @@ cargo run -p ll_game -q -- --spawn "1750,600" --script "i4"
 #   → the rhino walks up, blocks the way and bites: "the nosorog hits the
 #     lion for 10 …: energy 90" (its authored `damage=`), and the lion is
 #     pushed clear of its body, never through it. With `RUST_LOG=…=debug`
-#     the same run says when: "actor 75 starts its attack: 0.90 s of rows,
-#     its bite out at 0.36..0.72" — the hit lands inside that window, never on the state's first row
+#     the same run says when: "actor 75 starts its attack at the lion 31 px
+#     to its left: 0.90 s of rows, its bite out at 0.36..0.72" — the hit
+#     lands inside that window, never on the state's first row
+# AN ATTACK IS AIMED AT THE LION. The notice range this level authors
+# (`scope=40,150`) is smaller than the reach that starts a swing: an
+# animal's body box is as wide as its own drawn frame (the rhino's is
+# 96 px) and the reach adds the 40 px the lion's own blow uses, so the
+# rhino bites at 80 px and notices at 40 — and until now the animal
+# played its `A_ATAK` rows facing wherever its patrol happened to be
+# going: art turned away from the lion whose energy it was taking.
+# ENGINE LAW: the first row of the attack state turns the animal to face
+# what it is attacking, and the rows hold that aim (`dir` is 0 while its
+# state runs, so nothing turns it again) — the same answer the engine
+# already gives the catapult, whose `Lion::launch` turns him toward what
+# throws him.
+cargo run -p ll_game -q -- --spawn "1900,600" --steps 320 --script "a1.5,i2"
+#   → walked at the rhino from behind: "actor 75 starts its attack at the
+#     lion 79 px to its right" — the same run before it says only "starts
+#     its attack", because until now nothing ever turned the animal: it
+#     played its rows facing the way its patrol was going (left here),
+#     away from the bite it was landing. Everything else in the two runs
+#     matches line for line — the hit, the energy, the lion's own
+#     positions — because the aim is what the animal SHOWS; its reach
+#     already measured the lion on either side. The picture says so too:
+cargo run -p ll_game -q -- --no-bg --spawn "1900,600" --steps 340 \
+    --script "a1.5,i2" --shot rhino-aim.png
+#   → compared with the same frame from the build before it, the only
+#     pixels that differ are the animal's own art: a 58x41 block at
+#     rows 285-342, cols 267-307, every one of its colours from the
+#     `nosorog_*` sheets. The lion stands behind it and is identical.
 # THE FISH (`RYBA`, two, in the pool): their record writes `damage=20`
 # and ONE art state, `A_RUN`. There are no attack rows, so there is no
 # strike window and no attack box — and an authored number that is

@@ -510,11 +510,33 @@ impl Creature {
             && self.cooldown <= 0.0
             && self.reach_covers(lion)
         {
+            // An attack is aimed at the creature it attacks. ENGINE LAW:
+            // `scope=` is the authored notice range, and the reach that
+            // starts the swing is wider than it — an animal can strike at
+            // a lion it has not noticed, and then it would play its rows
+            // the way it happened to be walking, away from the blow it is
+            // landing. So the first row of its own attack state turns it
+            // to face the lion, and the rows hold that aim: while the
+            // state runs `dir` is 0, so nothing else turns it again. This
+            // is the same answer the engine already gives the catapult:
+            // `Lion::launch` turns him toward what throws him.
+            self.facing = if lion.0 < self.x {
+                Facing::Left
+            } else {
+                Facing::Right
+            };
             self.attacking = true;
             self.attack_timer = self.attack_len;
             log::debug!(
-                "actor {} starts its attack: {:.2} s of rows, its bite out at {:.2}..{:.2}",
+                "actor {} starts its attack at the lion {} px to its {}: \
+                 {:.2} s of rows, its bite out at {:.2}..{:.2}",
                 self.src_index,
+                (lion.0 - self.x).abs().round() as i32,
+                if self.facing == Facing::Left {
+                    "left"
+                } else {
+                    "right"
+                },
                 self.attack_len,
                 self.attack_len * STRIKE_START,
                 self.attack_len * STRIKE_END
@@ -821,6 +843,36 @@ mod tests {
             !w.striking() && !w.bites_on_contact(),
             "and its wind-up bites nobody — that is the old rule, kept"
         );
+    }
+
+    /// The notice range this level authors (`scope=40`) is smaller than
+    /// the reach that starts a swing, so an animal can be biting a lion
+    /// it has not noticed — and then its rows played facing wherever its
+    /// patrol happened to be going: art turned away from the creature
+    /// whose energy it was taking. The first row of its own attack state
+    /// aims it, and `current_frame` is what the draw reads.
+    #[test]
+    fn its_attack_turns_to_face_the_lion_it_is_biting() {
+        let narrow = PlacedObject {
+            scope: vec![10],
+            ..worm()
+        };
+        let mut c = Creature::from_placed(0, &narrow, FRAME).expect("worm is an actor");
+        let terrain = flat();
+        for _ in 0..400 {
+            c.step(PHYS_DT, &terrain, (5000.0, 680.0), 700.0);
+            if c.facing == Facing::Left {
+                break;
+            }
+        }
+        assert_eq!(c.facing, Facing::Left, "its patrol is walking left");
+        // Just outside the notice range, inside the reach.
+        let lion = (c.x + 24.0, c.y);
+        c.step(PHYS_DT, &terrain, lion, 700.0);
+        assert!(c.attacking, "the reach still starts the attack");
+        assert_eq!(c.facing, Facing::Right, "and the attack aims at him");
+        let (_, _, mirrored) = c.current_frame(&narrow);
+        assert!(mirrored, "the attack art is drawn facing him");
     }
 
     #[test]

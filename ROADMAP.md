@@ -158,6 +158,14 @@ opening chain. Concrete gaps to close:
   countdown — `[obj+0x102]=30` at 50 ms an iteration, so 1.5 s — keeps
   the next bite off him; the readable data records no visual for that
   window, so the engine blinks the hurt body (`Lion::blinking`).
+  An attack is aimed at what it attacks: `scope=` is the authored notice
+  range and the reach that starts a swing is wider (the body box is as
+  wide as the animal's own drawn frame, plus the same 40 px the lion's
+  blow uses), so an animal can bite a lion it has not noticed — and it
+  used to play those rows facing wherever its patrol was going, art
+  turned away from the blow it was landing. ENGINE LAW: its first attack
+  row turns it to face the lion and the rows hold that aim, as
+  `Lion::launch` already turns him toward what throws him.
   An animal the level wrote `damage=` for but gave no attack state —
   the two `RYBA`, whose whole record is one `A_RUN` — is met by its
   body rather than by a strike window (`Creature::bites_on_contact`):
