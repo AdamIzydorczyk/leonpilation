@@ -154,7 +154,13 @@ opening chain. Concrete gaps to close:
   (it leaves the level; this engine only stops the count), whether the
   animals are meant to be stood on as well as blocked by, and the
   `SURPRISE` boxes — the readable data never says what is inside one, so
-  this engine opens them into its fruit and says so
+  this engine opens them into its fruit and says so. Crowns (`KORONA`)
+  answer the meet with their authored `A_TWIST` — 31 rows of 200 ms at
+  the row clock every other time-fed object state rides — and take
+  nothing, since their `A_DEAD` names no frame at all; what the touch
+  leaves behind is this engine's reading: the crown's spot becomes the
+  checkpoint a spent life comes back to (`Game::checkpoint`), which is
+  what a thing in a level is for when its only effect is to be reached
 - the level's exit/goal and what finishing it does for now
 - camera bounds per authored region, layer completeness audit
   *(the backdrop depth itself is authored now: LEVELDES

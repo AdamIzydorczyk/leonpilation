@@ -369,6 +369,31 @@ cargo run -p ll_game -q -- --spawn "1262,420" --energy 60 --script "i0.5,w0.3,j0
 cargo run -p ll_game -q -- --spawn "660,430" --script "w0.6,w0.6"
 #   → "the question-mark box at (680,450) opens: 1 fruit carried"
 
+# THE CROWN (`KORONA`, one: (1510,620), hanging in the leaves above the
+# path at the foot of the rock). Its own record is the whole law: its
+# `A_IDLE` is ONE frame held behind `K_NEVER`, and its only transition
+# is `A_TWIST` on `K_GEN1` — the meet signal, the condition the cook's
+# own field docs spell "contact with the lion" and the same one the
+# reference build grounds on BALONIK, DRABINKA, KATAPULT and KORONA.
+# `A_TWIST` is 31 rows of 200 ms, played at the row clock every other
+# time-fed object state rides (`TIME_FEED_SCALE`), and its `A_DEAD`
+# names NO frame at all: the crown is never taken — he reaches it, it
+# turns for 1.55 s, and it stands again. ENGINE LAW: what it marks is a
+# CHECKPOINT. The touch writes the crown's spot into the game's respawn
+# point, and a life spent at zero energy — or a fall out of the world —
+# starts there instead of the level's start (`Game::checkpoint`).
+cargo run -p ll_game -q -- --spawn "1470,680" --script "i0.2,w1.5"
+#   → nothing: walking past it on the ground never touches it (its
+#     picture is above his head) — the level put it where reaching it
+#     costs a hop
+cargo run -p ll_game -q -- --spawn "1510,680" --script "i0.3,j0.4"
+#   → "the crown at (1510,620) turns: a lost life comes back there",
+#     and with `RUST_LOG=…=debug` the crown's own art walks all 31 rows
+cargo run -p ll_game -q -- --spawn "1500,600" --energy 15 --frames 600 --script "i0.3,j0.5,i0.3,w10"
+#   → the crown turns, then the rhino at (1700,600) bites twice: "the
+#     lion is out of energy: 4 lives left" — and the `frame N: lion x=…`
+#     trace has him back at x≈1510, the crown's spot, not the level's
+
 # BACKDROP / PARALLAX: the depth drift is the level's own data. Its
 # LEVELDES block says `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and
 # `speed=39,40;85,66;100,100` — one x,y percent pair per plan — and

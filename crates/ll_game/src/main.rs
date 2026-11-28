@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use anyhow::Result;
 use clap::Parser;
-use ll_cook::manifest::{BakedLayer, PlacedObject, Region, StateTimeline};
+use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, Region, StateTimeline};
 use ll_render::{Camera, FrameUnavailable, Renderer, Sprite, TexId, WindowBinding};
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
@@ -222,6 +222,11 @@ struct Game {
     /// The question-mark boxes (`SURPRISE`): authored pickups on the
     /// same pick verb as the fruit; see `SurpriseBox`.
     surprises: Vec<SurpriseBox>,
+    /// The crowns (`KORONA`) and which have turned; see `Crown`.
+    crowns: Vec<Crown>,
+    /// Where a lost life comes back: the level's start until he reaches
+    /// a crown, that crown's spot afterwards. See `Crown`.
+    checkpoint: (f32, f32),
     /// The boulder the current gesture is working on, released at
     /// `pry_push_ticks`; nothing while no gesture is running.
     pry_target: Option<usize>,
@@ -404,11 +409,14 @@ impl Game {
                 None => "this level's lion has no attack states".into(),
             }
         );
-        // The level's balloons and question-mark boxes, and the lives
-        // the HUD counts: the original's level-start verb lands energy
-        // 100 and 5 lives (reference PR-550).
+        // The level's balloons, question-mark boxes and crowns, and the
+        // lives the HUD counts: the original's level-start verb lands
+        // energy 100 and 5 lives (reference PR-550). A life comes back
+        // at the level's start until a crown marks somewhere else.
         self.balloons = level_balloons(&level.manifest.objects);
         self.surprises = level_surprises(&level.manifest.objects);
+        self.crowns = level_crowns(&level.manifest.objects);
+        self.checkpoint = spawn_point(&self.args, &level);
         self.lives = START_LIVES;
         // The water, from the level's own records: the `DRECT` it places
         // over its pool, the two lion states that run there, and what the
@@ -902,8 +910,8 @@ impl Game {
                     );
                 }
             }
-            // The fight, then the balloons and the question-mark boxes,
-            // answered once both bodies have moved this tick.
+            // The fight, then the balloons, the question-mark boxes and
+            // the crowns, answered once both bodies have moved this tick.
             step_fight(
                 lion,
                 &mut self.creatures,
@@ -911,11 +919,12 @@ impl Game {
                 &mut self.active_fight,
                 &mut self.balloons,
                 &mut self.surprises,
+                &mut self.crowns,
                 &mut self.inventory,
                 &mut self.object_anims,
                 &mut self.hidden_objects,
                 &mut self.lives,
-                spawn_point(&self.args, level),
+                &mut self.checkpoint,
                 level,
             );
             self.phys_steps += 1;
@@ -929,8 +938,8 @@ impl Game {
 
         if lion.fell_out_of_the_world(wh) {
             log::warn!("lion fell out of the world — respawning");
-            let (sx, sy) = spawn_point(&self.args, level);
-            lion.respawn(sx, sy);
+            let (cx, cy) = self.checkpoint;
+            lion.respawn(cx, cy);
         }
 
         // --- animation follows the physical state
@@ -1163,6 +1172,22 @@ impl Game {
             if let Some(b) = self.boulders.iter().find(|b| b.src_index == i) {
                 let (frame, mirrored) = b.current_frame(obj);
                 if let Some(spr) = actor_sprite(level, b.sheet(obj), frame, mirrored, b.x, b.foot_y) {
+                    sprites.push(spr);
+                }
+                continue;
+            }
+            // …and a crown he has reached shows the state its own record
+            // raises for the meet: its `A_TWIST` rows, at their own 200
+            // ms, while they run. Its standing state is ONE frame, so
+            // the rows to read the entry out of are the state it is
+            // showing, not the first one the placement carries.
+            if let Some(c) = self.crowns.iter().find(|c| c.src_index == i) {
+                let k = c.showing(obj);
+                let rows = &obj.anims[k];
+                let entry = anim.as_mut().map_or(0, |a| a.advance_entry(dt));
+                let entry = entry.min(rows.timeline.len().saturating_sub(1));
+                let (frame, _, mirrored) = rows.timeline[entry];
+                if let Some(spr) = object_state_sprite(level, obj, k, frame, mirrored) {
                     sprites.push(spr);
                 }
                 continue;
@@ -2204,11 +2229,12 @@ fn step_fight(
     active: &mut Option<FightSpec>,
     balloons: &mut [Balloon],
     surprises: &mut [SurpriseBox],
+    crowns: &mut [Crown],
     inventory: &mut Inventory,
     object_anims: &mut [Option<Animator>],
     hidden: &mut Vec<usize>,
     lives: &mut u32,
-    spawn: (f32, f32),
+    checkpoint: &mut (f32, f32),
     level: &LevelAssets,
 ) {
     let held = inventory.selected();
@@ -2262,12 +2288,13 @@ fn step_fight(
             }
         }
 
-        // Out of energy: a life is spent, and the next one starts again at
-    // the level's start — the same shape this engine already answers a
-    // fall with. ENGINE READING: the original keeps the lives count in
-    // its interface and what it does at zero is not in the readable
-    // data; running out of lives only stops the count here, since this
-    // engine has no end-of-level to hand it to.
+        // Out of energy: a life is spent, and the next one starts again
+    // at the last spot he marked — the level's start until he reaches a
+    // crown, that crown's spot after — the same shape this engine
+    // already answers a fall with. ENGINE READING: the original keeps
+    // the lives count in its interface and what it does at zero is not
+    // in the readable data; running out of lives only stops the count
+    // here, since this engine has no end-of-level to hand it to.
     if lion.out_of_energy() {
         if *lives > 0 {
             *lives -= 1;
@@ -2275,7 +2302,7 @@ fn step_fight(
         } else {
             log::warn!("the lion is out of energy with no lives left: the count stops here");
         }
-        lion.respawn(spawn.0, spawn.1);
+        lion.respawn(checkpoint.0, checkpoint.1);
         lion.restore_energy();
     }
 
@@ -2383,6 +2410,54 @@ fn step_fight(
         );
     }
 
+    // Crowns. Their own record says a crown answers `K_GEN1` — the
+    // meet signal, raised when his box meets the crown's picture — with
+    // `A_TWIST`, 31 rows of 200 ms, and takes nothing: its `A_DEAD`
+    // names no frame. So the touch plays its rows and marks the spot
+    // (see `Crown` for why that is a checkpoint here), and the marked
+    // crown stands again when its twist has run out.
+    for c in crowns {
+        if let Some(left) = &mut c.twist {
+            *left = (*left - PHYS_DT).max(0.0);
+            if *left <= 0.0 {
+                // The twist has run its rows: the crown goes back to
+                // the one standing frame its own `A_IDLE` is.
+                let tl = object_state_timeline(&objects[c.src_index], "A_IDLE");
+                if let (Some(tl), Some(Some(a))) = (tl.as_ref(), object_anims.get_mut(c.src_index))
+                {
+                    a.set_timeline(tl, Tempo::LegacyHold);
+                    a.restart();
+                }
+            }
+            continue;
+        }
+        let Some(lion_box) = lion_body(level, lion, held) else { continue };
+        let Some(crown_box) = object_picture_box(&level.manifest, &objects[c.src_index]) else {
+            continue;
+        };
+        if !boxes_hit(crown_box, lion_box) {
+            continue;
+        }
+        c.twist = Some(crown_twist_seconds(objects, c.src_index));
+        *checkpoint = (c.x, c.y);
+        // His state, at its own row clock: the authored rows are ticks
+        // of the original's 100-unit clock, not milliseconds (see
+        // `TIME_FEED_SCALE`), so the twist is played as a uniform cycle
+        // of exactly the length those rows come to — the art and the
+        // state end together, which is also when the crown stands again.
+        let seconds = c.twist.unwrap_or(1.0);
+        let tl = object_state_timeline(&objects[c.src_index], "A_TWIST");
+        if let (Some(tl), Some(Some(a))) = (tl.as_ref(), object_anims.get_mut(c.src_index)) {
+            a.set_timeline(tl, Tempo::Cycle(seconds));
+            a.restart();
+        }
+        log::info!(
+            "the crown at ({:.0},{:.0}) turns: a lost life comes back there",
+            c.x,
+            c.y
+        );
+    }
+
     // An animal whose authored death state has played out is gone.
     let gone: Vec<usize> = creatures
         .iter()
@@ -2476,6 +2551,76 @@ fn level_surprises(objects: &[PlacedObject]) -> Vec<SurpriseBox> {
             opened: false,
         })
         .collect()
+}
+
+/// A crown: the level's `KORONA` placement. What it does is written in
+/// its own state record — `A_IDLE` is ONE standing frame behind a
+/// `K_NEVER` gate, and its only transition is `A_TWIST` raised by
+/// `K_GEN1`, the signal the original raises when the lion's box meets
+/// the object's (the reference build grounds exactly these four classes
+/// on it: BALONIK, DRABINKA, KATAPULT, KORONA). `A_TWIST` is 31 rows
+/// of 200 ms and ends at itself, and `A_DEAD` names no frame at all,
+/// so the crown is never taken and never removed: it stands where it
+/// stands, and what it does when he reaches it is turn.
+///
+/// ENGINE LAW: what that marks is a checkpoint. The touch writes the
+/// crown's spot into the game's respawn point, and that is where a
+/// spent life comes back instead of the level start. Nothing in the
+/// crown's data says "checkpoint" — it says the crown answers the
+/// touch with a 6-second animation and nothing else, which is what a
+/// thing in a level does when its job is to be reached — and the
+/// player's word for it is the one this engine runs with.
+#[derive(Clone, Debug)]
+pub struct Crown {
+    src_index: usize,
+    x: f32,
+    y: f32,
+    /// The wall-clock seconds of `A_TWIST` left to draw: `None` is a
+    /// crown he has never reached, `Some(0.0)` one that has marked its
+    /// spot and stands again — it twists once, not every time he walks
+    /// back through it.
+    twist: Option<f32>,
+}
+
+impl Crown {
+    /// Which of its own authored states it is showing: the `A_TWIST`
+    /// its record raises for the meet, while those rows run, and the
+    /// one standing frame it is otherwise. This is the same test the
+    /// step uses to start that state, so the rows drawn and the rows
+    /// the animator holds are always the same rows.
+    fn showing(&self, obj: &PlacedObject) -> usize {
+        if self.twist.is_none() {
+            return 0;
+        }
+        obj.anims.iter().position(|a| a.state == "A_TWIST").unwrap_or(0)
+    }
+}
+
+/// The crowns, read off the level's `KORONA` placements. ZARIA.01
+/// places one, at (1510,620), hanging in the leaves above the path at
+/// the foot of the rock.
+fn level_crowns(objects: &[PlacedObject]) -> Vec<Crown> {
+    objects
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| o.kind.eq_ignore_ascii_case("KORONA"))
+        .map(|(i, o)| Crown {
+            src_index: i,
+            x: o.pos.x as f32,
+            y: o.pos.y as f32,
+            twist: None,
+        })
+        .collect()
+}
+
+/// How long the crown's own twist runs, read from its own rows at the
+/// clock its art plays at — the same law as the balloon's pop.
+fn crown_twist_seconds(objects: &[PlacedObject], i: usize) -> f32 {
+    objects[i]
+        .anims
+        .iter()
+        .find(|a| a.state == "A_TWIST")
+        .map_or(1.0, creatures::anim_seconds)
 }
 
 /// Two rectangles answering to each other — the same test the original
@@ -2827,6 +2972,23 @@ fn object_state_sprite(
         obj.pos.y as f32,
         mirrored,
     ))
+}
+
+/// The box a placement's own picture covers in the world. `pos` is the
+/// frame's `source_anchor` point — that is how `object_state_sprite`
+/// draws it and how the level's own fruit points are computed (see
+/// `items::WorldItem::at`) — so the picture runs from `pos` back by
+/// that anchor. It is the box the player SEES, which is why it is also
+/// the box a thing he reaches answers to.
+fn object_picture_box(manifest: &Manifest, obj: &PlacedObject) -> Option<(f32, f32, f32, f32)> {
+    let anim = obj.anims.first()?;
+    let sheet = manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
+    let f = sheet.frames.get(anim.frame as usize)?;
+    let (left, top) = (
+        obj.pos.x as f32 - f.source_anchor.x as f32,
+        obj.pos.y as f32 - f.source_anchor.y as f32,
+    );
+    Some((left, top, left + f.w as f32, top + f.h as f32))
 }
 
 /// Render of a living creature: same art as a placement, but anchored
@@ -3216,6 +3378,8 @@ fn main() -> std::process::ExitCode {
         lives: START_LIVES,
         balloons: Vec::new(),
         surprises: Vec::new(),
+        crowns: Vec::new(),
+        checkpoint: (0.0, 0.0),
         water_box: None,
         dive_timeline: None,
         exit_timeline: None,
@@ -3257,6 +3421,7 @@ fn main() -> std::process::ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::Path;
 
     #[test]
     fn a_key_press_is_one_physics_tick_not_a_state() {
@@ -3335,6 +3500,73 @@ mod tests {
             pull: Vec::new(),
             atc: atc.to_vec(),
         }
+    }
+
+    /// The cooked level, read the way the game reads it: a crown's
+    /// contract is its own record, not this engine's invention, so the
+    /// test reads that record off the shipped bundle.
+    fn zaria() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron"))
+            .expect("cooked ZARIA.01 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    #[test]
+    fn the_crown_answers_the_meet_with_its_own_twist() {
+        let m = zaria();
+        let crowns = level_crowns(&m.objects);
+        assert_eq!(crowns.len(), 1, "ZARIA.01 places one crown");
+        let c = &crowns[0];
+        let obj = &m.objects[c.src_index];
+
+        // The record IS the law: the standing state is ONE frame held
+        // behind `K_NEVER`, and its only way out is `A_TWIST` raised by
+        // `K_GEN1` — contact with the lion, in the cook's own words for
+        // that condition — so the touch is what answers it.
+        let idle = &obj.anims[c.showing(obj)];
+        assert_eq!(idle.state, "A_IDLE", "untouched, it shows its standing frame");
+        assert_eq!(idle.timeline.len(), 1, "which is one frame");
+        assert_eq!(idle.gate.as_deref(), Some("K_NEVER"), "held until the engine says");
+        assert_eq!(idle.transitions, vec![("A_TWIST".into(), "K_GEN1".into())]);
+
+        // And it is never taken: its `A_DEAD` names no art at all, so
+        // what it does when reached cannot be a pickup.
+        let dead = obj.anims.iter().find(|a| a.state == "A_DEAD").expect("authored A_DEAD");
+        assert_eq!(dead.timeline[0].0, usize::MAX, "A_DEAD has no frame — the crown stays");
+
+        // The twist is its own 31 rows of 200 ms, run at the row clock
+        // the level's other time-fed states ride, so its art and its
+        // state end together — which is also when the crown stands again.
+        let twist = obj.anims.iter().find(|a| a.state == "A_TWIST").expect("authored A_TWIST");
+        assert_eq!(twist.timeline.len(), 31);
+        assert!(twist.timeline.iter().all(|(_, d, _)| *d == 200), "200-row ticks of its own");
+        let seconds = crown_twist_seconds(&m.objects, c.src_index);
+        let authored = 31.0 * 0.2 / creatures::TIME_FEED_SCALE;
+        assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
+
+        // Driven as the draw path drives it, the animator walks those
+        // rows inside exactly that time: it is an animation, not a
+        // freeze and not a picture that never comes back.
+        let tl = object_state_timeline(obj, "A_TWIST").expect("A_TWIST rows");
+        let mut a = Animator::new();
+        a.set_timeline(&tl, Tempo::Cycle(seconds));
+        let frames: Vec<usize> = (0..(seconds / PHYS_DT) as usize)
+            .map(|_| {
+                let entry = a.advance_entry(PHYS_DT).min(tl.timeline.len() - 1);
+                tl.timeline[entry].0
+            })
+            .collect();
+        assert!(frames.first().is_some_and(|f| *f <= 1), "it starts from the standing frame");
+        assert_eq!(frames.last(), Some(&30), "its last row is where the countdown ends");
+        assert!(frames.windows(2).all(|w| w[1] >= w[0]), "the rows run forwards");
+        assert!(frames.iter().collect::<BTreeSet<_>>().len() >= 25, "and it really moves");
+
+        // The meet is asked of the picture the player sees, which is
+        // where the art is drawn: `pos` is the frame's `source_anchor`,
+        // so the 26×22 crown covers (1498,600)-(1524,622) — the level
+        // put it hanging above the path, and reaching it is a hop.
+        assert_eq!(object_picture_box(&m, obj), Some((1498.0, 600.0, 1524.0, 622.0)));
     }
 
     #[test]
