@@ -34,7 +34,9 @@ use gadgets::Gadget;
 use inputs::Script;
 use items::{Inventory, ItemKind, WorldItem};
 use follow::FollowCam;
-use lion::{Action, Animator, ClimbZone, Facing, Lion, StepInput, Tempo, Water, PHYS_DT};
+use lion::{
+    Action, Animator, ClimbZone, Facing, Lion, StepInput, Tempo, Water, MAX_WATER_BOXES, PHYS_DT,
+};
 use mechanics::{Boulder, Supply, Waterfall};
 use terrain::{Terrain, Wall};
 
@@ -637,8 +639,9 @@ impl Game {
                 let from_x = lion.x;
                 lion.set_climb(climb_zone(&self.gadgets, level, lion));
                 // The level's water, offered like a climbable is: the
-                // lion's own states decide when he goes into it.
-                lion.set_water(self.water_box);
+                // lion's own states decide when he goes into it. Every
+                // fall that still runs is part of that water this tick.
+                lion.set_water(water_this_tick(self.water_box, &self.water, &self.falls));
                 lion.step(&input, terrain, ww);
                 // Both water states end only at their own length
                 // (`AC_BREAK_NEXT`), and the last one hands to `A_DRAP` —
@@ -1665,10 +1668,47 @@ fn row_ticks(ms: u32) -> i64 {
     (ms as f32 / 4.0 / 1000.0 / PHYS_DT).round() as i64
 }
 
-/// The level's water, from the level's own records: the `DRECT` region it
-/// places, the row lengths of the two lion states that run in it, and what
-/// the exit state commands (`pos 1020,692`, `ldir`). Nothing here is chosen
-/// by the engine: no water box in the level, no dive.
+/// The water as it stands this tick: the level's authored region, and one
+/// box per waterfall that still runs — the column's own authored x span
+/// and crest, down to the surface of the pool it falls into. Same trigger,
+/// same two states; the difference is only where the body is asked, and
+/// `Lion::dive_carry_to` carries a body taken in there down to that pool
+/// instead of holding it in mid-air. A fall whose stone has been planted
+/// runs no water and offers no box. See `Water::extra`.
+fn water_this_tick(
+    authored: Option<Water>,
+    pool: &Option<Supply>,
+    falls: &[Waterfall],
+) -> Option<Water> {
+    let mut w = authored?;
+    let Some(surface) = pool.as_ref().map(|p| p.top) else {
+        return Some(w);
+    };
+    let mut offered = 0;
+    for f in falls.iter().filter(|f| f.flowing()) {
+        if w.push_column(f.left, f.top, f.right, surface) {
+            offered += 1;
+        } else {
+            log::warn!(
+                "this level offers more water boxes than {MAX_WATER_BOXES}: the rest of its falls are not water"
+            );
+            break;
+        }
+    }
+    if offered > 0 && log::log_enabled!(log::Level::Trace) {
+        log::trace!(
+            "the falling water is offered as the same water: {} columns: {}",
+            offered,
+            w.extra[..w.n_extra]
+                .iter()
+                .map(|[x1, y1, _, y2]| format!("x={x1:.0} y={y1:.0}..{y2:.0}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
+    Some(w)
+}
+
 fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option<Water> {
     let region = regions.iter().find(|r| r.kind == "DRECT")?;
     let dive = find_timeline(anims, "A_WPAD", "wet")?;

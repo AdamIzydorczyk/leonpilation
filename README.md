@@ -117,7 +117,7 @@ cargo run -p ll_game -q -- --spawn "935,380" --script "i0.2,j0.45,i1.0"
 # ledge `(953,654)→(1051,633)`, NOT the low bank (from there the
 # stone is out of range and isn't meant to be). What a hop that
 # falls short now is: the LEVEL'S water, not a hole in the world —
-# expect "the lion goes into the water at (1070,676)" → "A_WYJSCIE's
+# expect "the lion goes into the water at (1070,678)" → "A_WYJSCIE's
 # exit (1020,692) has no ground at its own x: standing on the
 # authored bank at (984,686)" → and he is back at the near bank,
 # grounded, turned left by the state's own `ldir`.
@@ -186,8 +186,10 @@ cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6,e,i0.2,e" 
 cargo run -p ll_game -q -- --spawn "1560,140" --script "a0.6,x,i8" --give stick --shot fall-cut.png
 #   → "the lion works on the boulder at (1460,181)" → "boulder at (1460,181) pried loose"
 #     → "boulder stands at (1115,312)" → "waterfall at (992,610) closed"; the other two keep running
-cargo run -p ll_game -q -- --spawn "1500,190" --script "a0.2,x,i6" --give stick  # → stops at 1218
-cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i6" --give stick  # → stops at 1308
+cargo run -p ll_game -q -- --spawn "1500,190" --script "a0.5,x,i6" --give stick
+#   → "the lion works on the boulder at (1420,231)" → "boulder stands at (1218,314)"
+cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i6" --give stick
+#   → "boulder stands at (1308,313)"
 # one station, one stone: press again without moving and nothing answers
 cargo run -p ll_game -q -- --spawn "1450,270" --script "x,i1.6,x,i1.6" --give stick
 #   → the press that lands at the stone, then "nothing within reach to work on"
@@ -195,6 +197,22 @@ cargo run -p ll_game -q -- --spawn "1450,270" --script "x,i1.6,x,i1.6" --give st
 # the next stone, and nothing works it until X is pressed again (a press
 # is one physics tick, never a state that stays on — the three stones are
 # three presses). No script can say that: its `x` is already a press.
+# going into one of those falls AT ITS TOP is the same water: every fall
+# that still runs offers its own column to the lion's `AC_ONAIR,AC_DRECT`
+# (see `Water::extra`), so walking off the rock at its head takes him in —
+# `A_WPAD` runs, he is carried down the column with that column's water to
+# the pool's surface, and the level's own `A_WYJSCIE` puts him out on the
+# near bank. One per fall, from the rock above each head:
+cargo run -p ll_game -q -- --spawn "1050,292" --script "w0.45"   # → in at (1077,295)
+cargo run -p ll_game -q -- --spawn "1150,296" --script "w0.45"   # → in at (1176,297)
+cargo run -p ll_game -q -- --spawn "1440,283" --script "a1.2"    # → in at (1322,283)
+#   each then → "A_WYJSCIE's exit (1020,692) … standing on the authored
+#   bank at (984,686)". Nothing can come DOWN onto a running head either:
+#   the route along the top of the cliff hops the three columns.
+# …and a fall whose stone stands in its head offers nothing. The same walk
+# after that stone is planted (`a0.3,x` works the station at (1360,283)):
+cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i1,a1.2" --give stick
+#   → no "goes into the water": that column is closed and the walk is dry
 # the water of a fall that runs stops the walk at its column
 cargo run -p ll_game -q -- --spawn "1250,480" --script "a0.4,x,i0.2" --no-bg
 #   → the lion is stopped at x=1232, his edge at the wall the fall at 1200 makes
@@ -458,6 +476,34 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   since `A_KAMIEN` writes every row negative from a right-facing sheet,
   while `A_WYJSCIE`'s negative rows and `A_WPAD`'s positive ones come from
   sheets facing opposite ways.
+- A waterfall that still runs is the SAME water. ZARIA.01 places three
+  `wodospad` columns — x 1077..1127, 1175..1225, 1275..1325 — pouring from
+  crests at y≈302..312 into that one pool, and its region box begins at the
+  pool's bottom: as written, a body that steps off one of those heads falls
+  300 px through falling water and is only taken into the water at the end
+  of it. So every fall that still runs also offers its own column, from its
+  crest down to the surface of the pool it falls into, to the same test —
+  the same `AC_ONAIR,AC_DRECT`, the same `A_WPAD` rows, the same
+  `A_WYJSCIE` with its `pos` and its turn — and a fall whose stone has been
+  planted offers nothing, since nothing is falling there. Two things follow
+  and both are named in `lion.rs`. The column's box starts a WHOLE body
+  band above its crest. The point a region is tested against is the middle
+  of the lion's body, and the level's own ground under its falls is not
+  consistent: the first fall's head is AT its crest (both y=312), the
+  second's is 2..3 px under it (312 / 314..315) and the third's is 11 px
+  under it (302 / 313) — so a box drawn at the crest, or lifted by only
+  half a band, takes the lion off one fall and nothing on the other two,
+  which catch his feet a whole step before his middle reaches the water. A
+  full band is the smallest lift on which no body can reach that ground
+  without having entered the water first. And a body taken in there goes DOWN with that column's water,
+  at the rate that column's art scrolls, to the pool's surface: the two
+  states put no force on the body at all (`F=0,0 G=0,0`, their rows under
+  `lock`) and the level never meant them to run in mid-air — its box is
+  under the water line. The way out is then the level's own and unchanged.
+  What this costs is the level's top walk: the head of a running fall is
+  still walked ON, because the level's ground answers there, but nothing can
+  come DOWN onto it — every fall that ends there is taken — so the route
+  along the cliff's top hops the 50 px columns instead of crossing them.
 - Draw order is exactly sprite-push order (later = on top): the
   renderer batches per texture but places each texture's batch where
   that sheet FIRST appears in the list. Sorting by texture id

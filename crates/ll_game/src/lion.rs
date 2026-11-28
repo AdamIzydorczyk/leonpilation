@@ -317,6 +317,13 @@ pub struct Lion {
     exit_ticks: i64,
     exit_len: i64,
     dive_done: i64,
+    /// Set when the dive was taken in one of the engine's fall columns
+    /// rather than the level's own region: the y the body is carried to
+    /// while `A_WPAD` runs, which is the pool that column falls into.
+    /// `None` for the authored box, where the body holds exactly where
+    /// the level's trigger found it, as the states' `lock` rows say.
+    /// See `Water::carries_to`.
+    dive_carry_to: Option<f32>,
     /// Ticks left of the tool gesture (`A_KAMIEN`, `BY_TIME`), and the
     /// ticks of it already played: the caller releases whatever the lion
     /// is working on when the gesture reaches the row where its art
@@ -361,14 +368,90 @@ pub struct Water {
     /// ground reaches from that point.
     pub exit_pos: Option<(f32, f32)>,
     pub exit_left: bool,
+    /// Extra boxes on the same water, as `[x1,y1,x2,y2]` with `y1<y2`.
+    ///
+    /// ENGINE READING. ZARIA.01 puts a body of water at three heads and
+    /// lets it fall: the three `wodospad` columns, from their crests at
+    /// y≈302..312 down into the pool the authored box covers. Its lion
+    /// script asks the same test for its dive everywhere — the ground
+    /// query failing, moving down, the body in a region — and the level
+    /// writes a region only at the pool's bottom, so a body that steps
+    /// off one of those heads falls 300 px through falling water and is
+    /// only taken into the water at the end of it. A running column is
+    /// therefore offered as the same water, with its own authored x span
+    /// and crest; a column whose stone has been planted is not, and then
+    /// nothing is falling there. Nothing else is invented: the box changes
+    /// only where the same authored trigger is asked. `push_column` says
+    /// where such a box begins and ends.
+    ///
+    /// `Water` is `Copy` and carries them inline, so the count is capped;
+    /// the shipped set needs 1 region + 3 columns.
+    pub extra: [[f32; 4]; MAX_WATER_BOXES],
+    pub n_extra: usize,
 }
+
+/// How many boxes one level may offer as water in a tick: its authored
+/// regions plus one per waterfall still running. See `Water::extra`.
+pub const MAX_WATER_BOXES: usize = 12;
+
+/// How fast a body taken into a running column goes down it: the rate
+/// that column's own art scrolls at, from its `.grp`'s `speed=6`
+/// (`mechanics::COLUMN_SPEED_PX_PER_S`). He travels with the water, not
+/// with the platformer's gravity: the states that run say no force is on
+/// the body at all.
+const COLUMN_CARRY_PX_PER_S: f32 = crate::mechanics::COLUMN_SPEED_PX_PER_S;
 
 impl Water {
     /// The region line's two corners, in the order they were authored.
     pub fn from_rect(rect: [i32; 4], dive_ticks: i64, exit_ticks: i64) -> Self {
         let (x1, x2) = (rect[0].min(rect[2]) as f32, rect[0].max(rect[2]) as f32);
         let (y1, y2) = (rect[1].min(rect[3]) as f32, rect[1].max(rect[3]) as f32);
-        Self { x1, y1, x2, y2, dive_ticks, exit_ticks, exit_pos: None, exit_left: false }
+        Self {
+            x1,
+            y1,
+            x2,
+            y2,
+            dive_ticks,
+            exit_ticks,
+            exit_pos: None,
+            exit_left: false,
+            extra: [[0.0; 4]; MAX_WATER_BOXES],
+            n_extra: 0,
+        }
+    }
+
+    /// Offer one more box of the same water: a waterfall's column, from
+    /// the crest its own placement names down to the pool it falls into
+    /// (see `Water::extra`). False when the level has more than
+    /// `MAX_WATER_BOXES` to offer.
+    ///
+    /// The top is lifted by a WHOLE body band above the crest, and the
+    /// reason is the level's own ground under its falls. The point a region
+    /// is tested against is the middle of the body band (see
+    /// `Self::holds_body`), so a box that begins at the crest can only be
+    /// entered by a body whose middle has already passed the crest — and
+    /// ZARIA.01 puts the ground its heads are made of AT the crest of the
+    /// first fall (both y=312), 2..3 px under the second (312 / 314..315)
+    /// and 11 px under the third (302 / 313). A half-band lift therefore
+    /// took only the third: the other two catch his feet a whole step
+    /// before his middle reaches the water line, which is why walking off
+    /// their heads did nothing. A full band is the smallest lift that
+    /// answers all three at once: no body can reach that ground without
+    /// its middle having crossed into the water first. Said in the open
+    /// because it is the engine's body, not the level's geometry, that
+    /// says where its falling water begins.
+    pub fn push_column(&mut self, left: f32, crest: f32, right: f32, pool: f32) -> bool {
+        if self.n_extra >= MAX_WATER_BOXES {
+            return false;
+        }
+        self.extra[self.n_extra] = [
+            left.min(right),
+            crest.min(pool) - BODY_TOP,
+            left.max(right),
+            crest.max(pool),
+        ];
+        self.n_extra += 1;
+        true
     }
 
     /// The body point the level's box is tested against: the middle of the
@@ -386,7 +469,34 @@ impl Water {
     /// at 700 — and `A_WPAD` could never run at all.
     fn holds_body(&self, x: f32, feet_y: f32) -> bool {
         let (px, py) = (x, feet_y - BODY_TOP / 2.0);
-        px >= self.x1 && px <= self.x2 && py >= self.y1 && py <= self.y2
+        let in_box = |x1, y1, x2, y2| px >= x1 && px <= x2 && py >= y1 && py <= y2;
+        if in_box(self.x1, self.y1, self.x2, self.y2) {
+            return true;
+        }
+        self.extra[..self.n_extra]
+            .iter()
+            .any(|[x1, y1, x2, y2]| in_box(*x1, *y1, *x2, *y2))
+    }
+
+    /// Whether the box the body is in is one of the engine's columns
+    /// rather than the level's own region, and where such a body is
+    /// carried to: the bottom of that column, which is the pool's own
+    /// surface. The authored states put no force on the body (`F=0,0
+    /// G=0,0`, their rows under `lock`) and the level never meant them
+    /// to run in mid-air — its box is under the water line — so a body
+    /// taken in at a fall's head goes DOWN with the water it just
+    /// entered, at the rate that column's art scrolls, and the way out
+    /// then runs where the level put it. ENGINE READING, named here and
+    /// in `Lion::dive_carry_to`.
+    fn carries_to(&self, x: f32, feet_y: f32) -> Option<f32> {
+        let (px, py) = (x, feet_y - BODY_TOP / 2.0);
+        if px >= self.x1 && px <= self.x2 && py >= self.y1 && py <= self.y2 {
+            return None;
+        }
+        self.extra[..self.n_extra]
+            .iter()
+            .find(|[x1, y1, x2, y2]| px >= *x1 && px <= *x2 && py >= *y1 && py <= *y2)
+            .map(|&[_x1, _y1, _x2, y2]| y2)
     }
 }
 
@@ -442,6 +552,7 @@ impl Lion {
         self.exit_len = w.exit_ticks;
         self.exit_ticks = 0;
         self.dive_done = 0;
+        self.dive_carry_to = w.carries_to(self.x, self.y);
         // `AC_ONAIR` is the ground query FAILING, so a dive is never an
         // attachment: the feet hold nothing until both states are over.
         self.grounding = None;
@@ -450,10 +561,14 @@ impl Lion {
         self.vx = 0.0;
         self.vy = 0.0;
         log::info!(
-            "the lion goes into the water at ({:.0},{:.0}) facing {:?}",
+            "the lion goes into the water at ({:.0},{:.0}) facing {:?}{}",
             self.x,
             self.y,
-            self.facing
+            self.facing,
+            match self.dive_carry_to {
+                Some(to) => format!(", down the column to the pool at y={to:.0}"),
+                None => String::new(),
+            }
         );
         true
     }
@@ -533,6 +648,7 @@ impl Lion {
             exit_ticks: 0,
             exit_len: 0,
             dive_done: 0,
+            dive_carry_to: None,
             pry_ticks: 0,
             pry_done: 0,
         }
@@ -576,6 +692,7 @@ impl Lion {
         self.dive_ticks = 0;
         self.exit_ticks = 0;
         self.dive_done = 0;
+        self.dive_carry_to = None;
         // Stale grace stamps must not fire a phantom jump at the spawn.
         self.last_ground_tick = NEVER;
         self.last_press_tick = NEVER;
@@ -641,8 +758,20 @@ impl Lion {
         if self.dive_ticks > 0 {
             self.dive_ticks -= 1;
             self.dive_done += 1;
+            // Taken in by one of the engine's columns, the body goes down
+            // with that column's water until it reaches the pool; taken in
+            // by the level's own region it holds, exactly as the states'
+            // `lock` rows and their `G=0,0` say. See `Water::carries_to`.
+            if let Some(to) = self.dive_carry_to {
+                self.y = if self.y < to {
+                    (self.y + COLUMN_CARRY_PX_PER_S * PHYS_DT).min(to)
+                } else {
+                    self.y
+                };
+            }
             if self.dive_ticks == 0 {
                 self.dive_done = 0;
+                self.dive_carry_to = None;
                 self.exit_ticks = self.exit_len;
                 // The state's own first rows are commands, not art, and
                 // they run before its first frame: `pos 1020,692` puts the
@@ -922,9 +1051,12 @@ impl Lion {
         // reading of that raiser adds the second half of the gate,
         // `[asker+0xc6] > 0`: moving DOWN. In ZARIA.01 the pool is roofed
         // by its own bank shelf and floored by the stones the lion hops
-        // across, so what puts a body through that test is a HOP THAT
-        // MISSES a stone — near side x 985..1114, past the stones
-        // x 1184..1340. The water itself never does anything.
+        // across, so what puts a body through that test at the authored
+        // box is a HOP THAT MISSES a stone — near side x 985..1114, past
+        // the stones x 1184..1340. The caller also offers the columns of
+        // the falls that still run (see `Water::extra`), which is what
+        // puts the same test at the top of them. The water itself never
+        // does anything.
         if let Some(w) = self.water
             && !self.grounded()
             && self.vy > 0.0
@@ -974,16 +1106,10 @@ mod tests {
         );
         // The level's own numbers: `DRECT,988,645;1340,750`, the rows of
         // its two water states, and what the exit state commands.
-        let pool = Water {
-            x1: 988.0,
-            y1: 645.0,
-            x2: 1340.0,
-            y2: 750.0,
-            dive_ticks: 10,
-            exit_ticks: 5,
-            exit_pos: Some((1020.0, 692.0)),
-            exit_left: true,
-        };
+        let mut pool = Water::from_rect([988, 645, 1340, 750], 10, 5);
+        pool.exit_pos = Some((1020.0, 692.0));
+        pool.exit_left = true;
+        let pool = pool;
         let still = StepInput::default();
 
         // Down the hole in the shelf, box offered: the level's floor
@@ -1113,6 +1239,80 @@ mod tests {
         lion.step(&stand(0), &Terrain::from_polylines(&[], 700.0), 2000.0);
         lion.step(&stand(0), &Terrain::from_polylines(&[], 700.0), 2000.0);
         assert!(!lion.prying(), "off the ground, the gesture is over");
+    }
+
+    #[test]
+    fn the_top_of_a_running_fall_is_the_same_water() {
+        // ZARIA.01's third fall as its own records place it: the head its
+        // ground line makes at (1261,313)-(1338,313), the bank shelf under
+        // it at y≈503, the column its `wodospad` members draw at x
+        // 1275..1325 with its crest at y=302, and the pool it falls into —
+        // the level's one authored box, whose surface its own WODA art
+        // puts at y=608.
+        let ground = Terrain::from_polylines(
+            &[
+                vec![pt(1261, 313), pt(1338, 313)],
+                vec![pt(1171, 506), pt(1305, 503)],
+                vec![pt(736, 694), pt(984, 686)],
+            ],
+            700.0,
+        );
+        let mut water = Water::from_rect([988, 645, 1340, 750], 300, 5);
+        water.exit_pos = Some((1020.0, 692.0));
+        water.exit_left = true;
+        assert!(water.push_column(1275.0, 302.0, 1325.0, 608.0), "a running fall offers its column");
+
+        // ON the head, the level's ground still answers: walking across the
+        // top of a fall is what the level's own route along the cliff is.
+        let still = StepInput::default();
+        let mut lion = Lion::new(1300.0, 313.0);
+        for _ in 0..5 {
+            lion.set_water(Some(water));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(lion.grounded() && !lion.diving(), "the head of a fall is still walked on");
+
+        // A fall INTO that column — over the lip, off the ledge above — is
+        // the same water: `AC_ONAIR,AC_DRECT`, `A_WPAD`, and he never
+        // stands on the head's ground under him.
+        let mut lion = Lion::new(1300.0, 250.0);
+        let mut taken = None;
+        for _ in 0..60 {
+            lion.set_water(Some(water));
+            lion.step(&still, &ground, 2240.0);
+            if lion.diving() {
+                taken = Some(lion.y);
+                break;
+            }
+        }
+        let taken = taken.expect("falling into the column takes him into the water");
+        assert!(taken < 313.0, "taken in the falling water, not on the head: {taken:.0}");
+
+        // And he goes DOWN it, with that column's own water, to the pool
+        // the level's box covers — the authored states put no force on the
+        // body, so this is the engine carrying him, not the platformer.
+        for _ in 0..299 {
+            lion.set_water(Some(water));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(lion.diving(), "A_WPAD still running its rows");
+        assert!(
+            (lion.y - 608.0).abs() < 0.01,
+            "carried to the pool's own surface and no further: {:.0}",
+            lion.y
+        );
+
+        // The way out then runs where the level puts it, exactly as from
+        // the lake: its `pos` and its turn.
+        lion.set_water(Some(water));
+        lion.step(&still, &ground, 2240.0);
+        assert!(lion.diving_out());
+        assert_eq!(
+            (lion.x, lion.y),
+            (984.0, 686.0),
+            "the way out of the column is the level's own exit"
+        );
+        assert!(matches!(lion.facing, Facing::Left), "the way out turns left");
     }
 
     #[test]
