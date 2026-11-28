@@ -391,6 +391,21 @@ impl Creature {
         into >= self.attack_len * STRIKE_START && into <= self.attack_len * STRIKE_END
     }
 
+    /// Whether this animal's body IS the bite. Its record writes
+    /// `damage=` — what a blow costs the lion — and gives it no attack
+    /// state to spend it in: every `RYBA` of this level carries
+    /// `A_RUN` and nothing else, so its authored 20 was loaded, kept,
+    /// and never asked of anybody. ENGINE LAW, and a small one: the
+    /// rows are what make a reach here (the strike window, the attack
+    /// box), so an animal with no rows is met where it stands — his
+    /// box against its body. His own grace after a hit
+    /// (`Lion::hit_from`) is what stops one fish biting on every step
+    /// he is touching it, and an animal he has just struck is in its
+    /// `A_DOSTAL` or its `A_DEAD` and answers nothing.
+    pub fn bites_on_contact(&self) -> bool {
+        self.atk_anim.is_none() && self.damage > 0.0
+    }
+
     /// Whether this body is playing its own reaction to a blow
     /// (`A_DOSTAL`). The caller shows it as a blink — the same answer
     /// the lion's hurt window gets, so the player can see which way a
@@ -771,6 +786,41 @@ mod tests {
             }
         }
         assert!(ended, "the attack state is time-bounded");
+    }
+
+    /// …and an animal whose record writes `damage=` but carries no
+    /// attack state — every `RYBA` in this level's lake — has no rows
+    /// at all to spend its bite in. Its body is what meets the lion;
+    /// the lion's own grace after a hit is what keeps that to one bite
+    /// per touch. ENGINE LAW, named in `Creature::bites_on_contact`.
+    #[test]
+    fn an_animal_with_no_attack_rows_bites_with_its_body() {
+        let mut fish = worm();
+        fish.kind = "RYBA".into();
+        fish.anims.retain(|a| a.state != "A_ATAK");
+        fish.damage = Some(20);
+        let c = Creature::from_placed(0, &fish, FRAME).expect("a fish is an actor");
+        assert_eq!(c.attack_damage(), 20.0, "the authored bite is loaded");
+        assert!(
+            c.bites_on_contact(),
+            "and its body is the only thing that can pay it"
+        );
+
+        // The worm that DOES have `A_ATAK` is not met that way: its
+        // bite belongs to the strike of its rows, and the rows say when
+        // the body counts.
+        let mut w = spawn();
+        let terrain = flat();
+        for _ in 0..60 {
+            w.step(PHYS_DT, &terrain, (5000.0, 680.0), 700.0);
+        }
+        assert!(!w.bites_on_contact(), "rows exist, so the rows decide");
+        w.step(PHYS_DT, &terrain, (w.x + 30.0, 680.0), 700.0);
+        assert!(w.attacking, "its own state answers the lion");
+        assert!(
+            !w.striking() && !w.bites_on_contact(),
+            "and its wind-up bites nobody — that is the old rule, kept"
+        );
     }
 
     #[test]

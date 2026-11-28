@@ -1189,21 +1189,25 @@ impl Lion {
     }
 
     /// Take a hit from the side of the world at `from_x`: energy down
-    /// by what the striker carries, then — unless he was mid-climb —
-    /// `A_DOSTAL`: the throw-back and the pose, until its rows end.
-    /// The mid-climb exception is the script's own: `[A_KILOF]` writes
-    /// no `A_DOSTAL` exit, and the reference build measured the
-    /// original keeping right on climbing through a rhino hit. The
-    /// energy still drops — the original's hit line ("damage 10 ->
-    /// lion energy 90") is the same whether the reaction runs.
+    /// by what the striker carries, then — unless he was mid-climb or
+    /// in the water — `A_DOSTAL`: the throw-back and the pose, until its
+    /// rows end. The mid-climb exception is the script's own: `[A_KILOF]`
+    /// writes no `A_DOSTAL` exit, and the reference build measured the
+    /// original keeping right on climbing through a rhino hit. The water
+    /// states are answered the same way for the same reason: they are
+    /// `F=0,0 G=0,0` with their rows under `lock`, so no other state can
+    /// own the body while they run — and a thing that lives in the water
+    /// can only ever reach him there. In both cases the energy still
+    /// drops: the original's hit line ("damage 10 -> lion energy 90") is
+    /// the same whether the reaction runs.
     pub fn hit_from(&mut self, from_x: f32, dmg: f32, len_ticks: i64) -> bool {
-        if self.hurt_cd > 0.0 || self.diving() || self.diving_out() {
+        if self.hurt_cd > 0.0 {
             return false;
         }
         self.energy = (self.energy - dmg).max(0.0);
         self.hurt_cd = HIT_LOCK;
-        if self.chisel_ticks > 0 {
-            return true; // hit, but the climb does not stop: his own state
+        if self.chisel_ticks > 0 || self.diving() || self.diving_out() {
+            return true; // hit, but the climb or the water keeps the body
         }
         // Every other state hands to the reaction; it cancels whatever
         // else was running.
@@ -3464,6 +3468,34 @@ mod tests {
             lion.step(&still, &ground, 2240.0);
         }
         assert!(lion.y < y0, "still climbing: y={} was {}", lion.y, y0);
+    }
+
+    /// The same answer in the water. A bite there can only ever come
+    /// from what lives there — the level's fish — and `A_WPAD` runs
+    /// `F=0,0 G=0,0` with its rows under `lock`: no other state may
+    /// take the body while it does. So the energy is paid and the
+    /// plunge goes on, exactly as mid-climb.
+    #[test]
+    fn a_bite_in_the_water_is_paid_for_and_never_cuts_the_plunge() {
+        let ground = Terrain::from_polylines(&[vec![pt(736, 694), pt(984, 686)]], 700.0);
+        let mut pool = Water::from_rect([988, 645, 1340, 750], 300, 5);
+        pool.exit_pos = Some((1020.0, 692.0));
+        let still = StepInput::default();
+        let mut lion = Lion::new(1090.0, 620.0);
+        for _ in 0..40 {
+            lion.set_water(Some(pool));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(lion.diving(), "the pool takes him: A_WPAD is running");
+        let before = lion.energy();
+        assert!(lion.hit_from(1090.0, 20.0, 24), "the fish's authored 20 lands");
+        assert_eq!(lion.energy(), before - 20.0, "and it is paid for");
+        assert!(!lion.hurting(), "the water keeps the body: no throw-back");
+        for _ in 0..10 {
+            lion.set_water(Some(pool));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(lion.diving(), "the plunge is not cut short by the bite");
     }
 
     #[test]

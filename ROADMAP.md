@@ -149,6 +149,15 @@ opening chain. Concrete gaps to close:
   countdown — `[obj+0x102]=30` at 50 ms an iteration, so 1.5 s — keeps
   the next bite off him; the readable data records no visual for that
   window, so the engine blinks the hurt body (`Lion::blinking`).
+  An animal the level wrote `damage=` for but gave no attack state —
+  the two `RYBA`, whose whole record is one `A_RUN` — is met by its
+  body rather than by a strike window (`Creature::bites_on_contact`):
+  that authored number otherwise asks of nobody. An animal with attack
+  rows keeps the old rule exactly, only the middle of its state bites.
+  A bite taken in the water or mid-climb spends the energy and does
+  not take the body off its own state — both are `F=0,0 G=0,0` with
+  their rows under `lock`, and the original's own hit line reads the
+  same whether the reaction pose runs.
   Balloons (`BAL`) heal +32 to the full 100
   and are skipped outright at full energy (PR-536), popping with their
   authored `A_DEAD` — drawn AS that state: rows are numbers inside a

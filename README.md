@@ -84,6 +84,11 @@ not choose his hand — nothing a pickup does moves the slot, so a scenario
 that needs the tool held presses the equipment key (`e`) first.
 `--water-speed PX` sets how fast the water of a running fall moves — game
 feel is judged in the window, so tuning it never needs a recompile.
+`--dry-falls` starts the level with every waterfall already closed, which is
+where the level ends up once its three boulders have been worked and seated.
+It is the same first tick the play reaches on its own — the supply is cut,
+the pool goes still, and what the level placed inside its water comes out of
+it — so that part of the level is a one-line scenario instead of an errand.
 `--no-bg` is the test view: the backdrop layers AND the painted
 scenery placed as objects (`PICT`/`ANIBACK`/`ANITAB` — including the
 `pict_plan*` backdrop pieces and `pict_lisc0` leaf clusters) all drop
@@ -365,6 +370,25 @@ cargo run -p ll_game -q -- --spawn "1750,600" --script "i4"
 #     the same run says when: "actor 75 starts its attack: 0.90 s of rows,
 #     its bite out at 0.36..0.72" — the hit lands inside that window,
 #     never on the state's first row
+# THE FISH (`RYBA`, two, in the pool): their record writes `damage=20`
+# and ONE art state, `A_RUN`. There are no attack rows, so there is no
+# strike window and no attack box — and an authored number that is
+# never asked of anybody is a number the level wrote for nothing.
+# ENGINE LAW, and a small one: an animal with `damage=` and no attack
+# state is met by its BODY (`Creature::bites_on_contact`); an animal
+# that has attack rows is still only ever asked at the strike of them,
+# which is the rule above, unchanged. In the water his own states hold
+# the body (`F=0,0 G=0,0`, rows under `lock`), so the bite costs energy
+# and does not interrupt the plunge — the same answer the mid-climb hit
+# gives, and for the same reason: the original's hit line is the same
+# whether the reaction runs. They are only there to be met once the
+# lake's supply is cut (see the falls above), which `--dry-falls` starts.
+cargo run -p ll_game -q -- --dry-falls --spawn "1090,620" --energy 60 \
+    --steps 700 --script "i2"
+#   → "the water is gone: 3 creatures come out of it", then "the ryba
+#     hits the lion for 20 at (1090,680): energy 40" — and no `A_DOSTAL`:
+#     the plunge runs its rows and the level's own exit puts him out on
+#     the bank at (984,686)
 # BALLOONS (`BAL`, six on ZARIA.01): the reference's shipped pickup path
 # (PR-536) — the pickup is skipped outright at full energy, it gives +32
 # and never past 100, and its authored `A_DEAD` (`bal_dym`) is the pop.

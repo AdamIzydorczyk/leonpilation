@@ -107,6 +107,14 @@ struct Args {
     /// settable from the command line instead of by recompiling.
     #[arg(long, value_name = "PX_PER_S", default_value_t = mechanics::COLUMN_SPEED_PX_PER_S, hide = true)]
     water_speed: f32,
+    /// Test aid: start with every waterfall of the level already closed,
+    /// which is the state the three boulders reach once all three
+    /// stations have been worked. The lake's supply is then cut on the
+    /// first tick and whatever the level placed inside its water — the
+    /// two `RYBA`, the `PAJAK` at the foot of the falls — comes out of
+    /// it, so that part of the level is a scenario and not an errand.
+    #[arg(long, hide = true)]
+    dry_falls: bool,
     /// Render one full-world still (every layer, object, the lion) to a
     /// PNG and exit — no window, for checking placement.
     #[arg(long, value_name = "PATH")]
@@ -606,6 +614,16 @@ impl Game {
                 })
             })
             .collect();
+        // `--dry-falls`: the level as it stands after the three boulders
+        // have been worked and seated. Nothing else is arranged by hand
+        // — the supply is cut by the same first tick that cuts it in
+        // play, and the creatures that wait in that water come out by
+        // the same call.
+        if self.args.dry_falls {
+            for f in self.falls.iter_mut() {
+                f.cut();
+            }
+        }
         // The creatures the level placed IN its own water are not there
         // while that water runs: the fish of the head and the spider at
         // the foot of its falls wait, unseen, until the supply is cut
@@ -2436,15 +2454,28 @@ fn step_fight(
         *active = None;
     }
 
-    // Their blows, only at the strike of their own attack state — the
-    // wind-up before it and the pull-back after it reach nobody, whatever
-    // the animal's box says (see `Creature::striking`).
+    // Their blows. An animal with an attack state bites at the strike of
+    // its own rows — the wind-up before it and the pull-back after it
+    // reach nobody, whatever the animal's box says (see
+    // `Creature::striking`). An animal the level wrote `damage=` for and
+    // gave no attack state — every fish in this lake — has no rows to
+    // carry a bite, so its body is the bite (`Creature::bites_on_
+    // contact`), and what keeps it honest is the lion's own grace after
+    // a hit, not a second clock.
     if let Some(lion_box) = lion_body(level, lion, held) {
         for c in creatures.iter_mut() {
-            if c.phase() != Phase::Alive || !c.striking() || c.attack_damage() <= 0.0 {
+            if c.phase() != Phase::Alive || c.attack_damage() <= 0.0 {
                 continue;
             }
-            if !boxes_hit(c.attack_box(), lion_box) {
+            let (from_rows, from_body) = (c.striking(), c.bites_on_contact());
+            if !from_rows && !from_body {
+                continue;
+            }
+            // The attack box is the reach when the rows are what put the
+            // blow out; with no rows, the reach is the body he walked
+            // into.
+            let reach = if from_rows { c.attack_box() } else { c.body_box() };
+            if !boxes_hit(reach, lion_box) {
                 continue;
             }
             let dmg = c.attack_damage();
@@ -4013,6 +4044,28 @@ mod tests {
             Some(12),
             "whose attack art exists and must be the thing drawn"
         );
+    }
+
+    /// What "answers through its own animal body" costs for the fish:
+    /// the lake's `RYBA` records carry `damage=` and ONE art state,
+    /// `A_RUN`. No attack state means no rows to spend the authored
+    /// bite in, which is why the engine asks the body instead
+    /// (`Creature::bites_on_contact`). Read from the data, because that
+    /// rule is only right while the data stays this shape.
+    #[test]
+    fn the_level_s_fish_have_authored_damage_and_no_attack_state() {
+        let m = zaria();
+        let fish: Vec<&PlacedObject> =
+            m.objects.iter().filter(|o| creatures::is_swimmer(o)).collect();
+        assert_eq!(fish.len(), 2, "the level places two, in its pool");
+        for o in &fish {
+            assert!(o.damage.is_some_and(|d| d > 0), "{} bites", o.kind);
+            assert!(
+                o.anims.iter().all(|a| a.state != "A_ATAK"),
+                "{} has no attack rows to spend it in",
+                o.kind
+            );
+        }
     }
 
     #[test]
