@@ -306,6 +306,15 @@ pub enum Action {
     /// held on the ground away from a climbable — watching the heights,
     /// never a jump.
     LookUp,
+    /// The authored crouch (`A_LOOKDOWN`, `seq=look_dn`) while the down
+    /// key is held on the ground away from a climbable. Its own rows say
+    /// what it is: `1,200 2,200 3,200 4,200 5,300,WAIT !K_DOWN 4,200
+    /// 3,200 2,200 1,200` — he squats, holds while the key is held
+    /// (`WAIT !K_DOWN`), and stands back up. This is also the stance his
+    /// Down-held blow rises from (`A_LOOKDOWN(4)=K_FIRE,K_F1` starts
+    /// `A_FIGHT_DOWN` from row 4 of exactly these rows), so the crouch is
+    /// not decoration: it is the guard he attacks from.
+    LookDown,
     /// The authored stone gesture (`A_KAMIEN`, `seq=stone`): the lion
     /// works on something with the tool in hand. Feet planted, the
     /// gesture played once.
@@ -396,6 +405,9 @@ pub struct Lion {
     /// climbable it becomes the look-up pose, never a jump — jump is
     /// the Space key alone.
     up_intent: bool,
+    /// Down held: the crouch intent (`Action::LookDown`) — the same
+    /// reading of that key the climb laws already make.
+    down_intent: bool,
     /// The water the level offered this tick (its authored `DRECT`
     /// region), set by the caller before each `step` exactly like a
     /// climbable is. See `start_dive`.
@@ -1154,6 +1166,7 @@ impl Lion {
             chisel_ticks: 0,
             lift_ticks: 0,
             up_intent: false,
+            down_intent: false,
             water: None,
             dive_ticks: 0,
             exit_ticks: 0,
@@ -1212,6 +1225,7 @@ impl Lion {
         self.climbing_moving = false;
         self.lift_ticks = 0;
         self.up_intent = false;
+        self.down_intent = false;
         // A dive that was cut short by falling out of the world is over;
         // its rows must not still be running at the spawn.
         self.dive_ticks = 0;
@@ -1271,6 +1285,8 @@ impl Lion {
             Action::Climb
         } else if self.grounded() && self.up_intent && self.vx.abs() <= 5.0 {
             Action::LookUp
+        } else if self.grounded() && self.down_intent && self.vx.abs() <= 5.0 {
+            Action::LookDown
         } else if !self.grounded() {
             Action::Air
         } else if self.vx.abs() > 5.0 {
@@ -1492,6 +1508,7 @@ impl Lion {
         // grip actually moves.
         self.climbing_moving = false;
         self.up_intent = input.up;
+        self.down_intent = input.down;
 
         // The climb-out rise (top mount): a plain straight rise with
         // the pose held, no animation; then ordinary physics resumes,
@@ -2610,6 +2627,36 @@ mod tests {
             lion.step(&StepInput::default(), &terrain, 2240.0);
         }
         assert_eq!(lion.action(), Action::Idle);
+    }
+
+    #[test]
+    fn down_on_the_ground_is_the_authored_crouch() {
+        // Down held on the ground, away from a climbable, is his own
+        // `A_LOOKDOWN`: he settles, stays, and stands the moment the key
+        // is let go. Nothing moves — the state is `F=0,0 G=0,200`, feet
+        // planted — and it is not a way to walk: a direction key with
+        // Down held walks, because the state has no walk in it.
+        let mut lion = Lion::new(500.0, 680.0);
+        let terrain = flat_terrain();
+        settle(&mut lion, &terrain);
+        let mut down = StepInput::default();
+        down.down = true;
+        for _ in 0..20 {
+            lion.step(&down, &terrain, 2240.0);
+        }
+        assert_eq!(lion.action(), Action::LookDown);
+        assert!(lion.grounded(), "the crouch keeps his feet on the floor");
+        assert_eq!((lion.x, lion.vy), (500.0, 0.0), "and puts him nowhere");
+        for _ in 0..5 {
+            lion.step(&StepInput::default(), &terrain, 2240.0);
+        }
+        assert_eq!(lion.action(), Action::Idle, "the crouch ends with the key");
+        let mut walk = down;
+        walk.dir = 1;
+        for _ in 0..5 {
+            lion.step(&walk, &terrain, 2240.0);
+        }
+        assert_eq!(lion.action(), Action::Walk, "Down is not a crouch-walk");
     }
 
     #[test]

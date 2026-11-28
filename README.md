@@ -55,7 +55,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | ← → or A/D | walk, turn |
 | Space | jump — the ONLY jump key (variable height: release early for a hop) |
 | ↑ / W | look up (authored A_LOOKUP pose) away from climbables; on an extended ladder/rope it grabs and climbs instead |
-| ↓ / S | climb DOWN an extended ladder/rope; on the ground, nothing |
+| ↓ / S | climb DOWN an extended ladder/rope; on the ground, the authored crouch (A_LOOKDOWN pose, held while the key is held) — the stance the Down-held attack rises from |
 | Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
 | X | his own action verb: with a weapon in hand it is the attack (the pose his script picks — on the ground, with Down held, or in the air); otherwise it answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose), or — in one place on ZARIA.01's east bank — puts the pickaxe into the rock and climbs (see below) |
 | G | ground-polyline overlay (solid lines) |
@@ -490,6 +490,13 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   climbable plays the authored look-up gesture (`A_LOOKUP`, sheet
   `look_up`) — a source-paced loop of rising, glancing, and coming
   back while the key is held — and moves nothing.
+- Down held on the ground is his authored crouch (`A_LOOKDOWN`, sheet
+  `look_dn`): squat to row 5, `WAIT !K_DOWN`, back down to 1 — looping
+  those rows IS the held crouch, and he stands as soon as the key is let
+  go. It is the stance his Down-held blow rises from (`A_LOOKDOWN(4)=
+  K_FIRE,K_F1` starts `A_FIGHT_DOWN` from row 4 of these rows), and it
+  moves nothing: a direction key with Down held walks, because the state
+  has no walk in it.
 - Palms (`PALMA`) are plain platforms, exactly as the original
   authored them: each placement carries a `1 x,y;x,y` collision line
   (its crown surface), which the cook resolves to world coordinates

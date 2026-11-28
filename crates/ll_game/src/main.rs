@@ -176,6 +176,7 @@ struct Game {
     ladder_timeline: Option<StateTimeline>,
     rope_timeline: Option<StateTimeline>,
     lookup_timeline: Option<StateTimeline>,
+    lookdown_timeline: Option<StateTimeline>,
     /// The lion's authored stone gesture (A_KAMIEN, `seq=stone`) and
     /// the two tick counts read from its rows: how long it runs, and
     /// how far into it the art has the tool biting into the stone —
@@ -325,6 +326,8 @@ impl Game {
             find_timeline(&level.manifest.animations, "A_WSP_LIN", "climb_r").cloned();
         self.lookup_timeline =
             find_timeline(&level.manifest.animations, "A_LOOKUP", "look_up").cloned();
+        self.lookdown_timeline =
+            find_timeline(&level.manifest.animations, "A_LOOKDOWN", "look_dn").cloned();
         // The stone gesture, at the same state-feed scale the climb
         // poses use (the .MOV rows are written 4× the state's own
         // clock): the whole gesture, and the row where the art has the
@@ -941,6 +944,7 @@ impl Game {
                 Action::Air
                     | Action::Climb
                     | Action::LookUp
+                    | Action::LookDown
                     | Action::Pry
                     | Action::Chisel
                     | Action::Dive
@@ -1020,6 +1024,18 @@ impl Game {
             // looped at source pacing while the key is held.
             Action::LookUp => self
                 .lookup_timeline
+                .as_ref()
+                .or(self.idle_timeline.as_ref())
+                .map(|t| (t, Tempo::LegacyLoop)),
+            // Crouching (Down held on the ground, no climbable near):
+            // his own `A_LOOKDOWN` rows, which are written as there-and-
+            // back — squat to row 5, `WAIT !K_DOWN`, back down to 1 — so
+            // looping them at source pacing IS the held crouch: he settles
+            // into it, breathes there, and stands as soon as the key is
+            // let go. The physics do not change: the state is `F=0,0
+            // G=0,200`, feet planted, no walk in it.
+            Action::LookDown => self
+                .lookdown_timeline
                 .as_ref()
                 .or(self.idle_timeline.as_ref())
                 .map(|t| (t, Tempo::LegacyLoop)),
@@ -2418,6 +2434,7 @@ fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>) -> &'stat
             if rope { "climb_r" } else { "climb" }
         }
         Action::LookUp => "look_up",
+        Action::LookDown => "look_down",
         Action::Pry => "stone",
         Action::Chisel => "use",
         Action::Dive => "wet",
@@ -3112,6 +3129,7 @@ fn main() -> std::process::ExitCode {
         ladder_timeline: None,
         rope_timeline: None,
         lookup_timeline: None,
+        lookdown_timeline: None,
         pry_timeline: None,
         pry_ticks: 0,
         pry_push_ticks: 0,
@@ -3186,7 +3204,9 @@ mod tests {
         // Every other sheet of the lion's is drawn right-facing, so he
         // flips when he faces left — and since `A_WPAD` writes no direction
         // of its own, the fall in draws whichever way he was going.
-        for sheet in ["walk", "idle", "jump", "climb", "climb_r", "look_up", "stone", "wet"] {
+        for sheet in
+            ["walk", "idle", "jump", "climb", "climb_r", "look_up", "look_dn", "stone", "wet"]
+        {
             assert!(lion_mirrored(sheet, Facing::Left), "{sheet}: flips when he faces left");
             assert!(!lion_mirrored(sheet, Facing::Right), "{sheet}: as authored when he faces right");
         }
