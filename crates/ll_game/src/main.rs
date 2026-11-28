@@ -1203,7 +1203,18 @@ impl Game {
                 action
             );
         }
-        cam.update(dt, lion.x, lion.y, lion.vx, ww, wh);
+        // The camera follows, and when he LOOKS — the authored
+        // look-up/look-down states — it shifts its top toward what he
+        // is looking at, so the answer to the look is on screen. The
+        // camera's own world clamp ends the shift at the map: at the
+        // bottom of a level a look down moves nothing, because the
+        // view already sits on its bottom edge.
+        let look = match action {
+            Action::LookUp => 1,
+            Action::LookDown => -1,
+            _ => 0,
+        };
+        cam.update(dt, lion.x, lion.y, lion.vx, look, ww, wh);
 
         // --- advance object + creature playback (render-paced, like
         // the lion's own animator)

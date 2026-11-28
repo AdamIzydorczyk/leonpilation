@@ -1121,6 +1121,21 @@ cargo run -p ll_game -q -- --spawn "900,688" --steps 72 \
 - Numeric tuning (speeds, animation cycles, parallax percentages,
   camera feel) is clean tuned values — the legacy `speed=`/`.MOV`
   durations are kept in the manifest as reference, not chased 1:1.
+  One camera law is the player's, not a tuned number: when he LOOKS
+  (the `A_LOOKUP`/`A_LOOKDOWN` states), the view shifts that way by
+  `follow::LOOK_LEAD_PX`, so the thing being looked at is on screen.
+  The view's own world clamp ends the shift — standing on the floor
+  of the level, a look down moves NOTHING (the view already sits on
+  the map's bottom edge: "ofc not look below map"), and from that
+  same floor a look up still pans, because the aim line is held
+  inside the world BEFORE the look is added, not after.
+cargo run -p ll_game -q -- --spawn "360,385" --steps 200 \
+    --script "i0.5,d1.2" --shot cam-dn.png
+#   (same with `i0.5,i0.8` as the control): cross-correlating the two
+#   frames answers a 46 px down-pan of the view, exactly the lead a
+#   72-frame hold of an 8 Hz smoothing reaches. From the floor at
+#   (900,688) the same test with `u1.2` pans 46 px UP, and `d1.2`
+#   matches the flat frame at shift 0 (error 0.4/255) — the clamp.
 - All timing is wall-clock (`dt`) driven: identical feel at any frame
   rate (camera smoothing uses `1 - exp(-rate·dt)`).
 - Physics runs on a fixed 120 Hz step with a render-frame accumulator

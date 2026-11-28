@@ -6,6 +6,13 @@
 pub const DEAD_ZONE_HALF_X: f32 = 100.0;
 pub const LEAD_PX: f32 = 64.0;
 pub const SMOOTH_RATE: f32 = 8.0;
+/// How far the view shifts when the target LOOKS somewhere (vertical):
+/// the look gesture asks what is up there / down there, so the answer
+/// has to be on screen. The same smoothing carries it, and the view
+/// clamp below keeps the shift from ever showing past the world —
+/// looking down at the floor of a level moves nothing, because the
+/// view already sits on its bottom edge.
+pub const LOOK_LEAD_PX: f32 = 70.0;
 
 pub struct FollowCam {
     pub left: f32,
@@ -29,8 +36,22 @@ impl FollowCam {
         cam
     }
 
-    /// Follow one step. `dt` in seconds, `vel_x` the target's velocity.
-    pub fn update(&mut self, dt: f32, tx: f32, ty: f32, vel_x: f32, world_w: f32, world_h: f32) {
+    /// Follow one step. `dt` in seconds, `vel_x` the target's velocity,
+    /// `look` the vertical look intent: +1 looking up, -1 looking
+    /// down, 0 not looking. The view shifts that way by
+    /// `LOOK_LEAD_PX` — and the clamp below is what keeps a look at
+    /// the bottom of a level from sliding the view under it.
+    #[allow(clippy::too_many_arguments)]
+    pub fn update(
+        &mut self,
+        dt: f32,
+        tx: f32,
+        ty: f32,
+        vel_x: f32,
+        look: i32,
+        world_w: f32,
+        world_h: f32,
+    ) {
         // Deadzone: move the focus only by the overflow beyond the box.
         let to = tx - self.focus_x;
         self.focus_x += (to.abs() - DEAD_ZONE_HALF_X).max(0.0) * to.signum();
@@ -38,7 +59,16 @@ impl FollowCam {
         let lead = if vel_x == 0.0 { 0.0 } else { vel_x.signum() * LEAD_PX };
         let want_center_x = self.focus_x + lead;
         let want_left = want_center_x - self.view_w * 0.5;
-        let want_top = ty - self.view_h * 0.6; // feet slightly below center
+        // The vertical aim is the target's usual line — feet slightly
+        // below center — HELD inside the world first, then shifted by
+        // the look. Asked the other way round (base minus look, then
+        // clamp), a look up at the floor of a shallow world would be
+        // swallowed whole by that clamp and move nothing; asked this
+        // way the shift survives wherever the world has room for it,
+        // and the last clamp is still the map.
+        let mut want_top = ty - self.view_h * 0.6;
+        clamp_axis(&mut want_top, self.view_h, world_h);
+        want_top -= (look.signum() as f32) * LOOK_LEAD_PX;
 
         // Exponential smoothing — identical convergence at any frame rate.
         let alpha = 1.0 - (-SMOOTH_RATE * dt).exp();
@@ -87,7 +117,7 @@ mod tests {
         let mut t = 0.0;
         while t < 2.0 {
             x += 300.0 * dt;
-            cam.update(dt, x, 0.0, 300.0, 5000.0, 2000.0);
+            cam.update(dt, x, 0.0, 300.0, 0, 5000.0, 2000.0);
             t += dt;
         }
         let screen_x = x - cam.left; // where the target sits on screen
@@ -106,15 +136,67 @@ mod tests {
     fn view_never_leaves_the_world() {
         let mut cam = FollowCam::new(10.0, 10.0, 640.0, 360.0, 2240.0, 700.0);
         for _ in 0..600 {
-            cam.update(1.0/60.0, 0.0, 700.0, -300.0, 2240.0, 700.0);
+            cam.update(1.0/60.0, 0.0, 700.0, -300.0, 0, 2240.0, 700.0);
         }
         assert_eq!(cam.left, 0.0);
-        assert_eq!(cam.top, 700.0 - 360.0);
+        assert!(
+            (cam.top - (700.0 - 360.0)).abs() < 0.01,
+            "settled at the bottom edge: {}",
+            cam.top
+        );
         for _ in 0..1200 {
-            cam.update(1.0/60.0, 2240.0, 0.0, 300.0, 2240.0, 700.0);
+            cam.update(1.0/60.0, 2240.0, 0.0, 300.0, 0, 2240.0, 700.0);
         }
         assert_eq!(cam.left, 2240.0 - 640.0);
-        assert_eq!(cam.top, 0.0);
+        // The vertical aim is now held inside the world BEFORE the
+        // smoothing, so the view settles onto the top edge instead of
+        // overshooting into the clamp: it converges, never crosses.
+        assert!((cam.top - 0.0).abs() < 0.01, "settled at the top edge: {}", cam.top);
+    }
+
+    #[test]
+    fn a_look_shifts_the_view_that_way_and_never_past_the_world() {
+        // "look up and look down should move camera to direction of
+        // looking (ofc not look below map)". Mid-air of a tall world
+        // both looks move the full lead; at its floor the look down
+        // is the clamp, not a slide under it.
+        let mid = |look: i32| {
+            let mut cam = FollowCam::new(1000.0, 400.0, 640.0, 360.0, 5000.0, 2000.0);
+            let before = cam.top;
+            for _ in 0..120 {
+                cam.update(1.0/60.0, 1000.0, 400.0, 0.0, look, 5000.0, 2000.0);
+            }
+            before - cam.top
+        };
+        assert!(mid(1) > LOOK_LEAD_PX - 1.0, "a look up lifts the view: {}", mid(1));
+        assert!(mid(-1) < -(LOOK_LEAD_PX - 1.0), "a look down drops it: {}", mid(-1));
+        assert_eq!(mid(0), 0.0, "and nothing moves unasked");
+
+        // The floor of the level: let the view settle onto the bottom
+        // edge first — that is where a lion standing at y 683 leaves
+        // it — and the same look down then shows nothing below it.
+        let mut cam = FollowCam::new(1000.0, 683.0, 640.0, 360.0, 2240.0, 700.0);
+        for _ in 0..120 {
+            cam.update(1.0/60.0, 1000.0, 683.0, 0.0, 0, 2240.0, 700.0);
+        }
+        let floor = cam.top;
+        assert!(
+            (floor - (700.0 - 360.0)).abs() < 0.01,
+            "feet on the floor: the view sits on it, got {floor}"
+        );
+        for _ in 0..120 {
+            cam.update(1.0/60.0, 1000.0, 683.0, 0.0, -1, 2240.0, 700.0);
+        }
+        assert!(
+            (cam.top - floor).abs() < 0.01,
+            "ofc not look below map: {} vs {}",
+            cam.top,
+            floor
+        );
+        for _ in 0..120 {
+            cam.update(1.0/60.0, 1000.0, 683.0, 0.0, 1, 2240.0, 700.0);
+        }
+        assert!(cam.top < floor, "the look up from the same floor does move");
     }
 
     #[test]
@@ -122,7 +204,7 @@ mod tests {
         let mut cam = FollowCam::new(500.0, 0.0, 640.0, 360.0, 5000.0, 2000.0);
         let before = cam.left;
         for _ in 0..30 {
-            cam.update(1.0/60.0, 520.0, 0.0, 0.0, 5000.0, 2000.0);
+            cam.update(1.0/60.0, 520.0, 0.0, 0.0, 0, 5000.0, 2000.0);
         }
         assert_eq!(cam.left, before, "a 20px target move is inside the deadzone");
     }
