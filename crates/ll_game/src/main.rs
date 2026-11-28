@@ -128,6 +128,9 @@ struct Game {
     jump_latch: bool,
     /// Tab press awaiting the next physics tick (equipment cycle).
     equip_latch: bool,
+    /// The ground the lion actually stands on (the level's polylines
+    /// plus the authored palm crowns), kept for drawing as solid lines.
+    ground_lines: Vec<Vec<ll_cook::manifest::PointI32>>,
     phys_acc: f32,
     phys_steps: u64,
     last: Instant,
@@ -271,6 +274,8 @@ impl Game {
             &ground,
             level.manifest.level.world_size.h as f32,
         );
+        // The same lines the physics uses, for the test view.
+        self.ground_lines = ground;
         let (vw, vh) = self.view_size(size.width, size.height);
         let (ww, wh) = world_size(&level);
         let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh);
@@ -600,25 +605,13 @@ impl Game {
             }
         }
 
-        if self.show_ground
+        // The ground as SOLID lines: on with `G`, and always on when the
+        // backdrops are off (`--no-bg`, `B`) — without the painted level
+        // the ground line is the level, and the test view needs it.
+        if (self.show_ground || !self.show_bg)
             && let Some(dtex) = self.debug_tex
         {
-            for poly in &level.manifest.ground.polylines {
-                for w in poly.windows(2) {
-                    let (x1, y1) = (w[0].x as f32, w[0].y as f32);
-                    let (x2, y2) = (w[1].x as f32, w[1].y as f32);
-                    sprites.push(Sprite {
-                        tex: dtex,
-                        src: [0, 0, 1, 1],
-                        dst: [
-                            x1.min(x2),
-                            y1.min(y2),
-                            (x2 - x1).abs().max(1.0),
-                            (y2 - y1).abs().max(1.0),
-                        ],
-                    });
-                }
-            }
+            sprites.extend(ground_line_sprites(&self.ground_lines, dtex));
         }
 
         if let Some(spr) = lion_sprite(level, lion, frame_idx) {
@@ -796,6 +789,12 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
             sprites.push(spr);
         }
     }
+    // Same test view as the window: with the backdrops off (or with
+    // --ground asked for), the ground draws as solid lines.
+    if args.no_bg || args.ground {
+        let dtex = renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]);
+        sprites.extend(ground_line_sprites(&ground, dtex));
+    }
     if let Some(spr) = lion_sprite(&level, &lion, 0) {
         sprites.push(spr);
     }
@@ -961,6 +960,47 @@ fn frame_box(
 /// authored 95 px rises (see `lion` module docs).
 fn palm_platforms(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::PointI32>> {
     palm_crowns(&level.manifest.objects)
+}
+
+/// The ground drawn as SOLID lines: the rectangles to draw, in world
+/// coordinates. A segment is walked along its longer axis, one 1px cell
+/// per step — the renderer draws axis-aligned rectangles, so a slanted
+/// segment otherwise becomes the box between its endpoints, and ZARIA.01's
+/// ground is mostly gentle slopes (49 of its 61 segments are diagonal),
+/// which is what turns into a wall of blocks. Axis-aligned runs stay one
+/// rectangle each.
+fn ground_line_rects(polylines: &[Vec<ll_cook::manifest::PointI32>]) -> Vec<[f32; 4]> {
+    let mut out = Vec::new();
+    for poly in polylines {
+        for w in poly.windows(2) {
+            let (x1, y1) = (w[0].x as f32, w[0].y as f32);
+            let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+            let (dx, dy) = (x2 - x1, y2 - y1);
+            if dx == 0.0 || dy == 0.0 {
+                out.push([
+                    x1.min(x2),
+                    y1.min(y2),
+                    dx.abs().max(1.0),
+                    dy.abs().max(1.0),
+                ]);
+                continue;
+            }
+            let steps = dx.abs().max(dy.abs()) as u32;
+            for s in 0..=steps {
+                let t = s as f32 / steps as f32;
+                out.push([x1 + dx * t, y1 + dy * t, 1.0, 1.0]);
+            }
+        }
+    }
+    out
+}
+
+/// The solid ground lines as sprites over the debug pixel.
+fn ground_line_sprites(polylines: &[Vec<ll_cook::manifest::PointI32>], tex: TexId) -> Vec<Sprite> {
+    ground_line_rects(polylines)
+        .into_iter()
+        .map(|dst| Sprite { tex, src: [0, 0, 1, 1], dst })
+        .collect()
 }
 
 /// The authored crown lines of every PALMA placement. Split out so
@@ -1432,6 +1472,7 @@ fn main() -> std::process::ExitCode {
         zoom: 2.0,
         show_ground: false,
         show_bg: false,
+        ground_lines: Vec::new(),
         left_held: false,
         up_held: false,
         down_held: false,
@@ -1768,5 +1809,38 @@ mod tests {
                 assert!(top <= cam.top + 0.01, "{} must not uncover the top", layer.name);
             }
         }
+    }
+
+    /// With the backdrops off the ground IS the level, so its lines have
+    /// to be solid: every step of a slope covered, nothing drawn off the
+    /// line. One rectangle per endpoint pair — the old draw — turns a
+    /// slope into a filled block instead.
+    #[test]
+    fn ground_lines_are_solid_along_a_slope() {
+        let pt = |x: i32, y: i32| ll_cook::manifest::PointI32 { x, y };
+        let rects = ground_line_rects(&[vec![pt(0, 100), pt(40, 120), pt(40, 150)]]);
+        // Every column of the slope has a cell, and that cell sits on the
+        // line it belongs to.
+        for x in 0..=40 {
+            let cell = rects
+                .iter()
+                .find(|r| r[0] <= x as f32 && r[0] + r[2] > x as f32 && r[3] == 1.0);
+            let Some([_, y, ..]) = cell else {
+                panic!("gap in the line at x={x}");
+            };
+            let want = 100.0 + 20.0 * (x as f32 / 40.0);
+            assert!((y - want).abs() <= 1.0, "cell at x={x} sits at {y}, off the line ({want})");
+        }
+        // Same down a vertical run.
+        for y in 120..150 {
+            assert!(
+                rects.iter().any(|r| r[2] == 1.0 && r[1] <= y as f32 && r[1] + r[3] > y as f32),
+                "gap in the vertical run at y={y}"
+            );
+        }
+        // A flat run stays one rectangle — no need to walk it.
+        let flat = ground_line_rects(&[vec![pt(0, 100), pt(300, 100)]]);
+        assert_eq!(flat.len(), 1, "an axis-aligned run is one rectangle");
+        assert_eq!(flat[0], [0.0, 100.0, 300.0, 1.0]);
     }
 }

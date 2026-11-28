@@ -57,8 +57,8 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | ↑ / W | look up (authored A_LOOKUP pose) away from climbables; on an extended ladder/rope it grabs and climbs instead |
 | ↓ / S | climb DOWN an extended ladder/rope; on the ground, nothing |
 | Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
-| G | toggle ground-polyline overlay |
-| B | toggle the backdrop layers off/on — test view of the level with nothing painted behind it |
+| G | ground-polyline overlay (solid lines) |
+| B | backdrop off/on (test view): every background layer drops out and the ground draws as solid lines |
 | R | reset to spawn |
 | +/- | zoom (1×–6×) |
 | Esc | quit |
@@ -71,9 +71,9 @@ fixed step first and draws their live positions — movement, terrain
 landing and bounds verified headless. `--spawn X,Y` starts the lion at
 any world position (feet at y) — scenario tests begin right at the
 mechanism under test instead of replaying the level opening.
-`--no-bg` skips every backdrop layer (same as `B` in the window):
-placements, the ground line and actors without anything painted
-behind them.
+`--no-bg` skips every backdrop layer (same as `B` in the window) and
+draws the ground as SOLID lines — the level with nothing painted
+behind it, its walkable silhouette still readable.
 
 ## Live test scenarios
 
@@ -164,9 +164,11 @@ cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6,e,i0.2,e" 
 cargo run -p ll_game -q -- --spawn "100,640" --script "i0.2" --shot left.png
 cargo run -p ll_game -q -- --spawn "2100,640" --script "i0.2" --shot right.png
 #   compare the two: the plans have slid against the ground line.
-# --no-bg (or `B` in the window) drops every backdrop layer, so the
-# ground line, placements and actors can be judged with nothing
-# painted behind them (`G` still shows the collision polylines).
+# --no-bg (or `B` in the window) drops every backdrop layer and draws
+# the ground as solid lines, so placements, collision and actors can be
+# judged with nothing painted behind them. The lines are the same ones
+# the lion stands on, palm crowns included; `G` shows them over the
+# normal, painted level.
 cargo run -p ll_game -q -- --spawn "100,640" --script "i0.2" --no-bg --shot out.png
 
 # add --shot out.png to save the final frame (works with --script
