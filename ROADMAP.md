@@ -149,8 +149,16 @@ opening chain. Concrete gaps to close:
    cycles its thrust with `15,200,GOTO 8`), so the row list is split at
    the rows that say so (`state_blow_spans`, `FightSpec::blows`): one
    press runs one blow, and a press made inside a swing is answered at
-   the row the NEXT blow of the same state begins, sheathe-free. A press
-   after the last blow is kept in the input buffer and lands as a whole
+   the row the NEXT blow of the same state begins, sheathe-free. PAST
+   the blows its own rows write the self-raisers answer by CYCLING
+   them — first animation, second, first again, as many times as
+   pressed — so three presses in series are three
+   swings in series, the bag out only when the pressing stops
+   (`FightSpec::chain_on_press`, read off the baked transitions; the
+   air poses write no self-raiser and never chain, and a press inside
+   the sheathe answers from it: `[A_FIGHT_END]` raises `A_FIGHT(6)=
+   K_FIRE,K_F1`). A press after a finished chain is kept in the input
+   buffer and lands as a whole
    new swing once the sheathe is done. The jump key and a step back away
    from his facing answer out of the pose and out of the sheathe alike:
    `A_FIGHT(1)=K_JUMP` is the authored raiser, and answering it at any

@@ -1018,12 +1018,19 @@ impl Game {
         // is already holding: two presses of X are two attacks, and his
         // own state — not the animator's clock — says when one ends.
         let fresh_strike = lion.fighting() && self.prev_fight_id != lion.fight_id();
-        if fresh_strike && lion.fight_blow() > 0 {
-            log::info!(
-                "the press answers with blow {} of {} of the same attack, not a new one",
-                lion.fight_blow() + 1,
-                lion.fight_blow_count(),
-            );
+        if fresh_strike && lion.fight_blow_runs() > 1 {
+            let (n, written) = (lion.fight_blow_runs() as usize, lion.fight_blow_count());
+            if n > written {
+                log::info!(
+                    "the press chains blow {n} — cycling the {written} its own \
+                     rows write, from the first again"
+                );
+            } else {
+                log::info!(
+                    "the press answers with blow {n} of {written} of the same \
+                     attack, not a new one"
+                );
+            }
         }
         if fresh_strike
             || matches!(
@@ -2439,11 +2446,27 @@ fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
                 Some((end, ticks)) => (Some(end), ticks),
                 None => (None, 0),
             };
+            // Does the state raise ITSELF on a press? Its header says:
+            // `A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE`,
+            // `A_FG_PACKA(x)=K_FIRE`, `A_FG_PACKA_DN(x)=K_FIRE` — the
+            // target is the state's own name, the row is `x` (any row
+            // of the running state), the key is `K_FIRE`. All four
+            // ground states write that line; `[A_FIGHT_UP]` and
+            // `[A_FG_PACKA_UP]` write no self-raiser at all and end
+            // at row 9 into the jump (`A_JUMP(9)=AC_BREAK_NEXT`), so
+            // their attacks end at themselves. The transitions are
+            // baked verbatim; this only reads them.
+            let chain_on_press = tl.transitions.iter().any(|(target, row, keys)| {
+                target == &tl.state
+                    && row.as_deref() == Some("x")
+                    && keys.split(',').any(|key| key.trim() == "K_FIRE")
+            });
             Some(FightSpec {
                 variant: [FightVariant::Ground, FightVariant::Down, FightVariant::Up][i],
                 blows,
                 end_timeline,
                 end_ticks,
+                chain_on_press,
             })
         });
         if specs.iter().any(Option::is_some) {
@@ -2459,10 +2482,12 @@ fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
 /// attack runs is left in `active` so the animation and the strike
 /// windows can be read back each tick.
 ///
-/// It answers whether the press BELONGS to the fight, which is not the
+/// Whether the press BELONGS to the fight is answered, which is not the
 /// same as whether it started a swing: a press that lands while a swing
-/// is running is kept by `Lion::start_fight` and answered at its end,
-/// and it is still not a stone to pry or a rock to put the pickaxe into.
+/// is running is kept by `Lion::start_fight` and answered by the next
+/// chained blow (or, in a state that does not chain, kept for
+/// `fight_queued`), and it is still not a stone to pry or a rock to
+/// put the pickaxe into.
 fn start_fight(
     lion: &mut Lion,
     kit: &Option<FightKit>,
@@ -4083,6 +4108,43 @@ mod tests {
                 spec.end_ticks, 0,
                 "{kind:?} {variant:?}: its own lines stand him up or hand back \
                  to the jump — no sheathe art belongs to this pose"
+            );
+        }
+    }
+
+    #[test]
+    fn his_ground_states_raise_themselves_on_a_press_and_his_air_ones_do_not() {
+        // `chain_on_press` is read, not decided: the transition lines
+        // are baked verbatim, and the flag is just the question
+        // "does this state's own header raise THIS state from row `x`
+        // on `K_FIRE`". All four ground states write that line
+        // (`A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE`,
+        // `A_FG_PACKA(x)=K_FIRE`, `A_FG_PACKA_DN(x)=K_FIRE`); the two
+        // air poses write no self-raiser at all and end at row 9 into
+        // the jump (`A_JUMP(9)=AC_BREAK_NEXT`), so their attacks end
+        // at themselves.
+        let m = zaria();
+        let kit = load_fight(&m.animations).expect("the level's lion writes fight states");
+        for (kind, variant) in [
+            (ItemKind::Machete, FightVariant::Ground),
+            (ItemKind::Machete, FightVariant::Down),
+            (ItemKind::Packa, FightVariant::Ground),
+            (ItemKind::Packa, FightVariant::Down),
+        ] {
+            let spec = kit.spec(kind, variant).expect("the pose the level writes");
+            assert!(
+                spec.chain_on_press,
+                "{kind:?} {variant:?} raises itself on a press in its own header"
+            );
+        }
+        for (kind, variant) in [
+            (ItemKind::Machete, FightVariant::Up),
+            (ItemKind::Packa, FightVariant::Up),
+        ] {
+            let spec = kit.spec(kind, variant).expect("the pose the level writes");
+            assert!(
+                !spec.chain_on_press,
+                "{variant:?} names no self-raiser — its rows end at themselves"
             );
         }
     }

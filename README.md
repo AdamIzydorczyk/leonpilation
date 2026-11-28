@@ -328,13 +328,32 @@ cargo run -p ll_game -q -- --spawn "1240,500" --sim 4 --shot spider.png
 # blows it writes (`state_blow_spans`, and `FightSpec.blows`): a press
 # answers ONE of them, the rows after that blow are not played unless he
 # asks, and a press made inside a swing is kept — his raisers say so:
-# `A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE`, `A_FG_PACKA_DN(x)=
-# K_FIRE` raise the attack at ANY row of the one already running — and
-# answered at the row where the next blow of the SAME state begins: the
-# pose goes on, no sheathe stitched between. A press after the LAST blow
-# is kept as a press for a whole new attack (`Lion::fight_queued`, the
-# same shape as the jump key's buffer), so mashing never multiplies:
-# three presses are three blows, not three copies of the whole state.
+# `A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE`, `A_FG_PACKA(x)=K_FIRE`,
+# `A_FG_PACKA_DN(x)=K_FIRE` raise the attack at ANY row of the one
+# already running — and answered at the row where the next blow of the
+# SAME state begins: the pose goes on, no sheathe stitched between.
+# PAST the last blow his rows write, the same raisers answer by CYCLING
+# them: the first blow's animation again, then the second's, as many
+# times as he keeps pressing — repeating only the LAST one would be one
+# animal stuck on half its swing. Three presses in series are three
+# swings in series, and the weapon goes back to the bag only when the
+# pressing stops.
+# `FightSpec::chain_on_press` is not a decision — it is the question
+# "does this state's own header raise THIS state at row `x` on `K_FIRE`",
+# read off the baked transitions, and the four ground states answer yes.
+# ENGINE LAW is only how many times the chain may run: the record writes
+# its continuation exactly ONCE (`[A_FIGHT]`'s `19,100,GOTO 11` is
+# followed by a plain `19,100`, so the rows cycle twice and stop) while
+# the raiser is written at EVERY row, and this engine answers as many
+# chained blows as there are presses. A press after a finished chain is
+# kept as a press for a whole new attack (`Lion::fight_queued`, the same
+# shape as the jump key's buffer), so mashing never multiplies. The two
+# air poses write no self-raiser at all — `[A_FIGHT_UP]` ends at row 9
+# into the jump — and their attacks end at themselves, never chain. And
+# a press made while the sheathe runs answers FROM the sheathe, because
+# `[A_FIGHT_END]` raises `A_FIGHT(6)=K_FIRE,K_F1` in its own header: the
+# weapon comes straight back out, and the hide after the new blow plays
+# whole, not with the rows the interrupted one had left.
 # EACH HAND ENDS WITH ART OF ITS OWN. A state's own lines say where it
 # hands off when its rows run out, and the cook keeps them verbatim now
 # (`StateTimeline::transitions`: the state, the row OF THAT STATE the line
@@ -403,6 +422,18 @@ cargo run -p ll_game -q -- --spawn "200,640" --give machete --frames 700 --scrip
 #     `RUST_LOG=ll_game=debug` and the `frame N: lion x=…` lines go
 #     201.9 → 225.6 with no direction key held: the `FC` rows of the
 #     blow carried him ~24 px
+cargo run -p ll_game -q -- --give machete --spawn "900,650" --steps 500 \
+    --script "x0.1,x0.5,x0.9,x1.0,x1.0"
+#   → presses in series, answered in series: "machete attacks (Ground):
+#     2 blows", "the press answers with blow 2 of 2 of the same attack",
+#     then "the press chains blow 3 — cycling the 2 its own rows write,
+#     from the first again" and "…blow 4 — cycling…": the two authored
+#     animations run in turn, a third and fourth swing with NO sheathe
+#     between, and the hide comes only after the pressing stops. The
+#     same command on the build before it stops at "blow 2 of 2" and
+#     answers the third press with "the buffered press answers with the
+#     next swing": a second attack, sheathe and all, stitched into what
+#     the player meant as one chain.
 cargo run -p ll_game -q -- --spawn "390,660" --give machete --script "i0.5,x,i0.2,a"
 #   → "machete attacks (Ground): 2 blows …" then "the swing gives way:
 #     the key answers, not the pose" — the step back ends the pose and
