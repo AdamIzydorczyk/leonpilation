@@ -354,6 +354,22 @@ cargo run -p ll_game -q -- --spawn "1240,500" --sim 4 --shot spider.png
 # `[A_FIGHT_END]` raises `A_FIGHT(6)=K_FIRE,K_F1` in its own header: the
 # weapon comes straight back out, and the hide after the new blow plays
 # whole, not with the rows the interrupted one had left.
+# THE CYCLE DOES NOT DRAW THE WEAPON AGAIN. `[A_FIGHT]`'s opening rows
+# (`1,300 2,300 3,300`, frames 1-3 of `seq=fight`) show the lion
+# reaching an EMPTY PAW behind his back and pulling the machete out;
+# `[A_FG_PACKA]` opens the same way, the packa coming onto his paw.
+# That is the weapon leaving the bag, and it belongs to the FIRST
+# attack of a chain — by the time anything cycles, the paw holds it
+# already. So cycling back to that blow plays the state's CYCLE version
+# (`main.rs::cycle_replay` → `FightSpec::cycle_replay`): the same
+# first blow's rows cut to begin at the state's OWN first `ATC_ON`
+# row, the one line in the record that says the strike has begun —
+# the same marker this engine already reads as where its attack
+# exists. The drawer draws what the state ARMED (`Lion::
+# fight_blow_rows`), not the spec by index, so a loop shows a swing
+# and never a paw reaching behind a backpack. ENGINE LAW names only
+# the cut: the row list cannot say which art holds the weapon, and the
+# arming row is the only row that can.
 # EACH HAND ENDS WITH ART OF ITS OWN. A state's own lines say where it
 # hands off when its rows run out, and the cook keeps them verbatim now
 # (`StateTimeline::transitions`: the state, the row OF THAT STATE the line
@@ -433,7 +449,12 @@ cargo run -p ll_game -q -- --give machete --spawn "900,650" --steps 500 \
 #     same command on the build before it stops at "blow 2 of 2" and
 #     answers the third press with "the buffered press answers with the
 #     next swing": a second attack, sheathe and all, stitched into what
-#     the player meant as one chain.
+#     the player meant as one chain. And the art of those cycles is the
+#     STRIKE: with `RUST_LOG=ll_game=debug` the `action=Fight frame=F`
+#     trace reads frame 8 — machete out, mid-swing — inside a cycle,
+#     never frames 0-3, the reach into the backpack; the build before
+#     this one stands at frame 3 at the very same step, pulling the
+#     machete out again.
 cargo run -p ll_game -q -- --spawn "390,660" --give machete --script "i0.5,x,i0.2,a"
 #   → "machete attacks (Ground): 2 blows …" then "the swing gives way:
 #     the key answers, not the pose" — the step back ends the pose and

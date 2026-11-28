@@ -152,7 +152,10 @@ opening chain. Concrete gaps to close:
    the row the NEXT blow of the same state begins, sheathe-free. PAST
    the blows its own rows write the self-raisers answer by CYCLING
    them — first animation, second, first again, as many times as
-   pressed — so three presses in series are three
+   pressed; a cycle of the first blow begins at the state's own first
+   `ATC_ON` row, never at its rows that draw the weapon out of the
+   bag (`FightSpec::cycle_replay`, and the drawer follows what the
+   lion armed, `Lion::fight_blow_rows`) — so three presses in series are three
    swings in series, the bag out only when the pressing stops
    (`FightSpec::chain_on_press`, read off the baked transitions; the
    air poses write no self-raiser and never chain, and a press inside

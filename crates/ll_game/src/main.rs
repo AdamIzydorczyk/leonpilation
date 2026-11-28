@@ -223,6 +223,12 @@ struct Game {
     /// was read with: the animation plays it, and the strike test reads
     /// its windows. `None` between attacks.
     active_fight: Option<FightSpec>,
+    /// A copy of the blow the lion has ARMED for this frame, taken
+    /// from `Lion::fight_blow_rows`: the picture follows the arm —
+    /// full rows with the drawing-of-the-weapon opening on the first
+    /// press, the cycle version without it on every cycle after —
+    /// and copying is what keeps the drawer off the lion's borrow.
+    armed_blow: Option<lion::Blow>,
     /// The hit reaction (A_DOSTAL, `seq=hit`), from the lion's own
     /// records: nine rows of 200 ms of the `hit` sheet.
     hit_timeline: Option<StateTimeline>,
@@ -1058,6 +1064,12 @@ impl Game {
         }
         self.prev_action = Some(action);
         self.prev_fight_id = lion.fight_id();
+        // The picture follows the ARMED blow, not the spec's index:
+        // whatever `arm_blow` picked — the full first blow with its
+        // weapon-drawing opening on the first press, the cycle
+        // version without it after — is copied here so the animator
+        // plays exactly the rows the state is running.
+        self.armed_blow = lion.fight_blow_rows().cloned();
         let timeline = match action {
             Action::Walk => self
                 .walk_timeline
@@ -1107,16 +1119,16 @@ impl Game {
                 .exit_timeline
                 .as_ref()
                 .map(|t| (t, Tempo::Cycle(self.exit_seconds))),
-            // Fighting: the rows of the blow now running, played once
-            // across exactly the ticks those rows gave them — the same
-            // way the stone gesture and the water states are played —
-            // then the authored end the state's chain names. The strike
-            // windows were converted at this same clock, so the blow
-            // lands at the rows the art has the arm out.
+            // Fighting: the rows of the blow now armed (`armed_blow`,
+            // taken from the lion each frame), played once across
+            // exactly the ticks those rows gave them — the same way
+            // the stone gesture and the water states are played —
+            // then the authored end the state's chain names. The
+            // strike windows were converted at this same clock, so
+            // the blow lands at the rows the art has the arm out.
             Action::Fight | Action::FightDown | Action::FightUp => self
-                .active_fight
+                .armed_blow
                 .as_ref()
-                .and_then(|s| s.blows.get(lion.fight_blow()).or(s.blows.first()))
                 .map(|b| (&b.timeline, Tempo::Cycle(b.atk_seconds()))),
             // What the attack does after its last blow: the packa's own
             // hide rows, or the machete's sheathe. A spec that names
@@ -2324,50 +2336,79 @@ fn attack_blows(tl: &StateTimeline) -> Vec<Blow> {
     state_blow_spans(tl)
         .into_iter()
         .filter(|(from, to)| from <= to)
-        .filter_map(|(from, to)| {
-            let mut rows = tl.clone();
-            rows.timeline = tl.timeline[from..=to].to_vec();
-            rows.atc.clear();
-            rows.loops.clear();
-            rows.moves.clear();
-            rows.pull.clear();
-            if rows.timeline.iter().all(|(_, d)| *d == 0) {
-                return None;
-            }
-            // The rows this span armed: the only ticks its blow can
-            // land, the original's one law of damage, at the same tick
-            // clock its art plays at. A window the state never disarms
-            // runs to its last row (`ATC_ON` with no `ATC_OFF`); the
-            // blow ends at the row the state loops from, so the window
-            // is held to the same row — the arm is still out there.
-            let windows = tl
-                .atc
-                .iter()
-                .filter(|(from_armed, _)| *from_armed >= from && *from_armed <= to)
-                .map(|(from_armed, until)| {
-                    let until = (*until).min(to);
-                    (
-                        row_start_ticks(&rows, from_armed - from),
-                        row_start_ticks(&rows, until - from + 1),
-                    )
-                })
-                .collect();
-            let pull = tl
-                .pull
-                .iter()
-                .filter(|(row, _, _)| *row >= from && *row <= to)
-                .map(|(row, dx, _)| {
-                    (
-                        row_start_ticks(&rows, row - from).max(1),
-                        row_start_ticks(&rows, row - from + 1).max(1),
-                        lion::FC_PX_PER_UNIT * *dx,
-                    )
-                })
-                .collect();
-            let atk_ticks = state_ticks(&rows);
-            Some(Blow { timeline: rows, atk_ticks, windows, pull })
-        })
+        .filter_map(|(from, to)| blow_span(tl, from, to))
         .collect()
+}
+
+/// One span of the state's row list as a [`Blow`] of its own.
+fn blow_span(tl: &StateTimeline, from: usize, to: usize) -> Option<Blow> {
+    {
+        let mut rows = tl.clone();
+        rows.timeline = tl.timeline[from..=to].to_vec();
+        rows.atc.clear();
+        rows.loops.clear();
+        rows.moves.clear();
+        rows.pull.clear();
+        if rows.timeline.iter().all(|(_, d)| *d == 0) {
+            return None;
+        }
+        // The rows this span armed: the only ticks its blow can
+        // land, the original's one law of damage, at the same tick
+        // clock its art plays at. A window the state never disarms
+        // runs to its last row (`ATC_ON` with no `ATC_OFF`); the
+        // blow ends at the row the state loops from, so the window
+        // is held to the same row — the arm is still out there.
+        let windows = tl
+            .atc
+            .iter()
+            .filter(|(from_armed, _)| *from_armed >= from && *from_armed <= to)
+            .map(|(from_armed, until)| {
+                let until = (*until).min(to);
+                (
+                    row_start_ticks(&rows, from_armed - from),
+                    row_start_ticks(&rows, until - from + 1),
+                )
+            })
+            .collect();
+        let pull = tl
+            .pull
+            .iter()
+            .filter(|(row, _, _)| *row >= from && *row <= to)
+            .map(|(row, dx, _)| {
+                (
+                    row_start_ticks(&rows, row - from).max(1),
+                    row_start_ticks(&rows, row - from + 1).max(1),
+                    lion::FC_PX_PER_UNIT * *dx,
+                )
+            })
+            .collect();
+        let atk_ticks = state_ticks(&rows);
+        Some(Blow { timeline: rows, atk_ticks, windows, pull })
+    }
+}
+
+/// What a CHAINED cycle replays of the state's first blow — its strike
+/// without the drawing of the weapon. The opening rows of `[A_FIGHT]`
+/// (`1,300 2,300 3,300`, frames 1-3 of `seq=fight`) show the lion
+/// reaching into his backpack and pulling the machete out; `A_FG_PACKA`
+/// opens the same way with the packa coming off his paw. Those rows
+/// belong to the FIRST attack — the one that starts when the weapon
+/// actually leaves the bag — and a chain cycle must never replay them,
+/// because by then the weapon is in the paw already. Where the strike
+/// starts the state says for itself, at the one marker this engine
+/// already treats as where its attack exists: the first `ATC_ON` row.
+/// The cycle variant is the first blow's span cut to begin there, read
+/// by the same laws — its window opens at its first tick, its `FC`
+/// carry starts with it. ENGINE LAW, named because the row list cannot
+/// say which art shows the weapon in hand: the arming row is the only
+/// line in the record that marks the strike as begun.
+fn cycle_replay(tl: &StateTimeline) -> Option<Blow> {
+    let armed = tl.atc.first()?.0;
+    let end = state_blow_spans(tl).first()?.1;
+    if armed == 0 || armed > end {
+        return None;
+    }
+    blow_span(tl, armed, end)
 }
 
 /// The state an attack hands to when its row list runs out, exactly as
@@ -2467,6 +2508,7 @@ fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
                 end_timeline,
                 end_ticks,
                 chain_on_press,
+                cycle_replay: chain_on_press.then(|| cycle_replay(&tl)).flatten(),
             })
         });
         if specs.iter().any(Option::is_some) {
@@ -3906,6 +3948,7 @@ fn main() -> std::process::ExitCode {
         chisel_seconds: 0.0,
         fight: None,
         active_fight: None,
+        armed_blow: None,
         hit_timeline: None,
         lives: START_LIVES,
         balloons: Vec::new(),
@@ -4145,6 +4188,67 @@ mod tests {
             assert!(
                 !spec.chain_on_press,
                 "{variant:?} names no self-raiser — its rows end at themselves"
+            );
+        }
+    }
+
+    #[test]
+    fn the_cycles_of_a_chain_begin_where_the_state_arms_its_strike() {
+        // The opening rows of `[A_FIGHT]` draw frames of `seq=fight`
+        // that show the lion reaching an EMPTY PAW behind his back and
+        // pulling the machete out; `A_FG_PACKA` opens the same way,
+        // the packa coming off his paw. Those rows belong to the
+        // attack that starts when the weapon leaves the bag. A chain
+        // cycle back to that blow plays the state's cycle version
+        // instead — the same rows cut to begin at the state's own
+        // first `ATC_ON`, the one marker that says the strike has
+        // begun.
+        let m = zaria();
+        let kit = load_fight(&m.animations).expect("the level's lion writes fight states");
+        for (kind, states) in [
+            (ItemKind::Machete, ["A_FIGHT", "A_FIGHT_DOWN"]),
+            (ItemKind::Packa, ["A_FG_PACKA", "A_FG_PACKA_DN"]),
+        ] {
+            for (variant, state) in [FightVariant::Ground, FightVariant::Down]
+                .into_iter()
+                .zip(states)
+            {
+                let tl =
+                    find_timeline(&m.animations, state, "").expect("the state the level writes");
+                let armed = tl.atc.first().expect("the state arms its strike").0;
+                assert!(armed > 0, "{state} opens with rows before its strike");
+                let spec = kit.spec(kind, variant).expect("the pose the level writes");
+                let full = &spec.blows[0];
+                assert_eq!(
+                    full.timeline.timeline[0], tl.timeline[0],
+                    "the FIRST press keeps the drawing-of-the-weapon opening"
+                );
+                let cycle = spec
+                    .cycle_replay
+                    .as_ref()
+                    .expect("a chaining state has a cycle version of its first blow");
+                assert_eq!(
+                    cycle.timeline.timeline[0],
+                    tl.timeline[armed],
+                    "{state} {variant:?}: the cycle begins at the row the state's own \
+                     `ATC_ON` arms — not at the reach into the backpack"
+                );
+                assert_eq!(
+                    cycle.windows.first().map(|w| w.0),
+                    Some(0),
+                    "the cycle's strike is open from its first tick"
+                );
+                assert!(
+                    cycle.atk_ticks < full.atk_ticks,
+                    "and it is the shorter strike, not the whole opening state"
+                );
+            }
+        }
+        for kind in [ItemKind::Machete, ItemKind::Packa] {
+            let spec = kit.spec(kind, FightVariant::Up).expect("the pose the level writes");
+            assert!(
+                spec.cycle_replay.is_none(),
+                "the air poses never chain, so they have no cycle to trim"
             );
         }
     }

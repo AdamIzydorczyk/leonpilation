@@ -530,6 +530,17 @@ pub struct Lion {
     /// sheathe that follows the chained blow plays WHOLE, not with the
     /// rows the interrupted one had left.
     fight_end_len: i64,
+    /// The cycle version of the running attack's first blow — its
+    /// strike without the weapon-drawing opening (`FightSpec::
+    /// cycle_replay`). The first press plays the full rows, the one
+    /// time the weapon comes out of the bag; every cycle back to that
+    /// blow plays these rows instead, or the full ones when the state
+    /// has no such opening to skip.
+    fight_cycle: Option<Blow>,
+    /// The blow RUNNING right now, as its own row list: whatever
+    /// `arm_blow` picked — full rows or cycle version — so the caller
+    /// draws and only draws what the state armed, at its clock.
+    fight_armed: Option<Blow>,
     /// The blows the running attack writes, and which one is running:
     /// the rows of `fight_blows[fight_blow]`, taken from the spec the
     /// caller handed to `start_fight`. A press that lands inside one
@@ -622,6 +633,14 @@ pub struct FightSpec {
     /// a NEW attack, never a chained one. `main.rs::load_fight` reads
     /// the flag off the baked transitions; nothing here is invented.
     pub chain_on_press: bool,
+    /// What a cycle back to the FIRST blow plays instead of its full
+    /// rows: the same strike cut to begin at the state's own first
+    /// `ATC_ON` row, so the chain never replays the weapon being
+    /// drawn out of the backpack (`main.rs::cycle_replay`). `None` —
+    /// a state whose first blow begins at its strike already, or one
+    /// that never chains at all. The FIRST press always plays the
+    /// full rows: that attack IS the weapon coming out of the bag.
+    pub cycle_replay: Option<Blow>,
 }
 
 impl FightSpec {
@@ -1144,6 +1163,7 @@ impl Lion {
         };
         self.fight_end_len = self.fight_end;
         self.fight_blows = spec.blows.clone();
+        self.fight_cycle = spec.cycle_replay.clone();
         self.fight_blow = 0;
         self.fight_blow_runs = 1;
         self.arm_blow();
@@ -1160,12 +1180,26 @@ impl Lion {
     /// what lets a second blow start at a row in the middle of the
     /// state's list and still be read by the same laws.
     fn arm_blow(&mut self) {
-        let Some(blow) = self.fight_blows.get(self.fight_blow).cloned() else {
+        // Cycling back to the FIRST blow plays the cycle version when
+        // the state has one: the same strike, without the rows that
+        // draw the weapon out of the bag — that belongs to the attack
+        // that starts the chain, and to that one only.
+        let cycling = self.fight_blow == 0 && self.fight_blow_runs > 1;
+        let blow = if cycling {
+            self.fight_cycle
+                .clone()
+                .or_else(|| self.fight_blows.get(self.fight_blow).cloned())
+        } else {
+            self.fight_blows.get(self.fight_blow).cloned()
+        };
+        let Some(blow) = blow else {
+            self.fight_armed = None;
             self.fight_atk = 0;
             self.fight_windows.clear();
             self.fight_pull.clear();
             return;
         };
+        self.fight_armed = Some(blow.clone());
         self.fight_atk = blow.atk_ticks;
         self.fight_elapsed = 0;
         self.fight_windows = blow.windows;
@@ -1173,9 +1207,19 @@ impl Lion {
     }
 
     /// Which blow of the running attack this is: 0 is the first. The
-    /// caller draws the rows of that one (`FightKit` keeps them).
+    /// caller draws the rows of that one — `fight_blow_rows`, which
+    /// is exactly what `arm_blow` armed, cycle version and all.
     pub fn fight_blow(&self) -> usize {
         self.fight_blow
+    }
+
+    /// The blow running right now: its own rows and their length. The
+    /// caller plays and draws THESE, never the spec's by index — the
+    /// first press drew the weapon out of the bag, a cycle replays
+    /// the strike alone, and the picture must be the one the state
+    /// actually armed.
+    pub fn fight_blow_rows(&self) -> Option<&Blow> {
+        (self.fight_phase == 1).then_some(self.fight_armed.as_ref())?
     }
 
     /// How many blows the running attack writes.
@@ -1211,6 +1255,8 @@ impl Lion {
     fn end_fight(&mut self) {
         self.fight_phase = 0;
         self.fight_blows.clear();
+        self.fight_cycle = None;
+        self.fight_armed = None;
         self.fight_blow = 0;
         self.fight_blow_runs = 0;
         self.fight_atk = 0;
@@ -1436,6 +1482,8 @@ impl Lion {
             fight_chain: false,
             fight_end_len: 0,
             fight_blows: Vec::new(),
+            fight_cycle: None,
+            fight_armed: None,
             fight_blow: 0,
             fight_blow_runs: 0,
             departure_ticks: 0,
@@ -1490,6 +1538,8 @@ impl Lion {
         self.hurt_cd = 0.0;
         self.fight_phase = 0;
         self.fight_blows.clear();
+        self.fight_cycle = None;
+        self.fight_armed = None;
         self.fight_blow = 0;
         // The level's ending does not come back with him: the departure
         // and the answer it leaves (`departed`) both go with the fall.
@@ -3321,6 +3371,7 @@ mod tests {
             end_timeline: Some(walk()),
             end_ticks: 12,
             chain_on_press: false,
+            cycle_replay: None,
         }
     }
 
@@ -3502,6 +3553,62 @@ mod tests {
             lion.step(&still, &terrain, 2240.0);
         }
         assert_eq!(lion.action(), Action::Idle, "the hide played whole, and the fight is over");
+    }
+
+    #[test]
+    fn the_cycles_of_a_chain_drop_the_drawing_of_the_weapon() {
+        // `[A_FIGHT]` opens with the machete coming out of the bag —
+        // `1,300 2,300 3,300` reach behind the lion's back — and that
+        // opening belongs to the FIRST attack only. A cycle back to
+        // that blow plays the state's cycle version (`FightSpec::
+        // cycle_replay`: its strike from its own first `ATC_ON` row),
+        // which here is SHORTER than the full rows. The timings say
+        // which one ran: 24 ticks for the opening press, 8 for every
+        // cycle after it.
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        let mut spec = fight_of(vec![blow(24, vec![(5, 10)]), blow(16, vec![(2, 7)])]);
+        spec.chain_on_press = true;
+        spec.cycle_replay = Some(blow(8, vec![(0, 3)]));
+        let still = StepInput::default();
+        assert!(lion.start_fight(&spec));
+        // First press: the FULL first blow — this is the moment the
+        // weapon leaves the bag, and its rows play.
+        for _ in 0..23 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(lion.fight_blow_runs(), 1, "23 ticks in and the full opening still runs");
+        assert!(!lion.start_fight(&spec), "the second press waits");
+        lion.step(&still, &terrain, 2240.0);
+        assert_eq!(lion.fight_blow_runs(), 2, "answered by the second blow at its end");
+        // Cycle #1 back to the first blow: the cycle version, 8 ticks.
+        assert!(!lion.start_fight(&spec), "the third press waits");
+        for _ in 0..7 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(lion.fight_blow(), 1, "still the second blow, 7 ticks into its 16");
+        for _ in 0..9 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(lion.fight_blow(), 0, "cycled to the first blow");
+        assert_eq!(lion.fight_blow_runs(), 3);
+        for _ in 0..7 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(lion.fight_blow_runs(), 3, "7 ticks into a cycle of the first blow");
+        assert!(!lion.start_fight(&spec), "the fourth press waits");
+        lion.step(&still, &terrain, 2240.0);
+        assert_eq!(
+            lion.fight_blow_runs(),
+            4,
+            "the cycle lasted 8 ticks, not the full 24 — the drawing did not play again"
+        );
+        // And let go: the chain ends with its hide like any other.
+        for _ in 0..16 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(lion.action(), Action::FightEnd, "the bag comes out when the pressing stops");
     }
 
     #[test]
