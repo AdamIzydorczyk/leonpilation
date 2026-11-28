@@ -56,7 +56,7 @@
 //! stream is this engine's reading of what the boulders are placed
 //! there to do.
 
-use ll_cook::manifest::{PlacedObject, PointI32 as Point, frame_at};
+use ll_cook::manifest::{PlacedObject, PointI32 as Point, SpriteSheet, frame_at};
 
 use crate::creatures::TIME_FEED_SCALE;
 use crate::terrain::Terrain;
@@ -379,7 +379,9 @@ pub struct Boulder {
     /// centre — the same point its art is drawn at.
     pub x: f32,
     pub foot_y: f32,
-    /// The frame's box: what it stands on and what it blocks.
+    /// Its body in its rest pose: what it stands on and what it blocks.
+    /// `Self::standing_box` reads it out of the sheet, so it is the stone
+    /// as it is drawn standing, not one of its rolling poses.
     pub w: f32,
     pub h: f32,
     /// The x this boulder comes to rest at — the parameter written
@@ -414,6 +416,32 @@ impl Boulder {
     /// cliff; on the ground is where they wait. The floor of the notch
     /// it is authored to stop in is read at the same time: with its
     /// stop x that is the whole route it will roll.
+    /// The body a boulder has when it stands still: the box of the frame
+    /// it draws at rest — `Self::current_frame` holds the first timeline
+    /// frame of the state it is in, `A_STAND` once seated — read out of
+    /// that sheet. A stone with no `A_STAND` is asked for the pose of the
+    /// state it was placed in (`A_STOP`), which is what it draws there.
+    ///
+    /// This is the top the lion stands on and the body that closes a
+    /// waterfall. It is NOT the tallest frame of the sheet, which is one
+    /// of the stone's ROLL poses: the three `kamien_k*` sheets pack eight
+    /// poses each, and their heights run 10, 14 and 6 px above the rest
+    /// pose (`kamien_k1` 48..58). Standing on the tallest of them left the
+    /// lion hanging in the air over the stone he can see.
+    pub fn standing_box(obj: &PlacedObject, sheets: &[SpriteSheet]) -> Option<(u32, u32)> {
+        let stand = obj
+            .anims
+            .iter()
+            .find(|a| a.state == STAND_STATE)
+            .or_else(|| obj.anims.iter().find(|a| a.state == HELD_STATE))?;
+        let sheet = sheets.iter().find(|s| s.name == stand.sheet)?;
+        let frame = frame_at(&stand.timeline, 0)
+            .unwrap_or((stand.frame as usize, false))
+            .0;
+        let frame = sheet.frames.get(frame)?;
+        Some((frame.w, frame.h))
+    }
+
     pub fn from_placed(
         src_index: usize,
         obj: &PlacedObject,
@@ -621,7 +649,7 @@ impl Boulder {
 mod tests {
     use super::*;
     use crate::lion::PHYS_DT;
-    use ll_cook::manifest::ObjectAnim;
+    use ll_cook::manifest::{ObjectAnim, SizeU32, SpriteFrame};
 
     fn pt(x: i32, y: i32) -> Point {
         Point { x, y }
@@ -908,6 +936,62 @@ mod tests {
         let platform = b.platform().expect("a standing boulder is solid (A_STAND)");
         assert_eq!(platform[0].y, (b.foot_y - b.h) as i32, "its top, not its foot, is the platform");
         assert_eq!(b.state, obj.anims.iter().position(|a| a.state == STAND_STATE).unwrap());
+    }
+
+    /// `kamien_k1` as the cook packed it: one stone in eight poses, each
+    /// frame its own size — 62×48 at rest, up to 64×58 mid-roll.
+    fn kamien_sheet() -> SpriteSheet {
+        let boxes: [(u32, u32); 8] =
+            [(62, 48), (58, 58), (60, 56), (64, 48), (58, 54), (54, 58), (60, 50), (62, 48)];
+        SpriteSheet {
+            name: "kamien_k1".into(),
+            png: "sheets/kamien_k1.png".into(),
+            size: SizeU32 { w: 478, h: 58 },
+            frames: boxes
+                .into_iter()
+                .enumerate()
+                .map(|(i, (w, h))| SpriteFrame {
+                    x: (i as u32) * w,
+                    y: 0,
+                    w,
+                    h,
+                    anchor: Point { x: (w / 2) as i32, y: h as i32 - 1 },
+                    source_anchor: Point { x: 0, y: 0 },
+                    water_line: None,
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn a_standing_stone_is_a_platform_at_the_top_it_is_drawn_at() {
+        let obj = boulder_obj();
+        let sheets = [kamien_sheet()];
+        let (w, h) = Boulder::standing_box(&obj, &sheets).expect("its standing pose");
+        assert_eq!(
+            (w, h),
+            (62, 48),
+            "the stone's rest pose, not the tallest of its rolling poses"
+        );
+
+        // …and that is the body it presents: a lion standing on it is on
+        // the stone he can see, not a few px of air above it.
+        let t = terrain();
+        let mut b = Boulder::from_placed(3, &obj, (w, h), &t, 700.0).unwrap();
+        assert!(b.release(&obj));
+        assert!(settle(&mut b, &obj, &t), "it comes to rest in its notch");
+        let drawn = b.current_frame(&obj).0;
+        assert_eq!(
+            (b.w, b.h),
+            (sheets[0].frames[drawn].w as f32, sheets[0].frames[drawn].h as f32),
+            "as big as the frame it stands and draws"
+        );
+        let platform = b.platform().expect("a standing boulder is solid (A_STAND)");
+        assert_eq!(
+            platform[0].y,
+            (b.foot_y - 48.0) as i32,
+            "the top of the stone as it is drawn, not of a rolling pose 10 px taller"
+        );
     }
 
     #[test]

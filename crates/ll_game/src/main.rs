@@ -386,18 +386,10 @@ impl Game {
             .enumerate()
             .filter(|(_, o)| Boulder::is_boulder(o))
             .filter_map(|(i, o)| {
-                // The widest frame of its sheet: the box a boulder
-                // blocks and stands on is its whole body, not one
-                // rolling pose of it.
-                let sheet = &o.anims.iter().find(|a| a.state == "A_STOP")?.sheet;
-                let (w, h) = level
-                    .manifest
-                    .sheets
-                    .iter()
-                    .find(|s| s.name == *sheet)?
-                    .frames
-                    .iter()
-                    .fold((0u32, 0u32), |acc, f| (acc.0.max(f.w), acc.1.max(f.h)));
+                // The body a boulder blocks and stands on is the pose it
+                // comes to rest in — the frame its `A_STAND` state draws
+                // once seated — not the tallest pose of its roll.
+                let (w, h) = Boulder::standing_box(o, &level.manifest.sheets)?;
                 Boulder::from_placed(i, o, (w, h), &terrain, world_h)
             })
             .collect();

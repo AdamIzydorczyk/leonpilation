@@ -401,9 +401,14 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   the notch in front of one), the roll frames are fed by the distance,
   and a placement's authored y is only where it is DROPPED from, so all
   three wait ON the ground. Standing is authored `SOLID`, so a seated
-  boulder becomes one-way terrain. Cutting a fall (a boulder seated
-  across its column) and the supply being cut (every fall closed, which
-  answers the lake's own edge) are the engine's reading, named as such
+  boulder becomes one-way terrain, at the height of the stone AS DRAWN:
+  those sheets pack one stone in eight poses of different sizes
+  (`kamien_k1` runs 48..58 px tall), and the top he stands on is the box
+  of the frame its `A_STAND` state draws (`Boulder::standing_box`) — not
+  the tallest pose of its roll, which left him standing on 6..14 px of
+  air above the stone. Cutting a fall (a boulder seated across its
+  column) and the supply being cut (every fall closed, which answers the
+  lake's own edge) are the engine's reading, named as such
   in the module docs; nothing in the shipped data says what answers the
   boulders' `WAIT K_GEN1` — that is the lion using the stick (`X`). The
   press answers ONE stone: the one whose own step the lion stands at,
