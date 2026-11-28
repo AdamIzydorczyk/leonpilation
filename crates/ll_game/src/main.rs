@@ -82,6 +82,11 @@ struct Args {
     /// from one command, like every other scenario here.
     #[arg(long, value_name = "ITEM", value_parser = parse_item, value_delimiter = ',', hide = true)]
     give: Vec<ItemKind>,
+    /// Test aid: how fast the water of a running fall runs down its
+    /// column, px/s — game feel is judged in the window, so it is
+    /// settable from the command line instead of by recompiling.
+    #[arg(long, value_name = "PX_PER_S", default_value_t = mechanics::COLUMN_SPEED_PX_PER_S, hide = true)]
+    water_speed: f32,
     /// Render one full-world still (every layer, object, the lion) to a
     /// PNG and exit — no window, for checking placement.
     #[arg(long, value_name = "PATH")]
@@ -637,7 +642,15 @@ impl Game {
                         self.pry_target = None;
                     }
                 }
-                if step_machinery(&mut self.boulders, &mut self.falls, &mut self.water, terrain, level, wh) {
+                if step_machinery(
+                    &mut self.boulders,
+                    &mut self.falls,
+                    &mut self.water,
+                    self.args.water_speed,
+                    terrain,
+                    level,
+                    wh,
+                ) {
                     set_water_walls(&self.falls, terrain, &self.water, wh);
                     if self.water.as_ref().is_some_and(|w| !w.flowing()) {
                         lake_answers_creatures(
@@ -1170,11 +1183,14 @@ fn start_pry(
 /// when every fall of the level is closed the pool's own edge is
 /// answered — its supply is cut, its art becomes the still pool, and
 /// the shore opens. True when any of that happened this tick, which is
-/// when the water's walls have to be put down again.
+/// when the water's walls have to be put down again. `column_speed` is
+/// how fast the water of a fall that still runs moves (the engine's own
+/// number is `COLUMN_SPEED_PX_PER_S`; the game lets it be tuned).
 fn step_machinery(
     boulders: &mut [Boulder],
     falls: &mut [Waterfall],
     water: &mut Option<Supply>,
+    column_speed: f32,
     terrain: &mut Terrain,
     level: &LevelAssets,
     world_h: f32,
@@ -1196,7 +1212,7 @@ fn step_machinery(
     }
     let mut changed = false;
     for f in falls.iter_mut() {
-        f.step(PHYS_DT);
+        f.step(PHYS_DT, column_speed);
         if f.flowing() && boulders.iter().any(|b| f.plugged_by(b)) {
             changed |= f.cut();
         }

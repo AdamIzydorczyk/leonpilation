@@ -75,6 +75,8 @@ mechanism under test instead of replaying the level opening.
 `--give stick` (also `machete`/`packa`/`pickaxe`/`fruit`) puts a tool in
 the kit's first slot on the first frame, so a mechanism that needs a held
 tool can be tested without walking the level to its pickup.
+`--water-speed PX` sets how fast the water of a running fall moves — game
+feel is judged in the window, so tuning it never needs a recompile.
 `--no-bg` is the test view: the backdrop layers AND the painted
 scenery placed as objects (`PICT`/`ANIBACK`/`ANITAB` — including the
 `pict_plan*` backdrop pieces and `pict_lisc0` leaf clusters) all drop
@@ -395,8 +397,11 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   again, inside the column's own box: never a gap at the head, never an
   overshoot past the pool, and the strip is a whole number (13) of its
   own chevron repeats, so the wrap is phase-continuous and reads as
-  falling water rather than a picture that drifts and jumps. The rate is
-  measured from the reference footage, named in `mechanics`. The crest
+  falling water rather than a picture that drifts and jumps. Its speed is
+  the group's own `speed=6` read as pattern repeats a second (~160
+  px/s); the reference footage runs faster, which reads as a torrent on
+  screen, so the rate is a tuned value and `--water-speed` sets it from
+  the command line. The crest
   and the splash play the row lists they already carry; a closed fall
   draws none of its three. And what the level placed inside
   its water is not there while that water runs — the two `RYBA` in the

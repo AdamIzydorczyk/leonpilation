@@ -92,18 +92,24 @@ const STREAM_KIND: &str = "STRUMIEN";
 const FLOW_KIND: &str = "SPLYW";
 const SPLASH_KIND: &str = "PIANA";
 
-/// How fast the water of a fall runs down its column, px/s. The column
-/// is drawn as one tall strip and the group says how it moves instead
-/// of giving it frames — `wodospad.grp` writes `offset=5` and `speed=6`
-/// beside its `STRUMIEN` member — but what those two numbers mean is
-/// not in the shipped data, so the rate here is measured from the
-/// reference itself: `reference/video/levels/ZARIA.01.mkv` at ~110 s
-/// shows the pattern of a running column displaced ~22 px further down
-/// in every one of its ~28 distinct frames per second, i.e. the strip's
-/// whole height in about half a second. (The cooker keeps a `.grp`'s
-/// member lines but not their property lines yet, so this is named here
-/// until it does.)
-pub const COLUMN_SPEED_PX_PER_S: f32 = 600.0;
+/// The column's own pattern repeat, px: the `STRUMIEN` strip is 13 whole
+/// chevrons over its 349 px height (measured from the cooked sheet —
+/// its strongest vertical frequency is exactly 349/13), which is also
+/// why scrolling by a whole strip lands on the same picture.
+const COLUMN_PATTERN_PX: f32 = 26.85;
+
+/// How many times a second a column's pattern steps: the `speed=6` that
+/// `wodospad.grp` writes beside its `STRUMIEN` member (the cooker keeps
+/// a `.grp`'s member lines but not their property lines yet, so the
+/// authored number is named here until it does). Taken as pattern
+/// repeats a second it is 161 px/s. The reference footage runs faster
+/// than that — `reference/video/levels/ZARIA.01.mkv` at ~110 s shows a
+/// running column displaced ~22 px in every one of its ~28 distinct
+/// frames a second, its whole height in half a second — but that reads
+/// as a torrent on screen, so the feel stays at the authored rate:
+/// `COLUMN_PATTERN_PX * COLUMN_STEPS_PER_SECOND`.
+const COLUMN_STEPS_PER_SECOND: f32 = 6.0;
+pub const COLUMN_SPEED_PX_PER_S: f32 = COLUMN_PATTERN_PX * COLUMN_STEPS_PER_SECOND;
 
 /// The lake: its authored art box, its state from the script, and the
 /// rule that running water keeps the bank out of reach.
@@ -306,10 +312,12 @@ impl Waterfall {
     }
 
     /// Time passes for a fall that still falls: its water runs down the
-    /// strip (see `column_scroll`).
-    pub fn step(&mut self, dt: f32) {
+    /// strip (see `column_scroll`). The caller sets the rate — the
+    /// engine's own is `COLUMN_SPEED_PX_PER_S`, and the game lets it be
+    /// tuned from the command line (`--water-speed`).
+    pub fn step(&mut self, dt: f32, speed_px_per_s: f32) {
         if self.flowing {
-            self.scroll = (self.scroll + dt * COLUMN_SPEED_PX_PER_S) % self.strip_h.max(1.0);
+            self.scroll = (self.scroll + dt * speed_px_per_s) % self.strip_h.max(1.0);
         }
     }
 
@@ -1037,12 +1045,12 @@ mod tests {
         assert_eq!(strip, 349.0, "the authored STRUMIEN strip is 349 px tall");
 
         // One second of a running fall (120 steps at `PHYS_DT`): its
-        // water is down the strip at the rate the reference shows,
+        // water is down the strip at the rate the engine runs it,
         // wrapped inside the strip so the draw never leaves the head of
         // the fall or overshoots the pool.
         const STEPS: u32 = 120;
         for _ in 0..STEPS {
-            f.step(PHYS_DT);
+            f.step(PHYS_DT, COLUMN_SPEED_PX_PER_S);
         }
         let one_second = (STEPS as f32 * PHYS_DT * COLUMN_SPEED_PX_PER_S) % strip;
         assert!(
@@ -1051,7 +1059,7 @@ mod tests {
             f.column_scroll()
         );
         for _ in 0..STEPS * 60 {
-            f.step(PHYS_DT);
+            f.step(PHYS_DT, COLUMN_SPEED_PX_PER_S);
         }
         assert!(
             (0.0..strip).contains(&f.column_scroll()),
@@ -1062,11 +1070,11 @@ mod tests {
         // A fall that was cut keeps its picture: the water does not run.
         let mut g = Waterfall::from_members(&members, &placed, |i| Some(fall_box(&placed[i])))
             .expect("the same group again");
-        g.step(PHYS_DT);
+        g.step(PHYS_DT, COLUMN_SPEED_PX_PER_S);
         let held = g.column_scroll();
         assert!(g.cut());
         for _ in 0..120 {
-            g.step(PHYS_DT);
+            g.step(PHYS_DT, COLUMN_SPEED_PX_PER_S);
         }
         assert_eq!(g.column_scroll(), held, "a closed fall's water stands still");
     }
