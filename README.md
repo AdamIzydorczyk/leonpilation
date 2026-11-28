@@ -191,6 +191,10 @@ cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i6" --give stick 
 # one station, one stone: press again without moving and nothing answers
 cargo run -p ll_game -q -- --spawn "1450,270" --script "x,i1.6,x,i1.6" --give stick
 #   → the press that lands at the stone, then "nothing within reach to work on"
+# in the WINDOW the same is one press per station: press X once, walk to
+# the next stone, and nothing works it until X is pressed again (a press
+# is one physics tick, never a state that stays on — the three stones are
+# three presses). No script can say that: its `x` is already a press.
 # the water of a fall that runs stops the walk at its column
 cargo run -p ll_game -q -- --spawn "1250,480" --script "a0.4,x,i0.2" --no-bg
 #   → the lion is stopped at x=1232, his edge at the wall the fall at 1200 makes

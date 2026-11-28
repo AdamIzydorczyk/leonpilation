@@ -600,6 +600,12 @@ impl Game {
         self.phys_acc += dt;
         let mut steps = 0;
         while self.phys_acc >= PHYS_DT && steps < 8 {
+            // Read and clear the one-shot keys for this tick (see
+            // `take_presses`). They are read here, not stored: the use key
+            // once stayed latched, and one press of X then worked every
+            // stone the lion walked up to.
+            let (jump_pressed, equip_pressed, use_pressed) =
+                take_presses(&mut self.jump_latch, &mut self.equip_latch, &mut self.use_latch);
             let input = if let Some(sc) = &self.script {
                 sc.input_at(self.phys_steps)
             } else if self.args.auto_walk {
@@ -615,19 +621,18 @@ impl Game {
             } else {
                 StepInput {
                     dir,
-                    jump_pressed: self.jump_latch,
+                    jump_pressed,
                     jump_held: self.jump_held,
                     up: self.up_held,
                     down: self.down_held,
-                    equip_pressed: self.equip_latch, use_pressed: self.use_latch,
+                    equip_pressed,
+                    use_pressed,
                 }
             };
-            self.jump_latch = false;
             if input.equip_pressed {
                 self.inventory.cycle_selected();
                 log::info!("equipment: {}", self.inventory.selected().map_or("none", ItemKind::label));
             }
-            self.equip_latch = false;
             if let Some(terrain) = &mut self.terrain {
                 let from_x = lion.x;
                 lion.set_climb(climb_zone(&self.gadgets, level, lion));
@@ -1997,6 +2002,15 @@ fn hud_sprites(inventory: &Inventory, level: &LevelAssets, cam: &FollowCam) -> V
     out
 }
 
+/// One physics tick of the one-shot keys: each is read AND cleared here,
+/// so a press is exactly one tick and never a state that stays on. A latch
+/// left set repeats its action at whatever the lion walks up to next — the
+/// use key once was, and a single X then worked every stone on the cliff
+/// without another press.
+fn take_presses(jump: &mut bool, equip: &mut bool, use_key: &mut bool) -> (bool, bool, bool) {
+    (std::mem::take(jump), std::mem::take(equip), std::mem::take(use_key))
+}
+
 /// Which way a lion frame is flipped: every sheet of his is drawn
 /// RIGHT-facing — `walk`, `idle`, `jump`, `climb`, `look_up`, `stone`, and
 /// `wet`, the fall in — except `dry`, the way out of the water, whose
@@ -2180,6 +2194,20 @@ fn main() -> std::process::ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_key_press_is_one_physics_tick_not_a_state() {
+        // X is a press: one tick sees it and it is gone again. Latched, one
+        // press would work every stone the lion walks up to, and the
+        // level's three stations are meant to cost three presses.
+        let (mut jump, mut equip, mut use_key) = (false, false, false);
+        assert_eq!((false, false, false), take_presses(&mut jump, &mut equip, &mut use_key));
+        jump = true;
+        use_key = true;
+        assert_eq!((true, false, true), take_presses(&mut jump, &mut equip, &mut use_key));
+        assert_eq!((false, false, false), take_presses(&mut jump, &mut equip, &mut use_key));
+        assert_eq!((false, false, false), take_presses(&mut jump, &mut equip, &mut use_key));
+    }
 
     #[test]
     fn the_way_out_of_the_water_is_the_only_lion_sheet_drawn_left_facing() {
