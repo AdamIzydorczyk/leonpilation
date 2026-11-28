@@ -402,19 +402,40 @@ fn bake_animations(
         // whole climb is those words (`10,300,m 9,-40`).
         let mut moves: Vec<(usize, i32, i32)> = Vec::new();
         let mut loops: Vec<(usize, usize)> = Vec::new();
+        // ATC_ON arms the state's attack, ATC_OFF disarms it; paired as
+        // they are written, inclusive. This is how the original lets a
+        // hit land — damage flows only through these windows.
+        let mut atc: Vec<(usize, usize)> = Vec::new();
+        let mut armed: Option<usize> = None;
         for f in &mstate.frames {
             let Some(idx) = f.frame_index_1based.checked_sub(1) else { continue };
             let idx = idx as usize;
             if idx >= frame_count {
                 continue;
             }
+            let row = timeline.len();
             if let Some(mv) = commanded_move(&f.directives) {
-                moves.push((timeline.len(), mv.0, mv.1));
+                moves.push((row, mv.0, mv.1));
             }
             if let Some(to) = loop_target(&f.directives) {
-                loops.push((timeline.len(), to));
+                loops.push((row, to));
+            }
+            for d in &f.directives {
+                if d.eq_ignore_ascii_case("ATC_ON") {
+                    armed.get_or_insert(row);
+                } else if d.eq_ignore_ascii_case("ATC_OFF")
+                    && let Some(from) = armed.take()
+                {
+                    atc.push((from, row));
+                }
             }
             timeline.push((idx, f.duration_ms));
+        }
+        // An attack armed but never disarmed stays armed to the state's
+        // last row — that is what the script wrote, and the original's
+        // getter reads the window open until the state ends.
+        if let Some(from) = armed {
+            atc.push((from, timeline.len() - 1));
         }
         // A loop that jumps past the rows this state actually has is
         // dropped with the rest of what the sheet cannot draw.
@@ -438,6 +459,7 @@ fn bake_animations(
                 commands,
                 moves,
                 loops,
+                atc,
             });
         }
     }

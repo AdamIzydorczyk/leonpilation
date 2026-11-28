@@ -154,6 +154,16 @@ pub struct StateTimeline {
     /// shipped scripts never disagree about which row is meant.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub loops: Vec<(usize, usize)>,
+    /// The windows a state arms its own attack: `(row that writes ATC_ON,
+    /// row that writes ATC_OFF)`, both inclusive, indexing into
+    /// `timeline`. This is the original's own law of hurting things —
+    /// `PR-549/PR-553`'s pinned rule is that damage flows ONLY through
+    /// these authored windows, never through a bare touch. The lion's
+    /// `A_FIGHT` rows are the ones that need them: his machete lands at
+    /// the rows between `8,300,ATC_ON` and `13,100,ATC_OFF`, and the
+    /// packa states are the same pattern on their own rows.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub atc: Vec<(usize, usize)>,
 }
 
 /// Frame index for an authored `0,duration` pacing row: it advances no

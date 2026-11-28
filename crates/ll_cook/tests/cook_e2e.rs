@@ -296,6 +296,24 @@ fn cook_zaria01_end_to_end() {
     assert_eq!(climb.sheet, "use");
     assert_eq!(climb.moves, [(10, 9, -40), (12, 9, -40)], "the authored climb rows");
     assert_eq!(climb.loops, [(11, 2)], "the row its own cycle jumps back to");
+    // The attack windows — the original's ONLY way a hit lands. Every
+    // fight state the lion owns arms one; the rows between ATC_ON and
+    // ATC_OFF are where the machete or the swatter is actually out.
+    for state in [
+        "A_FIGHT",
+        "A_FIGHT_DOWN",
+        "A_FIGHT_UP",
+        "A_FG_PACKA",
+        "A_FG_PACKA_DN",
+        "A_FG_PACKA_UP",
+    ] {
+        let f = m.animations.iter().find(|a| a.state == state).expect("fight state timeline");
+        assert!(!f.atc.is_empty(), "{state} arms its authored attack window");
+        assert!(
+            f.atc.iter().all(|(a, b)| a <= b && *b < f.timeline.len()),
+            "{state} windows stay inside its own rows"
+        );
+    }
     assert_eq!(
         m.animations.iter().filter(|a| !a.moves.is_empty()).count(),
         2,

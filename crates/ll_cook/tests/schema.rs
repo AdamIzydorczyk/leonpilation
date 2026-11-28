@@ -48,6 +48,8 @@ fn sample() -> Manifest {
             // climb is the only states to write.
             moves: vec![(1, 9, -40)],
             loops: vec![(1, 0)],
+            // …and the attack window: armed at one row, disarmed at another.
+            atc: vec![(0, 1)],
         }],
         objects: vec![PlacedObject {
             kind: "LICHA".into(),
