@@ -272,6 +272,27 @@ cargo run -p ll_game -q -- --spawn "1790,620" --script "i0.3,x,i4,w0.6" --give p
 # and the next one starts at the level's 100, and the interface says both:
 # `hud_energia`'s ten frames ARE the meter (the face fading to a bald
 # head), `cyfryd` counts the lives.
+# THE SAME KEY ANSWERS ITS OWN STATE AGAIN, because his raisers say so:
+# `A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE` and `A_FG_PACKA_DN(x)=
+# K_FIRE` raise the attack at ANY row of the one already running (x = any
+# row), so mashing X mashes his states and `A_FIGHT(7)=K_DOWN,K_F1` even
+# switches the pose mid-swing. `[A_FIGHT_END]` writes one attack exit,
+# `A_FIGHT(6)=K_FIRE,K_F1`, so the recovery answers only from that row —
+# its second half, read off the recovery's own rows. The air poses name
+# NO recovery: `A_FIGHT_UP(9)=AC_BREAK_NEXT` hands straight back to the
+# jump, so an air blow ends at the air blow.
+# And after a hit lands, no second one reaches him for the shipped
+# number: the contact verb arms `[obj+0x102]=30` (PR-89, corrected to 30)
+# and that countdown falls one per 50 ms iteration of the engine clock,
+# so 30 × 50 ms = 1.5 s. What it LOOKS like is nowhere recorded, so the
+# engine shows it as a blink — a hurt body is drawn every other such
+# iteration, the lion and a struck animal alike (`Lion::blinking`,
+# `Creature::blinking`).
+cargo run -p ll_game -q -- --spawn "200,640" --script "x,i0.3,x,i0.3,x"
+#   → three "machete attacks (Ground)" lines: three presses, three swings
+cargo run -p ll_game -q -- --spawn "200,560" --script "j0.15,x,i0.4"
+#   → "machete attacks (Up): 36 rows" → the blow lands, and at its last
+#     row he is back in the air state: no crouching recovery pose in mid-air
 cargo run -p ll_game -q -- --spawn "200,640" --script "i0.2,x,i2,x,i2"
 #   → "machete attacks (Ground): 150 rows, its strike open at ticks
 #     [(45, 99), (129, 150)]" → "the lion's blow lands on the licha at

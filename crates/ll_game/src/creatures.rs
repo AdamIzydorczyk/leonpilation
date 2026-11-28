@@ -356,6 +356,14 @@ impl Creature {
         }
     }
 
+    /// Whether this body is playing its own reaction to a blow
+    /// (`A_DOSTAL`). The caller shows it as a blink — the same answer
+    /// the lion's hurt window gets, so the player can see which way a
+    /// hit went.
+    pub fn blinking(&self) -> bool {
+        self.phase == Phase::Hit
+    }
+
     /// True once the authored death state has played out: the caller
     /// hides the placement and drops the body.
     pub fn dying_finished(&self) -> bool {

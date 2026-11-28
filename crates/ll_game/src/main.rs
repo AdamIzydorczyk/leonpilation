@@ -1051,6 +1051,13 @@ impl Game {
 
         // --- build the sprite list
         let mut sprites: Vec<Sprite> = Vec::new();
+        // A body that was just hit is drawn every OTHER step: the blink
+        // is what this engine shows of the countdown that keeps the next
+        // blow off it (`Lion::blinking`), and its period is one
+        // iteration of the original's own 50 ms engine clock — the clock
+        // that countdown is counted on. Without it a hit is invisible
+        // except in the interface.
+        let blink_off = self.phys_steps % (2 * BLINK_TICKS) >= BLINK_TICKS;
         if self.show_bg {
             for layer in &level.manifest.layers {
                 let Some(tex) = level.layers.get(&layer.name) else { continue };
@@ -1124,6 +1131,9 @@ impl Game {
                 false => None,
             };
             if let Some(c) = creature.map(|k| &self.creatures[k]) {
+                if blink_off && c.blinking() {
+                    continue; // the animal's own answer to a blow that landed
+                }
                 let (anim_i, frame, mirrored) = c.current_frame(obj);
                 let spr = if creatures::is_swimmer(obj) {
                     let sheet = &obj.anims[anim_i].sheet;
@@ -1165,7 +1175,9 @@ impl Game {
             sprites.extend(ground_line_sprites(&self.ground_lines, dtex));
         }
 
-        if let Some(spr) = lion_sprite(level, lion, frame_idx, self.inventory.selected()) {
+        if !(blink_off && lion.blinking())
+            && let Some(spr) = lion_sprite(level, lion, frame_idx, self.inventory.selected())
+        {
             sprites.push(spr);
         }
 
@@ -1876,6 +1888,14 @@ fn row_ticks(ms: u32) -> i64 {
     (ms as f32 / 4.0 / 1000.0 / PHYS_DT).round() as i64
 }
 
+/// The tick at which one row of an authored state's row list begins —
+/// the sum of the rows before it, at the same ÷4 clock the state's
+/// animation plays at. A raiser written as `STATE(n)=…` opens at exactly
+/// this tick of the state it is written in.
+fn row_start_ticks(tl: &StateTimeline, row: usize) -> i64 {
+    row_ticks(tl.timeline.iter().take(row).map(|(_, d)| *d).sum())
+}
+
 /// One authored state's whole row list in fixed-step ticks: the same
 /// ÷4 clock its animation plays at, so the state and its art end
 /// together.
@@ -1933,10 +1953,32 @@ impl FightVariant {
     }
 }
 
+/// The row of `A_FIGHT_END` from which the recovery answers the attack
+/// key: `[A_FIGHT_END]` writes one attack raiser, `A_FIGHT(6)=K_FIRE,
+/// K_F1`, and that 6 is the row of the state it is written in.
+const FIGHT_END_RAISER_ROW: usize = 6;
+
+/// Half of a hurt body's blink cycle, in physics steps: one iteration of
+/// the original's 50 ms engine clock — the very clock its hurt countdown
+/// is counted on (see `lion::HIT_LOCK`) — so the hit is visible for as
+/// long as it is real.
+const BLINK_TICKS: u64 = (lion::ENGINE_ITERATION / PHYS_DT) as u64;
+
 fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
     let end = find_timeline(anims, "A_FIGHT_END", "fight")?;
     let end_ticks = state_ticks(end);
     let hit_len = find_timeline(anims, "A_DOSTAL", "hit").map_or(1, state_ticks).max(1);
+    // The recovery answers the attack key again from the row its own
+    // raiser names: `[A_FIGHT_END]` writes exactly one attack exit,
+    // `A_FIGHT(6)=K_FIRE,K_F1`, and a raiser's number is the row of the
+    // state it is written in. So the restart opens at the tick that row
+    // STARTS at — after `9,1800` and `7,200` on ZARIA.01, half the
+    // recovery. A recovery with no such row never restarts.
+    let end_restart = end
+        .timeline
+        .iter()
+        .position(|(frame, _)| *frame == FIGHT_END_RAISER_ROW)
+        .map_or(end_ticks, |row| row_start_ticks(end, row));
     let mut hands = Vec::new();
     for (kind, states) in [
         (ItemKind::Machete, ["A_FIGHT", "A_FIGHT_DOWN", "A_FIGHT_UP"]),
@@ -1971,6 +2013,7 @@ fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
                 end_timeline: end.clone(),
                 atk_ticks,
                 end_ticks,
+                end_restart,
                 windows,
             })
         });

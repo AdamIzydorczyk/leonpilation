@@ -71,11 +71,18 @@ pub const LION_CONTACT_DAMAGE: f32 = 35.0;
 const HIT_IMPULSE_X: f32 = 320.0;
 const HIT_IMPULSE_UP: f32 = 250.0;
 
-/// Invulnerability after a hit lands, alongside the state itself. The
-/// reference build gates repeat hits by name (`hit_cd`); its length
-/// is not read, so this is engine tuning — about half a second past
-/// the reaction.
-const HURT_GRACE: f32 = 0.5;
+/// How long a body is immune after a hit lands, and how long it blinks
+/// (see `Lion::blinking`). This one is the original's own number: the
+/// lion's contact method arms `[obj+0x102] = 0x1e` = 30 and its gate
+/// drops any repeat hit while that countdown runs (the reference build's
+/// PR-89, whose PR follow-up corrected the arm from 14 to 30), and the
+/// countdown falls exactly one per engine iteration — the 50 ms row-clock
+/// iteration the reference runs the whole lion on. 30 × 50 ms = 1.5 s.
+const HIT_LOCK: f32 = 30.0 * 0.05;
+
+/// Physics ticks in one iteration of that 50 ms engine clock — the
+/// blink's own period, half of it drawn and half of it not.
+pub const ENGINE_ITERATION: f32 = 0.05;
 
 pub const RUN_SPEED: f32 = 100.0; // 80 felt sluggish next to the tuned jump,
                                     // 150 far too fast in earlier windows
@@ -452,6 +459,9 @@ pub struct FightSpec {
     pub end_timeline: StateTimeline,
     pub atk_ticks: i64,
     pub end_ticks: i64,
+    /// The tick of the recovery from which its own raiser answers the
+    /// attack key again (see `load_fight`: `A_FIGHT_END(6)`).
+    pub end_restart: i64,
     pub windows: Vec<(i64, i64)>,
 }
 
@@ -879,8 +889,7 @@ impl Lion {
     /// body), and the caller strikes only while `fight_hit_open()`
     /// says the authored window is open.
     pub fn start_fight(&mut self, spec: &FightSpec) -> bool {
-        if self.fight_phase != 0
-            || self.hit_ticks > 0
+        if self.hit_ticks > 0
             || self.diving()
             || self.diving_out()
             || self.pry_ticks > 0
@@ -890,10 +899,35 @@ impl Lion {
         {
             return false;
         }
+        // Pressing the key again while a fight is already running is what
+        // his script itself says to do: `A_FIGHT(x)=K_FIRE`,
+        // `A_FIGHT_DOWN(x)=K_FIRE` and `A_FG_PACKA_DN(x)=K_FIRE` — at ANY
+        // row of the attack the fire key raises it again, from the top of
+        // its rows, and `A_FIGHT(7)=K_DOWN,K_F1` even switches the pose
+        // mid-swing. The recovery answers later and only once: `[A_FIGHT
+        // _END]`'s one attack exit is `A_FIGHT(6)=K_FIRE,K_F1`, whose row
+        // the state only reaches after its first two art rows — the 1800
+        // ms hold and a 200 ms one — have run their clock.
+        let restarts = match self.fight_phase {
+            2 => self.fight_elapsed >= spec.end_restart,
+            _ => true,
+        };
+        if !restarts {
+            return false;
+        }
         self.fight_phase = 1;
         self.fight_variant = spec.variant;
         self.fight_atk = spec.atk_ticks;
-        self.fight_end = spec.end_ticks;
+        // The `_UP` poses have no recovery of their own to chain into:
+        // `[A_FIGHT_UP]`'s last rows hand straight back to the jump
+        // (`A_FIGHT_UP(9)=AC_BREAK_NEXT` → A_JUMP), so the air attack
+        // ends with the air attack. Only the ground poses name
+        // `A_FIGHT_END` (`A_FIGHT(1)=AC_BREAK_NEXT`).
+        self.fight_end = if spec.variant == FightVariant::Up {
+            0
+        } else {
+            spec.end_ticks
+        };
         self.fight_elapsed = 0;
         self.fight_windows = spec.windows.clone();
         self.fight_id += 1;
@@ -937,7 +971,7 @@ impl Lion {
             return false;
         }
         self.energy = (self.energy - dmg).max(0.0);
-        self.hurt_cd = len_ticks as f32 * PHYS_DT + HURT_GRACE;
+        self.hurt_cd = HIT_LOCK;
         if self.chisel_ticks > 0 {
             return true; // hit, but the climb does not stop: his own state
         }
@@ -966,6 +1000,16 @@ impl Lion {
     /// Whether the hit reaction is being played.
     pub fn hurting(&self) -> bool {
         self.hit_ticks > 0
+    }
+
+    /// Whether the body is inside the countdown a landed hit arms — the
+    /// window in which no second blow reaches him. ENGINE READING, and
+    /// the one part of that countdown the readable data does not say:
+    /// it arms the number and never records what it looks like, so this
+    /// engine shows it as a blink. Without it a hit is invisible until
+    /// the interface's head changes.
+    pub fn blinking(&self) -> bool {
+        self.hurt_cd > 0.0
     }
 
     pub fn energy(&self) -> f32 {
@@ -1301,7 +1345,9 @@ impl Lion {
                 self.fight_elapsed += 1;
                 self.fight_atk -= 1;
                 if self.fight_atk <= 0 {
-                    self.fight_phase = 2;
+                    // An air pose ends at itself — its own state hands
+                    // back to the jump — so no recovery follows it.
+                    self.fight_phase = if self.fight_end > 0 { 2 } else { 0 };
                     self.fight_elapsed = 0;
                 }
             },
@@ -2674,6 +2720,7 @@ mod tests {
             end_timeline: walk(),
             atk_ticks: 24,
             end_ticks: 12,
+            end_restart: 6,
             windows,
         }
     }
@@ -2697,9 +2744,6 @@ mod tests {
             lion.step(&still, &terrain, 2240.0);
         }
         assert!(lion.fight_hit_open(), "between `ATC_ON` and `ATC_OFF` it is");
-        // One press, one attack: his chain runs on to its own end, and
-        // a second press in the middle of it is not a second swing.
-        assert!(!lion.start_fight(&spec));
         for _ in 0..18 {
             lion.step(&still, &terrain, 2240.0);
         }
@@ -2709,6 +2753,69 @@ mod tests {
             lion.step(&still, &terrain, 2240.0);
         }
         assert_eq!(lion.action(), Action::Idle, "and when its rows are done, so is the fight");
+    }
+
+    #[test]
+    fn pressing_the_key_again_starts_the_swing_again() {
+        // Spamming is not this engine's courtesy, it is his script's:
+        // `A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE` and
+        // `A_FG_PACKA_DN(x)=K_FIRE` raise the attack again at ANY row of
+        // the one already running, and `A_FIGHT(7)=K_DOWN,K_F1` even
+        // switches the pose in the middle of it.
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        let spec = fight_spec(vec![(5, 10)]);
+        let still = StepInput::default();
+        assert!(lion.start_fight(&spec));
+        for _ in 0..7 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(lion.fight_hit_open(), "the first swing is mid-window");
+        let first = lion.fight_id();
+        assert!(lion.start_fight(&spec), "a press inside the attack is another one");
+        assert_ne!(lion.fight_id(), first, "and a swing the caller can tell apart");
+        for _ in 0..4 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(!lion.fight_hit_open(), "the new swing runs its own rows from the top");
+
+        // The recovery is the one part that answers late: `[A_FIGHT_END]`
+        // names its attack raiser at a row of its own (`A_FIGHT(6)=
+        // K_FIRE,K_F1`), reached only after the rows before it.
+        for _ in 0..20 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(lion.action(), Action::FightEnd);
+        for _ in 0..5 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(!lion.start_fight(&spec), "before that row the recovery holds");
+        lion.step(&still, &terrain, 2240.0);
+        assert!(lion.start_fight(&spec), "at it the next swing is ready");
+    }
+
+    #[test]
+    fn an_air_attack_ends_at_itself_and_not_in_the_ground_recovery() {
+        // The `_UP` poses name no end state: `[A_FIGHT_UP]`'s last rows
+        // hand back to the jump (`A_FIGHT_UP(9)=AC_BREAK_NEXT` → A_JUMP).
+        // Playing the ground `A_FIGHT_END` there was the air attack
+        // holding a crouching pose in mid-air.
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(300.0, 400.0); // mid-jump, falling
+        let spec = FightSpec {
+            variant: FightVariant::Up,
+            ..fight_spec(vec![(3, 8)])
+        };
+        let still = StepInput::default();
+        assert!(lion.start_fight(&spec));
+        assert_eq!(lion.action(), Action::FightUp, "the air pose his state names");
+        for _ in 0..24 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(lion.vy > 0.0, "the air body keeps falling through the pose");
+        assert!(!lion.fighting(), "and the state ends at its own last row");
+        assert_ne!(lion.action(), Action::FightEnd, "no ground recovery follows it");
     }
 
     #[test]
@@ -2731,6 +2838,25 @@ mod tests {
             steps += 1;
         }
         assert_eq!(lion.energy(), 90.0, "one blow takes one bite");
+
+        // The gate's length is the shipped number, not a feel: the lion's
+        // contact method arms `[obj+0x102] = 30` and that countdown
+        // falls one per 50 ms iteration of the original's clock. While it
+        // runs the body blinks, which is this engine's visible half of a
+        // window the readable data only arms.
+        let mut extra = 0;
+        while !lion.hit_from(340.0, 10.0, 24) {
+            assert!(lion.blinking(), "the blink is the same window");
+            lion.step(&StepInput::default(), &terrain, 2240.0);
+            extra += 1;
+            assert!(extra < 200, "the lock is 30 iterations, not longer");
+        }
+        let held = (steps + extra) as f32 * PHYS_DT;
+        assert!(
+            (held - 30.0 * 0.05).abs() < 0.02,
+            "it holds the authored 30 iterations: {held:.3}s"
+        );
+        assert_eq!(lion.energy(), 80.0, "and out of it the next bite lands");
     }
 
     #[test]

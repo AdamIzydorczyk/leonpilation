@@ -121,7 +121,13 @@ opening chain. Concrete gaps to close:
   Energy and lives are live now, and the interface reads them:
   `hud_energia`'s ten frames are the meter (the face fading to a bald
   head), `cyfryd` counts the lives (5, energy 100 — the level-start
-  numbers, reference PR-550). Balloons (`BAL`) heal +32 to the full 100
+  numbers, reference PR-550). Re-pressing the key re-raises his attack,
+  exactly as `A_FIGHT(x)=K_FIRE` says, and the air poses end at
+  themselves (`A_FIGHT_UP(9)→A_JUMP`). After a hit the shipped receiver
+  countdown — `[obj+0x102]=30` at 50 ms an iteration, so 1.5 s — keeps
+  the next bite off him; the readable data records no visual for that
+  window, so the engine blinks the hurt body (`Lion::blinking`).
+  Balloons (`BAL`) heal +32 to the full 100
   and are skipped outright at full energy (PR-536), popping with their
   authored `A_DEAD`. Still open: his own throw (`A_RZUT`/`A_RZUT_UP`,
   the coconut he hurls — the engine has no thrown-fruit projectile yet),
