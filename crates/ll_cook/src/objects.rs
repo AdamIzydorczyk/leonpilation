@@ -9,11 +9,16 @@
 //! - `<TYPE>,<art>.seq,x,y` — a static picture placed at x,y: `PICT`
 //!   (backdrop planes `plan4..6`, foliage `lisc*`, …) and the members
 //!   of an expanded group (`GRABOBJ,kijek.seq,0,0`) use this form.
-//! - `GRABG,x,y,<stem>.grp` — a GROUP HEADER: the `.grp` record
-//!   (ANIMACJE leaf table `GRABG`) is itself a placement list whose
-//!   entries are offsets from the header position. This is how the
-//!   original places the pickables (ZARIA.01: the stick at
-//!   190,210, the pickaxe at 2113,350). The cooker expands them.
+//! - `<TOKEN>,x,y,<stem>.grp` — a GROUP HEADER: the `.grp` record (the
+//!   ANIMACJE leaf table named by TOKEN) is itself a placement list
+//!   whose entries are offsets from the header position. Any token can
+//!   head a group (the reference build counts GRUPA, GRABG, SKOCZNIE,
+//!   ZWODOSPD, GRUPA2 in the shipped levels). This is how the original
+//!   places the pickables (ZARIA.01: the stick at 190,210, the
+//!   pickaxe at 2113,350) and its three waterfalls
+//!   (`ZWODOSPD,992,610,wodospad.grp`: a painted column, the flowing
+//!   strip over it, and the splash at its foot). The cooker expands
+//!   them.
 //! - Property lines (`damage=20`), movement-parameter lines (`1 33,-3`,
 //!   `23,30;53,160`), rect lines (`DRECT,...`) and blank lines are not
 //!   placements and are skipped.
@@ -37,9 +42,16 @@ pub struct Placement {
     /// Per-entry property lines attached to this placement (bounds=,
     /// scope=, damage=, energy=), key and raw value verbatim.
     pub props: Vec<(String, String)>,
-    /// For a `GRABG` group header: the `.grp` record naming its
-    /// members (verbatim, e.g. "kij.grp"). None for every other line.
+    /// For a group header: the `.grp` record naming its members
+    /// (verbatim, e.g. "kij.grp", "wodospad.grp"). None for every
+    /// other line.
     pub group: Option<String>,
+    /// Parameters written after the coordinates, kept verbatim. 4 of
+    /// the 2188 shipped entries carry any: ZARIA.01's three `KAMIEN`
+    /// lines each name one number (`kamien1.mov,1360,250,1308`),
+    /// KADMAR.07's palm five. What they mean is per kind; the cooker
+    /// reads none of them.
+    pub params: Vec<i32>,
     /// Set by the cooker on the members of an expanded group: the
     /// header's position. Members sharing it are one authored set.
     pub from_group: Option<(i32, i32)>,
@@ -92,12 +104,14 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         y,
                         props: Vec::new(),
                         group: None,
+                        params: Vec::new(),
                         from_group: None,
                     });
                 }
             }
-            // GRABG,x,y,<stem>.grp — group header; expanded by the cooker.
-            [kind, x, y, grp] if kind.eq_ignore_ascii_case("GRABG") && grp.ends_with(".grp") => {
+            // <TOKEN>,x,y,<stem>.grp — group header; expanded by the
+            // cooker. Any token may head one.
+            [kind, x, y, grp] if grp.ends_with(".grp") => {
                 if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
                     out.push(Placement {
                         kind: (*kind).to_owned(),
@@ -107,13 +121,27 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         y,
                         props: Vec::new(),
                         group: Some(grp.to_lowercase()),
+                        params: Vec::new(),
                         from_group: None,
                     });
                 }
             }
             // TYPE,art.ani|dummy,script.mov,x,y[,extra...]
-            [kind, _art, script, x, y, ..] if script.len() > 4 => {
-                if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
+            [kind, _art, script, xs, ys, rest @ ..] if script.len() > 4 => {
+                // Coordinates first, whatever follows them is kept as
+                // written (KADMAR.07 writes `640,640  -37,-7 -1 100 0`:
+                // the y field carries the first parameter after a space).
+                let coord = |s: &str| s.split_whitespace().next().and_then(|t| t.parse().ok());
+                if let (Some(x), Some(y)) = (coord(xs), coord(ys)) {
+                    let mut after_y = ys.split_whitespace();
+                    after_y.next(); // the coordinate itself
+                    let params = after_y
+                        .chain(
+                            rest.iter()
+                                .flat_map(|f| f.split(|c: char| c == ',' || c.is_whitespace())),
+                        )
+                        .filter_map(|t| t.trim().parse().ok())
+                        .collect();
                     out.push(Placement {
                         kind: (*kind).to_owned(),
                         seq_stem: None,
@@ -122,6 +150,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         y,
                         props: Vec::new(),
                         group: None,
+                        params,
                         from_group: None,
                     });
                 }
@@ -186,6 +215,8 @@ mod tests {
             ("DRABINKA", None, Some("drab.mov"), 180, 510),
             ("PALMA", None, Some("palm.mov"), 820, 435),
             ("KATAPULT", None, Some("kat.mov"), 300, 588),
+            // A group header is a placement too; the cooker expands it.
+            ("ZWODOSPD", None, None, 992, 610),
         ];
         assert_eq!(p.len(), want.len(), "{p:?}");
         for (got, (k, s, m, x, y)) in p.iter().zip(want) {
@@ -205,6 +236,20 @@ mod tests {
         assert_eq!(collide("PALMA").as_deref(), Some("18,40;80,40"));
         assert_eq!(collide("KATAPULT").as_deref(), Some("7,45;40,45"));
         assert_eq!(collide("DRABINKA"), None);
+        // The group header names the record holding its members, and
+        // the parameter after the coordinates of the KAMIEN line is
+        // kept verbatim (what it means is the engine's to read).
+        assert_eq!(p.last().unwrap().group.as_deref(), Some("wodospad.grp"));
+        assert_eq!(p[0].params, [1308]);
+    }
+
+    #[test]
+    fn keeps_parameters_written_after_the_coordinates() {
+        // KADMAR.07 writes them space-separated on the y field.
+        let p = parse_placements("1\nKPALMA,xxx,kpal.mov,640,640  -37,-7 -1 100 0\n");
+        assert_eq!(p.len(), 1);
+        assert_eq!((p[0].x, p[0].y), (640, 640));
+        assert_eq!(p[0].params, [-37, -7, -1, 100, 0]);
     }
 
     #[test]

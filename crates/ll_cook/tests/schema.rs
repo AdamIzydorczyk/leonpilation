@@ -55,6 +55,7 @@ fn sample() -> Manifest {
                 by_x: true,
                 gate: None,
                 transitions: vec![],
+                physics: None,
             }],
             bounds: Some([100, 180]),
             scope: vec![20],
@@ -65,7 +66,12 @@ fn sample() -> Manifest {
                 cap: [40.0, 0.0],
                 gravity: [0.0, 100.0],
             }),
-            group: None,
+            // The two fields the level's own text carries verbatim: a
+            // group header's position (ZARIA.01's pickables and its
+            // waterfalls) and the parameter after the coordinates
+            // (its KAMIEN lines).
+            group: Some(PointI32 { x: 992, y: 610 }),
+            params: vec![1308],
         }],
         ground: Ground {
             polylines: vec![vec![PointI32 { x: -100, y: 1500 }, PointI32 { x: 3000, y: 1500 }]],

@@ -425,10 +425,11 @@ fn bake_objects(
         }
     }
 
-    // Group expansion: `GRABG,x,y,stem.grp` headers place the members
-    // written in the `.grp` record (ANIMACJE, leaf table GRABG) at
-    // offsets from the header — how the original places its
-    // pickables (ZARIA.01: stick 190,210, pickaxe 2113,350).
+    // Group expansion: `<TOKEN>,x,y,stem.grp` headers place the members
+    // written in the `.grp` record (ANIMACJE, leaf table TOKEN) at
+    // offsets from the header — how the original places its pickables
+    // (ZARIA.01: stick 190,210, pickaxe 2113,350) and its waterfalls
+    // (ZWODOSPD 992,610 / 1090,610 / 1190,600).
     let mut expanded = Vec::new();
     for p in placements {
         let Some(grp) = p.group.clone() else {
@@ -439,7 +440,7 @@ fn bake_objects(
             .map(|r| (ctx.anim_hd, r))
             .or_else(|_| find_record(ctx.anim_cd, ctx.opts.level, &grp).map(|r| (ctx.anim_cd, r)));
         let Ok((cont, rec)) = found else {
-            log::warn!("group {grp} not found (GRABG at {},{})", p.x, p.y);
+            log::warn!("group {grp} not found ({} at {},{})", p.kind, p.x, p.y);
             continue;
         };
         let text = decode_text(payload(cont, &rec)?);
@@ -475,6 +476,7 @@ fn bake_objects(
                     by_x: false,
                     gate: None,
                     transitions: Vec::new(),
+                    physics: None,
                 }],
                 physics: None,
             }),
@@ -527,6 +529,7 @@ fn bake_objects(
                 by_x: st.by_x,
                 gate: st.gate.clone(),
                 transitions: st.transitions.clone(),
+                physics: st.physics,
             });
         }
         if anims.is_empty() {
@@ -570,6 +573,7 @@ fn bake_objects(
             energy: prop("energy").into_iter().flatten().next(),
             physics: script.physics,
             group: p.from_group.map(|(x, y)| PointI32 { x, y }),
+            params: p.params,
         });
     }
     // Backdrop pictures first so actors draw on top of them.
@@ -622,6 +626,11 @@ struct ObjState {
     gate: Option<String>,
     /// Transition lines (target state, condition), verbatim.
     transitions: Vec<(String, String)>,
+    /// This state's own `F`/`T`/`G` words: the physics the object
+    /// obeys while it is in this state, which the shipped scripts write
+    /// out per state (a stone holds still but falls in `A_STOP`, and
+    /// rolls down the cliff in `A_GO`).
+    physics: Option<ObjectPhysics>,
 }
 
 fn parse_object_script(
@@ -682,7 +691,25 @@ fn parse_object_script(
             .and_then(|f| f.directives.iter().find_map(|d| d.strip_prefix("WAIT ").map(str::to_owned)));
         let transitions =
             mstate.transitions.iter().map(|(t, _, c)| (t.clone(), c.clone())).collect();
-        states.push(ObjState { stem, name: name.clone(), lines, by_x, gate, transitions });
+        // The physics this state itself commands, when it writes any.
+        let state_physics =
+            match (mstate.f, mstate.t, mstate.g) {
+                (Some(accel), Some(cap), Some(gravity)) => Some(ObjectPhysics {
+                    accel: [accel[0] as f32, accel[1] as f32],
+                    cap: [cap[0] as f32, cap[1] as f32],
+                    gravity: [gravity[0] as f32, gravity[1] as f32],
+                }),
+                _ => None,
+            };
+        states.push(ObjState {
+            stem,
+            name: name.clone(),
+            lines,
+            by_x,
+            gate,
+            transitions,
+            physics: state_physics,
+        });
         // The walking/moving state drives the physics: BY_X control,
         // or a DANGER flag (authored hostile mover — e.g. the fish,
         // BY_TIME|DANGER), with the authored F (accel), T (speed cap)

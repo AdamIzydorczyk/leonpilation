@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 12;
+pub const FORMAT_VERSION: u32 = 14;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -154,7 +154,7 @@ pub struct Ground {
 /// One playable state of an object's script, baked: which (leaf-scoped)
 /// sheet it draws and its authored timeline (frame index, per-frame
 /// step, mirror flag from negative frame numbers).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ObjectAnim {
     /// Script state name: A_RUN (rest/locomotion), A_ATAK, A_DOSTAL, ...
     pub state: String,
@@ -177,6 +177,15 @@ pub struct ObjectAnim {
     /// `control=BY_X`: locomotion state, animation fed by distance.
     #[serde(default)]
     pub by_x: bool,
+    /// Present when this state carries its own `F`/`T`/`G` words: the
+    /// physics the object obeys WHILE IN THIS STATE. Every moving object
+    /// in the shipped data states them per state — a held stone
+    /// (`A_STOP … T=30,30 G=0,130`) falls without being driven
+    /// sideways, the same stone rolling (`A_GO … T=12,1 G=-70,70`) is
+    /// driven down the cliff. `PlacedObject::physics` is the mover's
+    /// state, kept for whoever has no state of its own.
+    #[serde(default)]
+    pub physics: Option<ObjectPhysics>,
     /// The first frame line's `WAIT <cond>` directive, kept verbatim:
     /// the state HOLDS its rest frame until the engine condition fires.
     /// In the shipped data: `K_GEN1` = contact with the lion (catapult
@@ -244,12 +253,19 @@ pub struct PlacedObject {
     /// lion).
     #[serde(default)]
     pub physics: Option<ObjectPhysics>,
-    /// For a member of an expanded `GRABG` group (the pickables and
-    /// their GWIAZDKI sparkles): the world position of the group
-    /// header that placed it. Placements sharing a header are one
-    /// authored set — collecting the member removes the whole set.
+    /// For a member of an expanded group (the pickables and their
+    /// GWIAZDKI sparkles, the members of a waterfall): the world
+    /// position of the group header that placed it. Placements sharing
+    /// a header are one authored set — collecting the member removes
+    /// the whole set.
     #[serde(default)]
     pub group: Option<PointI32>,
+    /// Parameters written after the coordinates in the placement line,
+    /// kept verbatim (ZARIA.01's three `KAMIEN` lines each carry one
+    /// number after their position). The cooker reads none of them;
+    /// what they mean is per kind, and the engine says which.
+    #[serde(default)]
+    pub params: Vec<i32>,
 }
 
 /// One authored interface element (the level's `belka.des` belt):

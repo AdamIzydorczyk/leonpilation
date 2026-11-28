@@ -1,5 +1,5 @@
 (
-    format_version: 12,
+    format_version: 14,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -7871,6 +7871,171 @@
             ],
         ),
         (
+            name: "strumien_wodspa",
+            png: "sheets/strumien_wodspa.png",
+            size: (
+                w: 50,
+                h: 349,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 50,
+                    h: 349,
+                    anchor: (
+                        x: -1,
+                        y: 348,
+                    ),
+                    source_anchor: (
+                        x: -1,
+                        y: -1,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "splyw_splyw",
+            png: "sheets/splyw_splyw.png",
+            size: (
+                w: 320,
+                h: 44,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 74,
+                    h: 42,
+                    anchor: (
+                        x: -1,
+                        y: 41,
+                    ),
+                    source_anchor: (
+                        x: -1,
+                        y: -1,
+                    ),
+                    water_line: Some(11),
+                ),
+                (
+                    x: 74,
+                    y: 0,
+                    w: 82,
+                    h: 43,
+                    anchor: (
+                        x: -1,
+                        y: 42,
+                    ),
+                    source_anchor: (
+                        x: -1,
+                        y: -1,
+                    ),
+                    water_line: Some(20),
+                ),
+                (
+                    x: 156,
+                    y: 0,
+                    w: 84,
+                    h: 43,
+                    anchor: (
+                        x: -1,
+                        y: 42,
+                    ),
+                    source_anchor: (
+                        x: -1,
+                        y: -1,
+                    ),
+                    water_line: Some(19),
+                ),
+                (
+                    x: 240,
+                    y: 0,
+                    w: 80,
+                    h: 44,
+                    anchor: (
+                        x: -1,
+                        y: 43,
+                    ),
+                    source_anchor: (
+                        x: -1,
+                        y: -1,
+                    ),
+                    water_line: Some(0),
+                ),
+            ],
+        ),
+        (
+            name: "piana_wodosp",
+            png: "sheets/piana_wodosp.png",
+            size: (
+                w: 650,
+                h: 90,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 132,
+                    h: 85,
+                    anchor: (
+                        x: -4,
+                        y: 84,
+                    ),
+                    source_anchor: (
+                        x: -4,
+                        y: -1,
+                    ),
+                    water_line: Some(36),
+                ),
+                (
+                    x: 132,
+                    y: 0,
+                    w: 160,
+                    h: 90,
+                    anchor: (
+                        x: 15,
+                        y: 89,
+                    ),
+                    source_anchor: (
+                        x: 15,
+                        y: 0,
+                    ),
+                    water_line: Some(61),
+                ),
+                (
+                    x: 292,
+                    y: 0,
+                    w: 176,
+                    h: 89,
+                    anchor: (
+                        x: 29,
+                        y: 88,
+                    ),
+                    source_anchor: (
+                        x: 29,
+                        y: 0,
+                    ),
+                    water_line: Some(62),
+                ),
+                (
+                    x: 468,
+                    y: 0,
+                    w: 182,
+                    h: 87,
+                    anchor: (
+                        x: 30,
+                        y: 86,
+                    ),
+                    source_anchor: (
+                        x: 30,
+                        y: 0,
+                    ),
+                    water_line: Some(30),
+                ),
+            ],
+        ),
+        (
             name: "pict_gniazd",
             png: "sheets/pict_gniazd.png",
             size: (
@@ -14086,6 +14251,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14096,6 +14262,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14113,6 +14280,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14123,6 +14291,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14140,6 +14309,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14150,6 +14320,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14167,6 +14338,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14177,6 +14349,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14194,6 +14367,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14204,6 +14378,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14221,6 +14396,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14231,6 +14407,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14248,6 +14425,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14258,6 +14436,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14275,6 +14454,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14285,6 +14465,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14302,6 +14483,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14312,6 +14494,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14329,6 +14512,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14339,6 +14523,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14356,6 +14541,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14366,6 +14552,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14383,6 +14570,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14393,6 +14581,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14410,6 +14599,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14420,6 +14610,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PICT",
@@ -14437,6 +14628,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14447,6 +14639,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "ANIBACK",
@@ -14480,6 +14673,7 @@
                         (0, 1600, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("time", "10,80"),
@@ -14492,6 +14686,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "ANIBACK",
@@ -14540,6 +14735,7 @@
                         (29, 700, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14550,6 +14746,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "ANITAB",
@@ -14569,6 +14766,7 @@
                         (0, 1000, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14579,6 +14777,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "ANITAB",
@@ -14598,6 +14797,7 @@
                         (0, 1000, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14608,6 +14808,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "KORONA",
@@ -14627,6 +14828,11 @@
                         (0, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_TWIST", "K_GEN1"),
@@ -14641,6 +14847,11 @@
                         (18446744073709551615, 100, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -14683,6 +14894,11 @@
                         (30, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -14693,6 +14909,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "DRABINKA",
@@ -14712,6 +14929,7 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [
                         ("A_DROP", "K_GEN1"),
@@ -14734,6 +14952,7 @@
                         (9, 200, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("A_DOWN", "AC_BREAK_NEXT"),
@@ -14748,6 +14967,7 @@
                         (10, 0, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: Some("K_NEVER"),
                     transitions: [],
                 ),
@@ -14758,6 +14978,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "LINA",
@@ -14777,6 +14998,7 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [
                         ("A_DROP", "K_GEN1"),
@@ -14798,6 +15020,7 @@
                         (8, 200, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("A_DOWN", "AC_BREAK_NEXT"),
@@ -14812,6 +15035,7 @@
                         (9, 0, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: Some("K_NEVER"),
                     transitions: [],
                 ),
@@ -14822,6 +15046,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "LINA",
@@ -14841,6 +15066,7 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [
                         ("A_DROP", "K_GEN1"),
@@ -14862,6 +15088,7 @@
                         (8, 200, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("A_DOWN", "AC_BREAK_NEXT"),
@@ -14876,6 +15103,7 @@
                         (9, 0, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: Some("K_NEVER"),
                     transitions: [],
                 ),
@@ -14886,6 +15114,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "GRABOBJ",
@@ -14903,6 +15132,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14916,6 +15146,7 @@
                 x: 2113,
                 y: 350,
             )),
+            params: [],
         ),
         (
             kind: "GWIAZDKI",
@@ -14954,6 +15185,7 @@
                         (19, 300, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -14967,6 +15199,7 @@
                 x: 2113,
                 y: 350,
             )),
+            params: [],
         ),
         (
             kind: "GWIAZDKI",
@@ -15005,6 +15238,7 @@
                         (19, 300, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -15018,6 +15252,7 @@
                 x: 2113,
                 y: 350,
             )),
+            params: [],
         ),
         (
             kind: "GRABOBJ",
@@ -15035,6 +15270,7 @@
                     mirrored: false,
                     timeline: [],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -15048,6 +15284,7 @@
                 x: 190,
                 y: 210,
             )),
+            params: [],
         ),
         (
             kind: "GWIAZDKI",
@@ -15086,6 +15323,7 @@
                         (19, 300, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -15099,6 +15337,7 @@
                 x: 190,
                 y: 210,
             )),
+            params: [],
         ),
         (
             kind: "GWIAZDKI",
@@ -15137,6 +15376,7 @@
                         (8, 300, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -15150,6 +15390,7 @@
                 x: 190,
                 y: 210,
             )),
+            params: [],
         ),
         (
             kind: "BAL",
@@ -15182,6 +15423,7 @@
                         (1, 500, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
@@ -15202,6 +15444,7 @@
                         (5, 100, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -15212,6 +15455,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "BAL",
@@ -15244,6 +15488,7 @@
                         (1, 500, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
@@ -15264,6 +15509,7 @@
                         (5, 100, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -15274,6 +15520,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "BAL",
@@ -15306,6 +15553,7 @@
                         (1, 500, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
@@ -15326,6 +15574,7 @@
                         (5, 100, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -15336,6 +15585,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "BAL",
@@ -15368,6 +15618,7 @@
                         (1, 500, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
@@ -15388,6 +15639,7 @@
                         (5, 100, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -15398,6 +15650,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "BAL",
@@ -15430,6 +15683,7 @@
                         (1, 500, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
@@ -15450,6 +15704,7 @@
                         (5, 100, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -15460,6 +15715,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "BAL",
@@ -15492,6 +15748,7 @@
                         (1, 500, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
@@ -15512,6 +15769,7 @@
                         (5, 100, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -15522,6 +15780,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "WODA",
@@ -15544,6 +15803,7 @@
                         (3, 400, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("A_RUN_AF", "K_GEN1"),
@@ -15561,6 +15821,7 @@
                         (3, 700, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -15571,6 +15832,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -15590,6 +15852,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -15610,6 +15877,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15624,6 +15896,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15634,6 +15911,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -15653,6 +15931,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -15673,6 +15956,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15687,6 +15975,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15697,6 +15990,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -15716,6 +16010,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -15736,6 +16035,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15750,6 +16054,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15760,6 +16069,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -15779,6 +16089,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -15799,6 +16114,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15813,6 +16133,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15823,6 +16148,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -15842,6 +16168,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -15862,6 +16193,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15876,6 +16212,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15886,6 +16227,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -15905,6 +16247,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -15925,6 +16272,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15939,6 +16291,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -15949,6 +16306,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -15968,6 +16326,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -15988,6 +16351,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16002,6 +16370,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16012,6 +16385,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -16031,6 +16405,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -16051,6 +16430,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16065,6 +16449,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16075,6 +16464,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -16094,6 +16484,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -16114,6 +16509,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16128,6 +16528,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16138,6 +16543,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -16157,6 +16563,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -16177,6 +16588,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16191,6 +16607,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16201,6 +16622,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -16220,6 +16642,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -16240,6 +16667,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16254,6 +16686,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16264,6 +16701,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -16283,6 +16721,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -16303,6 +16746,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16317,6 +16765,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16327,6 +16780,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -16346,6 +16800,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -16366,6 +16825,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16380,6 +16844,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16390,6 +16859,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -16409,6 +16879,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -16429,6 +16904,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16443,6 +16923,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16453,6 +16938,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -16472,6 +16958,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -16492,6 +16983,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16506,6 +17002,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16516,6 +17017,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "POCISK",
@@ -16535,6 +17037,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
@@ -16555,6 +17062,11 @@
                         (6, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16569,6 +17081,11 @@
                         (0, 0, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 80.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16579,6 +17096,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "ZARROW",
@@ -16598,6 +17116,7 @@
                         (0, 100, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [
                         ("A_RUN", "K_GEN1"),
@@ -16612,6 +17131,7 @@
                         (18446744073709551615, 100, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -16627,6 +17147,7 @@
                         (3, 400, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: None,
                     transitions: [],
                 ),
@@ -16637,6 +17158,337 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
+        ),
+        (
+            kind: "STRUMIEN",
+            pos: (
+                x: 1076,
+                y: 311,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "",
+                    sheet: "strumien_wodspa",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [],
+                    by_x: false,
+                    physics: None,
+                    gate: None,
+                    transitions: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: Some((
+                x: 992,
+                y: 610,
+            )),
+            params: [],
+        ),
+        (
+            kind: "SPLYW",
+            pos: (
+                x: 1056,
+                y: 295,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "A_RUN",
+                    sheet: "splyw_splyw",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 200, false),
+                        (1, 200, false),
+                        (2, 200, false),
+                        (3, 200, false),
+                        (0, 200, false),
+                        (1, 200, false),
+                        (2, 200, false),
+                        (3, 200, false),
+                    ],
+                    by_x: false,
+                    physics: None,
+                    gate: None,
+                    transitions: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: Some((
+                x: 992,
+                y: 610,
+            )),
+            params: [],
+        ),
+        (
+            kind: "PIANA",
+            pos: (
+                x: 1028,
+                y: 610,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "A_RUN",
+                    sheet: "piana_wodosp",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 600, false),
+                        (1, 600, false),
+                        (2, 600, false),
+                        (3, 600, false),
+                    ],
+                    by_x: false,
+                    physics: None,
+                    gate: None,
+                    transitions: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: Some((
+                x: 992,
+                y: 610,
+            )),
+            params: [],
+        ),
+        (
+            kind: "STRUMIEN",
+            pos: (
+                x: 1174,
+                y: 311,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "",
+                    sheet: "strumien_wodspa",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [],
+                    by_x: false,
+                    physics: None,
+                    gate: None,
+                    transitions: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: Some((
+                x: 1090,
+                y: 610,
+            )),
+            params: [],
+        ),
+        (
+            kind: "SPLYW",
+            pos: (
+                x: 1154,
+                y: 295,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "A_RUN",
+                    sheet: "splyw_splyw",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 200, false),
+                        (1, 200, false),
+                        (2, 200, false),
+                        (3, 200, false),
+                        (0, 200, false),
+                        (1, 200, false),
+                        (2, 200, false),
+                        (3, 200, false),
+                    ],
+                    by_x: false,
+                    physics: None,
+                    gate: None,
+                    transitions: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: Some((
+                x: 1090,
+                y: 610,
+            )),
+            params: [],
+        ),
+        (
+            kind: "PIANA",
+            pos: (
+                x: 1126,
+                y: 610,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "A_RUN",
+                    sheet: "piana_wodosp",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 600, false),
+                        (1, 600, false),
+                        (2, 600, false),
+                        (3, 600, false),
+                    ],
+                    by_x: false,
+                    physics: None,
+                    gate: None,
+                    transitions: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: Some((
+                x: 1090,
+                y: 610,
+            )),
+            params: [],
+        ),
+        (
+            kind: "STRUMIEN",
+            pos: (
+                x: 1274,
+                y: 301,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "",
+                    sheet: "strumien_wodspa",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [],
+                    by_x: false,
+                    physics: None,
+                    gate: None,
+                    transitions: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: Some((
+                x: 1190,
+                y: 600,
+            )),
+            params: [],
+        ),
+        (
+            kind: "SPLYW",
+            pos: (
+                x: 1254,
+                y: 285,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "A_RUN",
+                    sheet: "splyw_splyw",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 200, false),
+                        (1, 200, false),
+                        (2, 200, false),
+                        (3, 200, false),
+                        (0, 200, false),
+                        (1, 200, false),
+                        (2, 200, false),
+                        (3, 200, false),
+                    ],
+                    by_x: false,
+                    physics: None,
+                    gate: None,
+                    transitions: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: Some((
+                x: 1190,
+                y: 600,
+            )),
+            params: [],
+        ),
+        (
+            kind: "PIANA",
+            pos: (
+                x: 1226,
+                y: 600,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "A_RUN",
+                    sheet: "piana_wodosp",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 600, false),
+                        (1, 600, false),
+                        (2, 600, false),
+                        (3, 600, false),
+                    ],
+                    by_x: false,
+                    physics: None,
+                    gate: None,
+                    transitions: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: Some((
+                x: 1190,
+                y: 600,
+            )),
+            params: [],
         ),
         (
             kind: "SURPRISE",
@@ -16686,6 +17538,11 @@
                         (30, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_WAIT", "K_GEN1"),
@@ -16700,6 +17557,11 @@
                         (18446744073709551615, 100, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16712,6 +17574,11 @@
                         (18446744073709551615, 100, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_IDLE", "AC_TIME"),
@@ -16725,6 +17592,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "SURPRISE",
@@ -16774,6 +17642,11 @@
                         (30, 200, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_WAIT", "K_GEN1"),
@@ -16788,6 +17661,11 @@
                         (18446744073709551615, 100, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16800,6 +17678,11 @@
                         (18446744073709551615, 100, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_IDLE", "AC_TIME"),
@@ -16813,6 +17696,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "KAMIEN",
@@ -16833,6 +17717,11 @@
                         (0, 100, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 30.0),
+                        gravity: (0.0, 130.0),
+                    )),
                     gate: Some("K_GEN1"),
                     transitions: [
                         ("A_GO", "AC_BREAK_NEXT"),
@@ -16854,6 +17743,11 @@
                         (7, 7, false),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (12.0, 1.0),
+                        gravity: (-70.0, 70.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_STAND", "K_GEN2"),
@@ -16875,6 +17769,11 @@
                         (7, 15, false),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 30.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16889,6 +17788,9 @@
                 gravity: (-70.0, 70.0),
             )),
             group: None,
+            params: [
+                1308,
+            ],
         ),
         (
             kind: "KAMIEN",
@@ -16909,6 +17811,11 @@
                         (0, 100, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 30.0),
+                        gravity: (0.0, 130.0),
+                    )),
                     gate: Some("K_GEN1"),
                     transitions: [
                         ("A_GO", "AC_BREAK_NEXT"),
@@ -16930,6 +17837,11 @@
                         (7, 7, false),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (12.0, 1.0),
+                        gravity: (-70.0, 60.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_STAND", "K_GEN2"),
@@ -16951,6 +17863,11 @@
                         (7, 15, false),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 30.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -16965,6 +17882,9 @@
                 gravity: (-70.0, 60.0),
             )),
             group: None,
+            params: [
+                1218,
+            ],
         ),
         (
             kind: "KAMIEN",
@@ -16985,6 +17905,11 @@
                         (0, 100, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 30.0),
+                        gravity: (0.0, 130.0),
+                    )),
                     gate: Some("K_GEN1"),
                     transitions: [
                         ("A_GO", "AC_BREAK_NEXT"),
@@ -17006,6 +17931,11 @@
                         (7, 6, false),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (12.0, 1.0),
+                        gravity: (-75.0, 70.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_STAND", "K_GEN2"),
@@ -17027,6 +17957,11 @@
                         (7, 15, false),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 30.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -17041,6 +17976,9 @@
                 gravity: (-75.0, 70.0),
             )),
             group: None,
+            params: [
+                1115,
+            ],
         ),
         (
             kind: "RYBA",
@@ -17081,6 +18019,11 @@
                         (18446744073709551615, 4400, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -17095,6 +18038,7 @@
                 gravity: (0.0, 0.0),
             )),
             group: None,
+            params: [],
         ),
         (
             kind: "RYBA",
@@ -17134,6 +18078,11 @@
                         (18446744073709551615, 2900, false),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -17148,6 +18097,7 @@
                 gravity: (0.0, 0.0),
             )),
             group: None,
+            params: [],
         ),
         (
             kind: "LICHA",
@@ -17175,6 +18125,11 @@
                         (8, 4, true),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (100.0, 0.0),
+                        cap: (40.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17196,6 +18151,11 @@
                         (7, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (50.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17215,6 +18175,11 @@
                         (5, 200, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (-40.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
@@ -17238,6 +18203,11 @@
                         (9, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -17254,6 +18224,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            params: [],
         ),
         (
             kind: "LICHA",
@@ -17281,6 +18252,11 @@
                         (8, 4, true),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (100.0, 0.0),
+                        cap: (40.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17302,6 +18278,11 @@
                         (7, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (50.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17321,6 +18302,11 @@
                         (5, 200, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (-40.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
@@ -17344,6 +18330,11 @@
                         (9, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -17360,6 +18351,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            params: [],
         ),
         (
             kind: "LICHA",
@@ -17387,6 +18379,11 @@
                         (8, 4, true),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (100.0, 0.0),
+                        cap: (40.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17408,6 +18405,11 @@
                         (7, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (50.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17427,6 +18429,11 @@
                         (5, 200, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (-40.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
@@ -17450,6 +18457,11 @@
                         (9, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -17466,6 +18478,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            params: [],
         ),
         (
             kind: "PAJAK",
@@ -17491,6 +18504,11 @@
                         (6, 4, true),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (100.0, 0.0),
+                        cap: (40.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17516,6 +18534,11 @@
                         (11, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (50.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17536,6 +18559,11 @@
                         (6, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (-30.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
@@ -17559,6 +18587,11 @@
                         (9, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -17575,6 +18608,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            params: [],
         ),
         (
             kind: "PAJAK",
@@ -17600,6 +18634,11 @@
                         (6, 4, true),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (100.0, 0.0),
+                        cap: (40.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17625,6 +18664,11 @@
                         (11, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (50.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17645,6 +18689,11 @@
                         (6, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (-30.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
@@ -17668,6 +18717,11 @@
                         (9, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -17684,6 +18738,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            params: [],
         ),
         (
             kind: "SEP2",
@@ -17713,6 +18768,11 @@
                         (10, 5, true),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (110.0, 0.0),
+                        cap: (40.0, 10.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17738,6 +18798,11 @@
                         (11, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 10.0),
+                        gravity: (20.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17760,6 +18825,11 @@
                         (8, 300, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (-40.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
@@ -17774,6 +18844,11 @@
                         (0, 100, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
                     gate: Some("K_NEVER"),
                     transitions: [],
                 ),
@@ -17790,6 +18865,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            params: [],
         ),
         (
             kind: "SEP",
@@ -17819,6 +18895,11 @@
                         (10, 5, true),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (110.0, 0.0),
+                        cap: (40.0, 10.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17844,6 +18925,11 @@
                         (11, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 10.0),
+                        gravity: (20.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17866,6 +18952,11 @@
                         (8, 300, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (-40.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
@@ -17893,6 +18984,11 @@
                         (11, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (20.0, 30.0),
+                        gravity: (0.0, 70.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -17909,6 +19005,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            params: [],
         ),
         (
             kind: "NOSOROG",
@@ -17935,6 +19032,11 @@
                         (7, 7, true),
                     ],
                     by_x: true,
+                    physics: Some((
+                        accel: (180.0, 0.0),
+                        cap: (40.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17957,6 +19059,11 @@
                         (8, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (80.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
@@ -17981,6 +19088,11 @@
                         (10, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (40.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
@@ -18011,6 +19123,11 @@
                         (16, 400, true),
                     ],
                     by_x: false,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (30.0, 0.0),
+                        gravity: (0.0, 100.0),
+                    )),
                     gate: None,
                     transitions: [],
                 ),
@@ -18028,6 +19145,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            params: [],
         ),
         (
             kind: "KATAPULT",
@@ -18065,6 +19183,7 @@
                         (9, 300, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],
                 ),
@@ -18075,6 +19194,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PALMA",
@@ -18116,6 +19236,7 @@
                         (13, 300, false),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],
                 ),
@@ -18126,6 +19247,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PALMA",
@@ -18167,6 +19289,7 @@
                         (13, 120, true),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],
                 ),
@@ -18177,6 +19300,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
         (
             kind: "PALMA",
@@ -18218,6 +19342,7 @@
                         (13, 120, true),
                     ],
                     by_x: false,
+                    physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],
                 ),
@@ -18228,6 +19353,7 @@
             energy: None,
             physics: None,
             group: None,
+            params: [],
         ),
     ],
     ground: (
