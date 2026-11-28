@@ -92,7 +92,16 @@ opening chain. Concrete gaps to close:
   would rest in one is taken (standing in the water of a running fall is
   not offered), and only a body in the arc of a jump is left alone
   (`Water::column_at`), which is what lets the route along the cliff top
-  cross the crests. Still open: the lake's own crossing — an arc from the rising shore
+  cross the crests. Nothing in the readable data makes the water cost
+  him life: the level's `DRECT,988,645;1340,750` writes no number, no
+  `.MOV`/`.DES` record gives one, and the reference build spends the
+  lion's energy in exactly three places — an animal's `damage=`, the
+  balloon's `+32`, and the `-1` for falling below the level. So its cost
+  is ENGINE LAW, and it is deliberately small: a quarter of the level's
+  largest animal bite (`WATER_DIVE_DAMAGE`, 5), paid when its region or
+  one of its falls' columns takes him, once per plunge however long that
+  plunge runs — the water is never worth more than the jump it costs.
+  Still open: the lake's own crossing — an arc from the rising shore
   ledge reaches the water before the mid-lake stone at 1115..1183 does,
   so what was a fall out of the world is now a dive; either the jump
   that route needs is still wrong, or the stones are not the route)

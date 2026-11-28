@@ -105,6 +105,17 @@ pub const FC_PX_PER_UNIT: f32 = RUN_SPEED / 180.0;
 /// of a second.
 const FIGHT_BUFFER_TICKS: i64 = 40;
 
+/// What being taken into the water costs him. The readable data writes
+/// no such number — the level's `DRECT,988,645;1340,750` is a box and
+/// nothing else, no `.MOV`/`.DES` record gives one, and the reference
+/// build spends the lion's energy in exactly three places: an animal's
+/// `damage=`, the balloon's `+32`, and the `-1` for falling below the
+/// level. So this is ENGINE LAW, and deliberately small: a quarter of the
+/// level's largest animal bite (`SEP`/`SEP2` at 20), so the water is
+/// never worth more than the jump it costs. `start_dive` pays it, once
+/// per plunge; the level's water is the only water there is.
+const WATER_DIVE_DAMAGE: f32 = 5.0;
+
 pub const RUN_SPEED: f32 = 100.0; // 80 felt sluggish next to the tuned jump,
                                     // 150 far too fast in earlier windows
 const GROUND_ACCEL: f32 = RUN_SPEED / 0.08; // top speed in 0.08 s
@@ -434,6 +445,11 @@ pub struct Lion {
     /// the level's trigger found it, as the states' `lock` rows say.
     /// See `Water::carries_to`.
     dive_carry_to: Option<f32>,
+    /// Whether the dive now running has already spent its cost (see
+    /// `start_dive` and `WATER_DIVE_DAMAGE`). Set when the water takes
+    /// him, cleared when both of its states are done, so one plunge is
+    /// asked for once however many ticks it runs.
+    dive_paid: bool,
     /// Ticks left of the tool gesture (`A_KAMIEN`, `BY_TIME`), and the
     /// ticks of it already played: the caller releases whatever the lion
     /// is working on when the gesture reaches the row where its art
@@ -911,14 +927,39 @@ impl Lion {
         self.launch_vx = 0.0;
         self.vx = 0.0;
         self.vy = 0.0;
+        // The water costs him life. ENGINE LAW, and the readable data
+        // does not write it: the level's `DRECT` box carries no number,
+        // no `.MOV`/`.DES` record gives one, and the reference build
+        // spends the lion's energy in exactly three places — an animal's
+        // `damage=`, the balloon's `+32`, and `-1` for falling below the
+        // level. What costs him is the level's own water taking him: its
+        // region, or a waterfall's column, which is that same pool's
+        // water reaching up the rock. The engine never makes water the
+        // level did not write, so there is no taking that is free. The
+        // number is deliberately small: a quarter of the level's largest
+        // animal bite, so the water is never worth more than the jump it
+        // costs. `dive_paid` is the state's own record that this plunge
+        // has already spent it.
+        let cost = if self.dive_paid {
+            0.0
+        } else {
+            WATER_DIVE_DAMAGE
+        };
+        self.dive_paid = cost > 0.0;
+        self.energy = (self.energy - cost).max(0.0);
         log::info!(
-            "the lion goes into the water at ({:.0},{:.0}) facing {:?}{}",
+            "the lion goes into the water at ({:.0},{:.0}) facing {:?}{}{}",
             self.x,
             self.y,
             self.facing,
             match self.dive_carry_to {
                 Some(to) => format!(", down the column to the pool at y={to:.0}"),
                 None => String::new(),
+            },
+            if cost > 0.0 {
+                format!(": energy {:.0}", self.energy)
+            } else {
+                String::new()
             }
         );
         true
@@ -1318,6 +1359,7 @@ impl Lion {
             exit_len: 0,
             dive_done: 0,
             dive_carry_to: None,
+            dive_paid: false,
             pry_ticks: 0,
             pry_done: 0,
             energy: ENERGY_AT_START,
@@ -1556,6 +1598,11 @@ impl Lion {
         if self.exit_ticks > 0 {
             self.exit_ticks -= 1;
             self.dive_done += 1;
+            if self.exit_ticks == 0 {
+                // Both water states are over: the next body of water he
+                // is taken into asks for its own cost. See `dive_paid`.
+                self.dive_paid = false;
+            }
             return;
         }
 
@@ -1999,6 +2046,66 @@ mod tests {
         lion.launch(420.0, -260.0);
         assert!(matches!(lion.facing, Facing::Left), "the throw turns him toward its target");
         assert!(matches!(lion.action(), Action::Air), "and he flies off it");
+    }
+
+    /// ENGINE LAW, not the original's number — the readable data spends
+    /// the lion's energy in three places only and none of them is the
+    /// water (`WATER_DIVE_DAMAGE`). What is tested is the shape of the
+    /// rule: the level's water takes him, the cost is paid for that
+    /// taking, and it is paid once however long the plunge runs.
+    #[test]
+    fn being_taken_into_the_water_costs_him_life_once_per_plunge() {
+        let ground = Terrain::from_polylines(&[vec![pt(736, 694), pt(984, 686)]], 700.0);
+        let mut pool = Water::from_rect([988, 645, 1340, 750], 30, 5);
+        pool.exit_pos = Some((1020.0, 692.0));
+        let pool = pool;
+        let still = StepInput::default();
+        let mut lion = Lion::new(1100.0, 620.0);
+        let mut paid = 0.0;
+        let mut before = lion.energy();
+        let mut dived = false;
+        for _ in 0..120 {
+            lion.set_water(Some(pool));
+            lion.step(&still, &ground, 2240.0);
+            dived |= lion.diving();
+            if lion.energy() < before {
+                paid += before - lion.energy();
+            }
+            before = lion.energy();
+        }
+        assert!(dived, "the level's box took him");
+        assert_eq!(paid, WATER_DIVE_DAMAGE, "one cost for one plunge");
+    }
+
+    /// The same money at the top of a fall: the column takes him, the
+    /// column carries him down to the pool, and the way out runs — one
+    /// state's work end to end, so one cost, not one at the crest and
+    /// another at the water.
+    #[test]
+    fn a_fall_takes_him_at_its_head_and_asks_for_its_cost_once() {
+        let ground = Terrain::from_polylines(
+            &[vec![pt(1322, 283), pt(1460, 284)], vec![pt(736, 694), pt(984, 686)]],
+            700.0,
+        );
+        let mut water = Water::from_rect([988, 645, 1340, 750], 30, 5);
+        water.exit_pos = Some((1020.0, 692.0));
+        assert!(water.push_column(1275.0, 302.0, 1325.0, 608.0));
+        let still = StepInput::default();
+        let mut lion = Lion::new(1320.0, 283.0);
+        let mut paid = 0.0;
+        let mut before = lion.energy();
+        let mut carried = false;
+        for _ in 0..200 {
+            lion.set_water(Some(water));
+            lion.step(&still, &ground, 2240.0);
+            carried |= lion.diving() && lion.y > 400.0;
+            if lion.energy() < before {
+                paid += before - lion.energy();
+            }
+            before = lion.energy();
+        }
+        assert!(carried, "the column took him at its head and carried him down it");
+        assert_eq!(paid, WATER_DIVE_DAMAGE, "and asked for it once");
     }
 
     #[test]

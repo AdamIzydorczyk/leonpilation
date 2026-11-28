@@ -234,6 +234,21 @@ cargo run -p ll_game -q -- --spawn "1300,313" --script "i1.0"
 # water at any crest, so a hop from the cliff carries him over the column.
 cargo run -p ll_game -q -- --spawn "1360,283" --script "a0.3,j0.2,a0.3,i0.5"
 #   → no "goes into the water"; he comes down at x≈1254 on the far rock
+# THE WATER COSTS HIM LIFE. Nothing in the readable data says so — the
+# level's `DRECT` box writes no number, and the reference build spends his
+# energy in three places only (an animal's `damage=`, the balloon's `+32`,
+# and the `-1` below the level) — so this number is ENGINE LAW. It is
+# deliberately small: a quarter of the level's largest animal bite
+# (`WATER_DIVE_DAMAGE`, 5), paid when the level's region or one of its
+# falls' columns takes him, and once per plunge however long that plunge
+# runs. The water is never worth more than the jump it costs.
+cargo run -p ll_game -q -- --energy 60 --spawn "1440,283" --steps 200 --script "a1.2"
+#   → "the lion goes into the water at (1325,283) facing Left, down the
+#     column to the pool at y=608: energy 55" — one cost at the crest, and
+#     the same plunge carried down the column and out on the bank asks for
+#     nothing further. Each of the other two heads says the same (`--spawn
+#     "1050,292" --script "w0.45"` in at (1077,295), `--spawn "1150,296"
+#     --script "w0.45"` in at (1176,297)`).
 # THE LEVEL'S OWN WALLS (`blokady=zar.blk`, six records, read at load and
 # never added by the engine — see `level_walls`). The original asks them of
 # every mover's box every step, the lion's included, and its lion answers
@@ -368,8 +383,7 @@ cargo run -p ll_game -q -- --spawn "1750,600" --script "i4"
 #     lion for 10 …: energy 90" (its authored `damage=`), and the lion is
 #     pushed clear of its body, never through it. With `RUST_LOG=…=debug`
 #     the same run says when: "actor 75 starts its attack: 0.90 s of rows,
-#     its bite out at 0.36..0.72" — the hit lands inside that window,
-#     never on the state's first row
+#     its bite out at 0.36..0.72" — the hit lands inside that window, never on the state's first row
 # THE FISH (`RYBA`, two, in the pool): their record writes `damage=20`
 # and ONE art state, `A_RUN`. There are no attack rows, so there is no
 # strike window and no attack box — and an authored number that is
