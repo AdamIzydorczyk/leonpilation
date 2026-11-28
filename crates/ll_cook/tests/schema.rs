@@ -44,6 +44,10 @@ fn sample() -> Manifest {
             // The one command a state can write: where the script puts
             // the body (`A_WYJSCIE`, out of the water).
             commands: vec!["pos 1020,692".into()],
+            // …and the motion and the loop, which the lion's pickaxe
+            // climb is the only states to write.
+            moves: vec![(1, 9, -40)],
+            loops: vec![(1, 0)],
         }],
         objects: vec![PlacedObject {
             kind: "LICHA".into(),

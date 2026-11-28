@@ -94,6 +94,19 @@ opening chain. Concrete gaps to close:
   ledge reaches the water before the mid-lake stone at 1115..1183 does,
   so what was a fall out of the world is now a dive; either the jump
   that route needs is still wrong, or the stones are not the route)
+- the pickaxe and the one rock it climbs: the level's `KILOF_PL` box on
+  ZARIA.01's east bank raises the lion's own `A_KILOF` when his middle is
+  inside it, he faces right (the box's authored verb) and the pickaxe is
+  in hand (`K_F4` in its raiser); the state runs `F=0,0 G=0,0` and its
+  `m 9,-40` rows, kept verbatim as `StateTimeline.moves` with the row
+  loop it writes (`.loops`), pull him up an arm's length a pass. The
+  climb ends at the top of the authored `RECT` band — its own last row's
+  `AC_RECT` — and hands to `A_JUMP_S`, its authored exit, landing on the
+  ledge at 1838..1925. Away from the box the same key stays the stone
+  gesture. Still open: the original starts the climb from a hang at the
+  rock's east edge (`A_DRAP`, not modelled), and no shipped data spends
+  the pickaxe anywhere else, so `A_KILOF_PR` (the wind-up, no motion) is
+  not drawn yet — pressing X away from any answer is nothing at all.
 - creatures as hazards: contact damage (`damage`/`energy` props
   are cooked but unused), lion health/lives, death → respawn
   (this also drives the HUD's energy head + lives number, which

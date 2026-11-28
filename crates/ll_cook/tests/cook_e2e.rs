@@ -287,4 +287,18 @@ fn cook_zaria01_end_to_end() {
         1,
         "only A_WYJSCIE commands the body"
     );
+    // Motion a row of art commands the body is a different thing again,
+    // and the pickaxe climb is the one that needs it: `A_KILOF` draws the
+    // `use` sheet and writes `m 9,-40` on two of its rows — an arm's
+    // length up the rock per pass. `A_SCIAG` (the rope slide) writes
+    // `m 0,1`; nothing else in the level does.
+    let climb = m.animations.iter().find(|a| a.state == "A_KILOF").expect("A_KILOF timeline");
+    assert_eq!(climb.sheet, "use");
+    assert_eq!(climb.moves, [(10, 9, -40), (12, 9, -40)], "the authored climb rows");
+    assert_eq!(climb.loops, [(11, 2)], "the row its own cycle jumps back to");
+    assert_eq!(
+        m.animations.iter().filter(|a| !a.moves.is_empty()).count(),
+        2,
+        "A_KILOF and A_SCIAG are the only states that move themselves"
+    );
 }

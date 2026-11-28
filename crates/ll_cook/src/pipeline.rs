@@ -395,14 +395,30 @@ fn bake_animations(
         // `0,duration` pacing rows are dropped here: the hero's timing is
         // separately tuned and window-verified (`lion` module), not fed
         // by the row clock, so the authored holds must not change it.
-        let timeline: Vec<(usize, u32)> = mstate
-            .frames
-            .iter()
-            .filter_map(|f| {
-                let idx = f.frame_index_1based.checked_sub(1)? as usize;
-                (idx < frame_count).then_some((idx, f.duration_ms))
-            })
-            .collect();
+        let mut timeline: Vec<(usize, u32)> = Vec::new();
+        // An `m dx,dy` word on a frame row moves the BODY while that row's
+        // art is drawn. Kept with the row it belongs to: `A_KILOF`, the
+        // pickaxe climb, is the only lion state that writes one, and its
+        // whole climb is those words (`10,300,m 9,-40`).
+        let mut moves: Vec<(usize, i32, i32)> = Vec::new();
+        let mut loops: Vec<(usize, usize)> = Vec::new();
+        for f in &mstate.frames {
+            let Some(idx) = f.frame_index_1based.checked_sub(1) else { continue };
+            let idx = idx as usize;
+            if idx >= frame_count {
+                continue;
+            }
+            if let Some(mv) = commanded_move(&f.directives) {
+                moves.push((timeline.len(), mv.0, mv.1));
+            }
+            if let Some(to) = loop_target(&f.directives) {
+                loops.push((timeline.len(), to));
+            }
+            timeline.push((idx, f.duration_ms));
+        }
+        // A loop that jumps past the rows this state actually has is
+        // dropped with the rest of what the sheet cannot draw.
+        loops.retain(|&(_, to)| to < timeline.len());
         // A line that draws no art but writes a directive is the script
         // speaking to the object, not to the animator: `0,0,pos 1020,692`
         // places the body, `0,0,ldir` turns it. Kept verbatim, in the
@@ -420,10 +436,38 @@ fn bake_animations(
                 sheet: sheet_list[sheet_idx].name.clone(),
                 timeline,
                 commands,
+                moves,
+                loops,
             });
         }
     }
     Ok(())
+}
+
+/// The row a `GOTO n` / `GOTO_REL n` word jumps back to, as an index into
+/// the rows kept here. The script numbers its rows from 1.
+fn loop_target(directives: &[String]) -> Option<usize> {
+    let joined = directives.join(",");
+    let (head, rest) = joined.split_once(' ')?;
+    if head != "GOTO" && head != "GOTO_REL" {
+        return None;
+    }
+    let n: u32 = rest.trim().parse().ok()?;
+    Some(n.checked_sub(1)? as usize)
+}
+
+/// The `m dx,dy` a frame row commands the body, when it writes one. The
+/// `.MOV` parser splits a frame line on commas, so the word's two numbers
+/// arrive as two directive pieces (`"m 9"`, `"-40"`): put them back the
+/// way `commands` does.
+fn commanded_move(directives: &[String]) -> Option<(i32, i32)> {
+    let joined = directives.join(",");
+    let (head, rest) = joined.split_once(' ')?;
+    if head != "m" {
+        return None;
+    }
+    let (dx, dy) = rest.split_once(',')?;
+    Some((dx.trim().parse().ok()?, dy.trim().parse().ok()?))
 }
 
 /// The text of every object-placement list the level's DES names

@@ -35,7 +35,8 @@ use inputs::Script;
 use items::{Inventory, ItemKind, WorldItem};
 use follow::FollowCam;
 use lion::{
-    Action, Animator, ClimbZone, Facing, Lion, StepInput, Tempo, Water, MAX_WATER_BOXES, PHYS_DT,
+    Action, Animator, ChiselZone, ClimbZone, Facing, Lion, StepInput, Tempo, Water,
+    MAX_WATER_BOXES, PHYS_DT,
 };
 use mechanics::{Boulder, Supply, Waterfall};
 use terrain::{Terrain, Wall};
@@ -175,6 +176,16 @@ struct Game {
     pry_timeline: Option<StateTimeline>,
     pry_ticks: i64,
     pry_push_ticks: i64,
+    /// The level's place for the pickaxe, read at load: the `KILOF_PL`
+    /// box that raises the state, the `RECT` band at the top of the rock
+    /// that ends it, and the step and the pass read out of the state's
+    /// own rows. None for a level that places no such box. See
+    /// `lion::ChiselZone`.
+    chisel_zone: Option<ChiselZone>,
+    /// The lion's authored pickaxe climb (A_KILOF, `seq=use`) and the
+    /// wall-clock length of one pass of its rows.
+    chisel_timeline: Option<StateTimeline>,
+    chisel_seconds: f32,
     /// The boulder the current gesture is working on, released at
     /// `pry_push_ticks`; nothing while no gesture is running.
     pry_target: Option<usize>,
@@ -287,6 +298,35 @@ impl Game {
         });
         self.pry_ticks = ticks;
         self.pry_push_ticks = push;
+        // The place for the pickaxe, from the level's own boxes: the
+        // `KILOF_PL` that raises its state and the `RECT` that ends it.
+        // What one pass of the climb is worth is read out of the state's
+        // own rows — the loop it writes and the `m 9,-40` inside it — so
+        // the engine invents neither the reach of a pull nor its pace.
+        self.chisel_timeline =
+            find_timeline(&level.manifest.animations, "A_KILOF", "use").cloned();
+        let pass = self.chisel_timeline.as_ref().and_then(chisel_pass);
+        self.chisel_zone = match pass {
+            Some((ticks, step)) => level_chisel(&level.manifest.regions).map(|mut z| {
+                z.pass_ticks = ticks;
+                z.step = step;
+                z
+            }),
+            None => None,
+        };
+        self.chisel_seconds = pass.map_or(0.0, |(ticks, _)| ticks as f32 * PHYS_DT);
+        if let Some(z) = &self.chisel_zone {
+            log::info!(
+                "the level's place for the pickaxe: box ({:.0},{:.0};{:.0},{:.0}) up to y={:.0}, {} px a pull over {:.2} s",
+                z.x1,
+                z.y1,
+                z.x2,
+                z.y2,
+                z.end_y,
+                z.step.1,
+                self.chisel_seconds
+            );
+        }
         // The water, from the level's own records: the `DRECT` it places
         // over its pool, the two lion states that run there, and what the
         // exit state commands. A level that places no box has no dive.
@@ -330,6 +370,8 @@ impl Game {
                         sheet: anim.sheet.clone(),
                         timeline: anim.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
                         commands: Vec::new(),
+                        moves: Vec::new(),
+                        loops: Vec::new(),
                     };
                     let mut a = Animator::new();
                     a.set_timeline(&tl, Tempo::LegacyLoop);
@@ -649,6 +691,9 @@ impl Game {
                 // lion's own states decide when he goes into it. Every
                 // fall that still runs is part of that water this tick.
                 lion.set_water(water_this_tick(self.water_box, &self.water, &self.falls));
+                // And the level's place for the pickaxe, offered the same
+                // way: the box decides when the lion's own state answers.
+                lion.set_chisel(self.chisel_zone);
                 lion.step(&input, terrain, ww);
                 // Both water states end only at their own length
                 // (`AC_BREAK_NEXT`), and the last one hands to `A_DRAP` —
@@ -702,8 +747,17 @@ impl Game {
                 // lion did this tick. The use key starts the authored
                 // stone gesture; the boulder comes loose at the row of
                 // that gesture where its art has the stick bite.
-                if input.use_pressed && self.pry_target.is_none() {
-                    self.pry_target = start_pry(&self.boulders, level, lion, &mut self.inventory, self.pry_ticks);
+                if input.use_pressed && self.pry_target.is_none() && !lion.chiselling() {
+                    // The pickaxe into the rock is asked FIRST: where the
+                    // level's `KILOF_PL` box answers, that same key is
+                    // `A_KILOF` — his own state, raised by that box and
+                    // named for that tool (`A_KILOF(1)=K_FIRE,AC_KILOF,
+                    // K_F4`) — and not a gesture at a stone.
+                    if !start_chisel(lion, &mut self.inventory) {
+                        let pry = self.pry_ticks;
+                        self.pry_target =
+                            start_pry(&self.boulders, level, lion, &mut self.inventory, pry);
+                    }
                 }
                 if let Some(target) = self.pry_target {
                     if lion.pry_done() >= self.pry_push_ticks
@@ -753,7 +807,13 @@ impl Game {
         let action = lion.action();
         if matches!(
             action,
-            Action::Air | Action::Climb | Action::LookUp | Action::Pry | Action::Dive | Action::DiveOut
+            Action::Air
+                | Action::Climb
+                | Action::LookUp
+                | Action::Pry
+                | Action::Chisel
+                | Action::Dive
+                | Action::DiveOut
         ) && self.prev_action != Some(action)
         {
             // Fresh jump or fresh grip: replay the state from frame 0
@@ -774,6 +834,13 @@ impl Game {
                 .pry_timeline
                 .as_ref()
                 .map(|t| (t, Tempo::Cycle(self.pry_ticks as f32 * PHYS_DT))),
+            // Cutting holds in the rock (A_KILOF): the authored row loop,
+            // played once per pass — the same pass whose `m 9,-40` rows
+            // moved him — so the chop and the pull end together.
+            Action::Chisel => self
+                .chisel_timeline
+                .as_ref()
+                .map(|t| (t, Tempo::Cycle(self.chisel_seconds))),
             // In the water (A_WPAD / A_WYJSCIE): each state played once
             // across exactly the ticks its rows gave it, the same way the
             // stone gesture is played, so the art and the physics end
@@ -1733,6 +1800,67 @@ fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option<Water> {
     Some(w)
 }
 
+/// What one pass of `A_KILOF`'s rows is worth: the loop the state writes
+/// and the `m dx,dy` words inside it. The rows loop (`1,300,GOTO_REL 3`)
+/// and the pull is written on a row of that loop, so a pass IS that span
+/// of rows and the step IS what they command — neither the reach of a
+/// pull nor its pace is the engine's.
+fn chisel_pass(tl: &StateTimeline) -> Option<(i64, (f32, f32))> {
+    let (at, target) = *tl.loops.iter().find(|(row, target)| {
+        tl.moves.iter().any(|(m, _, _)| *m >= *target && *m <= *row)
+    })?;
+    let (from, to) = (target.min(at), target.max(at));
+    let inside = |m: &(usize, i32, i32)| m.0 >= from && m.0 <= to;
+    let ticks: i64 = tl.timeline[from..=to].iter().map(|(_, d)| row_ticks(*d)).sum();
+    let dx: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, x, _)| *x as f32).sum();
+    let dy: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, _, y)| *y as f32).sum();
+    (ticks > 0 && dy < 0.0).then_some((ticks, (dx, dy)))
+}
+
+/// The level's place for the pickaxe: the `KILOF_PL` box its own ANI2
+/// line authors, and the `RECT` band at the top of the rock whose top the
+/// climb ends at — the two boxes `A_KILOF`'s own exits read. A level that
+/// places them has no such place, and its pickaxe is only something to
+/// carry. The step and the clock come from the state's rows, filled in by
+/// the caller.
+fn level_chisel(regions: &[Region]) -> Option<ChiselZone> {
+    let place = regions.iter().find(|r| r.kind == "KILOF_PL")?;
+    let top = regions.iter().find(|r| r.kind == "RECT")?;
+    Some(ChiselZone {
+        x1: place.rect[0] as f32,
+        y1: place.rect[1] as f32,
+        x2: place.rect[2] as f32,
+        y2: place.rect[3] as f32,
+        // `AC_RECT` is the state's own test at its last row: the climb
+        // ends where that band begins.
+        end_y: top.rect[1] as f32,
+        step: (0.0, 0.0),
+        pass_ticks: 0,
+    })
+}
+
+/// The pickaxe into the rock: the level's box answers, the tool in his
+/// hand is the one the state's raiser names (`K_F4`), and he is facing
+/// the rock. False when nothing about it answers, which is when the same
+/// key would have been the stone gesture instead.
+fn start_chisel(lion: &mut Lion, inventory: &mut Inventory) -> bool {
+    if !lion.chisel_here() {
+        return false;
+    }
+    if inventory.selected() != Some(ItemKind::Pickaxe) {
+        log::debug!(
+            "{} is not the tool for the rock",
+            inventory.selected().map_or("nothing", ItemKind::label)
+        );
+        return false;
+    }
+    if !lion.start_chisel() {
+        return false;
+    }
+    log::info!("the lion puts the pickaxe into the rock at ({:.0},{:.0})", lion.x, lion.y);
+    true
+}
+
 /// Render of a placed level object at one animation frame, faithful to
 /// the original blitter: the frame is drawn at `pos` minus its own
 /// SOURCE anchor (0,0 when it has none — raw bitmaps land top-left),
@@ -2075,6 +2203,7 @@ fn lion_sprite(level: &LevelAssets, lion: &Lion, frame_idx: usize) -> Option<Spr
         Action::Climb => if lion.climbing_rope() { "climb_r" } else { "climb" },
         Action::LookUp => "look_up",
         Action::Pry => "stone",
+        Action::Chisel => "use",
         Action::Dive => "wet",
         Action::DiveOut => "dry",
     };
@@ -2194,6 +2323,9 @@ fn main() -> std::process::ExitCode {
         pry_ticks: 0,
         pry_push_ticks: 0,
         pry_target: None,
+        chisel_zone: None,
+        chisel_timeline: None,
+        chisel_seconds: 0.0,
         water_box: None,
         dive_timeline: None,
         exit_timeline: None,

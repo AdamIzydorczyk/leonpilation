@@ -258,6 +258,10 @@ pub enum Action {
     /// works on something with the tool in hand. Feet planted, the
     /// gesture played once.
     Pry,
+    /// The authored pickaxe climb (`A_KILOF`, `seq=use`): he cuts holds
+    /// in the rock and the state's own rows pull him up them. Only the
+    /// level's `KILOF_PL` box starts it; only its `RECT` band ends it.
+    Chisel,
 }
 
 pub struct Lion {
@@ -299,6 +303,12 @@ pub struct Lion {
     climbing: bool,
     /// Which pose family the current climb uses (ladder vs rope).
     climbing_rope: bool,
+    /// A pickaxe place the level offered this tick (see `ChiselZone`),
+    /// set by the caller before each `step`; None otherwise.
+    chisel: Option<ChiselZone>,
+    /// Ticks left in the current pass of `A_KILOF`'s rows: >0 means he
+    /// is cutting holds, and the platformer's laws are not running.
+    chisel_ticks: i64,
     /// True only on ticks where a grip actually MOVES the body: the
     /// climb pose advances hand-over-hand while climbing and freezes —
     /// hanging on still must not cycle the animation.
@@ -542,6 +552,35 @@ pub struct ClimbZone {
     pub rope: bool,
 }
 
+/// A place the level offers for the pickaxe, offered for one tick like
+/// [`ClimbZone`]. ZARIA.01 authors one, and it authors all three of the
+/// numbers in it:
+///
+/// - the `KILOF_PL,1760,590;1832,620` box — the only thing that raises
+///   the lion's `AC_KILOF`, and the original asks it the same way as its
+///   other region boxes, with the extra term its class verb writes: the
+///   lion must be FACING RIGHT, at the rock (ported/ll_level.c `case 3`).
+/// - the `RECT,1820,380;1970,410` band at the top — `A_KILOF`'s own last
+///   row reads `AC_RECT`, and what follows it in the script is the way
+///   out: `A_JUMP_S(2)=AC_BREAK_NEXT`, the hop onto the ledge the level
+///   draws there at `(1838,371)-(1925,347)`.
+/// - the step one pass of the state's rows moves the body, verbatim from
+///   its `10,300,m 9,-40` rows: an arm's length up the rock and a hand's
+///   width across it.
+#[derive(Debug, Clone, Copy)]
+pub struct ChiselZone {
+    pub x1: f32,
+    pub y1: f32,
+    pub x2: f32,
+    pub y2: f32,
+    pub end_y: f32,
+    pub step: (f32, f32),
+    /// How long one pass of the rows takes on this engine's clock. The
+    /// rows' own millisecond figures are legacy hints, as everywhere in
+    /// the lion's script; the engine's state-feed scale is what runs them.
+    pub pass_ticks: i64,
+}
+
 impl Lion {
     /// Offer (or withdraw) a climbable for the next tick.
     pub fn set_climb(&mut self, zone: Option<ClimbZone>) {
@@ -551,6 +590,59 @@ impl Lion {
     /// Which climb pose the current climb draws (rope vs ladder).
     pub fn climbing_rope(&self) -> bool {
         self.climbing_rope
+    }
+
+    /// Offer (or withdraw) a place for the pickaxe for the next tick.
+    pub fn set_chisel(&mut self, zone: Option<ChiselZone>) {
+        self.chisel = zone;
+    }
+
+    /// True while the lion is cutting holds in the rock (`A_KILOF`).
+    pub fn chiselling(&self) -> bool {
+        self.chisel_ticks > 0
+    }
+
+    /// Whether the place the level offered answers HIM right now — the
+    /// terms the original's `KILOF_PL` class verb asks (ported/ll_level.c
+    /// `case 3`): the box contains the body and the facing verb at
+    /// `[obj+0x6d]` is positive, facing right, at the rock face. Feet
+    /// planted is this engine's own term, because its version of the
+    /// state moves the body by hand and there is nothing to hold him if
+    /// he is in the air — and the level's own box is authored on a
+    /// platform, where the lion stands.
+    pub fn chisel_here(&self) -> bool {
+        let Some(z) = self.chisel else {
+            return false;
+        };
+        if self.facing != Facing::Right || !self.grounded() {
+            return false;
+        }
+        let (px, py) = (self.x, self.y - BODY_TOP / 2.0);
+        px >= z.x1 && px <= z.x2 && py >= z.y1 && py <= z.y2
+    }
+
+    /// Take `A_KILOF`: the lion puts the pickaxe into the rock and the
+    /// state's own rows pull him up it. Like the water states it runs
+    /// `F=0,0 G=0,0` — no force, no gravity, no walk, no jump — and its
+    /// rows are the whole of the motion (see `step`). The tool has to be
+    /// the one for it: the state's raiser is `A_KILOF(1)=K_FIRE,AC_KILOF,
+    /// K_F4`, and `K_F4` is the pickaxe, exactly as `K_F3` is the stick
+    /// for `A_KAMIEN`. The caller checks what is in his hand; this checks
+    /// the place and the body.
+    pub fn start_chisel(&mut self) -> bool {
+        let Some(z) = self.chisel else {
+            return false;
+        };
+        if self.chisel_ticks > 0 || !self.chisel_here() || z.pass_ticks <= 0 {
+            return false;
+        }
+        if self.diving() || self.pry_ticks > 0 || self.climbing {
+            return false;
+        }
+        self.chisel_ticks = z.pass_ticks;
+        self.vx = 0.0;
+        self.vy = 0.0;
+        true
     }
 
     /// Offer (or withdraw) the level's water for the next tick: its
@@ -672,6 +764,8 @@ impl Lion {
             climbing: false,
             climbing_rope: false,
             climbing_moving: false,
+            chisel: None,
+            chisel_ticks: 0,
             lift_ticks: 0,
             up_intent: false,
             water: None,
@@ -757,6 +851,8 @@ impl Lion {
             Action::Dive
         } else if self.diving_out() {
             Action::DiveOut
+        } else if self.chisel_ticks > 0 {
+            Action::Chisel
         } else if self.pry_ticks > 0 {
             Action::Pry
         } else if self.climbing {
@@ -850,6 +946,50 @@ impl Lion {
         if self.exit_ticks > 0 {
             self.exit_ticks -= 1;
             self.dive_done += 1;
+            return;
+        }
+
+        // Cutting holds in the rock (`A_KILOF`). Like the water states this
+        // one runs `F=0,0 G=0,0`: the platformer's laws are not running,
+        // and the motion is entirely in the rows — `10,300,m 9,-40`, which
+        // the caller carries from the manifest as `ChiselZone::step`. The
+        // state's own rows loop (`1,300,GOTO_REL 3`) and its last row
+        // reads `AC_RECT,K_GEN1` against the `RECT` band the level places
+        // at the top of the rock; what follows that exit in the script is
+        // `A_JUMP_S(2)=AC_BREAK_NEXT`, the hop out. ENGINE READING: the
+        // loop runs until his feet reach that band — that is the level's
+        // own test, at this engine's clock for the rows, and the
+        // displacement of one pass spread across the pass instead of in
+        // one jump at its row. Nothing here chooses the height, the step
+        // or the exit.
+        if self.chisel_ticks > 0 {
+            let Some(z) = self.chisel else {
+                // The place was withdrawn mid-climb; a `CHECK_ALL` state
+                // with nothing to answer it ends, like every other.
+                self.chisel_ticks = 0;
+                return;
+            };
+            let pass = z.pass_ticks as f32;
+            self.x += z.step.0 / pass;
+            self.y += z.step.1 / pass;
+            self.chisel_ticks -= 1;
+            if self.y <= z.end_y {
+                self.chisel_ticks = 0;
+                // `A_JUMP_S`: his own jump, and the only way out the
+                // state has at the top. Physics resumes; the ledge the
+                // level draws there answers the landing.
+                self.grounding = None;
+                self.vy = -JUMP_VELOCITY;
+                self.in_jump = true;
+                log::info!(
+                    "the lion cuts his way up the rock to ({:.0},{:.0}) and jumps out",
+                    self.x,
+                    self.y
+                );
+            } else if self.chisel_ticks == 0 {
+                // One pass of the rows done: `GOTO_REL 3`, again.
+                self.chisel_ticks = z.pass_ticks;
+            }
             return;
         }
 
@@ -1419,6 +1559,114 @@ mod tests {
         );
     }
 
+    /// The level's `KILOF_PL` place: the pickaxe into the rock, the
+    /// state's own rows up it, its own `RECT` band out of it.
+    #[test]
+    fn the_pickaxe_place_carries_him_up_the_rock_and_out() {
+        // ZARIA.01's numbers, all three authored: the platform
+        // `(1755,626)-(1814,619)` under the `KILOF_PL,1760,590;1832,620`
+        // box, the ledge `(1838,371)-(1925,347)` at the top, and the
+        // `RECT,1820,380;1970,410` band whose top the state reads. What a
+        // pass is worth comes from its rows — the `m 9,-40` inside the
+        // loop it writes — and is handed over as the caller hands it.
+        let ground = Terrain::from_polylines(
+            &[vec![pt(1755, 626), pt(1814, 619)], vec![pt(1838, 371), pt(1925, 347)]],
+            700.0,
+        );
+        let zone = ChiselZone {
+            x1: 1760.0,
+            y1: 590.0,
+            x2: 1832.0,
+            y2: 620.0,
+            end_y: 380.0,
+            step: (9.0, -40.0),
+            pass_ticks: 45,
+        };
+        let still = StepInput::default();
+        let mut lion = Lion::new(1790.0, 620.0);
+        for _ in 0..20 {
+            lion.set_chisel(Some(zone));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(lion.grounded() && lion.chisel_here(), "on the rock, in the box, facing it");
+        assert!(lion.start_chisel(), "and the state takes him");
+
+        let mut launched = None;
+        for _ in 0..400 {
+            lion.step(&still, &ground, 2240.0);
+            if !lion.chiselling() {
+                launched = Some(lion.vy);
+                break;
+            }
+        }
+        let vy = launched.expect("the climb ends at the level's own band");
+        assert!(lion.y <= 380.0 + 0.01, "up to the band the state reads: {:.0}", lion.y);
+        assert!(vy < 0.0, "and out through `A_JUMP_S`, his own jump: vy={vy:.0}");
+
+        // The ledge the level draws there is the landing: the state's
+        // exit hops straight up out of the cut, and the rock at the top
+        // answers the fall. Nothing about the height, the place or the
+        // exit is the engine's.
+        for _ in 0..200 {
+            lion.set_chisel(Some(zone));
+            lion.step(&still, &ground, 2240.0);
+            if lion.grounded() {
+                break;
+            }
+        }
+        assert!(lion.grounded(), "he comes down on the rock at the top");
+        assert!(
+            (347.0..=371.0).contains(&lion.y) && lion.x > 1838.0 && lion.x < 1925.0,
+            "on the authored ledge: ({:.0},{:.0})",
+            lion.x,
+            lion.y
+        );
+    }
+
+    /// The place answers on the level's terms and the lion's: inside the
+    /// box, facing the rock, feet on something.
+    #[test]
+    fn only_the_rock_he_faces_answers_the_pickaxe() {
+        let ground = Terrain::from_polylines(&[vec![pt(1755, 626), pt(1814, 619)]], 700.0);
+        let zone = ChiselZone {
+            x1: 1760.0,
+            y1: 590.0,
+            x2: 1832.0,
+            y2: 620.0,
+            end_y: 380.0,
+            step: (9.0, -40.0),
+            pass_ticks: 45,
+        };
+        let still = StepInput::default();
+        let settle = |lion: &mut Lion| {
+            for _ in 0..20 {
+                lion.set_chisel(Some(zone));
+                lion.step(&still, &ground, 2240.0);
+            }
+        };
+
+        let mut lion = Lion::new(1790.0, 620.0);
+        settle(&mut lion);
+        lion.facing = Facing::Left;
+        assert!(!lion.chisel_here() && !lion.start_chisel(), "the rock is the other way");
+
+        let mut lion = Lion::new(1700.0, 620.0);
+        settle(&mut lion);
+        assert!(!lion.chisel_here(), "no authored box reaches him here");
+        assert!(!lion.start_chisel(), "so nothing answers");
+
+        // The box the level authors sits on a platform: it is the level's
+        // own ground that answers him there, so nothing is asked of a body
+        // in the air.
+        let mut lion = Lion::new(1790.0, 500.0);
+        for _ in 0..5 {
+            lion.set_chisel(Some(zone));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(!lion.grounded(), "in the air at the box");
+        assert!(!lion.chisel_here(), "and the state is not raised on air");
+    }
+
     #[test]
     fn the_top_of_a_running_fall_is_the_same_water() {
         // ZARIA.01's third fall as its own records place it: the head its
@@ -1720,6 +1968,8 @@ mod tests {
             sheet: "x".into(),
             timeline: vec![(4, 100), (5, 100), (6, 300)],
             commands: Vec::new(),
+            moves: Vec::new(),
+            loops: Vec::new(),
         };
         let mut a = Animator::new();
         a.set_timeline(&tl, Tempo::LegacyHold);
@@ -1761,6 +2011,8 @@ mod tests {
             sheet: "walk".into(),
             timeline: timeline(),
             commands: Vec::new(),
+            moves: Vec::new(),
+            loops: Vec::new(),
         }
     }
 

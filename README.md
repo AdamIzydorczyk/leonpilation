@@ -57,7 +57,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | ↑ / W | look up (authored A_LOOKUP pose) away from climbables; on an extended ladder/rope it grabs and climbs instead |
 | ↓ / S | climb DOWN an extended ladder/rope; on the ground, nothing |
 | Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
-| X | use what the slot holds: answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose) |
+| X | use what the slot holds: answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose), or — in one place on ZARIA.01's east bank — puts the pickaxe into the rock and climbs (see below) |
 | G | ground-polyline overlay (solid lines) |
 | B | backdrop off/on (test view): every background layer drops out and the ground draws as solid lines |
 | R | reset to spawn |
@@ -237,6 +237,22 @@ cargo run -p ll_game -q -- --spawn "1240,504" --script "w0.6"
 # after that stone is planted (`a0.3,x` works the station at (1360,283)):
 cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i1,a1.2" --give stick
 #   → no "goes into the water": that column is closed and the walk is dry
+# THE PICKAXE AND THE ONE ROCK IT CLIMBS (see `lion::ChiselZone`): the
+# level authors exactly one place for it — `KILOF_PL,1760,590;1832,620`
+# on the east bank, drawn over the platform `1755,626;1814,619`, and a
+# `RECT,1820,380;1970,410` band at the top of that rock, over the ledge
+# `1838,371;1925,347`. Stand on that platform inside the box, FACE RIGHT
+# (that is the box's own verb, not our invention), hold the pickaxe
+# (`--give pickaxe`, or the GRABG at (2113,350)) and press X: `A_KILOF`
+# answers — the level's own rows, `F=0,0 G=0,0` with `m 9,-40` words in
+# the loop the state writes — no gravity, no walk, the `use` sheet
+# chopping and an arm's length up the rock per pass. The climb ends where
+# the state's own last row reads `AC_RECT`, and its only exit at the top
+# is `A_JUMP_S`: the hop onto the authored ledge. Press X anywhere else
+# and it is not this: the same key is the stone gesture, or nothing.
+cargo run -p ll_game -q -- --spawn "1790,620" --script "i0.3,x,i4,w0.6" --give pickaxe --shot top.png
+#   → "the lion puts the pickaxe into the rock at (1790,622)" → "the lion
+#     cuts his way up the rock to (1844,380) and jumps out", on the ledge
 
 # BACKDROP / PARALLAX: the depth drift is the level's own data. Its
 # LEVELDES block says `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and
@@ -552,6 +568,33 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   puts in a fall's column (`1299,341,118`) starts 28 px below the third
   crest, so at the crest the original walks and jumps across dry water.
   Walking off a head is the way in; a hop goes over it.
+- The pickaxe climbs exactly the one rock the level prepares for it. The
+  level's ANI2 writes two of its region lines for this and the game reads
+  both (`level_chisel`): `KILOF_PL,1760,590;1832,620` at the east bank,
+  over the authored platform `1755,626;1814,619`, and `RECT,1820,380;
+  1970,410` at the top, over the ledge `1838,371;1925,347`. The original
+  raises `A_KILOF` only when the box answers AND its facing verb is
+  positive (`rect_class_answer` case 3), and the state's raiser is
+  `K_FIRE,AC_KILOF,K_F4` — `K_F4` is the pickaxe, as `K_F3` is the stick
+  for `A_KAMIEN`; the same key away from the box is the stone gesture,
+  never this. What a pass of the climb is worth is read, not invented
+  (`chisel_pass`): the state writes its own row loop (`1,300,GOTO_REL 3`)
+  and the pull is written on rows of that loop (`10,300,m 9,-40`) — so
+  the span of rows IS a pass and their words ARE its step, up an arm's
+  length and a hand's width across. In the manifest these rows are kept
+  as `StateTimeline.moves` and `.loops`, verbatim; `A_KILOF` and
+  `A_SCIAG` (the rope slide, `m 0,1`) are the only states in any shipped
+  level that move their own body. Like the water states it runs `F=0,0
+  G=0,0`: no gravity, no walk, no jump, and the `use` sheet is played
+  once per pass at the rows' own ÷4 clock. ENGINE READING, named in
+  `lion.rs`: the loop runs until the body reaches the top of the `RECT`
+  — that is the state's own last row, `A_KILOF(25)=AC_RECT,K_GEN1`, at
+  this clock for its rows — with one pass's displacement spread across
+  the pass rather than jumped at its end, and the exit is the script's
+  own next state (`A_JUMP_S(2)=AC_BREAK_NEXT`), the lion's jump; the
+  authored climb starts from a hang on the rock's east edge (`A_DRAP` is
+  not modelled here), so feet planted on the platform inside the box is
+  how this engine asks the same place.
 - Draw order is exactly sprite-push order (later = on top): the
   renderer batches per texture but places each texture's batch where
   that sheet FIRST appears in the list. Sorting by texture id

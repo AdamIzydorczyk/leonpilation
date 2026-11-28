@@ -132,6 +132,28 @@ pub struct StateTimeline {
     /// `lock`, `ldir`, `pos 1020,692`, `wait AC_TIME`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub commands: Vec<String>,
+    /// The motion a row of art commands the body: `(row, dx, dy)`, rows
+    /// indexing into `timeline`, in document order. This is an `m dx,dy`
+    /// word written on a frame line — the script moving the object while
+    /// its art runs, not physics.
+    ///
+    /// In the shipped lion script exactly two states write it: `A_KILOF`,
+    /// the pickaxe climb, whose `10,300,m 9,-40` rows are the lion cutting
+    /// holds and pulling himself up an arm's length at a time, and
+    /// `A_SCIAG`, the rope slide, whose `m 0,1` rows let him down a
+    /// handbreadth at a time. No object state in any shipped level writes
+    /// one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moves: Vec<(usize, i32, i32)>,
+    /// The row loops the script writes: `(row that jumps, row it jumps
+    /// back to)`, both indexing into `timeline`, in document order. A
+    /// `GOTO n` / `GOTO_REL n` word on a frame row is the state saying
+    /// "these rows again" — the cycle of a chop, a swing, a fish at the
+    /// surface. ENGINE READING of the two spellings: both name a row of
+    /// this state's own row list, so both are read as that row; the
+    /// shipped scripts never disagree about which row is meant.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub loops: Vec<(usize, usize)>,
 }
 
 /// Frame index for an authored `0,duration` pacing row: it advances no
