@@ -1815,17 +1815,19 @@ fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option<Water> {
     Some(w)
 }
 
-/// The clock for one pass: the span's authored milliseconds at HALF
-/// their face value. Why half, and why not the ÷4 state-feed scale this
-/// engine runs its other states at: those states' rows HOLD a pose and
-/// ÷4 was verified against that; `A_KILOF`'s rows are the TRAVEL, and
-/// the reference build's recorded climb of this very rock — 259 of its
-/// engine rows feeding 100 of the rows' units per ~28 ms row — covers
-/// the ~200 px at ≈28 px/s. The authored 40 px a pass at face value
-/// runs 13 px/s and at ÷4 runs 53 px/s, one way and the other way off
-/// that record; half the authored ms is the closest reading of the
-/// authored numbers to the recorded law: 1.5 s a pull, 26.7 px/s.
-const KILOF_ROW_MS_SCALE: f32 = 2.0;
+/// The clock for one pass: the span's authored milliseconds at a THIRD
+/// of their face value. This one clock runs both the art cycle and the
+/// pull, and they must end together — that is what makes the chop read
+/// as the cause of the rise. Where the number comes from: the ÷4
+/// state-feed scale this engine uses for states whose rows HOLD a pose
+/// gives 53 px/s and reads as a scramble; the face value gives 13 px/s
+/// and reads as a crawl (the reference build's own row grid, 100
+/// row-units per ~28 ms, sits near 48 px/s, but its recorded climb
+/// also hung at the top between pulls, which a face-value-only reading
+/// of the rows cannot show). A third of the authored ms — 1 s a pull,
+/// 40 px/s, the authored rock in ~6 s — is the setting that reads in
+/// the window as the lion pulling himself up hand over hand.
+const KILOF_ROW_MS_SCALE: f32 = 3.0;
 
 /// What one pass of `A_KILOF`'s rows is worth: the loop the state writes
 /// and the `m dx,dy` words inside it. The rows loop (`1,300,GOTO_REL 3`)
