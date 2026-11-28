@@ -825,6 +825,7 @@ impl Game {
                 // Walk right, jump in a regular rhythm (headless smoke).
                 StepInput {
                     dir: 1,
+                    push: 1,
                     jump_pressed: self.phys_steps % 90 == 60,
                     jump_held: self.phys_steps % 90 >= 60 && self.phys_steps % 90 < 100,
                     up: false,
@@ -834,6 +835,7 @@ impl Game {
             } else {
                 StepInput {
                     dir,
+                    push: dir,
                     jump_pressed,
                     jump_held: self.jump_held,
                     up: self.up_held,

@@ -166,9 +166,16 @@ opening chain. Concrete gaps to close:
    from his facing answer out of the pose and out of the sheathe alike:
    `A_FIGHT(1)=K_JUMP` is the authored raiser, and answering it at any
    row and adding the step back is this engine's. The air poses end at
+   their own last row, and an attack is taken only from a stand: a
+   press while the body walks (`|vx|` past the engine's own Idle/Walk
+   line) is dropped — ENGINE LAW at the player's word, though the
+   shipped script raises `A_FIGHT` from `A_WALK` too.
   `FC` rows its own state writes (cooked as `StateTimeline.pull`,
   PR-250's velocity-pull channel: `FC 100,0` is half a walk by the walk's
-  measured velocity law, ~25 px a swing); poses whose rows write no `FC`
+  measured velocity law), and the ground rows carry only while the
+  player holds a direction toward his facing — the carry answers the
+  keys under the pose's planted shadow, at the player's word; an
+  unasked swing plants him. Poses whose rows write no `FC`
   — the air poses, the packa — stand their ground, and `A_JUMP`/`A_JUMP_S`
   do write `FC` rows that this engine does not apply yet, its jump arc
   being its own tuned law. After a hit the shipped receiver

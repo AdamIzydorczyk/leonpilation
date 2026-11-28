@@ -406,14 +406,40 @@ cargo run -p ll_game -q -- --give packa --no-bg --spawn "900,650" \
 # a wider reading on purpose: the authored raiser is written on row 1
 # only, which in the window is a swing you cannot leave, and a good
 # implementation outranks a faithful one here (`Lion::fight_gives_way`).
-# THE BLOW STEPS HIM FORWARD, on its own rows: `A_FIGHT` writes `FC 100,0`
+# THE BLOW STEPS HIM FORWARD — ONLY ASKED: `A_FIGHT` writes `FC 100,0`
 # on row 9, `FC 90,0` on 10 and 11, `FC 100,0` on 15, `FC 120,0` on 19 —
 # the engine's PULL channel (reference PR-250), cooked as the state's
 # `pull` list and applied as a velocity for those rows only. Its units
 # are the original's velocity register, where a walk settles at 180
-# (PR-523/529's measured law), so `FC 100,0` is half this engine's walk:
-# about 25 px a swing. A pose whose rows write no `FC` — every air pose,
-# the packa cut — stands its ground.
+# (PR-523/529's measured law), so `FC 100,0` is half this engine's
+# walk. A pose whose rows write no `FC` — every air pose, the packa
+# cut — stands its ground. And the ground rows carry only while the
+# player HOLDS a direction toward the side he faces: the carry answers
+# `StepInput::push`, what the keys actually say under the pose's
+# planted shadow, not the shadow itself. ENGINE LAW, at the player's
+# word ("character should go forward during attacking only when is
+# pressed directional arrow"): a swing that slides him on its own reads
+# as the animal lunging unasked. A key held AGAINST the facing is the
+# step back (`fight_gives_way`), and the air poses carry with the air
+# body as their own records raise them.
+# AN ATTACK IS TAKEN FROM A STAND: on the ground, with the body walking
+# (`|vx|` past `WALK_EPS` — the engine's own Idle/Walk line, see
+# `action()`), the press is simply dropped; the pose's rows plant the
+# feet and a swing mid-stride fights that. ENGINE LAW, again at the
+# player's word ("the original allow attack only on standing"): the
+# shipped script does raise `A_FIGHT` from `A_WALK`, and here the
+# settled rule outranks the raiser. The air `_UP` poses are exempt —
+# raised on air by their own records.
+cargo run -p ll_game -q -- --give machete --spawn "900,688" \
+    --steps 200 --script "i0.3,x0.3,i1.0"
+#   → the attack runs and x never moves: 900.0 at every frame. The
+#     capital script verbs (`W`/`A`: the key HELD, no walk before it)
+#     say what the carry asks — `… --script "i0.3,W1.2,i0.5"` → x
+#     911.3 mid-swing, ~11 px: those FC rows' own measure (their 540
+#     units × FC_PX_PER_UNIT over their 27 ticks). And the stand rule:
+#     `w0.5,x0.3` draws no "machete attacks" line at all — the press
+#     is dropped — while `w0.5,i0.3,x0.3` answers "machete attacks
+#     (Ground)".
 # AN ANIMAL'S BITE IS AT THE STRIKE OF ITS ROWS, not their first row: an
 # animal's `A_ATAK` arms no `ATC` pair of its own, so where inside it the
 # blow reaches is this engine's to say, and it says startup/active/
@@ -549,8 +575,11 @@ cargo run -p ll_game -q -- --give machete --spawn "1645,650" --steps 2600 \
 #     own sheet art over the frame answers UNMIRRORED (error 4.7/255; the
 #     mirrored fit only 34.9) with its bottom row on y 685 — the feet
 #     line it died at. From 1760 (`a0.4`, then presses every 0.5 s) it
-#     dies facing Right and the SAME test answers MIRRORED (14.3, the
-#     unmirrored fit 22.9), bottom row on that death's feet line too.
+#     dies facing Right — "leaves its picture at (1917,682), facing
+#     Right" (the stand rule below drops its first mid-walk press, so
+#     the death sits at 1917 now, not 1950) — and the picture in that
+#     frame is the MIRRORED fit with its bottom on that death's feet
+#     line too.
 #     Before, the offset ignored the face — 40 px off a left-facing
 #     rhino's back, nothing mirrored — and the height, read from the
 #     animal's DROP point, floated the mat ~25 px above its body.

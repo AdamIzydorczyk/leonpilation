@@ -7,6 +7,8 @@
 //!
 //! ```text
 //! w<s>  walk right   a<s>  walk left   i<s>  idle
+//! W<s>  walk right AND press the tool at the step's start
+//! A<s>  walk left  AND press the tool at the step's start
 //! j<s>  jump: press once, hold the key <s> (a short <s> taps a
 //!       low hop; the step itself lasts <s> too)
 //! e<s>  cycle equipment: one press at the step's start
@@ -20,8 +22,26 @@
 
 use crate::lion::{StepInput, PHYS_DT};
 
+/// The direction key's value while held: `dir` is what a segment WALKS
+/// with, `push` is what the key SAYS — the same number, but a segment
+/// built from a capital verb (`W`/`A`) only ever pushes: its key is
+/// held to ask for the blow's carry, not to walk first.
+struct Key {
+    dir: i32,
+    push: i32,
+}
+
+const WALK_R: Key = Key { dir: 1, push: 1 };
+const WALK_L: Key = Key { dir: -1, push: -1 };
+const HOLD_R: Key = Key { dir: 0, push: 1 };
+const HOLD_L: Key = Key { dir: 0, push: -1 };
+const NO_KEY: Key = Key { dir: 0, push: 0 };
+
 struct Segment {
     dir: i32,
+    /// The direction key's state for the whole segment, walking or not
+    /// (the FC carry answers this — see `Lion::apply_fight_pull`).
+    push: i32,
     /// Length of this step in physics ticks.
     ticks: u64,
     jump: bool,
@@ -50,7 +70,7 @@ impl Script {
                 continue;
             }
             let (cmd, rest) = tok.split_at(1);
-            if !matches!(cmd, "w" | "a" | "i" | "j" | "u" | "d" | "e" | "x") {
+            if !matches!(cmd, "w" | "a" | "W" | "A" | "i" | "j" | "u" | "d" | "e" | "x") {
                 return Err(format!("unknown action '{cmd}' in '{tok}'"));
             }
             let secs: f32 = if rest.trim().is_empty() {
@@ -69,19 +89,25 @@ impl Script {
                 return Err(format!("duration out of range in '{tok}'"));
             }
             let ticks = (f64::from(secs) / f64::from(PHYS_DT)).round().max(1.0) as u64;
-            let (dir, jump, up, down, equip, use_tool) = match cmd {
-                "w" => (1, false, false, false, false, false),
-                "a" => (-1, false, false, false, false, false),
-                "u" => (0, false, true, false, false, false),
-                "d" => (0, false, false, true, false, false),
-                "i" => (0, false, false, false, false, false),
-                "e" => (0, false, false, false, true, false),
-                "x" => (0, false, false, false, false, true),
-                _ => (0, true, false, false, false, false), // "j"
+            let (key, jump, up, down, equip, use_tool) = match cmd {
+                "w" => (WALK_R, false, false, false, false, false),
+                "a" => (WALK_L, false, false, false, false, false),
+                // Capital verbs: the key is HELD, but no walking comes
+                // first — a player stopping to set a blow keeps his
+                // arrow down and the pose answers the key, not a step.
+                "W" => (HOLD_R, false, false, false, false, true),
+                "A" => (HOLD_L, false, false, false, false, true),
+                "u" => (NO_KEY, false, true, false, false, false),
+                "d" => (NO_KEY, false, false, true, false, false),
+                "i" => (NO_KEY, false, false, false, false, false),
+                "e" => (NO_KEY, false, false, false, true, false),
+                "x" => (NO_KEY, false, false, false, false, true),
+                _ => (NO_KEY, true, false, false, false, false), // "j"
             };
             segments.push(Segment {
                 ticks,
-                dir,
+                dir: key.dir,
+                push: key.push,
                 jump,
                 hold_ticks: ticks,
                 up,
@@ -113,6 +139,7 @@ impl Script {
             if t < seg.ticks {
                 return StepInput {
                     dir: seg.dir,
+                    push: seg.push,
                     jump_pressed: seg.jump && t == 0,
                     jump_held: seg.jump && t < seg.hold_ticks,
                     up: seg.up,
@@ -159,6 +186,25 @@ mod tests {
 
         let after = sc.input_at(sc.end_tick() + 10);
         assert_eq!(after, StepInput::default(), "finished scenario: idle");
+    }
+
+    #[test]
+    fn capital_verbs_hold_the_key_and_press_the_tool() {
+        // `W`/`A` are the key without the walk: the FC carry asks the
+        // key (`StepInput::push`), and a player asking for a carry
+        // must be standing for the blow to start at all.
+        let sc = Script::parse("i0.5,W1").unwrap();
+        let still = sc.input_at(10);
+        assert_eq!(still.push, 0, "an idle step says no key");
+        let held = sc.input_at(60); // first tick of the W step
+        assert_eq!(held.dir, 0, "the capital verb does not walk");
+        assert_eq!(held.push, 1, "and its key is held from its first tick");
+        assert!(held.use_pressed, "the tool press rides the step's start");
+        assert!(!sc.input_at(61).use_pressed, "one press, like plain `x`");
+        assert_eq!(sc.input_at(62).push, 1, "the key stays held");
+        let left = Script::parse("A0.5").unwrap();
+        assert_eq!(left.input_at(5).push, -1, "`A` says left");
+        assert_eq!(Script::parse("w0.5").unwrap().input_at(5).push, 1, "a walk says its way too");
     }
 
     #[test]

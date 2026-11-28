@@ -94,6 +94,13 @@ pub const ENGINE_ITERATION: f32 = 0.05;
 /// half a walk — a step into the blow, which is what its rows are for.
 pub const FC_PX_PER_UNIT: f32 = RUN_SPEED / 180.0;
 
+/// The speed that still counts as STANDING. A body under this is not
+/// walking: `action()` draws Idle below it and Walk above it, and the
+/// look-up and crouch states require it — so "standing still" in this
+/// engine's own words is `|vx| ≤ WALK_EPS`, and the attack gate below
+/// uses those same words, not a second number.
+const WALK_EPS: f32 = 5.0;
+
 /// How long a press kept through a swing stays answerable once the pose
 /// that held it is over. A press made inside a swing is remembered while
 /// the chain runs and becomes answerable the moment the machete is
@@ -173,6 +180,12 @@ pub enum Facing {
 pub struct StepInput {
     /// -1, 0, +1 horizontal intent.
     pub dir: i32,
+    /// What the direction keys SAY, walking or not: normally `dir`,
+    /// and a key held without any intent to move still says it. The
+    /// fight's `FC` carry answers this, not `dir` (see
+    /// `Lion::apply_fight_pull`); every other law of the body asks
+    /// `dir`.
+    pub push: i32,
     /// A fresh press this tick (true on exactly one tick per press).
     pub jump_pressed: bool,
     /// Jump key currently down.
@@ -1120,6 +1133,15 @@ impl Lion {
     /// ground (the pose is planted; the `_UP` variant keeps the air
     /// body), and the caller strikes only while `fight_hit_open()`
     /// says the authored window is open.
+    ///
+    /// A ground attack starts STANDING, not mid-walk: while the body is
+    /// walking (`|vx|` over `WALK_EPS` — the engine's own word for the
+    /// line between Idle and Walk, see `action()`) the press is simply
+    /// dropped. ENGINE LAW, and the player asked for it: his rows plant
+    /// the feet, but the shipped script raises `A_FIGHT` from `A_WALK`
+    /// too, and that reads as an animal swinging its machete in full
+    /// stride. The air `_UP` poses are exempt — they are raised on air
+    /// by their own records and never on the ground.
     pub fn start_fight(&mut self, spec: &FightSpec) -> bool {
         if self.hit_ticks > 0
             || self.diving()
@@ -1129,6 +1151,9 @@ impl Lion {
             || self.chisel_ticks > 0
             || self.departure_ticks > 0
             || self.departed
+            || (spec.variant != FightVariant::Up
+                && self.grounded()
+                && self.vx.abs() > WALK_EPS)
             || spec.blows.first().is_none_or(|b| b.atk_ticks <= 0)
         {
             return false;
@@ -1294,8 +1319,21 @@ impl Lion {
     /// word and `FC_PX_PER_UNIT` for its units). It is a FLOOR, not a
     /// veto: it never takes speed away, only gives what the row asked
     /// for, so a body already moving faster keeps its speed.
-    fn apply_fight_pull(&mut self) {
-        if self.fight_phase != 1 {
+    ///
+    /// The carry runs only while the player HOLDS a direction toward
+    /// the side he is facing — `raw_dir` is what his keys actually
+    /// say, not the planted shadow the pose runs on. ENGINE LAW, and
+    /// the player asked for it: the rows write the word unconditionally,
+    /// but an attack that slides the lion forward on its own reads as
+    /// the animal lunging without being asked; pressing toward the
+    /// blow is what asks. A key held against the facing already answers
+    /// as the step back (`fight_gives_way`), and the air `_UP` rows
+    /// carry with the air body as their own records raise them.
+    fn apply_fight_pull(&mut self, raw_dir: i32) {
+        if self.fight_phase != 1 || self.fight_variant == FightVariant::Up {
+            return;
+        }
+        if raw_dir == 0 || (raw_dir > 0) != (self.facing == Facing::Right) {
             return;
         }
         let Some((_, _, px)) = self
@@ -1594,13 +1632,13 @@ impl Lion {
             Action::Pry
         } else if self.climbing {
             Action::Climb
-        } else if self.grounded() && self.up_intent && self.vx.abs() <= 5.0 {
+        } else if self.grounded() && self.up_intent && self.vx.abs() <= WALK_EPS {
             Action::LookUp
-        } else if self.grounded() && self.down_intent && self.vx.abs() <= 5.0 {
+        } else if self.grounded() && self.down_intent && self.vx.abs() <= WALK_EPS {
             Action::LookDown
         } else if !self.grounded() {
             Action::Air
-        } else if self.vx.abs() > 5.0 {
+        } else if self.vx.abs() > WALK_EPS {
             Action::Walk
         } else {
             Action::Idle
@@ -1615,6 +1653,11 @@ impl Lion {
     /// feel core: stamps → climb/jump → release cut → gravity → move.
     pub fn step(&mut self, input: &StepInput, terrain: &Terrain, world_w: f32) {
         self.tick += 1;
+        // What the direction keys actually say, kept before the
+        // fighting and stone-work states replace `input` with their
+        // planted shadow. The FC carry asks THIS, not the shadow — the
+        // player holding a direction is what the carry answers to.
+        let raw_dir = input.push;
 
         // The departure (`A_ODLOT`, `seq=end`) — the level's ending, and
         // the only state of his that no key of his own raises. Its rows
@@ -1896,7 +1939,10 @@ impl Lion {
         // state does. The caller watches `pry_done` for the moment the
         // work is actually done.
         let planted = StepInput {
+
             dir: 0,
+
+            push: 0,
             jump_pressed: false,
             jump_held: false,
             up: false,
@@ -2083,8 +2129,12 @@ impl Lion {
         // `FC` rows of the blow. Asked after the keys have had their
         // say and immediately before the body moves — the pose is
         // planted, this is the only thing that carries him, and only
-        // for the rows that write the word.
-        self.apply_fight_pull();
+        // for the rows that write the word. The RAW key state goes in:
+        // by this point `input` is the planted shadow, and whether the
+        // player still holds a direction toward the blow is the only
+        // thing that decides whether the carry runs (see
+        // `apply_fight_pull`).
+        self.apply_fight_pull(raw_dir);
 
         // Horizontal move, then surface follow or fall.
         let prev_y = self.y;
@@ -2313,7 +2363,7 @@ mod tests {
         // Off the ledge going LEFT with the box offered: he is falling
         // inside the level's box — `AC_ONAIR,AC_DRECT`, the entry condition
         // seven of his states declare — and the dive takes him there.
-        let left = StepInput { dir: -1, ..still };
+        let left = StepInput { dir: -1, push: -1, ..still };
         let mut lion = Lion::new(1055.0, 630.0);
         for _ in 0..120 {
             lion.set_water(Some(pool));
@@ -2358,7 +2408,7 @@ mod tests {
         // The other way round, which is the case that says what each state
         // owns: `A_WPAD` writes no direction, so the fall in keeps the way
         // he was going; `A_WYJSCIE` then turns him left.
-        let right = StepInput { dir: 1, ..still };
+        let right = StepInput { dir: 1, push: 1, ..still };
         let mut lion = Lion::new(1055.0, 630.0);
         for _ in 0..120 {
             lion.set_water(Some(pool));
@@ -2381,6 +2431,7 @@ mod tests {
         let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
         let stand = |dir: i32| StepInput {
             dir,
+            push: dir,
             jump_pressed: false,
             jump_held: false,
             up: false,
@@ -2450,7 +2501,10 @@ mod tests {
             let press = !jumped && lion.x <= 1340.0;
             jumped |= press;
             let input = StepInput {
+
                 dir: -1,
+
+                push: -1,
                 jump_pressed: press,
                 jump_held: false,
                 ..StepInput::default()
@@ -2477,7 +2531,7 @@ mod tests {
         // The same cliff, no jump: he walks off it into falling water, and
         // that is the level's way in.
         let mut lion = Lion::new(1420.0, 283.0);
-        let walk = StepInput { dir: -1, ..StepInput::default() };
+        let walk = StepInput { dir: -1, push: -1, ..StepInput::default() };
         for _ in 0..130 {
             lion.set_water(Some(water));
             lion.step(&walk, &ground, 2240.0);
@@ -2740,7 +2794,7 @@ mod tests {
             700.0,
         );
         ground.add_walls(&[Wall { x: 1299.0, top: 341.0, bottom: 459.0 }]);
-        let walk = StepInput { dir: 1, ..StepInput::default() };
+        let walk = StepInput { dir: 1, push: 1, ..StepInput::default() };
 
         let mut lion = Lion::new(1240.0, 504.0);
         for _ in 0..200 {
@@ -2788,7 +2842,16 @@ mod tests {
         settle(&mut lion, &terrain);
         assert!((lion.y - 680.0).abs() < 0.01);
 
-        let input = StepInput { dir: 1, jump_pressed: false, jump_held: false, up: false, down: false, equip_pressed: false, use_pressed: false };
+        let input = StepInput {
+     dir: 1,
+     push: 1,
+     jump_pressed: false,
+     jump_held: false,
+     up: false,
+     down: false,
+     equip_pressed: false,
+     use_pressed: false,
+ };
         for _ in 0..30 {
             lion.step(&input, &terrain, 2240.0);
         }
@@ -2808,7 +2871,10 @@ mod tests {
         let mut apex = start_y;
         for i in 0..230 {
             let input = StepInput {
+
                 dir: 0,
+
+                push: 0,
                 jump_pressed: i == 0,
                 jump_held: true,
                 up: false,
@@ -2836,7 +2902,10 @@ mod tests {
         let mut apex = start_y;
         for i in 0..140 {
             let input = StepInput {
+
                 dir: 0,
+
+                push: 0,
                 jump_pressed: i == 0,
                 jump_held: i == 0, // released immediately: tap hop
                 up: false,
@@ -2873,7 +2942,16 @@ mod tests {
                     press_at = Some(i as i64);
                 }
                 let held = press_at.is_some_and(|p| i as i64 <= p + 40);
-                let input = StepInput { dir: 1, jump_pressed: press, jump_held: held, up: false, down: false, equip_pressed: false, use_pressed: false };
+                let input = StepInput {
+     dir: 1,
+     push: 1,
+     jump_pressed: press,
+     jump_held: held,
+     up: false,
+     down: false,
+     equip_pressed: false,
+     use_pressed: false,
+ };
                 lion.step(&input, &edge, 2240.0);
                 if press_at.is_some() {
                     apex = apex.min(lion.y);
@@ -2899,7 +2977,16 @@ mod tests {
             // Press a few ticks before contact: the buffer must survive
             // the remaining fall and fire on the landing tick.
             let press = !pressed && lion.vy > 0.0 && (680.0 - lion.y) <= 10.0;
-            let input = StepInput { dir: 0, jump_pressed: press, jump_held: true, up: false, down: false, equip_pressed: false, use_pressed: false };
+            let input = StepInput {
+     dir: 0,
+     push: 0,
+     jump_pressed: press,
+     jump_held: true,
+     up: false,
+     down: false,
+     equip_pressed: false,
+     use_pressed: false,
+ };
             lion.step(&input, &terrain, 2240.0);
             pressed |= press;
             if landed_y == 0.0 && lion.grounded() {
@@ -3009,7 +3096,16 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let up =
-            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false, equip_pressed: false, use_pressed: false };
+            StepInput {
+                dir: 0,
+                push: 0,
+                jump_pressed: false,
+                jump_held: false,
+                up: true,
+                down: false,
+                equip_pressed: false,
+                use_pressed: false,
+            };
         for _ in 0..60 {
             lion.set_climb(Some(ladder_zone()));
             lion.step(&up, &terrain, 2240.0);
@@ -3038,7 +3134,16 @@ mod tests {
             700.0,
         );
         let up =
-            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false, equip_pressed: false, use_pressed: false };
+            StepInput {
+                dir: 0,
+                push: 0,
+                jump_pressed: false,
+                jump_held: false,
+                up: true,
+                down: false,
+                equip_pressed: false,
+                use_pressed: false,
+            };
         for _ in 0..60 {
             lion.set_climb(Some(ladder_zone()));
             lion.step(&up, &terrain, 2240.0);
@@ -3063,7 +3168,16 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let up =
-            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false, equip_pressed: false, use_pressed: false };
+            StepInput {
+                dir: 0,
+                push: 0,
+                jump_pressed: false,
+                jump_held: false,
+                up: true,
+                down: false,
+                equip_pressed: false,
+                use_pressed: false,
+            };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&up, &terrain, 2240.0);
         assert!(lion.climbing_moving(), "hand-over-hand while pushing up");
@@ -3084,7 +3198,16 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let up =
-            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false, equip_pressed: false, use_pressed: false };
+            StepInput {
+                dir: 0,
+                push: 0,
+                jump_pressed: false,
+                jump_held: false,
+                up: true,
+                down: false,
+                equip_pressed: false,
+                use_pressed: false,
+            };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&up, &terrain, 2240.0);
         assert_eq!(lion.action(), Action::Climb);
@@ -3099,7 +3222,16 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let up =
-            StepInput { dir: 0, jump_pressed: false, jump_held: false, up: true, down: false, equip_pressed: false, use_pressed: false };
+            StepInput {
+                dir: 0,
+                push: 0,
+                jump_pressed: false,
+                jump_held: false,
+                up: true,
+                down: false,
+                equip_pressed: false,
+                use_pressed: false,
+            };
         for _ in 0..20 {
             lion.step(&up, &terrain, 2240.0);
         }
@@ -3123,7 +3255,10 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let down = StepInput {
+
             dir: 0,
+
+            push: 0,
             jump_pressed: false,
             jump_held: false,
             up: false,
@@ -3155,7 +3290,16 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let space =
-            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: false, down: false, equip_pressed: false, use_pressed: false };
+            StepInput {
+                dir: 0,
+                push: 0,
+                jump_pressed: true,
+                jump_held: true,
+                up: false,
+                down: false,
+                equip_pressed: false,
+                use_pressed: false,
+            };
         lion.step(&space, &terrain, 2240.0);
         assert!(!lion.grounded(), "Space is the jump key");
         assert!(lion.vy < 0.0);
@@ -3188,7 +3332,10 @@ mod tests {
         assert!(lion.y < 650.0, "should be standing on the ledge, y={}", lion.y);
         for i in 0..160 {
             let jump = StepInput {
+
                 dir: 1,
+
+                push: 1,
                 jump_pressed: i == 35,
                 jump_held: true,
                 up: false,
@@ -3228,7 +3375,10 @@ mod tests {
         assert!(lion.grounded());
         for i in 0..170 {
             let jump = StepInput {
-                dir: 1, // full steering all the way = the maximum leap
+
+                dir: 1,
+
+                push: 1, // full steering all the way = the maximum leap
                 jump_pressed: i == 12,
                 jump_held: true,
                 up: false,
@@ -3267,6 +3417,7 @@ mod tests {
         for i in 0..140 {
             let step = StepInput {
                 dir: if i < 85 { 1 } else { 0 }, // run 30, steer 55 more
+                push: if i < 85 { 1 } else { 0 },
                 jump_pressed: i == 30,
                 jump_held: true,
                 up: false,
@@ -3306,6 +3457,7 @@ mod tests {
         for i in 0..60 {
             let step = StepInput {
                 dir: if i < 20 { 1 } else { 0 },
+                push: if i < 20 { 1 } else { 0 },
                 jump_pressed: i == 0,
                 jump_held: true,
                 up: false,
@@ -3328,14 +3480,32 @@ mod tests {
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
         let up_press =
-            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: true, down: false, equip_pressed: false, use_pressed: false };
+            StepInput {
+                dir: 0,
+                push: 0,
+                jump_pressed: true,
+                jump_held: true,
+                up: true,
+                down: false,
+                equip_pressed: false,
+                use_pressed: false,
+            };
         for _ in 0..3 {
             lion.set_climb(Some(ladder_zone()));
             lion.step(&up_press, &terrain, 2240.0); // a press alongside Up never ejects
         }
         assert_eq!(lion.action(), Action::Climb, "tapping Up to climb keeps the grip");
         let space =
-            StepInput { dir: 0, jump_pressed: true, jump_held: true, up: false, down: false, equip_pressed: false, use_pressed: false };
+            StepInput {
+                dir: 0,
+                push: 0,
+                jump_pressed: true,
+                jump_held: true,
+                up: false,
+                down: false,
+                equip_pressed: false,
+                use_pressed: false,
+            };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&space, &terrain, 2240.0);
         assert_ne!(lion.action(), Action::Climb, "Space hops off the rung");
@@ -3744,7 +3914,10 @@ mod tests {
         }
         assert!(lion.fighting(), "the swing is running");
         let space = StepInput {
+
             dir: 0,
+
+            push: 0,
             jump_pressed: true,
             jump_held: true,
             up: false,
@@ -3759,7 +3932,7 @@ mod tests {
 
         // The step back: he faces right, and holds left.
         let mut lion = Lion::new(300.0, 640.0);
-        let right = StepInput { dir: 1, ..still };
+        let right = StepInput { dir: 1, push: 1, ..still };
         for _ in 0..10 {
             lion.step(&right, &terrain, 2240.0);
         }
@@ -3770,7 +3943,7 @@ mod tests {
             lion.step(&still, &terrain, 2240.0);
         }
         assert!(lion.fighting() && lion.x == x0, "and holds him there");
-        let back = StepInput { dir: -1, ..still };
+        let back = StepInput { dir: -1, push: -1, ..still };
         lion.step(&back, &terrain, 2240.0);
         assert!(!lion.fighting(), "the step back answers out of the pose");
         for _ in 0..10 {
@@ -3780,34 +3953,133 @@ mod tests {
     }
 
     #[test]
-    fn the_blow_carries_him_where_its_own_rows_ask_it() {
+    fn a_ground_blow_starts_from_a_stand_and_not_from_a_walk() {
+        // "the lion can attack when walking, the original allow attack
+        // only on standing" — the press mid-walk is dropped, and a
+        // standing press answers. The engine's own word for standing
+        // is `WALK_EPS` (the Idle/Walk line in `action()`), so the
+        // gate says exactly that. ENGINE LAW: the shipped script also
+        // raises `A_FIGHT` from `A_WALK`; the player's word outranks
+        // it here.
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        let spec = fight_spec(vec![(5, 10)]);
+        let still = StepInput::default();
+
+        // Walking: past the Idle/Walk line for certain.
+        let forward = StepInput { dir: 1, push: 1, ..still };
+        for _ in 0..20 {
+            lion.step(&forward, &terrain, 2240.0);
+        }
+        assert!(lion.vx.abs() > 5.0, "he is walking: vx {}", lion.vx);
+        assert!(!lion.start_fight(&spec), "mid-walk the press is dropped");
+        assert!(!lion.fighting(), "and no pose runs");
+
+        // Come to a stand — the same press now starts the pose.
+        for _ in 0..40 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(lion.vx.abs() <= 5.0, "he stands: vx {}", lion.vx);
+        assert!(lion.start_fight(&spec), "from a stand the blow starts");
+    }
+
+    #[test]
+    fn the_air_blow_is_not_answered_by_the_ground_stand_rule() {
+        // The `_UP` poses are raised on air by their own records; the
+        // standing gate is a ground law and must not touch them — a
+        // fast-flying body still swings.
+        let mut lion = Lion::new(300.0, 400.0); // mid-jump, falling
+        lion.vx = 30.0; // plainly faster than the standing line
+        let spec = FightSpec {
+            variant: FightVariant::Up,
+            ..fight_spec(vec![(3, 8)])
+        };
+        assert!(!lion.grounded(), "on air");
+        assert!(lion.start_fight(&spec), "the air pose is unaffected");
+        assert_eq!(lion.action(), Action::FightUp);
+    }
+
+    #[test]
+    fn the_blow_carries_him_only_while_a_key_toward_it_is_held() {
         // `A_FIGHT` writes its step into its art rows — `9,300,FC 100,0`
         // `10,500,FC 90,0` `11,500,FC 90,0` `15,300,FC 100,0` `19,200,
         // FC 120,0` — and a state that writes none (the `_UP` poses, the
         // pickaxe cut) stands its ground. The engine carries the body on
         // those rows only, and nowhere else: here the pull is pinned to
         // eight ticks of a test state, so the distance it adds is those
-        // eight ticks and nothing more.
+        // eight ticks and nothing more. And the carry answers the key:
+        // it runs while a direction toward the facing is HELD, and not
+        // otherwise — "character should go forward during attacking
+        // only when is pressed directional arrow" — so the same rows
+        // that slide him with the key held plant him feet-fast without
+        // it.
         let terrain = flat_terrain();
-        let mut lion = Lion::new(300.0, 640.0);
-        settle(&mut lion, &terrain);
         let still = StepInput::default();
+        fn walking_right(terrain: &Terrain) -> Lion {
+            // Faces him right first, so the right key is the key TOWARD
+            // the blow and the left key is the step back.
+            let mut lion = Lion::new(300.0, 640.0);
+            settle(&mut lion, terrain);
+            let key = StepInput { dir: 1, push: 1, ..StepInput::default() };
+            for _ in 0..10 {
+                lion.step(&key, terrain, 2240.0);
+            }
+            assert_eq!(lion.facing, Facing::Right, "walking right faces right");
+            lion
+        }
+
+        let mut walk_in = walking_right(&terrain);
+        settle(&mut walk_in, &terrain); // stand him, but keep the facing
+        assert_eq!(walk_in.facing, Facing::Right);
+        let x_at = walk_in.x;
         let planted = fight_spec(vec![(5, 10)]);
-        assert!(lion.start_fight(&planted));
-        for _ in 0..24 + 12 {
+        assert!(walk_in.start_fight(&planted), "a standing body may start");
+        let mut lion = walk_in;
+        for _ in 0..24 + 11 {
             lion.step(&still, &terrain, 2240.0);
         }
-        assert!(!lion.fighting());
-        assert_eq!(lion.x, 300.0, "a state with no `FC` row does not step");
+        assert_eq!(lion.fight_phase, 2, "the plain pose ran to its last row");
+        assert_eq!(lion.x, x_at, "a state with no `FC` row does not step");
 
         let mut stepping = fight_spec(vec![(5, 10)]);
         // The units are the state's own: 100 of `FC` is half a walk.
         stepping.blows[0].pull = vec![(5, 12, FC_PX_PER_UNIT * 100.0)];
+
+        // No key at all: the rows run, the feet stay down.
+        let mut lion = walking_right(&terrain);
+        settle(&mut lion, &terrain);
+        let x_at = lion.x;
         assert!(lion.start_fight(&stepping));
-        for _ in 0..24 + 12 {
+        for _ in 0..24 + 11 {
             lion.step(&still, &terrain, 2240.0);
         }
-        let carried = lion.x - 300.0;
+        assert_eq!(lion.fight_phase, 2, "the pose ran its rows to the last one");
+        assert_eq!(
+            lion.x, x_at,
+            "unasked, the blow plants him: no press, no carry"
+        );
+
+        // The key toward the facing: now the rows carry him their full
+        // length — and nothing beyond it, because the pose's planted
+        // shadow still owns the keys while its rows run. Measured at
+        // the pose's own last row: a step PAST it is ordinary walking
+        // again, and this is the test of what the pose carries.
+        let mut lion = walking_right(&terrain);
+        settle(&mut lion, &terrain);
+        let x_at = lion.x;
+        assert!(lion.start_fight(&stepping));
+        let toward = StepInput { dir: 1, push: 1, ..still };
+        // The fixture's rows: 24 ticks of the blow, and its end's
+        // first 11. The LAST end step is then a step with the body
+        // still inert (the pose ends mid-step on it) — one step more
+        // would be ordinary walking on the still-held key, and this
+        // measures the pose's carry alone.
+        for _ in 0..24 + 11 {
+            lion.step(&toward, &terrain, 2240.0);
+        }
+        assert_eq!(lion.fight_phase, 2, "the end pose is on its last row");
+        let carried = lion.x - x_at;
         let expected = FC_PX_PER_UNIT * 100.0 * 8.0 * PHYS_DT;
         assert!(
             (carried - expected).abs() < 0.05,
@@ -3974,7 +4246,7 @@ mod tests {
     fn the_departure_runs_the_platformer_out() {
         let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2000, 600)]], 700.0);
         let still = StepInput::default();
-        let left = StepInput { dir: -1, ..still };
+        let left = StepInput { dir: -1, push: -1, ..still };
         let mut lion = Lion::new(400.0, 599.0);
         for _ in 0..30 {
             lion.step(&left, &ground, 2000.0);
@@ -3987,7 +4259,13 @@ mod tests {
         assert!(matches!(lion.facing, Facing::Right), "`2,300,RDIR`: the pair turns right");
 
         // Held down through every row: the body is being carried.
-        let carried = StepInput { dir: 1, jump_pressed: true, jump_held: true, ..still };
+        let carried = StepInput {
+            dir: 1,
+            push: 1,
+            jump_pressed: true,
+            jump_held: true,
+            ..still
+        };
         let taken = (lion.x, lion.y);
         for _ in 0..92 {
             lion.step(&carried, &ground, 2000.0);
