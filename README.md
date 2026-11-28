@@ -115,12 +115,18 @@ cargo run -p ll_game -q -- --spawn "895,475" --script "i0.3,j0.55,i1.0"
 cargo run -p ll_game -q -- --spawn "935,380" --script "i0.2,j0.45,i1.0"
 # the LAKE — the authored crossing takes off from the rising shore
 # ledge `(953,654)→(1051,633)`, NOT the low bank (from there the
-# stone is out of range and isn't meant to be). Expect final
-# x~1159 y~657 grounded on the mid-lake stone
+# stone is out of range and isn't meant to be). What a hop that
+# falls short now is: the LEVEL'S water, not a hole in the world —
+# expect "the lion goes into the water at (1070,676)" → "A_WYJSCIE's
+# exit (1020,692) has no ground at its own x: standing on the
+# authored bank at (984,686)" → and he is back at the near bank,
+# grounded, turned left by the state's own `ldir`.
+# (The crossing itself is open in ROADMAP: the arc from that ledge
+# reaches the water before the mid-lake stone at 1115..1183 does.)
 cargo run -p ll_game -q -- --spawn "1000,600" --script "i0.3,w0.3,j0.9,i0.8"
 # the stones are STEPS — the max leap off the ledge edge overshoots
-# the stone into the water but never clears the whole lake
-# ("lion fell out of the world" = it did NOT reach (1214,624))
+# the stone into the water but never clears the whole lake; the water
+# is what answers it now, not "lion fell out of the world"
 cargo run -p ll_game -q -- --spawn "1040,600" --script "i0.3,w0.12,j1.5,i0.4"
 # and the level's first big hop — shore UP onto the rock terrace
 # `(782,555)-(843,549)`, the ~128 px rise that floors the jump
@@ -412,6 +418,42 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   (`Supply::lives_in_the_water`) and come out when the supply is cut.
   That last part is the engine's reading too: no creature script of this
   level waits on a switch.
+- Going into the water is the lion's own script, not the level's: seven of
+  his states (`A_WALK`, `A_JUMP`, `A_JUMP_S`, `A_PRE_JUMP`, `A_FALL_DOWN`,
+  `A_TURN`, `A_DRAP`) all raise `A_WPAD(1)=AC_ONAIR,AC_DRECT` — the ground
+  query FAILING and the body inside the level's region box — and the
+  reference build's reading of that raiser adds `[asker+0xc6] > 0`: moving
+  DOWN. ZARIA.01 writes exactly one such box, `DRECT,988,645;1340,750` in
+  `ANI2.DES` (carried verbatim as `manifest.regions`; the shipped set has
+  25 region lines and only this one is acted on), so the game offers it to
+  the lion like a climbable is, and a level that writes no `DRECT` has no
+  water. `A_WPAD` is `seq=wet`, `A_WYJSCIE` is `seq=dry`, and each is
+  played once across exactly the ticks its rows give it, at the same ÷4 row
+  scale as the climb and the stone gesture (0.5 s, 2.4 s). Both are
+  `F=0,0 G=0,0` with their rows under `lock`, so the platformer is simply
+  not running in the water: the body holds where the trigger found it,
+  nothing is thrown, and each state ends only at its own length
+  (`AC_BREAK_NEXT`), the last handing to `A_DRAP` — which is what this
+  engine already draws as the ordinary ground state. The pool is roofed by
+  its own bank shelf and floored by the stones at x 1115..1183, so a
+  falling body only reaches the box where the level has no floor: the near
+  side, and past the stones. Two readings, named: the box is tested against
+  the MIDDLE of the lion's own body band, because the feet (the anchor the
+  ground query and the sprite use) put the box's top at y=645 above the
+  stones it must be possible to stand on, topped at 655..662, and the head
+  never reaches 645 at all; and the exit's `pos 1020,692` has no ground
+  under it — the level's bank line ends at (984,686), 36 px away — so he is
+  set down on the nearest authored ground within 40 px, which is where the
+  state's own art of hauling himself out puts him. Direction belongs to the
+  states: `A_WPAD` writes no direction and keeps the one of the fall,
+  `A_WYJSCIE` writes `ldir` and turns him left. One sheet is the exception
+  to the way the lion's art is drawn: `dry` (the way out) puts his muzzle
+  on the LEFT of its frames while `walk`, `idle`, `jump`, `climb`,
+  `look_up`, `stone` and `wet` all put it on the right, so `dry` alone
+  flips the other way round — and the `.MOV` row signs are no guide to it,
+  since `A_KAMIEN` writes every row negative from a right-facing sheet,
+  while `A_WYJSCIE`'s negative rows and `A_WPAD`'s positive ones come from
+  sheets facing opposite ways.
 - Draw order is exactly sprite-push order (later = on top): the
   renderer batches per texture but places each texture's batch where
   that sheet FIRST appears in the list. Sorting by texture id

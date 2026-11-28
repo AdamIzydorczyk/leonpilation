@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use anyhow::Result;
 use clap::Parser;
-use ll_cook::manifest::{BakedLayer, PlacedObject, StateTimeline};
+use ll_cook::manifest::{BakedLayer, PlacedObject, Region, StateTimeline};
 use ll_render::{Camera, FrameUnavailable, Renderer, Sprite, TexId, WindowBinding};
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
@@ -34,7 +34,7 @@ use gadgets::Gadget;
 use inputs::Script;
 use items::{Inventory, ItemKind, WorldItem};
 use follow::FollowCam;
-use lion::{Action, Animator, ClimbZone, Facing, Lion, StepInput, Tempo, PHYS_DT};
+use lion::{Action, Animator, ClimbZone, Facing, Lion, StepInput, Tempo, Water, PHYS_DT};
 use mechanics::{Boulder, Supply, Waterfall};
 use terrain::{Terrain, Wall};
 
@@ -176,6 +176,23 @@ struct Game {
     /// The boulder the current gesture is working on, released at
     /// `pry_push_ticks`; nothing while no gesture is running.
     pry_target: Option<usize>,
+    /// The level's water, read at load: its `DRECT` region with the row
+    /// lengths of the two states its own lion script runs in it, and what
+    /// the exit state commands (`pos 1020,692`, `ldir`). None for a level
+    /// that places no water box. See `lion::Water`.
+    water_box: Option<Water>,
+    /// The lion's authored water states (A_WPAD `seq=wet`, A_WYJSCIE
+    /// `seq=dry`).
+    dive_timeline: Option<StateTimeline>,
+    exit_timeline: Option<StateTimeline>,
+    /// Wall-clock length of each water state, for playback at the row
+    /// count the physics ran.
+    dive_seconds: f32,
+    exit_seconds: f32,
+    /// Watching the end of `A_WYJSCIE`: both water states end only at
+    /// their own length, and the one that ends hands back to the
+    /// platformer (the authored `A_DRAP`).
+    prev_diving_out: bool,
     prev_action: Option<Action>,
     /// Per-object playback state, parallel to `manifest.objects`
     /// (None for static pictures and for creatures — those own their
@@ -268,6 +285,27 @@ impl Game {
         });
         self.pry_ticks = ticks;
         self.pry_push_ticks = push;
+        // The water, from the level's own records: the `DRECT` it places
+        // over its pool, the two lion states that run there, and what the
+        // exit state commands. A level that places no box has no dive.
+        self.dive_timeline = find_timeline(&level.manifest.animations, "A_WPAD", "wet").cloned();
+        self.exit_timeline = find_timeline(&level.manifest.animations, "A_WYJSCIE", "dry").cloned();
+        self.water_box = level_water(&level.manifest.animations, &level.manifest.regions);
+        if let Some(w) = &self.water_box {
+            log::info!(
+                "the level's water: box ({},{};{},{}), {} + {} rows, exit {:?}{}",
+                w.x1,
+                w.y1,
+                w.x2,
+                w.y2,
+                w.dive_ticks,
+                w.exit_ticks,
+                w.exit_pos,
+                if w.exit_left { ", turned left" } else { "" }
+            );
+            self.dive_seconds = w.dive_ticks as f32 * PHYS_DT;
+            self.exit_seconds = w.exit_ticks as f32 * PHYS_DT;
+        }
         // Placed objects animate their own baked idle loops in place;
         // creatures (actors) are excluded — their Creature state drives
         // playback along with their physics.
@@ -593,7 +631,28 @@ impl Game {
             if let Some(terrain) = &mut self.terrain {
                 let from_x = lion.x;
                 lion.set_climb(climb_zone(&self.gadgets, level, lion));
+                // The level's water, offered like a climbable is: the
+                // lion's own states decide when he goes into it.
+                lion.set_water(self.water_box);
                 lion.step(&input, terrain, ww);
+                // Both water states end only at their own length
+                // (`AC_BREAK_NEXT`), and the last one hands to `A_DRAP` —
+                // the pose this engine already runs as the lion's ordinary
+                // ground state, so the hand-back is the platformer taking
+                // him again. Said out loud because it is where the level's
+                // authored chain stops being the only thing running.
+                if self.prev_diving_out && !lion.diving() {
+                    log::info!(
+                        "A_WYJSCIE ends after its {} rows: the lion is at ({:.0},{:.0}), {} px above the ground it can find",
+                        lion.dive_done(),
+                        lion.x,
+                        lion.y,
+                        terrain
+                            .support(lion.x, lion.y, 12.0)
+                            .map_or(-1.0, |(_, y)| y - lion.y)
+                    );
+                }
+                self.prev_diving_out = lion.diving_out();
                 // Running water keeps the shore out of reach: a step
                 // into the flow is refused (a step out of it never is).
                 if let Some(water) = &self.water
@@ -679,8 +738,10 @@ impl Game {
 
         // --- animation follows the physical state
         let action = lion.action();
-        if matches!(action, Action::Air | Action::Climb | Action::LookUp | Action::Pry)
-            && self.prev_action != Some(action)
+        if matches!(
+            action,
+            Action::Air | Action::Climb | Action::LookUp | Action::Pry | Action::Dive | Action::DiveOut
+        ) && self.prev_action != Some(action)
         {
             // Fresh jump or fresh grip: replay the state from frame 0
             // even if we held the previous state's last frame.
@@ -700,6 +761,18 @@ impl Game {
                 .pry_timeline
                 .as_ref()
                 .map(|t| (t, Tempo::Cycle(self.pry_ticks as f32 * PHYS_DT))),
+            // In the water (A_WPAD / A_WYJSCIE): each state played once
+            // across exactly the ticks its rows gave it, the same way the
+            // stone gesture is played, so the art and the physics end
+            // together. The body does not move while they run.
+            Action::Dive => self
+                .dive_timeline
+                .as_ref()
+                .map(|t| (t, Tempo::Cycle(self.dive_seconds))),
+            Action::DiveOut => self
+                .exit_timeline
+                .as_ref()
+                .map(|t| (t, Tempo::Cycle(self.exit_seconds))),
             Action::Air => self
                 .jump_timeline
                 .as_ref()
@@ -1580,6 +1653,41 @@ fn find_timeline<'a>(
         .or_else(|| anims.iter().find(|a| a.sheet == sheet))
 }
 
+/// Row ms → fixed-step ticks, at the state-feed scale this engine
+/// already uses for the authored climb and stone states (the `.MOV` rows
+/// are written 4× the state's own clock).
+fn row_ticks(ms: u32) -> i64 {
+    (ms as f32 / 4.0 / 1000.0 / PHYS_DT).round() as i64
+}
+
+/// The level's water, from the level's own records: the `DRECT` region it
+/// places, the row lengths of the two lion states that run in it, and what
+/// the exit state commands (`pos 1020,692`, `ldir`). Nothing here is chosen
+/// by the engine: no water box in the level, no dive.
+fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option<Water> {
+    let region = regions.iter().find(|r| r.kind == "DRECT")?;
+    let dive = find_timeline(anims, "A_WPAD", "wet")?;
+    let out = find_timeline(anims, "A_WYJSCIE", "dry")?;
+    let ticks = |tl: &StateTimeline| tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum();
+    let mut w = Water::from_rect(region.rect, ticks(dive), ticks(out));
+    // The exit state's commands, read as written. `pos` is absolute — the
+    // same world coordinates the placements and ground lines use — and
+    // `ldir` is the way out's own turn: `A_WYJSCIE` always leaves him
+    // facing left, while `A_WPAD`, which writes no direction, keeps the
+    // direction of the fall.
+    for cmd in &out.commands {
+        if let Some(rest) = cmd.strip_prefix("pos ")
+            && let Some((x, y)) = rest.split_once(',')
+            && let (Ok(x), Ok(y)) = (x.trim().parse::<f32>(), y.trim().parse::<f32>())
+        {
+            w.exit_pos = Some((x, y));
+        } else if cmd == "ldir" {
+            w.exit_left = true;
+        }
+    }
+    Some(w)
+}
+
 /// Render of a placed level object at one animation frame, faithful to
 /// the original blitter: the frame is drawn at `pos` minus its own
 /// SOURCE anchor (0,0 when it has none — raw bitmaps land top-left),
@@ -1889,6 +1997,22 @@ fn hud_sprites(inventory: &Inventory, level: &LevelAssets, cam: &FollowCam) -> V
     out
 }
 
+/// Which way a lion frame is flipped: every sheet of his is drawn
+/// RIGHT-facing — `walk`, `idle`, `jump`, `climb`, `look_up`, `stone`, and
+/// `wet`, the fall in — except `dry`, the way out of the water, whose
+/// frames put his muzzle on the LEFT of each one. So `dry` flips when he
+/// faces right and every other sheet flips when he faces left, and the
+/// direction on screen is then the body's own, which is what the two water
+/// states each say about it: `A_WPAD` writes no direction and keeps the one
+/// of the fall, `A_WYJSCIE` writes `ldir` and turns him left.
+///
+/// The `.MOV` row signs are no guide to any of this: `A_KAMIEN` writes
+/// every row negative from a right-facing sheet, and `A_WYJSCIE`'s negative
+/// rows and `A_WPAD`'s positive ones come from sheets facing opposite ways.
+fn lion_mirrored(sheet_name: &str, facing: Facing) -> bool {
+    (facing == Facing::Left) != (sheet_name == "dry")
+}
+
 fn lion_sprite(level: &LevelAssets, lion: &Lion, frame_idx: usize) -> Option<Sprite> {
     let sheet_name = match lion.action() {
         Action::Walk => "walk",
@@ -1897,6 +2021,8 @@ fn lion_sprite(level: &LevelAssets, lion: &Lion, frame_idx: usize) -> Option<Spr
         Action::Climb => if lion.climbing_rope() { "climb_r" } else { "climb" },
         Action::LookUp => "look_up",
         Action::Pry => "stone",
+        Action::Dive => "wet",
+        Action::DiveOut => "dry",
     };
     let sheet = level
         .manifest
@@ -1913,7 +2039,7 @@ fn lion_sprite(level: &LevelAssets, lion: &Lion, frame_idx: usize) -> Option<Spr
         [f.anchor.x, f.anchor.y],
         lion.x,
         lion.y,
-        lion.facing == Facing::Left,
+        lion_mirrored(sheet_name, lion.facing),
     ))
 }
 
@@ -2014,6 +2140,12 @@ fn main() -> std::process::ExitCode {
         pry_ticks: 0,
         pry_push_ticks: 0,
         pry_target: None,
+        water_box: None,
+        dive_timeline: None,
+        exit_timeline: None,
+        dive_seconds: 0.0,
+        exit_seconds: 0.0,
+        prev_diving_out: false,
         prev_action: None,
         object_anims: Vec::new(),
         creatures: Vec::new(),
@@ -2048,6 +2180,22 @@ fn main() -> std::process::ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_way_out_of_the_water_is_the_only_lion_sheet_drawn_left_facing() {
+        // Every other sheet of the lion's is drawn right-facing, so he
+        // flips when he faces left — and since `A_WPAD` writes no direction
+        // of its own, the fall in draws whichever way he was going.
+        for sheet in ["walk", "idle", "jump", "climb", "climb_r", "look_up", "stone", "wet"] {
+            assert!(lion_mirrored(sheet, Facing::Left), "{sheet}: flips when he faces left");
+            assert!(!lion_mirrored(sheet, Facing::Right), "{sheet}: as authored when he faces right");
+        }
+        // `dry` is the exception: its frames put his muzzle on the LEFT of
+        // each one, and `A_WYJSCIE` turns him left, so it is drawn as
+        // authored then and mirrored only against that turn.
+        assert!(!lion_mirrored("dry", Facing::Left), "the way out: as authored, facing left");
+        assert!(lion_mirrored("dry", Facing::Right), "the way out: mirrored if he faces right");
+    }
 
     fn wf(water_line: Option<i32>, h: u32) -> ll_cook::manifest::SpriteFrame {
         ll_cook::manifest::SpriteFrame {

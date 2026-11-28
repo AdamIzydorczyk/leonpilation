@@ -65,6 +65,15 @@ opening chain. Concrete gaps to close:
   (`offset=5`, `speed=6`), so those two numbers are named in
   `mechanics.rs` instead of read from the manifest; and nothing in the
   data spends the stick, so one stick opens all three stones)*
+- the lion's own water chain: `A_WPAD` (the fall in, `seq=wet`) and
+  `A_WYJSCIE` (the way out, `seq=dry`), raised by `AC_ONAIR,AC_DRECT`
+  against the level's single region box, each played once at its own row
+  length; the body holds, the way in keeps the fall's direction, and the
+  way out carries the level's `pos 1020,692` and its own left turn.
+  Still open: the lake's own crossing — an arc from the rising shore
+  ledge reaches the water before the mid-lake stone at 1115..1183 does,
+  so what was a fall out of the world is now a dive; either the jump
+  that route needs is still wrong, or the stones are not the route)
 - creatures as hazards: contact damage (`damage`/`energy` props
   are cooked but unused), lion health/lives, death → respawn
   (this also drives the HUD's energy head + lives number, which

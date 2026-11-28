@@ -80,6 +80,14 @@ pub const AIR_INTENT: f32 = 140.0;
 /// Walk off a ledge / climb a step up to this height without jumping.
 pub const STEP_TOL: f32 = 12.0;
 
+/// How far from the ground a water exit may stand and still be set down
+/// on it. ZARIA.01's `A_WYJSCIE` writes `pos 1020,692` — the left edge of
+/// its pool, over water: the bank's ground line ends at (984,686), 36 px
+/// to its left, and the state's frames are the lion climbing out. So the
+/// authored point is read as "the near bank of the pool", and the nearest
+/// authored ground within this reach is where he stands.
+const EXIT_GROUND_REACH: f32 = 40.0;
+
 /// Body half-width: keeps the lion's body inside the world rect.
 pub const BODY_HALF: f32 = 32.0;
 
@@ -235,6 +243,13 @@ pub enum Action {
     Walk,
     Air,
     Climb,
+    /// Going into the water: the authored `A_WPAD` (`seq=wet`), entered
+    /// only where the level says the water is. The body holds and keeps
+    /// the direction he was going; the art runs. See `start_dive`.
+    Dive,
+    /// `A_WYJSCIE`, the way out — the state that carries the level's own
+    /// exit point (`pos 1020,692`) and turns the body left (`ldir`).
+    DiveOut,
     /// The authored look-up gesture (`A_LOOKUP`) while the up key is
     /// held on the ground away from a climbable — watching the heights,
     /// never a jump.
@@ -290,12 +305,89 @@ pub struct Lion {
     /// climbable it becomes the look-up pose, never a jump — jump is
     /// the Space key alone.
     up_intent: bool,
+    /// The water the level offered this tick (its authored `DRECT`
+    /// region), set by the caller before each `step` exactly like a
+    /// climbable is. See `start_dive`.
+    water: Option<Water>,
+    /// Ticks of the authored `A_WPAD` (the plunge) and then of
+    /// `A_WYJSCIE` (the way out) still to play, and the rows of the
+    /// current one already played — the caller watches that to run the
+    /// state's own commands, as with the stone gesture. See `start_dive`.
+    dive_ticks: i64,
+    exit_ticks: i64,
+    exit_len: i64,
+    dive_done: i64,
     /// Ticks left of the tool gesture (`A_KAMIEN`, `BY_TIME`), and the
     /// ticks of it already played: the caller releases whatever the lion
     /// is working on when the gesture reaches the row where its art
     /// puts the tool into the thing. See `start_pry`.
     pry_ticks: i64,
     pry_done: i64,
+}
+
+/// The level's water, offered to the lion for one tick: the box its own
+/// region line describes, plus the row lengths of the two states the
+/// level's lion script runs inside it.
+///
+/// ZARIA.01 writes `DRECT,988,645;1340,750` in `ANI2.DES` — the only
+/// `DRECT` in the shipped set — and it is the pool: its three falls pour
+/// into that box. The water has no physics of its own (`WODA`'s contact
+/// verb is a no-op, `ZWODOSPD` has no script); the box and the level's
+/// own ground ARE the mechanism. The pool is roofed by its bank shelf
+/// (y≈506, with a 30 px hole at x 1141..1171 for getting down) and
+/// floored by the stones at x 1115..1183 the lion hops across, so a
+/// falling body only reaches the box where there is no floor — the near
+/// side, and past the stones.
+#[derive(Debug, Clone, Copy)]
+pub struct Water {
+    /// The authored box, normalized (x1,y1) bottom-left-free: x1<x2 and
+    /// y1<y2, world pixels, y down.
+    pub x1: f32,
+    pub y1: f32,
+    pub x2: f32,
+    pub y2: f32,
+    /// Rows of `A_WPAD` / `A_WYJSCIE`, in fixed-step ticks, counted
+    /// from the manifest by the caller.
+    pub dive_ticks: i64,
+    pub exit_ticks: i64,
+    /// What the exit state commands the body, read by the caller from its
+    /// own command rows: `pos 1020,692` (absolute world px) and `ldir`.
+    /// Neither when the state writes neither.
+    ///
+    /// The two water states differ here, and the shipped records say so:
+    /// `A_WPAD` writes no direction at all, so the fall in keeps whichever
+    /// way the lion was going; `A_WYJSCIE` writes `ldir`, and the way out
+    /// turns him left — the level's near bank, the only bank its own
+    /// ground reaches from that point.
+    pub exit_pos: Option<(f32, f32)>,
+    pub exit_left: bool,
+}
+
+impl Water {
+    /// The region line's two corners, in the order they were authored.
+    pub fn from_rect(rect: [i32; 4], dive_ticks: i64, exit_ticks: i64) -> Self {
+        let (x1, x2) = (rect[0].min(rect[2]) as f32, rect[0].max(rect[2]) as f32);
+        let (y1, y2) = (rect[1].min(rect[3]) as f32, rect[1].max(rect[3]) as f32);
+        Self { x1, y1, x2, y2, dive_ticks, exit_ticks, exit_pos: None, exit_left: false }
+    }
+
+    /// The body point the level's box is tested against: the middle of the
+    /// engine's own body band (`BODY_TOP` above the feet), which is what
+    /// "the lion is in the water" means — his body is under it.
+    ///
+    /// ENGINE READING, and the two others were tried: the FEET (the anchor
+    /// the ground query and the sprite use) put the dive above the level's
+    /// own route — ZARIA.01's box starts at y=645 while the mid-lake
+    /// stones it must be possible to hop between are topped at 655..662,
+    /// so every jump arc over the lake dips through the box's top band a
+    /// few px before landing and the crossing stops working. The HEAD
+    /// (`BODY_TOP` above the feet) is never low enough: the box top is at
+    /// 645, so the feet would have to reach 701 — past the world's bottom
+    /// at 700 — and `A_WPAD` could never run at all.
+    fn holds_body(&self, x: f32, feet_y: f32) -> bool {
+        let (px, py) = (x, feet_y - BODY_TOP / 2.0);
+        px >= self.x1 && px <= self.x2 && py >= self.y1 && py <= self.y2
+    }
 }
 
 /// A climbable prop offered to the lion for one tick: the column of
@@ -319,6 +411,69 @@ impl Lion {
     /// Which climb pose the current climb draws (rope vs ladder).
     pub fn climbing_rope(&self) -> bool {
         self.climbing_rope
+    }
+
+    /// Offer (or withdraw) the level's water for the next tick: its
+    /// authored `DRECT` region, and the row lengths of the two states
+    /// the level's lion script runs in it.
+    pub fn set_water(&mut self, water: Option<Water>) {
+        self.water = water;
+    }
+
+    /// Start the authored dive: `A_WPAD`, and the `A_WYJSCIE` its
+    /// `A_WYJSCIE(1)=AC_BREAK_NEXT` line hands to. Nothing else can be
+    /// happening — you do not work a stone or grip a ladder on the way
+    /// into the water — and the row counts are the caller's, read from
+    /// the manifest, exactly as `start_pry`'s are.
+    ///
+    /// Both states declare `F=0,0 G=0,0`, and `A_WPAD`'s rows open with
+    /// `lock` and close with `unlock`: the level puts no force on the
+    /// lion in the water, so the body holds exactly where the trigger
+    /// found it and only the art runs.
+    pub fn start_dive(&mut self) -> bool {
+        let Some(w) = self.water else { return false };
+        if self.diving() || self.pry_ticks > 0 || self.climbing {
+            return false;
+        }
+        if w.dive_ticks <= 0 || w.exit_ticks <= 0 {
+            return false;
+        }
+        self.dive_ticks = w.dive_ticks;
+        self.exit_len = w.exit_ticks;
+        self.exit_ticks = 0;
+        self.dive_done = 0;
+        // `AC_ONAIR` is the ground query FAILING, so a dive is never an
+        // attachment: the feet hold nothing until both states are over.
+        self.grounding = None;
+        self.launched = false;
+        self.launch_vx = 0.0;
+        self.vx = 0.0;
+        self.vy = 0.0;
+        log::info!(
+            "the lion goes into the water at ({:.0},{:.0}) facing {:?}",
+            self.x,
+            self.y,
+            self.facing
+        );
+        true
+    }
+
+    /// Whether a water state is running — the plunge, or the way out.
+    pub fn diving(&self) -> bool {
+        self.dive_ticks > 0 || self.exit_ticks > 0
+    }
+
+    /// True while `A_WYJSCIE` runs: the state that carries the level's
+    /// own exit point.
+    pub fn diving_out(&self) -> bool {
+        self.dive_ticks == 0 && self.exit_ticks > 0
+    }
+
+    /// Rows of the running water state already played, for the same
+    /// reason as `pry_done`: an authored state does its work at a
+    /// particular row, and this is how a caller sees that row.
+    pub fn dive_done(&self) -> i64 {
+        self.dive_done
     }
 
     /// Start the tool gesture: `ticks` is how long the authored state
@@ -373,6 +528,11 @@ impl Lion {
             climbing_moving: false,
             lift_ticks: 0,
             up_intent: false,
+            water: None,
+            dive_ticks: 0,
+            exit_ticks: 0,
+            exit_len: 0,
+            dive_done: 0,
             pry_ticks: 0,
             pry_done: 0,
         }
@@ -411,6 +571,11 @@ impl Lion {
         self.climbing_moving = false;
         self.lift_ticks = 0;
         self.up_intent = false;
+        // A dive that was cut short by falling out of the world is over;
+        // its rows must not still be running at the spawn.
+        self.dive_ticks = 0;
+        self.exit_ticks = 0;
+        self.dive_done = 0;
         // Stale grace stamps must not fire a phantom jump at the spawn.
         self.last_ground_tick = NEVER;
         self.last_press_tick = NEVER;
@@ -437,7 +602,11 @@ impl Lion {
     }
 
     pub fn action(&self) -> Action {
-        if self.pry_ticks > 0 {
+        if self.dive_ticks > 0 {
+            Action::Dive
+        } else if self.diving_out() {
+            Action::DiveOut
+        } else if self.pry_ticks > 0 {
             Action::Pry
         } else if self.climbing {
             Action::Climb
@@ -460,6 +629,66 @@ impl Lion {
     /// feel core: stamps → climb/jump → release cut → gravity → move.
     pub fn step(&mut self, input: &StepInput, terrain: &Terrain, world_w: f32) {
         self.tick += 1;
+
+        // In the water: `A_WPAD`, then the `A_WYJSCIE` it hands to. Both
+        // are `F=0,0 G=0,0` with their rows under `lock`, so the laws of
+        // the platformer are simply not running — no gravity, no walk, no
+        // jump, no grip; the body stays where the trigger found it and
+        // the art plays its rows. Neither state has any way out but its
+        // own length (`AC_BREAK_NEXT`), and the one that ends hands to
+        // `A_DRAP` — which is what this engine's ordinary ground state
+        // already draws. The caller applies the exit state's commands.
+        if self.dive_ticks > 0 {
+            self.dive_ticks -= 1;
+            self.dive_done += 1;
+            if self.dive_ticks == 0 {
+                self.dive_done = 0;
+                self.exit_ticks = self.exit_len;
+                // The state's own first rows are commands, not art, and
+                // they run before its first frame: `pos 1020,692` puts the
+                // lion back at the near bank of its pool. Nothing in the
+                // engine chose that place.
+                if let Some((px, py)) = self.water.and_then(|w| w.exit_pos) {
+                    // The authored point is at the left edge of the pool,
+                    // over water: the level's own ground lines do not reach
+                    // there — the bank's polyline ends at (984,686), 36 px
+                    // to the left — and the state's frames are the lion
+                    // hauling himself out. ENGINE READING: stand him on the
+                    // nearest authored ground; if the level's ground is not
+                    // that close, `pos` is applied exactly as written and
+                    // physics answers the rest.
+                    let (sx, sy) = match terrain.nearest_surface(px, py, EXIT_GROUND_REACH) {
+                        Some((gx, gy)) if (gx - px, gy - py) != (0.0, 0.0) => {
+                            log::info!(
+                                "A_WYJSCIE's exit ({px:.0},{py:.0}) has no ground at its own x: standing on the authored bank at ({gx:.0},{gy:.0})"
+                            );
+                            (gx, gy)
+                        }
+                        _ => {
+                            log::info!("A_WYJSCIE puts the lion at its authored exit ({px:.0},{py:.0})");
+                            (px, py)
+                        }
+                    };
+                    self.x = sx;
+                    self.y = sy;
+                }
+                // That state's other command is the turn: `A_WYJSCIE`
+                // writes `ldir`, and the way out always leaves him facing
+                // left — the level's near bank is the only ground its own
+                // lines reach from that point. `A_WPAD`, the fall in,
+                // writes no direction at all and keeps whichever way he was
+                // going: see `Water::exit_left`.
+                if self.water.is_some_and(|w| w.exit_left) {
+                    self.facing = Facing::Left;
+                }
+            }
+            return;
+        }
+        if self.exit_ticks > 0 {
+            self.exit_ticks -= 1;
+            self.dive_done += 1;
+            return;
+        }
 
         // Working on something with a tool in hand (`A_KAMIEN`): the
         // authored state is `BY_TIME` — the gesture runs its rows while
@@ -684,6 +913,25 @@ impl Lion {
                 self.launch_vx = 0.0;
             }
         }
+
+        // Into the water. The lion's own states carry this, not the
+        // level: seven of them (`A_WALK`, `A_JUMP`, `A_JUMP_S`,
+        // `A_PRE_JUMP`, `A_FALL_DOWN`, `A_TURN`, `A_DRAP`) all declare
+        // `A_WPAD(1)=AC_ONAIR,AC_DRECT` — the ground query FAILING and
+        // the body inside the level's `DRECT` — and the reference build's
+        // reading of that raiser adds the second half of the gate,
+        // `[asker+0xc6] > 0`: moving DOWN. In ZARIA.01 the pool is roofed
+        // by its own bank shelf and floored by the stones the lion hops
+        // across, so what puts a body through that test is a HOP THAT
+        // MISSES a stone — near side x 985..1114, past the stones
+        // x 1184..1340. The water itself never does anything.
+        if let Some(w) = self.water
+            && !self.grounded()
+            && self.vy > 0.0
+            && w.holds_body(self.x, self.y)
+        {
+            self.start_dive();
+        }
     }
 }
 
@@ -705,6 +953,129 @@ mod tests {
         lion.launch(420.0, -260.0);
         assert!(matches!(lion.facing, Facing::Left), "the throw turns him toward its target");
         assert!(matches!(lion.action(), Action::Air), "and he flies off it");
+    }
+
+    #[test]
+    fn the_water_takes_him_only_where_the_level_puts_its_box() {
+        // ZARIA.01's pool where it matters: the bank shelf at y≈506 with
+        // its 30 px hole at x 1141..1171 (that is how the lion gets DOWN
+        // into the pool), and the floor stones at x 1115..1183 he hops
+        // between. Open water is what has no floor: the near side,
+        // x 985..1114, and past the stones, x 1184..1340.
+        let ground = Terrain::from_polylines(
+            &[
+                vec![pt(993, 506), pt(1141, 507)],
+                vec![pt(1171, 506), pt(1305, 503)],
+                vec![pt(1115, 662), pt(1183, 655)],
+                vec![pt(736, 694), pt(984, 686)],
+                vec![pt(1007, 646), pt(1051, 633)],
+            ],
+            700.0,
+        );
+        // The level's own numbers: `DRECT,988,645;1340,750`, the rows of
+        // its two water states, and what the exit state commands.
+        let pool = Water {
+            x1: 988.0,
+            y1: 645.0,
+            x2: 1340.0,
+            y2: 750.0,
+            dive_ticks: 10,
+            exit_ticks: 5,
+            exit_pos: Some((1020.0, 692.0)),
+            exit_left: true,
+        };
+        let still = StepInput::default();
+
+        // Down the hole in the shelf, box offered: the level's floor
+        // stones catch the fall before his body is in the box, so he
+        // stands at the bottom of the pool — the crossing is walkable.
+        let mut lion = Lion::new(1156.0, 400.0);
+        for _ in 0..120 {
+            lion.set_water(Some(pool));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(lion.grounded() && !lion.diving(), "the level's own ground answers first");
+        assert!(lion.y > 650.0 && lion.y < 663.0, "stood on the pool floor: {:.0}", lion.y);
+
+        // Off the end of the rising shore ledge and into the near side of
+        // the pool, with no box offered: nothing is under him, and he goes
+        // through the bottom of the world — what the engine did before.
+        let mut lion = Lion::new(1055.0, 630.0);
+        for _ in 0..120 {
+            lion.set_water(None);
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(
+            !lion.diving() && lion.y > 700.0,
+            "no box offered: an ordinary fall through everything (x={:.0}, y={:.0})",
+            lion.x,
+            lion.y
+        );
+
+        // Off the ledge going LEFT with the box offered: he is falling
+        // inside the level's box — `AC_ONAIR,AC_DRECT`, the entry condition
+        // seven of his states declare — and the dive takes him there.
+        let left = StepInput { dir: -1, ..still };
+        let mut lion = Lion::new(1055.0, 630.0);
+        for _ in 0..120 {
+            lion.set_water(Some(pool));
+            lion.step(&left, &ground, 2240.0);
+            if lion.diving() {
+                break;
+            }
+        }
+        assert!(lion.diving(), "the open water IS the mechanism");
+        let taken = (lion.x, lion.y);
+        assert!(taken.0 > 988.0 && taken.0 < 1114.0, "taken in the near side of the pool: {taken:?}");
+        assert!(matches!(lion.facing, Facing::Left), "A_WPAD writes no direction: the fall in keeps its own");
+        for _ in 0..8 {
+            lion.step(&left, &ground, 2240.0);
+        }
+        assert_eq!((lion.x, lion.y), taken, "A_WPAD holds the body: only the art runs");
+        assert!(matches!(lion.action(), Action::Dive));
+
+        // Its rows end on their own, and the state it hands to runs its
+        // commands first: the level's exit point.
+        for _ in 0..2 {
+            lion.step(&left, &ground, 2240.0);
+        }
+        assert!(lion.diving_out(), "A_WYJSCIE runs next");
+        // Its command is `pos 1020,692`, at the left edge of the pool: no
+        // polyline crosses there, and its bank ends 36 px to the left. The
+        // engine stands him on that authored ground (see `EXIT_GROUND_REACH`).
+        assert_eq!(
+            (lion.x, lion.y),
+            (984.0, 686.0),
+            "the authored exit point, on the level's own bank"
+        );
+        // The state's other command is its own turn: `A_WYJSCIE` writes
+        // `ldir` and the way out leaves him facing left. Here that is the
+        // way he came; the case below is the one that shows the turn.
+        assert!(matches!(lion.facing, Facing::Left), "the way out turns left");
+        for _ in 0..5 {
+            lion.step(&left, &ground, 2240.0);
+        }
+        assert!(!lion.diving(), "both states end at their own length");
+
+        // The other way round, which is the case that says what each state
+        // owns: `A_WPAD` writes no direction, so the fall in keeps the way
+        // he was going; `A_WYJSCIE` then turns him left.
+        let right = StepInput { dir: 1, ..still };
+        let mut lion = Lion::new(1055.0, 630.0);
+        for _ in 0..120 {
+            lion.set_water(Some(pool));
+            lion.step(&right, &ground, 2240.0);
+            if lion.diving() {
+                break;
+            }
+        }
+        assert!(lion.diving() && matches!(lion.facing, Facing::Right), "the fall in keeps its direction");
+        for _ in 0..12 {
+            lion.set_water(Some(pool));
+            lion.step(&right, &ground, 2240.0);
+        }
+        assert!(lion.diving_out(), "A_WYJSCIE runs next");
+        assert!(matches!(lion.facing, Facing::Left), "and the way out turns him left");
     }
 
     #[test]
@@ -951,6 +1322,7 @@ mod tests {
             state: "A_TEST".into(),
             sheet: "x".into(),
             timeline: vec![(4, 100), (5, 100), (6, 300)],
+            commands: Vec::new(),
         };
         let mut a = Animator::new();
         a.set_timeline(&tl, Tempo::LegacyHold);
@@ -991,6 +1363,7 @@ mod tests {
             state: "A_WALK".into(),
             sheet: "walk".into(),
             timeline: timeline(),
+            commands: Vec::new(),
         }
     }
 

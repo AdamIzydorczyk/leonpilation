@@ -132,6 +132,27 @@ impl Terrain {
             .min_by(|a, b| (a - near).abs().total_cmp(&(b - near).abs()))
     }
 
+    /// The point of any surface closest to `(x, y)`, if it is within
+    /// `reach`. The other queries ask "what is under this foot"; this one
+    /// asks "where is the ground at all", which is what a level needs when
+    /// it sets a body down somewhere no polyline crosses at its own x —
+    /// ZARIA.01's water state puts the lion at the left edge of its pool,
+    /// and the bank's ground line ends 36 px to the left of that point.
+    pub fn nearest_surface(&self, x: f32, y: f32, reach: f32) -> Option<(f32, f32)> {
+        let mut best: Option<(f32, f32, f32)> = None; // (distance, x, y)
+        for s in &self.segs {
+            let (dx, dy) = (s.x2 - s.x1, s.y2 - s.y1);
+            let len2 = (dx * dx + dy * dy).max(f32::EPSILON);
+            let t = (((x - s.x1) * dx + (y - s.y1) * dy) / len2).clamp(0.0, 1.0);
+            let (px, py) = (s.x1 + t * dx, s.y1 + t * dy);
+            let d = ((px - x).powi(2) + (py - y).powi(2)).sqrt();
+            if d <= reach && best.is_none_or(|(bd, _, _)| d < bd) {
+                best = Some((d, px, py));
+            }
+        }
+        best.map(|(_, px, py)| (px, py))
+    }
+
     /// The topmost surface crossing `x` with y in the band `[from, to]`
     /// (y down, `to > from`). This is the swept-leg landing query: while
     /// falling from `from` to `to`, this is what the feet hit first.
@@ -192,6 +213,18 @@ mod tests {
         // Take the walls away (the water was cut) and the way is open.
         t.drop_walls_after(0);
         assert_eq!(t.wall_ahead(80.0, 150.0, 16.0, 60.0, 100.0), None);
+    }
+
+    #[test]
+    fn nearest_surface_finds_the_ground_beside_a_point() {
+        let t = ground();
+        // Straight below the flat floor: the nearest ground is the floor
+        // itself, 20 px down, so a reach of 25 finds it and 10 does not.
+        assert_eq!(t.nearest_surface(50.0, 120.0, 25.0), Some((50.0, 100.0)));
+        assert_eq!(t.nearest_surface(50.0, 120.0, 10.0), None);
+        // A slope is measured to the line, not to its endpoints.
+        let (px, py) = t.nearest_surface(130.0, 78.0, 20.0).unwrap();
+        assert!((py - 86.0).abs() < 2.0, "nearest point on the slope: ({px:.1},{py:.1})");
     }
 
     #[test]
