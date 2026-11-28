@@ -3,7 +3,7 @@
 
 use ll_cook::manifest::{
     BakedLayer, Ground, HudItem, LevelInfo, Manifest, ObjectAnim, ObjectPhysics, PlacedObject,
-    PointI32, SizeU32, SpriteFrame, SpriteSheet, StateTimeline, FORMAT_VERSION,
+    PointI32, Region, SizeU32, SpriteFrame, SpriteSheet, StateTimeline, FORMAT_VERSION,
 };
 
 fn sample() -> Manifest {
@@ -77,6 +77,8 @@ fn sample() -> Manifest {
             polylines: vec![vec![PointI32 { x: -100, y: 1500 }, PointI32 { x: 3000, y: 1500 }]],
         },
         hud: vec![HudItem { sheet: "hud_ikoko".into(), x: 285, y: 165 }],
+        // The level's own region line, verbatim (ZARIA.01 ANI2.DES).
+        regions: vec![Region { kind: "DRECT".into(), rect: [988, 645, 1340, 750] }],
     }
 }
 

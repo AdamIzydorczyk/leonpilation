@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 14;
+pub const FORMAT_VERSION: u32 = 15;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -281,6 +281,22 @@ pub struct HudItem {
     pub y: i32,
 }
 
+/// One authored region line from the level's object lists: an
+/// axis-aligned box in world pixels, y down, kept exactly as written.
+/// A region carries no art and is not an object — the original queries
+/// whether something is inside one (the lion's `AC_DRECT` state
+/// condition is the one this engine uses). Which tokens mean what is
+/// per token; the manifest states only what the line says.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Region {
+    /// Source token verbatim: DRECT, RECT, KILOF_PL, DRECT2, DRAB,
+    /// ZONE, KRY, BICZRECT.
+    pub kind: String,
+    /// The two corners as authored (x1, y1, x2, y2). Authored order,
+    /// not normalized — the engine reads the extent, not the points.
+    pub rect: [i32; 4],
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
     pub format_version: u32,
@@ -291,6 +307,11 @@ pub struct Manifest {
     pub animations: Vec<StateTimeline>,
     pub objects: Vec<PlacedObject>,
     pub ground: Ground,
+    /// Authored region lines from the object lists (the water box
+    /// ZARIA.01 puts its `AC_DRECT` states on). Empty for levels whose
+    /// lists carry none.
+    #[serde(default)]
+    pub regions: Vec<Region>,
     /// Authored HUD (`belka=`); empty for levels whose belt the
     /// cook could not read.
     #[serde(default)]
@@ -312,6 +333,7 @@ impl Manifest {
             animations: Vec::new(),
             objects: Vec::new(),
             ground: Ground { polylines: Vec::new() },
+            regions: Vec::new(),
             hud: Vec::new(),
         }
     }

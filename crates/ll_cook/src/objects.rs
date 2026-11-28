@@ -19,9 +19,16 @@
 //!   (`ZWODOSPD,992,610,wodospad.grp`: a painted column, the flowing
 //!   strip over it, and the splash at its foot). The cooker expands
 //!   them.
-//! - Property lines (`damage=20`), movement-parameter lines (`1 33,-3`,
-//!   `23,30;53,160`), rect lines (`DRECT,...`) and blank lines are not
-//!   placements and are skipped.
+//! - Property lines (`damage=20`), movement-parameter lines (`1 33,-3`)
+//!   and blank lines are not placements and are skipped.
+//! - `<TOKEN>,x1,y1;x2,y2` — a REGION: an axis-aligned box in world
+//!   pixels, standing on its own between the placements. Read by
+//!   [`parse_regions`] instead; 25 of them exist in the shipped set and
+//!   every one is inside an `ANI*.DES` list: ZARIA.01 carries
+//!   `DRECT,988,645;1340,750` (the water), `RECT,…` and `KILOF_PL,…`,
+//!   other levels carry `DRECT2` (8), `DRAB` (7, with 7 ladder
+//!   placements in the same level), `ZONE`, `KRY`, `BICZRECT`. The
+//!   cooker reads none of them: what a box means belongs to its token.
 //! - One exception: a line of the form `<flag> x1,y1;x2,y2[ …]` right
 //!   below a placement is its AUTHORED collision polyline, offsets from
 //!   the placement position (PALMA crowns, KATAPULT bases …). It is
@@ -161,6 +168,48 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
     out
 }
 
+/// One authored region line: `<TOKEN>,x1,y1;x2,y2`, an axis-aligned box
+/// in ABSOLUTE world pixels (unlike group members, these are not
+/// offsets). Kept verbatim, token and all — the meaning is per token,
+/// and the cooker claims none of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Region {
+    /// Source token: DRECT, RECT, KILOF_PL, DRECT2, DRAB, ZONE, KRY,
+    /// BICZRECT.
+    pub kind: String,
+    /// The two corners as written (x1, y1, x2, y2), y down.
+    pub rect: [i32; 4],
+}
+
+/// Region lines of a placement list. Deliberately separate from
+/// [`parse_placements`]: a region is not an object, and reading them
+/// through the placement grammar would turn `DRECT` into a kind with a
+/// coordinate in its art field.
+pub fn parse_regions(text: &str) -> Vec<Region> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        let Some((kind, rest)) = line.split_once(',') else {
+            continue;
+        };
+        if !is_ident(kind) || !kind.as_bytes().first().is_some_and(|b| b.is_ascii_alphabetic()) {
+            continue; // placements, polylines, parameter and count lines
+        }
+        let mut pts = rest.split(';');
+        let (Some(a), Some(b), None) = (pts.next(), pts.next(), pts.next()) else {
+            continue; // not exactly two points
+        };
+        let (Some((x1, y1)), Some((x2, y2))) = (split_point(a), split_point(b)) else {
+            continue;
+        };
+        out.push(Region {
+            kind: kind.to_owned(),
+            rect: [x1, y1, x2, y2],
+        });
+    }
+    out
+}
+
 fn is_ident(s: &str) -> bool {
     !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
@@ -241,6 +290,27 @@ mod tests {
         // kept verbatim (what it means is the engine's to read).
         assert_eq!(p.last().unwrap().group.as_deref(), Some("wodospad.grp"));
         assert_eq!(p[0].params, [1308]);
+    }
+
+    #[test]
+    fn parses_region_lines_but_no_other_line() {
+        // Lines 18..20 of ZARIA.01's real ANI2.DES, with the placement
+        // and parameter lines around them.
+        let r = parse_regions(
+            "35\r\nDRABINKA,drab.ani,drab.mov,180,510\r\n1 33,-3\r\n23,30;53,160\r\n30,50\r\n\
+             DRECT,988,645;1340,750\r\nRECT,1820,380;1970,410\r\n\
+             KILOF_PL,1760,590;1832,620\r\nGRABG,2113,350,kilof.grp\r\n",
+        );
+        assert_eq!(
+            r.iter().map(|x| (x.kind.as_str(), x.rect)).collect::<Vec<_>>(),
+            vec![
+                ("DRECT", [988, 645, 1340, 750]),
+                ("RECT", [1820, 380, 1970, 410]),
+                ("KILOF_PL", [1760, 590, 1832, 620]),
+            ]
+        );
+        // A region is not a placement, and neither is read as the other.
+        assert!(parse_regions("PICT,lisc0.seq,140,660\n").is_empty());
     }
 
     #[test]

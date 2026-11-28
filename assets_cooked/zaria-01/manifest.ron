@@ -1,5 +1,5 @@
 (
-    format_version: 14,
+    format_version: 15,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -19874,6 +19874,20 @@
             ],
         ],
     ),
+    regions: [
+        (
+            kind: "DRECT",
+            rect: (988, 645, 1340, 750),
+        ),
+        (
+            kind: "RECT",
+            rect: (1820, 380, 1970, 410),
+        ),
+        (
+            kind: "KILOF_PL",
+            rect: (1760, 590, 1832, 620),
+        ),
+    ],
     hud: [
         (
             sheet: "hud_energia",

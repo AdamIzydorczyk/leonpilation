@@ -19,7 +19,7 @@ use crate::cook::{
 use crate::manifest::{
     self,
     BakedLayer, Ground, LevelInfo, Manifest, ObjectAnim, ObjectPhysics, PlacedObject, PointI32,
-    SizeU32, SpriteFrame, SpriteSheet, StateTimeline,
+    Region, SizeU32, SpriteFrame, SpriteSheet, StateTimeline,
 };
 use crate::objects;
 
@@ -41,6 +41,7 @@ pub struct CookSummary {
     pub animations: usize,
     pub objects: usize,
     pub polylines: usize,
+    pub regions: usize,
     pub hud: usize,
 }
 
@@ -108,6 +109,11 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
             .collect(),
     };
     summary.polylines = manifest.ground.polylines.len();
+
+    // Authored trigger regions (`DRECT,988,645;1340,750`): the box the
+    // lion's own states name as their entry condition. Copied verbatim.
+    manifest.regions = bake_regions(&etapy_hd, opts.level, &level_des)?;
+    summary.regions = manifest.regions.len();
 
     // Hero animations: the .MOV state machine names SEQ sheets via `seq=`.
     let bake = BakeCtx::new(opts, &level_dir, &anim_cd, &anim_hd, &palette);
@@ -400,6 +406,44 @@ fn bake_animations(
     Ok(())
 }
 
+/// The text of every object-placement list the level's DES names
+/// (`animacje=`, `zwierzaki=`, `ani_plat=`), in the order the DES names
+/// them. Both the placements and the region lines live in these records.
+fn placement_list_texts(
+    etapy_hd: &Container<'_>,
+    level: &str,
+    level_des: &des::LevelDes,
+) -> Result<Vec<String>, CookError> {
+    let mut out = Vec::new();
+    for key in ["animacje", "zwierzaki", "ani_plat"] {
+        for list_name in level_des.get(key).unwrap_or("").split(',').map(str::trim) {
+            if list_name.is_empty() || list_name.eq_ignore_ascii_case("none") {
+                continue;
+            }
+            let Ok(rec) = find_record(etapy_hd, level, list_name) else {
+                continue; // list not present for this level
+            };
+            out.push(decode_text(payload(etapy_hd, &rec)?));
+        }
+    }
+    Ok(out)
+}
+
+/// Carry the level's region lines (`DRECT,…`) into the manifest, token
+/// and coordinates verbatim. ZARIA.01's is the box its lion scripts put
+/// every state on — walk, jump, fall — as the entry condition
+/// `AC_DRECT`, i.e. "the water": the authored dive starts when the
+/// ground query FAILS inside it, so no water physics is involved.
+fn bake_regions(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) -> Result<Vec<Region>, CookError> {
+    let mut out = Vec::new();
+    for text in placement_list_texts(etapy_hd, level, level_des)? {
+        for r in objects::parse_regions(&text) {
+            out.push(Region { kind: r.kind, rect: r.rect });
+        }
+    }
+    Ok(out)
+}
+
 /// Resolve the level's object-placement lists into world instances:
 /// kind, every art state of the object's script (rest loop first), the
 /// authored position, and the authored behaviour data (bounds=, scope=,
@@ -412,17 +456,8 @@ fn bake_objects(
     sheet_list: &mut Vec<SpriteSheet>,
 ) -> Result<Vec<PlacedObject>, CookError> {
     let mut placements = Vec::new();
-    for key in ["animacje", "zwierzaki", "ani_plat"] {
-        for list_name in level_des.get(key).unwrap_or("").split(',').map(str::trim) {
-            if list_name.is_empty() || list_name.eq_ignore_ascii_case("none") {
-                continue;
-            }
-            let Ok(rec) = find_record(etapy_hd, ctx.opts.level, list_name) else {
-                continue; // list not present for this level
-            };
-            let text = decode_text(payload(etapy_hd, &rec)?);
-            placements.extend(objects::parse_placements(&text));
-        }
+    for text in placement_list_texts(etapy_hd, ctx.opts.level, level_des)? {
+        placements.extend(objects::parse_placements(&text));
     }
 
     // Group expansion: `<TOKEN>,x,y,stem.grp` headers place the members
