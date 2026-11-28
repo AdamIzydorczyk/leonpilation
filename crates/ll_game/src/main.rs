@@ -35,7 +35,8 @@ use inputs::Script;
 use items::{Inventory, ItemKind, WorldItem};
 use follow::FollowCam;
 use lion::{
-    Action, Animator, ChiselZone, ClimbZone, Facing, FightSpec, FightVariant, Lion, StepInput,
+    Action, Animator, Blow, ChiselZone, ClimbZone, Facing, FightSpec, FightVariant, Lion,
+    StepInput,
     Tempo, Water, ENERGY_AT_START, LION_CONTACT_DAMAGE, MAX_WATER_BOXES, PHYS_DT,
 };
 use mechanics::{Boulder, Supply, Waterfall};
@@ -938,6 +939,13 @@ impl Game {
         // is already holding: two presses of X are two attacks, and his
         // own state — not the animator's clock — says when one ends.
         let fresh_strike = lion.fighting() && self.prev_fight_id != lion.fight_id();
+        if fresh_strike && lion.fight_blow() > 0 {
+            log::info!(
+                "the press answers with blow {} of {} of the same attack, not a new one",
+                lion.fight_blow() + 1,
+                lion.fight_blow_count(),
+            );
+        }
         if fresh_strike
             || matches!(
                 action,
@@ -995,16 +1003,17 @@ impl Game {
                 .exit_timeline
                 .as_ref()
                 .map(|t| (t, Tempo::Cycle(self.exit_seconds))),
-            // Fighting: the attack's own row list, played once across
-            // exactly the ticks its rows gave it — the same way the
-            // stone gesture and the water states are played — then the
-            // authored end the state's chain names. The strike windows
-            // were converted at this same clock, so the blow lands at
-            // the rows the art has the arm out.
+            // Fighting: the rows of the blow now running, played once
+            // across exactly the ticks those rows gave them — the same
+            // way the stone gesture and the water states are played —
+            // then the authored end the state's chain names. The strike
+            // windows were converted at this same clock, so the blow
+            // lands at the rows the art has the arm out.
             Action::Fight | Action::FightDown | Action::FightUp => self
                 .active_fight
                 .as_ref()
-                .map(|s| (&s.timeline, Tempo::Cycle(s.atk_seconds()))),
+                .and_then(|s| s.blows.get(lion.fight_blow()).or(s.blows.first()))
+                .map(|b| (&b.timeline, Tempo::Cycle(b.atk_seconds()))),
             Action::FightEnd => self
                 .active_fight
                 .as_ref()
@@ -1991,6 +2000,108 @@ impl FightVariant {
 /// long as it is real.
 const BLINK_TICKS: u64 = (lion::ENGINE_ITERATION / PHYS_DT) as u64;
 
+/// The blows one attack state writes, as inclusive spans of its own row
+/// list, in the order they run.
+///
+/// The states name their strikes — the `ATC_ON`…`ATC_OFF` pairs the cook
+/// keeps as `atc` — but never say where a blow ENDS, because in the
+/// original one press ran the whole state and the state cycled itself.
+/// Where the division is, the rows still say it, and these two readings
+/// are all it takes over the six attacks the shipped lion writes:
+///
+/// * A state that arms TWO windows is two blows. The row that carries
+///   `ATC_OFF` is the arm coming back, the row after it is the guard he
+///   stands at between swings, and everything past that guard is the
+///   next blow's own wind-up: `[A_FIGHT]` writes `13,100,ATC_OFF 13,300`
+///   and then `14,400 15,300,FC 100,0 17,100,ATC_ON` — a second wind-up
+///   and a second strike, armed again at `15…19`.
+/// * A state that arms ONE window and writes a `GOTO` has its second
+///   blow in that jump. `A_FG_PACKA`'s `15,200,GOTO 8` runs the thrust
+///   from row 8 again: the same cycle, which is its second blow. Its
+///   first is the whole state, exactly as one press has always run it.
+///   `[A_FIGHT_DOWN]` (`12,200,GOTO 7`) and `A_FG_PACKA_DN`
+///   (`10,200,GOTO 6`) are the same shape.
+/// * A state that arms no window, or writes no second pass, has one
+///   blow — the air poses `A_FIGHT_UP` and `A_FG_PACKA_UP`, and the
+///   pickaxe cut, which hurt nobody anyway.
+fn state_blow_spans(tl: &StateTimeline) -> Vec<(usize, usize)> {
+    let Some(last) = tl.timeline.len().checked_sub(1) else {
+        return Vec::new();
+    };
+    if tl.atc.len() >= 2 {
+        let mut spans = Vec::new();
+        let mut from = 0;
+        for window in &tl.atc[..tl.atc.len() - 1] {
+            let cut = window.1.saturating_add(1).min(last);
+            if cut < from || cut >= last {
+                continue;
+            }
+            spans.push((from, cut));
+            from = cut + 1;
+        }
+        spans.push((from, last));
+        spans
+    } else if tl.loops.first().is_some_and(|&(_, target)| target > 0 && target <= last) {
+        let (_, target) = tl.loops[0];
+        vec![(0, last), (target, last)]
+    } else {
+        vec![(0, last)]
+    }
+}
+
+/// The state's rows split into the blows [`state_blow_spans`] found:
+/// each one a row list of its own, with its length, its strike windows
+/// and its `FC` rows converted to ticks from ITS first row. That is what
+/// lets the second blow begin in the middle of the state's list and be
+/// read by the same laws as the first — the windows are still the rows
+/// the state armed with `ATC_ON`…`ATC_OFF` (its one law of damage), and
+/// the pull is still the rows it wrote `FC` on.
+fn attack_blows(tl: &StateTimeline) -> Vec<Blow> {
+    state_blow_spans(tl)
+        .into_iter()
+        .filter(|(from, to)| from <= to)
+        .filter_map(|(from, to)| {
+            let mut rows = tl.clone();
+            rows.timeline = tl.timeline[from..=to].to_vec();
+            rows.atc.clear();
+            rows.loops.clear();
+            rows.moves.clear();
+            rows.pull.clear();
+            if rows.timeline.iter().all(|(_, d)| *d == 0) {
+                return None;
+            }
+            // The rows this span armed: the only ticks its blow can
+            // land, the original's one law of damage, at the same tick
+            // clock its art plays at.
+            let windows = tl
+                .atc
+                .iter()
+                .filter(|(a, b)| *a >= from && *b <= to && *b < tl.timeline.len())
+                .map(|(a, b)| {
+                    (
+                        row_start_ticks(&rows, a - from),
+                        row_start_ticks(&rows, b - from + 1),
+                    )
+                })
+                .collect();
+            let pull = tl
+                .pull
+                .iter()
+                .filter(|(row, _, _)| *row >= from && *row <= to)
+                .map(|(row, dx, _)| {
+                    (
+                        row_start_ticks(&rows, row - from).max(1),
+                        row_start_ticks(&rows, row - from + 1).max(1),
+                        lion::FC_PX_PER_UNIT * *dx,
+                    )
+                })
+                .collect();
+            let atk_ticks = state_ticks(&rows);
+            Some(Blow { timeline: rows, atk_ticks, windows, pull })
+        })
+        .collect()
+}
+
 fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
     let end = find_timeline(anims, "A_FIGHT_END", "fight")?;
     let end_ticks = state_ticks(end);
@@ -2002,55 +2113,15 @@ fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
     ] {
         let specs: [Option<FightSpec>; 3] = std::array::from_fn(|i| {
             let tl = find_timeline(anims, states[i], "")?.clone();
-            let atk_ticks = state_ticks(&tl);
-            if atk_ticks <= 0 {
+            let blows = attack_blows(&tl);
+            if blows.is_empty() {
                 return None;
             }
-            // The rows the state itself armed with `ATC_ON`…`ATC_OFF`
-            // are the only ticks its blow can land — the original's one
-            // law of damage. Converted to the same tick clock its rows
-            // play at, so the strike lands where the art shows the arm
-            // out; an index outside the row list is dropped, not clamped.
-            let mut starts = Vec::with_capacity(tl.timeline.len());
-            let mut ms = 0u32;
-            for (_, d) in &tl.timeline {
-                starts.push(ms);
-                ms += d;
-            }
-            let windows = tl
-                .atc
-                .iter()
-                .filter(|(a, b)| *a < starts.len() && *b < starts.len())
-                .map(|(a, b)| (row_ticks(starts[*a]), row_ticks(starts[*b] + tl.timeline[*b].1)))
-                .collect();
-            // The rows the state carries the body on, from its own `FC`
-            // words, converted to the same tick clock its art plays at.
-            // `A_FIGHT`'s `9,300,FC 100,0` … `19,200,FC 120,0` is what
-            // makes a blow step; a state that writes none simply stands
-            // its ground. The pair is kept in the state's own frame —
-            // positive is the way it faces — because that is how the
-            // word is written; `Lion::apply_fight_pull` turns it into
-            // this engine's x.
-            let pull: Vec<(i64, i64, f32)> = tl
-                .pull
-                .iter()
-                .filter(|(row, _, _)| *row < tl.timeline.len())
-                .map(|(row, dx, _)| {
-                    (
-                        row_start_ticks(&tl, *row).max(1),
-                        row_start_ticks(&tl, *row + 1).max(1),
-                        lion::FC_PX_PER_UNIT * *dx,
-                    )
-                })
-                .collect();
             Some(FightSpec {
                 variant: [FightVariant::Ground, FightVariant::Down, FightVariant::Up][i],
-                timeline: tl,
+                blows,
                 end_timeline: end.clone(),
-                atk_ticks,
                 end_ticks,
-                pull,
-                windows,
             })
         });
         if specs.iter().any(Option::is_some) {
@@ -2094,11 +2165,13 @@ fn start_fight(
     if !lion.start_fight(&spec) {
         return lion.fighting();
     }
+    let blow = &spec.blows[lion.fight_blow().min(spec.blows.len() - 1)];
     log::info!(
-        "{} attacks ({variant:?}): {} rows, its strike open at ticks {:?}",
+        "{} attacks ({variant:?}): {} blows, this one {} ticks, strike open at ticks {:?}",
         held.label(),
-        spec.atk_ticks,
-        spec.windows,
+        spec.blows.len(),
+        blow.atk_ticks,
+        blow.windows,
     );
     *active = Some(spec);
     true
@@ -3197,6 +3270,71 @@ mod tests {
         assert_eq!((true, false, true), take_presses(&mut jump, &mut equip, &mut use_key));
         assert_eq!((false, false, false), take_presses(&mut jump, &mut equip, &mut use_key));
         assert_eq!((false, false, false), take_presses(&mut jump, &mut equip, &mut use_key));
+    }
+
+    #[test]
+    fn the_blow_spans_his_own_rows_write() {
+        // The law `state_blow_spans` answers is the one his own rows
+        // write. `[A_FIGHT]`: a wind-up, an armed strike (`8,300,ATC_ON
+        // … 13,100,ATC_OFF`), one guard row, then a second wind-up and a
+        // second armed strike — two blows, divided where the arm comes
+        // back to the guard.
+        let machete = attack_rows(20, &[(5, 10), (15, 19)], &[(18, 10)]);
+        assert_eq!(state_blow_spans(&machete), vec![(0, 11), (12, 19)]);
+
+        // `A_FG_PACKA`: one armed thrust (`8,0,ATC_ON … 14,200,ATC_OFF`)
+        // and `15,200,GOTO 8`, its own cycle running that thrust again.
+        // The first press is the whole state, as it has always been; the
+        // second takes the cycle from the row the jump names.
+        let packa = attack_rows(21, &[(8, 14)], &[(15, 7)]);
+        assert_eq!(state_blow_spans(&packa), vec![(0, 20), (7, 20)]);
+
+        // The air poses arm one strike and write no second pass: one
+        // blow, and the pickaxe cut, which arms nothing, is one too.
+        assert_eq!(state_blow_spans(&attack_rows(6, &[(2, 5)], &[])), vec![(0, 5)]);
+        assert_eq!(state_blow_spans(&attack_rows(9, &[], &[])), vec![(0, 8)]);
+    }
+
+    #[test]
+    fn each_blow_carries_its_own_windows_and_its_own_pull() {
+        // Split at the guard row, the second blow's numbers are relative
+        // to ITS first row: its `ATC_ON…ATC_OFF` pair still opens the
+        // strike at the rows the art has the arm out, and only the `FC`
+        // rows inside its own span carry him. Rows of 400 ms each are
+        // exactly 5 ticks, so the expected numbers are plain.
+        let mut tl = attack_rows(20, &[(5, 10), (15, 19)], &[(18, 10)]);
+        tl.pull = vec![(6, 100.0, 0.0), (12, 100.0, 0.0), (17, 120.0, 0.0)];
+        let blows = attack_blows(&tl);
+        let row = row_ticks(400);
+        assert_eq!(blows.len(), 2);
+        assert_eq!(blows[0].atk_ticks, 12 * row, "rows 0..=11");
+        assert_eq!(blows[0].windows, vec![(5 * row, 11 * row)], "armed at its rows 5..=10");
+        assert_eq!(blows[0].pull, vec![(6 * row, 7 * row, 100.0 * lion::FC_PX_PER_UNIT)]);
+        assert_eq!(blows[1].atk_ticks, 8 * row, "rows 12..=19");
+        assert_eq!(blows[1].windows, vec![(3 * row, 8 * row)], "its own pair, from its own row 3");
+        assert_eq!(
+            blows[1].pull,
+            vec![
+                (1, row, 100.0 * lion::FC_PX_PER_UNIT),
+                (5 * row, 6 * row, 120.0 * lion::FC_PX_PER_UNIT),
+            ]
+        );
+    }
+
+    /// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),
+    /// arming `atc` and writing `loops` — the shapes the lion's own
+    /// attack states write, without their art.
+    fn attack_rows(n: usize, atc: &[(usize, usize)], loops: &[(usize, usize)]) -> StateTimeline {
+        StateTimeline {
+            state: "A_TEST".to_string(),
+            sheet: "fight".to_string(),
+            timeline: (0..n).map(|i| (i % 8, 400)).collect(),
+            commands: Vec::new(),
+            moves: Vec::new(),
+            loops: loops.to_vec(),
+            pull: Vec::new(),
+            atc: atc.to_vec(),
+        }
     }
 
     #[test]

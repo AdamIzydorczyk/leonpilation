@@ -272,17 +272,27 @@ cargo run -p ll_game -q -- --spawn "1790,620" --script "i0.3,x,i4,w0.6" --give p
 # and the next one starts at the level's 100, and the interface says both:
 # `hud_energia`'s ten frames ARE the meter (the face fading to a bald
 # head), `cyfryd` counts the lives.
-# THE SAME KEY ANSWERS ITS OWN STATE AGAIN, because his raisers say so:
-# `A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE` and `A_FG_PACKA_DN(x)=
-# K_FIRE` raise the attack at ANY row of the one already running (x = any
-# row), so a press is never dropped. It is not answered by CUTTING the
-# swing either — those states end with the weapon back in the bag, and a
-# blow stopped in the middle is a body holding a machete it is not
-# swinging — so a press made inside a chain is kept, exactly like the
-# jump key's buffer (`Lion::fight_queued`), and answered the moment the
-# chain is over. Three presses, then, are three WHOLE swings. The air
-# poses name NO recovery: `A_FIGHT_UP(9)=AC_BREAK_NEXT` hands straight
-# back to the jump, so an air blow ends at the air blow.
+# ONE PRESS, ONE BLOW — and his states write more than one blow.
+# `[A_FIGHT]` arms TWO strikes (`8,300,ATC_ON … 13,100,ATC_OFF`, then a
+# second wind-up and `17,100,ATC_ON`), and `A_FG_PACKA` writes
+# `15,200,GOTO 8`, its thrust run again. So the row list is read as the
+# blows it writes (`state_blow_spans`, and `FightSpec.blows`): a press
+# answers ONE of them, the rows after that blow are not played unless he
+# asks, and a press made inside a swing is kept — his raisers say so:
+# `A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE`, `A_FG_PACKA_DN(x)=
+# K_FIRE` raise the attack at ANY row of the one already running — and
+# answered at the row where the next blow of the SAME state begins: the
+# pose goes on, no sheathe stitched between. A press after the LAST blow
+# is kept as a press for a whole new attack (`Lion::fight_queued`, the
+# same shape as the jump key's buffer), so mashing never multiplies:
+# three presses are three blows, not three copies of the whole state.
+# THE SWING GIVES WAY. `[A_FIGHT(1)]=K_JUMP` and `[A_FG_PACKA(1)]=
+# K_JUMP` name the jump as the state's own way out; this engine answers
+# that key at ANY row of the pose or the sheathe, and the direction key
+# on the far side of his facing with it — the step back. ENGINE LAW, and
+# a wider reading on purpose: the authored raiser is written on row 1
+# only, which in the window is a swing you cannot leave, and a good
+# implementation outranks a faithful one here (`Lion::fight_gives_way`).
 # THE BLOW STEPS HIM FORWARD, on its own rows: `A_FIGHT` writes `FC 100,0`
 # on row 9, `FC 90,0` on 10 and 11, `FC 100,0` on 15, `FC 120,0` on 19 —
 # the engine's PULL channel (reference PR-250), cooked as the state's
@@ -305,21 +315,35 @@ cargo run -p ll_game -q -- --spawn "1790,620" --script "i0.3,x,i4,w0.6" --give p
 # engine shows it as a blink — a hurt body is drawn every other such
 # iteration, the lion and a struck animal alike (`Lion::blinking`,
 # `Creature::blinking`).
-cargo run -p ll_game -q -- --spawn "200,640" --script "x,i0.3,x,i0.3,x"
-#   → three attack lines — "(Up)", "(Ground)", then "(Ground)" again with
-#     "the buffered press answers with the next swing" beside it: three
-#     presses, three WHOLE swings, the second and third kept while the
-#     machete was still out and answered as the sheathe ends. Run the same
-#     scenario with `RUST_LOG=ll_game=debug --frames 700` and the
-#     `frame N: lion x=…` lines go 201.4 → 226.1 across that swing with
-#     no direction key held: the `FC` rows of the blow carried him ~25 px
+cargo run -p ll_game -q -- --spawn "200,640" --give machete --frames 700 --script "x,i0.3,x,i0.3,x"
+#   → "machete attacks (Up): 1 blows, this one 36 ticks" (he is
+#     still falling at the first press), then "machete attacks (Ground):
+#     2 blows, this one 108 ticks, strike open at ticks
+#     [(45, 99)]" — and the press made inside that blow is answered by
+#     the SECOND strike of the same state: "the press answers with blow 2
+#     of 2 of the same attack, not a new one". Run it with
+#     `RUST_LOG=ll_game=debug` and the `frame N: lion x=…` lines go
+#     201.9 → 225.6 with no direction key held: the `FC` rows of the
+#     blow carried him ~24 px
+cargo run -p ll_game -q -- --spawn "390,660" --give machete --script "i0.5,x,i0.2,a"
+#   → "machete attacks (Ground): 2 blows …" then "the swing gives way:
+#     the key answers, not the pose" — the step back ends the pose and
+#     the sheathe with it. Put `j` where the `a` is and the same press
+#     jumps instead
+cargo run -p ll_game -q -- --spawn "390,660" --give packa --script "i0.5,e,i0.3,x,i0.2,x"
+#   → "packa attacks (Ground): 2 blows, this one 120 ticks, strike open
+#     at ticks [(48, 84)]" — one press, one thrust; the next press runs
+#     the thrust its own `15,200,GOTO 8` cycles
 cargo run -p ll_game -q -- --spawn "200,560" --script "j0.15,x,i0.4"
-#   → "machete attacks (Up): 36 rows" → the blow lands, and at its last
-#     row he is back in the air state: no crouching recovery pose in mid-air
+#   → "machete attacks (Up): 1 blows, this one 36 ticks" → the
+#     blow lands, and at its last row he is back in the air state: no
+#     crouching recovery pose in mid-air
 cargo run -p ll_game -q -- --spawn "200,640" --script "i0.2,x,i2,x,i2"
-#   → "machete attacks (Ground): 150 rows, its strike open at ticks
-#     [(45, 99), (129, 150)]" → "the lion's blow lands on the licha at
-#     (245,682): life 20 -> -15, it dies"
+#   → "machete attacks (Up): 1 blows, this one 36 ticks, strike open at
+#     ticks [(12, 36)]" → "the lion's blow lands on the licha at
+#     (246,682): life 20 -> -15, it dies" — and the second press, made
+#     on the ground, is a NEW attack: "machete attacks (Ground): 2 blows,
+#     this one 108 ticks, strike open at ticks [(45, 99)]"
 cargo run -p ll_game -q -- --spawn "1750,600" --script "i4"
 #   → the rhino walks up, blocks the way and bites: "the nosorog hits the
 #     lion for 10 …: energy 90" (its authored `damage=`), and the lion is

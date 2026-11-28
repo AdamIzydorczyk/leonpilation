@@ -487,6 +487,13 @@ pub struct Lion {
     /// (`BUFFER_TICKS`), because a player who presses twice means two
     /// swings.
     fight_press_tick: i64,
+    /// The blows the running attack writes, and which one is running:
+    /// the rows of `fight_blows[fight_blow]`, taken from the spec the
+    /// caller handed to `start_fight`. A press that lands inside one
+    /// blow advances this count instead of starting a new attack, so the
+    /// pose goes on with the next blow of its own state.
+    fight_blows: Vec<Blow>,
+    fight_blow: usize,
 }
 
 /// Which of the lion's authored attack poses a fight runs as.
@@ -497,33 +504,54 @@ pub enum FightVariant {
     Up,
 }
 
-/// One attack as read off the state: the row list itself and its
-/// authored end, how long each runs at this engine's state-feed scale,
-/// and the tick ranges its `ATC_ON`/`ATC_OFF` rows arm the hit. The
-/// caller builds the kit once per level at load (see `main.rs::FightKit`)
-/// and hands a spec to `Lion::start_fight`.
+/// One blow of an attack: the rows that carry it.
+///
+/// A state's row list is not one blow, and its own rows say so.
+/// `[A_FIGHT]` arms two strikes — `8,300,ATC_ON … 13,100,ATC_OFF`, then
+/// a second wind-up and `17,100,ATC_ON` with the arm out again — and
+/// `[A_FG_PACKA]` writes `15,200,GOTO 8`, its thrust run again. The
+/// original asked ONE press to run the whole state and let the state
+/// cycle itself; this engine answers one press per blow, because a player
+/// who presses twice means two blows and a player who presses once means
+/// one. `main.rs::state_blow_spans` reads that division off the rows at
+/// load time; nothing here is invented.
 #[derive(Clone, Debug)]
-pub struct FightSpec {
-    pub variant: FightVariant,
+pub struct Blow {
+    /// This blow's rows, as a list of their own: the caller plays and
+    /// draws them exactly as it does a whole state's.
     pub timeline: StateTimeline,
-    pub end_timeline: StateTimeline,
     pub atk_ticks: i64,
-    pub end_ticks: i64,
-    /// The rows the state carries the body on: `(first tick, last tick,
-    /// px/s)` in the state's own frame — positive is the way the pose
-    /// faces — read off its `FC` words (see `StateTimeline::pull`).
-    pub pull: Vec<(i64, i64, f32)>,
+    /// The strike windows of THIS blow, in ticks from its first row.
     pub windows: Vec<(i64, i64)>,
+    /// Its `FC` rows, at the same clock and the same relative origin:
+    /// the rows the state carries the body on, `(first tick, last tick,
+    /// px/s)` in the state's own frame — positive is the way the pose
+    /// faces (see `StateTimeline::pull`).
+    pub pull: Vec<(i64, i64, f32)>,
 }
 
-impl FightSpec {
-    /// The wall-clock lengths the caller plays the two row lists over:
-    /// the same ÷4 clock the rows' own millisecond durations say, so
-    /// the pose and the state's ticks end together.
+impl Blow {
+    /// The wall-clock length the caller plays these rows over: the same
+    /// ÷4 clock the rows' own millisecond durations say, so the pose and
+    /// the state's ticks end together.
     pub fn atk_seconds(&self) -> f32 {
         self.atk_ticks as f32 * PHYS_DT
     }
+}
 
+/// One attack as read off the state: the blows its rows write, in the
+/// order they write them, and the authored end the state hands to. The
+/// caller builds the kit once per level at load (see `main.rs::FightKit`)
+/// and hands a spec to `Lion::start_fight`; press N answers blow N.
+#[derive(Clone, Debug)]
+pub struct FightSpec {
+    pub variant: FightVariant,
+    pub blows: Vec<Blow>,
+    pub end_timeline: StateTimeline,
+    pub end_ticks: i64,
+}
+
+impl FightSpec {
     pub fn end_seconds(&self) -> f32 {
         self.end_ticks as f32 * PHYS_DT
     }
@@ -946,7 +974,7 @@ impl Lion {
             || self.pry_ticks > 0
             || self.climbing
             || self.chisel_ticks > 0
-            || spec.atk_ticks <= 0
+            || spec.blows.first().is_none_or(|b| b.atk_ticks <= 0)
         {
             return false;
         }
@@ -965,7 +993,6 @@ impl Lion {
         self.fight_press_tick = NEVER;
         self.fight_phase = 1;
         self.fight_variant = spec.variant;
-        self.fight_atk = spec.atk_ticks;
         // The `_UP` poses have no recovery of their own to chain into:
         // `[A_FIGHT_UP]`'s last rows hand straight back to the jump
         // (`A_FIGHT_UP(9)=AC_BREAK_NEXT` → A_JUMP), so the air attack
@@ -976,14 +1003,43 @@ impl Lion {
         } else {
             spec.end_ticks
         };
-        self.fight_elapsed = 0;
-        self.fight_windows = spec.windows.clone();
-        self.fight_pull = spec.pull.clone();
+        self.fight_blows = spec.blows.clone();
+        self.fight_blow = 0;
+        self.arm_blow();
         self.fight_id += 1;
         if spec.variant != FightVariant::Up {
             self.vx = 0.0;
         }
         true
+    }
+
+    /// Puts the lion at the rows of the blow `fight_blow` names: its
+    /// length, the strike windows those rows arm, and the rows that carry
+    /// him. Every count is relative to that blow's first row, which is
+    /// what lets a second blow start at a row in the middle of the
+    /// state's list and still be read by the same laws.
+    fn arm_blow(&mut self) {
+        let Some(blow) = self.fight_blows.get(self.fight_blow).cloned() else {
+            self.fight_atk = 0;
+            self.fight_windows.clear();
+            self.fight_pull.clear();
+            return;
+        };
+        self.fight_atk = blow.atk_ticks;
+        self.fight_elapsed = 0;
+        self.fight_windows = blow.windows;
+        self.fight_pull = blow.pull;
+    }
+
+    /// Which blow of the running attack this is: 0 is the first. The
+    /// caller draws the rows of that one (`FightKit` keeps them).
+    pub fn fight_blow(&self) -> usize {
+        self.fight_blow
+    }
+
+    /// How many blows the running attack writes.
+    pub fn fight_blow_count(&self) -> usize {
+        self.fight_blows.len()
     }
 
     /// Whether a press of the attack key made inside a swing is still
@@ -998,6 +1054,39 @@ impl Lion {
     /// The buffered press has been answered.
     pub fn fight_press_spent(&mut self) {
         self.fight_press_tick = NEVER;
+    }
+
+    /// The attack ends where he stands: no pose, no sheathe, no press
+    /// left waiting. The laws below run on the same tick, so whatever
+    /// the player asked for — the jump, the step back — is what happens.
+    fn end_fight(&mut self) {
+        self.fight_phase = 0;
+        self.fight_blows.clear();
+        self.fight_blow = 0;
+        self.fight_atk = 0;
+        self.fight_end = 0;
+        self.fight_elapsed = 0;
+        self.fight_windows.clear();
+        self.fight_pull.clear();
+        self.fight_press_tick = NEVER;
+    }
+
+    /// Whether the running pose gives way to the player this tick.
+    ///
+    /// The jump key is his own: `[A_FIGHT]` raises `A_JUMP_S(1)=K_JUMP`
+    /// and `[A_FG_PACKA]` the same — the state names its way out into
+    /// the jump family. The step back is this engine's, and a wider
+    /// reading on purpose: those raisers are written on row 1 only,
+    /// which in the window is a swing you cannot get out of, and the
+    /// standing rule here is that a good implementation outranks a
+    /// faithful one. So the jump key answers at any row, and so does the
+    /// direction key on the side he is NOT facing — which is what a step
+    /// back means to this body, since the keys do not steer him while
+    /// the pose runs and his facing does not follow them: holding that
+    /// key is a decision, not a drift.
+    fn fight_gives_way(&self, input: &StepInput) -> bool {
+        let facing_left = self.facing == Facing::Left;
+        input.jump_pressed || (input.dir != 0 && (input.dir > 0) == facing_left)
     }
 
     /// The `FC` rows of the attack now running: the blow carries the
@@ -1187,6 +1276,8 @@ impl Lion {
             fight_pull: Vec::new(),
             fight_id: 0,
             fight_press_tick: NEVER,
+            fight_blows: Vec::new(),
+            fight_blow: 0,
         }
     }
 
@@ -1236,6 +1327,8 @@ impl Lion {
         self.hit_ticks = 0;
         self.hurt_cd = 0.0;
         self.fight_phase = 0;
+        self.fight_blows.clear();
+        self.fight_blow = 0;
         // Stale grace stamps must not fire a phantom jump at the spawn.
         self.last_ground_tick = NEVER;
         self.last_press_tick = NEVER;
@@ -1434,34 +1527,75 @@ impl Lion {
         // clock (the windows it armed were converted at the same one),
         // and its authored end follows the attack. The pose is planted
         // — feet set, no walk, no look-up — except the `_UP` variants,
-        // which are the air poses and let the air body be. A press of
-        // the attack key made inside a swing is remembered here and
-        // answered when the chain is over: the moment the pose ends the
-        // press becomes answerable, and stays so for
-        // `FIGHT_BUFFER_TICKS` — the same shape as the jump buffer
-        // below, and the reason a player who presses twice sees two
-        // whole swings instead of one cut in half.
+        // which are the air poses and let the air body be. Three things
+        // answer out of it:
+        //
+        // * a press of the attack key made inside a swing is remembered
+        //   and answered by the NEXT blow of the same state, at the row
+        //   that blow begins — or, when the state writes no further
+        //   blow, kept for `FIGHT_BUFFER_TICKS` after the chain, which
+        //   is the same shape as the jump buffer below;
+        // * the jump key and a step back away from the pose are answered
+        //   by the player rather than the pose (`fight_gives_way`);
+        // * and nothing else: the keys do not steer him while the pose
+        //   runs, so a swing cannot be walked sideways.
         match self.fight_phase {
             1 => {
-                self.fight_elapsed += 1;
-                self.fight_atk -= 1;
-                if self.fight_atk <= 0 {
-                    // An air pose ends at itself — its own state hands
-                    // back to the jump — so no recovery follows it.
-                    self.fight_phase = if self.fight_end > 0 { 2 } else { 0 };
-                    self.fight_elapsed = 0;
-                    if self.fight_phase == 0 && self.fight_press_tick != NEVER {
-                        self.fight_press_tick = self.tick;
+                if self.fight_gives_way(input) {
+                    self.end_fight();
+                    log::info!("the swing gives way: the key answers, not the pose");
+                } else {
+                    self.fight_elapsed += 1;
+                    self.fight_atk -= 1;
+                    if self.fight_atk <= 0 {
+                        // The rows of THIS blow are done. A press that is
+                        // waiting and a next blow the state itself writes —
+                        // its second `ATC_ON` strike, or the thrust its own
+                        // `GOTO` runs again — answer each other here, at the
+                        // row where one blow ends and its next begins: the
+                        // pose goes on, there is no sheathe in between, and
+                        // the picture is one animal swinging twice rather
+                        // than two separate attacks stitched together.
+                        if self.fight_press_tick != NEVER
+                            && self.fight_blow + 1 < self.fight_blows.len()
+                        {
+                            self.fight_blow += 1;
+                            self.fight_press_tick = NEVER;
+                            self.arm_blow();
+                            // A new blow may strike the same creature again;
+                            // a new swing is exactly what that means.
+                            self.fight_id += 1;
+                            if self.fight_variant != FightVariant::Up {
+                                self.vx = 0.0;
+                            }
+                        } else {
+                            // An air pose ends at itself — its own state
+                            // hands back to the jump — so no recovery
+                            // follows it.
+                            self.fight_phase = if self.fight_end > 0 { 2 } else { 0 };
+                            self.fight_elapsed = 0;
+                            if self.fight_phase == 0 && self.fight_press_tick != NEVER {
+                                self.fight_press_tick = self.tick;
+                            }
+                        }
                     }
                 }
             },
             2 => {
-                self.fight_elapsed += 1;
-                self.fight_end -= 1;
-                if self.fight_end <= 0 {
-                    self.fight_phase = 0;
-                    if self.fight_press_tick != NEVER {
-                        self.fight_press_tick = self.tick;
+                if self.fight_gives_way(input) {
+                    // The sheathe gives way too: a player who wants the
+                    // machete back in the bag and his feet somewhere else
+                    // gets both, instead of standing with the weapon
+                    // raised while its rows run out.
+                    self.end_fight();
+                } else {
+                    self.fight_elapsed += 1;
+                    self.fight_end -= 1;
+                    if self.fight_end <= 0 {
+                        self.fight_phase = 0;
+                        if self.fight_press_tick != NEVER {
+                            self.fight_press_tick = self.tick;
+                        }
                     }
                 }
             },
@@ -2639,8 +2773,15 @@ mod tests {
         let mut lion = Lion::new(500.0, 680.0);
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
-        let mut down = StepInput::default();
-        down.down = true;
+        let down = StepInput {
+            dir: 0,
+            jump_pressed: false,
+            jump_held: false,
+            up: false,
+            down: true,
+            equip_pressed: false,
+            use_pressed: false,
+        };
         for _ in 0..20 {
             lion.step(&down, &terrain, 2240.0);
         }
@@ -2861,14 +3002,23 @@ mod tests {
     // energy moves only through those two.
 
     fn fight_spec(windows: Vec<(i64, i64)>) -> FightSpec {
+        fight_of(vec![blow(24, windows)])
+    }
+
+    /// One blow of a test attack: `ticks` of rows, its strike open at
+    /// `windows`, and no pull of its own.
+    fn blow(ticks: i64, windows: Vec<(i64, i64)>) -> Blow {
+        Blow { timeline: walk(), atk_ticks: ticks, windows, pull: Vec::new() }
+    }
+
+    /// An attack writing those blows, and the 12-tick end its chain
+    /// names after them.
+    fn fight_of(blows: Vec<Blow>) -> FightSpec {
         FightSpec {
             variant: FightVariant::Ground,
-            timeline: walk(),
+            blows,
             end_timeline: walk(),
-            atk_ticks: 24,
             end_ticks: 12,
-            pull: Vec::new(),
-            windows,
         }
     }
 
@@ -2977,6 +3127,119 @@ mod tests {
     }
 
     #[test]
+    fn one_press_is_one_blow_and_the_next_press_the_blow_after_it() {
+        // His states write more than one blow: `[A_FIGHT]` arms two
+        // strikes (`8,300,ATC_ON … 13,100,ATC_OFF`, then a second
+        // wind-up and `17,100,ATC_ON`) and `A_FG_PACKA` writes
+        // `15,200,GOTO 8` to run its thrust again. One press answers ONE
+        // of them; the rows the state writes after that blow are not
+        // played unless he asks for them. The next press is answered at
+        // the row where the first blow ends — the same pose, no sheathe
+        // stitched between — and a press made after the LAST blow starts
+        // a fresh attack, as ever.
+        let terrain = flat_terrain();
+        let still = StepInput::default();
+        let two_blows = fight_of(vec![blow(24, vec![(5, 10)]), blow(16, vec![(2, 7)])]);
+
+        // One press: one blow, then the machete away.
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        assert!(lion.start_fight(&two_blows));
+        for _ in 0..24 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(lion.fight_blow(), 0, "one press runs one blow, whatever rows are left");
+        assert_eq!(lion.action(), Action::FightEnd, "and then sheathes");
+
+        // Two presses: the second answers with the state's own next
+        // blow, at the row the first one ended.
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        assert!(lion.start_fight(&two_blows), "the first press starts the first blow");
+        for _ in 0..10 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        let pressed = lion.start_fight(&two_blows);
+        assert!(!pressed, "a press inside a swing waits, it does not start another");
+        assert_eq!(lion.fight_blow(), 0, "the first swing is still running to its end");
+        for _ in 0..14 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        let next = lion.fight_blow();
+        assert_eq!(next, 1, "the press is answered by the next blow of the attack");
+        assert_eq!(lion.action(), Action::Fight, "the pose goes on — no sheathe between blows");
+        assert_eq!(lion.fight_blow_count(), 2, "and this attack writes no third");
+        for _ in 0..3 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(lion.fight_hit_open(), "the second blow is out at the rows IT armed");
+        for _ in 0..13 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(lion.action(), Action::FightEnd, "the last blow is followed by the end");
+        for _ in 0..13 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(!lion.fighting(), "and the fight is over");
+    }
+
+    #[test]
+    fn a_jump_or_a_step_back_answers_out_of_the_swing() {
+        // A swing is not a commitment he cannot leave. His own state
+        // names the way out (`A_FIGHT(1)=K_JUMP` raises `A_JUMP_S`,
+        // `A_FG_PACKA(1)=K_JUMP` the same); this engine answers that
+        // key at any row of the pose, and the direction key on the far
+        // side of his facing with it — the step back. Neither leaves a
+        // sheathe running behind him.
+        let terrain = flat_terrain();
+        let still = StepInput::default();
+        let spec = fight_spec(vec![(5, 10)]);
+
+        // The jump key, in the middle of the rows.
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        assert!(lion.start_fight(&spec));
+        for _ in 0..6 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(lion.fighting(), "the swing is running");
+        let space = StepInput {
+            dir: 0,
+            jump_pressed: true,
+            jump_held: true,
+            up: false,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+        };
+        lion.step(&space, &terrain, 2240.0);
+        assert!(!lion.fighting(), "the jump answers out of the pose");
+        assert!(lion.vy < 0.0, "and he is leaving the ground");
+        assert_eq!(lion.action(), Action::Air);
+
+        // The step back: he faces right, and holds left.
+        let mut lion = Lion::new(300.0, 640.0);
+        let right = StepInput { dir: 1, ..still };
+        for _ in 0..10 {
+            lion.step(&right, &terrain, 2240.0);
+        }
+        assert_eq!(lion.facing, Facing::Right, "walking right faces right");
+        let x0 = lion.x;
+        assert!(lion.start_fight(&spec), "the attack plants him");
+        for _ in 0..6 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(lion.fighting() && lion.x == x0, "and holds him there");
+        let back = StepInput { dir: -1, ..still };
+        lion.step(&back, &terrain, 2240.0);
+        assert!(!lion.fighting(), "the step back answers out of the pose");
+        for _ in 0..10 {
+            lion.step(&back, &terrain, 2240.0);
+        }
+        assert!(lion.x < x0, "and he walks back the way he faced the swing");
+    }
+
+    #[test]
     fn the_blow_carries_him_where_its_own_rows_ask_it() {
         // `A_FIGHT` writes its step into its art rows — `9,300,FC 100,0`
         // `10,500,FC 90,0` `11,500,FC 90,0` `15,300,FC 100,0` `19,200,
@@ -2999,7 +3262,7 @@ mod tests {
 
         let mut stepping = fight_spec(vec![(5, 10)]);
         // The units are the state's own: 100 of `FC` is half a walk.
-        stepping.pull = vec![(5, 12, FC_PX_PER_UNIT * 100.0)];
+        stepping.blows[0].pull = vec![(5, 12, FC_PX_PER_UNIT * 100.0)];
         assert!(lion.start_fight(&stepping));
         for _ in 0..24 + 12 {
             lion.step(&still, &terrain, 2240.0);

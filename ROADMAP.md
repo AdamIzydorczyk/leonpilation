@@ -126,10 +126,17 @@ opening chain. Concrete gaps to close:
   `hud_energia`'s ten frames are the meter (the face fading to a bald
   head), `cyfryd` counts the lives (5, energy 100 — the level-start
   numbers, reference PR-550). Re-pressing the key is never dropped,
-  exactly as `A_FIGHT(x)=K_FIRE` says — but it is not answered by cutting
-  the swing: the press is kept in an input buffer and lands as the next
-  whole swing once the sheathe is done. The air poses end at
-  themselves (`A_FIGHT_UP(9)→A_JUMP`). A blow carries him into it on the
+   exactly as `A_FIGHT(x)=K_FIRE` says, and ONE PRESS IS ONE BLOW: his
+   states write more than one (`A_FIGHT` arms two strikes, `A_FG_PACKA`
+   cycles its thrust with `15,200,GOTO 8`), so the row list is split at
+   the rows that say so (`state_blow_spans`, `FightSpec::blows`): one
+   press runs one blow, and a press made inside a swing is answered at
+   the row the NEXT blow of the same state begins, sheathe-free. A press
+   after the last blow is kept in the input buffer and lands as a whole
+   new swing once the sheathe is done. The jump key and a step back away
+   from his facing answer out of the pose and out of the sheathe alike:
+   `A_FIGHT(1)=K_JUMP` is the authored raiser, and answering it at any
+   row and adding the step back is this engine's. The air poses end at
   `FC` rows its own state writes (cooked as `StateTimeline.pull`,
   PR-250's velocity-pull channel: `FC 100,0` is half a walk by the walk's
   measured velocity law, ~25 px a swing); poses whose rows write no `FC`
