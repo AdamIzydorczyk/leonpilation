@@ -2516,9 +2516,20 @@ fn step_fight(
 
     // Balloons. The reference build's shipped pickup path (PR-536) is
     // exact about these: at full energy the pickup is skipped outright,
-    // it gives +32 and never past 100, and it is taken once. The point
-    // it asks of the balloon is `pos` + (10,10) — the centre of the
-    // small picture the level places there, not its whole frame.
+    // it gives +32 and never past 100, and it is taken once. What it
+    // asks of the balloon is a point, `pos` + (10,10) — the middle of
+    // the object's box — and this engine copied that point.
+    //
+    // ENGINE LAW, and a stated deviation: the meet is his box against
+    // the PICTURE the placement draws, which is what the crown, the
+    // palm crowns and the catapult answer — all four classes the
+    // reference build grounds on the same `K_GEN1` signal, "his box
+    // meets the object's". A single point is not a thing the player
+    // can aim at, and here it stops being a detail: the balloon at
+    // (1542,272) is a 24×49 picture, its point 51 px below the end of
+    // the platform beside it, and no walk, jump or drop from that
+    // platform ever put that one point inside the lion. The level
+    // placed a balloon that could not be reached.
     for b in balloons {
         if let Some(left) = &mut b.popped {
             *left = (*left - PHYS_DT).max(0.0);
@@ -2535,7 +2546,10 @@ fn step_fight(
             continue;
         }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
-        if !point_in_box(b.x + 10.0, b.y + 10.0, lion_box) {
+        let Some(picture) = object_picture_box(&level.manifest, &objects[b.src_index]) else {
+            continue;
+        };
+        if !boxes_hit(picture, lion_box) {
             continue;
         }
         if !lion.heal(BALLOON_ENERGY) {
@@ -2561,13 +2575,19 @@ fn step_fight(
     // written anywhere in the readable data (see `SurpriseBox`), so
     // what this engine hands over is the reward on the same verb the
     // level's fruit uses. The box is then gone, and the `GWIAZDKI`
-    // sparkle set the level placed with it keeps sparkling.
+    // sparkle set the level placed with it keeps sparkling. It is
+    // reached the same way as anything else on that verb: his box
+    // against the box of the picture the level placed (see the
+    // balloons above).
     for s in surprises {
         if s.opened {
             continue;
         }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
-        if !point_in_box(s.x + 10.0, s.y + 10.0, lion_box) {
+        let Some(picture) = object_picture_box(&level.manifest, &objects[s.src_index]) else {
+            continue;
+        };
+        if !boxes_hit(picture, lion_box) {
             continue;
         }
         s.opened = true;
@@ -2827,16 +2847,13 @@ fn crown_twist_seconds(objects: &[PlacedObject], i: usize) -> f32 {
 
 /// Two rectangles answering to each other — the same test the original
 /// runs for every hit and every pickup, the one its own code calls
-/// `rect_class_answer` (reference: ported ll_level.c).
+/// `rect_class_answer` (reference: ported ll_level.c). Everything the
+/// lion can pick up, pop or answer is reached through this one test —
+/// his box and the box of the picture the level placed, no smaller and
+/// no larger (see the balloons for why a single point is not a thing a
+/// player can aim at).
 fn boxes_hit(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> bool {
     a.0 < b.2 && a.2 > b.0 && a.1 < b.3 && a.3 > b.1
-}
-
-/// A point inside a rectangle — the pickup form of the same test: the
-/// original asks one point of the thing it picked at, not its whole
-/// picture (see `Balloon` and the balloon's authored +10,+10 point).
-fn point_in_box(x: f32, y: f32, b: (f32, f32, f32, f32)) -> bool {
-    x >= b.0 && x <= b.2 && y >= b.1 && y <= b.3
 }
 
 /// The sheet the lion's current state draws from. Every name here is
@@ -3892,6 +3909,75 @@ mod tests {
             / 1000.0
             / creatures::TIME_FEED_SCALE;
         assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
+    }
+
+    /// The meet that pops a balloon is his box against the box of the
+    /// picture the level placed — the same test as the fruit, the
+    /// tools, the crown and the question-mark boxes, no smaller and no
+    /// larger. The reference build read ONE point of a balloon
+    /// (`pos` + 10,10); this engine asks the picture, and one of the
+    /// level's own placements is what that difference costs to play.
+    #[test]
+    fn a_balloon_is_popped_by_its_picture_and_not_by_a_point() {
+        let m = zaria();
+        let balloons = level_balloons(&m.objects);
+        // The one east of the three rolling stones, at (1542,272).
+        let east = balloons
+            .iter()
+            .find(|b| b.x > 1500.0 && b.y < 300.0)
+            .expect("the one past the rolling stones");
+        let picture = object_picture_box(&m, &m.objects[east.src_index]).expect("its picture");
+        assert_eq!(
+            (picture.2 - picture.0, picture.3 - picture.1),
+            (24.0, 49.0),
+            "a box he can be inside, not a point"
+        );
+
+        // The level's ground, read at its columns, says the authored
+        // point is met by nothing: no surface of this level runs
+        // within 60 px of it — the terrace is above it, the valley
+        // floor 400 px below.
+        let (px, py) = (east.x + 10.0, east.y + 10.0);
+        let at_point = ground_at(&m, px);
+        assert!(
+            at_point.iter().all(|y| (y - py).abs() > 60.0),
+            "nothing stands at the point: {at_point:?}"
+        );
+        // …and the surface the PICTURE hangs under ends one body's
+        // height above its top: the ledge at (1402..1546, y≈231),
+        // whose east end is 4 px inside the picture's own column.
+        // Stepping off that ledge, he falls into the picture — that is
+        // the meet the level placed, and the point asked past it.
+        let ledge = ground_at(&m, picture.0 + 4.0)
+            .into_iter()
+            .filter(|y| *y < picture.1)
+            .max_by(|a, b| a.total_cmp(b))
+            .expect("the ledge it hangs under");
+        assert!(
+            picture.1 - ledge <= 41.0,
+            "the drop off the ledge lands inside the picture: ledge {ledge}"
+        );
+    }
+
+    /// The y of every ground segment of the level that runs across one
+    /// column. Test-only on purpose: whether a placement can be
+    /// reached is a fact about the cooked data, so it is asked of the
+    /// cooked data, not of a hand-written pair of numbers.
+    fn ground_at(m: &Manifest, x: f32) -> Vec<f32> {
+        m.ground
+            .polylines
+            .iter()
+            .flat_map(|poly| poly.windows(2))
+            .filter_map(|s| {
+                let (a, b) = (s[0], s[1]);
+                let (lo, hi) = (a.x.min(b.x), a.x.max(b.x));
+                if x < lo as f32 || x > hi as f32 || a.x == b.x {
+                    return None;
+                }
+                let t = (x - a.x as f32) / (b.x - a.x) as f32;
+                Some(a.y as f32 + t * (b.y - a.y) as f32)
+            })
+            .collect()
     }
 
     /// What drives a placement is decided by its record. The level's

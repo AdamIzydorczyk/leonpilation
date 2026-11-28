@@ -381,9 +381,31 @@ cargo run -p ll_game -q -- --spawn "1262,420" --energy 60 --steps 95 \
     --script "i0.5,w0.3,j0.6" --shot pop.png
 #   → the burst mid-flight above his head, on `bal_dym`'s own rows; the
 #     same step, three runs, draws the same scenario (`--steps`)
+# WHAT HE MEETS, for every balloon, box, fruit and tool: his box and
+# the box of the PICTURE the level placed — `boxes_hit` (the reference
+# build's own `rect_class_answer`) with `object_picture_box`. ENGINE
+# LAW, and a deviation said out loud: the shipped pickup code asks a
+# balloon ONE point, `pos` + (10,10). A point is not a thing a player
+# can aim at, and one placement is what that costs: the balloon east of
+# the three rolling stones is a 24×49 picture hanging over the east end
+# of the ledge at (1402,231)–(1546,232), and the level's own ground
+# puts nothing at all under its point — the valley floor is 400 px
+# below it. Asking the picture instead is what makes walking off that
+# ledge pop it.
+cargo run -p ll_game -q -- --spawn "1530,231" --energy 60 --steps 300 --script "w0.3"
+#   → "the balloon at (1542,272) pops: energy 92"
+#   Measured the other way, so the geometry is on the record: that
+#   balloon is NOT reachable by jumping the 82 px gap east off the
+#   terrace at (1322,283)–(1460,284). His arc (apex 113 px, 140 px/s
+#   of air) carries him up into the terrace at (1427,180)–(1658,190),
+#   which catches him one body above the balloon. If that route is
+#   wanted, the jump is what has to change, not the meet.
 # THE QUESTION-MARK BOXES (`SURPRISE`, two: (680,450) and (1720,250)):
 # authored pickups on the original's own pick verb, reached through the
-# same `rect_class_answer` test as the fruit and the tools. What the
+# same `rect_class_answer` test as the fruit, the tools and the
+# balloons — his box and the box of the picture (`object_picture_box`),
+# which is how the one at (680,450) is met: it hangs 228 px over the
+# ground, and he opens it falling past it. What the
 # original puts INSIDE one is nowhere in the readable data — so this
 # engine opens them into the reward on that same verb, its fruit, and
 # the level's own `GWIAZDKI` sparkle set keeps sparkling where the box

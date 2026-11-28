@@ -155,7 +155,22 @@ opening chain. Concrete gaps to close:
   sheet, so the state the body is showing (`Balloon::showing`,
   `Gadget::state_index`, read by `shown_state_sprite`) is part of
   every object draw; reading them out of state 0 played the burst
-  against the balloon's own wobble frames. Still open: his own throw (`A_RZUT`/`A_RZUT_UP`,
+  against the balloon's own wobble frames.
+  Everything he can pick up, pop or open is met by ONE test — his box
+  against the box of the picture the level placed (`boxes_hit` with
+  `object_picture_box`), as the reference build's `rect_class_answer`
+  asks it. ENGINE LAW, a deviation said out loud: the shipped pickup
+  code asks a balloon ONE point, `pos` + (10,10), and on this level
+  that point hangs where no ground stands under it — the balloon east
+  of the three rolling stones, (1542,272), is a 24×49 picture over the
+  end of the ledge at (1402…1546, 231), and its point is 400 px above
+  the valley floor. Asking the picture is what makes the drop off that
+  ledge pop it. Still open, and a tuning question rather than this
+  one: the same balloon is NOT reachable by jumping the 82 px gap off
+  the terrace below at (1322…1460, 283) — the authored terrace at
+  (1427…1658, 185) catches him mid-jump, so that route wants a
+  flatter, faster arc than this engine's tuned one.
+  Still open: his own throw (`A_RZUT`/`A_RZUT_UP`,
   the coconut he hurls — the engine has no thrown-fruit projectile yet),
   what the original does at zero lives
   (it leaves the level; this engine only stops the count), whether the
