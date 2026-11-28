@@ -311,6 +311,15 @@ struct Game {
     /// Manifest indexes of collected authored objects (fruit, tools)
     /// — they stop drawing once taken.
     hidden_objects: Vec<usize>,
+    /// What a defeated animal left on the map: the index of a picture
+    /// written inside that animal's own record, and the x its body stood
+    /// at when it died. Such a picture is not an object standing at the
+    /// coordinates its line names, and it is not a coat worn by the
+    /// walking body — it belongs to the end of the animal (see
+    /// `left_behind_sprite`). The body itself is taken off the map once
+    /// its `A_DEAD` has played, so this list is what keeps the picture
+    /// where the animal was defeated.
+    left_behind: Vec<(usize, f32)>,
 }
 
 impl Game {
@@ -982,6 +991,7 @@ impl Game {
                 &mut self.inventory,
                 &mut self.object_anims,
                 &mut self.hidden_objects,
+                &mut self.left_behind,
                 &mut self.lives,
                 &mut self.checkpoint,
                 self.departure_ticks,
@@ -1233,10 +1243,16 @@ impl Game {
                 continue; // a collected authored object (fruit) is gone
             }
             let obj = &level.manifest.objects[i];
-            // A picture the level authored inside another object's record
-            // (the rhino's armour) is drawn with that body, never at its
-            // own coordinates. See `attached_pictures`.
+            // A picture the level authored inside an animal's own record
+            // (the rhino's armour, `PICT,panc.seq` under `NOSOROG`) is
+            // not a thing standing at the coordinates it names, and it is
+            // not a coat worn by the body: it is what that animal leaves
+            // at the place it is defeated, and it is drawn there and
+            // nowhere else. See `attached_pictures`.
             if obj.attached_to.is_some() {
+                if let Some(spr) = left_behind_sprite(level, obj, i, &self.left_behind) {
+                    sprites.push(spr);
+                }
                 continue;
             }
             if !self.show_bg && is_decor(obj) {
@@ -1324,11 +1340,6 @@ impl Game {
                     continue; // the animal's own answer to a blow that landed
                 }
                 let (anim_i, frame, mirrored) = c.current_frame(obj);
-                // Pictures the level authored inside this animal's own record
-                // are worn by the body: they are drawn under it, before it.
-                if c.phase() != Phase::Dying {
-                    sprites.extend(worn_pictures(level, obj, c.x, mirrored));
-                }
                 let spr = if creatures::is_swimmer(obj) {
                     let sheet = &obj.anims[anim_i].sheet;
                     let ring = self
@@ -1506,7 +1517,10 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
     for &i in &order {
         let obj = &level.manifest.objects[i];
         if obj.attached_to.is_some() {
-            continue; // an image authored inside another record is worn by it
+            // A picture authored inside an animal's own record belongs to
+            // the end of that animal. Nothing is defeated in this headless
+            // view — no lion, no blows — so nothing has been left behind.
+            continue;
         }
         if args.no_bg && is_decor(obj) {
             continue; // the test view draws no painted scenery
@@ -1533,11 +1547,6 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
                     (anim_i, frame, mirrored, obj.pos.x as f32, foot)
                 }
             };
-            // The same rule the window draws by: what the animal's own
-            // record carried goes under it, at its side.
-            if !c.is_some_and(|c| c.phase() == Phase::Dying) {
-                sprites.extend(worn_pictures(&level, obj, x, mirrored));
-            }
             let spr = if creatures::is_swimmer(obj) {
                 // Swimmers are pinned to the pond line through their
                 // water track; `y` equals pos.y for a resting swimmer.
@@ -2521,6 +2530,7 @@ fn step_fight(
     inventory: &mut Inventory,
     object_anims: &mut [Option<Animator>],
     hidden: &mut Vec<usize>,
+    left_behind: &mut Vec<(usize, f32)>,
     lives: &mut u32,
     checkpoint: &mut (f32, f32),
     departure_ticks: i64,
@@ -2550,6 +2560,19 @@ fn step_fight(
                 c.hp(),
                 if c.phase() == Phase::Dying { ", it dies" } else { "" }
             );
+            if c.phase() == Phase::Dying {
+                // What the animal's own record carried comes down with
+                // the animal. The level writes the rhino's picture inside
+                // the rhino — `NOSOROG,…` then its properties then
+                // `PICT,panc.seq,20,29` — and the only place that means
+                // anything for the rest of the level is where the animal
+                // was beaten.
+                for (i, _) in attached_pictures(&level.manifest, &objects[c.src_index]) {
+                    if !left_behind.iter().any(|(j, _)| *j == i) {
+                        left_behind.push((i, c.x));
+                    }
+                }
+            }
         }
     }
     if !lion.fighting() {
@@ -3359,40 +3382,44 @@ fn object_state_sprite(
     ))
 }
 
-/// The pictures one placement's own record carried. The level writes the
-/// rhino as `NOSOROG,dummy,nos.mov,1700,600` followed by `damage=`,
-/// `bounds=`, `scope=`, `energy=` and then `PICT,panc.seq,20,29` — an
-/// image at an offset from that animal, not a picture at the world corner
-/// (20,29), which is where reading it as a placement put it. Cooked, each
-/// carries `attached_to` = its parent's position; this is who they belong
-/// to. ZARIA.01 writes exactly one, under its one rhino.
+/// The pictures one placement's own record carried, with the index each
+/// is known by to the draw path. The level writes the rhino as
+/// `NOSOROG,dummy,nos.mov,1700,600` followed by `damage=`, `bounds=`,
+/// `scope=`, `energy=` and then `PICT,panc.seq,20,29` — an image at an
+/// offset from that animal, not a picture at the world corner (20,29),
+/// which is where reading it as a placement put it. Cooked, each carries
+/// `attached_to` = its parent's position; this is who they belong to.
+/// ZARIA.01 writes exactly one, under its one rhino.
 fn attached_pictures<'a>(
     manifest: &'a Manifest,
-    parent: &PlacedObject,
-) -> impl Iterator<Item = &'a PlacedObject> {
+    parent: &'a PlacedObject,
+) -> impl Iterator<Item = (usize, &'a PlacedObject)> + 'a {
     manifest
         .objects
         .iter()
-        .filter(move |o| o.attached_to == Some(parent.pos))
+        .enumerate()
+        .filter(move |(_, o)| o.attached_to == Some(parent.pos))
 }
 
-/// One of those pictures, on the body it belongs to. ENGINE LAW for the
-/// horizontal half: the authored offset travels with the animal and turns
-/// with it, because the record says the image is this animal's and the
-/// animal walks. For the vertical half it claims nothing: the picture
-/// keeps the height the level gave it, since what a walker's placement y
-/// states is where it is DROPPED from — the animal settles on its own
-/// ground, and the number the author wrote for the picture is the only
-/// height in the record.
-fn attached_picture_sprite(
-    level: &LevelAssets,
-    pic: &PlacedObject,
-    body_x: f32,
-    mirrored: bool,
-) -> Option<Sprite> {
+/// Where the picture a defeated animal left lies: its authored offset,
+/// counted from the place its body was beaten, at the height the record
+/// gave it. ENGINE LAW is only where the offset is measured from — the
+/// place the animal ended at, not the coordinates its own placement
+/// names, which say where it was DROPPED from and not where it was
+/// standing when the blow landed. The height claims nothing: it is the
+/// number the record wrote for the picture, the only height there is.
+fn fallen_picture_place(pic: &PlacedObject, at_x: f32) -> Option<(f32, f32)> {
     let parent = pic.attached_to?;
-    let dx = pic.pos.x - parent.x;
-    let x = body_x + if mirrored { -(dx as f32) } else { dx as f32 };
+    Some((
+        at_x + (pic.pos.x - parent.x) as f32,
+        pic.pos.y as f32,
+    ))
+}
+
+/// One of those pictures, drawn where its animal was defeated: a thing
+/// lying on the ground keeps its own face, so nothing is mirrored.
+fn fallen_picture_sprite(level: &LevelAssets, pic: &PlacedObject, at_x: f32) -> Option<Sprite> {
+    let (x, y) = fallen_picture_place(pic, at_x)?;
     let sheet = pic.anims.first()?.sheet.as_str();
     let f = sheet_frame(level, sheet, 0)?;
     Some(Sprite::anchored(
@@ -3400,27 +3427,35 @@ fn attached_picture_sprite(
         [f.x, f.y, f.w, f.h],
         [f.source_anchor.x, f.source_anchor.y],
         x,
-        pic.pos.y as f32,
-        mirrored,
+        y,
+        false,
     ))
 }
 
-/// What a body at `body_x` wears: the pictures its own record carried, in
-/// document order, under the body. A body wears nothing of its own if it
-/// is itself one of those pictures. Both draw paths (the window and the
-/// one-frame `--shot` view) ask this one question.
-fn worn_pictures(
+/// Where this picture's animal was defeated, if it was: the picture is
+/// known by its index, and nothing answers before the blow that beat the
+/// animal is recorded.
+fn left_behind_at(left_behind: &[(usize, f32)], index: usize) -> Option<f32> {
+    left_behind
+        .iter()
+        .find(|(i, _)| *i == index)
+        .map(|(_, at_x)| *at_x)
+}
+
+/// The picture this placement is, if the animal whose record carried it
+/// was defeated here. Both draw paths (the window and the one-frame
+/// `--shot` view) ask this one question, and while the animal is still
+/// walking the answer is that nothing is drawn: the record's picture
+/// belongs to the end of the animal, not to its back and not to the
+/// coordinates it names.
+fn left_behind_sprite(
     level: &LevelAssets,
-    body: &PlacedObject,
-    body_x: f32,
-    mirrored: bool,
-) -> Vec<Sprite> {
-    if body.attached_to.is_some() {
-        return Vec::new();
-    }
-    attached_pictures(&level.manifest, body)
-        .filter_map(|pic| attached_picture_sprite(level, pic, body_x, mirrored))
-        .collect()
+    pic: &PlacedObject,
+    index: usize,
+    left_behind: &[(usize, f32)],
+) -> Option<Sprite> {
+    let at_x = left_behind_at(left_behind, index)?;
+    fallen_picture_sprite(level, pic, at_x)
 }
 
 /// A placement that one of this engine's own bodies has moved onto one
@@ -3874,6 +3909,7 @@ fn main() -> std::process::ExitCode {
         items: Vec::new(),
         inventory: Inventory::starting(),
         hidden_objects: Vec::new(),
+        left_behind: Vec::new(),
     };
     for kind in &give {
         game.inventory.add(*kind);
@@ -4425,9 +4461,9 @@ mod tests {
             .iter()
             .find(|o| o.kind == "NOSOROG")
             .expect("ZARIA.01 places a rhino");
-        let pics: Vec<&PlacedObject> = attached_pictures(&m, rhino).collect();
+        let pics: Vec<(usize, &PlacedObject)> = attached_pictures(&m, rhino).collect();
         assert_eq!(pics.len(), 1, "and it carries exactly its own armour");
-        let pic = pics[0];
+        let pic = pics[0].1;
         assert_eq!(
             (pic.pos.x, pic.pos.y),
             (rhino.pos.x + 20, rhino.pos.y + 29),
@@ -4438,6 +4474,52 @@ mod tests {
             m.objects.iter().filter(|o| o.attached_to.is_some()).count(),
             1,
             "the level writes one such image, and nothing else was re-parented"
+        );
+    }
+
+    /// Where that picture belongs. The animal it is written under WALKS —
+    /// the rhino patrols `bounds=1680,1950` from the post at 1700 — so
+    /// the one place the picture can mean anything for the rest of the
+    /// level is where the animal was beaten. Not pinned to its back, and
+    /// not standing at the coordinates the line names either.
+    #[test]
+    fn the_rhino_s_picture_is_left_where_the_rhino_is_defeated() {
+        let m = zaria();
+        let rhino = m
+            .objects
+            .iter()
+            .find(|o| o.kind == "NOSOROG")
+            .expect("ZARIA.01 places a rhino");
+        let (pic_i, pic) = attached_pictures(&m, rhino).next().expect("and its own picture");
+        assert_eq!(
+            rhino.bounds,
+            Some([1680, 1950]),
+            "and the animal it belongs to walks a 270 px beat"
+        );
+
+        // While it walks the draw path holds nothing, so the picture is
+        // not in the frame at all.
+        assert_eq!(left_behind_at(&[], pic_i), None);
+
+        // Beaten at the far end of that beat, its authored offset is
+        // counted from THERE, at the height its own line wrote.
+        let beaten_at = 1_930.0;
+        assert_eq!(
+            left_behind_at(&[(pic_i, beaten_at)], pic_i),
+            Some(beaten_at),
+            "the picture is found by the animal that carried it"
+        );
+        assert_eq!(
+            left_behind_at(&[(pic_i + 1, beaten_at)], pic_i),
+            None,
+            "and by no other"
+        );
+        let (x, y) = fallen_picture_place(pic, beaten_at).expect("its own sheet");
+        assert_eq!(x, beaten_at + 20.0, "the authored 20 px from the body");
+        assert_eq!(y, pic.pos.y as f32, "the height the record wrote");
+        assert_ne!(
+            x, pic.pos.x as f32,
+            "not at the coordinates its line names — that post is 230 px away"
         );
     }
 

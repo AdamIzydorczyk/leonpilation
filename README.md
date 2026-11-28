@@ -458,31 +458,39 @@ cargo run -p ll_game -q -- --no-bg --spawn "1900,600" --steps 340 \
 #     `nosorog_*` sheets. The lion stands behind it and is identical.
 # AN ANIMAL'S RECORD CAN CARRY ITS OWN PICTURE. The rhino's entry does not
 # end at `energy=60`: one more line follows, `PICT,panc.seq,20,29`, written
-# INSIDE that record — the mat the animal stands on, at an OFFSET from it.
-# My parser read any `.seq` line as a placement, so those two numbers became
-# a world position and the picture hung at the map's top-left corner (20,29)
-# while the animal it belongs to walked 1700 px away. The shape of the list
-# says otherwise, and the reference build reads it the same way (PR-95:
-# "a static line that directly follows a placed entry, or one of that entry's
-# property lines, is that object's CHILD"). The cooker now keeps such a line
-# with the entry that carried it (`Placement::attached_to` → the manifest's
-# `attached_to`, cooked position = parent + offset; FORMAT_VERSION 18) and
-# the game draws it under that body, at its side, turned with it, and not at
-# all while the animal is dying. ENGINE LAW is only the two halves the
-# record leaves open: the offset travels horizontally with a walking body
-# (the record says the image is this animal's and the animal walks), and the
-# picture keeps the height the level gave the entry — what a walker's
-# placement y states is where it is DROPPED from, its body settles on its
-# own ground, and the number written beside the picture is the only height
-# the data holds.
-cargo run -p ll_game -q -- --spawn "1900,600" --steps 120 --shot rhino-mat.png
-#   → against the same frame from the build before it, everything that
-#     differs is that one picture: 1676 px in a 92x31 block at rows 28-58,
-#     cols 7-97 (the mat, gone from the corner of the map) and 1201 px at
-#     rows 628-658, cols 1741-1797 (the same mat, now at the animal's rear,
-#     most of it hidden behind the body it is under). The remaining ten
-#     blocks are 1-12 px each and sit inside those two rectangles: the
-#     edges of the same picture.
+# INSIDE that record. My parser read any `.seq` line as a placement, so those
+# two numbers became a world position and the picture hung at the map's
+# top-left corner (20,29) while the animal it belongs to walked 1700 px away.
+# The shape of the list says otherwise, and the reference build reads it the
+# same way (PR-95: "a static line that directly follows a placed entry, or
+# one of that entry's property lines, is that object's CHILD"). The cooker
+# keeps such a line with the entry that carried it (`Placement::attached_to`
+# → the manifest's `attached_to`, cooked position = parent + offset;
+# FORMAT_VERSION 18).
+# WHAT IT IS FOR is the animal's END, not its back. It is not drawn while the
+# animal walks — the rhino patrols `bounds=1680,1950`, and a picture riding
+# that walk reads as a prop glued to its hindquarters — and not at the
+# coordinates its line names either. It is drawn where the animal is
+# DEFEATED, and stays there: the blow that beats it is what puts the picture
+# down (`Game::left_behind` keeps the animal's x from that instant, and
+# `left_behind_sprite` draws it from then on). ENGINE LAW is only where the
+# offset is measured from: the authored 20 px is counted from the place the
+# body was beaten, not from the coordinates its placement names, which say
+# where the animal was DROPPED from and not where it was standing when the
+# blow landed. The height claims nothing: it is the number the record wrote
+# beside the picture, the only height in the data.
+cargo run -p ll_game -q -- --give machete --spawn "1650,680" --steps 900 \
+    --script "x0.3,i0.6,x0.3,i0.6,x0.3" --no-bg --shot rhino-end.png
+#   → "the lion's blow lands on the nosorog …: life 60 -> 25" and then
+#     "life 25 -> -10, it dies". The frame after its `A_DEAD` has played out
+#     differs from the same frame before this by 1676 px in ONE 91x31 block
+#     at rows 288-318, cols 375-465: the mat, lying where the animal was
+#     beaten. Before, nothing was drawn there at all.
+cargo run -p ll_game -q -- --give machete --spawn "1560,680" --steps 240 \
+    --script "i2.0" --no-bg --shot rhino-walk.png
+#   → and with the animal still walking, the same pair of frames differs by
+#     1246 px in one block at rows 288-318, cols 385-450: the mat it used to
+#     drag about, now simply not drawn.
 # THE FISH (`RYBA`, two, in the pool): their record writes `damage=20`
 # and ONE art state, `A_RUN`. There are no attack rows, so there is no
 # strike window and no attack box — and an authored number that is
