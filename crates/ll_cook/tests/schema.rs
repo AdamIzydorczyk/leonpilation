@@ -2,8 +2,9 @@
 //! to read back exactly. No data files required.
 
 use ll_cook::manifest::{
-    BakedLayer, Ground, HudItem, LevelInfo, Manifest, ObjectAnim, ObjectPhysics, PlacedObject,
-    PointI32, Region, SizeU32, SpriteFrame, SpriteSheet, StateTimeline, FORMAT_VERSION,
+    BakedLayer, Blockade, Ground, HudItem, LevelInfo, Manifest, ObjectAnim, ObjectPhysics,
+    PlacedObject, PointI32, Region, SizeU32, SpriteFrame, SpriteSheet, StateTimeline,
+    FORMAT_VERSION,
 };
 
 fn sample() -> Manifest {
@@ -82,6 +83,8 @@ fn sample() -> Manifest {
         hud: vec![HudItem { sheet: "hud_ikoko".into(), x: 285, y: 165 }],
         // The level's own region line, verbatim (ZARIA.01 ANI2.DES).
         regions: vec![Region { kind: "DRECT".into(), rect: [988, 645, 1340, 750] }],
+        // …and the walls of the `blokady=` file the level names (zar.blk).
+        walls: vec![Blockade { x: 1299, y: 341, len: 118 }],
     }
 }
 

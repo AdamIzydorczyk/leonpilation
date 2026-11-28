@@ -308,6 +308,18 @@ pub struct Region {
     pub rect: [i32; 4],
 }
 
+/// One record of the level's `blokady=` file: a VERTICAL wall — the face
+/// at `x`, its top `y`, and how far down it runs (`len`). Copied
+/// verbatim from the file the level's `blokady=` entry names; the
+/// original's physics step asks these against every mover's box, the lion
+/// included (his own script answers with `A_ZABLOK(x)=AC_BLOK`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Blockade {
+    pub x: i32,
+    pub y: i32,
+    pub len: i32,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
     pub format_version: u32,
@@ -323,6 +335,12 @@ pub struct Manifest {
     /// lists carry none.
     #[serde(default)]
     pub regions: Vec<Region>,
+    /// The level's `blokady=` walls, records verbatim (ZARIA.01 names
+    /// `zar.blk`: the world's two faces, one wall inside the third
+    /// waterfall's column, three at the cliff top). Empty for a level
+    /// that names no file or names one it does not carry.
+    #[serde(default)]
+    pub walls: Vec<Blockade>,
     /// Authored HUD (`belka=`); empty for levels whose belt the
     /// cook could not read.
     #[serde(default)]
@@ -345,6 +363,7 @@ impl Manifest {
             objects: Vec::new(),
             ground: Ground { polylines: Vec::new() },
             regions: Vec::new(),
+            walls: Vec::new(),
             hud: Vec::new(),
         }
     }

@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use ll_format::{des, mov, pal, pcx, pcm, plt, seq};
+use ll_format::{blk, des, mov, pal, pcx, pcm, plt, seq};
 use ll_format::llrs::Container;
 
 use crate::cook::{
@@ -18,8 +18,8 @@ use crate::cook::{
 };
 use crate::manifest::{
     self,
-    BakedLayer, Ground, LevelInfo, Manifest, ObjectAnim, ObjectPhysics, PlacedObject, PointI32,
-    Region, SizeU32, SpriteFrame, SpriteSheet, StateTimeline,
+    BakedLayer, Blockade, Ground, LevelInfo, Manifest, ObjectAnim, ObjectPhysics, PlacedObject,
+    PointI32, Region, SizeU32, SpriteFrame, SpriteSheet, StateTimeline,
 };
 use crate::objects;
 
@@ -42,6 +42,7 @@ pub struct CookSummary {
     pub objects: usize,
     pub polylines: usize,
     pub regions: usize,
+    pub walls: usize,
     pub hud: usize,
 }
 
@@ -114,6 +115,13 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     // lion's own states name as their entry condition. Copied verbatim.
     manifest.regions = bake_regions(&etapy_hd, opts.level, &level_des)?;
     summary.regions = manifest.regions.len();
+
+    // The level's walls (`blokady=zar.blk`): the vertical barriers its
+    // physics step asks of every mover, the lion included. Copied
+    // verbatim; a level that names none, or names a file it does not
+    // carry, has none.
+    manifest.walls = bake_walls(&etapy_hd, opts.level, &level_des)?;
+    summary.walls = manifest.walls.len();
 
     // Hero animations: the .MOV state machine names SEQ sheets via `seq=`.
     let bake = BakeCtx::new(opts, &level_dir, &anim_cd, &anim_hd, &palette);
@@ -454,6 +462,25 @@ fn bake_regions(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes
         }
     }
     Ok(out)
+}
+
+/// The walls of the file the level's `blokady=` entry names, records
+/// verbatim. Resolved through the same level block as `platformy=`, which
+/// is how the original resolves it too.
+fn bake_walls(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) -> Result<Vec<Blockade>, CookError> {
+    let Some(name) = level_des.get("blokady") else {
+        return Ok(Vec::new());
+    };
+    let Ok(rec) = find_record(etapy_hd, level, name) else {
+        log::warn!("blokady {name} not found for {level}: no authored walls");
+        return Ok(Vec::new());
+    };
+    let text = decode_text(payload(etapy_hd, &rec)?);
+    let walls = blk::parse(&text).map_err(fmt_err("blokady"))?;
+    Ok(walls
+        .into_iter()
+        .map(|b| Blockade { x: b.x, y: b.y, len: b.len })
+        .collect())
 }
 
 /// Resolve the level's object-placement lists into world instances:

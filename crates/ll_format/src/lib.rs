@@ -15,6 +15,7 @@
 //!   repaired; engine-side tuning belongs to the cooker/game, not here.
 
 pub mod byte;
+pub mod blk;
 pub mod des;
 pub mod llrs;
 pub mod mov;

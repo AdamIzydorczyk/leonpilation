@@ -71,7 +71,7 @@ fn cook_cmd(data: &Path, reference: &Path, out: &Path, level: &str) -> Result<()
     let summary = pipeline::run(&pipeline::CookOptions { data, reference, out, level })
         .map_err(|e| anyhow::anyhow!("{e:#}"))?;
     println!(
-        "cooked {} (layers={} sheets={} animations={} objects={} polylines={} regions={})",
+        "cooked {} (layers={} sheets={} animations={} objects={} polylines={} regions={} walls={})",
         summary.dir.display(),
         summary.layers,
         summary.sheets,
@@ -79,6 +79,7 @@ fn cook_cmd(data: &Path, reference: &Path, out: &Path, level: &str) -> Result<()
         summary.objects,
         summary.polylines,
         summary.regions,
+        summary.walls,
     );
     Ok(())
 }
