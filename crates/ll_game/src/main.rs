@@ -175,6 +175,9 @@ struct Game {
     down_held: bool,
     right_held: bool,
     jump_held: bool,
+    /// X key currently down (the fight chain reads it, see
+    /// `StepInput::use_held`).
+    use_held: bool,
     jump_latch: bool,
     /// Tab press awaiting the next physics tick (equipment cycle).
     equip_latch: bool,
@@ -757,8 +760,17 @@ impl Game {
             }
             // Using the held tool: an edge action too, so a held key
             // cannot fire the level's switch over and over.
-            KeyCode::KeyX if down && !event.repeat => {
-                self.use_latch = true;
+            // Using the held tool: a press is an edge action, so a held
+            // key cannot fire the level's switch over and over — but
+            // the key's STATE is kept, because the records raise their
+            // attack chains at EVERY row on `K_FIRE` and the reference
+            // build matches those against the live key
+            // (`ll_play.c::live_bits_with`): held = the asking goes on.
+            KeyCode::KeyX => {
+                self.use_held = down;
+                if down && !event.repeat {
+                    self.use_latch = true;
+                }
             }
             KeyCode::Escape => event_loop.exit(),
             _ => {}
@@ -831,6 +843,7 @@ impl Game {
                     up: false,
                     down: false,
                     equip_pressed: false, use_pressed: false,
+                    use_held: false,
                 }
             } else {
                 StepInput {
@@ -842,6 +855,7 @@ impl Game {
                     down: self.down_held,
                     equip_pressed,
                     use_pressed,
+                    use_held: self.use_held,
                 }
             };
             if input.equip_pressed {
@@ -1031,12 +1045,12 @@ impl Game {
             let (n, written) = (lion.fight_blow_runs() as usize, lion.fight_blow_count());
             if n > written {
                 log::info!(
-                    "the press chains blow {n} — cycling the {written} its own \
+                    "the key chains blow {n} — cycling the {written} its own \
                      rows write, from the first again"
                 );
             } else {
                 log::info!(
-                    "the press answers with blow {n} of {written} of the same \
+                    "the key answers with blow {n} of {written} of the same \
                      attack, not a new one"
                 );
             }
@@ -3975,6 +3989,7 @@ fn main() -> std::process::ExitCode {
         falls: Vec::new(),
         boulders: Vec::new(),
         use_latch: false,
+        use_held: false,
         left_held: false,
         up_held: false,
         down_held: false,

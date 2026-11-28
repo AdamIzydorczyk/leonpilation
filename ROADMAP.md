@@ -152,7 +152,12 @@ opening chain. Concrete gaps to close:
    the row the NEXT blow of the same state begins, sheathe-free. PAST
    the blows its own rows write the self-raisers answer by CYCLING
    them — first animation, second, first again, as many times as
-   pressed; a cycle of the first blow begins at the state's own first
+   asked — by presses in series OR by the key held: the raisers stand
+   at EVERY row and the reference build matches those conditions
+   against the live key, not an edge (`ll_play.c::live_bits_with`),
+   so `StepInput::use_held` keeps the chain raising and a release
+   lets the running blow end into its hide; a cycle of the first
+   blow begins at the state's own first
    `ATC_ON` row, never at its rows that draw the weapon out of the
    bag (`FightSpec::cycle_replay`, and the drawer follows what the
    lion armed, `Lion::fight_blow_rows`) — so three presses in series are three

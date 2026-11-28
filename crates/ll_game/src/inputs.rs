@@ -12,7 +12,9 @@
 //! j<s>  jump: press once, hold the key <s> (a short <s> taps a
 //!       low hop; the step itself lasts <s> too)
 //! e<s>  cycle equipment: one press at the step's start
-//! x<s>  use the held tool: one press at the step's start
+//! x<s>  hold the tool key <s>: one press at the step's start, the
+//!       key kept down through the step (an attack chain keeps
+//!       raising while it is held)
 //! ```
 //!
 //! Durations default to 1 s for movement/idle, 0.4 s for a jump.
@@ -144,7 +146,13 @@ impl Script {
                     jump_held: seg.jump && t < seg.hold_ticks,
                     up: seg.up,
                     down: seg.down,
-                    equip_pressed: seg.equip && t == 0, use_pressed: seg.use_tool && t == 0,
+                    equip_pressed: seg.equip && t == 0,
+                    // A `x` step is a hand ON the key for its whole
+                    // length: one press edge at its start, the key
+                    // held after — which is what an attack chain
+                    // reads to keep going (see `StepInput::use_held`).
+                    use_pressed: seg.use_tool && t == 0,
+                    use_held: seg.use_tool,
                 };
             }
             t -= seg.ticks;
@@ -186,6 +194,20 @@ mod tests {
 
         let after = sc.input_at(sc.end_tick() + 10);
         assert_eq!(after, StepInput::default(), "finished scenario: idle");
+    }
+
+    #[test]
+    fn the_tool_step_presses_once_and_holds_through() {
+        // `x<s>` is a hand on the key: one press edge at its start,
+        // the key DOWN for the step — what a chained attack state
+        // reads to keep raising (see `StepInput::use_held`).
+        let sc = Script::parse("x1").unwrap();
+        let start = sc.input_at(0);
+        assert!(start.use_pressed && start.use_held, "press at the start");
+        let middle = sc.input_at(60);
+        assert!(!middle.use_pressed, "one edge only");
+        assert!(middle.use_held, "held for the whole step");
+        assert!(!sc.input_at(120).use_held, "and up when the step is over");
     }
 
     #[test]

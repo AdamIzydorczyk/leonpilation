@@ -334,10 +334,19 @@ cargo run -p ll_game -q -- --spawn "1240,500" --sim 4 --shot spider.png
 # SAME state begins: the pose goes on, no sheathe stitched between.
 # PAST the last blow his rows write, the same raisers answer by CYCLING
 # them: the first blow's animation again, then the second's, as many
-# times as he keeps pressing — repeating only the LAST one would be one
-# animal stuck on half its swing. Three presses in series are three
-# swings in series, and the weapon goes back to the bag only when the
-# pressing stops.
+# times as he keeps asking — repeating only the LAST one would be one
+# animal stuck on half its swing. And asking is a PRESS or the KEY
+# HELD DOWN: the raisers are written at EVERY row of the running
+# state, and the reference build matches those condition words against
+# the LIVE key, not an edge (`ll_play.c::live_bits_with`) — a held
+# attack key is still asking at every row. So hold X and the chain
+# goes on, blow after authored blow; let go before the next junction
+# and the current blow ends, the hide runs, and the weapon is away —
+# which is exactly what the window asked for: keep the attack key
+# going and the attacks keep going, stop and the weapon goes away.
+# Three presses in series are
+# still three swings in series; the weapon goes back to the bag only
+# when the asking stops.
 # `FightSpec::chain_on_press` is not a decision — it is the question
 # "does this state's own header raise THIS state at row `x` on `K_FIRE`",
 # read off the baked transitions, and the four ground states answer yes.
@@ -459,7 +468,7 @@ cargo run -p ll_game -q -- --spawn "200,640" --give machete --frames 700 --scrip
 #     still falling at the first press), then "machete attacks (Ground):
 #     2 blows, this one 108 ticks, strike open at ticks
 #     [(45, 99)]" — and the press made inside that blow is answered by
-#     the SECOND strike of the same state: "the press answers with blow 2
+#     the SECOND strike of the same state: "the key answers with blow 2
 #     of 2 of the same attack, not a new one". Run it with
 #     `RUST_LOG=ll_game=debug` and the `frame N: lion x=…` lines go
 #     201.9 → 225.6 with no direction key held: the `FC` rows of the
@@ -467,8 +476,8 @@ cargo run -p ll_game -q -- --spawn "200,640" --give machete --frames 700 --scrip
 cargo run -p ll_game -q -- --give machete --spawn "900,650" --steps 500 \
     --script "x0.1,x0.5,x0.9,x1.0,x1.0"
 #   → presses in series, answered in series: "machete attacks (Ground):
-#     2 blows", "the press answers with blow 2 of 2 of the same attack",
-#     then "the press chains blow 3 — cycling the 2 its own rows write,
+#     2 blows", "the key answers with blow 2 of 2 of the same attack",
+#     then "the key chains blow 3 — cycling the 2 its own rows write,
 #     from the first again" and "…blow 4 — cycling…": the two authored
 #     animations run in turn, a third and fourth swing with NO sheathe
 #     between, and the hide comes only after the pressing stops. The
@@ -481,6 +490,16 @@ cargo run -p ll_game -q -- --give machete --spawn "900,650" --steps 500 \
 #     never frames 0-3, the reach into the backpack; the build before
 #     this one stands at frame 3 at the very same step, pulling the
 #     machete out again.
+cargo run -p ll_game -q -- --give packa --spawn "900,688" \
+    --steps 400 --script "i0.5,e0.2,i0.3,x1.6,i0.5"
+#   → ONE press, then the key HELD 1.6 s: "packa attacks (Ground): 2
+#     blows", "the key answers with blow 2 of 2 …", "the key chains
+#     blow 3 — cycling…", "the key chains blow 4 — cycling…" — the
+#     held key asks at every junction the way a press does, and the
+#     chain runs while it is held. The release before the next
+#     junction ends it: no fifth line, the hide plays, the lion
+#     stands. `x0.2` in the same place is one thrust and the put-
+#     away, exactly as before — a short tap never holds that long.
 cargo run -p ll_game -q -- --spawn "390,660" --give machete --script "i0.5,x,i0.2,a"
 #   → "machete attacks (Ground): 2 blows …" then "the swing gives way:
 #     the key answers, not the pose" — the step back ends the pose and

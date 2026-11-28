@@ -199,6 +199,13 @@ pub struct StepInput {
     /// A fresh "use the held tool" press this tick (the level's
     /// machinery answers it, not the lion's movement).
     pub use_pressed: bool,
+    /// The tool key currently down. The records raise their attack
+    /// states at EVERY row of the running one on `K_FIRE`, and the
+    /// reference build evaluates those conditions against the live
+    /// key, not an edge (`ll_play.c::live_bits_with`) — so a held
+    /// tool key keeps asking, and the chain of a state that chains
+    /// runs on for as long as it is held (see `Lion::step`).
+    pub use_held: bool,
 }
 
 pub struct Animator {
@@ -1658,6 +1665,11 @@ impl Lion {
         // planted shadow. The FC carry asks THIS, not the shadow — the
         // player holding a direction is what the carry answers to.
         let raw_dir = input.push;
+        // The tool key's state likewise (see `StepInput::use_held`):
+        // the chain junctions below ask the live key, exactly as the
+        // records' raisers are written at EVERY row of the running
+        // state and the reference build matches them against it.
+        let raw_use_held = input.use_held;
 
         // The departure (`A_ODLOT`, `seq=end`) — the level's ending, and
         // the only state of his that no key of his own raises. Its rows
@@ -1856,17 +1868,24 @@ impl Lion {
                         // first one again — because that pair IS its
                         // attack animation, and repeating only the
                         // last is one animal stuck on half its swing.
-                        // ENGINE LAW, named because the record writes
-                        // the loop jump exactly ONCE (`[A_FIGHT]`'s
-                        // `19,100,GOTO 11` is followed by a plain
-                        // `19,100`, so its rows cycle twice and stop)
-                        // while its raiser is written at EVERY row:
-                        // this engine answers as many chained blows as
-                        // there are presses, cycling the authored
-                        // ones. Three presses in series are three
-                        // swings in series and the weapon goes back to
-                        // the bag only when the pressing stops.
-                        if self.fight_chain && self.fight_press_tick != NEVER {
+                        // Asking is a PRESS (`fight_press_tick`) or the
+                        // key simply being DOWN: the raisers are
+                        // written at EVERY row of the running state
+                        // (`A_FIGHT(x)=K_FIRE` and friends), and the
+                        // reference build matches those conditions
+                        // against the live key, not an edge (`ll_play.
+                        // c::live_bits_with`) — a held key is still
+                        // asking at every row. ENGINE LAW is only the
+                        // count: the record writes the loop jump once
+                        // (`[A_FIGHT]`'s `19,100,GOTO 11` is followed
+                        // by a plain `19,100`, so its rows cycle twice
+                        // and stop), and this engine keeps cycling the
+                        // authored blows as long as the asking goes on
+                        // — presses in series, or one key held. The
+                        // weapon goes back to the bag when it stops.
+                        if self.fight_chain
+                            && (self.fight_press_tick != NEVER || raw_use_held)
+                        {
                             self.fight_blow =
                                 (self.fight_blow + 1) % self.fight_blows.len();
                             self.fight_blow_runs += 1;
@@ -1898,14 +1917,17 @@ impl Lion {
                     // gets both, instead of standing with the weapon
                     // raised while its rows run out.
                     self.end_fight();
-                } else if self.fight_chain && self.fight_press_tick != NEVER {
+                } else if self.fight_chain
+                    && (self.fight_press_tick != NEVER || raw_use_held)
+                {
                     // The sheathe answers a press as well, and says so
                     // itself: `[A_FIGHT_END]` raises `A_FIGHT(6)=
                     // K_FIRE,K_F1` — the weapon coming straight back
-                    // out of the bag. The chain goes on — one more
-                    // blow, next in the cycle of the ones its own rows
-                    // write — and the hide that follows plays WHOLE
-                    // (`fight_end_len`), not with the rows this
+                    // out of the bag — and at EVERY row, read against
+                    // the live key like the rest. The chain goes on —
+                    // one more blow, next in the cycle of the ones its
+                    // own rows write — and the hide that follows plays
+                    // WHOLE (`fight_end_len`), not with the rows this
                     // interrupted one had left: the picture is another
                     // swing, not one half-sheathe stitched to another.
                     self.fight_phase = 1;
@@ -1949,6 +1971,7 @@ impl Lion {
             down: false,
             equip_pressed: false,
             use_pressed: false,
+            use_held: false,
         };
         let input = if self.pry_ticks > 0 && self.grounded() && !self.climbing {
             self.pry_ticks -= 1;
@@ -2438,6 +2461,7 @@ mod tests {
             down: false,
             equip_pressed: false,
             use_pressed: false,
+            use_held: false,
         };
         let mut lion = Lion::new(300.0, 599.0);
         for _ in 0..4 {
@@ -2851,6 +2875,7 @@ mod tests {
      down: false,
      equip_pressed: false,
      use_pressed: false,
+     use_held: false,
  };
         for _ in 0..30 {
             lion.step(&input, &terrain, 2240.0);
@@ -2879,7 +2904,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false,
+                equip_pressed: false, use_pressed: false, use_held: false,
             };
             lion.step(&input, &terrain, 2240.0);
             apex = apex.min(lion.y);
@@ -2910,7 +2935,7 @@ mod tests {
                 jump_held: i == 0, // released immediately: tap hop
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false,
+                equip_pressed: false, use_pressed: false, use_held: false,
             };
             lion.step(&input, &terrain, 2240.0);
             apex = apex.min(lion.y);
@@ -2951,6 +2976,7 @@ mod tests {
      down: false,
      equip_pressed: false,
      use_pressed: false,
+     use_held: false,
  };
                 lion.step(&input, &edge, 2240.0);
                 if press_at.is_some() {
@@ -2986,6 +3012,7 @@ mod tests {
      down: false,
      equip_pressed: false,
      use_pressed: false,
+     use_held: false,
  };
             lion.step(&input, &terrain, 2240.0);
             pressed |= press;
@@ -3105,6 +3132,7 @@ mod tests {
                 down: false,
                 equip_pressed: false,
                 use_pressed: false,
+                use_held: false,
             };
         for _ in 0..60 {
             lion.set_climb(Some(ladder_zone()));
@@ -3143,6 +3171,7 @@ mod tests {
                 down: false,
                 equip_pressed: false,
                 use_pressed: false,
+                use_held: false,
             };
         for _ in 0..60 {
             lion.set_climb(Some(ladder_zone()));
@@ -3177,6 +3206,7 @@ mod tests {
                 down: false,
                 equip_pressed: false,
                 use_pressed: false,
+                use_held: false,
             };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&up, &terrain, 2240.0);
@@ -3207,6 +3237,7 @@ mod tests {
                 down: false,
                 equip_pressed: false,
                 use_pressed: false,
+                use_held: false,
             };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&up, &terrain, 2240.0);
@@ -3231,6 +3262,7 @@ mod tests {
                 down: false,
                 equip_pressed: false,
                 use_pressed: false,
+                use_held: false,
             };
         for _ in 0..20 {
             lion.step(&up, &terrain, 2240.0);
@@ -3265,6 +3297,7 @@ mod tests {
             down: true,
             equip_pressed: false,
             use_pressed: false,
+            use_held: false,
         };
         for _ in 0..20 {
             lion.step(&down, &terrain, 2240.0);
@@ -3299,6 +3332,7 @@ mod tests {
                 down: false,
                 equip_pressed: false,
                 use_pressed: false,
+                use_held: false,
             };
         lion.step(&space, &terrain, 2240.0);
         assert!(!lion.grounded(), "Space is the jump key");
@@ -3340,7 +3374,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false,
+                equip_pressed: false, use_pressed: false, use_held: false,
             };
             lion.step(&jump, &terrain, 2240.0);
         }
@@ -3383,7 +3417,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false,
+                equip_pressed: false, use_pressed: false, use_held: false,
             };
             lion.step(&jump, &terrain, 2240.0);
             if !lion.grounded() && lion.y > 672.0 {
@@ -3422,7 +3456,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false,
+                equip_pressed: false, use_pressed: false, use_held: false,
             };
             lion.step(&step, &terrain, 2240.0);
         }
@@ -3462,7 +3496,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false,
+                equip_pressed: false, use_pressed: false, use_held: false,
             };
             lion.step(&step, &terrain, 2240.0);
         }
@@ -3489,6 +3523,7 @@ mod tests {
                 down: false,
                 equip_pressed: false,
                 use_pressed: false,
+                use_held: false,
             };
         for _ in 0..3 {
             lion.set_climb(Some(ladder_zone()));
@@ -3505,6 +3540,7 @@ mod tests {
                 down: false,
                 equip_pressed: false,
                 use_pressed: false,
+                use_held: false,
             };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&space, &terrain, 2240.0);
@@ -3726,6 +3762,64 @@ mod tests {
     }
 
     #[test]
+    fn a_held_key_asks_the_chain_on_and_a_release_ends_it() {
+        // The raisers (`A_FIGHT(x)=K_FIRE` and its twins) are written
+        // at EVERY row, and the reference build matches them against
+        // the LIVE key, not an edge (`ll_play.c::live_bits_with`) —
+        // so holding the attack key down through the end of a blow is
+        // still asking, and the next authored blow answers. Releasing
+        // before the next junction is the asking stopping: the blow
+        // running finishes, the hide runs, done. Same fixture as the
+        // presses-in-series test, one key held instead of pressed.
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        let mut spec = fight_of(vec![blow(24, vec![(5, 10)]), blow(16, vec![(2, 7)])]);
+        spec.chain_on_press = true;
+        let held = StepInput {
+            use_held: true,
+            ..StepInput::default()
+        };
+        let still = StepInput::default();
+        // Started by a press (the caller's edge); the key stays down.
+        assert!(lion.start_fight(&spec));
+        for _ in 0..24 + 16 + 16 {
+            lion.step(&held, &terrain, 2240.0);
+        }
+        assert!(lion.fighting(), "the hold keeps the chain running");
+        assert_eq!(
+            lion.fight_blow_runs(),
+            3,
+            "blow one, blow two, the cycle begun — every junction asked by the key itself"
+        );
+        assert_eq!(lion.fight_blow(), 0, "cycled back to the first animation");
+        // Let go mid-cycle, before the next junction: the running blow
+        // finishes and the hide comes. The cycle's first blow is 24
+        // rows and 56 steps in it sits 16 rows deep, so its end row —
+        // the next junction — is 8 steps away: step to it with the
+        // key held, THEN release; the release before any further
+        // junction ends the chain.
+        for _ in 0..8 {
+            lion.step(&held, &terrain, 2240.0);
+        }
+        assert_eq!(lion.fight_blow_runs(), 4, "the held key answers that junction too");
+        // The released blow (16 rows) runs out, its hide (12) starts,
+        // and after the hide the fight is simply over.
+        for _ in 0..16 + 6 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(
+            lion.action(),
+            Action::FightEnd,
+            "released before the next row: the bag comes out"
+        );
+        for _ in 0..6 + 8 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(!lion.fighting(), "and the hide ran whole");
+    }
+
+    #[test]
     fn the_cycles_of_a_chain_drop_the_drawing_of_the_weapon() {
         // `[A_FIGHT]` opens with the machete coming out of the bag —
         // `1,300 2,300 3,300` reach behind the lion's back — and that
@@ -3924,6 +4018,7 @@ mod tests {
             down: false,
             equip_pressed: false,
             use_pressed: false,
+            use_held: false,
         };
         lion.step(&space, &terrain, 2240.0);
         assert!(!lion.fighting(), "the jump answers out of the pose");
