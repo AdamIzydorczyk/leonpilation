@@ -720,6 +720,7 @@ mod tests {
                 gravity: [-70.0, 70.0],
             }),
             group: None,
+            plane: None,
             params: vec![stop],
         }
     }
@@ -740,6 +741,7 @@ mod tests {
             energy: None,
             physics: None,
             group: None,
+            plane: None,
             params: vec![],
         }
     }
@@ -766,6 +768,7 @@ mod tests {
             energy: None,
             physics: None,
             group: Some(pt(hx, hy)),
+            plane: None,
             params: vec![],
         })
         .collect()

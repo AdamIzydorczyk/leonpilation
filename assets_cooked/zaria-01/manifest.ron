@@ -1,5 +1,5 @@
 (
-    format_version: 16,
+    format_version: 17,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -14334,6 +14334,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14363,6 +14364,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14392,6 +14394,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14421,6 +14424,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14450,6 +14454,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14479,6 +14484,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14508,6 +14514,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14537,6 +14544,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14566,6 +14574,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14595,6 +14604,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14624,6 +14634,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14653,6 +14664,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14682,6 +14694,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14711,6 +14724,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14758,6 +14772,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(1),
             params: [],
         ),
         (
@@ -14818,6 +14833,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(1),
             params: [],
         ),
         (
@@ -14849,6 +14865,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14880,6 +14897,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -14981,6 +14999,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15050,6 +15069,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15118,6 +15138,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15186,6 +15207,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15218,6 +15240,7 @@
                 x: 2113,
                 y: 350,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15271,6 +15294,7 @@
                 x: 2113,
                 y: 350,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15324,6 +15348,7 @@
                 x: 2113,
                 y: 350,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15356,6 +15381,7 @@
                 x: 190,
                 y: 210,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15409,6 +15435,7 @@
                 x: 190,
                 y: 210,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15462,6 +15489,7 @@
                 x: 190,
                 y: 210,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15527,6 +15555,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15592,6 +15621,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15657,6 +15687,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15722,6 +15753,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15787,6 +15819,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15852,6 +15885,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15904,6 +15938,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -15983,6 +16018,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16062,6 +16098,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16141,6 +16178,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16220,6 +16258,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16299,6 +16338,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16378,6 +16418,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16457,6 +16498,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16536,6 +16578,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16615,6 +16658,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16694,6 +16738,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16773,6 +16818,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16852,6 +16898,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -16931,6 +16978,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17010,6 +17058,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17089,6 +17138,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17168,6 +17218,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17230,6 +17281,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17262,6 +17314,7 @@
                 x: 992,
                 y: 610,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17303,6 +17356,7 @@
                 x: 992,
                 y: 610,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17340,6 +17394,7 @@
                 x: 992,
                 y: 610,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17372,6 +17427,7 @@
                 x: 1090,
                 y: 610,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17413,6 +17469,7 @@
                 x: 1090,
                 y: 610,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17450,6 +17507,7 @@
                 x: 1090,
                 y: 610,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17482,6 +17540,7 @@
                 x: 1190,
                 y: 600,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17523,6 +17582,7 @@
                 x: 1190,
                 y: 600,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17560,6 +17620,7 @@
                 x: 1190,
                 y: 600,
             )),
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17664,6 +17725,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17768,6 +17830,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -17860,6 +17923,7 @@
                 gravity: (-70.0, 70.0),
             )),
             group: None,
+            plane: Some(2),
             params: [
                 1308,
             ],
@@ -17954,6 +18018,7 @@
                 gravity: (-70.0, 60.0),
             )),
             group: None,
+            plane: Some(2),
             params: [
                 1218,
             ],
@@ -18048,6 +18113,7 @@
                 gravity: (-75.0, 70.0),
             )),
             group: None,
+            plane: Some(2),
             params: [
                 1115,
             ],
@@ -18110,6 +18176,7 @@
                 gravity: (0.0, 0.0),
             )),
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -18169,6 +18236,7 @@
                 gravity: (0.0, 0.0),
             )),
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -18296,6 +18364,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -18423,6 +18492,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -18550,6 +18620,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -18680,6 +18751,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -18810,6 +18882,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -18937,6 +19010,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -19077,6 +19151,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -19217,6 +19292,7 @@
                 gravity: (0.0, 100.0),
             )),
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -19266,6 +19342,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -19319,6 +19396,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -19372,6 +19450,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
         (
@@ -19425,6 +19504,7 @@
             energy: None,
             physics: None,
             group: None,
+            plane: Some(2),
             params: [],
         ),
     ],

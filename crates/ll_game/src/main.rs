@@ -1162,7 +1162,7 @@ impl Game {
         // except in the interface.
         let blink_off = self.phys_steps % (2 * BLINK_TICKS) >= BLINK_TICKS;
         if self.show_bg {
-            for layer in &level.manifest.layers {
+            for (z, layer) in level.manifest.layers.iter().enumerate() {
                 let Some(tex) = level.layers.get(&layer.name) else { continue };
                 let (lw, lh) = (layer.size.w, layer.size.h);
                 for [x, y] in backdrop_tiles(layer, cam, wh) {
@@ -1171,6 +1171,25 @@ impl Game {
                         src: [0, 0, lw, lh],
                         dst: [x, y, lw as f32, lh as f32],
                     });
+                }
+                // The level's own animals that RIDE this plane. `plany=`
+                // says which plane a placement cell belongs to, and the
+                // engine runs each plane's art and then its objects —
+                // so ZARIA.01's background snake and spider web, which
+                // `ANI3.DES` places, draw with the mid plan and drift
+                // at its 85/66 pace, not pinned to the world where they
+                // read as props floating in the air (`plane_shift`).
+                let shift = plane_shift(layer, cam);
+                if layer.scroll != [100, 100] {
+                    for (i, obj) in level.manifest.objects.iter().enumerate() {
+                        if obj.plane != Some(z) || obj.raw || self.hidden_objects.contains(&i) {
+                            continue;
+                        }
+                        let anim = &mut self.object_anims[i];
+                        if let Some(spr) = plane_object_sprite(level, obj, anim, dt, shift) {
+                            sprites.push(spr);
+                        }
+                    }
                 }
             }
         }
@@ -1187,6 +1206,12 @@ impl Game {
             let obj = &level.manifest.objects[i];
             if !self.show_bg && is_decor(obj) {
                 continue; // the test view: painted scenery out, as the layers are
+            }
+            // An object the level puts on one of its parallax planes
+            // belongs with that plan and is drawn with it, above —
+            // never pinned to the world at its raw coordinates.
+            if rides_a_plane(&level.manifest.layers, obj).is_some() {
+                continue;
             }
             // A waterfall whose head a boulder has taken stops being
             // drawn at all: the column, the flow and the splash of that
@@ -1987,6 +2012,39 @@ fn backdrop_anchor(layer: &BakedLayer, cam: &FollowCam, wh: f32) -> (f32, f32) {
         cam.left * (1.0 - px),
         (wh - layer.size.h as f32 + cam.top * (1.0 - py)).min(cam.top),
     )
+}
+
+/// Where a placement that RIDES one of the level's parallax planes
+/// stands for this camera: `(dx, dy)` to add to the position the level
+/// wrote. The level says which plane a placement belongs to in
+/// `plany=` and how fast that plane drifts in `speed=`, and the two
+/// combine into the original's own law: an object placed at x on a
+/// plane scrolling at 85% shows at `x - 0.85·camera`, which is what
+/// the reference build measures for the background snake in ZARIA.01.
+/// A plane that moves at the world's own pace is the world: nothing is
+/// added, and a placement the level never put on a plane stays exactly
+/// where it was placed.
+///
+/// This is the plane's drift only, without the bottom-alignment the
+/// drawn plans get (`backdrop_anchor`): that keeps a short plan from
+/// uncovering the sky and is this engine's choice; the object's
+/// coordinates belong to the level's world, not to the plan image.
+fn plane_shift(layer: &BakedLayer, cam: &FollowCam) -> (f32, f32) {
+    let (px, py) = (
+        layer.scroll[0] as f32 / 100.0,
+        layer.scroll[1] as f32 / 100.0,
+    );
+    (cam.left * (1.0 - px), cam.top * (1.0 - py))
+}
+
+/// The plane a placement rides, when the level really put it on one:
+/// `None` for the world, and for any plane that moves with the world.
+fn rides_a_plane(layers: &[BakedLayer], obj: &PlacedObject) -> Option<usize> {
+    let z = obj.plane?;
+    layers
+        .get(z)
+        .filter(|l| l.scroll != [100, 100])
+        .map(|_| z)
 }
 
 fn find_timeline<'a>(
@@ -2974,6 +3032,37 @@ fn object_sprite(
     object_state_sprite(level, obj, 0, frame_idx, mirrored)
 }
 
+/// An object that rides one of the level's parallax planes, drawn where
+/// that plane puts it: its own first state at its authored pacing, the
+/// same picture the main object pass draws, shifted by the plane's
+/// drift. Nothing of the level's behaviour runs on another plane —
+/// the original's own collision pass refuses an object whose plane is
+/// not the mover's — which is why only `raw`-free scenery (the
+/// background snake, the web) is ever reached here.
+fn plane_object_sprite(
+    level: &LevelAssets,
+    obj: &PlacedObject,
+    anim: &mut Option<Animator>,
+    dt: f32,
+    shift: (f32, f32),
+) -> Option<Sprite> {
+    let (frame, mirrored) = match anim.as_mut() {
+        Some(a) => {
+            let rows = obj.anims.first()?;
+            let entry = a
+                .advance_entry(dt)
+                .min(rows.timeline.len().saturating_sub(1));
+            let (frame, _, m) = rows.timeline.get(entry).or(rows.timeline.first())?;
+            (*frame, *m)
+        }
+        None => (obj.anims.first().map_or(0, |a| a.frame as usize), false),
+    };
+    let mut spr = object_sprite(level, obj, frame, mirrored)?;
+    spr.dst[0] += shift.0;
+    spr.dst[1] += shift.1;
+    Some(spr)
+}
+
 /// Splits the column's scroll into the pieces to draw: `(first source
 /// row, rows, offset below the top of the box)`. The column is built
 /// from the strip's own pattern repeat tiled end to end — that is the
@@ -3862,6 +3951,7 @@ mod tests {
             energy: None,
             physics: None,
             group: None,
+            plane: None,
             params: vec![],
         }
     }
@@ -3902,6 +3992,51 @@ mod tests {
             size: ll_cook::manifest::SizeU32 { w, h },
             scroll,
         }
+    }
+
+    /// ZARIA.01 says which of its planes its own animals ride:
+    /// `plany=T|TA|TALAB` over `tlo=plan3,plan2,plan1` and
+    /// `animacje=ani3.des,ani2.des,ani1.des`, which puts `ANI3.DES` —
+    /// the background snake at (1613,415) and the web at (1280,390) —
+    /// on layer 1, the mid plan, while everything the lion can meet
+    /// rides the world. The cook keeps that; the engine then draws a
+    /// plane's objects with the plane, at the level's own law:
+    /// `1613 - 0.85·camera`, which is what the reference build measures
+    /// for the snake — not at its raw coordinates, which left it
+    /// hanging in the air above the rhino.
+    #[test]
+    fn the_background_animals_ride_the_plane_the_level_put_them_on() {
+        let m = zaria();
+        for x in [1613, 1280] {
+            let o = m
+                .objects
+                .iter()
+                .find(|o| o.kind == "ANIBACK" && o.pos.x == x)
+                .expect("ZARIA.01 places both background animals");
+            assert_eq!(rides_a_plane(&m.layers, o), Some(1), "ANI3.DES = cell 0 = the mid plan");
+        }
+        for kind in ["NOSOROG", "SEP2", "KORONA", "PALMA", "BAL"] {
+            let o = m.objects.iter().find(|o| o.kind == kind).expect("placed by the level");
+            assert_eq!(rides_a_plane(&m.layers, o), None, "{kind} rides the world");
+        }
+
+        // The drift itself, on the mid plan's authored 85/66.
+        let cam = FollowCam::new(1700.0, 640.0, 340.0, 250.0, 2240.0, 700.0);
+        let (dx, dy) = plane_shift(&m.layers[1], &cam);
+        assert!(
+            (dx - cam.left * 0.15).abs() < 0.01,
+            "the mid plan lags the camera by 15% sideways"
+        );
+        assert!((dy - cam.top * 0.34).abs() < 0.01, "and by 34% up and down");
+        // Composed: screen position = authored - 0.85·camera, the law
+        // the reference build reads off the film for this one object.
+        let screen_x = 1613.0 + dx - cam.left;
+        assert!(
+            (screen_x - (1613.0 - 0.85 * cam.left)).abs() < 0.01,
+            "the snake stands where the level put it on its plane"
+        );
+        // The world plane adds nothing.
+        assert_eq!(plane_shift(&m.layers[2], &cam), (0.0, 0.0));
     }
 
     /// ZARIA.01's own `speed=39,40;85,66;100,100`: every plan moves at

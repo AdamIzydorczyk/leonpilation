@@ -113,7 +113,7 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
 
     // Authored trigger regions (`DRECT,988,645;1340,750`): the box the
     // lion's own states name as their entry condition. Copied verbatim.
-    manifest.regions = bake_regions(&etapy_hd, opts.level, &level_des)?;
+    manifest.regions = bake_regions(&etapy_hd, opts.level, &level_des);
     summary.regions = manifest.regions.len();
 
     // The level's walls (`blokady=zar.blk`): the vertical barriers its
@@ -512,25 +512,65 @@ fn commanded_pull(directives: &[String]) -> Option<(f32, f32)> {
 
 /// The text of every object-placement list the level's DES names
 /// (`animacje=`, `zwierzaki=`, `ani_plat=`), in the order the DES names
-/// them. Both the placements and the region lines live in these records.
+/// them, each with the CELL it is: its position in that key's comma
+/// list, counting the `none` placeholders as cells. Both the placements
+/// and the region lines live in these records.
+///
+/// The cell number is not cosmetic: it is what says which parallax
+/// plane the cell's objects ride (`plane_for_cell`, the level's own
+/// `plany=` line). A list that is one bare `none` is the game's own
+/// "nothing here" keyword and has no cells at all.
 fn placement_list_texts(
     etapy_hd: &Container<'_>,
     level: &str,
     level_des: &des::LevelDes,
-) -> Result<Vec<String>, CookError> {
+) -> Vec<(usize, String)> {
     let mut out = Vec::new();
     for key in ["animacje", "zwierzaki", "ani_plat"] {
-        for list_name in level_des.get(key).unwrap_or("").split(',').map(str::trim) {
+        let list = level_des.get(key).unwrap_or("").trim().to_owned();
+        if list.is_empty() || list.eq_ignore_ascii_case("none") {
+            continue;
+        }
+        for (cell, list_name) in list.split(',').map(str::trim).enumerate() {
             if list_name.is_empty() || list_name.eq_ignore_ascii_case("none") {
-                continue;
+                continue; // a cell the level leaves empty still counts
             }
             let Ok(rec) = find_record(etapy_hd, level, list_name) else {
                 continue; // list not present for this level
             };
-            out.push(decode_text(payload(etapy_hd, &rec)?));
+            match payload(etapy_hd, &rec) {
+                Ok(p) => out.push((cell, decode_text(p))),
+                Err(e) => log::warn!("{key} cell {cell} ({list_name}) for {level}: {e}"),
+            }
         }
     }
-    Ok(out)
+    out
+}
+
+/// Which `tlo` layer a placement cell rides, from the level's
+/// `plany=` line: one `|`-separated spec per layer, in `tlo` order,
+/// read as a program where each `A` in order names the next cell of
+/// every placement key. The cell rides the number of `|` before its
+/// `A`; when the `A`s run out it rides the last layer. That is how the
+/// level itself says the background snake in `ANI3.DES` (cell 0 of
+/// ZARIA.01's `animacje=`) belongs to the mid plan, while the animals
+/// in `ZWIERZ1.DES` belong to the world.
+fn plane_for_cell(plany: &str, cell: usize) -> usize {
+    let mut pipes = 0usize;
+    let mut seen = 0usize;
+    for ch in plany.chars() {
+        match ch {
+            '|' => pipes += 1,
+            'A' => {
+                if seen == cell {
+                    return pipes;
+                }
+                seen += 1;
+            }
+            _ => {}
+        }
+    }
+    pipes
 }
 
 /// Carry the level's region lines (`DRECT,…`) into the manifest, token
@@ -538,14 +578,14 @@ fn placement_list_texts(
 /// every state on — walk, jump, fall — as the entry condition
 /// `AC_DRECT`, i.e. "the water": the authored dive starts when the
 /// ground query FAILS inside it, so no water physics is involved.
-fn bake_regions(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) -> Result<Vec<Region>, CookError> {
+fn bake_regions(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) -> Vec<Region> {
     let mut out = Vec::new();
-    for text in placement_list_texts(etapy_hd, level, level_des)? {
+    for (_, text) in placement_list_texts(etapy_hd, level, level_des) {
         for r in objects::parse_regions(&text) {
             out.push(Region { kind: r.kind, rect: r.rect });
         }
     }
-    Ok(out)
+    out
 }
 
 /// The walls of the file the level's `blokady=` entry names, records
@@ -579,8 +619,13 @@ fn bake_objects(
     sheet_list: &mut Vec<SpriteSheet>,
 ) -> Result<Vec<PlacedObject>, CookError> {
     let mut placements = Vec::new();
-    for text in placement_list_texts(etapy_hd, ctx.opts.level, level_des)? {
-        placements.extend(objects::parse_placements(&text));
+    for (cell, text) in placement_list_texts(etapy_hd, ctx.opts.level, level_des) {
+        let plane = plane_for_cell(level_des.get("plany").unwrap_or(""), cell);
+        placements.extend(
+            objects::parse_placements(&text)
+                .into_iter()
+                .map(|p| (plane, p)),
+        );
     }
 
     // Group expansion: `<TOKEN>,x,y,stem.grp` headers place the members
@@ -589,9 +634,9 @@ fn bake_objects(
     // (ZARIA.01: stick 190,210, pickaxe 2113,350) and its waterfalls
     // (ZWODOSPD 992,610 / 1090,610 / 1190,600).
     let mut expanded = Vec::new();
-    for p in placements {
+    for (plane, p) in placements {
         let Some(grp) = p.group.clone() else {
-            expanded.push(p);
+            expanded.push((plane, p));
             continue;
         };
         let found = find_record(ctx.anim_hd, ctx.opts.level, &grp)
@@ -608,14 +653,14 @@ fn bake_objects(
             // Remember the header: the members of one group are one
             // authored set (the game removes the whole set together).
             m.from_group = Some((p.x, p.y));
-            expanded.push(m);
+            expanded.push((plane, m));
         }
     }
     let placements = expanded;
 
     let mut script_cache: BTreeMap<(String, String), Option<ObjectScript>> = BTreeMap::new();
     let mut out = Vec::new();
-    for p in placements {
+    for (plane, p) in placements {
         // The creature-list placeholders (`POCISK,…,jajo.mov,0,0`) name
         // no object: an empty ammo slot, not an egg at the world origin.
         if p.x == 0 && p.y == 0 && matches!(p.kind.as_str(), "POCISK" | "ZARROW") {
@@ -731,6 +776,7 @@ fn bake_objects(
             energy: prop("energy").into_iter().flatten().next(),
             physics: script.physics,
             group: p.from_group.map(|(x, y)| PointI32 { x, y }),
+            plane: Some(plane),
             params: p.params,
         });
     }
@@ -1113,6 +1159,26 @@ mod tests {
         // world's own pace, never a guess of our own.
         assert_eq!(parse_scroll("50"), vec![[50, 50]]);
         assert_eq!(parse_scroll(""), Vec::<[u32; 2]>::new());
+    }
+
+    /// `plany=` is the level saying which of its own parallax planes a
+    /// placement rides: one `|`-separated spec per `tlo` layer, and the
+    /// k-th `A` names the k-th cell of every placement key. ZARIA.01
+    /// writes `plany=T|TA|TALAB` under `tlo=plan3,plan2,plan1` and
+    /// `animacje=ani3.des,ani2.des,ani1.des` — so `ANI3.DES` (the two
+    /// background animals: the web and the snake) rides plan2, the mid
+    /// plan, and everything else rides plan1, the world.
+    #[test]
+    fn the_level_names_the_plane_its_placements_ride() {
+        let plan = "T|TA|TALAB";
+        assert_eq!(plane_for_cell(plan, 0), 1, "animacje cell 0 = the mid plan");
+        assert_eq!(plane_for_cell(plan, 1), 2, "the ladder, the tools, the crown");
+        assert_eq!(plane_for_cell(plan, 2), 2, "and the coconuts");
+        // Past the last `A` the cell rides the last layer, and a level
+        // that says nothing leaves everything on the world plane.
+        assert_eq!(plane_for_cell(plan, 3), 2);
+        assert_eq!(plane_for_cell("", 0), 0);
+        assert_eq!(plane_for_cell("", 1), 0);
     }
 
     #[test]

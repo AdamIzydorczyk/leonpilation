@@ -82,6 +82,7 @@ fn sample() -> Manifest {
             // waterfalls) and the parameter after the coordinates
             // (its KAMIEN lines).
             group: Some(PointI32 { x: 992, y: 610 }),
+            plane: None,
             params: vec![1308],
         }],
         ground: Ground {

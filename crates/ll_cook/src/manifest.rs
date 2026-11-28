@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 16;
+pub const FORMAT_VERSION: u32 = 17;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -318,6 +318,20 @@ pub struct PlacedObject {
     /// the whole set.
     #[serde(default)]
     pub group: Option<PointI32>,
+    /// The parallax plane this placement rides: the index of the entry
+    /// in `layers` (the level's `tlo=` list) that the object belongs
+    /// to. The level states this itself, in `plany=` — one
+    /// `|`-separated spec per `tlo` layer, whose k-th `A` names the
+    /// k-th cell of each of the three placement keys, and the cell
+    /// rides the number of `|` before that `A` (the reference build's
+    /// PR-208/PR-212 reading of the same bytes; ZARIA.01 writes
+    /// `plany=T|TA|TALAB` over `animacje=ani3.des,ani2.des,ani1.des`,
+    /// which puts the two `ANI3.DES` animals — the background snake and
+    /// the web — on layer 1, the mid plan, while every other placement
+    /// rides layer 2, the 100,100 layer that IS the world). `None`
+    /// means the level said nothing: the object rides the world.
+    #[serde(default)]
+    pub plane: Option<usize>,
     /// Parameters written after the coordinates in the placement line,
     /// kept verbatim (ZARIA.01's three `KAMIEN` lines each carry one
     /// number after their position). The cooker reads none of them;

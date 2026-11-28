@@ -237,6 +237,7 @@ mod tests {
             energy: None,
             physics: None,
             group: None,
+            plane: None,
             params: vec![],
         }
     }

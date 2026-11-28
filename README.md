@@ -449,6 +449,24 @@ cargo run -p ll_game -q -- --spawn "2200,250" --frames 520 --script "i0.3,a0.4,x
 cargo run -p ll_game -q -- --spawn "100,640" --script "i0.2" --shot left.png
 cargo run -p ll_game -q -- --spawn "2100,640" --script "i0.2" --shot right.png
 #   compare the two: the plans have slid against the ground line.
+# THE SAME PLANS CARRY SOME OF THE LEVEL'S OWN OBJECTS. The level says
+# which in `plany=` — one `|`-separated spec per `tlo` plan, read as a
+# program where the k-th `A` names the k-th cell of each placement key
+# and the cell rides the plan that `A` sits on. ZARIA.01 writes
+# `plany=T|TA|TALAB` over `animacje=ani3.des,ani2.des,ani1.des`, so
+# `ANI3.DES` — the two background animals, the spider web at (1280,390)
+# and the snake at (1613,415) — rides plan2, the mid plan, and every
+# other cell (the ladders, the ropes, the crown, the balloons, the
+# coconuts, the boards) rides plan1, the 100,100 plan that IS the
+# world. The cook keeps that as `manifest.objects[].plane`; the engine
+# draws a plan's objects with the plan, at the level's own drift law:
+# an object at x on an 85% plan stands at `x - 0.85·camera` on screen,
+# which is the measure the reference build reads for that snake. Read
+# as raw world coordinates it hung in mid-air above the rhino, which is
+# what it is not: it is a coil in the background jungle, and it drifts.
+cargo run -p ll_game -q -- --spawn "1700,640" --script "i0.2" --shot snake.png
+#   the snake is at the right edge, in the mid plan's leaves, and it
+#   walks leftwards out of the picture as the camera goes right
 # --no-bg (or `B` in the window) is the test view: the backdrop layers
 # and the painted scenery (PICT/ANIBACK/ANITAB, the pict_plan* pieces
 # and the leaf clusters included) drop out and the ground draws as solid

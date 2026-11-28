@@ -666,6 +666,7 @@ mod tests {
                 gravity: [0.0, 100.0],
             }),
             group: None,
+            plane: None,
             params: vec![],
         }
     }

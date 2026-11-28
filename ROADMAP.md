@@ -176,7 +176,15 @@ opening chain. Concrete gaps to close:
   `manifest.layers[].scroll` and each plan drifts at its own percent
   on both axes, keeping its authored ground line while never
   uncovering the top of the view; `--no-bg`/`B` drops every layer so
-  the level can be inspected with nothing behind it)*
+  the level can be inspected with nothing behind it. Which of those
+  plans the level's OWN objects ride is authored too: `plany=` names
+  the plane of each placement cell (the k-th `A` = the k-th cell of
+  every placement key, riding the number of `|` before it), cooked
+  into `manifest.objects[].plane` — ZARIA.01 puts its two background
+  animals, the snake and the web, on the mid plan, where the level's
+  own 85/66 drift law places them; the reference build's collision
+  plane gate (`obj.plane == mover.plane`) is why nothing on another
+  plane is ever interactive, and nothing of theirs is)*
 - palette ramp check: the reference video shows the ZAR.PAL
   blue/green ramp (entries ~12–17) brighter at runtime than the
   static data (item-slot interior, water) — likely a runtime
