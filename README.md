@@ -71,9 +71,12 @@ fixed step first and draws their live positions — movement, terrain
 landing and bounds verified headless. `--spawn X,Y` starts the lion at
 any world position (feet at y) — scenario tests begin right at the
 mechanism under test instead of replaying the level opening.
-`--no-bg` skips every backdrop layer (same as `B` in the window) and
-draws the ground as SOLID lines — the level with nothing painted
-behind it, its walkable silhouette still readable.
+`--no-bg` is the test view: the backdrop layers AND the painted
+scenery placed as objects (`PICT`/`ANIBACK`/`ANITAB` — including the
+`pict_plan*` backdrop pieces and `pict_lisc0` leaf clusters) all drop
+out, the ground draws as SOLID lines, and what is left is exactly the
+interactive level: palms and their crowns, water, ladders, ropes, the
+catapult, fruit, tools, creatures and the lion. `B` toggles it live.
 
 ## Live test scenarios
 
@@ -164,11 +167,12 @@ cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6,e,i0.2,e" 
 cargo run -p ll_game -q -- --spawn "100,640" --script "i0.2" --shot left.png
 cargo run -p ll_game -q -- --spawn "2100,640" --script "i0.2" --shot right.png
 #   compare the two: the plans have slid against the ground line.
-# --no-bg (or `B` in the window) drops every backdrop layer and draws
-# the ground as solid lines, so placements, collision and actors can be
-# judged with nothing painted behind them. The lines are the same ones
-# the lion stands on, palm crowns included; `G` shows them over the
-# normal, painted level.
+# --no-bg (or `B` in the window) is the test view: the backdrop layers
+# and the painted scenery (PICT/ANIBACK/ANITAB, the pict_plan* pieces
+# and the leaf clusters included) drop out and the ground draws as solid
+# lines, so what remains is the interactive level — palms, water,
+# ladders, ropes, the catapult, fruit, tools, creatures — plus the
+# collision silhouette. `G` shows those lines over the painted level.
 cargo run -p ll_game -q -- --spawn "100,640" --script "i0.2" --no-bg --shot out.png
 
 # add --shot out.png to save the final frame (works with --script

@@ -560,6 +560,9 @@ impl Game {
                 continue; // a collected authored object (fruit) is gone
             }
             let obj = &level.manifest.objects[i];
+            if !self.show_bg && is_decor(obj) {
+                continue; // the test view: painted scenery out, as the layers are
+            }
             let anim = &mut self.object_anims[i];
             if let Some(g) = self.gadgets.iter().find(|g| g.src_index == i) {
                 let (frame, mirrored) = g.current_frame(obj);
@@ -741,6 +744,9 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
     let order = draw_order(&level.manifest.objects);
     for &i in &order {
         let obj = &level.manifest.objects[i];
+        if args.no_bg && is_decor(obj) {
+            continue; // the test view draws no painted scenery
+        }
         if creatures::is_actor(obj) {
             // Live body once simulated (`--sim`); the rest pose at the
             // authored position otherwise — the bottom-line anchor
@@ -832,6 +838,21 @@ fn draw_order(objects: &[ll_cook::manifest::PlacedObject]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..objects.len()).collect();
     order.sort_by_key(|&i| !is_backdrop(&objects[i])); // stable sort
     order
+}
+
+/// Painted decoration that is not part of the level's gameplay: static
+/// pictures and their animated cousins. ZARIA.01's includes backdrop
+/// art placed as objects (`pict_plan3..pict_plan6`) and leaf clusters
+/// (`pict_lisc0`), so it is scenery the same as the plan layers — just
+/// delivered through the object pipeline. This is what the test view
+/// (`--no-bg`, `B`) drops along with the layers.
+///
+/// Deliberately NOT here: palms (their crowns are the pond platforms
+/// and they hold the fruit), water (the swimmers' lane), ladders,
+/// ropes, the catapult, stones, fruit, tools and their sparkles — all
+/// things the lion can stand on, take or use.
+fn is_decor(obj: &ll_cook::manifest::PlacedObject) -> bool {
+    matches!(obj.kind.as_str(), "PICT" | "ANIBACK" | "ANITAB")
 }
 
 fn tick_gadgets(gadgets: &mut [Gadget], level: &LevelAssets, lion: &mut Lion) {
@@ -1671,6 +1692,38 @@ mod tests {
 
     /// A PALMA placement as the cook writes it — only the fields the
     /// ordering rule reads matter; the rest are inert.
+    /// The test view (`--no-bg`, `B`) drops the painted scenery along
+    /// with the backdrop layers, and nothing that the lion can stand on,
+    /// take or use — including the backdrop art ZARIA.01 places as
+    /// objects (`pict_plan*`) and its leaf clusters (`pict_lisc0`).
+    #[test]
+    fn painted_scenery_drops_out_but_every_interactable_stays() {
+        let placed = |kind: &str| ll_cook::manifest::PlacedObject {
+            kind: kind.into(),
+            ..palm_at(0, [(0, 0), (1, 0)])
+        };
+        for kind in ["PICT", "ANIBACK", "ANITAB"] {
+            assert!(is_decor(&placed(kind)), "{kind} is painted scenery");
+        }
+        for kind in [
+            "PALMA",    // the pond platforms, and the fruit hangs on them
+            "KORONA",   // a crown line: ground
+            "WODA",     // the swimmers' lane
+            "POCISK",
+            "GRABOBJ",
+            "KAMIEN",
+            "GWIAZDKI", // a pickup's own sparkles
+            "DRABINKA",
+            "LINA",
+            "KATAPULT",
+            "LICHA",
+            "RYBA",
+            "PAJAK",
+        ] {
+            assert!(!is_decor(&placed(kind)), "{kind} belongs to the gameplay");
+        }
+    }
+
     fn palm_at(x: i32, crown: [(i32, i32); 2]) -> ll_cook::manifest::PlacedObject {
         let pt = |p: (i32, i32)| ll_cook::manifest::PointI32 { x: p.0, y: p.1 };
         ll_cook::manifest::PlacedObject {
