@@ -55,10 +55,10 @@ opening chain. Concrete gaps to close:
   stop; standing is authored `SOLID` so a seated stone is one-way
   terrain. A fall that still runs is also a wall down its column, so
   the water keeps the lion off that bank until its stone is in it; its
-  column runs its own strip's rows down inside the column's box (at the
-  `speed=6` its own `.grp` member writes, read as that strip's pattern
-  repeats a second; `--water-speed` tunes it) and its crest and splash
-  play the rows they carry. With every fall closed
+  column is tiled from its own strip's chevron repeat and run down
+  inside the column's box (at the `speed=6` its own `.grp` member
+  writes, read as pattern repeats a second; `--water-speed` tunes it)
+  and its crest and splash play the rows they carry. With every fall closed
   the pool answers its own `A_RUN → A_RUN_AF` edge: the still pool art,
   the bank opens, and the creatures the level put in that water come out
   of it. Still open: the cook drops a `.grp` member's own property lines

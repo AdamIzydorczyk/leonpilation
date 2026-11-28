@@ -393,11 +393,14 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   that runs draws all three of its members moving. Its column is one
   tall strip with NO frames — what the group gives it instead is
   `offset=5`/`speed=6`, whose meaning the shipped data does not say —
-  so its water is the strip's OWN rows run down the column and started
-  again, inside the column's own box: never a gap at the head, never an
-  overshoot past the pool, and the strip is a whole number (13) of its
-  own chevron repeats, so the wrap is phase-continuous and reads as
-  falling water rather than a picture that drifts and jumps. Its speed is
+  so its water is the strip's OWN pattern run down the column and
+  started again, inside the column's own box: never a gap at the head,
+  never an overshoot past the pool. The column is built from the strip's
+  own chevron repeat (27 px, measured from the art) tiled end to end, so
+  the joins carry on in step rather than throwing the chevrons a whole
+  repeat out of phase — a 349 px strip is NOT a whole number of those
+  repeats (12x27+25), and rotating the strip instead leaves a horizontal
+  line running down the fall. Its speed is
   the group's own `speed=6` read as pattern repeats a second (~160
   px/s); the reference footage runs faster, which reads as a torrent on
   screen, so the rate is a tuned value and `--water-speed` sets it from

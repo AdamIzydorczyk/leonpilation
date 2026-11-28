@@ -1594,21 +1594,28 @@ fn object_sprite(
 }
 
 /// Splits the column's scroll into the pieces to draw: `(first source
-/// row, rows, offset below the top of the box)`. The pieces tile the
-/// box exactly — the strip's last rows above, the rest below — so the
-/// water runs inside the column's own box, and every piece stays inside
-/// the frame it comes from.
-fn column_pieces(frame_h: u32, scroll: f32) -> Vec<(u32, u32, f32)> {
-    let strip = frame_h as f32;
-    let s = scroll.rem_euclid(strip).floor() as u32;
-    if s == 0 {
-        return vec![(0, frame_h, 0.0)];
+/// row, rows, offset below the top of the box)`. The column is built
+/// from the strip's own pattern repeat tiled end to end — that is the
+/// distance the art repeats at, so the joins carry on with the chevrons
+/// in step instead of throwing them a chevron out of phase, and the
+/// pieces abut exactly: the box is covered with no gap and no overlap.
+fn column_pieces(frame_h: u32, pattern_px: u32, scroll: f32) -> Vec<(u32, u32, f32)> {
+    let p = pattern_px.clamp(1, frame_h.max(1));
+    let phase = scroll.rem_euclid(p as f32).floor() as i64;
+    let mut pieces = Vec::new();
+    let mut at = 0i64;
+    while at < i64::from(frame_h) {
+        // The row of the strip's repeat that belongs at this dst row.
+        let row = (at + phase) % i64::from(p);
+        let rows = (i64::from(p) - row).min(i64::from(frame_h) - at) as u32;
+        pieces.push((row as u32, rows, at as f32));
+        at += i64::from(rows);
     }
-    vec![(frame_h - s, s, 0.0), (0, frame_h - s, s as f32)]
+    pieces
 }
 
 /// The column of a running waterfall: one tall strip with no frames, so
-/// its water is the strip's OWN rows slid down the column and started
+/// its water is the strip's OWN pattern run down the column and started
 /// again — inside the column's own box, which is what makes it read as
 /// falling water rather than a picture that drifts off the head of the
 /// fall and jumps back (`Waterfall::column_scroll`).
@@ -1625,7 +1632,7 @@ fn column_sprites(level: &LevelAssets, obj: &PlacedObject, scroll: f32) -> Vec<S
         obj.pos.x as f32 - f.source_anchor.x as f32,
         obj.pos.y as f32 - f.source_anchor.y as f32,
     );
-    column_pieces(f.h, scroll)
+    column_pieces(f.h, mechanics::COLUMN_PATTERN_PX, scroll)
         .into_iter()
         .map(|(row, rows, dy)| Sprite {
             tex: *tex,
@@ -2396,32 +2403,51 @@ mod tests {
     }
 
     #[test]
-    fn a_column_of_water_is_drawn_inside_its_own_box_at_any_scroll() {
-        // The authored STRUMIEN strip: 349 px, one column of a fall.
+    fn a_column_of_water_is_tiled_from_its_own_repeat_at_any_scroll() {
+        // The authored STRUMIEN strip and the repeat its art actually
+        // repeats at (measured from the sheet; mechanics names it).
         const H: u32 = 349;
+        const P: u32 = 27;
+        assert_eq!(mechanics::COLUMN_PATTERN_PX, P);
+        assert_eq!(mechanics::COLUMN_SPEED_PX_PER_S, P as f32 * 6.0);
+
         for scroll in [0.0f32, 0.4, 1.0, 37.7, 348.9, 349.0, 1_000.3, -25.0] {
-            let mut pieces = column_pieces(H, scroll);
+            let mut pieces = column_pieces(H, P, scroll);
             pieces.sort_by(|a, b| a.2.total_cmp(&b.2));
             let mut at = 0.0f32;
             for (row, rows, dy) in pieces {
                 assert!(
                     (dy - at).abs() < 0.001,
-                    "scroll {scroll}: the box is left open at y={at}..{dy}"
+                    "scroll {scroll}: the column is left open at y={at}..{dy}"
                 );
                 assert!(
-                    row + rows <= H,
-                    "scroll {scroll}: source rows {row}..{} leave the strip",
+                    row + rows <= P,
+                    "scroll {scroll}: source rows {row}..{} leave the strip's repeat",
                     row + rows
                 );
                 at = dy + rows as f32;
             }
-            assert!((at - H as f32).abs() < 0.001, "scroll {scroll}: the box is not filled");
+            assert!(
+                (at - H as f32).abs() < 0.001,
+                "scroll {scroll}: the column is not covered (stopped at {at})"
+            );
         }
-        // No scroll means one plain draw — nothing to split.
-        assert_eq!(column_pieces(H, 0.0), vec![(0, H, 0.0)]);
-        // A whole strip of scroll is the same picture: the wrap is what
-        // makes the water run forever without ever jumping.
-        assert_eq!(column_pieces(H, 349.0), column_pieces(H, 0.0));
-        assert_eq!(column_pieces(H, 400.0), column_pieces(H, 51.0));
+
+        // A whole repeat of scroll is the same picture: the wrap happens
+        // at the distance the art repeats at, so it cannot show.
+        assert_eq!(column_pieces(H, P, P as f32), column_pieces(H, P, 0.0));
+        assert_eq!(
+            column_pieces(H, P, 1_000.3),
+            column_pieces(H, P, 1_000.3 - 37.0 * P as f32)
+        );
+        // One pixel of scroll moves the tiling by one row of the repeat:
+        // the water runs continuously, it does not step or skip.
+        let one = column_pieces(H, P, 1.0);
+        assert_eq!(one[0].0, 1, "scroll 1 draws the repeat from row 1");
+        let none = column_pieces(H, P, 0.0);
+        assert_eq!(none[0].0, 0);
+        // A frame shorter than the repeat still draws its whole box.
+        let short = column_pieces(4, P, 13.0);
+        assert_eq!(short.iter().map(|p| p.1).sum::<u32>(), 4);
     }
 }
