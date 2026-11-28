@@ -92,15 +92,18 @@ const STREAM_KIND: &str = "STRUMIEN";
 const FLOW_KIND: &str = "SPLYW";
 const SPLASH_KIND: &str = "PIANA";
 
-/// The column of a waterfall is drawn as one tall strip, and the group
-/// says how it moves instead of giving it frames: `wodospad.grp` writes
-/// `offset=5` and `speed=6` beside its `STRUMIEN` member — the strip's
-/// own pattern period in px, and how many times a second it steps by
-/// it, so the water falls at 30 px/s. (The cooker keeps a `.grp`'s
-/// member lines but not their property lines yet, so these two
-/// authored numbers are named here until it does.)
-const COLUMN_PERIOD: f32 = 5.0;
-const COLUMN_STEPS_PER_SECOND: f32 = 6.0;
+/// How fast the water of a fall runs down its column, px/s. The column
+/// is drawn as one tall strip and the group says how it moves instead
+/// of giving it frames — `wodospad.grp` writes `offset=5` and `speed=6`
+/// beside its `STRUMIEN` member — but what those two numbers mean is
+/// not in the shipped data, so the rate here is measured from the
+/// reference itself: `reference/video/levels/ZARIA.01.mkv` at ~110 s
+/// shows the pattern of a running column displaced ~22 px further down
+/// in every one of its ~28 distinct frames per second, i.e. the strip's
+/// whole height in about half a second. (The cooker keeps a `.grp`'s
+/// member lines but not their property lines yet, so this is named here
+/// until it does.)
+pub const COLUMN_SPEED_PX_PER_S: f32 = 600.0;
 
 /// The lake: its authored art box, its state from the script, and the
 /// rule that running water keeps the bank out of reach.
@@ -249,8 +252,11 @@ pub struct Waterfall {
     /// Which member is the column: the one member of the set that is
     /// drawn as one tall strip and has no frames to cycle.
     column: usize,
-    /// How long this fall has been running: what its column scrolls by.
-    clock: f32,
+    /// How tall that strip is — the distance its pattern repeats at, so
+    /// the distance the column's water runs before it starts again.
+    strip_h: f32,
+    /// How far this fall's water has run down its column (px).
+    scroll: f32,
     /// Whether the water still falls.
     flowing: bool,
 }
@@ -283,7 +289,8 @@ impl Waterfall {
             top: y,
             bottom: y + h,
             column: stream,
-            clock: 0.0,
+            strip_h: h,
+            scroll: 0.0,
             flowing: true,
         })
     }
@@ -298,20 +305,22 @@ impl Waterfall {
         self.column == src_index
     }
 
-    /// Time passes for a fall that still falls: that is what its column
-    /// scrolls by (see `column_scroll`).
+    /// Time passes for a fall that still falls: its water runs down the
+    /// strip (see `column_scroll`).
     pub fn step(&mut self, dt: f32) {
         if self.flowing {
-            self.clock = (self.clock + dt) % (COLUMN_PERIOD / COLUMN_STEPS_PER_SECOND);
+            self.scroll = (self.scroll + dt * COLUMN_SPEED_PX_PER_S) % self.strip_h.max(1.0);
         }
     }
 
-    /// How far the column's strip has fallen right now, always inside
-    /// one period of its own pattern — which is what makes the wrap
-    /// invisible: the art repeats at that height, so shifting it down
-    /// and starting again reads as water falling, not as a jump.
+    /// How far the column's water has run down, always inside one strip:
+    /// the authored strip is a whole number of its own pattern repeats
+    /// (13 of them, measured from the art), so starting again at the top
+    /// is phase-continuous and reads as water falling, never as a jump.
+    /// The caller draws the strip's rows shifted down by this much,
+    /// wrapped inside the column's own box (`column_sprites`).
     pub fn column_scroll(&self) -> f32 {
-        self.clock * COLUMN_STEPS_PER_SECOND * COLUMN_PERIOD
+        self.scroll
     }
 
     /// Whether this waterfall still falls — and so whether its members
@@ -1016,6 +1025,50 @@ mod tests {
         assert!(f.cut());
         assert!(!f.cut(), "cut once, and its members stop being drawn");
         assert!(!f.flowing());
+    }
+
+    #[test]
+    fn the_water_of_a_running_column_runs_and_never_leaves_its_box() {
+        let placed = fall_members((1190, 600));
+        let members: Vec<usize> = (0..3).collect();
+        let mut f = Waterfall::from_members(&members, &placed, |i| Some(fall_box(&placed[i])))
+            .expect("the group's water member");
+        let strip = f.bottom - f.top;
+        assert_eq!(strip, 349.0, "the authored STRUMIEN strip is 349 px tall");
+
+        // One second of a running fall (120 steps at `PHYS_DT`): its
+        // water is down the strip at the rate the reference shows,
+        // wrapped inside the strip so the draw never leaves the head of
+        // the fall or overshoots the pool.
+        const STEPS: u32 = 120;
+        for _ in 0..STEPS {
+            f.step(PHYS_DT);
+        }
+        let one_second = (STEPS as f32 * PHYS_DT * COLUMN_SPEED_PX_PER_S) % strip;
+        assert!(
+            (f.column_scroll() - one_second).abs() < 0.5,
+            "one second of water: {} (want {one_second})",
+            f.column_scroll()
+        );
+        for _ in 0..STEPS * 60 {
+            f.step(PHYS_DT);
+        }
+        assert!(
+            (0.0..strip).contains(&f.column_scroll()),
+            "a minute of falling water still draws inside its strip: {}",
+            f.column_scroll()
+        );
+
+        // A fall that was cut keeps its picture: the water does not run.
+        let mut g = Waterfall::from_members(&members, &placed, |i| Some(fall_box(&placed[i])))
+            .expect("the same group again");
+        g.step(PHYS_DT);
+        let held = g.column_scroll();
+        assert!(g.cut());
+        for _ in 0..120 {
+            g.step(PHYS_DT);
+        }
+        assert_eq!(g.column_scroll(), held, "a closed fall's water stands still");
     }
 
     #[test]

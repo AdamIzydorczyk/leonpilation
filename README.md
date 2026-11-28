@@ -388,11 +388,17 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   head to the pool surface, and closing it takes that wall away — the
   reference gives `WODA`/`ZWODOSPD` no contact surface at all, so this
   is the engine's rule, and it is the one the player is told. A fall
-  that runs draws all three of its members moving: its column is one
-  tall strip with NO frames, so it is scrolled by its own pattern period
-  (the `speed=6` of the `wodospad.grp` member times its repeat), while
-  the crest and the splash play the row lists they already carry; a
-  closed fall draws none of its three. And what the level placed inside
+  that runs draws all three of its members moving. Its column is one
+  tall strip with NO frames — what the group gives it instead is
+  `offset=5`/`speed=6`, whose meaning the shipped data does not say —
+  so its water is the strip's OWN rows run down the column and started
+  again, inside the column's own box: never a gap at the head, never an
+  overshoot past the pool, and the strip is a whole number (13) of its
+  own chevron repeats, so the wrap is phase-continuous and reads as
+  falling water rather than a picture that drifts and jumps. The rate is
+  measured from the reference footage, named in `mechanics`. The crest
+  and the splash play the row lists they already carry; a closed fall
+  draws none of its three. And what the level placed inside
   its water is not there while that water runs — the two `RYBA` in the
   pool and the `PAJAK` at the foot of the falls wait
   (`Supply::lives_in_the_water`) and come out when the supply is cut.

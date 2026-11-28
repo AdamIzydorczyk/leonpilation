@@ -778,13 +778,11 @@ impl Game {
             }
             // The column of a fall that still falls is one tall strip,
             // and what the level gives it is not frames but how far it
-            // steps: the art is scrolled down by its own pattern period
-            // and starts again, which is water falling. The crest over
-            // its head and the splash at its foot play their own rows.
+            // runs: its own rows slide down inside the same box and
+            // start again at the top, which is water falling. The crest
+            // over its head and the splash at its foot play their rows.
             if let Some(f) = self.falls.iter().find(|f| f.flowing() && f.is_column(i)) {
-                if let Some(spr) = object_sprite_shift(level, obj, f.column_scroll()) {
-                    sprites.push(spr);
-                }
+                sprites.extend(column_sprites(level, obj, f.column_scroll()));
                 continue;
             }
             let anim = &mut self.object_anims[i];
@@ -1579,23 +1577,46 @@ fn object_sprite(
     object_state_sprite(level, obj, 0, frame_idx, mirrored)
 }
 
-/// A placed object's art, moved down by `dy`. The only thing that
-/// shifts one of these without a body of its own is a waterfall's
-/// column, which is drawn as one strip and scrolled (see
-/// `Waterfall::column_scroll`).
-fn object_sprite_shift(level: &LevelAssets, obj: &PlacedObject, dy: f32) -> Option<Sprite> {
-    let anim = obj.anims.first()?;
-    let sheet = level.manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
-    let tex = level.sheets.get(&sheet.name)?;
-    let f = sheet.frames.first()?;
-    Some(Sprite::anchored(
-        *tex,
-        [f.x, f.y, f.w, f.h],
-        [f.source_anchor.x, f.source_anchor.y],
-        obj.pos.x as f32,
-        obj.pos.y as f32 + dy,
-        false,
-    ))
+/// Splits the column's scroll into the pieces to draw: `(first source
+/// row, rows, offset below the top of the box)`. The pieces tile the
+/// box exactly — the strip's last rows above, the rest below — so the
+/// water runs inside the column's own box, and every piece stays inside
+/// the frame it comes from.
+fn column_pieces(frame_h: u32, scroll: f32) -> Vec<(u32, u32, f32)> {
+    let strip = frame_h as f32;
+    let s = scroll.rem_euclid(strip).floor() as u32;
+    if s == 0 {
+        return vec![(0, frame_h, 0.0)];
+    }
+    vec![(frame_h - s, s, 0.0), (0, frame_h - s, s as f32)]
+}
+
+/// The column of a running waterfall: one tall strip with no frames, so
+/// its water is the strip's OWN rows slid down the column and started
+/// again — inside the column's own box, which is what makes it read as
+/// falling water rather than a picture that drifts off the head of the
+/// fall and jumps back (`Waterfall::column_scroll`).
+fn column_sprites(level: &LevelAssets, obj: &PlacedObject, scroll: f32) -> Vec<Sprite> {
+    let Some(anim) = obj.anims.first() else { return Vec::new() };
+    let Some(sheet) = level.manifest.sheets.iter().find(|s| s.name == anim.sheet) else {
+        return Vec::new();
+    };
+    let Some(tex) = level.sheets.get(&sheet.name) else { return Vec::new() };
+    let Some(f) = sheet.frames.first() else { return Vec::new() };
+    // Where the placement puts the strip: its authored position minus the
+    // frame's source anchor, exactly as every other placed object draws.
+    let (x, y) = (
+        obj.pos.x as f32 - f.source_anchor.x as f32,
+        obj.pos.y as f32 - f.source_anchor.y as f32,
+    );
+    column_pieces(f.h, scroll)
+        .into_iter()
+        .map(|(row, rows, dy)| Sprite {
+            tex: *tex,
+            src: [f.x, f.y + row, f.w, rows],
+            dst: [x, y + dy, f.w as f32, rows as f32],
+        })
+        .collect()
 }
 
 /// The same, drawing one of the object's other script states: the lake
@@ -2356,5 +2377,35 @@ mod tests {
         let flat = ground_line_rects(&[vec![pt(0, 100), pt(300, 100)]]);
         assert_eq!(flat.len(), 1, "an axis-aligned run is one rectangle");
         assert_eq!(flat[0], [0.0, 100.0, 300.0, 1.0]);
+    }
+
+    #[test]
+    fn a_column_of_water_is_drawn_inside_its_own_box_at_any_scroll() {
+        // The authored STRUMIEN strip: 349 px, one column of a fall.
+        const H: u32 = 349;
+        for scroll in [0.0f32, 0.4, 1.0, 37.7, 348.9, 349.0, 1_000.3, -25.0] {
+            let mut pieces = column_pieces(H, scroll);
+            pieces.sort_by(|a, b| a.2.total_cmp(&b.2));
+            let mut at = 0.0f32;
+            for (row, rows, dy) in pieces {
+                assert!(
+                    (dy - at).abs() < 0.001,
+                    "scroll {scroll}: the box is left open at y={at}..{dy}"
+                );
+                assert!(
+                    row + rows <= H,
+                    "scroll {scroll}: source rows {row}..{} leave the strip",
+                    row + rows
+                );
+                at = dy + rows as f32;
+            }
+            assert!((at - H as f32).abs() < 0.001, "scroll {scroll}: the box is not filled");
+        }
+        // No scroll means one plain draw — nothing to split.
+        assert_eq!(column_pieces(H, 0.0), vec![(0, H, 0.0)]);
+        // A whole strip of scroll is the same picture: the wrap is what
+        // makes the water run forever without ever jumping.
+        assert_eq!(column_pieces(H, 349.0), column_pieces(H, 0.0));
+        assert_eq!(column_pieces(H, 400.0), column_pieces(H, 51.0));
     }
 }
