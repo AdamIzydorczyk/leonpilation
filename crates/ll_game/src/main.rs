@@ -3104,7 +3104,7 @@ fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>) -> &'stat
             if rope { "climb_r" } else { "climb" }
         }
         Action::LookUp => "look_up",
-        Action::LookDown => "look_down",
+        Action::LookDown => "look_dn",
         Action::Pry => "stone",
         Action::Chisel => "use",
         Action::Dive => "wet",
@@ -4751,6 +4751,46 @@ mod tests {
             fallen_picture_place(pic, beaten_at, feet, Facing::Right).expect("the other face");
         assert_eq!(x, beaten_at + 20.0, "right-facing mirrors the whole of it");
         assert!(flipped, "and draws the armour mirrored, as the death frames do");
+    }
+
+    #[test]
+    fn every_lion_state_names_a_sheet_the_cook_actually_writes() {
+        // A name the cook never wrote silently falls back to the walk
+        // art (`lion_sheet`'s last `or_else`) — and that is exactly how
+        // "squatting not work" happened: LookDown was mapped to
+        // `look_down` while the cooked sheet is `look_dn`, so the
+        // crouch drew a standing walk. Every state, with both hands
+        // empty and the packa held, must name a sheet of this level.
+        let m = zaria();
+        let names: Vec<&str> = m.sheets.iter().map(|s| s.name.as_str()).collect();
+        for action in [
+            Action::Walk,
+            Action::Idle,
+            Action::Air,
+            Action::Climb,
+            Action::LookUp,
+            Action::LookDown,
+            Action::Pry,
+            Action::Chisel,
+            Action::Dive,
+            Action::DiveOut,
+            Action::Departure,
+            Action::Hit,
+            Action::FightEnd,
+            Action::Fight,
+            Action::FightDown,
+            Action::FightUp,
+        ] {
+            for held in [None, Some(ItemKind::Packa), Some(ItemKind::Machete)] {
+                let sheet = lion_sheet_name(action, false, held);
+                assert!(names.contains(&sheet), "{action:?} holding {held:?}: no sheet {sheet}");
+            }
+        }
+        assert_eq!(
+            lion_sheet_name(Action::LookDown, false, None),
+            "look_dn",
+            "the squat draws the crouch art, not the walk it once fell back to"
+        );
     }
 
     #[test]

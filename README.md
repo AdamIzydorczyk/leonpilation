@@ -874,7 +874,17 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   go. It is the stance his Down-held blow rises from (`A_LOOKDOWN(4)=
   K_FIRE,K_F1` starts `A_FIGHT_DOWN` from row 4 of these rows), and it
   moves nothing: a direction key with Down held walks, because the state
-  has no walk in it.
+  has no walk in it. (The squat was INVISIBLE for a while: `lion_sheet_
+  name` named the sheet `look_down` while the cook writes `look_dn`, and
+  an unknown name falls back to the walk art — a crouching lion was
+  DRAWN walking, which is what "squatting not work" was.
+  `every_lion_state_names_a_sheet_the_cook_actually_writes` now pins
+  every name in that table to a sheet the level actually has.)
+cargo run -p ll_game -q -- --spawn "900,688" --steps 72 \
+    --script "i0.2,d1.0" --shot squat.png
+#   → the crouch in the frame, art and all: template-matching the shot
+#     answers frame 1 of `look_dn` at error 0.0/255 (the walk sheet,
+#     what it drew before, scores 46.1).
 - Palms (`PALMA`) are plain platforms, exactly as the original
   authored them: each placement carries a `1 x,y;x,y` collision line
   (its crown surface), which the cook resolves to world coordinates
