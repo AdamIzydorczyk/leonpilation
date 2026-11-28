@@ -86,9 +86,11 @@ opening chain. Concrete gaps to close:
   authored x span and crest down to the pool it falls into — so going
   into a waterfall at the top is the same chain, and the body is carried
   down the column with that column's water to the pool before the way out
-  runs; only a body that FALLS into a column is taken, and one in the arc
-  of a jump is left alone (`Water::takes`), which is what lets the route
-  along the cliff top cross the crests. Still open: the lake's own crossing — an arc from the rising shore
+  runs; a column is water and not a surface, so what drops into one or
+  would rest in one is taken (standing in the water of a running fall is
+  not offered), and only a body in the arc of a jump is left alone
+  (`Water::column_at`), which is what lets the route along the cliff top
+  cross the crests. Still open: the lake's own crossing — an arc from the rising shore
   ledge reaches the water before the mid-lake stone at 1115..1183 does,
   so what was a fall out of the world is now a dive; either the jump
   that route needs is still wrong, or the stones are not the route)

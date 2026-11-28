@@ -202,11 +202,18 @@ cargo run -p ll_game -q -- --spawn "1450,270" --script "x,i1.6,x,i1.6" --give st
 # near bank. One per fall, from the rock above each head:
 cargo run -p ll_game -q -- --spawn "1050,292" --script "w0.45"   # → in at (1077,295)
 cargo run -p ll_game -q -- --spawn "1150,296" --script "w0.45"   # → in at (1176,297)
-cargo run -p ll_game -q -- --spawn "1440,283" --script "a1.2"    # → in at (1322,283)
+cargo run -p ll_game -q -- --spawn "1440,283" --script "a1.2"    # → in at (1325,283)
 #   each then → "A_WYJSCIE's exit (1020,692) … standing on the authored
-#   bank at (984,686)". The top of a running fall is NOT a wall: the level
-#   puts no barrier and no water at any crest, so a hop from the cliff
-#   carries him over the column and down onto the rock the head is made of.
+#   bank at (984,686)". A column is water, not a surface: what DROPS into
+#   one, straight down its middle, is taken at the moment its body is in
+#   it and never reaches the rock under the water.
+cargo run -p ll_game -q -- --spawn "1300,313" --script "i1.0"
+#   → "the lion goes into the water at (1300,313)": standing in the water
+#   of a fall that runs is not a thing the level offers. Its rock BESIDE
+#   the water (the head runs 1261..1338, its column only 1275..1325) is
+#   stood on, and once the stone is planted the whole head is.
+# The top of a running fall is NOT a wall: the level puts no barrier and no
+# water at any crest, so a hop from the cliff carries him over the column.
 cargo run -p ll_game -q -- --spawn "1360,283" --script "a0.3,j0.2,a0.3,i0.5"
 #   → no "goes into the water"; he comes down at x≈1254 on the far rock
 # THE LEVEL'S OWN WALLS (`blokady=zar.blk`, six records, read at load and
@@ -222,7 +229,8 @@ cargo run -p ll_game -q -- --spawn "1480,231" --script "w0.6"   # → stopped at
 cargo run -p ll_game -q -- --spawn "1560,140" --script "w0.4"   # → stopped at x=1588
 # and one stands inside the third fall's column (`1299,341,118`), from 28
 # px UNDER its crest down to the bank shelf — so the walk along the bank
-# under the falls is closed there, while the head above it is walked over.
+# under the falls is closed there, while the falls themselves are crossed
+# at the top.
 cargo run -p ll_game -q -- --spawn "1240,504" --script "w0.6"
 #   → stopped at x=1267, his edge at the face of that wall
 # …and a fall whose stone stands in its head offers nothing. The same walk
@@ -528,14 +536,22 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   `lock`) and the level never meant them to run in mid-air — its box is
   under the water line. The way out is then the level's own and unchanged.
   What that lift would cost is the level's top walk — a box a whole band
-  above a crest would eat every leap across the falls too — so the
-  engine's columns take a body that FALLS into them and leave one in the
-  arc of a jump alone (`Water::takes`, `Lion::in_jump`). That split is
-  the engine's, and the level never asks for it: its own region is only
-  the pool, and the one wall it puts in a fall's column (`1299,341,118`)
-  starts 28 px below the third crest, so at the crest the original walks
-  and jumps across dry water. Walking off a head is the way in; a hop
-  goes over it and lands on the rock the head is made of.
+  above a crest would eat every leap across the falls too — so the two
+  boxes are asked differently (`Water::region_at`, `Water::column_at`). The
+  level's own keeps its states' gate exactly: the ground query failing and
+  the body moving down. A column does not, because a column is water and
+  not a surface: it takes what DROPS into it — straight down its middle,
+  over the lip of its head — and it takes what would REST in it, which is
+  the only place in the level where its ground and its falling water are
+  the same place. Standing in the water of a fall that runs is not offered;
+  the rock BESIDE its water (the head runs 1261..1338, the column only
+  1275..1325) is stood on and walked along, and once the stone is planted
+  the whole head is. The one body a column leaves alone is one in the arc
+  of a jump (`Lion::in_jump`) — that split is the engine's, and the level
+  never asks for it: its own region is only the pool, and the one wall it
+  puts in a fall's column (`1299,341,118`) starts 28 px below the third
+  crest, so at the crest the original walks and jumps across dry water.
+  Walking off a head is the way in; a hop goes over it.
 - Draw order is exactly sprite-push order (later = on top): the
   renderer batches per texture but places each texture's batch where
   that sheet FIRST appears in the list. Sorting by texture id
