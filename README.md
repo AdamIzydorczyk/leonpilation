@@ -395,9 +395,15 @@ cargo run -p ll_game -q -- --spawn "1470,680" --script "i0.2,w1.5"
 #   → nothing: walking past it on the ground never touches it (its
 #     picture is above his head) — the level put it where reaching it
 #     costs a hop
-cargo run -p ll_game -q -- --spawn "1510,680" --script "i0.3,j0.4"
+cargo run -p ll_game -q -- --spawn "1510,680" --script "i0.3,j0.4" --shot crown.png
 #   → "the crown at (1510,620) turns: a lost life comes back there",
-#     and with `RUST_LOG=…=debug` the crown's own art walks all 31 rows
+#     and in the window the PICTURE walks those 31 rows and stands
+#     again. Who drives it matters here: a crown's standing state is
+#     gated (`K_NEVER`), so the data reads it as a wound set piece, and
+#     the machine holds a placement on its rest frame — it drew the
+#     crown still for the whole twist while `Crown` ran the rows on an
+#     animator the placement did not even have. One owner per placement
+#     (`machine_owns`, `level_gadgets`, `level_crowns`)
 cargo run -p ll_game -q -- --spawn "1500,600" --energy 15 --frames 600 --script "i0.3,j0.5,i0.3,w10"
 #   → the crown turns, then the rhino at (1700,600) bites twice: "the
 #     lion is out of energy: 4 lives left" — and the `frame N: lion x=…`

@@ -469,17 +469,14 @@ impl Game {
         }
         // Placed objects animate their own baked idle loops in place;
         // creatures (actors) are excluded — their Creature state drives
-        // playback along with their physics.
+        // playback along with their physics — and so is anything a
+        // machine or another body drives (`machine_owns`).
         self.object_anims = level
             .manifest
             .objects
             .iter()
             .map(|o| {
-                if creatures::is_actor(o)
-                    || gadgets::is_gadget(o)
-                    || Supply::is_water(o)
-                    || Boulder::is_boulder(o)
-                {
+                if creatures::is_actor(o) || machinery_of(o).is_some() || machine_owns(o) {
                     return None; // their own state machines drive them
                 }
                 let anim = o.anims.first()?;
@@ -1554,19 +1551,42 @@ fn machinery_of(obj: &PlacedObject) -> Option<&'static str> {
     }
 }
 
+/// Whether the set-piece machine owns this placement — the one answer
+/// to who drives it, asked both when the machines are built and when
+/// the plain object animator is kept away from what they drive. The
+/// lake, the boulders and the animals have bodies of their own, and so
+/// does a crown: leaving it to the machine armed the machine (its
+/// `A_IDLE` is gated) and then nothing moved it, so the crown's twist
+/// ran on an animator the placement never had.
+fn machine_owns(obj: &PlacedObject) -> bool {
+    machinery_of(obj).is_none() && !is_crown(obj) && gadgets::is_gadget(obj)
+}
+
 /// The level's set-piece machines, read off its placements: everything
 /// whose REST state waits behind a gate (`gadgets::is_gadget`) and
 /// that no other body of this engine already owns — the lake and the
-/// boulders answer to `mechanics`, and an animal's gated death row
+/// boulders answer to `mechanics`, an animal's gated death row
 /// belongs to its own `Creature` body (see `is_gadget` for why that
-/// one is not a machine).
+/// one is not a machine), and a crown is driven by `Crown` below.
 fn level_gadgets(objects: &[PlacedObject]) -> Vec<Gadget> {
     objects
         .iter()
         .enumerate()
-        .filter(|(_, o)| machinery_of(o).is_none())
+        .filter(|(_, o)| machine_owns(o))
         .filter_map(|(i, o)| Gadget::from_placed(i, o))
         .collect()
+}
+
+/// The level's crown placements (`KORONA`). A crown's `A_IDLE` really
+/// IS gated — `K_NEVER`, held until the engine says — so the data
+/// alone reads it as a wound machine, and the machine is exactly what
+/// kept it from moving: it draws the rest frame and waits for a
+/// contact its families have no handler for, while `Crown` below ran
+/// the twist on the placement's own animator. One owner per placement:
+/// the crown's is `Crown`, which is what its record describes —
+/// `A_IDLE`'s only transition is `A_TWIST` raised by `K_GEN1`.
+fn is_crown(obj: &PlacedObject) -> bool {
+    obj.kind.eq_ignore_ascii_case("KORONA")
 }
 
 /// Painted decoration that is not part of the level's gameplay: static
@@ -2743,7 +2763,7 @@ fn level_crowns(objects: &[PlacedObject]) -> Vec<Crown> {
     objects
         .iter()
         .enumerate()
-        .filter(|(_, o)| o.kind.eq_ignore_ascii_case("KORONA"))
+        .filter(|(_, o)| is_crown(o))
         .map(|(i, o)| Crown {
             src_index: i,
             x: o.pos.x as f32,
@@ -3743,6 +3763,32 @@ mod tests {
         // so the 26×22 crown covers (1498,600)-(1524,622) — the level
         // put it hanging above the path, and reaching it is a hop.
         assert_eq!(object_picture_box(&m, obj), Some((1498.0, 600.0, 1524.0, 622.0)));
+    }
+
+    /// …and no machine may run the crown. Its rest state really IS
+    /// gated, so the data reads it as a wound set piece — but the
+    /// machine draws the rest frame and waits, so the twist `Crown`
+    /// had started on the placement's own animator was never drawn:
+    /// the crown marked its spot, said so in the log, and stood there
+    /// still for the whole six seconds. One owner per placement, and
+    /// its own record says the crown's is the body that raises
+    /// `A_TWIST` on `K_GEN1`.
+    #[test]
+    fn the_crown_belongs_to_its_own_body_and_never_to_the_machine() {
+        let m = zaria();
+        let crown = &level_crowns(&m.objects)[0];
+        let obj = &m.objects[crown.src_index];
+        assert_eq!(
+            obj.anims[crown.showing(obj)].gate.as_deref(),
+            Some("K_NEVER"),
+            "its standing state IS gated — that is why the machine claimed it"
+        );
+        assert!(
+            level_gadgets(&m.objects)
+                .iter()
+                .all(|g| g.src_index != crown.src_index),
+            "and the machine does not have it"
+        );
     }
 
     /// What drives a placement is decided by its record. The level's

@@ -164,6 +164,10 @@ opening chain. Concrete gaps to close:
   leaves behind is this engine's reading: the crown's spot becomes the
   checkpoint a spent life comes back to (`Game::checkpoint`), which is
   what a thing in a level is for when its only effect is to be reached.
+  Driving one belongs to `Crown`, never to the set-piece machine: a
+  crown's rest state really is gated, and a machine holds what it owns
+  on that frame, so the crown stood still through its own twist
+  (`machine_owns` is the one place that says who drives a placement).
   The level ENDS on its last vulture: `SEP2`'s authored `A_DEAD` is one
   row behind `K_NEVER`, a hold rather than dying art, and the answer to
   beating it is the lion's own `A_ODLOT` — the vulture taking him and
