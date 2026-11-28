@@ -28,8 +28,11 @@ opening chain. Concrete gaps to close:
   head + lives digits bottom-left, the framed slot bottom-right
   (the belt puts the fruit bowl exactly on the tool frame, so the
   slot holds ONE thing: the lion starts equipped with machete +
-  packa, a first pickup takes it, and Tab/`e` cycles the tools and
-  the carried fruit alike — carrying fruit never pins the slot). The pickables are authored too — `GRABG` headers
+  packa, and Tab/`e` is the ONLY thing that moves the slot: a
+  pickup joins the kit and stays there, so nothing the level hands
+  him ever takes the weapon out of his hand, and the carried fruit
+  cycles with the tools like anything else he owns). The pickables are
+  authored too — `GRABG` headers
   expand through their `.grp` members into `GRABOBJ` placements
   (stick, pickaxe) with their real sprites and class-correct
   GWIAZDKI sparkles. Still open:

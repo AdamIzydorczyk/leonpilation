@@ -73,8 +73,10 @@ landing and bounds verified headless. `--spawn X,Y` starts the lion at
 any world position (feet at y) — scenario tests begin right at the
 mechanism under test instead of replaying the level opening.
 `--give stick` (also `machete`/`packa`/`pickaxe`/`fruit`) puts a tool in
-the kit's first slot on the first frame, so a mechanism that needs a held
-tool can be tested without walking the level to its pickup.
+his kit on the first frame, so a mechanism that needs a held tool can be
+tested without walking the level to its pickup. It joins the KIT and does
+not choose his hand — nothing a pickup does moves the slot, so a scenario
+that needs the tool held presses the equipment key (`e`) first.
 `--water-speed PX` sets how fast the water of a running fall moves — game
 feel is judged in the window, so tuning it never needs a recompile.
 `--no-bg` is the test view: the backdrop layers AND the painted
@@ -154,23 +156,28 @@ cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6" --shot ou
 cargo run -p ll_game -q -- --spawn "205,295" --script "i0.3,j0.62,i0.3"
 # EQUIPMENT: the lion starts the level carrying the machete and the
 # packa (insect swatter) — like the reference, the slot holds the
-# machete from the first frame. A first pickup takes the slot (the
-# LP's slot switches to fresh pickups); Tab (`e` in a script, E/Q
-# also work if the window manager keeps Tab) then cycles the kit,
-# each entry drawing its authored art verbatim — the framed `tools`
-# icons (0 machete, 1 packa, 2 stick, 3 pickaxe) and, while fruit
-# is carried, the bowl +count as the LAST entry. The belt places
-# hud_ikoko exactly on top of hud_tools: the slot shows ONE thing,
-# so carrying fruit never pins it — a full bag still answers the key.
+# machete from the first frame. Tab (`e` in a script, E/Q also work
+# if the window manager keeps Tab) cycles the kit, and it is the ONLY
+# thing that moves the slot: what the lion picks up joins the kit and
+# stays there, because a pickup that equips itself reads as the game
+# taking his weapon away mid-fight. Each entry draws its authored art
+# verbatim — the framed `tools` icons (0 machete, 1 packa, 2 stick,
+# 3 pickaxe) and, while fruit is carried, the bowl +count as the LAST
+# entry. The belt places hud_ikoko exactly on top of hud_tools: the
+# slot shows ONE thing, so carrying fruit never pins it either — a
+# full bag still answers the key.
 cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6,e,i0.2,e" --shot out.png
-#   → "equipment: machete" after the fruit; the slot really switches.
+#   → "collected coconut … holding 3" with NO "equipment:" line beside
+#     it, and only the two presses move the slot: "equipment: packa",
+#     "equipment: coconut".
 
 # THE WATERFALLS AND THEIR THREE BOULDERS (the level's own machinery,
 # see mechanics.rs): ZARIA.01 starts with its three falls RUNNING. Three
 # KAMIEN sit on the rock above the heads of the falls, each waiting for
-# its switch. Hold the stick (`--give stick`, or walk to (190,210)),
-# stand at ONE stone's own step within a stick's length of it, face it,
-# and press X: the lion works there with the level's own A_KAMIEN rows
+# its switch. Hold the stick (`--give stick` then the equipment key, or
+# walk to (190,210) and press it), stand at ONE stone's own step within
+# a stick's length of it, face it, and press X: the lion works there
+# with the level's own A_KAMIEN rows
 # (the `stone` sheet, planted feet) and the stone comes loose at the row
 # the art does it. One station works one stone — the three are on three
 # different steps, so moving to the next one means walking to it. The
@@ -180,15 +187,16 @@ cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6,e,i0.2,e" 
 # the water becomes the still pool, the bank opens, and the creatures the
 # level placed in that water (two RYBA in the pool, PAJAK at the foot
 # of its falls) come out of it.
-cargo run -p ll_game -q -- --spawn "1560,140" --script "a0.6,x,i8" --give stick --shot fall-cut.png
+cargo run -p ll_game -q -- --spawn "1560,140" --script "e,e,a0.6,x,i8" \
+    --give stick --shot fall-cut.png
 #   → "the lion works on the boulder at (1460,181)" → "boulder at (1460,181) pried loose"
 #     → "boulder stands at (1115,312)" → "waterfall at (992,610) closed"; the other two keep running
-cargo run -p ll_game -q -- --spawn "1500,190" --script "a0.5,x,i6" --give stick
+cargo run -p ll_game -q -- --spawn "1500,190" --script "e,e,a0.5,x,i6" --give stick
 #   → "the lion works on the boulder at (1420,231)" → "boulder stands at (1218,314)"
-cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i6" --give stick
+cargo run -p ll_game -q -- --spawn "1450,270" --script "e,e,a0.3,x,i6" --give stick
 #   → "boulder stands at (1308,313)"
 # one station, one stone: press again without moving and nothing answers
-cargo run -p ll_game -q -- --spawn "1450,270" --script "x,i1.6,x,i1.6" --give stick
+cargo run -p ll_game -q -- --spawn "1450,270" --script "e,e,x,i1.6,x,i1.6" --give stick
 #   → the press that lands at the stone, then "nothing within reach to work on"
 # in the WINDOW the same is one press per station: press X once, walk to
 # the next stone, and nothing works it until X is pressed again (a press
@@ -235,7 +243,7 @@ cargo run -p ll_game -q -- --spawn "1240,504" --script "w0.6"
 #   → stopped at x=1267, his edge at the face of that wall
 # …and a fall whose stone stands in its head offers nothing. The same walk
 # after that stone is planted (`a0.3,x` works the station at (1360,283)):
-cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i1,a1.2" --give stick
+cargo run -p ll_game -q -- --spawn "1450,270" --script "e,e,a0.3,x,i1,a1.2" --give stick
 #   → no "goes into the water": that column is closed and the walk is dry
 # THE PICKAXE AND THE ONE ROCK IT CLIMBS (see `lion::ChiselZone`): the
 # level authors exactly one place for it — `KILOF_PL,1760,590;1832,620`
@@ -243,14 +251,15 @@ cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i1,a1.2" --give s
 # `RECT,1820,380;1970,410` band at the top of that rock, over the ledge
 # `1838,371;1925,347`. Stand on that platform inside the box, FACE RIGHT
 # (that is the box's own verb, not our invention), hold the pickaxe
-# (`--give pickaxe`, or the GRABG at (2113,350)) and press X: `A_KILOF`
+# (the GRABG at (2113,350), then the equipment key) and press X: `A_KILOF`
 # answers — the level's own rows, `F=0,0 G=0,0` with `m 9,-40` words in
 # the loop the state writes — no gravity, no walk, the `use` sheet
 # chopping and an arm's length up the rock per pass. The climb ends where
 # the state's own last row reads `AC_RECT`, and its only exit at the top
 # is `A_JUMP_S`: the hop onto the authored ledge. Press X anywhere else
 # and it is not this: the same key is the stone gesture, or nothing.
-cargo run -p ll_game -q -- --spawn "1790,620" --script "i0.3,x,i4,w0.6" --give pickaxe --shot top.png
+cargo run -p ll_game -q -- --spawn "1790,620" --script "e,e,i0.3,x,i4,w0.6" \
+    --give pickaxe --shot top.png
 #   → "the lion puts the pickaxe into the rock at (1790,622)" → "the lion
 #     cuts his way up the rock to (1844,380) and jumps out", on the ledge
 
