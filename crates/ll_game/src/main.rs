@@ -4357,6 +4357,45 @@ mod tests {
     /// bite in, which is why the engine asks the body instead
     /// (`Creature::bites_on_contact`). Read from the data, because that
     /// rule is only right while the data stays this shape.
+    /// Read from the cooked level, because when an animal's blow is out
+    /// is its record's business and not this engine's: every animal of
+    /// ZARIA.01 writes `ATC_ON`…`ATC_OFF` inside its own `A_ATAK`, and
+    /// they are DIFFERENT fractions of the state — the spider's bite is
+    /// the last six rows of twelve, the sep's rows 5…10 of twelve, the
+    /// louse's rows 4…8 of eight, the rhino's rows 4…8 of nine. One
+    /// shape cannot serve all of them, and the one this engine invented
+    /// opened the spider's hit half a second before its art was out.
+    #[test]
+    fn the_level_s_animals_arm_their_bites_in_their_own_rows() {
+        let m = zaria();
+        let windows = |kind: &str| -> Vec<(usize, usize)> {
+            m.objects
+                .iter()
+                .filter(|o| o.kind == kind)
+                .map(|o| {
+                    o.anims
+                        .iter()
+                        .find(|a| a.state == "A_ATAK")
+                        .and_then(|a| a.atc.first().copied())
+                        .unwrap_or_else(|| panic!("{kind}'s attack state arms no window"))
+                })
+                .collect()
+        };
+        for (kind, want) in [
+            ("PAJAK", (6, 11)),
+            ("SEP", (4, 9)),
+            ("SEP2", (4, 9)),
+            ("LICHA", (3, 7)),
+            ("NOSOROG", (3, 7)),
+        ] {
+            let got = windows(kind);
+            assert!(
+                !got.is_empty() && got.iter().all(|w| *w == want),
+                "{kind} arms {got:?}, its record writes {want:?}"
+            );
+        }
+    }
+
     #[test]
     fn the_level_s_fish_have_authored_damage_and_no_attack_state() {
         let m = zaria();

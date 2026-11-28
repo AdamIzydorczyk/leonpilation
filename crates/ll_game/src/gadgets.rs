@@ -236,6 +236,7 @@ mod tests {
             frame: tl.first().map_or(0, |(f, _, _)| *f as u32),
             mirrored: false,
             timeline: tl,
+            atc: Vec::new(),
             by_x: false,
             gate: gate.map(str::to_string),
             transitions: trans.iter().map(|(t, c)| (t.to_string(), c.to_string())).collect(),

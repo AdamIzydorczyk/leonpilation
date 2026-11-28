@@ -300,13 +300,27 @@ cargo run -p ll_game -q -- --spawn "1790,620" --script "e,e,i0.3,x,i4,w0.6" \
 # The animals carry their own `A_ATAK`/`A_DOSTAL`/`A_DEAD` too, and they
 # are SOLID: they stop him and the only way past is over them. A hit lands
 # ONLY inside the window a state arms — his own `ATC_ON`…`ATC_OFF` rows,
-# cooked as `StateTimeline.atc`; an animal's while its `A_ATAK` runs — and
-# a bare touch never hurts. Life and bite are the placement's own
-# `energy=`/`damage=` (worm 20/15, spider 50/15, rhino 60/10); the lion's
+# cooked as `StateTimeline.atc`, and an animal's the same way: `A_ATAK`
+# writes them too and they are cooked as `ObjectAnim.atc` (FORMAT_VERSION
+# 20), which is what puts each bite where its own art has the weapon out.
+# They are NOT one shape: the spider arms at `-7,400,ATC_ON` and lets go
+# at `-12,400,ATC_OFF`, the last rows of twelve; the louse arms rows
+# 4…8 of eight, the sep 5…10 of twelve, the rhino 4…8 of nine. A touch
+# outside the window never hurts. Life and bite are the placement's own
+# `energy=`/`damage=` (worm 20/15, spider 50/10, sep 40 and 80/10, rhino
+# 60/10, fish 20); the lion's
 # is 22×16/10 = 35 (reference PR-550/PR-551). Out of energy costs a life
 # and the next one starts at the level's 100, and the interface says both:
 # `hud_energia`'s ten frames ARE the meter (the face fading to a bald
 # head), `cyfryd` counts the lives.
+cargo run -p ll_game -q -- --spawn "1240,500" --sim 4 --shot spider.png
+#   → "actor 71 starts its attack at the lion 4 px to its right: 1.20 s
+#     of rows, its bite out at 0.60..1.20 (its own ATC_ON…ATC_OFF rows)"
+#     — the spider on the ledge above the pool. The same command on the
+#     build before it read `0.48..0.96`: the shape this engine guessed
+#     opened the hit before the art had its fangs out and shut it while
+#     the bite was still in the air, which is the desync — the lion was
+#     hurt first and the attack was seen afterwards.
 # ONE PRESS, ONE BLOW — and his states write more than one blow.
 # `[A_FIGHT]` arms TWO strikes (`8,300,ATC_ON … 13,100,ATC_OFF`, then a
 # second wind-up and `17,100,ATC_ON`), and `A_FG_PACKA` writes

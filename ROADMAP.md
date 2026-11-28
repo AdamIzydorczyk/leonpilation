@@ -123,13 +123,16 @@ opening chain. Concrete gaps to close:
   through), and damage flows only through the window a state arms, which
   is the original's own law: the lion's `A_FIGHT`/`A_FG_PACKA` families
   carry `ATC_ON`…`ATC_OFF` row pairs (cooked as `StateTimeline.atc`) and
-  a blow of his lands nowhere else; an animal's lands at the STRIKE of
-  its authored `A_ATAK`, not at its first row — no animal state arms an
-  `ATC` pair of its own, so where inside the state the blow reaches
-  (startup / active / recovery, 0.4…0.8 of its rows, `creatures::
-  STRIKE_START`) is this engine's and is calibrated on the art the
-  animals actually draw. Life and bite are the placement's own `energy=` /
-  `damage=` (worm 20/15, spider 50/15, rhino 60/10), the lion's is
+  a blow of his lands nowhere else; an animal's lands the same way, in
+  the window its own `A_ATAK` writes (cooked as `ObjectAnim.atc`) — the
+  spider arms at its 7th row of twelve and lets go at its last, the
+  louse at its 4th of eight, the sep at its 5th of twelve, the rhino at
+  its 4th of nine, so no one shape fits them and the engine's old guess
+  (0.4…0.8 of the state, `creatures::STRIKE_START`) hurt the lion before
+  the animal's art had its weapon out. That shape now answers only for a
+  state that arms no pair at all. Life and bite are the placement's own
+  `energy=` / `damage=` (worm 20/15, spider 50/10, sep 40 and 80/10,
+  rhino 60/10), the lion's is
   22×16/10 = 35; a struck animal plays its authored `A_DOSTAL` and out
   of life its `A_DEAD`. His own fight states run in the three poses his
   raisers pick (ground / Down held / air), each ending with the art its

@@ -692,6 +692,7 @@ fn bake_objects(
                     stem: stem.clone(),
                     name: String::new(),
                     lines: Vec::new(),
+                    directives: Vec::new(),
                     by_x: false,
                     gate: None,
                     transitions: Vec::new(),
@@ -735,6 +736,7 @@ fn bake_objects(
             // nothing") and out-of-range frames are dropped.
             let frame_count = sheet_list[sheet_idx].frames.len();
             let timeline: Vec<(usize, u32, bool)> = object_timeline(&st.lines, frame_count);
+            let atc = object_atc(&st.lines, &st.directives, frame_count);
             let (frame, mirrored) = timeline
                 .iter()
                 .find(|(i, _, _)| *i != manifest::NO_ART_FRAME)
@@ -745,6 +747,7 @@ fn bake_objects(
                 frame,
                 mirrored,
                 timeline,
+                atc,
                 by_x: st.by_x,
                 gate: st.gate.clone(),
                 transitions: st.transitions.clone(),
@@ -836,12 +839,56 @@ fn object_timeline(lines: &FrameLines, frame_count: usize) -> Vec<(usize, u32, b
         .collect()
 }
 
+/// The attack windows one of these states arms for itself: `ATC_ON`
+/// opens a hit, `ATC_OFF` closes it — the same words the lion's states
+/// write, and an animal's `A_ATAK` is no different: `PAJAKZ.MOV` ends
+/// its `-7,400,ATC_ON` … `-12,400,ATC_OFF` at the last row its spider
+/// draws, `NOS.MOV` closes its charge at `-8,400,ATC_OFF`. Rows are
+/// numbers in the COOKED timeline, so the words are read off the rows
+/// that survive `object_timeline`: a directive written on a row the
+/// sheet cannot draw is a word nobody hears. A window the state opens
+/// and never closes stays open to its last row, as the lion's does.
+fn object_atc(
+    lines: &FrameLines,
+    directives: &[Vec<String>],
+    frame_count: usize,
+) -> Vec<(usize, usize)> {
+    let mut windows = Vec::new();
+    let mut armed: Option<usize> = None;
+    let mut row = 0usize;
+    for (line, words) in lines.iter().zip(directives) {
+        if line.0 != 0 && (line.0 as usize) > frame_count {
+            continue;
+        }
+        for d in words {
+            if d.eq_ignore_ascii_case("ATC_ON") {
+                armed.get_or_insert(row);
+            } else if d.eq_ignore_ascii_case("ATC_OFF")
+                && let Some(from) = armed.take()
+            {
+                windows.push((from, row));
+            }
+        }
+        row += 1;
+    }
+    if let Some(from) = armed {
+        windows.push((from, row.saturating_sub(1)));
+    }
+    windows
+}
+
 /// One art state of an object script as parsed from its .MOV.
 #[derive(Clone)]
 struct ObjState {
     stem: String,
     name: String,
     lines: FrameLines,
+    /// The directive words written on each line, in the same order as
+    /// `lines` — `ATC_ON`/`ATC_OFF` (the state arming its own attack),
+    /// `WAIT …`, `GOTO …`, `I dx,dy`, `smpauto`. Kept apart from the
+    /// rows because the rows are re-indexed by `object_timeline` and the
+    /// words belong to the row they were written on.
+    directives: Vec<Vec<String>>,
     by_x: bool,
     /// First row's WAIT condition ("K_GEN1", "K_NEVER", …), if any.
     gate: Option<String>,
@@ -903,6 +950,16 @@ fn parse_object_script(
             .iter()
             .map(|f| (f.frame_index_1based, f.mirrored, f.duration_ms))
             .collect();
+        // The words written on each row, kept in the rows' own order:
+        // `ATC_ON`/`ATC_OFF` arm the state's hit, `WAIT …` gates it,
+        // `I dx,dy` moves it, `smpauto` sounds it. They belong to the
+        // row they were written on, and `object_timeline` renumbers the
+        // rows, so they are carried beside them rather than inside them.
+        let directives = mstate
+            .frames
+            .iter()
+            .map(|f| f.directives.clone())
+            .collect();
         let by_x = mstate.control_flags.iter().any(|f| f == "BY_X");
         // The first row's WAIT directive gates the state: it holds the
         // rest pose until the named condition (K_GEN1 = lion contact).
@@ -926,6 +983,7 @@ fn parse_object_script(
             stem,
             name: name.clone(),
             lines,
+            directives,
             by_x,
             gate,
             transitions,
@@ -1214,5 +1272,46 @@ mod tests {
             ],
             "frames map to sheet indices, the pacing row survives as NO_ART"
         );
+    }
+
+    #[test]
+    fn an_animal_s_attack_is_armed_by_its_own_rows() {
+        // `[A_ATAK]` of `PAJAKZ.MOV`, twelve 400 ms rows: the web's bite
+        // opens at `-7,400,ATC_ON` and is let go at `-12,400,ATC_OFF`.
+        let words = |rows: usize, on: usize, off: usize| -> Vec<Vec<String>> {
+            (1..=rows)
+                .map(|i| match i {
+                    _ if i == on => vec!["ATC_ON".into()],
+                    _ if i == off => vec!["ATC_OFF".into()],
+                    _ => Vec::new(),
+                })
+                .collect()
+        };
+        let spider_rows: FrameLines = (1..=12u32).map(|i| (i, true, 400)).collect();
+        assert_eq!(
+            object_atc(&spider_rows, &words(12, 7, 12), 12),
+            vec![(6, 11)],
+            "the rows the state arms, in the row numbers the cooked timeline uses"
+        );
+
+        // `[A_ATAK]` of `LICHA3.MOV` — `-4,400,ATC_ON,smpauto` …
+        // `-8,400,ATC_OFF`: a third of its own state in, and open to the
+        // last row. Not the same fraction as the spider's: that is why
+        // one window shape cannot answer for both animals.
+        let eight: FrameLines = (1..=8u32).map(|i| (i, true, 400)).collect();
+        assert_eq!(object_atc(&eight, &words(8, 4, 8), 8), vec![(3, 7)]);
+
+        // A window the state never closes stays armed to its last row —
+        // the same reading the lion's states get — and a row the sheet
+        // cannot draw is not counted, so the words stay on their rows.
+        assert_eq!(object_atc(&eight, &words(8, 6, 99), 8), vec![(5, 7)]);
+        let missing: FrameLines = vec![(99, false, 400), (1, false, 400), (2, false, 400)];
+        assert_eq!(
+            object_atc(&missing, &[vec![], vec!["ATC_ON".into()], vec![]], 2),
+            vec![(0, 1)],
+            "the row the sheet has no art for is dropped, and its neighbour \
+             is still row 0"
+        );
+        assert_eq!(object_atc(&eight, &words(8, 0, 0), 8), Vec::new());
     }
 }

@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 19;
+pub const FORMAT_VERSION: u32 = 20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -247,6 +247,16 @@ pub struct ObjectAnim {
     /// no new art, the current picture holds for that duration.
     #[serde(default)]
     pub timeline: Vec<(usize, u32, bool)>,
+    /// The windows this state arms its own attack: `(row that writes
+    /// ATC_ON, row that writes ATC_OFF)`, inclusive, exactly as the lion's
+    /// [`StateTimeline::atc`] reads the same words. These are the rows a
+    /// hit may land on — `PAJAKZ.MOV` writes `-7,400,ATC_ON` and lets go
+    /// only at `-12,400,ATC_OFF`, the last row its spider draws, so the
+    /// bite is out at the END of that state, at the same moment the art
+    /// has its fangs out. A state that writes neither arms nothing and
+    /// the game falls back to its own shape of an attack.
+    #[serde(default)]
+    pub atc: Vec<(usize, usize)>,
     /// `control=BY_X`: locomotion state, animation fed by distance.
     #[serde(default)]
     pub by_x: bool,

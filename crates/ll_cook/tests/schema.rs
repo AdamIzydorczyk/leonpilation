@@ -68,6 +68,7 @@ fn sample() -> Manifest {
                 frame: 0,
                 mirrored: true,
                 timeline: vec![(1, 400, true), (2, 400, true)],
+                atc: Vec::new(),
                 by_x: true,
                 gate: None,
                 transitions: vec![],

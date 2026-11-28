@@ -56,21 +56,25 @@ const FALLBACK_STATE_SECONDS: f32 = 1.2;
 /// to slow attacks/unrolls, lower it to speed them up.
 pub(crate) const TIME_FEED_SCALE: f32 = 4.0;
 
-/// When an animal's blow is actually out, as a fraction of its own
-/// `A_ATAK` row list. ENGINE LAW, and it has to be: an animal's state
-/// arms no `ATC_ON`/`ATC_OFF` pair of its own — the shipped record only
-/// says the `A_ATAK` state is its damage verb (PR-482) — so which part
-/// of that state reaches the lion is unreadable and was always going to
-/// be this engine's. It follows the shape every 2D action game gives an
+/// When an animal's blow is out as a fraction of its own `A_ATAK` row
+/// list — ONLY for a state that arms no window of its own, since every
+/// attacking animal on this level writes its own `ATC_ON`…`ATC_OFF`
+/// rows and those are read instead (`strike_rows`). ENGINE LAW for that
+/// leftover case, and it has to be: with no rows to read, which part of
+/// a state reaches the lion is unreadable and was always going to be
+/// this engine's. It follows the shape every 2D action game gives an
 /// attack: startup (the wind-up the player reads), active (the strike),
-/// recovery (the pull-back that can be punished), and it is calibrated on
-/// the art the animals actually draw — the frames they draw WIDE. A
+/// recovery (the pull-back that can be punished), and it is calibrated
+/// on the art the animals actually draw — the frames they draw WIDE. A
 /// worm's attack sheet goes five narrow rearing frames (20×27 … 24×36)
 /// and then `52×22`, `38×19`: its 6th and 7th of eight, 0.62…0.87 of
 /// the state. The sep's widest frame, 140 px across, is 6th of the
 /// twelve rows its state walks. Everything the animals draw as a strike
 /// falls in 0.4…0.8, so that is the window; a touch before it or after
-/// it is the animal standing with its mouth open.
+/// it is the animal standing with its mouth open. Where the record does
+/// say, that reading was wrong: it puts the spider's bite at rows
+/// 7…12 of twelve, not 5…10, and the lion was being bitten a whole
+/// wind-up before the spider's art reached its fangs.
 const STRIKE_START: f32 = 0.4;
 const STRIKE_END: f32 = 0.8;
 
@@ -199,6 +203,11 @@ pub struct Creature {
     /// a hold, so it is never taken out (see `death_holds`).
     death_holds: bool,
     attack_len: f32,
+    /// The seconds of its own `A_ATAK` when the blow is out, read from
+    /// the `ATC_ON`…`ATC_OFF` rows its record writes (`strike_rows`).
+    /// `None` only for a state that arms no window, where the shape of
+    /// an attack below is what answers.
+    strike_window: Option<(f32, f32)>,
     /// Wall-clock lengths of the authored reaction and death states,
     /// at the object row-clock scale — the same clock their art plays
     /// at, so the state and the animation end together.
@@ -283,6 +292,7 @@ impl Creature {
                 .is_some_and(|i| obj.anims[i].gate.as_deref() == Some("K_NEVER")),
             attack_len: atk_anim
                 .map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
+            strike_window: atk_anim.and_then(|i| strike_rows(&obj.anims[i])),
             hit_len: hit_anim
                 .map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
             dead_len: dead_anim
@@ -380,15 +390,26 @@ impl Creature {
     }
 
     /// Whether the animal is inside the part of its own attack where the
-    /// blow reaches — see `STRIKE_START`/`STRIKE_END`. `attacking` only
-    /// says its state is running: the wind-up and the pull-back are not
-    /// where anything gets bitten.
+    /// blow reaches. `attacking` only says its state is running: the
+    /// wind-up and the pull-back are not where anything gets bitten.
+    /// The bounds are its own record's — the `ATC_ON`…`ATC_OFF` rows its
+    /// `A_ATAK` writes (`strike_rows`) — and the shape of an attack
+    /// (`STRIKE_START`) only answers for a state that arms nothing.
     pub fn striking(&self) -> bool {
         if !self.attacking || self.attack_len <= 0.0 {
             return false;
         }
         let into = self.attack_len - self.attack_timer;
-        into >= self.attack_len * STRIKE_START && into <= self.attack_len * STRIKE_END
+        let (from, to) = self.strike_bounds();
+        into >= from && into <= to
+    }
+
+    /// The seconds of its own attack state when the blow is out.
+    fn strike_bounds(&self) -> (f32, f32) {
+        self.strike_window.unwrap_or((
+            self.attack_len * STRIKE_START,
+            self.attack_len * STRIKE_END,
+        ))
     }
 
     /// Whether this animal's body IS the bite. Its record writes
@@ -527,9 +548,10 @@ impl Creature {
             };
             self.attacking = true;
             self.attack_timer = self.attack_len;
+            let (from, to) = self.strike_bounds();
             log::debug!(
                 "actor {} starts its attack at the lion {} px to its {}: \
-                 {:.2} s of rows, its bite out at {:.2}..{:.2}",
+                 {:.2} s of rows, its bite out at {:.2}..{:.2} ({})",
                 self.src_index,
                 (lion.0 - self.x).abs().round() as i32,
                 if self.facing == Facing::Left {
@@ -538,8 +560,13 @@ impl Creature {
                     "right"
                 },
                 self.attack_len,
-                self.attack_len * STRIKE_START,
-                self.attack_len * STRIKE_END
+                from,
+                to,
+                if self.strike_window.is_some() {
+                    "its own ATC_ON…ATC_OFF rows"
+                } else {
+                    "no rows armed: this engine's shape of a strike"
+                }
             );
         }
 
@@ -632,6 +659,33 @@ pub(crate) fn anim_seconds(anim: &ObjectAnim) -> f32 {
     if total <= 0.0 { FALLBACK_STATE_SECONDS } else { total / TIME_FEED_SCALE }
 }
 
+/// The part of an animal's own attack state when its blow is OUT, in
+/// seconds: the rows between its `ATC_ON` and `ATC_OFF`, added up on
+/// the same row clock `anim_seconds` runs the state at, so the hit and
+/// the art open and shut together. Every attacking animal on this level
+/// writes the pair, and they are NOT the same fraction of the state —
+/// `[A_ATAK]` of `PAJAKZ.MOV` arms at `-7,400,ATC_ON` and lets go only
+/// at `-12,400,ATC_OFF`, its last row (rows 6…11 of 12), while
+/// `[A_ATAK]` of `LICHA3.MOV` arms at `-4,400` of eight rows (3…7).
+/// The spider bites at the END of its state and the louse two rows
+/// before its own end; pretending otherwise bit the lion a whole wind-up
+/// before the spider had drawn its fangs out.
+fn strike_rows(anim: &ObjectAnim) -> Option<(f32, f32)> {
+    let (from, to) = *anim.atc.first()?;
+    let ms = |rows: usize| -> f32 {
+        anim.timeline
+            .iter()
+            .take(rows)
+            .map(|(_, d, _)| *d as f32)
+            .sum()
+    };
+    let (start, end) = (ms(from), ms(to + 1));
+    (end > start).then_some((
+        start / 1000.0 / TIME_FEED_SCALE,
+        end / 1000.0 / TIME_FEED_SCALE,
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -652,6 +706,7 @@ mod tests {
                     mirrored: true, // authored "-n": stored facing left
                     // Real authored walk rows: 4 px per frame, BY_X.
                     timeline: (0..4).map(|i| (i as usize, 4, true)).collect(),
+                    atc: Vec::new(),
                     by_x: true,
                     gate: None,
                     transitions: vec![],
@@ -664,6 +719,7 @@ mod tests {
                     mirrored: true,
                     // Real authored combat rows: 300 ms per frame, time-fed.
                     timeline: vec![(0, 300, true), (1, 300, true)],
+                    atc: Vec::new(),
                     by_x: false,
                     gate: None,
                     transitions: vec![],
@@ -676,6 +732,7 @@ mod tests {
                     mirrored: true,
                     // The real `LICHA.MOV` reaction: six rows of 200 ms.
                     timeline: (0..6).map(|i| (i as usize, 200, true)).collect(),
+                    atc: Vec::new(),
                     by_x: false,
                     gate: None,
                     transitions: vec![],
@@ -688,6 +745,7 @@ mod tests {
                     mirrored: true,
                     // And its death: ten rows of 400 ms.
                     timeline: (0..10).map(|i| (i as usize, 400, true)).collect(),
+                    atc: Vec::new(),
                     by_x: false,
                     gate: None,
                     transitions: vec![],
@@ -880,10 +938,12 @@ mod tests {
     #[test]
     fn its_bite_is_out_at_the_strike_of_its_rows_not_the_first_one() {
         // Startup, active, recovery: the shape every 2D action game
-        // gives an attack, and this engine's law because an animal's
-        // `A_ATAK` arms no `ATC_ON`/`ATC_OFF` of its own (see
-        // `STRIKE_START`). A touch during the wind-up or the pull-back
-        // is an animal standing with its mouth open.
+        // gives an attack, and this engine's law ONLY for a state that
+        // arms no window of its own — which this fixture does not
+        // (see `STRIKE_START`, and `its_bite_is_open_where_its_own_rows
+        // _arm_it` for an animal whose rows do arm one). A touch during
+        // the wind-up or the pull-back is an animal standing with its
+        // mouth open.
         let mut c = spawn();
         let terrain = flat();
         for _ in 0..60 {
@@ -902,6 +962,56 @@ mod tests {
         assert!(bit, "the middle of the state is the blow");
         assert!(c.attacking, "and the state is still running");
         assert!(!c.striking(), "its last rows are the pull-back");
+    }
+
+    #[test]
+    fn its_bite_is_open_where_its_own_rows_arm_it() {
+        // The spider's `[A_ATAK]` (`PAJAKZ.MOV`): twelve rows of 400 ms,
+        // the bite armed at `-7,400,ATC_ON` and let go at
+        // `-12,400,ATC_OFF`, its last row. The rows play at the ÷4 row
+        // clock their art plays at, so the hit is out 0.60 s into a
+        // 1.20 s state — the whole last half of it, which is where the
+        // web draws its fangs. The shape this engine guessed instead
+        // (0.4…0.8) opened the hit at 0.48 s, before the art was out,
+        // and shut it at 0.96 s, while the spider's bite was still in
+        // the air. That is the desync: the lion was hurt first and saw
+        // the attack afterwards.
+        let mut spider = worm();
+        spider.kind = "PAJAK".into();
+        spider.anims[1].sheet = "pajak_0002".into();
+        spider.anims[1].timeline = (0..12).map(|i| (i as usize, 400, true)).collect();
+        spider.anims[1].atc = vec![(6, 11)];
+        let mut c = Creature::from_placed(0, &spider, FRAME).expect("the spider is an actor");
+        assert_eq!(
+            c.strike_window,
+            Some((0.6, 1.2)),
+            "rows 6…11 of twelve, in the seconds its own state runs them"
+        );
+
+        let terrain = flat();
+        for _ in 0..60 {
+            c.step(PHYS_DT, &terrain, (5000.0, 680.0), 700.0);
+        }
+        let lion = (c.x + 30.0, 680.0);
+        c.step(PHYS_DT, &terrain, lion, 700.0);
+        assert!(c.attacking, "inside its reach: the state is up");
+
+        for _ in 0..66 {
+            c.step(PHYS_DT, &terrain, lion, 700.0);
+        }
+        assert!(
+            c.attacking && !c.striking(),
+            "0.55 s in: the old shape would have bitten here, and the \
+             spider has not armed a blow yet"
+        );
+        for _ in 0..8 {
+            c.step(PHYS_DT, &terrain, lion, 700.0);
+        }
+        assert!(
+            c.striking(),
+            "0.62 s in: its `ATC_ON` row is reached, the art has its fangs \
+             out, and only now does the hit land"
+        );
     }
 
     #[test]

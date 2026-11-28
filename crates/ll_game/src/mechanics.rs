@@ -662,6 +662,7 @@ mod tests {
             frame: tl.first().map_or(0, |(f, _, _)| *f as u32),
             mirrored: false,
             timeline: tl,
+            atc: Vec::new(),
             by_x,
             gate: (state == HELD_STATE).then(|| "K_GEN1".to_string()),
             transitions: match state {
