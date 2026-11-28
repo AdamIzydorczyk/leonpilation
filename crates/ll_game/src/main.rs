@@ -1228,6 +1228,12 @@ impl Game {
                 continue; // a collected authored object (fruit) is gone
             }
             let obj = &level.manifest.objects[i];
+            // A picture the level authored inside another object's record
+            // (the rhino's armour) is drawn with that body, never at its
+            // own coordinates. See `attached_pictures`.
+            if obj.attached_to.is_some() {
+                continue;
+            }
             if !self.show_bg && is_decor(obj) {
                 continue; // the test view: painted scenery out, as the layers are
             }
@@ -1313,6 +1319,11 @@ impl Game {
                     continue; // the animal's own answer to a blow that landed
                 }
                 let (anim_i, frame, mirrored) = c.current_frame(obj);
+                // Pictures the level authored inside this animal's own record
+                // are worn by the body: they are drawn under it, before it.
+                if c.phase() != Phase::Dying {
+                    sprites.extend(worn_pictures(level, obj, c.x, mirrored));
+                }
                 let spr = if creatures::is_swimmer(obj) {
                     let sheet = &obj.anims[anim_i].sheet;
                     let ring = self
@@ -1489,6 +1500,9 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
     let order = draw_order(&level.manifest.objects);
     for &i in &order {
         let obj = &level.manifest.objects[i];
+        if obj.attached_to.is_some() {
+            continue; // an image authored inside another record is worn by it
+        }
         if args.no_bg && is_decor(obj) {
             continue; // the test view draws no painted scenery
         }
@@ -1514,6 +1528,11 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
                     (anim_i, frame, mirrored, obj.pos.x as f32, foot)
                 }
             };
+            // The same rule the window draws by: what the animal's own
+            // record carried goes under it, at its side.
+            if !c.is_some_and(|c| c.phase() == Phase::Dying) {
+                sprites.extend(worn_pictures(&level, obj, x, mirrored));
+            }
             let spr = if creatures::is_swimmer(obj) {
                 // Swimmers are pinned to the pond line through their
                 // water track; `y` equals pos.y for a resting swimmer.
@@ -3256,6 +3275,70 @@ fn object_state_sprite(
     ))
 }
 
+/// The pictures one placement's own record carried. The level writes the
+/// rhino as `NOSOROG,dummy,nos.mov,1700,600` followed by `damage=`,
+/// `bounds=`, `scope=`, `energy=` and then `PICT,panc.seq,20,29` — an
+/// image at an offset from that animal, not a picture at the world corner
+/// (20,29), which is where reading it as a placement put it. Cooked, each
+/// carries `attached_to` = its parent's position; this is who they belong
+/// to. ZARIA.01 writes exactly one, under its one rhino.
+fn attached_pictures<'a>(
+    manifest: &'a Manifest,
+    parent: &PlacedObject,
+) -> impl Iterator<Item = &'a PlacedObject> {
+    manifest
+        .objects
+        .iter()
+        .filter(move |o| o.attached_to == Some(parent.pos))
+}
+
+/// One of those pictures, on the body it belongs to. ENGINE LAW for the
+/// horizontal half: the authored offset travels with the animal and turns
+/// with it, because the record says the image is this animal's and the
+/// animal walks. For the vertical half it claims nothing: the picture
+/// keeps the height the level gave it, since what a walker's placement y
+/// states is where it is DROPPED from — the animal settles on its own
+/// ground, and the number the author wrote for the picture is the only
+/// height in the record.
+fn attached_picture_sprite(
+    level: &LevelAssets,
+    pic: &PlacedObject,
+    body_x: f32,
+    mirrored: bool,
+) -> Option<Sprite> {
+    let parent = pic.attached_to?;
+    let dx = pic.pos.x - parent.x;
+    let x = body_x + if mirrored { -(dx as f32) } else { dx as f32 };
+    let sheet = pic.anims.first()?.sheet.as_str();
+    let f = sheet_frame(level, sheet, 0)?;
+    Some(Sprite::anchored(
+        *level.sheets.get(sheet)?,
+        [f.x, f.y, f.w, f.h],
+        [f.source_anchor.x, f.source_anchor.y],
+        x,
+        pic.pos.y as f32,
+        mirrored,
+    ))
+}
+
+/// What a body at `body_x` wears: the pictures its own record carried, in
+/// document order, under the body. A body wears nothing of its own if it
+/// is itself one of those pictures. Both draw paths (the window and the
+/// one-frame `--shot` view) ask this one question.
+fn worn_pictures(
+    level: &LevelAssets,
+    body: &PlacedObject,
+    body_x: f32,
+    mirrored: bool,
+) -> Vec<Sprite> {
+    if body.attached_to.is_some() {
+        return Vec::new();
+    }
+    attached_pictures(&level.manifest, body)
+        .filter_map(|pic| attached_picture_sprite(level, pic, body_x, mirrored))
+        .collect()
+}
+
 /// A placement that one of this engine's own bodies has moved onto one
 /// of its authored states — a crown into `A_TWIST`, a balloon into the
 /// `A_DEAD` burst: draw the row its animator has reached, read out of
@@ -4068,6 +4151,35 @@ mod tests {
         }
     }
 
+    /// The picture authored inside an animal's own record is that animal's
+    /// — the rhino's armour. Read as a placement of its own, its numbers
+    /// put it at the world corner (20,29), 1700 px from the animal it
+    /// belongs to. This is the cooked half of that; the draw half is the
+    /// `--shot` check recorded in README.
+    #[test]
+    fn the_rhino_s_armour_is_authored_inside_the_rhino() {
+        let m = zaria();
+        let rhino = m
+            .objects
+            .iter()
+            .find(|o| o.kind == "NOSOROG")
+            .expect("ZARIA.01 places a rhino");
+        let pics: Vec<&PlacedObject> = attached_pictures(&m, rhino).collect();
+        assert_eq!(pics.len(), 1, "and it carries exactly its own armour");
+        let pic = pics[0];
+        assert_eq!(
+            (pic.pos.x, pic.pos.y),
+            (rhino.pos.x + 20, rhino.pos.y + 29),
+            "at the authored offset from the animal, not at the world corner"
+        );
+        assert_eq!(pic.attached_to, Some(rhino.pos), "and it says whose it is");
+        assert_eq!(
+            m.objects.iter().filter(|o| o.attached_to.is_some()).count(),
+            1,
+            "the level writes one such image, and nothing else was re-parented"
+        );
+    }
+
     #[test]
     fn the_way_out_of_the_water_is_the_only_lion_sheet_drawn_left_facing() {
         // Every other sheet of the lion's is drawn right-facing, so he
@@ -4282,6 +4394,7 @@ mod tests {
             energy: None,
             physics: None,
             group: None,
+            attached_to: None,
             plane: None,
             params: vec![],
         }

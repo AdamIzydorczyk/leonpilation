@@ -260,6 +260,7 @@ mod tests {
             energy: None,
             physics: None,
             group: None,
+            attached_to: None,
             plane: None,
             params: vec![],
         }

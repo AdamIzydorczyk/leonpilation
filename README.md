@@ -412,6 +412,33 @@ cargo run -p ll_game -q -- --no-bg --spawn "1900,600" --steps 340 \
 #     pixels that differ are the animal's own art: a 58x41 block at
 #     rows 285-342, cols 267-307, every one of its colours from the
 #     `nosorog_*` sheets. The lion stands behind it and is identical.
+# AN ANIMAL'S RECORD CAN CARRY ITS OWN PICTURE. The rhino's entry does not
+# end at `energy=60`: one more line follows, `PICT,panc.seq,20,29`, written
+# INSIDE that record — the mat the animal stands on, at an OFFSET from it.
+# My parser read any `.seq` line as a placement, so those two numbers became
+# a world position and the picture hung at the map's top-left corner (20,29)
+# while the animal it belongs to walked 1700 px away. The shape of the list
+# says otherwise, and the reference build reads it the same way (PR-95:
+# "a static line that directly follows a placed entry, or one of that entry's
+# property lines, is that object's CHILD"). The cooker now keeps such a line
+# with the entry that carried it (`Placement::attached_to` → the manifest's
+# `attached_to`, cooked position = parent + offset; FORMAT_VERSION 18) and
+# the game draws it under that body, at its side, turned with it, and not at
+# all while the animal is dying. ENGINE LAW is only the two halves the
+# record leaves open: the offset travels horizontally with a walking body
+# (the record says the image is this animal's and the animal walks), and the
+# picture keeps the height the level gave the entry — what a walker's
+# placement y states is where it is DROPPED from, its body settles on its
+# own ground, and the number written beside the picture is the only height
+# the data holds.
+cargo run -p ll_game -q -- --spawn "1900,600" --steps 120 --shot rhino-mat.png
+#   → against the same frame from the build before it, everything that
+#     differs is that one picture: 1676 px in a 92x31 block at rows 28-58,
+#     cols 7-97 (the mat, gone from the corner of the map) and 1201 px at
+#     rows 628-658, cols 1741-1797 (the same mat, now at the animal's rear,
+#     most of it hidden behind the body it is under). The remaining ten
+#     blocks are 1-12 px each and sit inside those two rectangles: the
+#     edges of the same picture.
 # THE FISH (`RYBA`, two, in the pool): their record writes `damage=20`
 # and ONE art state, `A_RUN`. There are no attack rows, so there is no
 # strike window and no attack box — and an authored number that is

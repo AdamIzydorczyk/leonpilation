@@ -244,6 +244,13 @@ opening chain. Concrete gaps to close:
   own 85/66 drift law places them; the reference build's collision
   plane gate (`obj.plane == mover.plane`) is why nothing on another
   plane is ever interactive, and nothing of theirs is)*
+- an entry may carry its OWN picture: a `.seq` line written inside a
+  bounded walker's property block is that animal's art at an offset, not
+  a placement — ZARIA.01's rhino ends `energy=60` and then writes
+  `PICT,panc.seq,20,29` (the mat it stands on). Read as a placement it
+  painted the map's top-left corner instead. Cooked as `attached_to`
+  (parent position + offset, FORMAT_VERSION 18), drawn under the body at
+  its side and gone while the animal is dying
 - palette ramp check: the reference video shows the ZAR.PAL
   blue/green ramp (entries ~12–17) brighter at runtime than the
   static data (item-slot interior, water) — likely a runtime

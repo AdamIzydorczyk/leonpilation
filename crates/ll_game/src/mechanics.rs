@@ -720,6 +720,7 @@ mod tests {
                 gravity: [-70.0, 70.0],
             }),
             group: None,
+            attached_to: None,
             plane: None,
             params: vec![stop],
         }
@@ -741,6 +742,7 @@ mod tests {
             energy: None,
             physics: None,
             group: None,
+            attached_to: None,
             plane: None,
             params: vec![],
         }
@@ -768,6 +770,7 @@ mod tests {
             energy: None,
             physics: None,
             group: Some(pt(hx, hy)),
+            attached_to: None,
             plane: None,
             params: vec![],
         })

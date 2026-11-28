@@ -9,6 +9,13 @@
 //! - `<TYPE>,<art>.seq,x,y` — a static picture placed at x,y: `PICT`
 //!   (backdrop planes `plan4..6`, foliage `lisc*`, …) and the members
 //!   of an expanded group (`GRABOBJ,kijek.seq,0,0`) use this form.
+//!   One exception, read from the shape of the list: such a line written
+//!   directly after another entry's OWN property lines, that entry being
+//!   a bounded walker (`bounds=`/`scope=`), is that entry's picture at an
+//!   OFFSET from it — ZARIA.01 ends the rhino's record
+//!   `…scope=40,150 energy=60` and then writes `PICT,panc.seq,20,29`.
+//!   Read as a placement it sits at the map's top-left corner. See
+//!   [`Placement::attached_to`].
 //! - `<TOKEN>,x,y,<stem>.grp` — a GROUP HEADER: the `.grp` record (the
 //!   ANIMACJE leaf table named by TOKEN) is itself a placement list
 //!   whose entries are offsets from the header position. Any token can
@@ -62,10 +69,23 @@ pub struct Placement {
     /// Set by the cooker on the members of an expanded group: the
     /// header's position. Members sharing it are one authored set.
     pub from_group: Option<(i32, i32)>,
+    /// The picture this line was authored INSIDE: a `.SEQ` image written
+    /// in another entry's own property block — ZARIA.01's rhino ends
+    /// `…scope=40,150 energy=60` and then `PICT,panc.seq,20,29`. Its
+    /// numbers are then an offset from that entry, not a world position:
+    /// read as one, the rhino's armour sits at the map corner (20,29).
+    /// The value is the parent entry's own position; the reference build
+    /// reads the same line the same way ("the mat belongs under the
+    /// rhino, not at the world corner", PR-95).
+    pub attached_to: Option<(i32, i32)>,
 }
 
 pub fn parse_placements(text: &str) -> Vec<Placement> {
     let mut out: Vec<Placement> = Vec::new();
+    // Whether the line before this one was a property of the placement
+    // above — the shape that says a `.SEQ` image below it belongs to
+    // that object rather than to the world. See `Placement::attached_to`.
+    let mut after_props = false;
     for line in text.lines() {
         let line = line.trim();
         if line.is_empty() || line.bytes().all(|c| c.is_ascii_digit()) {
@@ -78,6 +98,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
             && let Some(last) = out.last_mut()
         {
             last.props.push((k.trim().to_lowercase(), v.trim().to_owned()));
+            after_props = true;
             continue;
         }
         // Authored collision polylines belong to the placement above:
@@ -92,6 +113,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
             && let Some(last) = out.last_mut()
         {
             last.props.push(("collide".to_owned(), rest.to_owned()));
+            after_props = true;
             continue;
         }
         // Parameter/rect lines are not placements.
@@ -103,16 +125,34 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
             // (PICT planes, GRABOBJ tools…): art given directly, no script.
             [kind, art, x, y] if art.ends_with(".seq") => {
                 if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
+                    // A `.SEQ` image authored inside a patrol actor's own
+                    // record belongs to that actor: its two numbers are an
+                    // OFFSET from it, not a world position. ZARIA.01 writes
+                    // `NOSOROG,…,1700,600 / bounds=1680,1950 / scope=40,150
+                    // / energy=60` and then `PICT,panc.seq,20,29` — read as
+                    // a placement that picture sits at the map's top-left
+                    // corner, which is why the rhino "stands on nothing"
+                    // 1700 px away. An image that merely follows some other
+                    // object's property line, that object not being a
+                    // bounded walker, keeps its own authored position.
+                    let (px, py, attached_to) = match (after_props, out.last()) {
+                        (true, Some(p)) if is_patrol_actor(p) => {
+                            (p.x + x, p.y + y, Some((p.x, p.y)))
+                        }
+                        _ => (x, y, None),
+                    };
+                    after_props = false;
                     out.push(Placement {
                         kind: (*kind).to_owned(),
                         seq_stem: Some(art[..art.len() - 4].to_lowercase()),
                         mov: None,
-                        x,
-                        y,
+                        x: px,
+                        y: py,
                         props: Vec::new(),
                         group: None,
                         params: Vec::new(),
                         from_group: None,
+                        attached_to,
                     });
                 }
             }
@@ -120,6 +160,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
             // cooker. Any token may head one.
             [kind, x, y, grp] if grp.ends_with(".grp") => {
                 if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
+                    after_props = false;
                     out.push(Placement {
                         kind: (*kind).to_owned(),
                         seq_stem: None,
@@ -130,6 +171,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         group: Some(grp.to_lowercase()),
                         params: Vec::new(),
                         from_group: None,
+                        attached_to: None,
                     });
                 }
             }
@@ -149,6 +191,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         )
                         .filter_map(|t| t.trim().parse().ok())
                         .collect();
+                    after_props = false;
                     out.push(Placement {
                         kind: (*kind).to_owned(),
                         seq_stem: None,
@@ -159,6 +202,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         group: None,
                         params,
                         from_group: None,
+                        attached_to: None,
                     });
                 }
             }
@@ -166,6 +210,13 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
         }
     }
     out
+}
+
+/// A bounded patrol actor: the entry carries the authored `bounds=` or
+/// `scope=` of the enemy-placement grammar. This is what makes an image
+/// below it the actor's own — see `Placement::attached_to`.
+fn is_patrol_actor(p: &Placement) -> bool {
+    p.props.iter().any(|(k, _)| k == "bounds" || k == "scope")
 }
 
 /// One authored region line: `<TOKEN>,x1,y1;x2,y2`, an axis-aligned box
@@ -232,6 +283,34 @@ fn split_point(p: &str) -> Option<(i32, i32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ZARIA.01's rhino record, and TUNGA's shape of the same accident:
+    /// an image written below an object's properties is that object's own
+    /// only when the object is a bounded walker. See `Placement::attached_to`.
+    #[test]
+    fn an_image_inside_a_walker_s_own_record_is_that_walker_s() {
+        let src = "2\n\
+            NOSOROG,dummy,nos.mov,1700,600\n\
+            damage=10\n\
+            bounds=1680,1950\n\
+            scope=40,150\n\
+            energy=60\n\
+            PICT,panc.seq,20,29\n\
+            \n\
+            XCHG,dummy,xchg.mov,400,500\n\
+            xchg=5,2\n\
+            TABLICA,inna.seq,70,480\n";
+        let p = parse_placements(src);
+        assert_eq!(p.len(), 4, "{p:?}");
+        let armour = &p[1];
+        assert_eq!(armour.kind, "PICT");
+        assert_eq!(armour.attached_to, Some((1700, 600)));
+        assert_eq!((armour.x, armour.y), (1720, 629), "parent + authored offset");
+        let sign = p.last().expect("the sign is placed");
+        assert_eq!(sign.kind, "TABLICA");
+        assert_eq!(sign.attached_to, None, "its own object is not a walker");
+        assert_eq!((sign.x, sign.y), (70, 480), "so its own authored place");
+    }
 
     #[test]
     fn parses_movables_picts_and_skips_noise() {

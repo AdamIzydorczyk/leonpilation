@@ -80,8 +80,10 @@ fn sample() -> Manifest {
             // The two fields the level's own text carries verbatim: a
             // group header's position (ZARIA.01's pickables and its
             // waterfalls) and the parameter after the coordinates
-            // (its KAMIEN lines).
+            // (its KAMIEN lines). And the parent of an image authored
+            // inside another object's record (its rhino's armour).
             group: Some(PointI32 { x: 992, y: 610 }),
+            attached_to: Some(PointI32 { x: 1700, y: 600 }),
             plane: None,
             params: vec![1308],
         }],

@@ -703,6 +703,7 @@ mod tests {
                 gravity: [0.0, 100.0],
             }),
             group: None,
+            attached_to: None,
             plane: None,
             params: vec![],
         }

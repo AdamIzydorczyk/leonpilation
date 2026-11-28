@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 17;
+pub const FORMAT_VERSION: u32 = 18;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -318,6 +318,16 @@ pub struct PlacedObject {
     /// the whole set.
     #[serde(default)]
     pub group: Option<PointI32>,
+    /// The placement this picture was authored INSIDE: the position of
+    /// the entry whose own record carried it — ZARIA.01's rhino ends
+    /// `bounds=1680,1950 scope=40,150 energy=60` and then writes
+    /// `PICT,panc.seq,20,29`, which is the animal's armour laid at an
+    /// offset from it, not a picture at the world corner (20,29). `pos`
+    /// is therefore the parent's position plus that offset. The game
+    /// draws such a placement with the parent's body and stops drawing
+    /// it when the parent is gone; it is never a thing of its own.
+    #[serde(default)]
+    pub attached_to: Option<PointI32>,
     /// The parallax plane this placement rides: the index of the entry
     /// in `layers` (the level's `tlo=` list) that the object belongs
     /// to. The level states this itself, in `plany=` — one

@@ -776,6 +776,7 @@ fn bake_objects(
             energy: prop("energy").into_iter().flatten().next(),
             physics: script.physics,
             group: p.from_group.map(|(x, y)| PointI32 { x, y }),
+            attached_to: p.attached_to.map(|(x, y)| PointI32 { x, y }),
             plane: Some(plane),
             params: p.params,
         });
