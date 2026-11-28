@@ -406,6 +406,7 @@ fn bake_animations(
         // they are written, inclusive. This is how the original lets a
         // hit land — damage flows only through these windows.
         let mut atc: Vec<(usize, usize)> = Vec::new();
+        let mut pull: Vec<(usize, f32, f32)> = Vec::new();
         let mut armed: Option<usize> = None;
         for f in &mstate.frames {
             let Some(idx) = f.frame_index_1based.checked_sub(1) else { continue };
@@ -416,6 +417,9 @@ fn bake_animations(
             let row = timeline.len();
             if let Some(mv) = commanded_move(&f.directives) {
                 moves.push((row, mv.0, mv.1));
+            }
+            if let Some(pl) = commanded_pull(&f.directives) {
+                pull.push((row, pl.0, pl.1));
             }
             if let Some(to) = loop_target(&f.directives) {
                 loops.push((row, to));
@@ -459,6 +463,7 @@ fn bake_animations(
                 commands,
                 moves,
                 loops,
+                pull,
                 atc,
             });
         }
@@ -486,6 +491,19 @@ fn commanded_move(directives: &[String]) -> Option<(i32, i32)> {
     let joined = directives.join(",");
     let (head, rest) = joined.split_once(' ')?;
     if head != "m" {
+        return None;
+    }
+    let (dx, dy) = rest.split_once(',')?;
+    Some((dx.trim().parse().ok()?, dy.trim().parse().ok()?))
+}
+
+/// The `FC dx,dy` word on a frame row: the state's request on the
+/// engine's PULL channel, kept with the row that wrote it (see
+/// `StateTimeline::pull`). Same comma-split shape as `m`.
+fn commanded_pull(directives: &[String]) -> Option<(f32, f32)> {
+    let joined = directives.join(",");
+    let (head, rest) = joined.split_once(' ')?;
+    if head != "FC" {
         return None;
     }
     let (dx, dy) = rest.split_once(',')?;

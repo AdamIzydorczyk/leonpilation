@@ -154,6 +154,21 @@ pub struct StateTimeline {
     /// shipped scripts never disagree about which row is meant.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub loops: Vec<(usize, usize)>,
+    /// The velocity a row of art asks the body to hold: `(row, dx, dy)`,
+    /// rows indexing into `timeline`, in document order. This is an
+    /// `FC dx,dy` word written on a frame line. Where `m` moves the body
+    /// outright, `FC` is the engine's PULL channel: the reference build's
+    /// PR-250 traced it to the block the velocity integrator reads, and
+    /// to the soft form of a pull — the body is carried toward the pair
+    /// and no further, never pushed past it.
+    ///
+    /// In the shipped lion script three states write it: `A_FIGHT`, the
+    /// machete blow, whose `9,300,FC 100,0` … `19,200,FC 120,0` rows
+    /// carry him into the swing, and `A_JUMP`/`A_JUMP_S`, whose `FC 30,0`
+    /// and `FC 80,0` rows are the jump's own forward drift. No object
+    /// state in any shipped level writes one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pull: Vec<(usize, f32, f32)>,
     /// The windows a state arms its own attack: `(row that writes ATC_ON,
     /// row that writes ATC_OFF)`, both inclusive, indexing into
     /// `timeline`. This is the original's own law of hurting things —

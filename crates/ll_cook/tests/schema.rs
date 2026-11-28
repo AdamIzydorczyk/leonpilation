@@ -50,6 +50,7 @@ fn sample() -> Manifest {
             loops: vec![(1, 0)],
             // …and the attack window: armed at one row, disarmed at another.
             atc: vec![(0, 1)],
+            pull: vec![(1, 100.0, 0.0)],
         }],
         objects: vec![PlacedObject {
             kind: "LICHA".into(),
