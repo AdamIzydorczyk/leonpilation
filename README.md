@@ -57,7 +57,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | ↑ / W | look up (authored A_LOOKUP pose) away from climbables; on an extended ladder/rope it grabs and climbs instead |
 | ↓ / S | climb DOWN an extended ladder/rope; on the ground, nothing |
 | Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
-| X | use what the slot holds: answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose), or — in one place on ZARIA.01's east bank — puts the pickaxe into the rock and climbs (see below) |
+| X | his own action verb: with a weapon in hand it is the attack (the pose his script picks — on the ground, with Down held, or in the air); otherwise it answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose), or — in one place on ZARIA.01's east bank — puts the pickaxe into the rock and climbs (see below) |
 | G | ground-polyline overlay (solid lines) |
 | B | backdrop off/on (test view): every background layer drops out and the ground draws as solid lines |
 | R | reset to spawn |
@@ -253,6 +253,50 @@ cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i1,a1.2" --give s
 cargo run -p ll_game -q -- --spawn "1790,620" --script "i0.3,x,i4,w0.6" --give pickaxe --shot top.png
 #   → "the lion puts the pickaxe into the rock at (1790,622)" → "the lion
 #     cuts his way up the rock to (1844,380) and jumps out", on the ledge
+
+# FIGHTING (see `FightKit`, `creatures::Creature`). Both of his weapons
+# and every animal on the map are authored fight states: his `A_FIGHT`
+# family (`seq=fight`, the machete) and `A_FG_PACKA` family (`seq=fight2`,
+# the packa), each in the three poses HIS RAISERS pick — `A_FIGHT(1)=
+# K_FIRE,K_F1` on the ground, `A_FIGHT_DOWN(1)=…,K_DOWN,…` with Down held,
+# `A_FIGHT_UP(1)=…,K_GEN1,…` on air — then `A_FIGHT_END` as the recovery
+# (the packa's chain names that same end), and `A_DOSTAL` (`seq=hit`) as
+# the reaction his script raises out of EVERY state, `I -320,-250` and all.
+# The animals carry their own `A_ATAK`/`A_DOSTAL`/`A_DEAD` too, and they
+# are SOLID: they stop him and the only way past is over them. A hit lands
+# ONLY inside the window a state arms — his own `ATC_ON`…`ATC_OFF` rows,
+# cooked as `StateTimeline.atc`; an animal's while its `A_ATAK` runs — and
+# a bare touch never hurts. Life and bite are the placement's own
+# `energy=`/`damage=` (worm 20/15, spider 50/15, rhino 60/10); the lion's
+# is 22×16/10 = 35 (reference PR-550/PR-551). Out of energy costs a life
+# and the next one starts at the level's 100, and the interface says both:
+# `hud_energia`'s ten frames ARE the meter (the face fading to a bald
+# head), `cyfryd` counts the lives.
+cargo run -p ll_game -q -- --spawn "200,640" --script "i0.2,x,i2,x,i2"
+#   → "machete attacks (Ground): 150 rows, its strike open at ticks
+#     [(45, 99), (129, 150)]" → "the lion's blow lands on the licha at
+#     (245,682): life 20 -> -15, it dies"
+cargo run -p ll_game -q -- --spawn "1750,600" --script "i4"
+#   → the rhino walks up, blocks the way and bites: "the nosorog hits the
+#     lion for 10 …: energy 90" (its authored `damage=`), and the lion is
+#     pushed clear of its body, never through it
+# BALLOONS (`BAL`, six on ZARIA.01): the reference's shipped pickup path
+# (PR-536) — the pickup is skipped outright at full energy, it gives +32
+# and never past 100, and its authored `A_DEAD` (`bal_dym`) is the pop.
+# `--energy` is the scenario flag that puts him below full.
+cargo run -p ll_game -q -- --spawn "1262,420" --energy 60 --script "i0.5,w0.3,j0.6,w0.2,j0.6"
+#   → "the balloon at (1270,460) pops: energy 92" — and the same run
+#     without `--energy` pops nothing at all, as the original does
+# THE QUESTION-MARK BOXES (`SURPRISE`, two: (680,450) and (1720,250)):
+# authored pickups on the original's own pick verb, reached through the
+# same `rect_class_answer` test as the fruit and the tools. What the
+# original puts INSIDE one is nowhere in the readable data — so this
+# engine opens them into the reward on that same verb, its fruit, and
+# the level's own `GWIAZDKI` sparkle set keeps sparkling where the box
+# stood. Said plainly because it is the one part of the fight system the
+# data does not answer.
+cargo run -p ll_game -q -- --spawn "660,430" --script "w0.6,w0.6"
+#   → "the question-mark box at (680,450) opens: 1 fruit carried"
 
 # BACKDROP / PARALLAX: the depth drift is the level's own data. Its
 # LEVELDES block says `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and

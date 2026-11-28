@@ -113,6 +113,17 @@ pub fn spawn_pos(obj: &PlacedObject, rest_frame_h: i32) -> (f32, f32) {
     (obj.pos.x as f32, obj.pos.y as f32 + rest_frame_h as f32)
 }
 
+/// What a creature is doing with its body: walking, taking a hit
+/// (`A_DOSTAL`, the authored `*_hit` sheets), or dying (`A_DEAD`, the
+/// authored `*_death` sheets). The original's own animal scripts carry
+/// all three — the same three-state law as the lion's.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Phase {
+    Alive,
+    Hit,
+    Dying,
+}
+
 pub struct Creature {
     /// Index into `manifest.objects`; the draw path reads art from there.
     pub src_index: usize,
@@ -135,10 +146,43 @@ pub struct Creature {
     /// Last non-zero patrol intent (survives the pause at the bounds).
     dir: f32,
 
+    /// The body the lion is blocked by: the authored sprite frame's
+    /// box around the foot position. ENGINE READING: the original asks
+    /// shape boxes it never wrote out numerically; what this engine
+    /// uses is the drawn frame itself, inset 8 px so neighbouring art
+    /// (a spider's legs) does not count as shoulders.
+    half_w: f32,
+    top_off: f32,
+
+    /// Life: the authored `energy=` (worm 20, spider 50, rhino 60 —
+    /// the reference's PR-551 read that these placement properties ARE
+    /// applied by the class property reader), spent by what the lion's
+    /// hits carry.
+    hp: f32,
+    /// What its own attack carries: the authored `damage=` (worm 10/15,
+    /// spider 15, rhino 10 on ZARIA.01). Applied verbatim, exactly as
+    /// the reference's PR-550 read does for the lion's own 22×16/10.
+    damage: f32,
+    /// `Alive` walks; `Hit` plays the authored `A_DOSTAL` (the `*_hit`
+    /// sheets exist for every creature); `Dying` plays the authored
+    /// `A_DEAD` once and asks to be removed when it ends.
+    phase: Phase,
+    phase_seconds: f32,
+    /// Which attack (`Lion::fight_id`) last struck it: one swing lands
+    /// at most one hit per creature.
+    last_hit_fight: u32,
+
     grounding: Option<usize>,
     run_anim: usize,
     atk_anim: Option<usize>,
+    hit_anim: Option<usize>,
+    dead_anim: Option<usize>,
     attack_len: f32,
+    /// Wall-clock lengths of the authored reaction and death states,
+    /// at the object row-clock scale — the same clock their art plays
+    /// at, so the state and the animation end together.
+    hit_len: f32,
+    dead_len: f32,
     /// True while the A_ATAK state is playing (the combat pass will
     /// read this to apply contact damage).
     pub attacking: bool,
@@ -154,9 +198,14 @@ pub struct Creature {
 }
 
 impl Creature {
-    /// Spawn an actor. `rest_frame_h` is the height of `rest_frame()`'s
-    /// sprite frame (from the sheet), used only to place the foot.
-    pub fn from_placed(src_index: usize, obj: &PlacedObject, rest_frame_h: i32) -> Option<Self> {
+    /// Spawn an actor. `rest_frame` is the size of `rest_frame()`'s
+    /// sprite frame (from the sheet): its height places the foot, its
+    /// width bounds the body the lion can be stopped by.
+    pub fn from_placed(
+        src_index: usize,
+        obj: &PlacedObject,
+        rest_frame: (i32, i32),
+    ) -> Option<Self> {
         if !is_actor(obj) {
             return None;
         }
@@ -171,12 +220,14 @@ impl Creature {
         let phys = obj.physics?;
         let run_anim = run_anim_index(obj);
         let atk_anim = obj.anims.iter().position(|a| a.state == "A_ATAK");
+        let hit_anim = obj.anims.iter().position(|a| a.state == "A_DOSTAL");
+        let dead_anim = obj.anims.iter().position(|a| a.state == "A_DEAD");
         let scope_x = obj.scope.first().copied().unwrap_or(0) as f32;
         let scope_y = obj.scope.get(1).map_or(scope_x, |v| *v as f32);
         let spawn = if swimmer {
             (obj.pos.x as f32, obj.pos.y as f32)
         } else {
-            spawn_pos(obj, rest_frame_h)
+            spawn_pos(obj, rest_frame.1)
         };
         Some(Self {
             src_index,
@@ -193,10 +244,23 @@ impl Creature {
             gravity: phys.gravity[1],
             swimmer,
             dir: -1.0,
+            half_w: ((rest_frame.0 - 16) / 2).max(8) as f32,
+            top_off: (rest_frame.1 - 4).max(8) as f32,
+            hp: obj.energy.unwrap_or(20) as f32,
+            damage: obj.damage.unwrap_or(0) as f32,
+            phase: Phase::Alive,
+            phase_seconds: 0.0,
+            last_hit_fight: u32::MAX,
             grounding: None,
             run_anim,
             atk_anim,
+            hit_anim,
+            dead_anim,
             attack_len: atk_anim
+                .map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
+            hit_len: hit_anim
+                .map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
+            dead_len: dead_anim
                 .map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
 
             attacking: false,
@@ -206,6 +270,96 @@ impl Creature {
             moved: 0.0,
             entry: 0,
         })
+    }
+
+    /// The body as the lion meets it: a solid rectangle standing on the
+    /// foot line. It BLOCKS him (the original's collision law is
+    /// push-out, not damage — a touch shoves, it does not hurt; see
+    /// `main.rs`); he clears it by jumping over it, and the rectangle
+    /// is only as wide as the creature's own drawn frame.
+    pub fn body_box(&self) -> (f32, f32, f32, f32) {
+        (self.x - self.half_w, self.y - self.top_off, self.x + self.half_w, self.y)
+    }
+
+    /// Whether its authored attack state (`A_ATAK`) is running.
+    pub fn attacking(&self) -> bool {
+        self.attacking
+    }
+
+    /// Where its blow answers from while the attack runs: its own body,
+    /// reached out by the same distance the lion's blow uses
+    /// (`ATTACK_BOX`). ENGINE READING: the original arms the attack
+    /// from the state and measures the hit between shape boxes whose
+    /// numbers it never writes; measuring the reach from the body —
+    /// not from the foot point — is what lets a wide animal still
+    /// reach what it is blocking.
+    pub fn attack_box(&self) -> (f32, f32, f32, f32) {
+        let b = self.body_box();
+        (
+            b.0 - ATTACK_BOX.0,
+            b.1 - 10.0,
+            b.2 + ATTACK_BOX.0,
+            b.3 + 10.0,
+        )
+    }
+
+    /// Whether the lion's foot point stands where this animal's blow
+    /// would reach — the same box the hit is measured in, so an animal
+    /// that can reach him does swing at him. Measuring 40 px from the
+    /// animal's own centre instead made the reach smaller than a wide
+    /// animal's body: a rhino could never strike what it was blocking.
+    fn reach_covers(&self, lion: (f32, f32)) -> bool {
+        let b = self.attack_box();
+        lion.0 >= b.0 && lion.0 <= b.2 && lion.1 >= b.1 && lion.1 <= b.3
+    }
+
+    /// The authored life left in it.
+    pub fn hp(&self) -> f32 {
+        self.hp
+    }
+
+    /// What its own attack would take off the lion: the authored
+    /// `damage=`, verbatim. Zero for a creature the level gave none,
+    /// which is the same as not attacking at all.
+    pub fn attack_damage(&self) -> f32 {
+        self.damage
+    }
+
+    pub fn phase(&self) -> Phase {
+        self.phase
+    }
+
+    /// Take the lion's strike: `dmg` is what his body carries
+    /// (`LION_CONTACT_DAMAGE`, the value the original mirrors for
+    /// him). One hit per started attack. The reaction is the
+    /// creature's own `A_DOSTAL`; at zero life it plays its own
+    /// `A_DEAD` instead and asks to be taken out when that ends.
+    pub fn hit_by_lion(&mut self, fight_id: u32, dmg: f32) {
+        // A dying animal takes no more blows; a reeling one does. The
+        // lion's own body has a grace after a hit (`Lion::hit_from`),
+        // but an animal's limit is one hit per swing — the strike's id,
+        // not a clock — so the next swing lands whenever its state says
+        // it does.
+        if self.phase == Phase::Dying || fight_id == self.last_hit_fight {
+            return;
+        }
+        self.last_hit_fight = fight_id;
+        self.hp -= dmg;
+        self.attacking = false;
+        self.attack_timer = 0.0;
+        if self.hp <= 0.0 {
+            self.phase = Phase::Dying;
+            self.phase_seconds = self.dead_len;
+        } else {
+            self.phase = Phase::Hit;
+            self.phase_seconds = self.hit_len;
+        }
+    }
+
+    /// True once the authored death state has played out: the caller
+    /// hides the placement and drops the body.
+    pub fn dying_finished(&self) -> bool {
+        self.phase == Phase::Dying && self.phase_seconds <= 0.0
     }
 
     /// Advance playback for one rendered frame (the draw path resolves
@@ -263,16 +417,25 @@ impl Creature {
         }
 
         self.cooldown = (self.cooldown - dt).max(0.0);
+        // Hit and dying are the creature's own authored states, run on
+        // the same row clock their art plays at; they own the body for
+        // their length — no patrol, no notice, no new attack.
+        if self.phase != Phase::Alive {
+            self.phase_seconds -= dt;
+            if self.phase == Phase::Hit && self.phase_seconds <= 0.0 {
+                self.phase = Phase::Alive;
+            }
+        }
         if self.attacking {
             self.attack_timer -= dt;
             if self.attack_timer <= 0.0 {
                 self.attacking = false;
                 self.cooldown = ATTACK_COOLDOWN;
             }
-        } else if self.atk_anim.is_some()
+        } else if self.phase == Phase::Alive
+            && self.atk_anim.is_some()
             && self.cooldown <= 0.0
-            && (lion.0 - self.x).abs() < ATTACK_BOX.0
-            && (lion.1 - self.y).abs() < ATTACK_BOX.1
+            && self.reach_covers(lion)
         {
             self.attacking = true;
             self.attack_timer = self.attack_len;
@@ -291,7 +454,7 @@ impl Creature {
         } else if !self.swimmer && self.x >= self.bounds.1 {
             dir = -1.0;
         }
-        if self.attacking {
+        if self.attacking || self.phase != Phase::Alive {
             dir = 0.0;
         } else if noticed {
             dir = (lion.0 - self.x).signum();
@@ -336,7 +499,12 @@ impl Creature {
     }
 
     fn active_anim(&self) -> usize {
-        if self.attacking { self.atk_anim.unwrap_or(self.run_anim) } else { self.run_anim }
+        match self.phase {
+            Phase::Dying => self.dead_anim.unwrap_or(self.run_anim),
+            Phase::Hit => self.hit_anim.unwrap_or(self.run_anim),
+            Phase::Alive if self.attacking => self.atk_anim.unwrap_or(self.run_anim),
+            Phase::Alive => self.run_anim,
+        }
     }
 }
 
@@ -348,13 +516,14 @@ fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
         commands: Vec::new(),
         moves: Vec::new(),
         loops: Vec::new(),
+        atc: Vec::new(),
     }
 }
 
 /// Wall-clock length of one playthrough of a time-fed state, at the
 /// row-clock playback scale (this is also the attack state's lifetime,
 /// keeping the state timer and the animation in lockstep).
-fn anim_seconds(anim: &ObjectAnim) -> f32 {
+pub(crate) fn anim_seconds(anim: &ObjectAnim) -> f32 {
     let total = anim.timeline.iter().map(|(_, d, _)| *d as f32 / 1000.0).sum::<f32>();
     if total <= 0.0 { FALLBACK_STATE_SECONDS } else { total / TIME_FEED_SCALE }
 }
@@ -362,7 +531,7 @@ fn anim_seconds(anim: &ObjectAnim) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lion::PHYS_DT;
+    use crate::lion::{PHYS_DT, LION_CONTACT_DAMAGE};
     use ll_cook::manifest::{ObjectPhysics, PointI32};
 
     fn worm() -> PlacedObject {
@@ -396,6 +565,30 @@ mod tests {
                     transitions: vec![],
                     physics: None,
                 },
+                ObjectAnim {
+                    state: "A_DOSTAL".into(),
+                    sheet: "licha_hit".into(),
+                    frame: 0,
+                    mirrored: true,
+                    // The real `LICHA.MOV` reaction: six rows of 200 ms.
+                    timeline: (0..6).map(|i| (i as usize, 200, true)).collect(),
+                    by_x: false,
+                    gate: None,
+                    transitions: vec![],
+                    physics: None,
+                },
+                ObjectAnim {
+                    state: "A_DEAD".into(),
+                    sheet: "licha_death".into(),
+                    frame: 0,
+                    mirrored: true,
+                    // And its death: ten rows of 400 ms.
+                    timeline: (0..10).map(|i| (i as usize, 400, true)).collect(),
+                    by_x: false,
+                    gate: None,
+                    transitions: vec![],
+                    physics: None,
+                },
             ],
             bounds: Some([100, 180]),
             scope: vec![20],
@@ -411,8 +604,10 @@ mod tests {
         }
     }
 
-    /// rest frame h = 31 → spawn foot = 681 (the authored foot line).
-    const FOOT: i32 = 31;
+    /// The rest frame's size — `(w, h)` is the picture the body and the
+    /// foot line are read from: h = 31 → spawn foot = 681, the authored
+    /// foot line.
+    const FRAME: (i32, i32) = (32, 31);
 
     #[test]
     fn pacing_rows_hold_the_last_frame_never_an_index() {
@@ -423,7 +618,7 @@ mod tests {
         obj.anims[0].by_x = false;
         obj.anims[0].timeline =
             vec![(0, 100, true), (1, 100, true), (NO_ART_FRAME, 4400, false)];
-        let mut c = Creature::from_placed(0, &obj, FOOT).unwrap();
+        let mut c = Creature::from_placed(0, &obj, FRAME).unwrap();
         // 40 fixed steps = 1/3 s of wall clock → row-clock feed 4/3 s:
         // deep inside the authored hold (past the 0.2 s of art rows).
         for _ in 0..40 {
@@ -446,7 +641,7 @@ mod tests {
     }
 
     fn spawn() -> Creature {
-        Creature::from_placed(0, &worm(), FOOT).expect("worm is an actor")
+        Creature::from_placed(0, &worm(), FRAME).expect("worm is an actor")
     }
 
     #[test]
@@ -470,7 +665,7 @@ mod tests {
         // scope=100 (like PAJAK): notice range wider than the attack
         // box, so a lion 50 px away is chased, not fought yet.
         let wide = PlacedObject { scope: vec![100], ..worm() };
-        let mut c = Creature::from_placed(0, &wide, FOOT).unwrap();
+        let mut c = Creature::from_placed(0, &wide, FRAME).unwrap();
         let terrain = flat();
         for _ in 0..120 {
             c.step(PHYS_DT, &terrain, (5000.0, 680.0), 700.0); // settle + patrol left
@@ -556,7 +751,7 @@ mod tests {
             physics: Some(ObjectPhysics { accel: [100.0, 0.0], cap: [40.0, 0.0], gravity: [0.0, 0.0] }),
             ..worm()
         };
-        let mut c = Creature::from_placed(0, &obj, FOOT).unwrap();
+        let mut c = Creature::from_placed(0, &obj, FRAME).unwrap();
         let terrain = flat();
         for _ in 0..300 {
             c.step(PHYS_DT, &terrain, (5000.0, 680.0), 700.0);
@@ -573,7 +768,70 @@ mod tests {
         ];
         for o in &statics {
             assert!(!is_actor(o));
-            assert!(Creature::from_placed(0, o, FOOT).is_none());
+            assert!(Creature::from_placed(0, o, FRAME).is_none());
         }
+    }
+
+    /// The placement's authored `energy=` is the animal's life (the
+    /// reference's PR-551 read: the class property reader applies these
+    /// values), and the `*_hit` / `*_death` sheets its `.MOV` carries
+    /// are what it plays when the lion's blow lands.
+    #[test]
+    fn a_worm_takes_two_blow_and_then_its_own_death() {
+        let mut c = Creature::from_placed(0, &worm(), FRAME).expect("worm is an actor");
+        assert_eq!(c.hp(), 20.0, "authored energy= is its life");
+        assert_eq!(c.attack_damage(), 15.0, "and authored damage= is its bite");
+        // A worm (authored life 20) cannot take the lion's whole 35;
+        // the tougher animals the level places — the rhino at 60 — can.
+        c.hit_by_lion(7, 5.0);
+        assert_eq!(c.phase(), Phase::Hit, "its `A_DOSTAL` answers the blow");
+        assert_eq!(c.hp(), 15.0);
+        // One swing, one hit: the same attack id cannot strike twice.
+        c.hit_by_lion(7, LION_CONTACT_DAMAGE);
+        assert_eq!(c.hp(), 15.0);
+        c.hit_by_lion(8, LION_CONTACT_DAMAGE);
+        assert_eq!(c.phase(), Phase::Dying, "out of life: its `A_DEAD` plays");
+        assert!(!c.dying_finished(), "and it plays to the end of its rows");
+    }
+
+    #[test]
+    fn a_struck_animal_stands_until_its_own_reaction_is_done() {
+        // The reaction is its state, on its own clock: the six authored
+        // rows of 200 ms at the object row-clock scale — the same clock
+        // its art plays at, so the pose and the state end together.
+        let obj = worm();
+        let mut c = Creature::from_placed(0, &obj, FRAME).unwrap();
+        let terrain = flat();
+        let (x0, y0) = (c.x, c.y);
+        let far = (x0 + 400.0, y0);
+        c.hit_by_lion(1, 5.0);
+        assert_eq!(c.phase(), Phase::Hit);
+        for _ in 0..30 {
+            c.step(PHYS_DT, &terrain, far, 700.0);
+            assert_eq!(c.x, x0, "the animal holds through its `A_DOSTAL`");
+        }
+        assert_eq!(c.phase(), Phase::Hit, "0.25 s of steps: still reeling");
+        // 6 × 200 ms at the ÷4 row clock is 0.3 s: past that the animal
+        // is itself again — the hit is not a death.
+        for _ in 0..15 {
+            c.step(PHYS_DT, &terrain, far, 700.0);
+        }
+        assert_eq!(c.phase(), Phase::Alive, "its rows are done: the worm walks again");
+        assert!(c.x < x0, "back on its patrol, x={}", c.x);
+    }
+
+    /// The body the lion is stopped by: the creature's own drawn frame,
+    /// standing on its foot line — and its blow reaches from the same
+    /// box that raised its `A_ATAK`.
+    #[test]
+    fn an_animal_has_a_body_that_stands_on_its_foot_line() {
+        let c = Creature::from_placed(0, &worm(), FRAME).unwrap();
+        let (x1, y1, x2, y2) = c.body_box();
+        assert_eq!(y2, c.y, "the box stands on the foot line");
+        assert!(y1 < y2, "and rises to the top of its art");
+        assert!(x1 < c.x && x2 > c.x, "and the foot is inside it");
+        assert!(x2 - x1 < FRAME.0 as f32, "narrower than the picture: legs are not shoulders");
+        let (a1, _b1, a2, b2) = c.attack_box();
+        assert!(a1 < x1 && a2 > x2 && b2 > y2, "its blow reaches past its body");
     }
 }

@@ -29,14 +29,14 @@ mod mechanics;
 mod terrain;
 
 use assets::LevelAssets;
-use creatures::Creature;
+use creatures::{Creature, Phase};
 use gadgets::Gadget;
 use inputs::Script;
 use items::{Inventory, ItemKind, WorldItem};
 use follow::FollowCam;
 use lion::{
-    Action, Animator, ChiselZone, ClimbZone, Facing, Lion, StepInput, Tempo, Water,
-    MAX_WATER_BOXES, PHYS_DT,
+    Action, Animator, ChiselZone, ClimbZone, Facing, FightSpec, FightVariant, Lion, StepInput,
+    Tempo, Water, ENERGY_AT_START, LION_CONTACT_DAMAGE, MAX_WATER_BOXES, PHYS_DT,
 };
 use mechanics::{Boulder, Supply, Waterfall};
 use terrain::{Terrain, Wall};
@@ -85,6 +85,13 @@ struct Args {
     /// from one command, like every other scenario here.
     #[arg(long, value_name = "ITEM", value_parser = parse_item, value_delimiter = ',', hide = true)]
     give: Vec<ItemKind>,
+    /// Test aid: start the level with this much life (0…100). The
+    /// level's own number is the full 100 the original lands at level
+    /// start; a balloon only answers below full, and so does the head
+    /// in the interface, so the number has to be reachable from one
+    /// command like every other scenario here.
+    #[arg(long, value_name = "ENERGY", default_value_t = 100.0, hide = true)]
+    energy: f32,
     /// Test aid: how fast the water of a running fall runs down its
     /// column, px/s — game feel is judged in the window, so it is
     /// settable from the command line instead of by recompiling.
@@ -186,6 +193,33 @@ struct Game {
     /// wall-clock length of one pass of its rows.
     chisel_timeline: Option<StateTimeline>,
     chisel_seconds: f32,
+    /// The lion's own fight kit: every attack state his script holds —
+    /// machete (`A_FIGHT` family) and packa (`A_FG_PACKA` family),
+    /// each in its ground/down/up variants — with the row-derived
+    /// clocks and the tick ranges of their authored `ATC_ON`…`ATC_OFF`
+    /// windows, plus the recovery (`A_FIGHT_END`) and the hit
+    /// reaction (`A_DOSTAL`). None for a level whose lion cannot fight.
+    fight: Option<FightKit>,
+    /// The attack running right now, with the row list and windows it
+    /// was read with: the animation plays it, and the strike test reads
+    /// its windows. `None` between attacks.
+    active_fight: Option<FightSpec>,
+    /// The hit reaction (A_DOSTAL, `seq=hit`), from the lion's own
+    /// records: nine rows of 200 ms of the `hit` sheet.
+    hit_timeline: Option<StateTimeline>,
+    /// The lives the HUD counts. The original's ZARIA.01 LP frame
+    /// starts at this many; a spent energy takes one, and what the
+    /// number reaching zero does (the original exits the level) is
+    /// still open here.
+    lives: u32,
+    /// The level's balloons (`BAL` placements, six on ZARIA.01): their
+    /// points, and which have popped. The heal and pop rules are the
+    /// reference build's shipped pickup path (PR-536): +32 clamped to
+    /// 100, skipped at full energy — with the authored `bal_dym` pop.
+    balloons: Vec<Balloon>,
+    /// The question-mark boxes (`SURPRISE`): authored pickups on the
+    /// same pick verb as the fruit; see `SurpriseBox`.
+    surprises: Vec<SurpriseBox>,
     /// The boulder the current gesture is working on, released at
     /// `pry_push_ticks`; nothing while no gesture is running.
     pry_target: Option<usize>,
@@ -207,6 +241,9 @@ struct Game {
     /// platformer (the authored `A_DRAP`).
     prev_diving_out: bool,
     prev_action: Option<Action>,
+    /// The attack the last tick was playing (`Lion::fight_id` counts
+    /// them): a new id is a new attack, and its rows start again.
+    prev_fight_id: u32,
     /// Per-object playback state, parallel to `manifest.objects`
     /// (None for static pictures and for creatures — those own their
     /// `Creature` state, whose animator covers playback).
@@ -273,7 +310,10 @@ impl Game {
         let level = assets::load(&mut renderer, &self.args.assets)?;
         self.water_tracks = build_water_tracks(&level);
         let (sx, sy) = spawn_point(&self.args, &level);
-        let lion = Lion::new(sx, sy);
+        let mut lion = Lion::new(sx, sy);
+        // The scenario's starting life when the command asks for less
+        // than the level's own (see `Args::energy`).
+        lion.set_energy(self.args.energy);
 
         self.walk_timeline = find_timeline(&level.manifest.animations, "A_WALK", "walk").cloned();
         // A_DRAP is the real idle performance: a long pose/breathing
@@ -342,6 +382,30 @@ impl Game {
                 self.chisel_seconds
             );
         }
+        // The lion's fight kit, from his own state records: both
+        // weapons, the three poses each, and the windows their rows arm.
+        self.fight = load_fight(&level.manifest.animations);
+        self.hit_timeline = find_timeline(&level.manifest.animations, "A_DOSTAL", "hit").cloned();
+        log::info!(
+            "the lion's fight: {}",
+            match &self.fight {
+                Some(f) => format!(
+                    "{} hand(s), {} attack state(s)",
+                    f.hands.len(),
+                    f.hands
+                        .iter()
+                        .map(|(_, s)| s.iter().filter(|x| x.is_some()).count())
+                        .sum::<usize>()
+                ),
+                None => "this level's lion has no attack states".into(),
+            }
+        );
+        // The level's balloons and question-mark boxes, and the lives
+        // the HUD counts: the original's level-start verb lands energy
+        // 100 and 5 lives (reference PR-550).
+        self.balloons = level_balloons(&level.manifest.objects);
+        self.surprises = level_surprises(&level.manifest.objects);
+        self.lives = START_LIVES;
         // The water, from the level's own records: the `DRECT` it places
         // over its pool, the two lion states that run there, and what the
         // exit state commands. A level that places no box has no dive.
@@ -387,6 +451,7 @@ impl Game {
                         commands: Vec::new(),
                         moves: Vec::new(),
                         loops: Vec::new(),
+                        atc: Vec::new(),
                     };
                     let mut a = Animator::new();
                     a.set_timeline(&tl, Tempo::LegacyLoop);
@@ -403,7 +468,7 @@ impl Game {
             .filter_map(|(i, o)| {
                 let anim_i = o.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
                 let frame = sheet_frame(&level, &o.anims[anim_i].sheet, creatures::rest_frame(o))?;
-                Creature::from_placed(i, o, frame.h as i32)
+                Creature::from_placed(i, o, (frame.w as i32, frame.h as i32))
             })
             .collect();
         self.gadgets = level
@@ -763,15 +828,29 @@ impl Game {
                 // stone gesture; the boulder comes loose at the row of
                 // that gesture where its art has the stick bite.
                 if input.use_pressed && self.pry_target.is_none() && !lion.chiselling() {
-                    // The pickaxe into the rock is asked FIRST: where the
-                    // level's `KILOF_PL` box answers, that same key is
-                    // `A_KILOF` — his own state, raised by that box and
-                    // named for that tool (`A_KILOF(1)=K_FIRE,AC_KILOF,
-                    // K_F4`) — and not a gesture at a stone.
-                    if !start_chisel(lion, &mut self.inventory) {
-                        let pry = self.pry_ticks;
-                        self.pry_target =
-                            start_pry(&self.boulders, level, lion, &mut self.inventory, pry);
+                    // A weapon in hand answers first: his own attack state.
+                    // The pose is the one his script's raisers describe —
+                    // `A_FIGHT(1)=K_FIRE,K_F1` on the ground, `A_FIGHT_DOWN
+                    // (1)=…,K_DOWN,…` with Down held, `A_FIGHT_UP(1)=…,
+                    // K_GEN1,…` on air — and the hand is the weapon he holds.
+                    let fought = start_fight(
+                        lion,
+                        &self.fight,
+                        &self.inventory,
+                        input.down,
+                        &mut self.active_fight,
+                    );
+                    if !fought {
+                        // The pickaxe into the rock is asked NEXT: where the
+                        // level's `KILOF_PL` box answers, that same key is
+                        // `A_KILOF` — his own state, raised by that box and
+                        // named for that tool (`A_KILOF(1)=K_FIRE,AC_KILOF,
+                        // K_F4`) — and not a gesture at a stone.
+                        if !start_chisel(lion, &mut self.inventory) {
+                            let pry = self.pry_ticks;
+                            self.pry_target =
+                                start_pry(&self.boulders, level, lion, &mut self.inventory, pry);
+                        }
                     }
                 }
                 if let Some(target) = self.pry_target {
@@ -803,6 +882,22 @@ impl Game {
                     );
                 }
             }
+            // The fight, then the balloons and the question-mark boxes,
+            // answered once both bodies have moved this tick.
+            step_fight(
+                lion,
+                &mut self.creatures,
+                self.fight.as_ref(),
+                &mut self.active_fight,
+                &mut self.balloons,
+                &mut self.surprises,
+                &mut self.inventory,
+                &mut self.object_anims,
+                &mut self.hidden_objects,
+                &mut self.lives,
+                spawn_point(&self.args, level),
+                level,
+            );
             self.phys_steps += 1;
             self.phys_acc -= PHYS_DT;
             steps += 1;
@@ -820,22 +915,34 @@ impl Game {
 
         // --- animation follows the physical state
         let action = lion.action();
-        if matches!(
-            action,
-            Action::Air
-                | Action::Climb
-                | Action::LookUp
-                | Action::Pry
-                | Action::Chisel
-                | Action::Dive
-                | Action::DiveOut
-        ) && self.prev_action != Some(action)
+        // A fresh attack replays from row 0 even when it is the pose he
+        // is already holding: two presses of X are two attacks, and his
+        // own state — not the animator's clock — says when one ends.
+        let fresh_strike = lion.fighting() && self.prev_fight_id != lion.fight_id();
+        if fresh_strike
+            || matches!(
+                action,
+                Action::Air
+                    | Action::Climb
+                    | Action::LookUp
+                    | Action::Pry
+                    | Action::Chisel
+                    | Action::Dive
+                    | Action::DiveOut
+                    | Action::Fight
+                    | Action::FightDown
+                    | Action::FightUp
+                    | Action::FightEnd
+                    | Action::Hit
+            )
+                && self.prev_action != Some(action)
         {
             // Fresh jump or fresh grip: replay the state from frame 0
             // even if we held the previous state's last frame.
             lion.animator().restart();
         }
         self.prev_action = Some(action);
+        self.prev_fight_id = lion.fight_id();
         let timeline = match action {
             Action::Walk => self
                 .walk_timeline
@@ -868,6 +975,25 @@ impl Game {
                 .exit_timeline
                 .as_ref()
                 .map(|t| (t, Tempo::Cycle(self.exit_seconds))),
+            // Fighting: the attack's own row list, played once across
+            // exactly the ticks its rows gave it — the same way the
+            // stone gesture and the water states are played — then the
+            // authored end the state's chain names. The strike windows
+            // were converted at this same clock, so the blow lands at
+            // the rows the art has the arm out.
+            Action::Fight | Action::FightDown | Action::FightUp => self
+                .active_fight
+                .as_ref()
+                .map(|s| (&s.timeline, Tempo::Cycle(s.atk_seconds()))),
+            Action::FightEnd => self
+                .active_fight
+                .as_ref()
+                .map(|s| (&s.end_timeline, Tempo::Cycle(s.end_seconds()))),
+            // The hit reaction (`A_DOSTAL`): his own nine rows, once.
+            Action::Hit => self
+                .hit_timeline
+                .as_ref()
+                .map(|t| (t, Tempo::LegacyHold)),
             Action::Air => self
                 .jump_timeline
                 .as_ref()
@@ -1039,7 +1165,7 @@ impl Game {
             sprites.extend(ground_line_sprites(&self.ground_lines, dtex));
         }
 
-        if let Some(spr) = lion_sprite(level, lion, frame_idx) {
+        if let Some(spr) = lion_sprite(level, lion, frame_idx, self.inventory.selected()) {
             sprites.push(spr);
         }
 
@@ -1047,7 +1173,7 @@ impl Game {
         // bottom-left, the item slot bottom-right — every pixel and
         // position from this level's `belka.des` belt (see
         // `hud_sprites`).
-        sprites.extend(hud_sprites(&self.inventory, level, cam));
+        sprites.extend(hud_sprites(&self.inventory, level, cam, lion.energy(), self.lives));
 
         let camera = Camera::new(cam.left, cam.top, cam.view_w, cam.view_h);
 
@@ -1149,7 +1275,7 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
         .filter_map(|(i, o)| {
             let anim_i = o.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
             let frame = sheet_frame(&level, &o.anims[anim_i].sheet, creatures::rest_frame(o))?;
-            Creature::from_placed(i, o, frame.h as i32)
+            Creature::from_placed(i, o, (frame.w as i32, frame.h as i32))
         })
         .collect();
     let lion_pos = (lion.x, lion.y);
@@ -1227,7 +1353,7 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
         let dtex = renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]);
         sprites.extend(ground_line_sprites(&ground, dtex));
     }
-    if let Some(spr) = lion_sprite(&level, &lion, 0) {
+    if let Some(spr) = lion_sprite(&level, &lion, 0, None) {
         sprites.push(spr);
     }
 
@@ -1750,6 +1876,557 @@ fn row_ticks(ms: u32) -> i64 {
     (ms as f32 / 4.0 / 1000.0 / PHYS_DT).round() as i64
 }
 
+/// One authored state's whole row list in fixed-step ticks: the same
+/// ÷4 clock its animation plays at, so the state and its art end
+/// together.
+fn state_ticks(tl: &StateTimeline) -> i64 {
+    row_ticks(tl.timeline.iter().map(|(_, d)| *d).sum())
+}
+
+/// The lives the HUD's bottom-left digits count. The original lands
+/// this many at level start (reference PR-550 reads its level-start
+/// verb: 5 lives, energy 100); what runs out at zero — the original
+/// exits the level — is still open in this engine, so the number only
+/// counts down.
+const START_LIVES: u32 = 5;
+
+/// The lion's attacks, read from his own state records at level load:
+/// both weapons he carries — the machete (`A_FIGHT` family, `seq=fight`)
+/// and the packa (`A_FG_PACKA` family, `seq=fight2`) — each in the
+/// three poses his script chooses between by what he is doing
+/// (`A_FIGHT(1)=K_FIRE,K_F1` on the ground, `…_DOWN(1)=…,K_DOWN,…` with
+/// Down held, `…_UP(1)=…,K_GEN1,…` on air), plus the recovery
+/// (`A_FIGHT_END`) every hand's chain names as its exit. A level whose
+/// lion has no such states has no fight at all.
+#[derive(Clone, Debug)]
+pub struct FightKit {
+    hands: Vec<(ItemKind, [Option<FightSpec>; 3])>,
+    /// The lion's own hit reaction (`A_DOSTAL`) in ticks. His script
+    /// raises it out of EVERY state (`A_DOSTAL(1)=AC_ENEMY_ATC`), so
+    /// this is how long his reel runs — and the reference build's
+    /// hit gate (PR-539: the hit must not re-trigger every tick) is
+    /// `Lion::hit_from`'s grace of the same length.
+    hit_len: i64,
+}
+
+impl FightKit {
+    /// The attack for the weapon in hand, in the pose the player's
+    /// keys say. A hand the level never cooked cannot swing: the
+    /// engine would rather do nothing than borrow the other weapon's
+    /// art and call it the packa.
+    fn spec(&self, held: ItemKind, variant: FightVariant) -> Option<&FightSpec> {
+        self.hands
+            .iter()
+            .find(|(k, _)| *k == held)
+            .and_then(|(_, specs)| specs[variant.index()].as_ref())
+    }
+}
+
+/// The three poses, in the order the kit stores them.
+impl FightVariant {
+    fn index(self) -> usize {
+        match self {
+            FightVariant::Ground => 0,
+            FightVariant::Down => 1,
+            FightVariant::Up => 2,
+        }
+    }
+}
+
+fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
+    let end = find_timeline(anims, "A_FIGHT_END", "fight")?;
+    let end_ticks = state_ticks(end);
+    let hit_len = find_timeline(anims, "A_DOSTAL", "hit").map_or(1, state_ticks).max(1);
+    let mut hands = Vec::new();
+    for (kind, states) in [
+        (ItemKind::Machete, ["A_FIGHT", "A_FIGHT_DOWN", "A_FIGHT_UP"]),
+        (ItemKind::Packa, ["A_FG_PACKA", "A_FG_PACKA_DN", "A_FG_PACKA_UP"]),
+    ] {
+        let specs: [Option<FightSpec>; 3] = std::array::from_fn(|i| {
+            let tl = find_timeline(anims, states[i], "")?.clone();
+            let atk_ticks = state_ticks(&tl);
+            if atk_ticks <= 0 {
+                return None;
+            }
+            // The rows the state itself armed with `ATC_ON`…`ATC_OFF`
+            // are the only ticks its blow can land — the original's one
+            // law of damage. Converted to the same tick clock its rows
+            // play at, so the strike lands where the art shows the arm
+            // out; an index outside the row list is dropped, not clamped.
+            let mut starts = Vec::with_capacity(tl.timeline.len());
+            let mut ms = 0u32;
+            for (_, d) in &tl.timeline {
+                starts.push(ms);
+                ms += d;
+            }
+            let windows = tl
+                .atc
+                .iter()
+                .filter(|(a, b)| *a < starts.len() && *b < starts.len())
+                .map(|(a, b)| (row_ticks(starts[*a]), row_ticks(starts[*b] + tl.timeline[*b].1)))
+                .collect();
+            Some(FightSpec {
+                variant: [FightVariant::Ground, FightVariant::Down, FightVariant::Up][i],
+                timeline: tl,
+                end_timeline: end.clone(),
+                atk_ticks,
+                end_ticks,
+                windows,
+            })
+        });
+        if specs.iter().any(Option::is_some) {
+            hands.push((kind, specs));
+        }
+    }
+    (!hands.is_empty()).then_some(FightKit { hands, hit_len })
+}
+
+/// X with a weapon in hand: the authored attack. The pose is the one
+/// his own raisers describe — in the air, with Down held, or the plain
+/// ground blow — and the hand is whatever he is holding. The spec the
+/// attack runs is left in `active` so the animation and the strike
+/// windows can be read back each tick.
+fn start_fight(
+    lion: &mut Lion,
+    kit: &Option<FightKit>,
+    inventory: &Inventory,
+    down: bool,
+    active: &mut Option<FightSpec>,
+) -> bool {
+    let Some(held) = inventory.selected() else { return false };
+    if !matches!(held, ItemKind::Machete | ItemKind::Packa) {
+        return false;
+    }
+    let variant = if !lion.grounded() {
+        FightVariant::Up
+    } else if down {
+        FightVariant::Down
+    } else {
+        FightVariant::Ground
+    };
+    let Some(spec) = kit.as_ref().and_then(|k| k.spec(held, variant)).cloned() else {
+        return false;
+    };
+    if !lion.start_fight(&spec) {
+        return false;
+    }
+    log::info!(
+        "{} attacks ({variant:?}): {} rows, its strike open at ticks {:?}",
+        held.label(),
+        spec.atk_ticks,
+        spec.windows,
+    );
+    *active = Some(spec);
+    true
+}
+
+/// What a balloon gives: the number the reference build read out of
+/// the original's own pickup path, +32 and never past the full 100
+/// (PR-536).
+const BALLOON_ENERGY: f32 = 32.0;
+
+/// The fight, then the balloons and the question-mark boxes, answered
+/// once both bodies have moved this tick.
+///
+/// One law runs through all of it, and it is the original's rather
+/// than this engine's: a hit lands only while a state holds its window
+/// open — the lion's between his attack's own `ATC_ON`…`ATC_OFF` rows,
+/// an animal's while its `A_ATAK` runs — and a bare touch of two
+/// bodies never hurts (the reference build's PR-549/PR-553 reading of
+/// the shipped lion script). Bodies are the other half of the same
+/// record: they are solid, they push one another out, and the way past
+/// an animal is over it.
+// The world's fighting state is passed field by field, as the other
+// step helpers here do: `frame` holds `self.lion` borrowed, so no
+// `&mut self` can reach this code.
+#[allow(clippy::too_many_arguments)]
+fn step_fight(
+    lion: &mut Lion,
+    creatures: &mut Vec<Creature>,
+    fight: Option<&FightKit>,
+    active: &mut Option<FightSpec>,
+    balloons: &mut [Balloon],
+    surprises: &mut [SurpriseBox],
+    inventory: &mut Inventory,
+    object_anims: &mut [Option<Animator>],
+    hidden: &mut Vec<usize>,
+    lives: &mut u32,
+    spawn: (f32, f32),
+    level: &LevelAssets,
+) {
+    let held = inventory.selected();
+    let hit_len = fight.map_or(1, |f| f.hit_len);
+    let objects = &level.manifest.objects;
+
+    // His blow, only at the rows his own state armed it.
+    if lion.fight_hit_open() && let Some(body) = lion_body(level, lion, held) {
+        let strike = lion_strike_box(body, lion.facing);
+        for c in creatures.iter_mut() {
+            if c.phase() == Phase::Dying || !boxes_hit(strike, c.body_box()) {
+                continue;
+            }
+            let before = c.hp();
+            c.hit_by_lion(lion.fight_id(), LION_CONTACT_DAMAGE);
+            log::info!(
+                "the lion's blow lands on the {} at ({:.0},{:.0}): life {} -> {}{}",
+                kind_of(objects, c.src_index),
+                c.x,
+                c.y,
+                before,
+                c.hp(),
+                if c.phase() == Phase::Dying { ", it dies" } else { "" }
+            );
+        }
+    }
+    if !lion.fighting() {
+        *active = None;
+    }
+
+    // Their blows, only while their own attack state is up.
+    if let Some(lion_box) = lion_body(level, lion, held) {
+        for c in creatures.iter_mut() {
+            if c.phase() != Phase::Alive || !c.attacking() || c.attack_damage() <= 0.0 {
+                continue;
+            }
+            if !boxes_hit(c.attack_box(), lion_box) {
+                continue;
+            }
+            let dmg = c.attack_damage();
+            if lion.hit_from(c.x, dmg, hit_len) {
+                log::info!(
+                    "the {} hits the lion for {dmg:.0} at ({:.0},{:.0}): energy {:.0}",
+                    kind_of(objects, c.src_index),
+                    c.x,
+                    c.y,
+                    lion.energy(),
+                );
+            }
+        }
+
+        // Out of energy: a life is spent, and the next one starts again at
+    // the level's start — the same shape this engine already answers a
+    // fall with. ENGINE READING: the original keeps the lives count in
+    // its interface and what it does at zero is not in the readable
+    // data; running out of lives only stops the count here, since this
+    // engine has no end-of-level to hand it to.
+    if lion.out_of_energy() {
+        if *lives > 0 {
+            *lives -= 1;
+            log::info!("the lion is out of energy: {} lives left", *lives);
+        } else {
+            log::warn!("the lion is out of energy with no lives left: the count stops here");
+        }
+        lion.respawn(spawn.0, spawn.1);
+        lion.restore_energy();
+    }
+
+    // Solid bodies: neither gives way, so the one that moved into
+        // the other is pushed back out and stops. Above the animal's
+        // head the lion is over it — which is the whole point of the
+        // jump.
+        for c in creatures.iter_mut() {
+            if c.phase() == Phase::Dying {
+                continue;
+            }
+            let body = c.body_box();
+            if lion.y <= body.1 {
+                continue;
+            }
+            let here = match lion_body(level, lion, held) {
+                Some(b) => b,
+                None => break,
+            };
+            if !boxes_hit(body, here) {
+                continue;
+            }
+            // Out through the side he is on: his edge to its edge, so
+            // neither ends up inside the other — and no further, which
+            // is what kept him out of the animal's own reach.
+            let (out_left, out_right) = (here.2 - body.0, body.2 - here.0);
+            if lion.x < c.x {
+                lion.x -= out_left;
+                if lion.vx > 0.0 {
+                    lion.vx = 0.0;
+                }
+            } else {
+                lion.x += out_right;
+                if lion.vx < 0.0 {
+                    lion.vx = 0.0;
+                }
+            }
+        }
+    }
+
+    // Balloons. The reference build's shipped pickup path (PR-536) is
+    // exact about these: at full energy the pickup is skipped outright,
+    // it gives +32 and never past 100, and it is taken once. The point
+    // it asks of the balloon is `pos` + (10,10) — the centre of the
+    // small picture the level places there, not its whole frame.
+    for b in balloons {
+        if let Some(left) = &mut b.popped {
+            *left = (*left - PHYS_DT).max(0.0);
+            if *left <= 0.0 && !hidden.contains(&b.src_index) {
+                // The pop has played out: the placement is gone, the
+                // way a picked-up fruit's is.
+                hidden.push(b.src_index);
+            }
+            continue;
+        }
+        // Full, and the balloon is left hanging: the original does not
+        // pop it, and it is there to be popped later.
+        if lion.energy() >= ENERGY_AT_START {
+            continue;
+        }
+        let Some(lion_box) = lion_body(level, lion, held) else { continue };
+        if !point_in_box(b.x + 10.0, b.y + 10.0, lion_box) {
+            continue;
+        }
+        if !lion.heal(BALLOON_ENERGY) {
+            continue;
+        }
+        b.popped = Some(balloon_pop_seconds(objects, b.src_index));
+        // The pop is the level's own state: its `A_DEAD` (`bal_dym`),
+        // played once and held while its rows run out.
+        let tl = object_state_timeline(&objects[b.src_index], "A_DEAD");
+        if let (Some(tl), Some(Some(a))) = (tl.as_ref(), object_anims.get_mut(b.src_index)) {
+            a.set_timeline(tl, Tempo::LegacyHold);
+            a.restart();
+        }
+        log::info!(
+            "the balloon at ({:.0},{:.0}) pops: energy {:.0}",
+            b.x,
+            b.y,
+            lion.energy()
+        );
+    }
+
+    // Question-mark boxes: what the original puts inside one is never
+    // written anywhere in the readable data (see `SurpriseBox`), so
+    // what this engine hands over is the reward on the same verb the
+    // level's fruit uses. The box is then gone, and the `GWIAZDKI`
+    // sparkle set the level placed with it keeps sparkling.
+    for s in surprises {
+        if s.opened {
+            continue;
+        }
+        let Some(lion_box) = lion_body(level, lion, held) else { continue };
+        if !point_in_box(s.x + 10.0, s.y + 10.0, lion_box) {
+            continue;
+        }
+        s.opened = true;
+        hidden.push(s.src_index);
+        let carried = inventory.add(ItemKind::Coconut);
+        log::info!(
+            "the question-mark box at ({:.0},{:.0}) opens: {} fruit carried",
+            s.x,
+            s.y,
+            carried
+        );
+    }
+
+    // An animal whose authored death state has played out is gone.
+    let gone: Vec<usize> = creatures
+        .iter()
+        .filter(|c| c.dying_finished())
+        .map(|c| c.src_index)
+        .collect();
+    if !gone.is_empty() {
+        creatures.retain(|c| !c.dying_finished());
+        hidden.extend(gone);
+    }
+}
+
+/// What a placement is called, for the log.
+fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
+    objects.get(src_index).map_or_else(
+        || "creature".to_string(),
+        |o| o.kind.to_lowercase(),
+    )
+}
+
+/// A balloon: the level's `BAL` placement, and whether it has popped.
+/// Popping is the reference build's shipped pickup rule (PR-536, read
+/// out of the original's own pickup path): the balloon is taken only
+/// when the lion's energy is not already full, and it gives +32, never
+/// past 100 — and its authored `A_DEAD` (`bal_dym`) is the pop.
+#[derive(Clone, Debug)]
+pub struct Balloon {
+    src_index: usize,
+    x: f32,
+    y: f32,
+    /// Whether it has popped, and the ticks of the pop state left to
+    /// draw. The balloon's own hit point is its `pos` + (10,10), the
+    /// offset the original's pickup code puts on it.
+    popped: Option<f32>,
+}
+
+/// The pop state's wall-clock length, read from its own rows at the
+/// same clock the level's object art plays at: the art and the state
+/// end together.
+fn balloon_pop_seconds(objects: &[PlacedObject], i: usize) -> f32 {
+    objects[i]
+        .anims
+        .iter()
+        .find(|a| a.state == "A_DEAD")
+        .map_or(1.0, creatures::anim_seconds)
+}
+
+/// A question-mark box: the level's `SURPRISE` placement, and whether
+/// it has been opened. What the original puts inside one is never
+/// written in the readable data — the reference build's whole pickup
+/// verb (0x3db90 `GRABOBJ`/`KORONA`/`GWIAZDKI`) reaches these boxes
+/// through the same `rect_class_answer` test as the fruit and the
+/// tools, and that is all it pins. ENGINE READING: a box opens into
+/// the level's own fruit — the reward on the same verb the fruit
+/// itself uses — and the level places a `GWIAZDKI` sparkle set at each
+/// box, which is what its art shows.
+#[derive(Clone, Debug)]
+pub struct SurpriseBox {
+    src_index: usize,
+    x: f32,
+    y: f32,
+    opened: bool,
+}
+
+/// The level's balloons, read off its `BAL` placements. ZARIA.01 places
+/// six; a level that places none has none.
+fn level_balloons(objects: &[PlacedObject]) -> Vec<Balloon> {
+    objects
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| o.kind.eq_ignore_ascii_case("BAL"))
+        .map(|(i, o)| Balloon {
+            src_index: i,
+            x: o.pos.x as f32,
+            y: o.pos.y as f32,
+            popped: None,
+        })
+        .collect()
+}
+
+/// The question-mark boxes, read off the level's `SURPRISE` placements.
+fn level_surprises(objects: &[PlacedObject]) -> Vec<SurpriseBox> {
+    objects
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| o.kind.eq_ignore_ascii_case("SURPRISE"))
+        .map(|(i, o)| SurpriseBox {
+            src_index: i,
+            x: o.pos.x as f32,
+            y: o.pos.y as f32,
+            opened: false,
+        })
+        .collect()
+}
+
+/// Two rectangles answering to each other — the same test the original
+/// runs for every hit and every pickup, the one its own code calls
+/// `rect_class_answer` (reference: ported ll_level.c).
+fn boxes_hit(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> bool {
+    a.0 < b.2 && a.2 > b.0 && a.1 < b.3 && a.3 > b.1
+}
+
+/// A point inside a rectangle — the pickup form of the same test: the
+/// original asks one point of the thing it picked at, not its whole
+/// picture (see `Balloon` and the balloon's authored +10,+10 point).
+fn point_in_box(x: f32, y: f32, b: (f32, f32, f32, f32)) -> bool {
+    x >= b.0 && x <= b.2 && y >= b.1 && y <= b.3
+}
+
+/// The sheet the lion's current state draws from. Every name here is
+/// the one that state's record names: `seq=fight` for the machete and
+/// `seq=fight2` for the packa, `seq=hit` for the reaction, and
+/// `A_FIGHT_END`'s own `seq=fight` — which is also the packa's exit,
+/// as its chain says.
+fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>) -> &'static str {
+    let packa = matches!(held, Some(ItemKind::Packa));
+    match action {
+        Action::Walk => "walk",
+        Action::Idle => "idle",
+        Action::Air => "jump",
+        Action::Climb => {
+            if rope { "climb_r" } else { "climb" }
+        }
+        Action::LookUp => "look_up",
+        Action::Pry => "stone",
+        Action::Chisel => "use",
+        Action::Dive => "wet",
+        Action::DiveOut => "dry",
+        Action::Hit => "hit",
+        Action::FightEnd => "fight",
+        Action::Fight if packa => "fight2",
+        Action::Fight => "fight",
+        Action::FightDown if packa => "fight2_dn",
+        Action::FightDown => "fight_dn",
+        Action::FightUp if packa => "fight2_up",
+        Action::FightUp => "fight_up",
+    }
+}
+
+fn lion_sheet<'a>(
+    level: &'a LevelAssets,
+    lion: &Lion,
+    held: Option<ItemKind>,
+) -> Option<&'a ll_cook::manifest::SpriteSheet> {
+    let name = lion_sheet_name(lion.action(), lion.climbing_rope(), held);
+    level
+        .manifest
+        .sheets
+        .iter()
+        .find(|s| s.name == name)
+        .or_else(|| level.manifest.sheets.iter().find(|s| s.name == "walk"))
+}
+
+/// The lion's body as the world meets it: the frame his state draws,
+/// put where his position puts it, inset so a thrown-out arm or a
+/// machete is not a shoulder. ENGINE READING: the original measures
+/// shape boxes and never writes their numbers (its law is only "the
+/// enemy's shape box against the player's" — reference PR-139); the
+/// drawn frame is the only box the level actually states.
+fn lion_body(
+    level: &LevelAssets,
+    lion: &Lion,
+    held: Option<ItemKind>,
+) -> Option<(f32, f32, f32, f32)> {
+    let f = lion_sheet(level, lion, held)?.frames.first()?;
+    let (left, top) = (lion.x - f.anchor.x as f32, lion.y - f.anchor.y as f32);
+    Some((
+        left + 8.0,
+        top + 6.0,
+        left + f.w as f32 - 8.0,
+        top + f.h as f32 - 2.0,
+    ))
+}
+
+/// Where the lion's blow answers: the same reach an animal's attack
+/// uses (`creatures::ATTACK_BOX`, this engine's reading of a state's
+/// attack box), set out in front of him from his own body. What is
+/// authored is that the state arms a hit, and that it is in front of
+/// the one who made it.
+fn lion_strike_box(body: (f32, f32, f32, f32), facing: Facing) -> (f32, f32, f32, f32) {
+    let w = creatures::ATTACK_BOX.0;
+    match facing {
+        Facing::Right => (body.0, body.1 - 10.0, body.2 + w, body.3 + 10.0),
+        Facing::Left => (body.0 - w, body.1 - 10.0, body.2, body.3 + 10.0),
+    }
+}
+
+/// One of an object's own authored states as an animator timeline: the
+/// balloon's pop is its `A_DEAD`, and the level's object art is stored
+/// with a mirror flag the animator does not take.
+fn object_state_timeline(obj: &PlacedObject, state: &str) -> Option<StateTimeline> {
+    let a = obj.anims.iter().find(|x| x.state == state)?;
+    Some(StateTimeline {
+        state: a.state.clone(),
+        sheet: a.sheet.clone(),
+        timeline: a.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
+        commands: Vec::new(),
+        moves: Vec::new(),
+        loops: Vec::new(),
+        atc: Vec::new(),
+    })
+}
+
 /// The water as it stands this tick: the level's authored region, and one
 /// box per waterfall that still runs — the column's own authored x span
 /// and crest, down to the surface of the pool it falls into. Same trigger,
@@ -2119,16 +2796,20 @@ fn sheet_frame<'a>(
 /// shows, so it scales with the current view (`view/320` per art
 /// px) and hangs at its authored distance from the view's bottom
 /// corners — identical proportion and layout at any window size or
-/// zoom. Neither energy nor lives has a system yet, so the head
-/// shows its full frame and the lives number keeps the authored
-/// level-start value (the LP frame for ZARIA.01 shows 6); wiring
-/// both to real state is roadmap work.
-fn hud_sprites(inventory: &Inventory, level: &LevelAssets, cam: &FollowCam) -> Vec<Sprite> {
+/// zoom. The head and the digits are live: the `energia` sheet IS the
+/// energy meter (its ten frames are the lion's face fading to a bald
+/// head), and `cyfryd` counts the lives the level started with and the
+/// ones his energy has since cost (reference PR-550: the level-start
+/// verb lands energy 100 and 5 lives).
+fn hud_sprites(
+    inventory: &Inventory,
+    level: &LevelAssets,
+    cam: &FollowCam,
+    energy: f32,
+    lives: u32,
+) -> Vec<Sprite> {
     const SCREEN_W: f32 = 320.0;
     const SCREEN_H: f32 = 200.0;
-    /// Lives as the original starts the level with — the LP frame,
-    /// until death accounting exists to maintain a real number.
-    const LIVES_AT_START: u32 = 6;
     let mut out = Vec::new();
 
     // Art px -> world px for the CURRENT view; positions are kept
@@ -2173,13 +2854,24 @@ fn hud_sprites(inventory: &Inventory, level: &LevelAssets, cam: &FollowCam) -> V
     };
     let placed_of = |sheet: &str| level.manifest.hud.iter().find(|h| h.sheet == sheet);
 
-    // Bottom-left: the energy head (frame 0 = full, no system yet)
-    // and the lives number, straight from the belt.
+    // Bottom-left: the energy head and the lives number. The head is
+    // the meter itself — frame 0 is the whole face, and the sheet
+    // walks to the bald head as the number goes to zero — so it reads
+    // the live energy straight across its frames. ENGINE READING: the
+    // original's own step between frames is not in the readable data.
     if let Some(p) = placed_of("hud_energia") {
-        out.extend(frame_sprite("hud_energia", 0, 0.0, p.x, p.y));
+        let n = level
+            .manifest
+            .sheets
+            .iter()
+            .find(|s| s.name == "hud_energia")
+            .map_or(10, |s| s.frames.len());
+        let drained = (1.0 - energy / ENERGY_AT_START).clamp(0.0, 1.0);
+        let frame = (drained * (n - 1) as f32).round() as usize;
+        out.extend(frame_sprite("hud_energia", frame, 0.0, p.x, p.y));
     }
     if let Some(p) = placed_of("hud_cyfryd") {
-        out.extend(digits("hud_cyfryd", &LIVES_AT_START.to_string(), p.x, p.y));
+        out.extend(digits("hud_cyfryd", &lives.to_string(), p.x, p.y));
     }
 
     // Bottom-right: ONE slot state at a time, as the reference
@@ -2236,24 +2928,13 @@ fn lion_mirrored(sheet_name: &str, facing: Facing) -> bool {
     (facing == Facing::Left) != (sheet_name == "dry")
 }
 
-fn lion_sprite(level: &LevelAssets, lion: &Lion, frame_idx: usize) -> Option<Sprite> {
-    let sheet_name = match lion.action() {
-        Action::Walk => "walk",
-        Action::Idle => "idle",
-        Action::Air => "jump",
-        Action::Climb => if lion.climbing_rope() { "climb_r" } else { "climb" },
-        Action::LookUp => "look_up",
-        Action::Pry => "stone",
-        Action::Chisel => "use",
-        Action::Dive => "wet",
-        Action::DiveOut => "dry",
-    };
-    let sheet = level
-        .manifest
-        .sheets
-        .iter()
-        .find(|s| s.name == sheet_name)
-        .or_else(|| level.manifest.sheets.iter().find(|s| s.name == "walk"))?;
+fn lion_sprite(
+    level: &LevelAssets,
+    lion: &Lion,
+    frame_idx: usize,
+    held: Option<ItemKind>,
+) -> Option<Sprite> {
+    let sheet = lion_sheet(level, lion, held)?;
     let tex = level.sheets.get(&sheet.name)?;
     let idx = frame_idx.min(sheet.frames.len() - 1);
     let f = sheet.frames.get(idx)?;
@@ -2263,7 +2944,7 @@ fn lion_sprite(level: &LevelAssets, lion: &Lion, frame_idx: usize) -> Option<Spr
         [f.anchor.x, f.anchor.y],
         lion.x,
         lion.y,
-        lion_mirrored(sheet_name, lion.facing),
+        lion_mirrored(&sheet.name, lion.facing),
     ))
 }
 
@@ -2367,6 +3048,12 @@ fn main() -> std::process::ExitCode {
         chisel_zone: None,
         chisel_timeline: None,
         chisel_seconds: 0.0,
+        fight: None,
+        active_fight: None,
+        hit_timeline: None,
+        lives: START_LIVES,
+        balloons: Vec::new(),
+        surprises: Vec::new(),
         water_box: None,
         dive_timeline: None,
         exit_timeline: None,
@@ -2374,6 +3061,7 @@ fn main() -> std::process::ExitCode {
         exit_seconds: 0.0,
         prev_diving_out: false,
         prev_action: None,
+        prev_fight_id: 0,
         object_anims: Vec::new(),
         creatures: Vec::new(),
         waiting_creatures: Vec::new(),

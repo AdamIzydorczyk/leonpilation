@@ -53,6 +53,30 @@ const LIFT_TICKS: i64 = 14;
 const COYOTE_TICKS: i64 = 12;
 const BUFFER_TICKS: i64 = 14;
 
+/// The life the original starts a level with: energy 100 is the value
+/// its own level-start verb stores for the lion (reference PR-550,
+/// 0x50380 "lands energy 100"). The HUD's bottom-left head is the
+/// authored ten-frame `hud_energia` sheet reading that number off his
+/// face.
+pub const ENERGY_AT_START: f32 = 100.0;
+
+/// The damage the lion's body itself carries: 22 × 16/10 = 35, the
+/// value the original mirrors for him at level start (PR-550, the
+/// same read that settles the animals' authored `damage=` verbatim).
+pub const LION_CONTACT_DAMAGE: f32 = 35.0;
+
+/// `A_DOSTAL`'s own impulse word, `I -320,-250`: the body thrown away
+/// from what struck it and up. Sign of x is this engine's (away from
+/// the striker); the pair is the script's.
+const HIT_IMPULSE_X: f32 = 320.0;
+const HIT_IMPULSE_UP: f32 = 250.0;
+
+/// Invulnerability after a hit lands, alongside the state itself. The
+/// reference build gates repeat hits by name (`hit_cd`); its length
+/// is not read, so this is engine tuning — about half a second past
+/// the reaction.
+const HURT_GRACE: f32 = 0.5;
+
 pub const RUN_SPEED: f32 = 100.0; // 80 felt sluggish next to the tuned jump,
                                     // 150 far too fast in earlier windows
 const GROUND_ACCEL: f32 = RUN_SPEED / 0.08; // top speed in 0.08 s
@@ -262,6 +286,29 @@ pub enum Action {
     /// in the rock and the state's own rows pull him up them. Only the
     /// level's `KILOF_PL` box starts it; only its `RECT` band ends it.
     Chisel,
+    /// The authored attack on the ground — `A_FIGHT` (`seq=fight`) with
+    /// the machete, `A_FG_PACKA` (`seq=fight2`) with the packa. His
+    /// rows arm and disarm the hit (`ATC_ON`/`ATC_OFF`); the caller
+    /// tests its strikes only while the window is open.
+    Fight,
+    /// The Down-held variant: `A_FIGHT_DOWN` (`seq=fight_dn`) /
+    /// `A_FG_PACKA_DN` (`seq=fight2_dn`).
+    FightDown,
+    /// The airborne variant: `A_FIGHT_UP` (`seq=fight_up`) /
+    /// `A_FG_PACKA_UP` (`seq=fight2_up`) — `F=180,0 G=0,55`, a slow
+    /// hang while the strike runs. ENGINE READING: this engine keeps
+    /// its own gravity law running through it rather than the state's
+    /// own force pair.
+    FightUp,
+    /// `A_FIGHT_END` (`seq=fight`): the recovery the script hands to
+    /// after the attack — the raised pose held (the authored 1800 ms
+    /// row) and the way back down.
+    FightEnd,
+    /// `A_DOSTAL` (`seq=hit`): the hit reaction every one of his
+    /// states raises (`A_DOSTAL(1)=AC_ENEMY_ATC`) — thrown back from
+    /// what struck him (`I -320,-250`) and holding it until the strike
+    /// lets go. See `hit_from`.
+    Hit,
 }
 
 pub struct Lion {
@@ -346,6 +393,79 @@ pub struct Lion {
     /// puts the tool into the thing. See `start_pry`.
     pry_ticks: i64,
     pry_done: i64,
+    /// The lion's life. The original starts a level at energy 100 —
+    /// the value its own level-start verb stores for the lion
+    /// (reference PR-550, ported ll_level.c 0x50380) — and the HUD's
+    /// bottom-left head is the ten-frame `hud_energia` sheet showing
+    /// that number as his face. Drains by what creatures deal him;
+    /// reaching 0 spends a life (the caller keeps the lives count).
+    energy: f32,
+    /// Invulnerability, in seconds: after a hit lands, the next one
+    /// cannot for a beat. The reference build names the same gate
+    /// (`hit_cd`); the length is this engine's tuning.
+    hurt_cd: f32,
+    /// The hit reaction (`A_DOSTAL`, `seq=hit`) in ticks: the authored
+    /// nine rows of 200 ms, the `hit` sheet, the body thrown back from
+    /// what struck him. His states raise it from every one of them
+    /// (`A_DOSTAL(1)=AC_ENEMY_ATC`), which is why it interrupts even a
+    /// fight. See `hit_from`.
+    hit_ticks: i64,
+    /// Which of the lion's authored attack states is running, and its
+    /// phase: 0 none, 1 the attack (its own row list), 2 the authored
+    /// end (`A_FIGHT_END`, the recovery the script names after the
+    /// attack). The variant says which sheet the pose is — ground,
+    /// down, up — chosen by what the lion was doing when he pressed,
+    /// exactly as the script's raisers read (`A_FIGHT(1)=K_FIRE,K_F1`
+    /// on the ground, `A_FIGHT_DOWN(1)=K_FIRE,K_DOWN,K_F1` with Down
+    /// held, `A_FIGHT_UP(1)=K_FIRE,K_GEN1,K_F1` on air).
+    fight_phase: u8,
+    fight_variant: FightVariant,
+    fight_atk: i64,
+    fight_end: i64,
+    /// Ticks played into the current attack: the caller asks
+    /// `fight_hit_open()` at this count to test its own hits only at
+    /// the rows between the state's authored `ATC_ON`/`ATC_OFF` pair.
+    fight_elapsed: i64,
+    fight_windows: Vec<(i64, i64)>,
+    /// Counts every started attack; a struck creature remembers the id
+    /// so one swing lands at most one hit on it.
+    fight_id: u32,
+}
+
+/// Which of the lion's authored attack poses a fight runs as.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FightVariant {
+    Ground,
+    Down,
+    Up,
+}
+
+/// One attack as read off the state: the row list itself and its
+/// authored end, how long each runs at this engine's state-feed scale,
+/// and the tick ranges its `ATC_ON`/`ATC_OFF` rows arm the hit. The
+/// caller builds the kit once per level at load (see `main.rs::FightKit`)
+/// and hands a spec to `Lion::start_fight`.
+#[derive(Clone, Debug)]
+pub struct FightSpec {
+    pub variant: FightVariant,
+    pub timeline: StateTimeline,
+    pub end_timeline: StateTimeline,
+    pub atk_ticks: i64,
+    pub end_ticks: i64,
+    pub windows: Vec<(i64, i64)>,
+}
+
+impl FightSpec {
+    /// The wall-clock lengths the caller plays the two row lists over:
+    /// the same ÷4 clock the rows' own millisecond durations say, so
+    /// the pose and the state's ticks end together.
+    pub fn atk_seconds(&self) -> f32 {
+        self.atk_ticks as f32 * PHYS_DT
+    }
+
+    pub fn end_seconds(&self) -> f32 {
+        self.end_ticks as f32 * PHYS_DT
+    }
 }
 
 /// The level's water, offered to the lion for one tick: the box its own
@@ -665,7 +785,12 @@ impl Lion {
     /// found it and only the art runs.
     pub fn start_dive(&mut self) -> bool {
         let Some(w) = self.water else { return false };
-        if self.diving() || self.pry_ticks > 0 || self.climbing {
+        // The states that raise `A_WPAD` are his walking, jumping and
+        // falling ones — his fight states and the hit reaction do not
+        // (the script simply never writes that raiser for them), so
+        // attacking or reeling over the water stays dry.
+        if self.diving() || self.pry_ticks > 0 || self.climbing || self.fighting() || self.hurting()
+        {
             return false;
         }
         if w.dive_ticks <= 0 || w.exit_ticks <= 0 {
@@ -738,6 +863,145 @@ impl Lion {
         self.pry_done
     }
 
+    // ---- fighting and being hit -----------------------------------------
+    //
+    // The lion's whole fight family is authored — `A_FIGHT` (`seq=fight`)
+    // and the packa's `A_FG_PACKA` (`seq=fight2`), their `_DOWN`/`_UP`
+    // variants chosen exactly as the raisers read (`K_DOWN` held, or on
+    // air), `A_FIGHT_END` as the recovery, and `A_DOSTAL` (`seq=hit`)
+    // as the reaction his script raises from EVERY state. Only the clock
+    // is this engine's: one authored row list at the state-feed ÷4
+    // scale, and the ATC window converted to ticks at the same scale,
+    // so the strike lands at the rows the state arms it.
+
+    /// Take an attack: the state's own rows run, feet planted on the
+    /// ground (the pose is planted; the `_UP` variant keeps the air
+    /// body), and the caller strikes only while `fight_hit_open()`
+    /// says the authored window is open.
+    pub fn start_fight(&mut self, spec: &FightSpec) -> bool {
+        if self.fight_phase != 0
+            || self.hit_ticks > 0
+            || self.diving()
+            || self.diving_out()
+            || self.pry_ticks > 0
+            || self.climbing
+            || self.chisel_ticks > 0
+            || spec.atk_ticks <= 0
+        {
+            return false;
+        }
+        self.fight_phase = 1;
+        self.fight_variant = spec.variant;
+        self.fight_atk = spec.atk_ticks;
+        self.fight_end = spec.end_ticks;
+        self.fight_elapsed = 0;
+        self.fight_windows = spec.windows.clone();
+        self.fight_id += 1;
+        if spec.variant != FightVariant::Up {
+            self.vx = 0.0;
+        }
+        true
+    }
+
+    /// Whether an attack or its end is being played.
+    pub fn fighting(&self) -> bool {
+        self.fight_phase != 0
+    }
+
+    /// True while the CURRENT attack sits at rows its own state armed
+    /// with `ATC_ON`…`ATC_OFF`: the only ticks a strike may land, the
+    /// original's one law of damage ("a bare touch never hurts").
+    pub fn fight_hit_open(&self) -> bool {
+        self.fight_phase == 1
+            && self.fight_windows.iter().any(|(a, b)| {
+                self.fight_elapsed >= *a && self.fight_elapsed <= *b
+            })
+    }
+
+    /// Counts every started attack; a struck creature remembers the id
+    /// so one swing never hits it twice.
+    pub fn fight_id(&self) -> u32 {
+        self.fight_id
+    }
+
+    /// Take a hit from the side of the world at `from_x`: energy down
+    /// by what the striker carries, then — unless he was mid-climb —
+    /// `A_DOSTAL`: the throw-back and the pose, until its rows end.
+    /// The mid-climb exception is the script's own: `[A_KILOF]` writes
+    /// no `A_DOSTAL` exit, and the reference build measured the
+    /// original keeping right on climbing through a rhino hit. The
+    /// energy still drops — the original's hit line ("damage 10 ->
+    /// lion energy 90") is the same whether the reaction runs.
+    pub fn hit_from(&mut self, from_x: f32, dmg: f32, len_ticks: i64) -> bool {
+        if self.hurt_cd > 0.0 || self.diving() || self.diving_out() {
+            return false;
+        }
+        self.energy = (self.energy - dmg).max(0.0);
+        self.hurt_cd = len_ticks as f32 * PHYS_DT + HURT_GRACE;
+        if self.chisel_ticks > 0 {
+            return true; // hit, but the climb does not stop: his own state
+        }
+        // Every other state hands to the reaction; it cancels whatever
+        // else was running.
+        self.fight_phase = 0;
+        self.pry_ticks = 0;
+        self.hit_ticks = len_ticks.max(1);
+        let away = if self.x - from_x > 0.5 {
+            1.0
+        } else if self.x - from_x < -0.5 {
+            -1.0
+        } else {
+            // Dead on top of the striker: thrown off the way he faces.
+            match self.facing {
+                Facing::Right => -1.0,
+                Facing::Left => 1.0,
+            }
+        };
+        self.vx = away * HIT_IMPULSE_X;
+        self.vy = -HIT_IMPULSE_UP;
+        self.grounding = None;
+        true
+    }
+
+    /// Whether the hit reaction is being played.
+    pub fn hurting(&self) -> bool {
+        self.hit_ticks > 0
+    }
+
+    pub fn energy(&self) -> f32 {
+        self.energy
+    }
+
+    /// Start him at a given life. The level's own number is
+    /// `ENERGY_AT_START`; a scenario may ask for less (the game's
+    /// `--energy`), and the number never leaves 0…full.
+    pub fn set_energy(&mut self, v: f32) {
+        self.energy = v.clamp(0.0, ENERGY_AT_START);
+    }
+
+    /// The balloon's own rule: `+32`, clamped to the full 100, and
+    /// skipped outright at full energy — the reference build's shipped
+    /// pickup path (PR-536). Returns whether the number moved.
+    pub fn heal(&mut self, amount: f32) -> bool {
+        if self.energy >= ENERGY_AT_START {
+            return false;
+        }
+        self.energy = (self.energy + amount).min(ENERGY_AT_START);
+        true
+    }
+
+    pub fn out_of_energy(&self) -> bool {
+        self.energy <= 0.0
+    }
+
+    /// A life that starts again starts as the level began: energy back
+    /// to the start value, the hit grace cleared. The caller spends a
+    /// life first — this only refills the number the HUD's head shows.
+    pub fn restore_energy(&mut self) {
+        self.energy = ENERGY_AT_START;
+        self.hurt_cd = 0.0;
+    }
+
     /// True while the grip is actually moving the body — the climb
     /// animation advances only on these ticks (see `climbing_moving`).
     pub fn climbing_moving(&self) -> bool {
@@ -777,6 +1041,16 @@ impl Lion {
             dive_carry_to: None,
             pry_ticks: 0,
             pry_done: 0,
+            energy: ENERGY_AT_START,
+            hurt_cd: 0.0,
+            hit_ticks: 0,
+            fight_phase: 0,
+            fight_variant: FightVariant::Ground,
+            fight_atk: 0,
+            fight_end: 0,
+            fight_elapsed: 0,
+            fight_windows: Vec::new(),
+            fight_id: 0,
         }
     }
 
@@ -821,6 +1095,10 @@ impl Lion {
         self.exit_ticks = 0;
         self.dive_done = 0;
         self.dive_carry_to = None;
+        // An attack or a hit reaction cut short dies with the fall.
+        self.hit_ticks = 0;
+        self.hurt_cd = 0.0;
+        self.fight_phase = 0;
         // Stale grace stamps must not fire a phantom jump at the spawn.
         self.last_ground_tick = NEVER;
         self.last_press_tick = NEVER;
@@ -854,6 +1132,16 @@ impl Lion {
             Action::DiveOut
         } else if self.chisel_ticks > 0 {
             Action::Chisel
+        } else if self.hit_ticks > 0 {
+            Action::Hit
+        } else if self.fight_phase == 2 {
+            Action::FightEnd
+        } else if self.fight_phase == 1 {
+            match self.fight_variant {
+                FightVariant::Ground => Action::Fight,
+                FightVariant::Down => Action::FightDown,
+                FightVariant::Up => Action::FightUp,
+            }
         } else if self.pry_ticks > 0 {
             Action::Pry
         } else if self.climbing {
@@ -994,6 +1282,39 @@ impl Lion {
             return;
         }
 
+        // Being hit (`A_DOSTAL`) is counted here; the laws below keep
+        // running through it — the state writes its own gravity pair
+        // (`G=-50,55`), which this engine's laws approximate — and the
+        // throw-back (`I -320,-250`) was already applied by `hit_from`.
+        if self.hit_ticks > 0 {
+            self.hit_ticks -= 1;
+        }
+        self.hurt_cd = (self.hurt_cd - PHYS_DT).max(0.0);
+
+        // Fighting: the state's own row list runs at the caller's
+        // clock (the windows it armed were converted at the same one),
+        // and its authored end follows the attack. The pose is planted
+        // — feet set, no walk, no look-up — except the `_UP` variants,
+        // which are the air poses and let the air body be.
+        match self.fight_phase {
+            1 => {
+                self.fight_elapsed += 1;
+                self.fight_atk -= 1;
+                if self.fight_atk <= 0 {
+                    self.fight_phase = 2;
+                    self.fight_elapsed = 0;
+                }
+            },
+            2 => {
+                self.fight_elapsed += 1;
+                self.fight_end -= 1;
+                if self.fight_end <= 0 {
+                    self.fight_phase = 0;
+                }
+            },
+            _ => {},
+        }
+
         // Working on something with a tool in hand (`A_KAMIEN`): the
         // authored state is `BY_TIME` — the gesture runs its rows while
         // the feet stay planted at the stone. No walk, no jump, no
@@ -1012,6 +1333,18 @@ impl Lion {
         let input = if self.pry_ticks > 0 && self.grounded() && !self.climbing {
             self.pry_ticks -= 1;
             self.pry_done += 1;
+            &planted
+        } else if self.hit_ticks > 0 || self.fighting() {
+            // The hit throws the body and the attack plants the feet:
+            // while either runs, the keys do not steer the lion. His
+            // script says the same — the reaction is raised over every
+            // state, and a fight state has no walk or jump in it.
+            if self.fight_phase == 1
+                && self.fight_variant != FightVariant::Up
+                && self.grounded()
+            {
+                self.vx = 0.0;
+            }
             &planted
         } else {
             self.pry_ticks = 0;
@@ -1971,6 +2304,7 @@ mod tests {
             commands: Vec::new(),
             moves: Vec::new(),
             loops: Vec::new(),
+            atc: Vec::new(),
         };
         let mut a = Animator::new();
         a.set_timeline(&tl, Tempo::LegacyHold);
@@ -2014,6 +2348,7 @@ mod tests {
             commands: Vec::new(),
             moves: Vec::new(),
             loops: Vec::new(),
+            atc: Vec::new(),
         }
     }
 
@@ -2322,5 +2657,147 @@ mod tests {
         lion.step(&space, &terrain, 2240.0);
         assert_ne!(lion.action(), Action::Climb, "Space hops off the rung");
         assert!(lion.vy < 0.0);
+    }
+
+    // --- the fight ------------------------------------------------------
+    //
+    // The clocks below are the tick counts `main.rs` derives from the
+    // real `A_FIGHT`/`A_FIGHT_END` row lists; what is under test is the
+    // law those numbers carry: the blow is only out at the rows the
+    // state armed, the reaction it takes is its own `A_DOSTAL`, and
+    // energy moves only through those two.
+
+    fn fight_spec(windows: Vec<(i64, i64)>) -> FightSpec {
+        FightSpec {
+            variant: FightVariant::Ground,
+            timeline: walk(),
+            end_timeline: walk(),
+            atk_ticks: 24,
+            end_ticks: 12,
+            windows,
+        }
+    }
+
+    #[test]
+    fn his_blow_is_out_only_at_the_rows_his_state_arms_it() {
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        assert_eq!(lion.energy(), ENERGY_AT_START, "the level starts him full");
+        let spec = fight_spec(vec![(5, 10)]);
+        assert!(lion.start_fight(&spec), "feet planted and nothing else running");
+
+        let still = StepInput::default();
+        for _ in 0..4 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(lion.action(), Action::Fight, "the pose his state names");
+        assert!(!lion.fight_hit_open(), "before its `ATC_ON` row the blow is not out");
+        for _ in 0..2 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(lion.fight_hit_open(), "between `ATC_ON` and `ATC_OFF` it is");
+        // One press, one attack: his chain runs on to its own end, and
+        // a second press in the middle of it is not a second swing.
+        assert!(!lion.start_fight(&spec));
+        for _ in 0..18 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(lion.action(), Action::FightEnd, "the state's own end follows the attack");
+        assert!(!lion.fight_hit_open(), "the end is a pose, not a second blow");
+        for _ in 0..13 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert_eq!(lion.action(), Action::Idle, "and when its rows are done, so is the fight");
+    }
+
+    #[test]
+    fn a_hit_takes_energy_and_answers_with_his_own_dostal() {
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        // The authored `damage=` of a rhino standing at his right hand.
+        assert!(lion.hit_from(340.0, 10.0, 24), "a strike that reaches him lands");
+        assert_eq!(lion.energy(), 90.0);
+        assert_eq!(lion.action(), Action::Hit, "and his script's answer is the reaction");
+        assert!(lion.vx < 0.0, "the `I -320,-250` throws him away from the striker");
+
+        // The reference build's own gate (PR-539's `hit_cd`): while the
+        // reaction runs, no second hit lands — one blow, one loss.
+        let mut steps = 0;
+        while steps < 20 {
+            assert!(!lion.hit_from(340.0, 10.0, 24), "step {steps}: the grace holds");
+            lion.step(&StepInput::default(), &terrain, 2240.0);
+            steps += 1;
+        }
+        assert_eq!(lion.energy(), 90.0, "one blow takes one bite");
+    }
+
+    #[test]
+    fn the_pickaxe_climb_goes_on_while_the_rhino_takes_its_bite() {
+        // The reference build measured the original doing exactly this:
+        // "damage 10 -> lion energy 90" mid-climb, the climb unbroken.
+        // `[A_KILOF]` is the one lion state that writes no `A_DOSTAL`
+        // exit, and this engine reads that as the climb not stopping.
+        let ground = Terrain::from_polylines(
+            &[vec![pt(1755, 626), pt(1814, 619)], vec![pt(1838, 371), pt(1925, 347)]],
+            700.0,
+        );
+        let zone = ChiselZone {
+            x1: 1760.0,
+            y1: 590.0,
+            x2: 1832.0,
+            y2: 620.0,
+            end_y: 380.0,
+            step: (9.0, -40.0),
+            pass_ticks: 45,
+        };
+        let still = StepInput::default();
+        let mut lion = Lion::new(1790.0, 620.0);
+        for _ in 0..20 {
+            lion.set_chisel(Some(zone));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(lion.start_chisel(), "the cut begins");
+        for _ in 0..30 {
+            lion.set_chisel(Some(zone));
+            lion.step(&still, &ground, 2240.0);
+        }
+        let (y0, energy0) = (lion.y, lion.energy());
+        assert!(lion.chiselling() && y0 < 620.0, "and he is up the rock");
+        assert!(lion.hit_from(1790.0, 10.0, 24), "the rhino's bite lands");
+        assert_eq!(lion.energy(), energy0 - 10.0, "the number moves as the original's line says");
+        assert!(lion.chiselling() && !lion.hurting(), "the climb does not stop");
+        for _ in 0..20 {
+            lion.set_chisel(Some(zone));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(lion.y < y0, "still climbing: y={} was {}", lion.y, y0);
+    }
+
+    #[test]
+    fn a_balloon_fills_him_to_full_and_never_past_it() {
+        // The reference build's shipped pickup path (PR-536): at full
+        // energy the balloon is skipped outright, and the +32 it gives
+        // stops at the full 100.
+        let mut lion = Lion::new(300.0, 600.0);
+        assert!(!lion.heal(32.0), "full already: the pickup does not happen");
+        assert!(lion.hit_from(340.0, 60.0, 24));
+        assert_eq!(lion.energy(), 40.0);
+        assert!(lion.heal(32.0));
+        assert_eq!(lion.energy(), 72.0);
+        assert!(lion.heal(32.0));
+        assert_eq!(lion.energy(), ENERGY_AT_START, "and never past the full");
+        assert!(!lion.heal(32.0), "full again: skipped again");
+    }
+
+    #[test]
+    fn zero_energy_is_the_spent_life_and_the_next_one_starts_full() {
+        let mut lion = Lion::new(300.0, 600.0);
+        assert!(lion.hit_from(340.0, LION_CONTACT_DAMAGE * 3.0, 24));
+        assert!(lion.out_of_energy(), "past the full 100 is out");
+        lion.restore_energy();
+        assert_eq!(lion.energy(), ENERGY_AT_START, "a new life starts as the level began");
+        assert!(!lion.out_of_energy());
     }
 }

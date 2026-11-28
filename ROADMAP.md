@@ -32,11 +32,10 @@ opening chain. Concrete gaps to close:
   the carried fruit alike — carrying fruit never pins the slot). The pickables are authored too — `GRABG` headers
   expand through their `.grp` members into `GRABOBJ` placements
   (stick, pickaxe) with their real sprites and class-correct
-  GWIAZDKI sparkles. Still open: driving the head/lives from
-  real energy & death state, and the lion's interact states
-  (`A_PALMA`, `A_KAMIEN`, `A_PATYK`) — items are picked up on
-  touch today; whether the original required the action key is
-  unsettled)*
+  GWIAZDKI sparkles. Still open:
+  the lion's interact states (`A_PALMA`, `A_KAMIEN`, `A_PATYK`) — items
+  are picked up on touch today; whether the original required the action
+  key is unsettled)*
 - the level's own machinery at the lake: the three waterfalls
   (`ZWODOSPD` headers + `wodospad.grp`), the pool (`WODA`) and the
   three boulders (`KAMIEN`) above the falls
@@ -107,10 +106,30 @@ opening chain. Concrete gaps to close:
   rock's east edge (`A_DRAP`, not modelled), and no shipped data spends
   the pickaxe anywhere else, so `A_KILOF_PR` (the wind-up, no motion) is
   not drawn yet — pressing X away from any answer is nothing at all.
-- creatures as hazards: contact damage (`damage`/`energy` props
-  are cooked but unused), lion health/lives, death → respawn
-  (this also drives the HUD's energy head + lives number, which
-  currently show the authored level-start state)
+- creatures as the level's fight: the animals are SOLID (the lion walks
+  into them and the only way past is over them — bodies push out, never
+  through), and damage flows only through the window a state arms, which
+  is the original's own law: the lion's `A_FIGHT`/`A_FG_PACKA` families
+  carry `ATC_ON`…`ATC_OFF` row pairs (cooked as `StateTimeline.atc`) and
+  a blow of his lands nowhere else; an animal's lands while its authored
+  `A_ATAK` runs. Life and bite are the placement's own `energy=` /
+  `damage=` (worm 20/15, spider 50/15, rhino 60/10), the lion's is
+  22×16/10 = 35; a struck animal plays its authored `A_DOSTAL` and out
+  of life its `A_DEAD`. His own fight states run in the three poses his
+  raisers pick (ground / Down held / air), `A_FIGHT_END` is the recovery
+  and `A_DOSTAL` the reaction his script raises out of every state.
+  Energy and lives are live now, and the interface reads them:
+  `hud_energia`'s ten frames are the meter (the face fading to a bald
+  head), `cyfryd` counts the lives (5, energy 100 — the level-start
+  numbers, reference PR-550). Balloons (`BAL`) heal +32 to the full 100
+  and are skipped outright at full energy (PR-536), popping with their
+  authored `A_DEAD`. Still open: his own throw (`A_RZUT`/`A_RZUT_UP`,
+  the coconut he hurls — the engine has no thrown-fruit projectile yet),
+  what the original does at zero lives
+  (it leaves the level; this engine only stops the count), whether the
+  animals are meant to be stood on as well as blocked by, and the
+  `SURPRISE` boxes — the readable data never says what is inside one, so
+  this engine opens them into its fruit and says so
 - the level's exit/goal and what finishing it does for now
 - camera bounds per authored region, layer completeness audit
   *(the backdrop depth itself is authored now: LEVELDES
