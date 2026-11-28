@@ -575,9 +575,10 @@ pub struct ChiselZone {
     pub y2: f32,
     pub end_y: f32,
     pub step: (f32, f32),
-    /// How long one pass of the rows takes on this engine's clock. The
-    /// rows' own millisecond figures are legacy hints, as everywhere in
-    /// the lion's script; the engine's state-feed scale is what runs them.
+    /// How long one pass of the rows takes on this engine's clock: the
+    /// rows' authored millisecond figures at a scale named in the loader
+    /// (`KILOF_ROW_MS_SCALE`) — the one state whose ms the engine takes
+    /// as its own law, because its rows are the travel itself.
     pub pass_ticks: i64,
 }
 

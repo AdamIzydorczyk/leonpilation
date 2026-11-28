@@ -1800,18 +1800,32 @@ fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option<Water> {
     Some(w)
 }
 
+/// The clock for one pass: the span's authored milliseconds at HALF
+/// their face value. Why half, and why not the ÷4 state-feed scale this
+/// engine runs its other states at: those states' rows HOLD a pose and
+/// ÷4 was verified against that; `A_KILOF`'s rows are the TRAVEL, and
+/// the reference build's recorded climb of this very rock — 259 of its
+/// engine rows feeding 100 of the rows' units per ~28 ms row — covers
+/// the ~200 px at ≈28 px/s. The authored 40 px a pass at face value
+/// runs 13 px/s and at ÷4 runs 53 px/s, one way and the other way off
+/// that record; half the authored ms is the closest reading of the
+/// authored numbers to the recorded law: 1.5 s a pull, 26.7 px/s.
+const KILOF_ROW_MS_SCALE: f32 = 2.0;
+
 /// What one pass of `A_KILOF`'s rows is worth: the loop the state writes
 /// and the `m dx,dy` words inside it. The rows loop (`1,300,GOTO_REL 3`)
 /// and the pull is written on a row of that loop, so a pass IS that span
 /// of rows and the step IS what they command — neither the reach of a
-/// pull nor its pace is the engine's.
+/// pull nor its place in the cycle is the engine's; only the clock is
+/// (see `KILOF_ROW_MS_SCALE`).
 fn chisel_pass(tl: &StateTimeline) -> Option<(i64, (f32, f32))> {
     let (at, target) = *tl.loops.iter().find(|(row, target)| {
         tl.moves.iter().any(|(m, _, _)| *m >= *target && *m <= *row)
     })?;
     let (from, to) = (target.min(at), target.max(at));
     let inside = |m: &(usize, i32, i32)| m.0 >= from && m.0 <= to;
-    let ticks: i64 = tl.timeline[from..=to].iter().map(|(_, d)| row_ticks(*d)).sum();
+    let ms: f32 = tl.timeline[from..=to].iter().map(|(_, d)| *d as f32).sum();
+    let ticks = (ms / KILOF_ROW_MS_SCALE / 1000.0 / PHYS_DT).round() as i64;
     let dx: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, x, _)| *x as f32).sum();
     let dy: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, _, y)| *y as f32).sum();
     (ticks > 0 && dy < 0.0).then_some((ticks, (dx, dy)))

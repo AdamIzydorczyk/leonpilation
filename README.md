@@ -586,7 +586,10 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   `A_SCIAG` (the rope slide, `m 0,1`) are the only states in any shipped
   level that move their own body. Like the water states it runs `F=0,0
   G=0,0`: no gravity, no walk, no jump, and the `use` sheet is played
-  once per pass at the rows' own ÷4 clock. ENGINE READING, named in
+  once per pass at the rows' own clock — for this one state that clock
+  is the authored ms itself, halved: `KILOF_ROW_MS_SCALE` is named and
+  derived against the reference build's recorded 200 px climb (≈28 px/s;
+  the ÷4 scale the other states use reads 53 px/s, face value 13 px/s). ENGINE READING, named in
   `lion.rs`: the loop runs until the body reaches the top of the `RECT`
   — that is the state's own last row, `A_KILOF(25)=AC_RECT,K_GEN1`, at
   this clock for its rows — with one pass's displacement spread across
