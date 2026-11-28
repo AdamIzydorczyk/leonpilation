@@ -170,7 +170,14 @@ opening chain. Concrete gaps to close:
   flying away, `lock` rows, `G=0,0`, `RDIR`, out only at its own length
   (`Lion::start_departure`, `Creature::death_holds`). Holding that last
   picture once the rows are done, and asking nothing of him after it,
-  is this engine's: the shipped script simply stops there
+  is this engine's: the shipped script simply stops there. What drives
+  such a placement is decided by its record: a set-piece machine is a
+  placement whose REST state waits behind a gate (`gadgets::is_gadget`
+  reads the first state only), so `SEP2`'s gated `A_DEAD` — the death
+  that holds — belongs to its own animal body and never to a machine.
+  Claiming it froze the level's last vulture on one standing frame
+  while its body went on fighting; `level_gadgets` is the one place
+  that says who owns a placement
 - the level's exit/goal and what finishing it does beyond that last
   flight (a next level, a score, a screen) — nowhere in the data
 - camera bounds per authored region, layer completeness audit

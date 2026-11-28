@@ -417,7 +417,13 @@ cargo run -p ll_game -q -- --spawn "1500,600" --energy 15 --frames 600 --script 
 # own here), `T=30,30`, `2,300,RDIR` turning the pair to the right, and
 # one way out — its own length (`A_DEAD(32)=AC_BREAK_NEXT`). The frames
 # ARE the two of them, so the animal's own placement stops being drawn
-# at that moment: one picture of one event. ENGINE LAW: the script
+# at that moment: one picture of one event. Up to that moment its own
+# states are what the player sees — `SEP2` gates ONE row, its `A_DEAD`,
+# and a gated rest state is what makes a set-piece machine, so it is an
+# animal and nothing takes it over (`gadgets::is_gadget`, and
+# `level_gadgets` for who owns what). It used to be claimed by the
+# machine, which held the level's last vulture on one standing frame
+# while its body went on chasing and hitting him. ENGINE LAW: the script
 # stops at that `A_DEAD` and this engine has no end-of-level screen to
 # hand him to, so when the rows have run out nothing is asked of him —
 # no key, no gravity, no grip (`Lion::departed`) — and the last row of

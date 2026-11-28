@@ -512,14 +512,7 @@ impl Game {
                 Creature::from_placed(i, o, (frame.w as i32, frame.h as i32))
             })
             .collect();
-        self.gadgets = level
-            .manifest
-            .objects
-            .iter()
-            .enumerate()
-            .filter(|(_, o)| machinery_of(o).is_none())
-            .filter_map(|(i, o)| Gadget::from_placed(i, o))
-            .collect();
+        self.gadgets = level_gadgets(&level.manifest.objects);
         // The level's walking surface, built first: the boulders of the
         // cliff head are placed ON it (their authored position is where
         // they are dropped from) and it is the route they roll along.
@@ -1559,6 +1552,21 @@ fn machinery_of(obj: &PlacedObject) -> Option<&'static str> {
     } else {
         None
     }
+}
+
+/// The level's set-piece machines, read off its placements: everything
+/// whose REST state waits behind a gate (`gadgets::is_gadget`) and
+/// that no other body of this engine already owns — the lake and the
+/// boulders answer to `mechanics`, and an animal's gated death row
+/// belongs to its own `Creature` body (see `is_gadget` for why that
+/// one is not a machine).
+fn level_gadgets(objects: &[PlacedObject]) -> Vec<Gadget> {
+    objects
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| machinery_of(o).is_none())
+        .filter_map(|(i, o)| Gadget::from_placed(i, o))
+        .collect()
 }
 
 /// Painted decoration that is not part of the level's gameplay: static
@@ -3735,6 +3743,41 @@ mod tests {
         // so the 26×22 crown covers (1498,600)-(1524,622) — the level
         // put it hanging above the path, and reaching it is a hop.
         assert_eq!(object_picture_box(&m, obj), Some((1498.0, 600.0, 1524.0, 622.0)));
+    }
+
+    /// What drives a placement is decided by its record. The level's
+    /// last vulture is the case that shows the difference: `SEP2`
+    /// gates ONE row — its `A_DEAD`, behind `K_NEVER`, the death that
+    /// holds — and the earlier reading, "any gated state makes a
+    /// machine", claimed it for the set-piece machine. The draw path
+    /// then asked the machine for a frame instead of the animal: the
+    /// vulture stood on one still picture all through its own fight
+    /// while its body went on hitting the lion. A machine is a
+    /// placement whose REST state is gated, which is every real
+    /// machine of this level and none of its animals.
+    #[test]
+    fn the_level_s_last_animal_is_never_run_as_a_machine() {
+        let m = zaria();
+        let machines = level_gadgets(&m.objects);
+        let armed = |kind: &str| {
+            m.objects
+                .iter()
+                .enumerate()
+                .any(|(i, o)| o.kind == kind && machines.iter().any(|g| g.src_index == i))
+        };
+        for kind in ["PALMA", "KATAPULT", "DRABINKA", "LINA", "POCISK"] {
+            assert!(armed(kind), "{kind} rests behind a gate: a machine");
+        }
+        for kind in ["SEP", "SEP2", "NOSOROG", "RYBA", "PAJAK", "LICHA"] {
+            assert!(!armed(kind), "{kind} answers through its own animal body");
+        }
+        let sep2 = m.objects.iter().find(|o| o.kind == "SEP2").expect("the level's last animal");
+        assert!(creatures::is_actor(sep2), "and it is an animal the level placed");
+        assert_eq!(
+            sep2.anims.iter().find(|a| a.state == "A_ATAK").map(|a| a.timeline.len()),
+            Some(12),
+            "whose attack art exists and must be the thing drawn"
+        );
     }
 
     #[test]

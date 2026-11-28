@@ -33,9 +33,23 @@ pub const FLING_VELOCITY: f32 = 420.0;
 /// in balance: any retune of one shifts the crossing point.
 pub const FLING_DRIFT_X: f32 = -260.0;
 
-/// Whether a placement is a scripted set piece (its data gates itself).
+/// Whether a placement is a scripted set piece: a machine the level
+/// wound up, whose REST state — the first one its record carries, the
+/// one it is drawn in and the one `Gadget::from_placed` holds — waits
+/// behind a gate for the contact that starts it. ZARIA.01's machines
+/// are all shaped like that: `PALMA`/`KATAPULT` `A_RUN` behind
+/// `K_GEN1`, `DRABINKA`/`LINA` `A_UP` behind `K_GEN1`, `POCISK`
+/// `A_WISI` and `KORONA` `A_IDLE` behind `K_NEVER`.
+///
+/// A gate further down the list is NOT a wound machine: it is a
+/// condition inside a state some other body drives. The level's last
+/// vulture is the case — `SEP2` gates its `A_DEAD` with `K_NEVER`,
+/// which is the death that holds (`Creature::death_holds`), not a
+/// machine waiting to start. Claiming such an object as a gadget froze
+/// it on its rest frame, drawn by a machine that never moves, while
+/// its own animal body went on chasing and hitting the lion.
 pub fn is_gadget(obj: &PlacedObject) -> bool {
-    obj.anims.iter().any(|a| a.gate.is_some())
+    obj.anims.first().is_some_and(|a| a.gate.is_some())
 }
 
 /// Real-seconds length of one playthrough of a time-fed object state.
@@ -264,6 +278,29 @@ mod tests {
                 l
             }
         }
+    }
+
+    /// A machine is a placement whose REST state is behind a gate. An
+    /// animal whose DEATH row is behind one (`SEP2`'s `A_DEAD`,
+    /// `K_NEVER` — the death that holds) is not: its own body drives
+    /// it, and a machine claiming it froze the last vulture of the
+    /// level on one standing frame.
+    #[test]
+    fn only_the_rest_state_being_gated_makes_a_machine() {
+        let mut animal = ladder();
+        animal.kind = "SEP2".into();
+        animal.anims = vec![
+            anim(
+                "A_RUN",
+                None,
+                &[("A_DOSTAL", "AC_ENEMY_ATC")],
+                (0..11).map(|f| (f, 100, false)).collect(),
+            ),
+            anim("A_DEAD", Some("K_NEVER"), &[], vec![(0, 0, false)]),
+        ];
+        assert!(!is_gadget(&animal), "a gate on a later state is not a machine");
+        assert!(Gadget::from_placed(0, &animal).is_none(), "…and nothing is built from it");
+        assert!(is_gadget(&ladder()), "the ladder's `A_UP` waits behind `K_GEN1`: a machine");
     }
 
     #[test]
