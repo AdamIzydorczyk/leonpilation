@@ -284,6 +284,12 @@ pub struct Lion {
     /// while airborne from a fling, air control steers AROUND this
     /// value instead of erasing it. Zero for ordinary jumps.
     launch_vx: f32,
+    /// True while in the arc of a jump the player asked for: set as the
+    /// jump is taken, cleared when the feet find ground again. An
+    /// external fling (`launched`) is not a jump. This is what tells a
+    /// body LEAPING across a fall's column from one FALLING into it —
+    /// see `Water::takes`.
+    in_jump: bool,
 
     /// A ladder/rope the game offered this tick (its fully-extended
     /// rungs), set by the caller before each `step`; None otherwise.
@@ -454,9 +460,10 @@ impl Water {
         true
     }
 
-    /// The body point the level's box is tested against: the middle of the
-    /// engine's own body band (`BODY_TOP` above the feet), which is what
-    /// "the lion is in the water" means — his body is under it.
+    /// Whether this water takes the body at `x`, `feet_y`. The point a
+    /// box is tested against is the middle of the engine's own body band
+    /// (`BODY_TOP` above the feet), which is what "the lion is in the
+    /// water" means — his body is under it.
     ///
     /// ENGINE READING, and the two others were tried: the FEET (the anchor
     /// the ground query and the sprite use) put the dive above the level's
@@ -467,15 +474,33 @@ impl Water {
     /// (`BODY_TOP` above the feet) is never low enough: the box top is at
     /// 645, so the feet would have to reach 701 — past the world's bottom
     /// at 700 — and `A_WPAD` could never run at all.
-    fn holds_body(&self, x: f32, feet_y: f32) -> bool {
+    ///
+    /// `leaping` is whether the body is in the arc of a jump the player
+    /// asked for (`Lion::in_jump`). The level's own region takes what its
+    /// states say it takes — their raisers are `A_WALK`, `A_JUMP`,
+    /// `A_JUMP_S`, `A_PRE_JUMP`, `A_FALL_DOWN`… — so a jump into the pool
+    /// is a dive like any other. The engine's fall columns take a body
+    /// that FALLS into them and leave a leaping one alone, and that is
+    /// the engine's choice and not the level's: its only water region is
+    /// the pool at the foot, and the only wall it puts inside a fall's
+    /// column (`1299,341,118`) starts 39 px BELOW the third head, so at
+    /// the head the original walks and jumps across dry water. A column
+    /// box has to begin a whole body band above its crest to take anybody
+    /// at all (`Self::push_column`), and a box that generous would eat
+    /// every leap across the falls too — making the top of a waterfall an
+    /// impassable hole instead of a place the level's own route crosses.
+    /// So: stepping off a fall's head takes him in, a leap takes him over.
+    fn takes(&self, x: f32, feet_y: f32, leaping: bool) -> bool {
         let (px, py) = (x, feet_y - BODY_TOP / 2.0);
         let in_box = |x1, y1, x2, y2| px >= x1 && px <= x2 && py >= y1 && py <= y2;
         if in_box(self.x1, self.y1, self.x2, self.y2) {
             return true;
         }
-        self.extra[..self.n_extra]
-            .iter()
-            .any(|[x1, y1, x2, y2]| in_box(*x1, *y1, *x2, *y2))
+        !leaping
+            && self
+                .extra[..self.n_extra]
+                .iter()
+                .any(|[x1, y1, x2, y2]| in_box(*x1, *y1, *x2, *y2))
     }
 
     /// Whether the box the body is in is one of the engine's columns
@@ -637,6 +662,7 @@ impl Lion {
             jump_cut: false,
             launched: false,
             launch_vx: 0.0,
+            in_jump: false,
             climb: None,
             climbing: false,
             climbing_rope: false,
@@ -661,6 +687,8 @@ impl Lion {
         self.vy = -speed;
         self.vx = drift_x;
         self.launch_vx = drift_x;
+        // A fling is not a jump (`Water::takes` reads the difference).
+        self.in_jump = false;
         // Turn toward the throw's target (a catapult aims at the
         // ladder on its left); the player can still steer mid-arc.
         if drift_x < 0.0 {
@@ -698,6 +726,7 @@ impl Lion {
         self.last_press_tick = NEVER;
         self.prev_jump_held = false;
         self.jump_cut = false;
+        self.in_jump = false;
     }
 
     pub fn grounded(&self) -> bool {
@@ -918,6 +947,7 @@ impl Lion {
                     self.grounding = None;
                     self.launched = false;
                     self.launch_vx = 0.0;
+                    self.in_jump = false;
                     self.vx = 0.0;
                     let center = (z.left + z.right) * 0.5;
                     self.x = approach(self.x, center, 400.0 * PHYS_DT);
@@ -958,6 +988,7 @@ impl Lion {
             self.vy = -JUMP_VELOCITY;
             self.grounding = None;
             self.jump_cut = false;
+            self.in_jump = true;
             // Consume both windows: no double jump on the next tick.
             self.last_press_tick = NEVER;
             self.last_ground_tick = NEVER;
@@ -997,9 +1028,20 @@ impl Lion {
         // Horizontal move, then surface follow or fall.
         let prev_y = self.y;
         let next_x = (self.x + self.vx * PHYS_DT).clamp(BODY_HALF, world_w - BODY_HALF);
-        // A standing wall — in this level only the water at the falls,
-        // and only while they run — stops the body at its edge instead
-        // of letting it walk through the fall.
+        // A standing wall stops the body at its face instead of letting it
+        // through. Every wall here is the level's own: the records of the
+        // file its `blokady=` entry names (ZARIA.01: the world's faces,
+        // one wall inside the third waterfall's column, three at the
+        // cliff top behind the boulders). The original asks them the same
+        // way every step, of every mover's box, and moves the body out to
+        // the face of the first one that answers — flush at `x -/+ 1`,
+        // never a refusal of a 1 px move — then raises `AC_BLOK`, which
+        // the lion's `A_WALK` answers with `A_ZABLOK(x)`: walk against it,
+        // no force, until a key turns him or the ground goes. Stopping at
+        // the face is that same settled end state; the walk-in-place pose
+        // of `A_ZABLOK` is not implemented yet. (The original's box is the
+        // frame being DRAWN; this engine asks its own body band, which is
+        // what its ground and its sprite use.)
         match terrain.wall_ahead(self.x, next_x, BODY_HALF, self.y - BODY_TOP, self.y) {
             Some(wx) if next_x > self.x => {
                 self.x = wx - BODY_HALF;
@@ -1020,6 +1062,7 @@ impl Lion {
                     self.grounding = Some(s);
                     self.y = y;
                     self.vy = 0.0;
+                    self.in_jump = false;
                 }
                 // Walked off a ledge: coyote time now owns the grace.
                 None => self.grounding = None,
@@ -1040,6 +1083,7 @@ impl Lion {
                 self.grounding = Some(s);
                 self.launched = false;
                 self.launch_vx = 0.0;
+                self.in_jump = false;
             }
         }
 
@@ -1060,7 +1104,7 @@ impl Lion {
         if let Some(w) = self.water
             && !self.grounded()
             && self.vy > 0.0
-            && w.holds_body(self.x, self.y)
+            && w.takes(self.x, self.y, self.in_jump)
         {
             self.start_dive();
         }
@@ -1242,6 +1286,84 @@ mod tests {
     }
 
     #[test]
+    fn a_leap_over_a_running_fall_takes_him_across_and_a_step_off_takes_him_in() {
+        // The same fall as `the_top_of_a_running_fall_is_the_same_water`
+        // and the level's own route along its top: the cliff at
+        // (1322,283)-(1460,284), the head its ground makes at
+        // (1261,313)-(1338,313) — a rock that spans the column at
+        // x 1275..1325 — and the pool below. ZARIA.01 puts no wall and no
+        // water region anywhere above a fall's head: its one column wall
+        // (`1299,341,118`) begins 39 px under it. So the top is crossed,
+        // and only a body that falls INTO the column is taken.
+        let ground = Terrain::from_polylines(
+            &[
+                vec![pt(1322, 283), pt(1460, 284)],
+                vec![pt(1261, 313), pt(1338, 313)],
+                vec![pt(736, 694), pt(984, 686)],
+            ],
+            700.0,
+        );
+        let mut water = Water::from_rect([988, 645, 1340, 750], 300, 5);
+        water.exit_pos = Some((1020.0, 692.0));
+        water.exit_left = true;
+        assert!(water.push_column(1275.0, 302.0, 1325.0, 608.0));
+
+        // A HOP across the column — the level's own route along the tops
+        // of its falls. He walks left along the cliff and taps the jump
+        // key at its edge (the ledge ends at x=1322): a short hop, the
+        // one that carries him over falling water onto the rock the head
+        // is made of.
+        let mut lion = Lion::new(1380.0, 283.0);
+        let mut jumped = false;
+        let mut over_the_column = false;
+        for _ in 0..120 {
+            let press = !jumped && lion.x <= 1340.0;
+            jumped |= press;
+            let input = StepInput {
+                dir: -1,
+                jump_pressed: press,
+                jump_held: false,
+                ..StepInput::default()
+            };
+            lion.set_water(Some(water));
+            lion.step(&input, &ground, 2240.0);
+            assert!(
+                !lion.diving(),
+                "a leap is not the water: taken at ({:.0},{:.0})",
+                lion.x,
+                lion.y
+            );
+            if !lion.grounded() && lion.x > 1275.0 && lion.x < 1325.0 {
+                over_the_column = true;
+            }
+            if jumped && lion.grounded() {
+                break; // landed: this test stops at the far side of the falls
+            }
+        }
+        assert!(over_the_column, "he was in the air over the column itself");
+        assert!(lion.grounded(), "and came down on the level's rock");
+        assert!(
+            (312.0..316.0).contains(&lion.y) && lion.x < 1322.0,
+            "the head's own ground, past the falling water: ({:.0},{:.0})",
+            lion.x,
+            lion.y
+        );
+
+        // The same cliff, no jump: he walks off it into falling water, and
+        // that is the level's way in.
+        let mut lion = Lion::new(1420.0, 283.0);
+        let walk = StepInput { dir: -1, ..StepInput::default() };
+        for _ in 0..130 {
+            lion.set_water(Some(water));
+            lion.step(&walk, &ground, 2240.0);
+            if lion.diving() {
+                break;
+            }
+        }
+        assert!(lion.diving(), "a step off the top of a running fall is the water");
+    }
+
+    #[test]
     fn the_top_of_a_running_fall_is_the_same_water() {
         // ZARIA.01's third fall as its own records place it: the head its
         // ground line makes at (1261,313)-(1338,313), the bank shelf under
@@ -1316,30 +1438,43 @@ mod tests {
     }
 
     #[test]
-    fn a_standing_wall_stops_the_walk_at_its_edge() {
+    fn the_level_walls_stop_the_walk_at_their_faces_and_are_crossed_above() {
         use crate::terrain::Wall;
-        let mut ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
-        ground.add_walls(&[Wall { x: 400.0, top: 300.0, bottom: 600.0 }]);
-        let walk = StepInput {
-            dir: 1,
-            jump_pressed: false,
-            jump_held: false,
-            up: false,
-            down: false,
-            equip_pressed: false,
-            use_pressed: false,
-        };
-        let mut lion = Lion::new(200.0, 599.0);
+        // ZARIA.01's `zar.blk` through the engine's load path. The record
+        // `1299,341,118` stands inside the third waterfall's column: the
+        // bank shelf the level draws under it runs at y≈503..506, and the
+        // head it pours from is its ground at y=313 — 28 px above the
+        // wall's top. So the wall stops the walk along the bank and the
+        // top of the fall is walked across.
+        let mut ground = Terrain::from_polylines(
+            &[
+                vec![pt(1171, 506), pt(1305, 503)],
+                vec![pt(1261, 313), pt(1338, 313)],
+            ],
+            700.0,
+        );
+        ground.add_walls(&[Wall { x: 1299.0, top: 341.0, bottom: 459.0 }]);
+        let walk = StepInput { dir: 1, ..StepInput::default() };
+
+        let mut lion = Lion::new(1240.0, 504.0);
         for _ in 0..200 {
-            lion.step(&walk, &ground, 2000.0);
+            lion.step(&walk, &ground, 2240.0);
         }
-        assert!(lion.x <= 400.0 - BODY_HALF + 0.01, "stopped at the water, not through it: {}", lion.x);
-        // With the wall taken away (the water cut), the same walk goes through.
-        ground.drop_walls_after(0);
-        for _ in 0..200 {
-            lion.step(&walk, &ground, 2000.0);
+        assert!(
+            lion.x <= 1299.0 - BODY_HALF + 0.01,
+            "stopped at the wall's face, not through it: {}",
+            lion.x
+        );
+
+        // Above its top the wall is not in the way: the level's own route
+        // along the heads of its falls. A third of a second of walking
+        // right, and he is over the column and still on the head's rock.
+        let mut lion = Lion::new(1270.0, 313.0);
+        for _ in 0..60 {
+            lion.step(&walk, &ground, 2240.0);
         }
-        assert!(lion.x > 500.0, "the bank is open: {}", lion.x);
+        assert!(lion.x > 1299.0, "walked over it, on the head's rock: {}", lion.x);
+        assert!(lion.grounded(), "and still standing on it");
     }
     use super::*;
     use ll_cook::manifest::PointI32;

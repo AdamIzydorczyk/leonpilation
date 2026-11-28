@@ -364,6 +364,24 @@ impl Game {
         ground.extend(palm_platforms(&level));
         let world_h = level.manifest.level.world_size.h as f32;
         let mut terrain = Terrain::from_polylines(&ground, world_h);
+        // The level's own walls: the records of the file its `blokady=`
+        // entry names (ZARIA.01: `zar.blk`). The original asks them of
+        // every mover's box on every step, the lion's included, and its
+        // lion answers by walking against the face (`A_ZABLOK(x)=
+        // AC_BLOK`); they are the only walls this engine has.
+        let walls = level_walls(&level);
+        if log::log_enabled!(log::Level::Debug) && !walls.is_empty() {
+            log::debug!(
+                "the level's walls: {} records: {}",
+                walls.len(),
+                walls
+                    .iter()
+                    .map(|w| format!("x={} y={}..{}", w.x, w.top, w.bottom))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+        }
+        terrain.add_walls(&walls);
         // The same lines the physics uses, for the test view.
         self.ground_lines = ground;
         // The lake and the boulders above it: the level's own
@@ -448,9 +466,6 @@ impl Game {
             self.creatures = dry;
             self.waiting_creatures = wet;
         }
-        // While a fall runs, its water is what stands in the lion's way
-        // along the bank; closing it takes that away (`set_water_walls`).
-        set_water_walls(&self.falls, &mut terrain, &self.water, world_h);
         log::info!(
             "creatures alive: {}, waiting in the water: {}, gadgets armed: {}, lake: {}, waterfalls: {}, boulders on the cliff: {}",
             self.creatures.len(),
@@ -710,15 +725,13 @@ impl Game {
                     terrain,
                     level,
                     wh,
-                ) {
-                    set_water_walls(&self.falls, terrain, &self.water, wh);
-                    if self.water.as_ref().is_some_and(|w| !w.flowing()) {
-                        lake_answers_creatures(
-                            &mut self.creatures,
-                            &mut self.waiting_creatures,
-                            &mut self.hidden_objects,
-                        );
-                    }
+                ) && self.water.as_ref().is_some_and(|w| !w.flowing())
+                {
+                    lake_answers_creatures(
+                        &mut self.creatures,
+                        &mut self.waiting_creatures,
+                        &mut self.hidden_objects,
+                    );
                 }
             }
             self.phys_steps += 1;
@@ -1037,10 +1050,14 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
     let water_tracks = build_water_tracks(&level);
     let mut ground = level.manifest.ground.polylines.clone();
     ground.extend(palm_platforms(&level));
-    let terrain = terrain::Terrain::from_polylines(
-        &ground,
-        level.manifest.level.world_size.h as f32,
-    );
+    let terrain = {
+        let mut t = terrain::Terrain::from_polylines(
+            &ground,
+            level.manifest.level.world_size.h as f32,
+        );
+        t.add_walls(&level_walls(&level));
+        t
+    };
     let mut creatures: Vec<Creature> = level
         .manifest
         .objects
@@ -1257,7 +1274,8 @@ fn start_pry(
 /// when every fall of the level is closed the pool's own edge is
 /// answered — its supply is cut, its art becomes the still pool, and
 /// the shore opens. True when any of that happened this tick, which is
-/// when the water's walls have to be put down again. `column_speed` is
+/// when the terrain has to be rebuilt: a seated boulder is one-way
+/// ground. `column_speed` is
 /// how fast the water of a fall that still runs moves (the engine's own
 /// number is `COLUMN_SPEED_PX_PER_S`; the game lets it be tuned).
 fn step_machinery(
@@ -1302,37 +1320,27 @@ fn step_machinery(
     changed
 }
 
-/// The walls standing in the lion's way at the head of the lake: one
-/// per waterfall that still falls, from the head of that fall down to
-/// the water. Nothing in the authored data makes water a solid — the
-/// reference's own reading is that neither the pool nor its falls have
-/// a contact surface, and the lake's bank is ordinary ground — so this
-/// is the engine's rule, and it is the rule that matches what the
-/// player is told to do: stop the water and its wall goes away.
-fn set_water_walls(falls: &[Waterfall], terrain: &mut Terrain, water: &Option<Supply>, world_h: f32) {
-    terrain.drop_walls_after(0);
-    let surface = water.as_ref().map_or(world_h, |w| w.top);
-    let walls: Vec<Wall> = falls
+/// The walls this level's physics asks of every mover: the records of the
+/// file its own `blokady=` entry names (`zar.blk` for ZARIA.01 — the
+/// world's two faces, one wall inside the third waterfall's column from
+/// y=341 to 459, and three at the cliff top behind the boulders). What
+/// each covers is the record's own arithmetic: `x`, its top `y`, and how
+/// far down it runs. The engine has no walls of its own; a level that
+/// names no file has none.
+fn level_walls(level: &LevelAssets) -> Vec<Wall> {
+    level
+        .manifest
+        .walls
         .iter()
-        .filter(|f| f.flowing())
-        .map(|f| Wall {
-            x: (f.left + f.right) / 2.0,
-            top: f.top,
-            bottom: surface,
+        .map(|b| {
+            let (x, top, bottom) = ll_format::blk::face(&ll_format::blk::Blockade {
+                x: b.x,
+                y: b.y,
+                len: b.len,
+            });
+            Wall { x: x as f32, top: top as f32, bottom: bottom as f32 }
         })
-        .collect();
-    terrain.add_walls(&walls);
-    if !walls.is_empty() {
-        log::debug!(
-            "the water stands in the way at {} places: {}",
-            walls.len(),
-            walls
-                .iter()
-                .map(|w| format!("x={} y={}..{}", w.x, w.top, w.bottom))
-                .collect::<Vec<_>>()
-                .join(", ")
-        );
-    }
+        .collect()
 }
 
 /// The lake answers its own creatures. With the supply cut, the ones it

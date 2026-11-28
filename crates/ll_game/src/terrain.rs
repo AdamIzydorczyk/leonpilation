@@ -37,9 +37,12 @@ impl Segment {
     }
 }
 
-/// A standing wall: the one thing in the level that is in the lion's
-/// way rather than under him. ZARIA.01 has exactly one — the water at
-/// the head of the lake, which is only a wall while the falls run.
+/// A standing wall: the one thing in a level that is in a body's way
+/// rather than under it — one of the records of the file the level's
+/// `blokady=` entry names (`zar.blk` for ZARIA.01). `x` is the face,
+/// `top`/`bottom` the band it covers: a body whose own band overlaps
+/// that band is stopped at the face, and one above it walks across,
+/// which is how the top of a waterfall is crossed.
 #[derive(Debug, Clone, Copy)]
 pub struct Wall {
     pub x: f32,
@@ -88,18 +91,12 @@ impl Terrain {
         }
     }
 
-    /// The walls that stand in the lion's way during play (the water at
-    /// the falls). Their count is returned so the caller can put a new
-    /// set down or take the whole set away when the level changes.
+    /// The walls that stand in a body's way: the level's own records,
+    /// put down once at load. The count is returned so a caller can see
+    /// how many it added.
     pub fn add_walls(&mut self, walls: &[Wall]) -> usize {
         self.walls.extend_from_slice(walls);
         self.walls.len()
-    }
-
-    /// Back to the walls that were standing at `len`: the water that
-    /// was cut stops blocking the bank.
-    pub fn drop_walls_after(&mut self, len: usize) {
-        self.walls.truncate(len);
     }
 
     /// The wall the body's LEADING edge crosses moving from `from_x` to
@@ -199,7 +196,7 @@ mod tests {
     }
 
     #[test]
-    fn a_wall_stops_the_body_and_is_gone_when_taken_away() {
+    fn a_wall_stops_the_body_at_its_face_from_either_side() {
         let mut t = ground();
         // One wall down the face of it: x=120 from the top to the floor.
         assert_eq!(t.add_walls(&[Wall { x: 120.0, top: 0.0, bottom: 100.0 }]), 1);
@@ -207,12 +204,12 @@ mod tests {
         assert_eq!(t.wall_ahead(80.0, 105.0, 16.0, 60.0, 100.0), Some(120.0));
         assert_eq!(t.wall_ahead(140.0, 129.0, 16.0, 60.0, 100.0), Some(120.0));
         // Walking away from it is free, and so is the body of the world
-        // under the wall, where the wall does not reach.
+        // under the wall, where the wall does not reach — and so is a body
+        // ABOVE its top, which is how the head of a waterfall, and a leap
+        // over a wall, are crossed.
         assert_eq!(t.wall_ahead(140.0, 160.0, 16.0, 60.0, 100.0), None);
         assert_eq!(t.wall_ahead(100.0, 140.0, 16.0, 110.0, 140.0), None);
-        // Take the walls away (the water was cut) and the way is open.
-        t.drop_walls_after(0);
-        assert_eq!(t.wall_ahead(80.0, 150.0, 16.0, 60.0, 100.0), None);
+        assert_eq!(t.wall_ahead(100.0, 150.0, 16.0, -20.0, -2.0), None);
     }
 
     #[test]

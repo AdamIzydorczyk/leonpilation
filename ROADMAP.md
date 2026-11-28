@@ -53,9 +53,12 @@ opening chain. Concrete gaps to close:
   own ground lines to the x its placement names and stands up in the
   notch at that fall's head, and that fall's column, crest and splash
   stop; standing is authored `SOLID` so a seated stone is one-way
-  terrain. A fall that still runs is also a wall down its column, so
-  the water keeps the lion off that bank until its stone is in it; its
-  column is tiled from its own strip's chevron repeat and run down
+  terrain. The level's own `blokady=zar.blk` walls are what stands in
+  the lion's way — cooked into `manifest.walls` and asked of his box
+  every step — so its three cliff-top faces close the ground behind the
+  boulder stations and `1299,341,118` closes the bank under the third
+  fall from 28 px under its crest down; its column is tiled from its own
+  strip's chevron repeat and run down
   inside the column's box (at the `speed=6` its own `.grp` member
   writes, read as pattern repeats a second; `--water-speed` tunes it)
   and its crest and splash play the rows they carry. With every fall closed
@@ -64,13 +67,16 @@ opening chain. Concrete gaps to close:
   of it. Still open: the cook drops a `.grp` member's own property lines
   (`offset=5`, `speed=6`), so those two numbers are named in
   `mechanics.rs` instead of read from the manifest; and nothing in the
-  data spends the stick, so one stick opens all three stones. The wall
-  down a running fall's column is the engine's, not the level's: ZARIA.01
-  keeps its walls in `blokady=zar.blk` (6 records, `(x, y, ly)` vertical
-  barriers — `0,0,700` and `2240,0,700` seal the world, and one of them,
-  `1299,341,118`, stands inside the third fall's own column), the engine
-  asks them every step and raises `AC_BLOK`, and the lion's answer to that
-  is `A_ZABLOK`. Cooking those and dropping the invented walls is the item)*
+  data spends the stick, so one stick opens all three stones. The walls
+  themselves are the level's now: `blokady=zar.blk` is cooked into
+  `manifest.walls` (6 records, `(x, y, ly)` vertical barriers — `0,0,700`
+  and `2240,0,700` seal the world, one of them stands inside the third
+  fall's column from 28 px under its crest, and three close the cliff top
+  behind the boulder stations) and the engine adds none of its own. Still
+  open there: the original raises `AC_BLOK` and its lion answers with
+  `A_ZABLOK(x)` — walking against the face until a key turns him or the
+  ground goes — where this engine only stops him at the face, and the
+  level's ceilings (`sufity=`) are not read at all.)*
 - the lion's own water chain: `A_WPAD` (the fall in, `seq=wet`) and
   `A_WYJSCIE` (the way out, `seq=dry`), raised by `AC_ONAIR,AC_DRECT`
   against the level's single region box, each played once at its own row
@@ -80,7 +86,9 @@ opening chain. Concrete gaps to close:
   authored x span and crest down to the pool it falls into — so going
   into a waterfall at the top is the same chain, and the body is carried
   down the column with that column's water to the pool before the way out
-  runs. Still open: the lake's own crossing — an arc from the rising shore
+  runs; only a body that FALLS into a column is taken, and one in the arc
+  of a jump is left alone (`Water::takes`), which is what lets the route
+  along the cliff top cross the crests. Still open: the lake's own crossing — an arc from the rising shore
   ledge reaches the water before the mid-lake stone at 1115..1183 does,
   so what was a fall out of the world is now a dive; either the jump
   that route needs is still wrong, or the stones are not the route)

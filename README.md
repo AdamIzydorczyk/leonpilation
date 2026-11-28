@@ -166,21 +166,18 @@ cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6,e,i0.2,e" 
 #   → "equipment: machete" after the fruit; the slot really switches.
 
 # THE WATERFALLS AND THEIR THREE BOULDERS (the level's own machinery,
-# see mechanics.rs): ZARIA.01 starts with its three falls RUNNING — and
-# running water stands in the way: each fall that still falls is a wall
-# down its own column, so the bank under the falls is closed (with the
-# fall closed that wall is gone and the bank is open). Three KAMIEN sit
-# on the rock above the heads of the falls, each waiting for its switch.
-# Hold the stick (`--give stick`, or walk to (190,210)), stand at ONE
-# stone's own step within a stick's length of it, face it, and press X:
-# the lion works there with the level's own A_KAMIEN rows (the `stone`
-# sheet, planted feet) and the stone comes loose at the row the art does
-# it. One station works one stone — the three are on three different
-# steps, so moving to the next one means walking to it. The stone rolls
-# along the level's own rock to the x its placement names and stands up
-# in the notch at its fall's head; that fall's column, crest and splash
-# stop together. Close all three and the lake's supply is cut — the
-# water becomes the still pool, the bank opens, and the creatures the
+# see mechanics.rs): ZARIA.01 starts with its three falls RUNNING. Three
+# KAMIEN sit on the rock above the heads of the falls, each waiting for
+# its switch. Hold the stick (`--give stick`, or walk to (190,210)),
+# stand at ONE stone's own step within a stick's length of it, face it,
+# and press X: the lion works there with the level's own A_KAMIEN rows
+# (the `stone` sheet, planted feet) and the stone comes loose at the row
+# the art does it. One station works one stone — the three are on three
+# different steps, so moving to the next one means walking to it. The
+# stone rolls along the level's own rock to the x its placement names and
+# stands up in the notch at its fall's head; that fall's column, crest
+# and splash stop together. Close all three and the lake's supply is cut —
+# the water becomes the still pool, the bank opens, and the creatures the
 # level placed in that water (two RYBA in the pool, PAJAK at the foot
 # of its falls) come out of it.
 cargo run -p ll_game -q -- --spawn "1560,140" --script "a0.6,x,i8" --give stick --shot fall-cut.png
@@ -207,15 +204,31 @@ cargo run -p ll_game -q -- --spawn "1050,292" --script "w0.45"   # → in at (10
 cargo run -p ll_game -q -- --spawn "1150,296" --script "w0.45"   # → in at (1176,297)
 cargo run -p ll_game -q -- --spawn "1440,283" --script "a1.2"    # → in at (1322,283)
 #   each then → "A_WYJSCIE's exit (1020,692) … standing on the authored
-#   bank at (984,686)". Nothing can come DOWN onto a running head either:
-#   the route along the top of the cliff hops the three columns.
+#   bank at (984,686)". The top of a running fall is NOT a wall: the level
+#   puts no barrier and no water at any crest, so a hop from the cliff
+#   carries him over the column and down onto the rock the head is made of.
+cargo run -p ll_game -q -- --spawn "1360,283" --script "a0.3,j0.2,a0.3,i0.5"
+#   → no "goes into the water"; he comes down at x≈1254 on the far rock
+# THE LEVEL'S OWN WALLS (`blokady=zar.blk`, six records, read at load and
+# never added by the engine — see `level_walls`). The original asks them of
+# every mover's box every step, the lion's included, and its lion answers
+# by walking against the face (`A_ZABLOK(x)=AC_BLOK`); stopping at the face
+# is that settled end state (the walk-in-place pose is not implemented).
+# Three of them are behind the boulder stations, and each one covers only
+# the vertical band of its own step:
+cargo run -p ll_game -q -- --spawn "1450,270" --script "w0.4"
+#   → stopped at x=1430, his edge at the face of `1462,244,28`
+cargo run -p ll_game -q -- --spawn "1480,231" --script "w0.6"   # → stopped at x=1508
+cargo run -p ll_game -q -- --spawn "1560,140" --script "w0.4"   # → stopped at x=1588
+# and one stands inside the third fall's column (`1299,341,118`), from 28
+# px UNDER its crest down to the bank shelf — so the walk along the bank
+# under the falls is closed there, while the head above it is walked over.
+cargo run -p ll_game -q -- --spawn "1240,504" --script "w0.6"
+#   → stopped at x=1267, his edge at the face of that wall
 # …and a fall whose stone stands in its head offers nothing. The same walk
 # after that stone is planted (`a0.3,x` works the station at (1360,283)):
 cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i1,a1.2" --give stick
 #   → no "goes into the water": that column is closed and the walk is dry
-# the water of a fall that runs stops the walk at its column
-cargo run -p ll_game -q -- --spawn "1250,480" --script "a0.4,x,i0.2" --no-bg
-#   → the lion is stopped at x=1232, his edge at the wall the fall at 1200 makes
 
 # BACKDROP / PARALLAX: the depth drift is the level's own data. Its
 # LEVELDES block says `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and
@@ -418,11 +431,20 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   the level's own animation: `A_KAMIEN`'s 14 rows of the `stone` sheet,
   played once across exactly the ticks the physics give the gesture, the
   stone released at the row its own art stops drawing it.
-  Running water is likewise what stands in the lion's way: every fall
-  that still falls puts a `Terrain::Wall` down its own column, from its
-  head to the pool surface, and closing it takes that wall away — the
-  reference gives `WODA`/`ZWODOSPD` no contact surface at all, so this
-  is the engine's rule, and it is the one the player is told. A fall
+  The walls that stand in the lion's way are the level's own, not the
+  engine's: its LEVELDES says `blokady=zar.blk`, and that block of ETAPY
+  carries six records — the world's two faces, one inside the third
+  fall's column from 28 px UNDER its crest down to the bank shelf under
+  it, and three at the cliff top behind the boulder stations, each
+  covering only the band of its own step (which is what makes the cliff
+  top a route and not a wall). `ll_cook` copies them verbatim into
+  `manifest.walls` and the game adds them to `Terrain` once at load. The
+  original asks them of every mover's box on every step (`ll_block_hit`
+  over the box the frame is DRAWN at; the first record that answers
+  telescopes the body flush to its face) and its lion answers `AC_BLOK`
+  by walking against it (`A_ZABLOK(x)=AC_BLOK`); stopping at the face is
+  that state's settled end, and the walk-in-place pose is not done yet.
+  A fall
   that runs draws all three of its members moving. Its column is one
   tall strip with NO frames — what the group gives it instead is
   `offset=5`/`speed=6`, whose meaning the shipped data does not say —
@@ -505,10 +527,15 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   states put no force on the body at all (`F=0,0 G=0,0`, their rows under
   `lock`) and the level never meant them to run in mid-air — its box is
   under the water line. The way out is then the level's own and unchanged.
-  What this costs is the level's top walk: the head of a running fall is
-  still walked ON, because the level's ground answers there, but nothing can
-  come DOWN onto it — every fall that ends there is taken — so the route
-  along the cliff's top hops the 50 px columns instead of crossing them.
+  What that lift would cost is the level's top walk — a box a whole band
+  above a crest would eat every leap across the falls too — so the
+  engine's columns take a body that FALLS into them and leave one in the
+  arc of a jump alone (`Water::takes`, `Lion::in_jump`). That split is
+  the engine's, and the level never asks for it: its own region is only
+  the pool, and the one wall it puts in a fall's column (`1299,341,118`)
+  starts 28 px below the third crest, so at the crest the original walks
+  and jumps across dry water. Walking off a head is the way in; a hop
+  goes over it and lands on the rock the head is made of.
 - Draw order is exactly sprite-push order (later = on top): the
   renderer batches per texture but places each texture's batch where
   that sheet FIRST appears in the list. Sorting by texture id
