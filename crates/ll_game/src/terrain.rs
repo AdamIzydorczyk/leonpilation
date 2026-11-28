@@ -37,8 +37,19 @@ impl Segment {
     }
 }
 
+/// A standing wall: the one thing in the level that is in the lion's
+/// way rather than under him. ZARIA.01 has exactly one — the water at
+/// the head of the lake, which is only a wall while the falls run.
+#[derive(Debug, Clone, Copy)]
+pub struct Wall {
+    pub x: f32,
+    pub top: f32,
+    pub bottom: f32,
+}
+
 pub struct Terrain {
     segs: Vec<Segment>,
+    walls: Vec<Wall>,
 }
 
 impl Terrain {
@@ -58,7 +69,7 @@ impl Terrain {
                 segs.push(Segment { x1, y1, x2, y2 });
             }
         }
-        Self { segs }
+        Self { segs, walls: Vec::new() }
     }
 
     /// Ground that appears during play: the top of a boulder that has
@@ -75,6 +86,50 @@ impl Terrain {
                 }
             }
         }
+    }
+
+    /// The walls that stand in the lion's way during play (the water at
+    /// the falls). Their count is returned so the caller can put a new
+    /// set down or take the whole set away when the level changes.
+    pub fn add_walls(&mut self, walls: &[Wall]) -> usize {
+        self.walls.extend_from_slice(walls);
+        self.walls.len()
+    }
+
+    /// Back to the walls that were standing at `len`: the water that
+    /// was cut stops blocking the bank.
+    pub fn drop_walls_after(&mut self, len: usize) {
+        self.walls.truncate(len);
+    }
+
+    /// The wall the body's LEADING edge crosses moving from `from_x` to
+    /// `to_x` — `half_w` each side of the anchor, its height the band
+    /// `head..feet` (y down). `None` when the path is clear, which
+    /// includes standing on top of the wall, below its bottom, or
+    /// walking away from one it touches.
+    pub fn wall_ahead(&self, from_x: f32, to_x: f32, half_w: f32, head: f32, feet: f32) -> Option<f32> {
+        let d = to_x - from_x;
+        if d.abs() < f32::EPSILON {
+            return None;
+        }
+        let (near, far) = if d > 0.0 {
+            (from_x + half_w, to_x + half_w)
+        } else {
+            (from_x - half_w, to_x - half_w)
+        };
+        let (lo, hi) = (near.min(far), near.max(far));
+        self.walls
+            .iter()
+            .filter(|w| w.top < feet && w.bottom > head)
+            .filter(|w| {
+                if d > 0.0 {
+                    w.x > lo - 0.01 && w.x <= hi
+                } else {
+                    w.x >= lo && w.x < hi + 0.01
+                }
+            })
+            .map(|w| w.x)
+            .min_by(|a, b| (a - near).abs().total_cmp(&(b - near).abs()))
     }
 
     /// The topmost surface crossing `x` with y in the band `[from, to]`
@@ -120,6 +175,23 @@ mod tests {
             ],
             700.0,
         )
+    }
+
+    #[test]
+    fn a_wall_stops_the_body_and_is_gone_when_taken_away() {
+        let mut t = ground();
+        // One wall down the face of it: x=120 from the top to the floor.
+        assert_eq!(t.add_walls(&[Wall { x: 120.0, top: 0.0, bottom: 100.0 }]), 1);
+        // Walking right into it, and walking back left into it.
+        assert_eq!(t.wall_ahead(80.0, 105.0, 16.0, 60.0, 100.0), Some(120.0));
+        assert_eq!(t.wall_ahead(140.0, 129.0, 16.0, 60.0, 100.0), Some(120.0));
+        // Walking away from it is free, and so is the body of the world
+        // under the wall, where the wall does not reach.
+        assert_eq!(t.wall_ahead(140.0, 160.0, 16.0, 60.0, 100.0), None);
+        assert_eq!(t.wall_ahead(100.0, 140.0, 16.0, 110.0, 140.0), None);
+        // Take the walls away (the water was cut) and the way is open.
+        t.drop_walls_after(0);
+        assert_eq!(t.wall_ahead(80.0, 150.0, 16.0, 60.0, 100.0), None);
     }
 
     #[test]

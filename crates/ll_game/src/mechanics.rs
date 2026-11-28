@@ -92,6 +92,16 @@ const STREAM_KIND: &str = "STRUMIEN";
 const FLOW_KIND: &str = "SPLYW";
 const SPLASH_KIND: &str = "PIANA";
 
+/// The column of a waterfall is drawn as one tall strip, and the group
+/// says how it moves instead of giving it frames: `wodospad.grp` writes
+/// `offset=5` and `speed=6` beside its `STRUMIEN` member — the strip's
+/// own pattern period in px, and how many times a second it steps by
+/// it, so the water falls at 30 px/s. (The cooker keeps a `.grp`'s
+/// member lines but not their property lines yet, so these two
+/// authored numbers are named here until it does.)
+const COLUMN_PERIOD: f32 = 5.0;
+const COLUMN_STEPS_PER_SECOND: f32 = 6.0;
+
 /// The lake: its authored art box, its state from the script, and the
 /// rule that running water keeps the bank out of reach.
 #[derive(Debug)]
@@ -183,6 +193,22 @@ impl Supply {
         !self.blocks(to_x, foot_y) || self.blocks(from_x, foot_y)
     }
 
+    /// Where the level put a creature that belongs to the water: inside
+    /// the lake's own span and at or below the heads of its falls — the
+    /// whole face that water runs down. While the supply runs those
+    /// creatures are not there: ZARIA.01 sets two `RYBA` in the pool
+    /// under its falls and a `PAJAK` on the rock where the spray comes
+    /// off it, and none of them is anywhere while that water is
+    /// falling. Nothing in the level says so (no creature script of this
+    /// level waits on a switch), so this is the engine's reading of the
+    /// one thing the player changes at the head of the lake: stop the
+    /// water and what lived under it comes out.
+    pub fn lives_in_the_water(&self, pos: &Point, falls: &[Waterfall]) -> bool {
+        let (x, y) = (pos.x as f32, pos.y as f32);
+        let heads = falls.iter().map(|f| f.top).fold(f32::MAX, f32::min);
+        x > self.left && x < self.right && y >= heads
+    }
+
     /// The frame to draw: the live state's own row list at the
     /// authored feed.
     pub fn step_frame(&mut self, obj: &PlacedObject, dt: f32) -> (usize, bool) {
@@ -220,6 +246,11 @@ pub struct Waterfall {
     pub right: f32,
     pub top: f32,
     pub bottom: f32,
+    /// Which member is the column: the one member of the set that is
+    /// drawn as one tall strip and has no frames to cycle.
+    column: usize,
+    /// How long this fall has been running: what its column scrolls by.
+    clock: f32,
     /// Whether the water still falls.
     flowing: bool,
 }
@@ -251,12 +282,36 @@ impl Waterfall {
             right: x + w,
             top: y,
             bottom: y + h,
+            column: stream,
+            clock: 0.0,
             flowing: true,
         })
     }
 
     pub fn has_member(&self, src_index: usize) -> bool {
         self.members.contains(&src_index)
+    }
+
+    /// The member drawn as the falling column itself: the one the
+    /// column's scroll is applied to.
+    pub fn is_column(&self, src_index: usize) -> bool {
+        self.column == src_index
+    }
+
+    /// Time passes for a fall that still falls: that is what its column
+    /// scrolls by (see `column_scroll`).
+    pub fn step(&mut self, dt: f32) {
+        if self.flowing {
+            self.clock = (self.clock + dt) % (COLUMN_PERIOD / COLUMN_STEPS_PER_SECOND);
+        }
+    }
+
+    /// How far the column's strip has fallen right now, always inside
+    /// one period of its own pattern — which is what makes the wrap
+    /// invisible: the art repeats at that height, so shifting it down
+    /// and starting again reads as water falling, not as a jump.
+    pub fn column_scroll(&self) -> f32 {
+        self.clock * COLUMN_STEPS_PER_SECOND * COLUMN_PERIOD
     }
 
     /// Whether this waterfall still falls — and so whether its members
@@ -465,27 +520,28 @@ impl Boulder {
     /// Whether the lion standing at `(lion_x, lion_y)`, facing left or
     /// right, can work on this boulder — and how far into that reach it
     /// is: 0.0 at the stone, 1.0 at the limit; `None` means it cannot.
-    /// The lion has to be on the side the boulder rolls away from, at a
-    /// height it can reach; its own body may overlap the stone's, since
-    /// objects are not each other's walls and walking up to one means
-    /// standing in it. Where two stones are both reachable — ZARIA.01
-    /// sets them a boulder's width apart, on different steps — this is
-    /// what says which one the lion is standing at.
+    /// Three things say which stone a press works on: the lion has to be
+    /// on the side the boulder rolls away from, within a stick's length
+    /// of it, and standing at its own step. ZARIA.01 sets its three on
+    /// three different steps of the cliff head, so one station can never
+    /// move more than the one stone the lion is standing at. His body
+    /// may overlap the stone's — objects are not each other's walls and
+    /// walking up to one means standing in it.
     pub fn pry_reach(&self, lion_x: f32, lion_y: f32, facing_left: bool) -> Option<f32> {
-        const REACH: f32 = 90.0;
-        const ABOVE: f32 = 8.0;
-        const BELOW: f32 = 60.0;
-        const LEVEL: f32 = 26.0;
-        if lion_y < self.foot_y - ABOVE || lion_y > self.foot_y + BELOW {
+        // A stick's length past the lion's own half-body.
+        const REACH: f32 = 56.0;
+        // How far off the stone's own step the lion may stand and still
+        // put the stick into it: less than the height of a boulder,
+        // which is what keeps the next step up or down out of reach.
+        const SIDE: f32 = 26.0;
+        if (lion_y - self.foot_y).abs() > SIDE {
             return None;
         }
         let across = if facing_left { lion_x - self.x } else { self.x - lion_x };
         if across <= 0.0 || across > self.w / 2.0 + REACH {
             return None;
         }
-        let sideways = across / (self.w / 2.0 + REACH);
-        let up_or_down = (self.foot_y - lion_y).abs() / LEVEL;
-        Some(sideways.max(up_or_down))
+        Some(across / (self.w / 2.0 + REACH))
     }
 
     /// The sheet the live state draws from.
@@ -721,6 +777,23 @@ mod tests {
         Supply::from_placed(0, &water_obj(), (370, 44)).expect("the WODA placement")
     }
 
+    #[test]
+    fn the_creatures_of_the_water_wait_for_the_supply_to_be_cut() {
+        let w = supply();
+        let all = falls();
+        let at = |x: i32, y: i32| Point { x, y };
+        // The level's own placements: two fish in its pool and a spider
+        // on the rock at the foot of its falls.
+        assert!(w.lives_in_the_water(&at(1090, 680), &all));
+        assert!(w.lives_in_the_water(&at(1270, 680), &all));
+        assert!(w.lives_in_the_water(&at(1250, 450), &all));
+        // Everything else of the level is untouched by the water: the
+        // spider on the cliff above it, the one at the far left bank.
+        assert!(!w.lives_in_the_water(&at(1460, 120), &all));
+        assert!(!w.lives_in_the_water(&at(300, 450), &all));
+        assert!(!w.lives_in_the_water(&at(900, 650), &all));
+    }
+
     /// The three falls of the level, as the group headers place them.
     fn falls() -> Vec<Waterfall> {
         let placed: Vec<PlacedObject> = [(992, 610), (1090, 610), (1190, 600)]
@@ -873,6 +946,43 @@ mod tests {
         closed.sort_unstable();
         assert_eq!(closed, [0, 1, 2], "the three boulders close the three falls");
         assert!(all.iter().all(|f| !f.flowing()));
+    }
+
+    #[test]
+    fn one_station_works_only_on_the_stone_it_stands_at() {
+        // The level's three boulders, each on its own step of the cliff
+        // head: standing at one must never put the other two in reach.
+        let t = terrain();
+        let stones: Vec<Boulder> = [
+            (1360, 250, 1308, "kamien_k1"),
+            (1420, 200, 1218, "kamien_k2"),
+            (1460, 150, 1115, "kamien_k3"),
+        ]
+        .into_iter()
+        .map(|(x, y, stop, sheet)| {
+            let obj = boulder_like(x, y, stop, sheet);
+            Boulder::from_placed(0, &obj, (58, 58), &t, 700.0).unwrap()
+        })
+        .collect();
+        assert!(stones[0].foot_y > stones[1].foot_y && stones[1].foot_y > stones[2].foot_y);
+
+        // Standing at one of them, facing it: that one, and only it.
+        for (i, b) in stones.iter().enumerate() {
+            let (lx, ly) = (b.x + 40.0, b.foot_y);
+            let also: Vec<usize> = stones
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| s.pry_reach(lx, ly, true).is_some())
+                .map(|(j, _)| j)
+                .collect();
+            assert_eq!(also, [i], "the station at stone {i} reaches stone {i} and nothing else");
+        }
+        // A station above every step reaches nothing at all: the press
+        // answers the stone the lion is at, not the nearest one anywhere.
+        assert!(
+            stones.iter().all(|s| s.pry_reach(1500.0, 120.0, true).is_none()),
+            "a press above the cliff head answers nothing"
+        );
     }
 
     #[test]

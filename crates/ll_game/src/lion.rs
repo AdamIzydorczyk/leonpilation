@@ -83,6 +83,10 @@ pub const STEP_TOL: f32 = 12.0;
 /// Body half-width: keeps the lion's body inside the world rect.
 pub const BODY_HALF: f32 = 32.0;
 
+/// Body height above the feet, the band a standing wall has to overlap
+/// to be in the way. The same window the climbable grab uses.
+pub const BODY_TOP: f32 = 56.0;
+
 const NEVER: i64 = -1_000_000_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -235,6 +239,10 @@ pub enum Action {
     /// held on the ground away from a climbable — watching the heights,
     /// never a jump.
     LookUp,
+    /// The authored stone gesture (`A_KAMIEN`, `seq=stone`): the lion
+    /// works on something with the tool in hand. Feet planted, the
+    /// gesture played once.
+    Pry,
 }
 
 pub struct Lion {
@@ -282,6 +290,12 @@ pub struct Lion {
     /// climbable it becomes the look-up pose, never a jump — jump is
     /// the Space key alone.
     up_intent: bool,
+    /// Ticks left of the tool gesture (`A_KAMIEN`, `BY_TIME`), and the
+    /// ticks of it already played: the caller releases whatever the lion
+    /// is working on when the gesture reaches the row where its art
+    /// puts the tool into the thing. See `start_pry`.
+    pry_ticks: i64,
+    pry_done: i64,
 }
 
 /// A climbable prop offered to the lion for one tick: the column of
@@ -305,6 +319,30 @@ impl Lion {
     /// Which climb pose the current climb draws (rope vs ladder).
     pub fn climbing_rope(&self) -> bool {
         self.climbing_rope
+    }
+
+    /// Start the tool gesture: `ticks` is how long the authored state
+    /// runs (its row list at its own pacing), so the caller that read
+    /// the rows owns the timing. Only a lion standing still on the
+    /// ground can begin one, and one gesture cannot be started twice.
+    pub fn start_pry(&mut self, ticks: i64) -> bool {
+        if self.pry_ticks > 0 || !self.grounded() || self.climbing || ticks <= 0 {
+            return false;
+        }
+        self.pry_ticks = ticks;
+        self.pry_done = 0;
+        true
+    }
+
+    /// Whether a tool gesture is still being played.
+    pub fn prying(&self) -> bool {
+        self.pry_ticks > 0
+    }
+
+    /// Rows of the gesture already played: the caller releases the thing
+    /// being worked on at the row where the art does it.
+    pub fn pry_done(&self) -> i64 {
+        self.pry_done
     }
 
     /// True while the grip is actually moving the body — the climb
@@ -335,6 +373,8 @@ impl Lion {
             climbing_moving: false,
             lift_ticks: 0,
             up_intent: false,
+            pry_ticks: 0,
+            pry_done: 0,
         }
     }
 
@@ -397,7 +437,9 @@ impl Lion {
     }
 
     pub fn action(&self) -> Action {
-        if self.climbing {
+        if self.pry_ticks > 0 {
+            Action::Pry
+        } else if self.climbing {
             Action::Climb
         } else if self.grounded() && self.up_intent && self.vx.abs() <= 5.0 {
             Action::LookUp
@@ -418,6 +460,30 @@ impl Lion {
     /// feel core: stamps → climb/jump → release cut → gravity → move.
     pub fn step(&mut self, input: &StepInput, terrain: &Terrain, world_w: f32) {
         self.tick += 1;
+
+        // Working on something with a tool in hand (`A_KAMIEN`): the
+        // authored state is `BY_TIME` — the gesture runs its rows while
+        // the feet stay planted at the stone. No walk, no jump, no
+        // look-up; losing the ground ends it, as every `CHECK_ALL`
+        // state does. The caller watches `pry_done` for the moment the
+        // work is actually done.
+        let planted = StepInput {
+            dir: 0,
+            jump_pressed: false,
+            jump_held: false,
+            up: false,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+        };
+        let input = if self.pry_ticks > 0 && self.grounded() && !self.climbing {
+            self.pry_ticks -= 1;
+            self.pry_done += 1;
+            &planted
+        } else {
+            self.pry_ticks = 0;
+            input
+        };
 
         // Climb-pose bookkeeping: the pose advances only while the
         // grip actually moves.
@@ -572,7 +638,21 @@ impl Lion {
 
         // Horizontal move, then surface follow or fall.
         let prev_y = self.y;
-        self.x = (self.x + self.vx * PHYS_DT).clamp(BODY_HALF, world_w - BODY_HALF);
+        let next_x = (self.x + self.vx * PHYS_DT).clamp(BODY_HALF, world_w - BODY_HALF);
+        // A standing wall — in this level only the water at the falls,
+        // and only while they run — stops the body at its edge instead
+        // of letting it walk through the fall.
+        match terrain.wall_ahead(self.x, next_x, BODY_HALF, self.y - BODY_TOP, self.y) {
+            Some(wx) if next_x > self.x => {
+                self.x = wx - BODY_HALF;
+                self.vx = 0.0;
+            }
+            Some(wx) => {
+                self.x = wx + BODY_HALF;
+                self.vx = 0.0;
+            }
+            None => self.x = next_x,
+        }
 
         if self.grounding.is_some() {
             match terrain.support(self.x, prev_y, STEP_TOL) {
@@ -625,6 +705,70 @@ mod tests {
         lion.launch(420.0, -260.0);
         assert!(matches!(lion.facing, Facing::Left), "the throw turns him toward its target");
         assert!(matches!(lion.action(), Action::Air), "and he flies off it");
+    }
+
+    #[test]
+    fn the_stone_gesture_is_planted_and_runs_its_own_length() {
+        let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+        let stand = |dir: i32| StepInput {
+            dir,
+            jump_pressed: false,
+            jump_held: false,
+            up: false,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+        };
+        let mut lion = Lion::new(300.0, 599.0);
+        for _ in 0..4 {
+            lion.step(&stand(0), &ground, 2000.0);
+        }
+        assert!(lion.grounded());
+        assert!(!lion.start_pry(0), "a gesture with no rows is not a gesture");
+        assert!(lion.start_pry(20));
+        assert!(matches!(lion.action(), Action::Pry), "the stone pose, not the walk");
+        let x = lion.x;
+        for _ in 0..10 {
+            lion.step(&stand(1), &ground, 2000.0);
+        }
+        assert_eq!(lion.x, x, "the feet stay planted at the stone");
+        assert_eq!(lion.pry_done(), 10, "and the gesture counts the rows it played");
+        for _ in 0..10 {
+            lion.step(&stand(0), &ground, 2000.0);
+        }
+        assert!(!lion.prying(), "it ends on its own, at its own length");
+        // Losing the ground ends it too: nothing works on a stone in the air.
+        assert!(lion.start_pry(20));
+        lion.step(&stand(0), &Terrain::from_polylines(&[], 700.0), 2000.0);
+        lion.step(&stand(0), &Terrain::from_polylines(&[], 700.0), 2000.0);
+        assert!(!lion.prying(), "off the ground, the gesture is over");
+    }
+
+    #[test]
+    fn a_standing_wall_stops_the_walk_at_its_edge() {
+        use crate::terrain::Wall;
+        let mut ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+        ground.add_walls(&[Wall { x: 400.0, top: 300.0, bottom: 600.0 }]);
+        let walk = StepInput {
+            dir: 1,
+            jump_pressed: false,
+            jump_held: false,
+            up: false,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+        };
+        let mut lion = Lion::new(200.0, 599.0);
+        for _ in 0..200 {
+            lion.step(&walk, &ground, 2000.0);
+        }
+        assert!(lion.x <= 400.0 - BODY_HALF + 0.01, "stopped at the water, not through it: {}", lion.x);
+        // With the wall taken away (the water cut), the same walk goes through.
+        ground.drop_walls_after(0);
+        for _ in 0..200 {
+            lion.step(&walk, &ground, 2000.0);
+        }
+        assert!(lion.x > 500.0, "the bank is open: {}", lion.x);
     }
     use super::*;
     use ll_cook::manifest::PointI32;

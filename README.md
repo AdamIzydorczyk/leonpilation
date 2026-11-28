@@ -57,7 +57,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | ↑ / W | look up (authored A_LOOKUP pose) away from climbables; on an extended ladder/rope it grabs and climbs instead |
 | ↓ / S | climb DOWN an extended ladder/rope; on the ground, nothing |
 | Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
-| X | use what the slot holds: answers the switch of whatever the lion is standing next to (the stick pries a boulder loose) |
+| X | use what the slot holds: answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose) |
 | G | ground-polyline overlay (solid lines) |
 | B | backdrop off/on (test view): every background layer drops out and the ground draws as solid lines |
 | R | reset to spawn |
@@ -72,6 +72,9 @@ fixed step first and draws their live positions — movement, terrain
 landing and bounds verified headless. `--spawn X,Y` starts the lion at
 any world position (feet at y) — scenario tests begin right at the
 mechanism under test instead of replaying the level opening.
+`--give stick` (also `machete`/`packa`/`pickaxe`/`fruit`) puts a tool in
+the kit's first slot on the first frame, so a mechanism that needs a held
+tool can be tested without walking the level to its pickup.
 `--no-bg` is the test view: the backdrop layers AND the painted
 scenery placed as objects (`PICT`/`ANIBACK`/`ANITAB` — including the
 `pict_plan*` backdrop pieces and `pict_lisc0` leaf clusters) all drop
@@ -155,20 +158,34 @@ cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6,e,i0.2,e" 
 #   → "equipment: machete" after the fruit; the slot really switches.
 
 # THE WATERFALLS AND THEIR THREE BOULDERS (the level's own machinery,
-# see mechanics.rs): ZARIA.01 starts with its three falls RUNNING, the
-# bank under them closed by the water, and three KAMIEN sitting on the
-# rock above the heads of the falls, each waiting for its switch. Stand
-# right of one and face it: X pries THAT one loose (one press, one
-# stone — the nearest it is standing at). It rolls along the level's own
-# rock to the x its placement names and stands up in the notch at its
-# fall's head; that fall's column, crest and splash stop together. Close
-# all three and the lake's supply is cut — the water becomes the still
-# pool and the bank opens.
-cargo run -p ll_game -q -- --spawn "1560,140" --script "a0.6,x,i8" --shot fall-cut.png
-#   → "boulder at (1460,181) pried loose" → "boulder stands at (1115,312)"
-#     → "waterfall at (992,610) closed"; the other two keep running
-cargo run -p ll_game -q -- --spawn "1500,200" --script "a0.8,x,i6"   # → stops at 1218
-cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i6"   # → stops at 1308
+# see mechanics.rs): ZARIA.01 starts with its three falls RUNNING — and
+# running water stands in the way: each fall that still falls is a wall
+# down its own column, so the bank under the falls is closed (with the
+# fall closed that wall is gone and the bank is open). Three KAMIEN sit
+# on the rock above the heads of the falls, each waiting for its switch.
+# Hold the stick (`--give stick`, or walk to (190,210)), stand at ONE
+# stone's own step within a stick's length of it, face it, and press X:
+# the lion works there with the level's own A_KAMIEN rows (the `stone`
+# sheet, planted feet) and the stone comes loose at the row the art does
+# it. One station works one stone — the three are on three different
+# steps, so moving to the next one means walking to it. The stone rolls
+# along the level's own rock to the x its placement names and stands up
+# in the notch at its fall's head; that fall's column, crest and splash
+# stop together. Close all three and the lake's supply is cut — the
+# water becomes the still pool, the bank opens, and the creatures the
+# level placed in that water (two RYBA in the pool, PAJAK at the foot
+# of its falls) come out of it.
+cargo run -p ll_game -q -- --spawn "1560,140" --script "a0.6,x,i8" --give stick --shot fall-cut.png
+#   → "the lion works on the boulder at (1460,181)" → "boulder at (1460,181) pried loose"
+#     → "boulder stands at (1115,312)" → "waterfall at (992,610) closed"; the other two keep running
+cargo run -p ll_game -q -- --spawn "1500,190" --script "a0.2,x,i6" --give stick  # → stops at 1218
+cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i6" --give stick  # → stops at 1308
+# one station, one stone: press again without moving and nothing answers
+cargo run -p ll_game -q -- --spawn "1450,270" --script "x,i1.6,x,i1.6" --give stick
+#   → the press that lands at the stone, then "nothing within reach to work on"
+# the water of a fall that runs stops the walk at its column
+cargo run -p ll_game -q -- --spawn "1250,480" --script "a0.4,x,i0.2" --no-bg
+#   → the lion is stopped at x=1232, his edge at the wall the fall at 1200 makes
 
 # BACKDROP / PARALLAX: the depth drift is the level's own data. Its
 # LEVELDES block says `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and
@@ -358,7 +375,29 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   across its column) and the supply being cut (every fall closed, which
   answers the lake's own edge) are the engine's reading, named as such
   in the module docs; nothing in the shipped data says what answers the
-  boulders' `WAIT K_GEN1` — that is the lion using the stick (`X`).
+  boulders' `WAIT K_GEN1` — that is the lion using the stick (`X`). The
+  press answers ONE stone: the one whose own step the lion stands at,
+  within a stick's length and on the side it rolls away from
+  (`Boulder::pry_reach`) — the level's three sit on three steps, so one
+  station never moves more than the stone it is at. The work itself is
+  the level's own animation: `A_KAMIEN`'s 14 rows of the `stone` sheet,
+  played once across exactly the ticks the physics give the gesture, the
+  stone released at the row its own art stops drawing it.
+  Running water is likewise what stands in the lion's way: every fall
+  that still falls puts a `Terrain::Wall` down its own column, from its
+  head to the pool surface, and closing it takes that wall away — the
+  reference gives `WODA`/`ZWODOSPD` no contact surface at all, so this
+  is the engine's rule, and it is the one the player is told. A fall
+  that runs draws all three of its members moving: its column is one
+  tall strip with NO frames, so it is scrolled by its own pattern period
+  (the `speed=6` of the `wodospad.grp` member times its repeat), while
+  the crest and the splash play the row lists they already carry; a
+  closed fall draws none of its three. And what the level placed inside
+  its water is not there while that water runs — the two `RYBA` in the
+  pool and the `PAJAK` at the foot of the falls wait
+  (`Supply::lives_in_the_water`) and come out when the supply is cut.
+  That last part is the engine's reading too: no creature script of this
+  level waits on a switch.
 - Draw order is exactly sprite-push order (later = on top): the
   renderer batches per texture but places each texture's batch where
   that sheet FIRST appears in the list. Sorting by texture id

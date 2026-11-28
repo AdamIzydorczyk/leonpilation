@@ -36,7 +36,7 @@ use items::{Inventory, ItemKind, WorldItem};
 use follow::FollowCam;
 use lion::{Action, Animator, ClimbZone, Facing, Lion, StepInput, Tempo, PHYS_DT};
 use mechanics::{Boulder, Supply, Waterfall};
-use terrain::Terrain;
+use terrain::{Terrain, Wall};
 
 #[derive(Parser)]
 #[command(name = "ll-game", about = "Lew Leon engine — ZARIA.01 vertical slice")]
@@ -76,6 +76,12 @@ struct Args {
     /// with --script/--shot.
     #[arg(long, value_name = "X,Y", value_parser = parse_xy)]
     spawn: Option<(i32, i32)>,
+    /// Test aid: start the level holding these tools (`stick`,
+    /// `pickaxe`, `machete`, `packa`, comma separated). A mechanism the
+    /// level only reaches after a long walk still has to be verifiable
+    /// from one command, like every other scenario here.
+    #[arg(long, value_name = "ITEM", value_parser = parse_item, value_delimiter = ',', hide = true)]
+    give: Vec<ItemKind>,
     /// Render one full-world still (every layer, object, the lion) to a
     /// PNG and exit — no window, for checking placement.
     #[arg(long, value_name = "PATH")]
@@ -92,6 +98,15 @@ fn parse_xy(s: &str) -> Result<(i32, i32), String> {
         x.trim().parse().map_err(|_| "bad X")?,
         y.trim().parse().map_err(|_| "bad Y")?,
     ))
+}
+
+/// `--give` value parser: the tools the lion can be given, by the name
+/// the HUD shows them under.
+fn parse_item(s: &str) -> Result<ItemKind, String> {
+    [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick]
+        .into_iter()
+        .find(|k| k.label().eq_ignore_ascii_case(s))
+        .ok_or_else(|| format!("unknown tool {s}"))
 }
 
 /// Where the lion starts: the `--spawn` override (scenario tests
@@ -146,6 +161,16 @@ struct Game {
     ladder_timeline: Option<StateTimeline>,
     rope_timeline: Option<StateTimeline>,
     lookup_timeline: Option<StateTimeline>,
+    /// The lion's authored stone gesture (A_KAMIEN, `seq=stone`) and
+    /// the two tick counts read from its rows: how long it runs, and
+    /// how far into it the art has the tool biting into the stone —
+    /// that is the row where the work is actually done.
+    pry_timeline: Option<StateTimeline>,
+    pry_ticks: i64,
+    pry_push_ticks: i64,
+    /// The boulder the current gesture is working on, released at
+    /// `pry_push_ticks`; nothing while no gesture is running.
+    pry_target: Option<usize>,
     prev_action: Option<Action>,
     /// Per-object playback state, parallel to `manifest.objects`
     /// (None for static pictures and for creatures — those own their
@@ -154,6 +179,10 @@ struct Game {
     /// Living creatures (bounds + BY_X physics placements), in manifest
     /// order of `src_index`.
     creatures: Vec<Creature>,
+    /// The creatures the level placed in its own water, held back while
+    /// that water runs (`Supply::lives_in_the_water`); they join
+    /// `creatures` when the supply is cut.
+    waiting_creatures: Vec<Creature>,
     /// Scripted set pieces (gated WAIT machines), manifest order too.
     gadgets: Vec<Gadget>,
     /// The level's machinery: the lake, its waterfalls and the
@@ -221,6 +250,19 @@ impl Game {
             find_timeline(&level.manifest.animations, "A_WSP_LIN", "climb_r").cloned();
         self.lookup_timeline =
             find_timeline(&level.manifest.animations, "A_LOOKUP", "look_up").cloned();
+        // The stone gesture, at the same state-feed scale the climb
+        // poses use (the .MOV rows are written 4× the state's own
+        // clock): the whole gesture, and the row where the art has the
+        // stick bite — frames 0..6 are the lion working at the stone,
+        // frame 7 is the stone gone and the lion going over backwards.
+        self.pry_timeline = find_timeline(&level.manifest.animations, "A_KAMIEN", "stone").cloned();
+        let (ticks, push) = self.pry_timeline.as_ref().map_or((0, 0), |tl| {
+            let row_ticks = |d: u32| (d as f32 / 4.0 / 1000.0 / PHYS_DT).round() as i64;
+            let push: i64 = tl.timeline[..PRY_PUSH_ROW].iter().map(|(_, d)| row_ticks(*d)).sum();
+            (tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum(), push)
+        });
+        self.pry_ticks = ticks;
+        self.pry_push_ticks = push;
         // Placed objects animate their own baked idle loops in place;
         // creatures (actors) are excluded — their Creature state drives
         // playback along with their physics.
@@ -229,7 +271,11 @@ impl Game {
             .objects
             .iter()
             .map(|o| {
-                if creatures::is_actor(o) || gadgets::is_gadget(o) || machinery_of(o).is_some() {
+                if creatures::is_actor(o)
+                    || gadgets::is_gadget(o)
+                    || Supply::is_water(o)
+                    || Boulder::is_boulder(o)
+                {
                     return None; // their own state machines drive them
                 }
                 let anim = o.anims.first()?;
@@ -271,7 +317,7 @@ impl Game {
         let mut ground = level.manifest.ground.polylines.clone();
         ground.extend(palm_platforms(&level));
         let world_h = level.manifest.level.world_size.h as f32;
-        let terrain = Terrain::from_polylines(&ground, world_h);
+        let mut terrain = Terrain::from_polylines(&ground, world_h);
         // The same lines the physics uses, for the test view.
         self.ground_lines = ground;
         // The lake and the boulders above it: the level's own
@@ -342,9 +388,35 @@ impl Game {
                 })
             })
             .collect();
+        // The creatures the level placed IN its own water are not there
+        // while that water runs: the fish of the head and the spider at
+        // the foot of its falls wait, unseen, until the supply is cut
+        // (`Supply::lives_in_the_water`).
+        if let Some(water) = &self.water {
+            let (mut dry, mut wet) = (Vec::new(), Vec::new());
+            for c in std::mem::take(&mut self.creatures) {
+                let in_water = level
+                    .manifest
+                    .objects
+                    .get(c.src_index)
+                    .is_some_and(|o| water.lives_in_the_water(&o.pos, &self.falls));
+                if in_water {
+                    self.hidden_objects.push(c.src_index);
+                    wet.push(c);
+                } else {
+                    dry.push(c);
+                }
+            }
+            self.creatures = dry;
+            self.waiting_creatures = wet;
+        }
+        // While a fall runs, its water is what stands in the lion's way
+        // along the bank; closing it takes that away (`set_water_walls`).
+        set_water_walls(&self.falls, &mut terrain, &self.water, world_h);
         log::info!(
-            "creatures alive: {}, gadgets armed: {}, lake: {}, waterfalls: {}, boulders on the cliff: {}",
+            "creatures alive: {}, waiting in the water: {}, gadgets armed: {}, lake: {}, waterfalls: {}, boulders on the cliff: {}",
             self.creatures.len(),
+            self.waiting_creatures.len(),
             self.gadgets.len(),
             if self.water.is_some() { "running" } else { "none" },
             self.falls.len(),
@@ -547,11 +619,34 @@ impl Game {
                     }
                 }
                 // The level's own machinery, last: it answers what the
-                // lion did this tick.
-                if input.use_pressed {
-                    pry_boulders(&mut self.boulders, level, lion);
+                // lion did this tick. The use key starts the authored
+                // stone gesture; the boulder comes loose at the row of
+                // that gesture where its art has the stick bite.
+                if input.use_pressed && self.pry_target.is_none() {
+                    self.pry_target = start_pry(&self.boulders, level, lion, &mut self.inventory, self.pry_ticks);
                 }
-                step_machinery(&mut self.boulders, &mut self.falls, &mut self.water, terrain, level, wh);
+                if let Some(target) = self.pry_target {
+                    if lion.pry_done() >= self.pry_push_ticks
+                        && let Some(b) = self.boulders.iter_mut().find(|b| b.src_index == target)
+                        && let Some(obj) = level.manifest.objects.get(target)
+                        && b.release(obj)
+                    {
+                        log::info!("boulder at ({:.0},{:.0}) pried loose", b.x, b.foot_y);
+                    }
+                    if !lion.prying() {
+                        self.pry_target = None;
+                    }
+                }
+                if step_machinery(&mut self.boulders, &mut self.falls, &mut self.water, terrain, level, wh) {
+                    set_water_walls(&self.falls, terrain, &self.water, wh);
+                    if self.water.as_ref().is_some_and(|w| !w.flowing()) {
+                        lake_answers_creatures(
+                            &mut self.creatures,
+                            &mut self.waiting_creatures,
+                            &mut self.hidden_objects,
+                        );
+                    }
+                }
             }
             self.phys_steps += 1;
             self.phys_acc -= PHYS_DT;
@@ -570,7 +665,7 @@ impl Game {
 
         // --- animation follows the physical state
         let action = lion.action();
-        if matches!(action, Action::Air | Action::Climb | Action::LookUp)
+        if matches!(action, Action::Air | Action::Climb | Action::LookUp | Action::Pry)
             && self.prev_action != Some(action)
         {
             // Fresh jump or fresh grip: replay the state from frame 0
@@ -584,6 +679,13 @@ impl Game {
                 .as_ref()
                 .map(|t| (t, Tempo::Cycle(Animator::WALK_CYCLE_SECONDS))),
             Action::Idle => self.idle_timeline.as_ref().map(|t| (t, Tempo::LegacyLoop)),
+            // Working on a boulder (A_KAMIEN): the authored row list,
+            // played once across exactly the ticks the physics gave the
+            // gesture, so the stick bites at the row the art does it.
+            Action::Pry => self
+                .pry_timeline
+                .as_ref()
+                .map(|t| (t, Tempo::Cycle(self.pry_ticks as f32 * PHYS_DT))),
             Action::Air => self
                 .jump_timeline
                 .as_ref()
@@ -672,6 +774,17 @@ impl Game {
             // drawn at all: the column, the flow and the splash of that
             // one authored set go together.
             if self.falls.iter().any(|f| f.has_member(i) && !f.flowing()) {
+                continue;
+            }
+            // The column of a fall that still falls is one tall strip,
+            // and what the level gives it is not frames but how far it
+            // steps: the art is scrolled down by its own pattern period
+            // and starts again, which is water falling. The crest over
+            // its head and the splash at its foot play their own rows.
+            if let Some(f) = self.falls.iter().find(|f| f.flowing() && f.is_column(i)) {
+                if let Some(spr) = object_sprite_shift(level, obj, f.column_scroll()) {
+                    sprites.push(spr);
+                }
                 continue;
             }
             let anim = &mut self.object_anims[i];
@@ -997,18 +1110,28 @@ fn is_decor(obj: &ll_cook::manifest::PlacedObject) -> bool {
     matches!(obj.kind.as_str(), "PICT" | "ANIBACK" | "ANITAB")
 }
 
-/// The lion answers one boulder's `WAIT K_GEN1` by working on it: it
-/// has to be standing beside it, on the side the boulder rolls away
-/// from (its own `G_x` sends it downhill to the left, so the lion comes
-/// in from the right and faces it), within reach. One press, one
-/// boulder: the level places three, each with its own stop x and its
-/// own waterfall to close, so the lion has to work on every one of
-/// them where it stands.
-fn pry_boulders(boulders: &mut [Boulder], level: &LevelAssets, lion: &Lion) {
+/// The row of the authored stone gesture (`A_KAMIEN`, `seq=stone`) at
+/// which its art stops working at the stone: rows 0..6 are the lion
+/// bent over it with the stick, row 7 is the stone gone and the lion
+/// going over backwards. That is the moment the boulder comes loose.
+const PRY_PUSH_ROW: usize = 7;
+
+/// The lion's use key (`X`) put to work on the level's machinery: the
+/// tool in the slot goes against the ONE boulder he is standing at — on
+/// the side it rolls away from, within reach, and only a stone that
+/// authored a switch, never just any rock — and the authored gesture
+/// for it starts. One press, one stone: the level places three, each
+/// with its own stop x and its own waterfall to close, so the lion has
+/// to work on every one of them where it stands. The stone itself
+/// comes loose when the gesture reaches [`PRY_PUSH_ROW`].
+fn start_pry(
+    boulders: &[Boulder],
+    level: &LevelAssets,
+    lion: &mut Lion,
+    inventory: &mut Inventory,
+    gesture_ticks: i64,
+) -> Option<usize> {
     let facing_left = lion.facing == Facing::Left;
-    // One press, one stone: the nearest one the lion is standing at.
-    // ZARIA.01 sets its three within a boulder's width of each other,
-    // so "everything in reach" would start the whole line at once.
     let nearest = boulders
         .iter()
         .filter(|b| {
@@ -1017,18 +1140,29 @@ fn pry_boulders(boulders: &mut [Boulder], level: &LevelAssets, lion: &Lion) {
             b.held() && level.manifest.objects.get(b.src_index)
                 .is_some_and(|o| Boulder::waits_for(o).is_some())
         })
-        .filter_map(|b| b.pry_reach(lion.x, lion.y, facing_left).map(|r| (b.src_index, r)))
+        .filter_map(|b| b.pry_reach(lion.x, lion.y, facing_left).map(|r| (b, r)))
         .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(i, _)| i);
-    let Some(wanted) = nearest else {
+        .map(|(b, _)| b);
+    let Some(b) = nearest else {
         log::debug!("nothing within reach to work on at ({:.0},{:.0})", lion.x, lion.y);
-        return;
+        return None;
     };
-    let Some(b) = boulders.iter_mut().find(|b| b.src_index == wanted) else { return };
-    let Some(obj) = level.manifest.objects.get(wanted) else { return };
-    if b.release(obj) {
-        log::info!("boulder at ({:.0},{:.0}) pried loose", b.x, b.foot_y);
+    let wanted = b.src_index;
+    // The stick is the tool for this: it is the one of the lion's kit
+    // whose authored group is a thing you put against a stone.
+    if inventory.selected() != Some(ItemKind::Stick) {
+        log::debug!(
+            "{} is not the tool for a boulder",
+            inventory.selected().map_or("nothing", ItemKind::label)
+        );
+        return None;
     }
+    let (bx, by) = (b.x, b.foot_y);
+    if !lion.start_pry(gesture_ticks) {
+        return None;
+    }
+    log::info!("the lion works on the boulder at ({bx:.0},{by:.0})");
+    Some(wanted)
 }
 
 /// One physics tick of the cliff head: the boulders roll under their
@@ -1037,7 +1171,8 @@ fn pry_boulders(boulders: &mut [Boulder], level: &LevelAssets, lion: &Lion) {
 /// `SOLID`), the waterfall whose column it now lies across stops, and
 /// when every fall of the level is closed the pool's own edge is
 /// answered — its supply is cut, its art becomes the still pool, and
-/// the shore opens.
+/// the shore opens. True when any of that happened this tick, which is
+/// when the water's walls have to be put down again.
 fn step_machinery(
     boulders: &mut [Boulder],
     falls: &mut [Waterfall],
@@ -1045,9 +1180,9 @@ fn step_machinery(
     terrain: &mut Terrain,
     level: &LevelAssets,
     world_h: f32,
-) {
+) -> bool {
     if boulders.is_empty() {
-        return;
+        return false;
     }
     let mut new_ground = Vec::new();
     for b in boulders.iter_mut() {
@@ -1061,9 +1196,11 @@ fn step_machinery(
     if !new_ground.is_empty() {
         terrain.add_platforms(&new_ground);
     }
+    let mut changed = false;
     for f in falls.iter_mut() {
+        f.step(PHYS_DT);
         if f.flowing() && boulders.iter().any(|b| f.plugged_by(b)) {
-            f.cut();
+            changed |= f.cut();
         }
     }
     if !falls.is_empty()
@@ -1072,7 +1209,64 @@ fn step_machinery(
         && let Some(obj) = level.manifest.objects.get(w.src_index)
     {
         w.cut(obj);
+        changed = true;
     }
+    changed
+}
+
+/// The walls standing in the lion's way at the head of the lake: one
+/// per waterfall that still falls, from the head of that fall down to
+/// the water. Nothing in the authored data makes water a solid — the
+/// reference's own reading is that neither the pool nor its falls have
+/// a contact surface, and the lake's bank is ordinary ground — so this
+/// is the engine's rule, and it is the rule that matches what the
+/// player is told to do: stop the water and its wall goes away.
+fn set_water_walls(falls: &[Waterfall], terrain: &mut Terrain, water: &Option<Supply>, world_h: f32) {
+    terrain.drop_walls_after(0);
+    let surface = water.as_ref().map_or(world_h, |w| w.top);
+    let walls: Vec<Wall> = falls
+        .iter()
+        .filter(|f| f.flowing())
+        .map(|f| Wall {
+            x: (f.left + f.right) / 2.0,
+            top: f.top,
+            bottom: surface,
+        })
+        .collect();
+    terrain.add_walls(&walls);
+    if !walls.is_empty() {
+        log::debug!(
+            "the water stands in the way at {} places: {}",
+            walls.len(),
+            walls
+                .iter()
+                .map(|w| format!("x={} y={}..{}", w.x, w.top, w.bottom))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
+}
+
+/// The lake answers its own creatures. With the supply cut, the ones it
+/// placed under the water come out — the two fish of the head and the
+/// spider at the foot of its falls — and are drawn and walk about from
+/// then on. Held in manifest order, like every other live list here.
+fn lake_answers_creatures(
+    creatures: &mut Vec<Creature>,
+    waiting: &mut Vec<Creature>,
+    hidden: &mut Vec<usize>,
+) {
+    if waiting.is_empty() {
+        return;
+    }
+    let released: Vec<usize> = waiting.iter().map(|c| c.src_index).collect();
+    creatures.append(waiting);
+    creatures.sort_by_key(|c| c.src_index);
+    hidden.retain(|i| !released.contains(i));
+    log::info!(
+        "the water is gone: {} creatures come out of it",
+        released.len()
+    );
 }
 
 fn tick_gadgets(gadgets: &mut [Gadget], level: &LevelAssets, lion: &mut Lion) {
@@ -1385,6 +1579,25 @@ fn object_sprite(
     object_state_sprite(level, obj, 0, frame_idx, mirrored)
 }
 
+/// A placed object's art, moved down by `dy`. The only thing that
+/// shifts one of these without a body of its own is a waterfall's
+/// column, which is drawn as one strip and scrolled (see
+/// `Waterfall::column_scroll`).
+fn object_sprite_shift(level: &LevelAssets, obj: &PlacedObject, dy: f32) -> Option<Sprite> {
+    let anim = obj.anims.first()?;
+    let sheet = level.manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
+    let tex = level.sheets.get(&sheet.name)?;
+    let f = sheet.frames.first()?;
+    Some(Sprite::anchored(
+        *tex,
+        [f.x, f.y, f.w, f.h],
+        [f.source_anchor.x, f.source_anchor.y],
+        obj.pos.x as f32,
+        obj.pos.y as f32 + dy,
+        false,
+    ))
+}
+
 /// The same, drawing one of the object's other script states: the lake
 /// and the boulders pick their sheet from the state their machine is
 /// in, and those states have different sheets.
@@ -1636,6 +1849,7 @@ fn lion_sprite(level: &LevelAssets, lion: &Lion, frame_idx: usize) -> Option<Spr
         Action::Air => "jump",
         Action::Climb => if lion.climbing_rope() { "climb_r" } else { "climb" },
         Action::LookUp => "look_up",
+        Action::Pry => "stone",
     };
     let sheet = level
         .manifest
@@ -1714,6 +1928,7 @@ fn main() -> std::process::ExitCode {
             }
         }
     }
+    let give = args.give.clone();
     let mut game = Game {
         args,
         renderer: None,
@@ -1748,9 +1963,14 @@ fn main() -> std::process::ExitCode {
         ladder_timeline: None,
         rope_timeline: None,
         lookup_timeline: None,
+        pry_timeline: None,
+        pry_ticks: 0,
+        pry_push_ticks: 0,
+        pry_target: None,
         prev_action: None,
         object_anims: Vec::new(),
         creatures: Vec::new(),
+        waiting_creatures: Vec::new(),
         gadgets: Vec::new(),
         script: None,
         water_tracks: BTreeMap::new(),
@@ -1759,6 +1979,9 @@ fn main() -> std::process::ExitCode {
         inventory: Inventory::starting(),
         hidden_objects: Vec::new(),
     };
+    for kind in &give {
+        game.inventory.add(*kind);
+    }
     let Ok(event_loop) = EventLoop::new() else {
         eprintln!("error: no display available");
         return std::process::ExitCode::FAILURE;

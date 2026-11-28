@@ -45,15 +45,24 @@ opening chain. Concrete gaps to close:
   (`group`/`params`), which is where the waterfalls and each boulder's
   stop x come from — none of it is invented. The three falls run from
   the start; each stone waits on the rock (its authored y is only where
-  it is dropped from) until the lion works on it — one press (`X`), the
-  nearest stone, its own authored switch. It then rolls the level's own
-  ground lines to the x its placement names and stands up in the notch
-  at that fall's head, and that fall's column, crest and splash stop;
-  standing is authored `SOLID` so a seated stone is one-way terrain.
-  With every fall closed the pool answers its own `A_RUN → A_RUN_AF`
-  edge: the still pool art, and the bank opens. Still open: the lion's
-  authored pry animation (`A_KAMIEN`/`A_KAMIEN_PR`, the `stone` sheet) —
-  today the press has no pose and spends no stick)*
+  it is dropped from) until the lion works on it — one press (`X`) at
+  ONE stone: the one whose own step he stands at, within a stick's
+  length, its own authored switch. He works there with the level's own
+  `A_KAMIEN` rows (the `stone` sheet, feet planted) and the stone comes
+  loose at the row its art stops drawing it. It then rolls the level's
+  own ground lines to the x its placement names and stands up in the
+  notch at that fall's head, and that fall's column, crest and splash
+  stop; standing is authored `SOLID` so a seated stone is one-way
+  terrain. A fall that still runs is also a wall down its column, so
+  the water keeps the lion off that bank until its stone is in it; its
+  column is scrolled by the `speed` its own `.grp` member gives it and
+  its crest and splash play the rows they carry. With every fall closed
+  the pool answers its own `A_RUN → A_RUN_AF` edge: the still pool art,
+  the bank opens, and the creatures the level put in that water come out
+  of it. Still open: the cook drops a `.grp` member's own property lines
+  (`offset=5`, `speed=6`), so those two numbers are named in
+  `mechanics.rs` instead of read from the manifest; and nothing in the
+  data spends the stick, so one stick opens all three stones)*
 - creatures as hazards: contact damage (`damage`/`energy` props
   are cooked but unused), lion health/lives, death → respawn
   (this also drives the HUD's energy head + lives number, which
