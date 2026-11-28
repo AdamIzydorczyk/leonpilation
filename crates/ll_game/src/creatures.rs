@@ -56,6 +56,24 @@ const FALLBACK_STATE_SECONDS: f32 = 1.2;
 /// to slow attacks/unrolls, lower it to speed them up.
 pub(crate) const TIME_FEED_SCALE: f32 = 4.0;
 
+/// When an animal's blow is actually out, as a fraction of its own
+/// `A_ATAK` row list. ENGINE LAW, and it has to be: an animal's state
+/// arms no `ATC_ON`/`ATC_OFF` pair of its own — the shipped record only
+/// says the `A_ATAK` state is its damage verb (PR-482) — so which part
+/// of that state reaches the lion is unreadable and was always going to
+/// be this engine's. It follows the shape every 2D action game gives an
+/// attack: startup (the wind-up the player reads), active (the strike),
+/// recovery (the pull-back that can be punished), and it is calibrated on
+/// the art the animals actually draw — the frames they draw WIDE. A
+/// worm's attack sheet goes five narrow rearing frames (20×27 … 24×36)
+/// and then `52×22`, `38×19`: its 6th and 7th of eight, 0.62…0.87 of
+/// the state. The sep's widest frame, 140 px across, is 6th of the
+/// twelve rows its state walks. Everything the animals draw as a strike
+/// falls in 0.4…0.8, so that is the window; a touch before it or after
+/// it is the animal standing with its mouth open.
+const STRIKE_START: f32 = 0.4;
+const STRIKE_END: f32 = 0.8;
+
 /// A creature that sinks this far past the world floor fell into a pit:
 /// return it to its authored post.
 const PIT_RESPAWN_MARGIN: f32 = 200.0;
@@ -281,11 +299,6 @@ impl Creature {
         (self.x - self.half_w, self.y - self.top_off, self.x + self.half_w, self.y)
     }
 
-    /// Whether its authored attack state (`A_ATAK`) is running.
-    pub fn attacking(&self) -> bool {
-        self.attacking
-    }
-
     /// Where its blow answers from while the attack runs: its own body,
     /// reached out by the same distance the lion's blow uses
     /// (`ATTACK_BOX`). ENGINE READING: the original arms the attack
@@ -354,6 +367,18 @@ impl Creature {
             self.phase = Phase::Hit;
             self.phase_seconds = self.hit_len;
         }
+    }
+
+    /// Whether the animal is inside the part of its own attack where the
+    /// blow reaches — see `STRIKE_START`/`STRIKE_END`. `attacking` only
+    /// says its state is running: the wind-up and the pull-back are not
+    /// where anything gets bitten.
+    pub fn striking(&self) -> bool {
+        if !self.attacking || self.attack_len <= 0.0 {
+            return false;
+        }
+        let into = self.attack_len - self.attack_timer;
+        into >= self.attack_len * STRIKE_START && into <= self.attack_len * STRIKE_END
     }
 
     /// Whether this body is playing its own reaction to a blow
@@ -447,6 +472,13 @@ impl Creature {
         {
             self.attacking = true;
             self.attack_timer = self.attack_len;
+            log::debug!(
+                "actor {} starts its attack: {:.2} s of rows, its bite out at {:.2}..{:.2}",
+                self.src_index,
+                self.attack_len,
+                self.attack_len * STRIKE_START,
+                self.attack_len * STRIKE_END
+            );
         }
 
         // Intent: stand while attacking, chase the lion once noticed
@@ -525,6 +557,7 @@ fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
         moves: Vec::new(),
         loops: Vec::new(),
         atc: Vec::new(),
+        pull: Vec::new(),
     }
 }
 
@@ -712,6 +745,33 @@ mod tests {
             }
         }
         assert!(ended, "the attack state is time-bounded");
+    }
+
+    #[test]
+    fn its_bite_is_out_at_the_strike_of_its_rows_not_the_first_one() {
+        // Startup, active, recovery: the shape every 2D action game
+        // gives an attack, and this engine's law because an animal's
+        // `A_ATAK` arms no `ATC_ON`/`ATC_OFF` of its own (see
+        // `STRIKE_START`). A touch during the wind-up or the pull-back
+        // is an animal standing with its mouth open.
+        let mut c = spawn();
+        let terrain = flat();
+        for _ in 0..60 {
+            c.step(PHYS_DT, &terrain, (5000.0, 680.0), 700.0);
+        }
+        let lion = (c.x + 30.0, 680.0);
+        c.step(PHYS_DT, &terrain, lion, 700.0);
+        assert!(c.attacking, "inside the danger box: the state is up");
+        assert!(!c.striking(), "its first row is the wind-up");
+
+        let mut bit = false;
+        for _ in 0..17 {
+            c.step(PHYS_DT, &terrain, lion, 700.0);
+            bit |= c.striking();
+        }
+        assert!(bit, "the middle of the state is the blow");
+        assert!(c.attacking, "and the state is still running");
+        assert!(!c.striking(), "its last rows are the pull-back");
     }
 
     #[test]

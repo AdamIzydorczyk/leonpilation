@@ -111,8 +111,12 @@ opening chain. Concrete gaps to close:
   through), and damage flows only through the window a state arms, which
   is the original's own law: the lion's `A_FIGHT`/`A_FG_PACKA` families
   carry `ATC_ON`…`ATC_OFF` row pairs (cooked as `StateTimeline.atc`) and
-  a blow of his lands nowhere else; an animal's lands while its authored
-  `A_ATAK` runs. Life and bite are the placement's own `energy=` /
+  a blow of his lands nowhere else; an animal's lands at the STRIKE of
+  its authored `A_ATAK`, not at its first row — no animal state arms an
+  `ATC` pair of its own, so where inside the state the blow reaches
+  (startup / active / recovery, 0.4…0.8 of its rows, `creatures::
+  STRIKE_START`) is this engine's and is calibrated on the art the
+  animals actually draw. Life and bite are the placement's own `energy=` /
   `damage=` (worm 20/15, spider 50/15, rhino 60/10), the lion's is
   22×16/10 = 35; a struck animal plays its authored `A_DOSTAL` and out
   of life its `A_DEAD`. His own fight states run in the three poses his
@@ -121,9 +125,17 @@ opening chain. Concrete gaps to close:
   Energy and lives are live now, and the interface reads them:
   `hud_energia`'s ten frames are the meter (the face fading to a bald
   head), `cyfryd` counts the lives (5, energy 100 — the level-start
-  numbers, reference PR-550). Re-pressing the key re-raises his attack,
-  exactly as `A_FIGHT(x)=K_FIRE` says, and the air poses end at
-  themselves (`A_FIGHT_UP(9)→A_JUMP`). After a hit the shipped receiver
+  numbers, reference PR-550). Re-pressing the key is never dropped,
+  exactly as `A_FIGHT(x)=K_FIRE` says — but it is not answered by cutting
+  the swing: the press is kept in an input buffer and lands as the next
+  whole swing once the sheathe is done. The air poses end at
+  themselves (`A_FIGHT_UP(9)→A_JUMP`). A blow carries him into it on the
+  `FC` rows its own state writes (cooked as `StateTimeline.pull`,
+  PR-250's velocity-pull channel: `FC 100,0` is half a walk by the walk's
+  measured velocity law, ~25 px a swing); poses whose rows write no `FC`
+  — the air poses, the packa — stand their ground, and `A_JUMP`/`A_JUMP_S`
+  do write `FC` rows that this engine does not apply yet, its jump arc
+  being its own tuned law. After a hit the shipped receiver
   countdown — `[obj+0x102]=30` at 50 ms an iteration, so 1.5 s — keeps
   the next bite off him; the readable data records no visual for that
   window, so the engine blinks the hurt body (`Lion::blinking`).

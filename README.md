@@ -275,12 +275,29 @@ cargo run -p ll_game -q -- --spawn "1790,620" --script "i0.3,x,i4,w0.6" --give p
 # THE SAME KEY ANSWERS ITS OWN STATE AGAIN, because his raisers say so:
 # `A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE` and `A_FG_PACKA_DN(x)=
 # K_FIRE` raise the attack at ANY row of the one already running (x = any
-# row), so mashing X mashes his states and `A_FIGHT(7)=K_DOWN,K_F1` even
-# switches the pose mid-swing. `[A_FIGHT_END]` writes one attack exit,
-# `A_FIGHT(6)=K_FIRE,K_F1`, so the recovery answers only from that row —
-# its second half, read off the recovery's own rows. The air poses name
-# NO recovery: `A_FIGHT_UP(9)=AC_BREAK_NEXT` hands straight back to the
-# jump, so an air blow ends at the air blow.
+# row), so a press is never dropped. It is not answered by CUTTING the
+# swing either — those states end with the weapon back in the bag, and a
+# blow stopped in the middle is a body holding a machete it is not
+# swinging — so a press made inside a chain is kept, exactly like the
+# jump key's buffer (`Lion::fight_queued`), and answered the moment the
+# chain is over. Three presses, then, are three WHOLE swings. The air
+# poses name NO recovery: `A_FIGHT_UP(9)=AC_BREAK_NEXT` hands straight
+# back to the jump, so an air blow ends at the air blow.
+# THE BLOW STEPS HIM FORWARD, on its own rows: `A_FIGHT` writes `FC 100,0`
+# on row 9, `FC 90,0` on 10 and 11, `FC 100,0` on 15, `FC 120,0` on 19 —
+# the engine's PULL channel (reference PR-250), cooked as the state's
+# `pull` list and applied as a velocity for those rows only. Its units
+# are the original's velocity register, where a walk settles at 180
+# (PR-523/529's measured law), so `FC 100,0` is half this engine's walk:
+# about 25 px a swing. A pose whose rows write no `FC` — every air pose,
+# the packa cut — stands its ground.
+# AN ANIMAL'S BITE IS AT THE STRIKE OF ITS ROWS, not their first row: an
+# animal's `A_ATAK` arms no `ATC` pair of its own, so where inside it the
+# blow reaches is this engine's to say, and it says startup/active/
+# recovery — 0.4…0.8 of the state (creatures::STRIKE_START/STRIKE_END),
+# calibrated on the art the animals actually draw (a worm's attack rows go
+# five rearing-up frames and then the lunge). A touch during the wind-up
+# or the pull-back is an animal standing with its mouth open.
 # And after a hit lands, no second one reaches him for the shipped
 # number: the contact verb arms `[obj+0x102]=30` (PR-89, corrected to 30)
 # and that countdown falls one per 50 ms iteration of the engine clock,
@@ -289,7 +306,13 @@ cargo run -p ll_game -q -- --spawn "1790,620" --script "i0.3,x,i4,w0.6" --give p
 # iteration, the lion and a struck animal alike (`Lion::blinking`,
 # `Creature::blinking`).
 cargo run -p ll_game -q -- --spawn "200,640" --script "x,i0.3,x,i0.3,x"
-#   → three "machete attacks (Ground)" lines: three presses, three swings
+#   → three attack lines — "(Up)", "(Ground)", then "(Ground)" again with
+#     "the buffered press answers with the next swing" beside it: three
+#     presses, three WHOLE swings, the second and third kept while the
+#     machete was still out and answered as the sheathe ends. Run the same
+#     scenario with `RUST_LOG=ll_game=debug --frames 700` and the
+#     `frame N: lion x=…` lines go 201.4 → 226.1 across that swing with
+#     no direction key held: the `FC` rows of the blow carried him ~25 px
 cargo run -p ll_game -q -- --spawn "200,560" --script "j0.15,x,i0.4"
 #   → "machete attacks (Up): 36 rows" → the blow lands, and at its last
 #     row he is back in the air state: no crouching recovery pose in mid-air
@@ -300,7 +323,10 @@ cargo run -p ll_game -q -- --spawn "200,640" --script "i0.2,x,i2,x,i2"
 cargo run -p ll_game -q -- --spawn "1750,600" --script "i4"
 #   → the rhino walks up, blocks the way and bites: "the nosorog hits the
 #     lion for 10 …: energy 90" (its authored `damage=`), and the lion is
-#     pushed clear of its body, never through it
+#     pushed clear of its body, never through it. With `RUST_LOG=…=debug`
+#     the same run says when: "actor 75 starts its attack: 0.90 s of rows,
+#     its bite out at 0.36..0.72" — the hit lands inside that window,
+#     never on the state's first row
 # BALLOONS (`BAL`, six on ZARIA.01): the reference's shipped pickup path
 # (PR-536) — the pickup is skipped outright at full energy, it gives +32
 # and never past 100, and its authored `A_DEAD` (`bal_dym`) is the pop.

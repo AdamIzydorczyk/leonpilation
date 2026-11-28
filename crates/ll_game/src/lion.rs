@@ -84,6 +84,27 @@ const HIT_LOCK: f32 = 30.0 * 0.05;
 /// blink's own period, half of it drawn and half of it not.
 pub const ENGINE_ITERATION: f32 = 0.05;
 
+/// The forward pull the fight states write, in this engine's px/s. `FC
+/// dx,dy` asks for a velocity, not a step, and its units are the
+/// original's velocity register: the walk settles that register at
+/// `F·s/20 · 100/T` (PR-523/PR-529's measured law — `A_WALK`'s `F=45`
+/// with the key word `±20` against a `T=25` damping is 180), and this
+/// engine walks at RUN_SPEED. So one unit of a shipped `FC` is
+/// RUN_SPEED/180 px/s here, which puts `A_FIGHT`'s `FC 100,0` at about
+/// half a walk — a step into the blow, which is what its rows are for.
+pub const FC_PX_PER_UNIT: f32 = RUN_SPEED / 180.0;
+
+/// How long a press kept through a swing stays answerable once the pose
+/// that held it is over. A press made inside a swing is remembered while
+/// the chain runs and becomes answerable the moment the machete is
+/// away; it is then held this further long in case something else owns
+/// the body at that instant — a blow taken, a wall. ENGINE TUNING: his
+/// script never drops the press (`A_FIGHT(x)=K_FIRE`) and says nothing
+/// about how long a press outlives its own moment; that is every 2D
+/// action game's input-buffer question, and the answer here is a third
+/// of a second.
+const FIGHT_BUFFER_TICKS: i64 = 40;
+
 pub const RUN_SPEED: f32 = 100.0; // 80 felt sluggish next to the tuned jump,
                                     // 150 far too fast in earlier windows
 const GROUND_ACCEL: f32 = RUN_SPEED / 0.08; // top speed in 0.08 s
@@ -434,9 +455,26 @@ pub struct Lion {
     /// the rows between the state's authored `ATC_ON`/`ATC_OFF` pair.
     fight_elapsed: i64,
     fight_windows: Vec<(i64, i64)>,
+    /// The rows this attack carries the body: `(first tick, last tick,
+    /// px/s)`, straight from the state's `FC` words (see
+    /// `StateTimeline::pull` and `FC_PX_PER_UNIT`). `A_FIGHT` is the only
+    /// attack that writes any; the pose stands still where the state
+    /// does not ask for a pull.
+    fight_pull: Vec<(i64, i64, f32)>,
     /// Counts every started attack; a struck creature remembers the id
     /// so one swing lands at most one hit on it.
     fight_id: u32,
+    /// The tick an attack key was pressed while a swing was already
+    /// running. His script never drops that press — `A_FIGHT(x)=K_FIRE`
+    /// raises the attack from any row of the state — but what the picture
+    /// shows is a swing that FINISHES: the machete goes back to the bag
+    /// before it comes out again. So the press waits here, is stamped
+    /// again the moment the chain is over (see the row clock in `step`),
+    /// and is then answerable for `FIGHT_BUFFER_TICKS` — the same input
+    /// buffer this engine already keeps for the jump key
+    /// (`BUFFER_TICKS`), because a player who presses twice means two
+    /// swings.
+    fight_press_tick: i64,
 }
 
 /// Which of the lion's authored attack poses a fight runs as.
@@ -459,9 +497,10 @@ pub struct FightSpec {
     pub end_timeline: StateTimeline,
     pub atk_ticks: i64,
     pub end_ticks: i64,
-    /// The tick of the recovery from which its own raiser answers the
-    /// attack key again (see `load_fight`: `A_FIGHT_END(6)`).
-    pub end_restart: i64,
+    /// The rows the state carries the body on: `(first tick, last tick,
+    /// px/s)` in the state's own frame — positive is the way the pose
+    /// faces — read off its `FC` words (see `StateTimeline::pull`).
+    pub pull: Vec<(i64, i64, f32)>,
     pub windows: Vec<(i64, i64)>,
 }
 
@@ -899,22 +938,19 @@ impl Lion {
         {
             return false;
         }
-        // Pressing the key again while a fight is already running is what
-        // his script itself says to do: `A_FIGHT(x)=K_FIRE`,
-        // `A_FIGHT_DOWN(x)=K_FIRE` and `A_FG_PACKA_DN(x)=K_FIRE` — at ANY
-        // row of the attack the fire key raises it again, from the top of
-        // its rows, and `A_FIGHT(7)=K_DOWN,K_F1` even switches the pose
-        // mid-swing. The recovery answers later and only once: `[A_FIGHT
-        // _END]`'s one attack exit is `A_FIGHT(6)=K_FIRE,K_F1`, whose row
-        // the state only reaches after its first two art rows — the 1800
-        // ms hold and a 200 ms one — have run their clock.
-        let restarts = match self.fight_phase {
-            2 => self.fight_elapsed >= spec.end_restart,
-            _ => true,
-        };
-        if !restarts {
+        if self.fight_phase != 0 {
+            // A second press inside a running swing is his own raiser —
+            // `A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE`,
+            // `A_FG_PACKA_DN(x)=K_FIRE` — so the press is never dropped.
+            // But it is not answered by cutting the swing either: the
+            // picture his states draw ends with the weapon going back to
+            // the bag, and a blow cut in the middle is a body holding a
+            // machete it is not swinging. The press is stamped and
+            // answered when the chain is over — see `fight_queued`.
+            self.fight_press_tick = self.tick;
             return false;
         }
+        self.fight_press_tick = NEVER;
         self.fight_phase = 1;
         self.fight_variant = spec.variant;
         self.fight_atk = spec.atk_ticks;
@@ -930,11 +966,52 @@ impl Lion {
         };
         self.fight_elapsed = 0;
         self.fight_windows = spec.windows.clone();
+        self.fight_pull = spec.pull.clone();
         self.fight_id += 1;
         if spec.variant != FightVariant::Up {
             self.vx = 0.0;
         }
         true
+    }
+
+    /// Whether a press of the attack key made inside a swing is still
+    /// waiting to be answered: the chain has to be over (`fight_phase`
+    /// back to 0) and the press no older than `FIGHT_BUFFER_TICKS`.
+    /// The caller then starts the attack his stance asks for, and calls
+    /// `fight_press_spent` so one press is never answered twice.
+    pub fn fight_queued(&self) -> bool {
+        self.fight_phase == 0 && self.tick - self.fight_press_tick <= FIGHT_BUFFER_TICKS
+    }
+
+    /// The buffered press has been answered.
+    pub fn fight_press_spent(&mut self) {
+        self.fight_press_tick = NEVER;
+    }
+
+    /// The `FC` rows of the attack now running: the blow carries the
+    /// body. Called after the pose has planted its feet and before the
+    /// body is moved — the state's own rows are the only thing that
+    /// lifts them (see `StateTimeline::pull` for which states write the
+    /// word and `FC_PX_PER_UNIT` for its units). It is a FLOOR, not a
+    /// veto: it never takes speed away, only gives what the row asked
+    /// for, so a body already moving faster keeps its speed.
+    fn apply_fight_pull(&mut self) {
+        if self.fight_phase != 1 {
+            return;
+        }
+        let Some((_, _, px)) = self
+            .fight_pull
+            .iter()
+            .find(|(from, to, _)| {
+                self.fight_elapsed >= *from && self.fight_elapsed <= *to
+            })
+        else {
+            return;
+        };
+        let carried = *px * if self.facing == Facing::Right { 1.0 } else { -1.0 };
+        if self.vx.abs() < carried.abs() {
+            self.vx = carried;
+        }
     }
 
     /// Whether an attack or its end is being played.
@@ -1094,7 +1171,9 @@ impl Lion {
             fight_end: 0,
             fight_elapsed: 0,
             fight_windows: Vec::new(),
+            fight_pull: Vec::new(),
             fight_id: 0,
+            fight_press_tick: NEVER,
         }
     }
 
@@ -1339,7 +1418,13 @@ impl Lion {
         // clock (the windows it armed were converted at the same one),
         // and its authored end follows the attack. The pose is planted
         // — feet set, no walk, no look-up — except the `_UP` variants,
-        // which are the air poses and let the air body be.
+        // which are the air poses and let the air body be. A press of
+        // the attack key made inside a swing is remembered here and
+        // answered when the chain is over: the moment the pose ends the
+        // press becomes answerable, and stays so for
+        // `FIGHT_BUFFER_TICKS` — the same shape as the jump buffer
+        // below, and the reason a player who presses twice sees two
+        // whole swings instead of one cut in half.
         match self.fight_phase {
             1 => {
                 self.fight_elapsed += 1;
@@ -1349,6 +1434,9 @@ impl Lion {
                     // back to the jump — so no recovery follows it.
                     self.fight_phase = if self.fight_end > 0 { 2 } else { 0 };
                     self.fight_elapsed = 0;
+                    if self.fight_phase == 0 && self.fight_press_tick != NEVER {
+                        self.fight_press_tick = self.tick;
+                    }
                 }
             },
             2 => {
@@ -1356,9 +1444,12 @@ impl Lion {
                 self.fight_end -= 1;
                 if self.fight_end <= 0 {
                     self.fight_phase = 0;
+                    if self.fight_press_tick != NEVER {
+                        self.fight_press_tick = self.tick;
+                    }
                 }
             },
-            _ => {},
+            _ => {}
         }
 
         // Working on something with a tool in hand (`A_KAMIEN`): the
@@ -1549,6 +1640,13 @@ impl Lion {
             d if d > 0 => self.facing = Facing::Right,
             _ => {}
         }
+
+        // The one motion a state asks for out of the pose itself: the
+        // `FC` rows of the blow. Asked after the keys have had their
+        // say and immediately before the body moves — the pose is
+        // planted, this is the only thing that carries him, and only
+        // for the rows that write the word.
+        self.apply_fight_pull();
 
         // Horizontal move, then surface follow or fall.
         let prev_y = self.y;
@@ -2351,6 +2449,7 @@ mod tests {
             moves: Vec::new(),
             loops: Vec::new(),
             atc: Vec::new(),
+            pull: Vec::new(),
         };
         let mut a = Animator::new();
         a.set_timeline(&tl, Tempo::LegacyHold);
@@ -2395,6 +2494,7 @@ mod tests {
             moves: Vec::new(),
             loops: Vec::new(),
             atc: Vec::new(),
+            pull: Vec::new(),
         }
     }
 
@@ -2720,7 +2820,7 @@ mod tests {
             end_timeline: walk(),
             atk_ticks: 24,
             end_ticks: 12,
-            end_restart: 6,
+            pull: Vec::new(),
             windows,
         }
     }
@@ -2756,12 +2856,15 @@ mod tests {
     }
 
     #[test]
-    fn pressing_the_key_again_starts_the_swing_again() {
-        // Spamming is not this engine's courtesy, it is his script's:
-        // `A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE` and
-        // `A_FG_PACKA_DN(x)=K_FIRE` raise the attack again at ANY row of
-        // the one already running, and `A_FIGHT(7)=K_DOWN,K_F1` even
-        // switches the pose in the middle of it.
+    fn a_press_inside_a_swing_waits_for_the_sheathe_and_lands_next() {
+        // His script never drops the second press — `A_FIGHT(x)=K_FIRE`,
+        // `A_FIGHT_DOWN(x)=K_FIRE` and `A_FG_PACKA_DN(x)=K_FIRE` raise
+        // the attack from any row of the one already running — but the
+        // picture those states draw ends with the machete back in the
+        // bag (`A_FIGHT_END`). Cutting the swing to answer the press
+        // shows a body holding a weapon it is not swinging, so the press
+        // is kept in a buffer and answered the moment the chain is over:
+        // the same answer this engine already gives the jump key.
         let terrain = flat_terrain();
         let mut lion = Lion::new(300.0, 640.0);
         settle(&mut lion, &terrain);
@@ -2773,26 +2876,93 @@ mod tests {
         }
         assert!(lion.fight_hit_open(), "the first swing is mid-window");
         let first = lion.fight_id();
-        assert!(lion.start_fight(&spec), "a press inside the attack is another one");
-        assert_ne!(lion.fight_id(), first, "and a swing the caller can tell apart");
-        for _ in 0..4 {
+        assert!(
+            !lion.start_fight(&spec),
+            "the press is remembered, not spent on a swing already running"
+        );
+        assert_eq!(lion.fight_id(), first, "the first swing keeps its rows");
+        assert!(!lion.fight_queued(), "while a swing runs the press cannot land");
+        // The rest of the attack (17 ticks) and the whole sheathe
+        // (12): the chain ends, and the press is still alive.
+        for _ in 0..17 + 12 {
             lion.step(&still, &terrain, 2240.0);
         }
-        assert!(!lion.fight_hit_open(), "the new swing runs its own rows from the top");
+        assert!(!lion.fighting(), "machete away");
+        assert!(lion.fight_queued(), "the press is still held");
+        assert!(lion.start_fight(&spec), "so now it is answered");
+        assert_ne!(lion.fight_id(), first, "as its own swing");
+        assert!(!lion.fight_queued(), "and answered once, not twice");
+    }
 
-        // The recovery is the one part that answers late: `[A_FIGHT_END]`
-        // names its attack raiser at a row of its own (`A_FIGHT(6)=
-        // K_FIRE,K_F1`), reached only after the rows before it.
-        for _ in 0..20 {
-            lion.step(&still, &terrain, 2240.0);
-        }
-        assert_eq!(lion.action(), Action::FightEnd);
+    #[test]
+    fn presses_inside_one_swing_answer_exactly_one_more_swing() {
+        // Mashing during a swing is not lost and not multiplied: the
+        // presses are one intent, kept while the pose runs, and answered
+        // once when the machete is back in the bag. A press made while
+        // nothing runs starts its own swing, as ever.
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        let spec = fight_spec(vec![(5, 10)]);
+        let still = StepInput::default();
+        assert!(lion.start_fight(&spec));
+        let first = lion.fight_id();
         for _ in 0..5 {
             lion.step(&still, &terrain, 2240.0);
         }
-        assert!(!lion.start_fight(&spec), "before that row the recovery holds");
-        lion.step(&still, &terrain, 2240.0);
-        assert!(lion.start_fight(&spec), "at it the next swing is ready");
+        for _ in 0..3 {
+            assert!(!lion.start_fight(&spec), "the press is kept, not spent");
+        }
+        assert_eq!(lion.fight_id(), first, "the first swing keeps its rows");
+        // The rest of the attack and the whole sheathe: one answer.
+        for _ in 0..19 + 12 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(!lion.fighting(), "machete away");
+        assert!(lion.fight_queued(), "the press is held to exactly this moment");
+        assert!(lion.start_fight(&spec), "answered once");
+        assert_ne!(lion.fight_id(), first, "as its own swing");
+        for _ in 0..24 + 12 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(!lion.fighting(), "the second chain ran to its end");
+        assert!(!lion.fight_queued(), "and nothing left over from the mashing");
+    }
+
+    #[test]
+    fn the_blow_carries_him_where_its_own_rows_ask_it() {
+        // `A_FIGHT` writes its step into its art rows — `9,300,FC 100,0`
+        // `10,500,FC 90,0` `11,500,FC 90,0` `15,300,FC 100,0` `19,200,
+        // FC 120,0` — and a state that writes none (the `_UP` poses, the
+        // pickaxe cut) stands its ground. The engine carries the body on
+        // those rows only, and nowhere else: here the pull is pinned to
+        // eight ticks of a test state, so the distance it adds is those
+        // eight ticks and nothing more.
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        let still = StepInput::default();
+        let planted = fight_spec(vec![(5, 10)]);
+        assert!(lion.start_fight(&planted));
+        for _ in 0..24 + 12 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        assert!(!lion.fighting());
+        assert_eq!(lion.x, 300.0, "a state with no `FC` row does not step");
+
+        let mut stepping = fight_spec(vec![(5, 10)]);
+        // The units are the state's own: 100 of `FC` is half a walk.
+        stepping.pull = vec![(5, 12, FC_PX_PER_UNIT * 100.0)];
+        assert!(lion.start_fight(&stepping));
+        for _ in 0..24 + 12 {
+            lion.step(&still, &terrain, 2240.0);
+        }
+        let carried = lion.x - 300.0;
+        let expected = FC_PX_PER_UNIT * 100.0 * 8.0 * PHYS_DT;
+        assert!(
+            (carried - expected).abs() < 0.05,
+            "the `FC` rows carry him exactly their length: {carried} vs {expected}"
+        );
     }
 
     #[test]

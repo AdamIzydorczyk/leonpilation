@@ -452,6 +452,7 @@ impl Game {
                         moves: Vec::new(),
                         loops: Vec::new(),
                         atc: Vec::new(),
+                        pull: Vec::new(),
                     };
                     let mut a = Animator::new();
                     a.set_timeline(&tl, Tempo::LegacyLoop);
@@ -852,6 +853,21 @@ impl Game {
                                 start_pry(&self.boulders, level, lion, &mut self.inventory, pry);
                         }
                     }
+                } else if lion.fight_queued()
+                    && start_fight(
+                        lion,
+                        &self.fight,
+                        &self.inventory,
+                        input.down,
+                        &mut self.active_fight,
+                    )
+                {
+                    // A press made in the middle of a swing, answered now
+                    // that the machete is back in the bag: the chain was
+                    // never cut, and the player who pressed twice gets two
+                    // swings (see `Lion::fight_queued`).
+                    lion.fight_press_spent();
+                    log::info!("the buffered press answers with the next swing");
                 }
                 if let Some(target) = self.pry_target {
                     if lion.pry_done() >= self.pry_push_ticks
@@ -1953,11 +1969,6 @@ impl FightVariant {
     }
 }
 
-/// The row of `A_FIGHT_END` from which the recovery answers the attack
-/// key: `[A_FIGHT_END]` writes one attack raiser, `A_FIGHT(6)=K_FIRE,
-/// K_F1`, and that 6 is the row of the state it is written in.
-const FIGHT_END_RAISER_ROW: usize = 6;
-
 /// Half of a hurt body's blink cycle, in physics steps: one iteration of
 /// the original's 50 ms engine clock — the very clock its hurt countdown
 /// is counted on (see `lion::HIT_LOCK`) — so the hit is visible for as
@@ -1968,17 +1979,6 @@ fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
     let end = find_timeline(anims, "A_FIGHT_END", "fight")?;
     let end_ticks = state_ticks(end);
     let hit_len = find_timeline(anims, "A_DOSTAL", "hit").map_or(1, state_ticks).max(1);
-    // The recovery answers the attack key again from the row its own
-    // raiser names: `[A_FIGHT_END]` writes exactly one attack exit,
-    // `A_FIGHT(6)=K_FIRE,K_F1`, and a raiser's number is the row of the
-    // state it is written in. So the restart opens at the tick that row
-    // STARTS at — after `9,1800` and `7,200` on ZARIA.01, half the
-    // recovery. A recovery with no such row never restarts.
-    let end_restart = end
-        .timeline
-        .iter()
-        .position(|(frame, _)| *frame == FIGHT_END_RAISER_ROW)
-        .map_or(end_ticks, |row| row_start_ticks(end, row));
     let mut hands = Vec::new();
     for (kind, states) in [
         (ItemKind::Machete, ["A_FIGHT", "A_FIGHT_DOWN", "A_FIGHT_UP"]),
@@ -2007,13 +2007,33 @@ fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
                 .filter(|(a, b)| *a < starts.len() && *b < starts.len())
                 .map(|(a, b)| (row_ticks(starts[*a]), row_ticks(starts[*b] + tl.timeline[*b].1)))
                 .collect();
+            // The rows the state carries the body on, from its own `FC`
+            // words, converted to the same tick clock its art plays at.
+            // `A_FIGHT`'s `9,300,FC 100,0` … `19,200,FC 120,0` is what
+            // makes a blow step; a state that writes none simply stands
+            // its ground. The pair is kept in the state's own frame —
+            // positive is the way it faces — because that is how the
+            // word is written; `Lion::apply_fight_pull` turns it into
+            // this engine's x.
+            let pull: Vec<(i64, i64, f32)> = tl
+                .pull
+                .iter()
+                .filter(|(row, _, _)| *row < tl.timeline.len())
+                .map(|(row, dx, _)| {
+                    (
+                        row_start_ticks(&tl, *row).max(1),
+                        row_start_ticks(&tl, *row + 1).max(1),
+                        lion::FC_PX_PER_UNIT * *dx,
+                    )
+                })
+                .collect();
             Some(FightSpec {
                 variant: [FightVariant::Ground, FightVariant::Down, FightVariant::Up][i],
                 timeline: tl,
                 end_timeline: end.clone(),
                 atk_ticks,
                 end_ticks,
-                end_restart,
+                pull,
                 windows,
             })
         });
@@ -2029,6 +2049,11 @@ fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
 /// ground blow — and the hand is whatever he is holding. The spec the
 /// attack runs is left in `active` so the animation and the strike
 /// windows can be read back each tick.
+///
+/// It answers whether the press BELONGS to the fight, which is not the
+/// same as whether it started a swing: a press that lands while a swing
+/// is running is kept by `Lion::start_fight` and answered at its end,
+/// and it is still not a stone to pry or a rock to put the pickaxe into.
 fn start_fight(
     lion: &mut Lion,
     kit: &Option<FightKit>,
@@ -2051,7 +2076,7 @@ fn start_fight(
         return false;
     };
     if !lion.start_fight(&spec) {
-        return false;
+        return lion.fighting();
     }
     log::info!(
         "{} attacks ({variant:?}): {} rows, its strike open at ticks {:?}",
@@ -2125,10 +2150,12 @@ fn step_fight(
         *active = None;
     }
 
-    // Their blows, only while their own attack state is up.
+    // Their blows, only at the strike of their own attack state — the
+    // wind-up before it and the pull-back after it reach nobody, whatever
+    // the animal's box says (see `Creature::striking`).
     if let Some(lion_box) = lion_body(level, lion, held) {
         for c in creatures.iter_mut() {
-            if c.phase() != Phase::Alive || !c.attacking() || c.attack_damage() <= 0.0 {
+            if c.phase() != Phase::Alive || !c.striking() || c.attack_damage() <= 0.0 {
                 continue;
             }
             if !boxes_hit(c.attack_box(), lion_box) {
@@ -2467,6 +2494,7 @@ fn object_state_timeline(obj: &PlacedObject, state: &str) -> Option<StateTimelin
         moves: Vec::new(),
         loops: Vec::new(),
         atc: Vec::new(),
+        pull: Vec::new(),
     })
 }
 
