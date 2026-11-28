@@ -239,6 +239,16 @@ struct Game {
     /// `seq=dry`).
     dive_timeline: Option<StateTimeline>,
     exit_timeline: Option<StateTimeline>,
+    /// The lion's authored departure (`A_ODLOT`, `seq=end`) — the level's
+    /// ending, raised by the one animal whose own death state is a hold
+    /// (`creatures::Creature::death_holds`). A level whose lion has no
+    /// such state has no ending; it just goes on.
+    departure_timeline: Option<StateTimeline>,
+    /// Its last row alone, held: what stays on screen once the ending
+    /// has run out (see `Lion::departed`) — the two of them, gone.
+    departure_end: Option<StateTimeline>,
+    departure_ticks: i64,
+    departure_seconds: f32,
     /// Wall-clock length of each water state, for playback at the row
     /// count the physics ran.
     dive_seconds: f32,
@@ -423,6 +433,24 @@ impl Game {
         // exit state commands. A level that places no box has no dive.
         self.dive_timeline = find_timeline(&level.manifest.animations, "A_WPAD", "wet").cloned();
         self.exit_timeline = find_timeline(&level.manifest.animations, "A_WYJSCIE", "dry").cloned();
+        // The ending: the lion's own departure state, at the same ÷4 row
+        // clock its art plays at, so the two of them leave together.
+        self.departure_timeline =
+            find_timeline(&level.manifest.animations, "A_ODLOT", "end").cloned();
+        self.departure_ticks =
+            self.departure_timeline.as_ref().map_or(0, state_ticks);
+        self.departure_seconds = self.departure_ticks as f32 * PHYS_DT;
+        // What stays on screen when those rows have run out: the last of
+        // them, held. The state ends at `A_DEAD`, which is where the
+        // shipped script stops asking about him; this engine has no
+        // end-of-level to hand him to, so the last picture of the `end`
+        // sheet — the two of them, gone — is what the level is left
+        // showing.
+        self.departure_end = self.departure_timeline.as_ref().map(|t| {
+            let mut held = t.clone();
+            held.timeline = t.timeline.last().map_or_else(Vec::new, |last| vec![*last]);
+            held
+        });
         self.water_box = level_water(&level.manifest.animations, &level.manifest.regions);
         if let Some(w) = &self.water_box {
             log::info!(
@@ -814,8 +842,14 @@ impl Game {
                     lion.vx = 0.0;
                 }
                 let lion_pos = (lion.x, lion.y);
-                for c in &mut self.creatures {
-                    c.step(PHYS_DT, terrain, lion_pos, wh);
+                // The level's ending is a cutscene: while the departure
+                // runs, no animal chases or bites a lion who has left the
+                // level. Only `Lion::start_departure` opens that window,
+                // and only the level's last animal closes it.
+                if !lion.departing() && !lion.departed() {
+                    for c in &mut self.creatures {
+                        c.step(PHYS_DT, terrain, lion_pos, wh);
+                    }
                 }
                 tick_gadgets(&mut self.gadgets, level, lion);
                 for it in &mut self.items {
@@ -925,6 +959,7 @@ impl Game {
                 &mut self.hidden_objects,
                 &mut self.lives,
                 &mut self.checkpoint,
+                self.departure_ticks,
                 level,
             );
             self.phys_steps += 1;
@@ -971,6 +1006,7 @@ impl Game {
                     | Action::FightUp
                     | Action::FightEnd
                     | Action::Hit
+                    | Action::Departure
             )
                 && self.prev_action != Some(action)
         {
@@ -1008,6 +1044,23 @@ impl Game {
                 .dive_timeline
                 .as_ref()
                 .map(|t| (t, Tempo::Cycle(self.dive_seconds))),
+            // The ending (A_ODLOT): played once across exactly the ticks
+            // its rows gave it, like every other authored one-shot here.
+            // Its own record says the body is carried (`lock` on every
+            // row, `G=0,0`), so it does not move while they run.
+            Action::Departure => {
+                // While its rows run: played once across exactly the
+                // ticks they gave. After them: its last row, held.
+                let held = lion.departed();
+                let t = if held {
+                    self.departure_end.as_ref()
+                } else {
+                    self.departure_timeline.as_ref()
+                };
+                let tempo =
+                    if held { Tempo::LegacyHold } else { Tempo::Cycle(self.departure_seconds) };
+                t.map(|t| (t, tempo))
+            }
             Action::DiveOut => self
                 .exit_timeline
                 .as_ref()
@@ -2235,6 +2288,7 @@ fn step_fight(
     hidden: &mut Vec<usize>,
     lives: &mut u32,
     checkpoint: &mut (f32, f32),
+    departure_ticks: i64,
     level: &LevelAssets,
 ) {
     let held = inventory.selected();
@@ -2249,7 +2303,9 @@ fn step_fight(
                 continue;
             }
             let before = c.hp();
-            c.hit_by_lion(lion.fight_id(), LION_CONTACT_DAMAGE);
+            if !c.hit_by_lion(lion.fight_id(), LION_CONTACT_DAMAGE) {
+                continue; // this swing already spent its hit on this body
+            }
             log::info!(
                 "the lion's blow lands on the {} at ({:.0},{:.0}): life {} -> {}{}",
                 kind_of(objects, c.src_index),
@@ -2458,6 +2514,24 @@ fn step_fight(
         );
     }
 
+    // The level's ending. An animal whose own death state is a hold is
+    // never taken out (see `Creature::death_holds`: its `A_DEAD` waits
+    // on a condition that never fires), so beating it is not a kill — it
+    // is the last thing the level asks of him. What answers it is the
+    // lion's own record, `A_ODLOT` (`seq=end`): the departure, the
+    // animal taking him and going off with him. Its frames ARE the two
+    // of them together, so the animal's own placement stops being drawn
+    // here — one picture of one event.
+    if let Some(c) = creatures.iter().find(|c| c.phase() == Phase::Dying && c.death_holds())
+        && lion.start_departure(departure_ticks)
+    {
+        hidden.push(c.src_index);
+        log::info!(
+            "the lion has beaten the level's last {}: it takes him and flies away",
+            kind_of(objects, c.src_index),
+        );
+    }
+
     // An animal whose authored death state has played out is gone.
     let gone: Vec<usize> = creatures
         .iter()
@@ -2657,6 +2731,7 @@ fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>) -> &'stat
         Action::Chisel => "use",
         Action::Dive => "wet",
         Action::DiveOut => "dry",
+        Action::Departure => "end",
         Action::Hit => "hit",
         Action::FightEnd => "fight",
         Action::Fight if packa => "fight2",
@@ -3383,6 +3458,10 @@ fn main() -> std::process::ExitCode {
         water_box: None,
         dive_timeline: None,
         exit_timeline: None,
+        departure_timeline: None,
+        departure_end: None,
+        departure_ticks: 0,
+        departure_seconds: 0.0,
         dive_seconds: 0.0,
         exit_seconds: 0.0,
         prev_diving_out: false,

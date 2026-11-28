@@ -160,8 +160,16 @@ opening chain. Concrete gaps to close:
   nothing, since their `A_DEAD` names no frame at all; what the touch
   leaves behind is this engine's reading: the crown's spot becomes the
   checkpoint a spent life comes back to (`Game::checkpoint`), which is
-  what a thing in a level is for when its only effect is to be reached
-- the level's exit/goal and what finishing it does for now
+  what a thing in a level is for when its only effect is to be reached.
+  The level ENDS on its last vulture: `SEP2`'s authored `A_DEAD` is one
+  row behind `K_NEVER`, a hold rather than dying art, and the answer to
+  beating it is the lion's own `A_ODLOT` — the vulture taking him and
+  flying away, `lock` rows, `G=0,0`, `RDIR`, out only at its own length
+  (`Lion::start_departure`, `Creature::death_holds`). Holding that last
+  picture once the rows are done, and asking nothing of him after it,
+  is this engine's: the shipped script simply stops there
+- the level's exit/goal and what finishing it does beyond that last
+  flight (a next level, a score, a screen) — nowhere in the data
 - camera bounds per authored region, layer completeness audit
   *(the backdrop depth itself is authored now: LEVELDES
   `tlo=…, speed=39,40;85,66;100,100` cooks into

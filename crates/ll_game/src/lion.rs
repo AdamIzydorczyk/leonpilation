@@ -346,6 +346,13 @@ pub enum Action {
     /// what struck him (`I -320,-250`) and holding it until the strike
     /// lets go. See `hit_from`.
     Hit,
+    /// `A_ODLOT` (`seq=end`): the departure. The level's last animal
+    /// takes him and carries him off; his own record is the whole
+    /// description — rows 1..19 under `lock` (`unlock` only at row 20),
+    /// `G=0,0` so the body is not his to hold up, `T=30,30`, and one
+    /// way out, its own length (`A_DEAD(32)=AC_BREAK_NEXT`). Nothing of
+    /// the platformer runs while it plays. See `start_departure`.
+    Departure,
 }
 
 pub struct Lion {
@@ -494,6 +501,13 @@ pub struct Lion {
     /// pose goes on with the next blow of its own state.
     fight_blows: Vec<Blow>,
     fight_blow: usize,
+    /// The rows of the departure (`A_ODLOT`) left to run: the level's
+    /// ending, started by `start_departure` and nothing else.
+    departure_ticks: i64,
+    /// Those rows have run out: the animal that took him has carried
+    /// him off, the level is over, and this body is not asked anything
+    /// any more.
+    departed: bool,
 }
 
 /// Which of the lion's authored attack poses a fight runs as.
@@ -928,6 +942,42 @@ impl Lion {
         self.dive_done
     }
 
+    /// Start the departure: `ticks` is the length of the authored
+    /// `A_ODLOT` row list, which only the caller that read those rows
+    /// can know. This one answers no state of its own — the level's
+    /// last animal is what raises it, and the lion may be mid-swing,
+    /// mid-air or reeling when it does; the record's `lock` rows say the
+    /// body is being carried, so what it was doing simply stops being
+    /// what it does.
+    pub fn start_departure(&mut self, ticks: i64) -> bool {
+        if self.departure_ticks > 0 || self.departed || ticks <= 0 {
+            return false;
+        }
+        self.departure_ticks = ticks;
+        // `2,300,RDIR` — the state's own direction word, on its second
+        // row: the pair turns right and goes off that way. His facing is
+        // set here so the frames are drawn the way the record turns them.
+        self.facing = Facing::Right;
+        self.fight_phase = 0;
+        self.hit_ticks = 0;
+        self.pry_ticks = 0;
+        self.chisel_ticks = 0;
+        self.climbing = false;
+        self.vx = 0.0;
+        self.vy = 0.0;
+        true
+    }
+
+    /// Whether the departure is running right now.
+    pub fn departing(&self) -> bool {
+        self.departure_ticks > 0
+    }
+
+    /// Whether the level is over: its ending state has played out.
+    pub fn departed(&self) -> bool {
+        self.departed
+    }
+
     /// Start the tool gesture: `ticks` is how long the authored state
     /// runs (its row list at its own pacing), so the caller that read
     /// the rows owns the timing. Only a lion standing still on the
@@ -974,6 +1024,8 @@ impl Lion {
             || self.pry_ticks > 0
             || self.climbing
             || self.chisel_ticks > 0
+            || self.departure_ticks > 0
+            || self.departed
             || spec.blows.first().is_none_or(|b| b.atk_ticks <= 0)
         {
             return false;
@@ -1278,6 +1330,8 @@ impl Lion {
             fight_press_tick: NEVER,
             fight_blows: Vec::new(),
             fight_blow: 0,
+            departure_ticks: 0,
+            departed: false,
         }
     }
 
@@ -1329,6 +1383,10 @@ impl Lion {
         self.fight_phase = 0;
         self.fight_blows.clear();
         self.fight_blow = 0;
+        // The level's ending does not come back with him: the departure
+        // and the answer it leaves (`departed`) both go with the fall.
+        self.departure_ticks = 0;
+        self.departed = false;
         // Stale grace stamps must not fire a phantom jump at the spawn.
         self.last_ground_tick = NEVER;
         self.last_press_tick = NEVER;
@@ -1356,7 +1414,9 @@ impl Lion {
     }
 
     pub fn action(&self) -> Action {
-        if self.dive_ticks > 0 {
+        if self.departure_ticks > 0 || self.departed {
+            Action::Departure
+        } else if self.dive_ticks > 0 {
             Action::Dive
         } else if self.diving_out() {
             Action::DiveOut
@@ -1397,6 +1457,31 @@ impl Lion {
     /// feel core: stamps → climb/jump → release cut → gravity → move.
     pub fn step(&mut self, input: &StepInput, terrain: &Terrain, world_w: f32) {
         self.tick += 1;
+
+        // The departure (`A_ODLOT`, `seq=end`) — the level's ending, and
+        // the only state of his that no key of his own raises. Its rows
+        // say what it is: `lock` on every row until the `unlock` at row
+        // 20, `G=0,0` and `T=30,30`, so no part of the platformer is
+        // running — the body here is being carried, and it has one way
+        // out, its own length (`A_DEAD(32)=AC_BREAK_NEXT`).
+        if self.departure_ticks > 0 {
+            self.departure_ticks -= 1;
+            self.vx = 0.0;
+            self.vy = 0.0;
+            if self.departure_ticks == 0 {
+                self.departed = true;
+            }
+            return;
+        }
+        if self.departed {
+            // His state ends in `A_DEAD`, which in the shipped script is
+            // where the level stops asking about him. ENGINE LAW: this
+            // engine has no end-of-level to hand him to (see ROADMAP),
+            // so the answer is that nothing is asked of him any more —
+            // no input, no gravity, no grip. What stays on screen is the
+            // last frame of the `end` sheet: the two of them, gone.
+            return;
+        }
 
         // In the water: `A_WPAD`, then the `A_WYJSCIE` it hands to. Both
         // are `F=0,0 G=0,0` with their rows under `lock`, so the laws of
@@ -3395,6 +3480,50 @@ mod tests {
         assert!(lion.heal(32.0));
         assert_eq!(lion.energy(), ENERGY_AT_START, "and never past the full");
         assert!(!lion.heal(32.0), "full again: skipped again");
+    }
+
+    /// The level's ending: `A_ODLOT` runs the platformer out. Every row
+    /// of it is under `lock` with `G=0,0` and `T=30,30`, so while the
+    /// animal carries him off nothing of his own is answered — no walk,
+    /// no jump, no swing, no falling — and the only way out is the
+    /// length of those rows. `2,300,RDIR` turns the pair right.
+    #[test]
+    fn the_departure_runs_the_platformer_out() {
+        let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2000, 600)]], 700.0);
+        let still = StepInput::default();
+        let left = StepInput { dir: -1, ..still };
+        let mut lion = Lion::new(400.0, 599.0);
+        for _ in 0..30 {
+            lion.step(&left, &ground, 2000.0);
+        }
+        assert!(lion.grounded() && lion.vx < 0.0, "walking when the animal takes him");
+
+        // The level's last animal raises this one; no key of his does.
+        assert!(lion.start_departure(93));
+        assert_eq!(lion.action(), Action::Departure);
+        assert!(matches!(lion.facing, Facing::Right), "`2,300,RDIR`: the pair turns right");
+
+        // Held down through every row: the body is being carried.
+        let carried = StepInput { dir: 1, jump_pressed: true, jump_held: true, ..still };
+        let taken = (lion.x, lion.y);
+        for _ in 0..92 {
+            lion.step(&carried, &ground, 2000.0);
+            assert_eq!((lion.x, lion.y), taken, "no key and no weight runs here");
+            assert_eq!(lion.action(), Action::Departure);
+        }
+        assert!(!lion.start_fight(&fight_spec(vec![(6, 12)])), "no swing either");
+        lion.step(&carried, &ground, 2000.0);
+        assert!(lion.departed(), "the state's own length is the only way out");
+
+        // What is left after it: the last picture, held. The shipped
+        // script ends at `A_DEAD`, and this engine has no end-of-level
+        // to hand him to, so nothing is asked of him any more.
+        for _ in 0..600 {
+            lion.step(&carried, &ground, 2000.0);
+        }
+        assert_eq!((lion.x, lion.y), taken, "the two of them, gone");
+        assert_eq!(lion.action(), Action::Departure);
+        assert!(!lion.start_departure(93), "and it is not asked twice");
     }
 
     #[test]

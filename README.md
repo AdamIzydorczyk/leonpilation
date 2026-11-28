@@ -394,6 +394,47 @@ cargo run -p ll_game -q -- --spawn "1500,600" --energy 15 --frames 600 --script 
 #     lion is out of energy: 4 lives left" — and the `frame N: lion x=…`
 #     trace has him back at x≈1510, the crown's spot, not the level's
 
+# THE END OF THE LEVEL — the data itself splits the level's two
+# vultures. `SEP` at (300,450) dies the way an animal does: 13 rows of
+# its own `sep_death`, no gate. `SEP2` at (2120,200), the one above the
+# rhino, has an `A_DEAD` of ONE row of its own walk sheet behind
+# `K_NEVER` — a condition that never fires. That is a HOLD, not dying
+# art: beating the last one is not a kill, so the animal stays where it
+# stopped and the level answers instead (`Creature::death_holds`;
+# `dying_finished` never fires for it). What it answers with is the
+# lion's own `A_ODLOT` (`seq=end`) — the vulture taking him and
+# carrying him off. His record describes the whole scene: `lock` on
+# every row until the `unlock` at 20, `G=0,0` (his weight is not his
+# own here), `T=30,30`, `2,300,RDIR` turning the pair to the right, and
+# one way out — its own length (`A_DEAD(32)=AC_BREAK_NEXT`). The frames
+# ARE the two of them, so the animal's own placement stops being drawn
+# at that moment: one picture of one event. ENGINE LAW: the script
+# stops at that `A_DEAD` and this engine has no end-of-level screen to
+# hand him to, so when the rows have run out nothing is asked of him —
+# no key, no gravity, no grip (`Lion::departed`) — and the last row of
+# the `end` sheet, the two of them gone, is what the level keeps
+# showing. Nothing else in the level changes: walk into the first
+# vulture and it still dies in the open.
+cargo run -p ll_game -q -- --spawn "2200,250" --frames 520 --script "i0.3,a0.4,x,i2,x,i2,x,i2,x"
+#   → three presses take its authored 80 life down ("life 80 -> 45",
+#     "45 -> 10", "10 -> -25, it dies" — and the extra presses inside a
+#     swing report nothing, `hit_by_lion` says whether a blow was that
+#     hit), then "the lion has beaten the level's last sep2: it takes
+#     him and flies away"; with `RUST_LOG=…=debug` the trace walks
+#     `action=Departure` through the grab and the flight while he stands
+#     at (2208,290) the whole time, because a body being carried does not
+#     walk — and every animal stops chasing a lion who has left
+#   Why the last vulture looks so quiet from below: its own record puts
+#   it at (2120,200) with `scope=200` (the range in which it notices
+#   him) and an `A_RUN` of `by_x` rows, which advance by ground
+#   covered. Its physics ground it, so it falls to its ledge, patrols
+#   its authored bounds (2060..2200) and bites anything that comes
+#   inside that range — but a lion 400 px below is outside it, and a
+#   patrol with nothing to notice has no attack, only the walk.
+#   `--spawn "2200,250"` is inside the range, and the debug log then
+#   says "actor 73 starts its attack: 1.20 s of rows, its bite out at
+#   0.48..0.96".
+
 # BACKDROP / PARALLAX: the depth drift is the level's own data. Its
 # LEVELDES block says `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and
 # `speed=39,40;85,66;100,100` — one x,y percent pair per plan — and

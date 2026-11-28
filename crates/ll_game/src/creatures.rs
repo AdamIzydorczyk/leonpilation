@@ -195,6 +195,9 @@ pub struct Creature {
     atk_anim: Option<usize>,
     hit_anim: Option<usize>,
     dead_anim: Option<usize>,
+    /// The authored `A_DEAD` waits on `K_NEVER`: this animal's death is
+    /// a hold, so it is never taken out (see `death_holds`).
+    death_holds: bool,
     attack_len: f32,
     /// Wall-clock lengths of the authored reaction and death states,
     /// at the object row-clock scale — the same clock their art plays
@@ -274,6 +277,10 @@ impl Creature {
             atk_anim,
             hit_anim,
             dead_anim,
+            // Its own `A_DEAD` gated `K_NEVER`: a hold, not a death
+            // animation — see `death_holds`.
+            death_holds: dead_anim
+                .is_some_and(|i| obj.anims[i].gate.as_deref() == Some("K_NEVER")),
             attack_len: atk_anim
                 .map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
             hit_len: hit_anim
@@ -344,17 +351,19 @@ impl Creature {
 
     /// Take the lion's strike: `dmg` is what his body carries
     /// (`LION_CONTACT_DAMAGE`, the value the original mirrors for
-    /// him). One hit per started attack. The reaction is the
-    /// creature's own `A_DOSTAL`; at zero life it plays its own
-    /// `A_DEAD` instead and asks to be taken out when that ends.
-    pub fn hit_by_lion(&mut self, fight_id: u32, dmg: f32) {
+    /// him). One hit per started attack — the answer says whether this
+    /// one was that hit, so the caller does not report a blow that its
+    /// own state had already spent. The reaction is the creature's own
+    /// `A_DOSTAL`; at zero life it plays its own `A_DEAD` instead and
+    /// asks to be taken out when that ends.
+    pub fn hit_by_lion(&mut self, fight_id: u32, dmg: f32) -> bool {
         // A dying animal takes no more blows; a reeling one does. The
         // lion's own body has a grace after a hit (`Lion::hit_from`),
         // but an animal's limit is one hit per swing — the strike's id,
         // not a clock — so the next swing lands whenever its state says
         // it does.
         if self.phase == Phase::Dying || fight_id == self.last_hit_fight {
-            return;
+            return false;
         }
         self.last_hit_fight = fight_id;
         self.hp -= dmg;
@@ -367,6 +376,7 @@ impl Creature {
             self.phase = Phase::Hit;
             self.phase_seconds = self.hit_len;
         }
+        true
     }
 
     /// Whether the animal is inside the part of its own attack where the
@@ -390,9 +400,24 @@ impl Creature {
     }
 
     /// True once the authored death state has played out: the caller
-    /// hides the placement and drops the body.
+    /// hides the placement and drops the body. An animal whose death is
+    /// a hold (`death_holds`) never finishes: its own record says the
+    /// state waits on a condition that never fires, so the body stays
+    /// where it stopped and the level answers with something else — see
+    /// `main.rs`, the lion's authored departure.
     pub fn dying_finished(&self) -> bool {
-        self.phase == Phase::Dying && self.phase_seconds <= 0.0
+        self.phase == Phase::Dying && self.phase_seconds <= 0.0 && !self.death_holds
+    }
+
+    /// Whether this animal's authored death is a HOLD rather than an
+    /// animation: its `A_DEAD` waits on `K_NEVER`, a condition that
+    /// never fires, and writes no rows of dying art of its own. `SEP`
+    /// is the ordinary case — 13 rows of `sep_death`, no gate; `SEP2`,
+    /// the level's last one, is the other — one frame of its own
+    /// `sep_move` behind that gate. The difference is in the shipped
+    /// data, not in this engine's reading of it.
+    pub fn death_holds(&self) -> bool {
+        self.death_holds
     }
 
     /// Advance playback for one rendered frame (the draw path resolves
@@ -901,5 +926,46 @@ mod tests {
         assert!(x2 - x1 < FRAME.0 as f32, "narrower than the picture: legs are not shoulders");
         let (a1, _b1, a2, b2) = c.attack_box();
         assert!(a1 < x1 && a2 > x2 && b2 > y2, "its blow reaches past its body");
+    }
+
+    /// The level's last vulture (`SEP2`) does not die the way the others
+    /// do. Its authored `A_DEAD` is ONE row of its own walk sheet behind
+    /// `K_NEVER` — a condition that never fires — which is the record
+    /// saying this is a hold, not dying art. That difference is in the
+    /// shipped data (`assets_cooked/zaria-01/manifest.ron`), and it is
+    /// what tells the level to answer with the lion's own departure.
+    #[test]
+    fn the_level_s_last_animal_holds_at_its_death_instead_of_dying() {
+        let mut obj = worm();
+        obj.energy = Some(80);
+        obj.anims[3].gate = Some("K_NEVER".into());
+        obj.anims[3].timeline = vec![(0, 200, true)];
+        let mut last = Creature::from_placed(0, &obj, FRAME).expect("an animal is an actor");
+        assert!(last.death_holds(), "its `A_DEAD` waits on a condition that never fires");
+
+        let mut ordinary = Creature::from_placed(0, &worm(), FRAME).unwrap();
+        assert!(!ordinary.death_holds(), "the others die in the open: rows of their own");
+
+        // The blow order a live fight runs: three swings, and the third
+        // is the one that ends it.
+        assert!(last.hit_by_lion(1, LION_CONTACT_DAMAGE), "80 - 35 = 45");
+        assert_eq!(last.hp(), 45.0);
+        assert!(!last.hit_by_lion(1, LION_CONTACT_DAMAGE), "one swing, one hit");
+        assert!(last.hit_by_lion(2, LION_CONTACT_DAMAGE));
+        assert!(last.hit_by_lion(3, LION_CONTACT_DAMAGE), "the last of its life");
+        assert_eq!(last.phase(), Phase::Dying);
+        let terrain = flat();
+        for _ in 0..600 {
+            last.step(PHYS_DT, &terrain, (5000.0, 680.0), 700.0);
+        }
+        assert_eq!(last.phase(), Phase::Dying, "a hold does not wear off");
+        assert!(!last.dying_finished(), "so it is never taken out");
+
+        ordinary.hit_by_lion(1, LION_CONTACT_DAMAGE);
+        assert_eq!(ordinary.phase(), Phase::Dying);
+        for _ in 0..300 {
+            ordinary.step(PHYS_DT, &terrain, (5000.0, 680.0), 700.0);
+        }
+        assert!(ordinary.dying_finished(), "a real death ends at its rows");
     }
 }
