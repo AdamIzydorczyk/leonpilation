@@ -64,7 +64,12 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | +/- | zoom (1×–6×) |
 | Esc | quit |
 
-Headless/CI check: `--frames N` exits after N presented frames.
+Headless/CI check: `--frames N` exits after N presented frames — a
+wall-clock bound, since the presented frames come from the window.
+`--steps N` exits after exactly N physics steps of the fixed 120 Hz
+step: with `--script`, whose keys are read per step, the picture at
+step N is the same picture in every run, which is what a frame-accurate
+scenario check (`--steps 95 … --shot pop.png`) needs.
 `--shot level.png` renders one full-world still (all layers, every
 placed object at its rest frame, lion at spawn) and exits — no window.
 `--shot out.png --sim 12` advances the creature simulation 12 s on the
@@ -363,10 +368,19 @@ cargo run -p ll_game -q -- --spawn "1750,600" --script "i4"
 # BALLOONS (`BAL`, six on ZARIA.01): the reference's shipped pickup path
 # (PR-536) — the pickup is skipped outright at full energy, it gives +32
 # and never past 100, and its authored `A_DEAD` (`bal_dym`) is the pop.
-# `--energy` is the scenario flag that puts him below full.
+# `--energy` is the scenario flag that puts him below full. The pop is a
+# STATE of the placement, so it is drawn as one: the row its animator
+# reached is read out of `A_DEAD`, the state the balloon body says it is
+# showing (`shown_state_sprite`, `Balloon::showing`) — reading the same
+# rows out of the placement's first state drew frame 0..5 of the balloon
+# itself, so the pop looked like the balloon shaking.
 cargo run -p ll_game -q -- --spawn "1262,420" --energy 60 --script "i0.5,w0.3,j0.6,w0.2,j0.6"
 #   → "the balloon at (1270,460) pops: energy 92" — and the same run
 #     without `--energy` pops nothing at all, as the original does
+cargo run -p ll_game -q -- --spawn "1262,420" --energy 60 --steps 95 \
+    --script "i0.5,w0.3,j0.6" --shot pop.png
+#   → the burst mid-flight above his head, on `bal_dym`'s own rows; the
+#     same step, three runs, draws the same scenario (`--steps`)
 # THE QUESTION-MARK BOXES (`SURPRISE`, two: (680,450) and (1720,250)):
 # authored pickups on the original's own pick verb, reached through the
 # same `rect_class_answer` test as the fruit and the tools. What the

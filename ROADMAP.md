@@ -151,7 +151,11 @@ opening chain. Concrete gaps to close:
   window, so the engine blinks the hurt body (`Lion::blinking`).
   Balloons (`BAL`) heal +32 to the full 100
   and are skipped outright at full energy (PR-536), popping with their
-  authored `A_DEAD`. Still open: his own throw (`A_RZUT`/`A_RZUT_UP`,
+  authored `A_DEAD` — drawn AS that state: rows are numbers inside a
+  sheet, so the state the body is showing (`Balloon::showing`,
+  `Gadget::state_index`, read by `shown_state_sprite`) is part of
+  every object draw; reading them out of state 0 played the burst
+  against the balloon's own wobble frames. Still open: his own throw (`A_RZUT`/`A_RZUT_UP`,
   the coconut he hurls — the engine has no thrown-fruit projectile yet),
   what the original does at zero lives
   (it leaves the level; this engine only stops the count), whether the

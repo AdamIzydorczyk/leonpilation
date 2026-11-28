@@ -48,9 +48,18 @@ struct Args {
     /// Cooked level bundle directory.
     #[arg(long, default_value = "assets_cooked/zaria-01")]
     assets: PathBuf,
-    /// Exit after this many frames (automated verification).
+    /// Exit after this many FRAMES shown (automated verification). The
+    /// frame loop is driven by the window, so this is a wall-clock
+    /// bound: what it runs is a scenario's worth of physics, give or
+    /// take a frame. `--steps` is the one that pins the simulation.
     #[arg(long)]
     frames: Option<u64>,
+    /// Exit after exactly this many physics steps of the fixed 120 Hz
+    /// step. With `--script` (whose keys are read per step) that makes
+    /// a scenario and its `--shot` reproducible to the frame: what the
+    /// picture shows at step N is the same in every run.
+    #[arg(long)]
+    steps: Option<u64>,
     /// Initial zoom: screen pixels per world pixel.
     #[arg(long, default_value_t = 2.0)]
     zoom: f32,
@@ -762,6 +771,13 @@ impl Game {
         self.phys_acc += dt;
         let mut steps = 0;
         while self.phys_acc >= PHYS_DT && steps < 8 {
+            // `--steps` stops the simulation on a step, not on a frame:
+            // with `--script` that is what makes a scenario's picture
+            // reproducible, and the frame drawn below is the one it
+            // asks for.
+            if self.args.steps.is_some_and(|max| self.phys_steps >= max) {
+                break;
+            }
             // Read and clear the one-shot keys for this tick (see
             // `take_presses`). They are read here, not stored: the use key
             // once stayed latched, and one press of X then worked every
@@ -1221,7 +1237,8 @@ impl Game {
             let anim = &mut self.object_anims[i];
             if let Some(g) = self.gadgets.iter().find(|g| g.src_index == i) {
                 let (frame, mirrored) = g.current_frame(obj);
-                if let Some(spr) = object_sprite(level, obj, frame, mirrored) {
+                let state = g.state_index();
+                if let Some(spr) = object_state_sprite(level, obj, state, frame, mirrored) {
                     sprites.push(spr);
                 }
                 continue;
@@ -1244,18 +1261,27 @@ impl Game {
                 }
                 continue;
             }
-            // …and a crown he has reached shows the state its own record
-            // raises for the meet: its `A_TWIST` rows, at their own 200
-            // ms, while they run. Its standing state is ONE frame, so
-            // the rows to read the entry out of are the state it is
-            // showing, not the first one the placement carries.
-            if let Some(c) = self.crowns.iter().find(|c| c.src_index == i) {
-                let k = c.showing(obj);
-                let rows = &obj.anims[k];
-                let entry = anim.as_mut().map_or(0, |a| a.advance_entry(dt));
-                let entry = entry.min(rows.timeline.len().saturating_sub(1));
-                let (frame, _, mirrored) = rows.timeline[entry];
-                if let Some(spr) = object_state_sprite(level, obj, k, frame, mirrored) {
+            // …and a placement whose own body has moved it onto one of
+            // the states it carries draws through THAT state: a crown
+            // he has reached plays its `A_TWIST`, a balloon he has
+            // popped plays its `A_DEAD` burst. The rows read here and
+            // the rows the body started the animator on must be the
+            // same rows: state 0 is the rest loop, and reading a
+            // burst's row numbers out of it draws the balloon
+            // wobbling where the level drew a burst of smoke.
+            let shown = self
+                .crowns
+                .iter()
+                .find(|c| c.src_index == i)
+                .map(|c| c.showing(obj))
+                .or_else(|| {
+                    self.balloons
+                        .iter()
+                        .find(|b| b.src_index == i)
+                        .map(|b| b.showing(obj))
+                });
+            if let Some(state) = shown {
+                if let Some(spr) = shown_state_sprite(level, obj, anim, dt, state) {
                     sprites.push(spr);
                 }
                 continue;
@@ -1363,6 +1389,9 @@ impl Game {
 
     fn done(&self) -> bool {
         if self.args.frames.is_some_and(|max| self.frame_count >= max) {
+            return true;
+        }
+        if self.args.steps.is_some_and(|max| self.phys_steps >= max) {
             return true;
         }
         // A scripted scenario exits on its own: scenario + 2 s settle.
@@ -2654,6 +2683,19 @@ pub struct Balloon {
     popped: Option<f32>,
 }
 
+impl Balloon {
+    /// Which of its own authored states it is showing: the `A_DEAD`
+    /// burst while its rows run, the hanging balloon otherwise. The
+    /// same test the step uses when it starts the pop, so the rows
+    /// drawn are the rows the animator holds.
+    fn showing(&self, obj: &PlacedObject) -> usize {
+        if self.popped.is_none() {
+            return 0;
+        }
+        obj.anims.iter().position(|a| a.state == "A_DEAD").unwrap_or(0)
+    }
+}
+
 /// The pop state's wall-clock length, read from its own rows at the
 /// same clock the level's object art plays at: the art and the state
 /// end together.
@@ -3164,6 +3206,29 @@ fn object_state_sprite(
         obj.pos.y as f32,
         mirrored,
     ))
+}
+
+/// A placement that one of this engine's own bodies has moved onto one
+/// of its authored states — a crown into `A_TWIST`, a balloon into the
+/// `A_DEAD` burst: draw the row its animator has reached, read out of
+/// the state it is SHOWING. The state index is part of the answer, not
+/// a detail: rows are numbers inside a sheet, and the same row number
+/// in another state of the same placement is a different picture. The
+/// balloon's burst is that mistake made visible — its `A_DEAD` rows
+/// played against the balloon's own wobbling frames, and the pop the
+/// player saw was the balloon, shaking.
+fn shown_state_sprite(
+    level: &LevelAssets,
+    obj: &PlacedObject,
+    anim: &mut Option<Animator>,
+    dt: f32,
+    state: usize,
+) -> Option<Sprite> {
+    let rows = obj.anims.get(state)?;
+    let entry = anim.as_mut().map_or(0, |a| a.advance_entry(dt));
+    let entry = entry.min(rows.timeline.len().saturating_sub(1));
+    let (frame, _, mirrored) = *rows.timeline.get(entry).or(rows.timeline.first())?;
+    object_state_sprite(level, obj, state, frame, mirrored)
 }
 
 /// The box a placement's own picture covers in the world. `pos` is the
@@ -3789,6 +3854,44 @@ mod tests {
                 .all(|g| g.src_index != crown.src_index),
             "and the machine does not have it"
         );
+    }
+
+    /// A balloon of this level, popped: the burst is the placement's
+    /// own `A_DEAD` (`bal_dym`, seven rows of 200 at the row clock),
+    /// and it is a different sheet from the balloon that hangs. Drawn
+    /// through state 0 — as this path used to draw every placement —
+    /// the pop's row numbers pick frames out of the balloon's own
+    /// wobble loop, so the player saw a shaking balloon, no burst.
+    #[test]
+    fn a_balloon_pops_with_its_own_burst_rows() {
+        let m = zaria();
+        let balloons = level_balloons(&m.objects);
+        assert_eq!(balloons.len(), 6, "ZARIA.01 places six");
+        for b in &balloons {
+            let obj = &m.objects[b.src_index];
+            assert_eq!(b.showing(obj), 0, "untouched, it hangs there");
+            let popped = Balloon {
+                popped: Some(balloon_pop_seconds(&m.objects, b.src_index)),
+                ..b.clone()
+            };
+            let shown = popped.showing(obj);
+            assert_eq!(obj.anims[shown].state, "A_DEAD", "popped, it is the burst");
+            assert_eq!(obj.anims[shown].sheet, "bal_dym", "on its own sheet");
+            assert_ne!(obj.anims[shown].sheet, obj.anims[0].sheet, "…not the balloon's");
+        }
+        // The pop keeps the placement visible for exactly the rows it
+        // plays: the art and the state end together.
+        let first = &m.objects[balloons[0].src_index];
+        let rows = first
+            .anims
+            .iter()
+            .find(|a| a.state == "A_DEAD")
+            .expect("authored A_DEAD");
+        let seconds = balloon_pop_seconds(&m.objects, balloons[0].src_index);
+        let authored = rows.timeline.iter().map(|(_, d, _)| *d as f32).sum::<f32>()
+            / 1000.0
+            / creatures::TIME_FEED_SCALE;
+        assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
     }
 
     /// What drives a placement is decided by its record. The level's

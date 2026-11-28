@@ -100,6 +100,15 @@ impl Gadget {
         self.held
     }
 
+    /// Which of the placement's authored states this machine is in —
+    /// the one its `clock` is playing, and the one whose SHEET its
+    /// frames belong to. The level's machines change state as they
+    /// work (`POCISK`'s `A_RZUT` throw and its `A_DEAD` smoke are
+    /// different sheets), so the draw path has to be told which one.
+    pub fn state_index(&self) -> usize {
+        self.state
+    }
+
     /// Per-tick contact plumbing. `PALMA` crowns answer only the
     /// rising EDGE: one brush is exactly one sway cycle, and standing
     /// on a crown never re-arms the machine — otherwise the lion
