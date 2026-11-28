@@ -379,6 +379,7 @@ mod tests {
                     by_x: true,
                     gate: None,
                     transitions: vec![],
+                    physics: None,
                 },
                 ObjectAnim {
                     state: "A_ATAK".into(),
@@ -390,6 +391,7 @@ mod tests {
                     by_x: false,
                     gate: None,
                     transitions: vec![],
+                    physics: None,
                 },
             ],
             bounds: Some([100, 180]),
@@ -402,6 +404,7 @@ mod tests {
                 gravity: [0.0, 100.0],
             }),
             group: None,
+            params: vec![],
         }
     }
 

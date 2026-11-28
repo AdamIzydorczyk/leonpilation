@@ -37,6 +37,23 @@ opening chain. Concrete gaps to close:
   (`A_PALMA`, `A_KAMIEN`, `A_PATYK`) — items are picked up on
   touch today; whether the original required the action key is
   unsettled)*
+- the level's own machinery at the lake: the three waterfalls
+  (`ZWODOSPD` headers + `wodospad.grp`), the pool (`WODA`) and the
+  three boulders (`KAMIEN`) above the falls
+  *(live: the cook expands any `<TOKEN>,x,y,<stem>.grp` group header and
+  keeps the parameters written after the coordinates verbatim
+  (`group`/`params`), which is where the waterfalls and each boulder's
+  stop x come from — none of it is invented. The three falls run from
+  the start; each stone waits on the rock (its authored y is only where
+  it is dropped from) until the lion works on it — one press (`X`), the
+  nearest stone, its own authored switch. It then rolls the level's own
+  ground lines to the x its placement names and stands up in the notch
+  at that fall's head, and that fall's column, crest and splash stop;
+  standing is authored `SOLID` so a seated stone is one-way terrain.
+  With every fall closed the pool answers its own `A_RUN → A_RUN_AF`
+  edge: the still pool art, and the bank opens. Still open: the lion's
+  authored pry animation (`A_KAMIEN`/`A_KAMIEN_PR`, the `stone` sheet) —
+  today the press has no pose and spends no stick)*
 - creatures as hazards: contact damage (`damage`/`energy` props
   are cooked but unused), lion health/lives, death → respawn
   (this also drives the HUD's energy head + lives number, which

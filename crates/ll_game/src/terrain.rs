@@ -61,6 +61,22 @@ impl Terrain {
         Self { segs }
     }
 
+    /// Ground that appears during play: the top of a boulder that has
+    /// come to rest is a real platform (its `A_STAND` state is
+    /// authored `SOLID`), the same one-way surface as an authored
+    /// palm crown.
+    pub fn add_platforms(&mut self, polys: &[Vec<Point>]) {
+        for poly in polys {
+            for w in poly.windows(2) {
+                let (x1, y1) = (w[0].x as f32, w[0].y as f32);
+                let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+                if x1 != x2 {
+                    self.segs.push(Segment { x1, y1, x2, y2 });
+                }
+            }
+        }
+    }
+
     /// The topmost surface crossing `x` with y in the band `[from, to]`
     /// (y down, `to > from`). This is the swept-leg landing query: while
     /// falling from `from` to `to`, this is what the feet hit first.

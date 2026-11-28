@@ -4,7 +4,7 @@
 //! Debug keys: arrows/A/D walk; G toggles the ground-polyline overlay;
 //! R resets the lion; +/- change zoom; Esc quits.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -25,6 +25,7 @@ mod inputs;
 mod follow;
 mod items;
 mod lion;
+mod mechanics;
 mod terrain;
 
 use assets::LevelAssets;
@@ -34,6 +35,7 @@ use inputs::Script;
 use items::{Inventory, ItemKind, WorldItem};
 use follow::FollowCam;
 use lion::{Action, Animator, ClimbZone, Facing, Lion, StepInput, Tempo, PHYS_DT};
+use mechanics::{Boulder, Supply, Waterfall};
 use terrain::Terrain;
 
 #[derive(Parser)]
@@ -154,6 +156,13 @@ struct Game {
     creatures: Vec<Creature>,
     /// Scripted set pieces (gated WAIT machines), manifest order too.
     gadgets: Vec<Gadget>,
+    /// The level's machinery: the lake, its waterfalls and the
+    /// boulders above them (`mechanics`).
+    water: Option<Supply>,
+    falls: Vec<Waterfall>,
+    boulders: Vec<Boulder>,
+    /// X press awaiting the next physics tick (use the held tool).
+    use_latch: bool,
     /// Parsed `--script` scenario, when given.
     script: Option<Script>,
     /// Water-line track per swimmer sheet (see `water_track`).
@@ -220,7 +229,7 @@ impl Game {
             .objects
             .iter()
             .map(|o| {
-                if creatures::is_actor(o) || gadgets::is_gadget(o) {
+                if creatures::is_actor(o) || gadgets::is_gadget(o) || machinery_of(o).is_some() {
                     return None; // their own state machines drive them
                 }
                 let anim = o.anims.first()?;
@@ -253,9 +262,94 @@ impl Game {
             .objects
             .iter()
             .enumerate()
+            .filter(|(_, o)| machinery_of(o).is_none())
             .filter_map(|(i, o)| Gadget::from_placed(i, o))
             .collect();
-        log::info!("creatures alive: {}, gadgets armed: {}", self.creatures.len(), self.gadgets.len());
+        // The level's walking surface, built first: the boulders of the
+        // cliff head are placed ON it (their authored position is where
+        // they are dropped from) and it is the route they roll along.
+        let mut ground = level.manifest.ground.polylines.clone();
+        ground.extend(palm_platforms(&level));
+        let world_h = level.manifest.level.world_size.h as f32;
+        let terrain = Terrain::from_polylines(&ground, world_h);
+        // The same lines the physics uses, for the test view.
+        self.ground_lines = ground;
+        // The lake and the boulders above it: the level's own
+        // machinery, built from the placements' boxes so the physics
+        // bodies match the art.
+        self.water = level
+            .manifest
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, o)| Supply::is_water(o))
+            .and_then(|(i, o)| {
+                let (w, h) = sheet_frame(&level, &o.anims[0].sheet, 0).map(|f| (f.w, f.h))?;
+                Supply::from_placed(i, o, (w, h))
+            });
+        self.boulders = level
+            .manifest
+            .objects
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| Boulder::is_boulder(o))
+            .filter_map(|(i, o)| {
+                // The widest frame of its sheet: the box a boulder
+                // blocks and stands on is its whole body, not one
+                // rolling pose of it.
+                let sheet = &o.anims.iter().find(|a| a.state == "A_STOP")?.sheet;
+                let (w, h) = level
+                    .manifest
+                    .sheets
+                    .iter()
+                    .find(|s| s.name == *sheet)?
+                    .frames
+                    .iter()
+                    .fold((0u32, 0u32), |acc, f| (acc.0.max(f.w), acc.1.max(f.h)));
+                Boulder::from_placed(i, o, (w, h), &terrain, world_h)
+            })
+            .collect();
+        // The waterfalls: every `ZWODOSPD,…,wodospad.grp` header's
+        // members are one authored set — the column, the flow over its
+        // head, the splash at its foot. They are gathered by the header
+        // that placed them, and their column is where its art is drawn,
+        // so the boulder that lies across it is the one that closes it.
+        let placed = &level.manifest.objects;
+        let heads: BTreeSet<(i32, i32)> = placed
+            .iter()
+            .filter(|o| Waterfall::is_member(o))
+            .filter_map(|o| o.group.map(|g| (g.x, g.y)))
+            .collect();
+        self.falls = heads
+            .iter()
+            .filter_map(|(hx, hy)| {
+                let members: Vec<usize> = placed
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, o)| o.group.is_some_and(|g| (g.x, g.y) == (*hx, *hy)))
+                    .map(|(i, _)| i)
+                    .collect();
+                Waterfall::from_members(&members, placed, |i| {
+                    let o = placed.get(i)?;
+                    let anim = o.anims.first()?;
+                    let f = sheet_frame(&level, &anim.sheet, anim.frame as usize)?;
+                    Some((
+                        o.pos.x as f32 - f.source_anchor.x as f32,
+                        o.pos.y as f32 - f.source_anchor.y as f32,
+                        f.w as f32,
+                        f.h as f32,
+                    ))
+                })
+            })
+            .collect();
+        log::info!(
+            "creatures alive: {}, gadgets armed: {}, lake: {}, waterfalls: {}, boulders on the cliff: {}",
+            self.creatures.len(),
+            self.gadgets.len(),
+            if self.water.is_some() { "running" } else { "none" },
+            self.falls.len(),
+            self.boulders.len()
+        );
         // Collectibles for this level: every one read off the level's
         // own authored placements — `POCISK` fruit and the expanded
         // `GRABG` groups' `GRABOBJ` tools — drawn by the object
@@ -268,14 +362,6 @@ impl Game {
             self.items.len(),
             level.manifest.hud.len()
         );
-        let mut ground = level.manifest.ground.polylines.clone();
-        ground.extend(palm_platforms(&level));
-        let terrain = Terrain::from_polylines(
-            &ground,
-            level.manifest.level.world_size.h as f32,
-        );
-        // The same lines the physics uses, for the test view.
-        self.ground_lines = ground;
         let (vw, vh) = self.view_size(size.width, size.height);
         let (ww, wh) = world_size(&level);
         let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh);
@@ -347,6 +433,11 @@ impl Game {
             KeyCode::Tab | KeyCode::KeyE | KeyCode::KeyQ if down && !event.repeat => {
                 self.equip_latch = true;
             }
+            // Using the held tool: an edge action too, so a held key
+            // cannot fire the level's switch over and over.
+            KeyCode::KeyX if down && !event.repeat => {
+                self.use_latch = true;
+            }
             KeyCode::Escape => event_loop.exit(),
             _ => {}
         }
@@ -403,7 +494,7 @@ impl Game {
                     jump_held: self.phys_steps % 90 >= 60 && self.phys_steps % 90 < 100,
                     up: false,
                     down: false,
-                    equip_pressed: false,
+                    equip_pressed: false, use_pressed: false,
                 }
             } else {
                 StepInput {
@@ -412,7 +503,7 @@ impl Game {
                     jump_held: self.jump_held,
                     up: self.up_held,
                     down: self.down_held,
-                    equip_pressed: self.equip_latch,
+                    equip_pressed: self.equip_latch, use_pressed: self.use_latch,
                 }
             };
             self.jump_latch = false;
@@ -421,9 +512,17 @@ impl Game {
                 log::info!("equipment: {}", self.inventory.selected().map_or("none", ItemKind::label));
             }
             self.equip_latch = false;
-            if let Some(terrain) = &self.terrain {
+            if let Some(terrain) = &mut self.terrain {
+                let from_x = lion.x;
                 lion.set_climb(climb_zone(&self.gadgets, level, lion));
                 lion.step(&input, terrain, ww);
+                // Running water keeps the shore out of reach: a step
+                // into the flow is refused (a step out of it never is).
+                if let Some(water) = &self.water
+                    && !water.allows_step(from_x, lion.x, lion.y) {
+                    lion.x = from_x;
+                    lion.vx = 0.0;
+                }
                 let lion_pos = (lion.x, lion.y);
                 for c in &mut self.creatures {
                     c.step(PHYS_DT, terrain, lion_pos, wh);
@@ -447,6 +546,12 @@ impl Game {
                         );
                     }
                 }
+                // The level's own machinery, last: it answers what the
+                // lion did this tick.
+                if input.use_pressed {
+                    pry_boulders(&mut self.boulders, level, lion);
+                }
+                step_machinery(&mut self.boulders, &mut self.falls, &mut self.water, terrain, level, wh);
             }
             self.phys_steps += 1;
             self.phys_acc -= PHYS_DT;
@@ -563,10 +668,34 @@ impl Game {
             if !self.show_bg && is_decor(obj) {
                 continue; // the test view: painted scenery out, as the layers are
             }
+            // A waterfall whose head a boulder has taken stops being
+            // drawn at all: the column, the flow and the splash of that
+            // one authored set go together.
+            if self.falls.iter().any(|f| f.has_member(i) && !f.flowing()) {
+                continue;
+            }
             let anim = &mut self.object_anims[i];
             if let Some(g) = self.gadgets.iter().find(|g| g.src_index == i) {
                 let (frame, mirrored) = g.current_frame(obj);
                 if let Some(spr) = object_sprite(level, obj, frame, mirrored) {
+                    sprites.push(spr);
+                }
+                continue;
+            }
+            // The lake draws its live state — the running strip and
+            // the still pool are different sheets of the same box.
+            if let Some(w) = self.water.as_mut().filter(|w| w.src_index == i) {
+                let (frame, mirrored) = w.step_frame(obj, dt);
+                if let Some(spr) = object_state_sprite(level, obj, w.state_index(), frame, mirrored)
+                {
+                    sprites.push(spr);
+                }
+                continue;
+            }
+            // …and the boulders draw at their bodies, rolling.
+            if let Some(b) = self.boulders.iter().find(|b| b.src_index == i) {
+                let (frame, mirrored) = b.current_frame(obj);
+                if let Some(spr) = actor_sprite(level, b.sheet(obj), frame, mirrored, b.x, b.foot_y) {
                     sprites.push(spr);
                 }
                 continue;
@@ -840,6 +969,19 @@ fn draw_order(objects: &[ll_cook::manifest::PlacedObject]) -> Vec<usize> {
     order
 }
 
+/// Which of the level's machines owns a placement, if any: the lake or
+/// one of its boulders. Those answer to `mechanics`, not to the
+/// generic object playback.
+fn machinery_of(obj: &PlacedObject) -> Option<&'static str> {
+    if Supply::is_water(obj) {
+        Some("lake")
+    } else if Boulder::is_boulder(obj) {
+        Some("boulder")
+    } else {
+        None
+    }
+}
+
 /// Painted decoration that is not part of the level's gameplay: static
 /// pictures and their animated cousins. ZARIA.01's includes backdrop
 /// art placed as objects (`pict_plan3..pict_plan6`) and leaf clusters
@@ -853,6 +995,84 @@ fn draw_order(objects: &[ll_cook::manifest::PlacedObject]) -> Vec<usize> {
 /// things the lion can stand on, take or use.
 fn is_decor(obj: &ll_cook::manifest::PlacedObject) -> bool {
     matches!(obj.kind.as_str(), "PICT" | "ANIBACK" | "ANITAB")
+}
+
+/// The lion answers one boulder's `WAIT K_GEN1` by working on it: it
+/// has to be standing beside it, on the side the boulder rolls away
+/// from (its own `G_x` sends it downhill to the left, so the lion comes
+/// in from the right and faces it), within reach. One press, one
+/// boulder: the level places three, each with its own stop x and its
+/// own waterfall to close, so the lion has to work on every one of
+/// them where it stands.
+fn pry_boulders(boulders: &mut [Boulder], level: &LevelAssets, lion: &Lion) {
+    let facing_left = lion.facing == Facing::Left;
+    // One press, one stone: the nearest one the lion is standing at.
+    // ZARIA.01 sets its three within a boulder's width of each other,
+    // so "everything in reach" would start the whole line at once.
+    let nearest = boulders
+        .iter()
+        .filter(|b| {
+            // Only a stone that authored a switch answers: the lion is
+            // answering that switch, not pushing any rock it walks into.
+            b.held() && level.manifest.objects.get(b.src_index)
+                .is_some_and(|o| Boulder::waits_for(o).is_some())
+        })
+        .filter_map(|b| b.pry_reach(lion.x, lion.y, facing_left).map(|r| (b.src_index, r)))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(i, _)| i);
+    let Some(wanted) = nearest else {
+        log::debug!("nothing within reach to work on at ({:.0},{:.0})", lion.x, lion.y);
+        return;
+    };
+    let Some(b) = boulders.iter_mut().find(|b| b.src_index == wanted) else { return };
+    let Some(obj) = level.manifest.objects.get(wanted) else { return };
+    if b.release(obj) {
+        log::info!("boulder at ({:.0},{:.0}) pried loose", b.x, b.foot_y);
+    }
+}
+
+/// One physics tick of the cliff head: the boulders roll under their
+/// authored words to the x each of their own placements names, a
+/// boulder that stands up becomes ground (its `A_STAND` is authored
+/// `SOLID`), the waterfall whose column it now lies across stops, and
+/// when every fall of the level is closed the pool's own edge is
+/// answered — its supply is cut, its art becomes the still pool, and
+/// the shore opens.
+fn step_machinery(
+    boulders: &mut [Boulder],
+    falls: &mut [Waterfall],
+    water: &mut Option<Supply>,
+    terrain: &mut Terrain,
+    level: &LevelAssets,
+    world_h: f32,
+) {
+    if boulders.is_empty() {
+        return;
+    }
+    let mut new_ground = Vec::new();
+    for b in boulders.iter_mut() {
+        let Some(obj) = level.manifest.objects.get(b.src_index) else { continue };
+        if b.step(obj, PHYS_DT, terrain, world_h)
+            && let Some(top) = b.platform()
+        {
+            new_ground.push(top);
+        }
+    }
+    if !new_ground.is_empty() {
+        terrain.add_platforms(&new_ground);
+    }
+    for f in falls.iter_mut() {
+        if f.flowing() && boulders.iter().any(|b| f.plugged_by(b)) {
+            f.cut();
+        }
+    }
+    if !falls.is_empty()
+        && falls.iter().all(|f| !f.flowing())
+        && let Some(w) = water.as_mut()
+        && let Some(obj) = level.manifest.objects.get(w.src_index)
+    {
+        w.cut(obj);
+    }
 }
 
 fn tick_gadgets(gadgets: &mut [Gadget], level: &LevelAssets, lion: &mut Lion) {
@@ -1162,7 +1382,20 @@ fn object_sprite(
     frame_idx: usize,
     mirrored: bool,
 ) -> Option<Sprite> {
-    let sheet = level.manifest.sheets.iter().find(|s| s.name == obj.anims[0].sheet)?;
+    object_state_sprite(level, obj, 0, frame_idx, mirrored)
+}
+
+/// The same, drawing one of the object's other script states: the lake
+/// and the boulders pick their sheet from the state their machine is
+/// in, and those states have different sheets.
+fn object_state_sprite(
+    level: &LevelAssets,
+    obj: &PlacedObject,
+    anim_idx: usize,
+    frame_idx: usize,
+    mirrored: bool,
+) -> Option<Sprite> {
+    let sheet = level.manifest.sheets.iter().find(|s| s.name == obj.anims[anim_idx].sheet)?;
     let tex = level.sheets.get(&sheet.name)?;
     let idx = frame_idx.min(sheet.frames.len().checked_sub(1)?);
     let f = sheet.frames.get(idx)?;
@@ -1494,6 +1727,10 @@ fn main() -> std::process::ExitCode {
         show_ground: false,
         show_bg: false,
         ground_lines: Vec::new(),
+        water: None,
+        falls: Vec::new(),
+        boulders: Vec::new(),
+        use_latch: false,
         left_held: false,
         up_held: false,
         down_held: false,
@@ -1738,6 +1975,7 @@ mod tests {
             energy: None,
             physics: None,
             group: None,
+            params: vec![],
         }
     }
 

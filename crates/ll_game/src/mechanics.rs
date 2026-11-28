@@ -1,0 +1,918 @@
+//! The level's machinery: the parts of it that answer to the level's
+//! own switches instead of to the lion's body.
+//!
+//! ZARIA.01 writes this mechanism out in its own data. The lake at the
+//! foot of the cliff (`WODA`) runs `wod.mov`:
+//!
+//! ```text
+//! [A_RUN]     A_RUN_AF(1)=K_GEN1     seq=wod1   (the water, running)
+//! [A_RUN_AF]                         seq=wod2   (the same pool, still)
+//! ```
+//!
+//! Its three waterfalls are GROUP HEADER lines — `ZWODOSPD,992,610,
+//! wodospad.grp` and two more — and `wodospad.grp` is a placement list
+//! of the waterfall itself, at offsets from that position:
+//!
+//! ```text
+//! STRUMIEN,wodspa.seq,84,-299   offset=5 speed=6   (the column of water)
+//! SPLYW,splyw.ani,splyw.mov,64,-315                (the flow over it)
+//! PIANA,wodspd.ani,wodspd.mov,36,0                 (the splash at its foot)
+//! ```
+//!
+//! So a waterfall hangs from y ≈ -315 above its foot: ZARIA.01's three
+//! streams start at y = 285…311, which is the head of the cliff, and
+//! fall into the pool at y = 600.
+//!
+//! The three boulders on that head (`KAMIEN`) run `kamien1.mov`:
+//!
+//! ```text
+//! [A_STOP]   control=BY_TIME|CHECK_LN   A_GO(1)=AC_BREAK_NEXT
+//!            1,0,WAIT K_GEN1            1,100,F -200,80
+//! [A_GO]     control=BY_X|CHECK_LN|INV_V  T=12,1  G=-70,70
+//!            A_STAND(x)=K_GEN2          1,7 … 8,7,GOTO 1
+//! [A_STAND]  control=…|SOLID            1,15 … 8,15
+//! ```
+//!
+//! Each placement carries one more number after its position — `kamien1.
+//! mov,1360,250,1308`, and 1218, 1115 for the other two. Those three
+//! are exactly the three streams' columns: the level puts SPLYW at
+//! x = 1254, 1154, 1056, 64 px wide, so 1308 lies in the first, 1218
+//! in the second, 1115 in the third, and each of them sits on the step
+//! directly under that stream's head. `A_GO`'s exit is named `A_STAND(x)`
+//! — the state change "at x" — so the number is where that boulder is
+//! meant to stop, one boulder per waterfall. What runs below is that
+//! law and those coordinates, not a stand-in: `A_GO` is `BY_X`, so a
+//! boulder's x is the walk law and `CHECK_LN` is the level's ground
+//! under its feet — a route over the cliff's own lines, not a body in
+//! flight — and the picture it draws is the seq's roll frames, fed by
+//! the distance travelled.
+//!
+//! Three parts are the engine's own, and named as such: nothing in the
+//! shipped data says what answers the boulders' `WAIT K_GEN1` (that is
+//! the lion using the stick); `wod.mov` carries no `SOLID` bit, so the
+//! running water closing the bank is this engine's rule; and no script
+//! switches a waterfall off (`splyw.mov` has one state that loops
+//! forever), so a boulder seated across a stream's head cutting that
+//! stream is this engine's reading of what the boulders are placed
+//! there to do.
+
+use ll_cook::manifest::{PlacedObject, PointI32 as Point, frame_at};
+
+use crate::creatures::TIME_FEED_SCALE;
+use crate::terrain::Terrain;
+
+/// A released boulder's rate along the ground. `A_GO` is authored
+/// `BY_X`, and the original runs no physics register for a `BY_X`
+/// state's x at all — the reference names that in its own model notes.
+/// So the authored data gives the route (the level's own ground lines,
+/// to the x the placement names) and the animation (the seq's roll
+/// frames), but no speed of its own: this is the engine's rate.
+const ROLL_SPEED: f32 = 130.0;
+
+/// How fast a rolling boulder's feet catch up with the route. The x is
+/// the walk; the y is whatever the level's rock says at that x, and
+/// following it instantly would pop the body up and down the 20..50 px
+/// steps of the cliff head.
+const FOLLOW: f32 = 600.0;
+
+/// The tolerance on reading the rock: this level's lines are drawn with
+/// fractional slopes, so the surface under a body is never at an exact
+/// whole pixel. (The lion walks with the same tolerance.)
+const REST_TOL: f32 = 1.0;
+
+/// The states, named exactly as the level names them.
+const FLOW_STATE: &str = "A_RUN";
+const HELD_STATE: &str = "A_STOP";
+const ROLL_STATE: &str = "A_GO";
+const STAND_STATE: &str = "A_STAND";
+
+/// The kinds of `wodospad.grp`'s members, by their own names: the
+/// column, the flow over it, the splash at its foot.
+const STREAM_KIND: &str = "STRUMIEN";
+const FLOW_KIND: &str = "SPLYW";
+const SPLASH_KIND: &str = "PIANA";
+
+/// The lake: its authored art box, its state from the script, and the
+/// rule that running water keeps the bank out of reach.
+#[derive(Debug)]
+pub struct Supply {
+    /// Index into `manifest.objects`.
+    pub src_index: usize,
+    /// The water's art box (world px, y down).
+    pub left: f32,
+    pub right: f32,
+    pub top: f32,
+    /// Which of the script's states is live.
+    state: usize,
+    /// The index of its `A_RUN` (the flow).
+    flow: usize,
+    /// The row clock of the live state.
+    clock: f32,
+}
+
+impl Supply {
+    /// A `WODA` placement with its first frame's box. The frame is 370
+    /// px wide and anchors 8 px outside its own left edge, which is
+    /// where the water really starts.
+    pub fn from_placed(src_index: usize, obj: &PlacedObject, frame: (u32, u32)) -> Option<Self> {
+        if !Self::is_water(obj) {
+            return None;
+        }
+        let (w, h) = frame;
+        let (x, y) = (obj.pos.x as f32, obj.pos.y as f32);
+        let flow = obj.anims.iter().position(|a| a.state == FLOW_STATE)?;
+        Some(Self {
+            src_index,
+            left: x + 8.0,
+            right: x + 8.0 + w as f32,
+            top: y - h as f32 + 1.0,
+            state: flow,
+            flow,
+            clock: 0.0,
+        })
+    }
+
+    pub fn is_water(obj: &PlacedObject) -> bool {
+        obj.kind.eq_ignore_ascii_case("WODA") && obj.anims.iter().any(|a| a.state == FLOW_STATE)
+    }
+
+    /// Whether the water still runs.
+    pub fn flowing(&self) -> bool {
+        self.state == self.flow
+    }
+
+    /// The live state's index, for the draw.
+    pub fn state_index(&self) -> usize {
+        self.state
+    }
+
+    /// The authored edge out of the running state. The caller answers
+    /// it the way the engine answers `K_GEN1` — what feeds the pool has
+    /// stopped: here, every waterfall of the level is closed. True
+    /// once; the art and the bank change with it.
+    pub fn cut(&mut self, obj: &PlacedObject) -> bool {
+        let anim = &obj.anims[self.state];
+        let Some(next) = anim
+            .transitions
+            .first()
+            .and_then(|(target, _)| obj.anims.iter().position(|a| a.state == *target))
+            .filter(|&i| i != self.state)
+        else {
+            return false;
+        };
+        log::info!("water supply cut: {} → {}", anim.state, obj.anims[next].state);
+        self.state = next;
+        self.clock = 0.0;
+        true
+    }
+
+    /// Running water is a wall at the bank: below its surface the walk
+    /// along the shore is closed, while the ledges above it stay open.
+    /// (The authored states carry no `SOLID` bit — in the original the
+    /// lion has `A_WPAD`/`A_WYJSCIE`, wet and dry, for going into the
+    /// water. Closing the bank is this engine's rule, and it is the
+    /// obstacle the level sets at the lake.)
+    pub fn blocks(&self, x: f32, foot_y: f32) -> bool {
+        self.flowing() && x >= self.left && x <= self.right && foot_y > self.top
+    }
+
+    /// Whether a step may be taken: into running water, no; out of it,
+    /// always — a lion that starts the day in the pool can still get
+    /// out, and the bank is never a one-way trap.
+    pub fn allows_step(&self, from_x: f32, to_x: f32, foot_y: f32) -> bool {
+        !self.blocks(to_x, foot_y) || self.blocks(from_x, foot_y)
+    }
+
+    /// The frame to draw: the live state's own row list at the
+    /// authored feed.
+    pub fn step_frame(&mut self, obj: &PlacedObject, dt: f32) -> (usize, bool) {
+        let anim = &obj.anims[self.state];
+        if anim.timeline.is_empty() {
+            return (anim.frame as usize, anim.mirrored);
+        }
+        let total: f32 = anim.timeline.iter().map(|(_, d, _)| *d as f32).sum();
+        self.clock = (self.clock + dt * 1000.0 * TIME_FEED_SCALE) % total.max(1.0);
+        let mut acc = 0.0;
+        let mut entry = anim.timeline.len() - 1;
+        for (i, (_, d, _)) in anim.timeline.iter().enumerate() {
+            acc += *d as f32;
+            if self.clock < acc {
+                entry = i;
+                break;
+            }
+        }
+        frame_at(&anim.timeline, entry).unwrap_or((anim.frame as usize, anim.mirrored))
+    }
+}
+
+/// One of the level's waterfalls: the three members of a
+/// `ZWODOSPD,…,wodospad.grp` group, kept together as the authored set
+/// they are, and the stream column they draw.
+#[derive(Debug)]
+pub struct Waterfall {
+    /// The group header's authored position: what ties the members.
+    pub header: Point,
+    /// Indices into `manifest.objects`, the whole set.
+    pub members: Vec<usize>,
+    /// The stream's column, from the flow member's own box: where the
+    /// water falls from, and what a boulder has to lie across.
+    pub left: f32,
+    pub right: f32,
+    pub top: f32,
+    pub bottom: f32,
+    /// Whether the water still falls.
+    flowing: bool,
+}
+
+impl Waterfall {
+    /// One member of such a group? The three names are the group's own.
+    pub fn is_member(obj: &PlacedObject) -> bool {
+        let kind = obj.kind.to_ascii_uppercase();
+        matches!(kind.as_str(), STREAM_KIND | FLOW_KIND | SPLASH_KIND)
+    }
+
+    /// Gathers the members of one group into the waterfall they are.
+    /// The column member (`STRUMIEN`) is the stream: it is the water
+    /// that falls, and the column a boulder has to lie across. Where
+    /// the level drew it as only the flow (`SPLYW`), that is the
+    /// column. Without either there is no waterfall to cut.
+    pub fn from_members(members: &[usize], placed: &[PlacedObject], boxes: impl Fn(usize) -> Option<(f32, f32, f32, f32)>) -> Option<Self> {
+        let header = members.iter().find_map(|&i| placed[i].group)?;
+        let stream = members
+            .iter()
+            .copied()
+            .find(|&i| placed[i].kind.eq_ignore_ascii_case(STREAM_KIND))
+            .or_else(|| members.iter().copied().find(|&i| placed[i].kind.eq_ignore_ascii_case(FLOW_KIND)))?;
+        let (x, y, w, h) = boxes(stream)?;
+        Some(Self {
+            header,
+            members: members.to_vec(),
+            left: x,
+            right: x + w,
+            top: y,
+            bottom: y + h,
+            flowing: true,
+        })
+    }
+
+    pub fn has_member(&self, src_index: usize) -> bool {
+        self.members.contains(&src_index)
+    }
+
+    /// Whether this waterfall still falls — and so whether its members
+    /// are drawn and animated at all.
+    pub fn flowing(&self) -> bool {
+        self.flowing
+    }
+
+    /// A boulder seated inside the column is what the level puts them
+    /// there for: it closes this waterfall. (No script of the group
+    /// says so — `splyw.mov` is one state that loops — so this is the
+    /// engine's rule, read off where the boulders are authored to
+    /// stop: every one of the three authored stop x is inside the
+    /// x-span of one of the three columns and nowhere else.)
+    pub fn plugged_by(&self, boulder: &Boulder) -> bool {
+        boulder.seated
+            && boulder.x + boulder.w / 2.0 > self.left
+            && boulder.x - boulder.w / 2.0 < self.right
+            && boulder.foot_y >= self.top
+            && boulder.foot_y - boulder.h <= self.bottom
+    }
+
+    /// Stops the water. True on the edge, once.
+    pub fn cut(&mut self) -> bool {
+        if !self.flowing {
+            return false;
+        }
+        self.flowing = false;
+        log::info!(
+            "waterfall at ({},{}) closed: its column, flow and splash stop",
+            self.header.x,
+            self.header.y
+        );
+        true
+    }
+}
+
+/// A boulder of the cliff head (`KAMIEN`): held until the level's
+/// switch, then rolling — along the level's own ground lines, to the x
+/// its placement names — and standing `SOLID` there, which is what
+/// closes the waterfall it arrives at.
+#[derive(Debug, Clone)]
+pub struct Boulder {
+    /// Index into `manifest.objects`.
+    pub src_index: usize,
+    /// The body: the placement's anchor, which is the frame's bottom
+    /// centre — the same point its art is drawn at.
+    pub x: f32,
+    pub foot_y: f32,
+    /// The frame's box: what it stands on and what it blocks.
+    pub w: f32,
+    pub h: f32,
+    /// The x this boulder comes to rest at — the parameter written
+    /// after its position, which is what `A_STAND(x)` changes state at.
+    target: f32,
+    /// The floor of the notch it stops in: the top of the rock at its
+    /// target x. The route it rolls along never goes below it, which is
+    /// what keeps a boulder on the head of the falls rather than in the
+    /// lake at their foot.
+    floor: f32,
+    state: usize,
+    /// Distance travelled, which is what feeds the `BY_X` roll frames.
+    roll: f32,
+    released: bool,
+    /// Its x is where it is authored to be; only the ground under it
+    /// remains to be settled.
+    at_target: bool,
+    seated: bool,
+}
+
+impl Boulder {
+    pub fn is_boulder(obj: &PlacedObject) -> bool {
+        obj.kind.eq_ignore_ascii_case("KAMIEN")
+            && obj.anims.iter().any(|a| a.state == ROLL_STATE)
+            && !obj.params.is_empty()
+    }
+
+    /// Spawned where the level put it — and, like every `CHECK_LN`
+    /// placement in the original, its authored position is where it is
+    /// DROPPED from, so it comes to rest on the first ground line at or
+    /// below it. ZARIA.01 hangs its three a few tens of px over the
+    /// cliff; on the ground is where they wait. The floor of the notch
+    /// it is authored to stop in is read at the same time: with its
+    /// stop x that is the whole route it will roll.
+    pub fn from_placed(
+        src_index: usize,
+        obj: &PlacedObject,
+        frame: (u32, u32),
+        terrain: &Terrain,
+        world_h: f32,
+    ) -> Option<Self> {
+        if !Self::is_boulder(obj) {
+            return None;
+        }
+        let held = obj.anims.iter().position(|a| a.state == HELD_STATE)?;
+        let target = obj.params[0] as f32;
+        let floor = terrain
+            .surface_below(target, 0.0, world_h)
+            .map_or(world_h, |(_, y)| y);
+        let mut this = Self {
+            src_index,
+            x: obj.pos.x as f32,
+            foot_y: obj.pos.y as f32,
+            w: frame.0 as f32,
+            h: frame.1 as f32,
+            target,
+            floor,
+            state: held,
+            roll: 0.0,
+            released: false,
+            at_target: false,
+            seated: false,
+        };
+        if let Some((_, y)) = terrain.surface_below(this.x, this.foot_y, world_h) {
+            this.foot_y = y;
+        }
+        Some(this)
+    }
+
+    /// Still in its `A_STOP` hold.
+    pub fn held(&self) -> bool {
+        !self.released
+    }
+
+    /// The switch this boulder waits for, as authored on its held
+    /// state (`1,0,WAIT K_GEN1`): the caller raises that name and
+    /// `release`s every boulder waiting on it.
+    pub fn waits_for(obj: &PlacedObject) -> Option<&str> {
+        Self::is_boulder(obj)
+            .then(|| obj.anims.iter().find(|a| a.state == HELD_STATE))
+            .flatten()
+            .and_then(|a| a.gate.as_deref())
+    }
+    /// The authored `A_STOP → A_GO` edge. The row that answers it
+    /// (`1,100,F -200,80`) is an impulse in the original's velocity
+    /// registers, and a `BY_X` state runs no x register — so here the
+    /// boulder simply starts along its route.
+    pub fn release(&mut self, obj: &PlacedObject) -> bool {
+        if self.released {
+            return false;
+        }
+        let Some(next) = self.exit_state(obj, "AC_BREAK_NEXT") else {
+            return false;
+        };
+        self.state = next;
+        self.released = true;
+        log::debug!(
+            "boulder at ({}) released into {}, to stop at x {}",
+            self.x,
+            obj.anims[next].state,
+            self.target
+        );
+        true
+    }
+
+    /// One pass of the authored machine. `A_GO` is `BY_X|CHECK_LN`: the
+    /// boulder is not a flying body. Its x is the walk law, and
+    /// `CHECK_LN` is the level's ground under its feet — so the route
+    /// is the level's own rock: over the ridges of the cliff head and
+    /// down into the notch in front of a waterfall, to the x its
+    /// placement names. The animation is the seq's roll frames, fed by
+    /// the distance travelled. Objects are never in each other's way —
+    /// the original's pass asks the level's lines and nothing else —
+    /// which is why every boulder needs its own stop x. Returns true on
+    /// the pass it stands up.
+    pub fn step(&mut self, obj: &PlacedObject, dt: f32, terrain: &Terrain, _world_h: f32) -> bool {
+        if self.seated || !self.released {
+            return false;
+        }
+        // The walk: toward the authored x, at one rate, no momentum.
+        if !self.at_target {
+            let to_go = self.target - self.x;
+            let step = (ROLL_SPEED * dt).min(to_go.abs());
+            self.x += if to_go < 0.0 { -step } else { step };
+            self.roll += step;
+            self.at_target = (self.x - self.target).abs() < 0.01;
+        }
+        // CHECK_LN: the top of the rock at this x, and never below the
+        // floor of the notch it is heading for — the walk goes over the
+        // ridges between the falls, not off their front. The feet chase
+        // that line instead of teleporting to it, which is what makes
+        // the steps of the cliff read as steps.
+        if let Some((_, y)) = terrain.surface_below(self.x, 0.0, self.floor + REST_TOL) {
+            let max = FOLLOW * dt;
+            self.foot_y += (y - self.foot_y).clamp(-max, max);
+        }
+        // `A_STAND(x)`: its own x, standing on the floor it stopped on.
+        if self.at_target && (self.foot_y - self.floor).abs() <= 1.0 {
+            self.foot_y = self.floor;
+            self.stand_at(obj);
+            return true;
+        }
+        false
+    }
+
+    /// The authored `A_STAND`: it stops and holds its rest frame.
+    fn stand_at(&mut self, obj: &PlacedObject) {
+        self.seated = true;
+        self.roll = 0.0;
+        if let Some(next) = obj.anims.iter().position(|a| a.state == STAND_STATE) {
+            self.state = next;
+        }
+        log::info!("boulder stands at ({:.0},{:.0})", self.x, self.foot_y);
+    }
+
+    /// Whether the lion standing at `(lion_x, lion_y)`, facing left or
+    /// right, can work on this boulder — and how far into that reach it
+    /// is: 0.0 at the stone, 1.0 at the limit; `None` means it cannot.
+    /// The lion has to be on the side the boulder rolls away from, at a
+    /// height it can reach; its own body may overlap the stone's, since
+    /// objects are not each other's walls and walking up to one means
+    /// standing in it. Where two stones are both reachable — ZARIA.01
+    /// sets them a boulder's width apart, on different steps — this is
+    /// what says which one the lion is standing at.
+    pub fn pry_reach(&self, lion_x: f32, lion_y: f32, facing_left: bool) -> Option<f32> {
+        const REACH: f32 = 90.0;
+        const ABOVE: f32 = 8.0;
+        const BELOW: f32 = 60.0;
+        const LEVEL: f32 = 26.0;
+        if lion_y < self.foot_y - ABOVE || lion_y > self.foot_y + BELOW {
+            return None;
+        }
+        let across = if facing_left { lion_x - self.x } else { self.x - lion_x };
+        if across <= 0.0 || across > self.w / 2.0 + REACH {
+            return None;
+        }
+        let sideways = across / (self.w / 2.0 + REACH);
+        let up_or_down = (self.foot_y - lion_y).abs() / LEVEL;
+        Some(sideways.max(up_or_down))
+    }
+
+    /// The sheet the live state draws from.
+    pub fn sheet<'a>(&self, obj: &'a PlacedObject) -> &'a str {
+        &obj.anims[self.state].sheet
+    }
+
+    /// The frame to draw. `A_GO` is a `BY_X` state: its rows are fed
+    /// by the distance the body travels, so the roll is the authored
+    /// one — one frame per authored step of travel, looping with the
+    /// state's own `GOTO`.
+    pub fn current_frame(&self, obj: &PlacedObject) -> (usize, bool) {
+        let anim = &obj.anims[self.state];
+        let fallback = (anim.frame as usize, anim.mirrored);
+        if anim.timeline.is_empty() {
+            return fallback;
+        }
+        if !anim.by_x || self.seated {
+            return frame_at(&anim.timeline, 0).unwrap_or(fallback);
+        }
+        let total: f32 = anim.timeline.iter().map(|(_, d, _)| *d as f32).sum();
+        if total <= 0.0 {
+            return frame_at(&anim.timeline, 0).unwrap_or(fallback);
+        }
+        let mut want = self.roll % total;
+        for (i, (_, d, _)) in anim.timeline.iter().enumerate() {
+            if want < *d as f32 {
+                return frame_at(&anim.timeline, i).unwrap_or(fallback);
+            }
+            want -= *d as f32;
+        }
+        frame_at(&anim.timeline, anim.timeline.len() - 1).unwrap_or(fallback)
+    }
+
+    /// The top of a standing boulder is a real platform: its `A_STAND`
+    /// state is authored `SOLID`. (One-way like every other surface in
+    /// the level, so the lion climbs onto a boulder rather than being
+    /// stopped by it — objects are not each other's walls.)
+    pub fn platform(&self) -> Option<Vec<Point>> {
+        self.seated.then(|| {
+            let top = (self.foot_y - self.h).round() as i32;
+            vec![
+                Point { x: (self.x - self.w / 2.0).round() as i32, y: top },
+                Point { x: (self.x + self.w / 2.0).round() as i32, y: top },
+            ]
+        })
+    }
+
+    fn exit_state(&self, obj: &PlacedObject, condition: &str) -> Option<usize> {
+        obj.anims[self.state]
+            .transitions
+            .iter()
+            .find(|(_, c)| c == condition)
+            .and_then(|(t, _)| obj.anims.iter().position(|a| a.state == *t))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lion::PHYS_DT;
+    use ll_cook::manifest::ObjectAnim;
+
+    fn pt(x: i32, y: i32) -> Point {
+        Point { x, y }
+    }
+
+    fn anim(state: &str, sheet: &str, by_x: bool, tl: Vec<(usize, u32, bool)>) -> ObjectAnim {
+        ObjectAnim {
+            state: state.into(),
+            sheet: sheet.into(),
+            frame: tl.first().map_or(0, |(f, _, _)| *f as u32),
+            mirrored: false,
+            timeline: tl,
+            by_x,
+            gate: (state == HELD_STATE).then(|| "K_GEN1".to_string()),
+            transitions: match state {
+                HELD_STATE => vec![("A_GO".into(), "AC_BREAK_NEXT".into())],
+                ROLL_STATE => vec![("A_STAND".into(), "x".into())],
+                FLOW_STATE => vec![("A_RUN_AF".into(), "K_GEN1".into())],
+                _ => vec![],
+            },
+            // kamien1.mov writes these per state: the held stone falls
+            // but is not driven sideways, the rolling one is.
+            physics: match state {
+                HELD_STATE => Some(ll_cook::manifest::ObjectPhysics {
+                    accel: [0.0, 0.0],
+                    cap: [30.0, 30.0],
+                    gravity: [0.0, 130.0],
+                }),
+                ROLL_STATE => Some(ll_cook::manifest::ObjectPhysics {
+                    accel: [0.0, 0.0],
+                    cap: [12.0, 1.0],
+                    gravity: [-70.0, 70.0],
+                }),
+                STAND_STATE => Some(ll_cook::manifest::ObjectPhysics {
+                    accel: [0.0, 0.0],
+                    cap: [30.0, 30.0],
+                    gravity: [0.0, 100.0],
+                }),
+                _ => None,
+            },
+        }
+    }
+
+    /// kamien1.mov as the level places it: held at (1360,250) with a
+    /// 58 px frame, the authored `T=12,1 G=-70,70`, and its stop x.
+    fn boulder_obj() -> PlacedObject {
+        boulder_like(1360, 250, 1308, "kamien_k1")
+    }
+
+    fn boulder_like(x: i32, y: i32, stop: i32, sheet: &str) -> PlacedObject {
+        PlacedObject {
+            kind: "KAMIEN".into(),
+            pos: pt(x, y),
+            raw: false,
+            collision: vec![],
+            anims: vec![
+                anim(HELD_STATE, sheet, false, vec![(0, 0, false), (0, 100, false)]),
+                anim(ROLL_STATE, sheet, true, (0..8).map(|f| (f, 7, false)).collect()),
+                anim(STAND_STATE, sheet, false, (0..8).map(|f| (f, 15, false)).collect()),
+            ],
+            bounds: None,
+            scope: vec![],
+            damage: None,
+            energy: None,
+            physics: Some(ll_cook::manifest::ObjectPhysics {
+                accel: [0.0, 0.0],
+                cap: [12.0, 1.0],
+                gravity: [-70.0, 70.0],
+            }),
+            group: None,
+            params: vec![stop],
+        }
+    }
+
+    fn water_obj() -> PlacedObject {
+        PlacedObject {
+            kind: "WODA".into(),
+            pos: pt(955, 651),
+            raw: false,
+            collision: vec![],
+            anims: vec![
+                anim(FLOW_STATE, "woda_wod1", false, (0..4).map(|f| (f, 400, false)).collect()),
+                anim("A_RUN_AF", "woda_wod2", false, (0..4).map(|f| (f, 700, false)).collect()),
+            ],
+            bounds: None,
+            scope: vec![],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: None,
+            params: vec![],
+        }
+    }
+
+    /// One waterfall's members as `wodospad.grp` places them under the
+    /// header at (1190,600): column, flow, splash.
+    fn fall_members(header: (i32, i32)) -> Vec<PlacedObject> {
+        let (hx, hy) = header;
+        [
+            (STREAM_KIND, (hx + 84, hy - 299)),
+            (FLOW_KIND, (hx + 64, hy - 315)),
+            (SPLASH_KIND, (hx + 36, hy)),
+        ]
+        .into_iter()
+        .map(|(kind, (x, y))| PlacedObject {
+            kind: kind.into(),
+            pos: pt(x, y),
+            raw: false,
+            collision: vec![],
+            anims: vec![anim(FLOW_STATE, "splyw_splyw", false, (0..4).map(|f| (f, 200, false)).collect())],
+            bounds: None,
+            scope: vec![],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: Some(pt(hx, hy)),
+            params: vec![],
+        })
+        .collect()
+    }
+
+    /// A member's box exactly as it is drawn: the placement point moved
+    /// by its frame's source anchor (the cooked waterfall art carries
+    /// −1,−1) and the cooked frame's size — the column 50 px wide and
+    /// 349 tall, the crest over its head 74 wide, the splash at its
+    /// foot 132. That is where the water is, so that is where a
+    /// boulder has to lie to close it.
+    fn fall_box(o: &PlacedObject) -> (f32, f32, f32, f32) {
+        let (w, h) = match o.kind.as_str() {
+            STREAM_KIND => (50u32, 349u32),
+            FLOW_KIND => (74, 42),
+            _ => (132, 85),
+        };
+        (
+            o.pos.x as f32 + 1.0,
+            o.pos.y as f32 + 1.0,
+            w as f32,
+            h as f32,
+        )
+    }
+
+    /// The cliff head exactly as ZARIA.01 draws it: the steps down from
+    /// the top of the rock, the short ridges between the three falls,
+    /// the notch floor in front of each fall, and the shelf along the
+    /// lake's head that the falls drop into. Copied from the cooked
+    /// level's own lines — the boulders' route is these lines, so the
+    /// test has to stand on the real ones.
+    fn terrain() -> Terrain {
+        Terrain::from_polylines(
+            &[
+                vec![pt(1427, 180), pt(1658, 190)],
+                vec![pt(1402, 231), pt(1546, 232)],
+                vec![pt(1322, 283), pt(1460, 284)],
+                vec![pt(1234, 286), pt(1268, 286)],
+                vec![pt(1261, 313), pt(1338, 313)],
+                vec![pt(1172, 315), pt(1236, 314)],
+                vec![pt(1129, 296), pt(1172, 296)],
+                vec![pt(1072, 312), pt(1126, 312)],
+                vec![pt(1032, 292), pt(1071, 292)],
+                vec![pt(985, 330), pt(1054, 330)],
+                vec![pt(993, 506), pt(1141, 507)],
+                vec![pt(1171, 506), pt(1305, 503)],
+                vec![pt(1440, 505), pt(1512, 505)],
+                vec![pt(1338, 691), pt(1801, 683)],
+            ],
+            700.0,
+        )
+    }
+
+    fn supply() -> Supply {
+        Supply::from_placed(0, &water_obj(), (370, 44)).expect("the WODA placement")
+    }
+
+    /// The three falls of the level, as the group headers place them.
+    fn falls() -> Vec<Waterfall> {
+        let placed: Vec<PlacedObject> = [(992, 610), (1090, 610), (1190, 600)]
+            .into_iter()
+            .flat_map(fall_members)
+            .collect();
+        placed
+            .chunks(3)
+            .enumerate()
+            .map(|(g, _)| {
+                let members: Vec<usize> = (g * 3..g * 3 + 3).collect();
+                Waterfall::from_members(&members, &placed, |i| Some(fall_box(&placed[i])))
+                .expect("a group with its flow member")
+            })
+            .collect()
+    }
+
+    /// Rolls a boulder until it stands, or fails after `secs`.
+    fn settle(b: &mut Boulder, obj: &PlacedObject, t: &Terrain) -> bool {
+        for _ in 0..(20.0 / PHYS_DT) as u32 {
+            if b.step(obj, PHYS_DT, t, 700.0) {
+                return true;
+            }
+        }
+        false
+    }
+
+    #[test]
+    fn running_water_is_a_wall_at_the_bank_and_not_above_it() {
+        let w = supply();
+        assert!(w.flowing(), "the level starts with its water running");
+        assert_eq!((w.left, w.right, w.top), (963.0, 1333.0, 608.0), "the authored art box");
+        assert!(w.blocks(1100.0, 640.0), "the walk along the bank is closed");
+        assert!(!w.blocks(900.0, 640.0), "only where the water is");
+        assert!(!w.blocks(1100.0, 500.0), "the ledges above it stay open");
+    }
+
+    #[test]
+    fn cutting_the_supply_opens_the_bank_and_changes_the_art() {
+        let obj = water_obj();
+        let mut w = supply();
+        assert_eq!(w.state_index(), 0, "wod1 while it runs");
+        assert!(w.cut(&obj));
+        assert!(!w.cut(&obj), "once only");
+        assert!(!w.flowing());
+        assert!(!w.blocks(1100.0, 640.0), "the bank is walkable after the cut");
+        assert_eq!(w.state_index(), 1, "the still pool (wod2) draws instead");
+    }
+
+    #[test]
+    fn running_water_refuses_a_step_into_it_and_allows_one_out() {
+        let w = supply();
+        assert!(w.allows_step(900.0, 940.0, 640.0), "the bank short of the water is walkable");
+        assert!(!w.allows_step(940.0, 1000.0, 640.0), "stepping into the flow is not");
+        assert!(w.allows_step(1000.0, 1400.0, 640.0), "stepping back out of it always is");
+        assert!(w.allows_step(940.0, 1000.0, 500.0), "and the ledges above the flow are open");
+    }
+
+    #[test]
+    fn a_held_boulder_waits_on_the_ground_for_the_switch_it_names() {
+        // The level hangs its three a few tens of px over the cliff:
+        // their authored position is where they are DROPPED from, so
+        // they wait on the step under it. They do not float.
+        let obj = boulder_obj();
+        let t = terrain();
+        let mut b = Boulder::from_placed(3, &obj, (58, 58), &t, 700.0).unwrap();
+        assert!(Boulder::is_boulder(&obj));
+        assert_eq!(Boulder::waits_for(&obj), Some("K_GEN1"));
+        assert_eq!(b.target, 1308.0, "and it knows the x it is to stop at");
+        assert!(b.held() && t.support(b.x, b.foot_y, 0.5).is_some(), "on the rock, not in the air at 250");
+        assert!(b.foot_y > 250.0 && b.foot_y < 320.0, "on the step under it, at {}", b.foot_y);
+        for _ in 0..(2.0 / PHYS_DT) as u32 {
+            b.step(&obj, PHYS_DT, &t, 700.0);
+        }
+        assert!(b.held() && t.support(b.x, b.foot_y, 0.5).is_some(), "held means held: nothing moves it on its own");
+        assert!(!b.seated, "waiting is not the same as standing up");
+    }
+
+    #[test]
+    fn a_released_boulder_rolls_to_the_x_its_placement_names_and_stands() {
+        let obj = boulder_obj();
+        let t = terrain();
+        let mut b = Boulder::from_placed(3, &obj, (58, 58), &t, 700.0).unwrap();
+        assert!(b.release(&obj));
+        assert!(!b.release(&obj), "released once");
+
+        // Its route is the level's rock: off the step it waits on, down
+        // into the notch in front of its waterfall, to its own x.
+        assert!(settle(&mut b, &obj, &t), "it comes to rest");
+        assert_eq!(b.x, 1308.0, "at the x of its own placement");
+        assert_eq!(b.foot_y, 313.0, "on the notch floor under its fall");
+        assert!(b.seated);
+        assert_eq!(b.current_frame(&obj).0, 0, "standing holds its rest frame");
+        let platform = b.platform().expect("a standing boulder is solid (A_STAND)");
+        assert_eq!(platform[0].y, (b.foot_y - b.h) as i32, "its top, not its foot, is the platform");
+        assert_eq!(b.state, obj.anims.iter().position(|a| a.state == STAND_STATE).unwrap());
+    }
+
+    #[test]
+    fn the_roll_frames_are_fed_by_the_distance_travelled() {
+        let obj = boulder_obj();
+        let t = terrain();
+        let mut b = Boulder::from_placed(3, &obj, (58, 58), &t, 700.0).unwrap();
+        b.release(&obj);
+        let mut seen = Vec::new();
+        for _ in 0..(6.0 / PHYS_DT) as u32 {
+            if b.step(&obj, PHYS_DT, &t, 700.0) {
+                break; // standing: it holds its rest frame again
+            }
+            let (f, _) = b.current_frame(&obj);
+            if seen.last() != Some(&f) {
+                seen.push(f);
+            }
+        }
+        assert!(seen.len() > 2, "the BY_X cycle advances as it rolls: {seen:?}");
+        assert!(seen.iter().all(|f| *f < 8), "and stays inside the authored cycle");
+    }
+
+    #[test]
+    fn every_boulder_of_the_head_closes_one_waterfall() {
+        // The three placements, their three stop x, the level's three
+        // falls: each boulder ends up lying across a different one.
+        let t = terrain();
+        let mut all = falls();
+        assert_eq!(all.len(), 3, "the level's three waterfalls");
+        let mut closed = Vec::new();
+        for (i, (x, y, stop, sheet)) in [
+            (1360, 250, 1308, "kamien_k1"),
+            (1420, 200, 1218, "kamien_k2"),
+            (1460, 150, 1115, "kamien_k3"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let obj = boulder_like(x, y, stop, sheet);
+            let mut b = Boulder::from_placed(i, &obj, (58, 58), &t, 700.0).unwrap();
+            assert!(b.release(&obj));
+            assert!(settle(&mut b, &obj, &t), "boulder {i} comes to rest");
+            assert_eq!(b.x, stop as f32, "boulder {i} stops at its own x");
+            assert!(
+                t.support(b.x, b.foot_y, 0.5).is_some(),
+                "boulder {i} stands on the rock at its stop x"
+            );
+            let closed_by: Vec<usize> =
+                all.iter().enumerate().filter(|(_, f)| f.plugged_by(&b)).map(|(j, _)| j).collect();
+            assert_eq!(closed_by.len(), 1, "boulder {i} closes exactly one waterfall");
+            assert!(all[closed_by[0]].cut(), "and it is still running until then");
+            closed.push(closed_by[0]);
+        }
+        closed.sort_unstable();
+        assert_eq!(closed, [0, 1, 2], "the three boulders close the three falls");
+        assert!(all.iter().all(|f| !f.flowing()));
+    }
+
+    #[test]
+    fn a_boulder_outside_the_columns_closes_nothing() {
+        // The rule is the column, not "a stone came to rest anywhere":
+        // one seated on the bank beside the falls leaves the water running.
+        let t = Terrain::from_polylines(&[vec![pt(1000, 608), pt(1400, 608)]], 700.0);
+        let all = falls();
+        let obj = boulder_like(1360, 600, 1400, "kamien_k1");
+        let mut b = Boulder::from_placed(0, &obj, (58, 58), &t, 700.0).unwrap();
+        b.release(&obj);
+        assert!(settle(&mut b, &obj, &t));
+        assert_eq!(b.x, 1400.0);
+        assert!(all.iter().all(|f| !f.plugged_by(&b)));
+    }
+
+    #[test]
+    fn the_members_of_a_group_are_one_waterfall() {
+        let placed = fall_members((1190, 600));
+        let members: Vec<usize> = (0..3).collect();
+        let mut f = Waterfall::from_members(&members, &placed, |i| Some(fall_box(&placed[i])))
+            .expect("the group's water member");
+        assert_eq!(f.header, pt(1190, 600));
+        assert_eq!(
+            (f.left, f.right, f.top, f.bottom),
+            (1275.0, 1325.0, 302.0, 651.0),
+            "the column the level draws for this header"
+        );
+        assert!(f.has_member(1) && !f.has_member(7));
+        assert!(f.flowing());
+        assert!(f.cut());
+        assert!(!f.cut(), "cut once, and its members stop being drawn");
+        assert!(!f.flowing());
+    }
+
+    #[test]
+    fn a_group_without_its_water_is_not_a_waterfall() {
+        let mut placed = fall_members((1190, 600));
+        placed.retain(|o| o.kind.eq_ignore_ascii_case(SPLASH_KIND));
+        let members: Vec<usize> = (0..placed.len()).collect();
+        assert!(Waterfall::from_members(&members, &placed, |i| Some(fall_box(&placed[i]))).is_none());
+    }
+}

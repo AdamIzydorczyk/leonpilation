@@ -216,6 +216,7 @@ mod tests {
             by_x: false,
             gate: gate.map(str::to_string),
             transitions: trans.iter().map(|(t, c)| (t.to_string(), c.to_string())).collect(),
+            physics: None,
         }
     }
 
@@ -236,6 +237,7 @@ mod tests {
             energy: None,
             physics: None,
             group: None,
+            params: vec![],
         }
     }
 

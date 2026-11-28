@@ -10,6 +10,7 @@
 //! j<s>  jump: press once, hold the key <s> (a short <s> taps a
 //!       low hop; the step itself lasts <s> too)
 //! e<s>  cycle equipment: one press at the step's start
+//! x<s>  use the held tool: one press at the step's start
 //! ```
 //!
 //! Durations default to 1 s for movement/idle, 0.4 s for a jump.
@@ -31,6 +32,8 @@ struct Segment {
     down: bool,
     /// Equipment-cycle press: exactly the segment's first tick.
     equip: bool,
+    /// "Use the held tool" press: exactly the segment's first tick.
+    use_tool: bool,
 }
 
 pub struct Script {
@@ -47,13 +50,13 @@ impl Script {
                 continue;
             }
             let (cmd, rest) = tok.split_at(1);
-            if !matches!(cmd, "w" | "a" | "i" | "j" | "u" | "d" | "e") {
+            if !matches!(cmd, "w" | "a" | "i" | "j" | "u" | "d" | "e" | "x") {
                 return Err(format!("unknown action '{cmd}' in '{tok}'"));
             }
             let secs: f32 = if rest.trim().is_empty() {
                 match cmd {
                     "j" => 0.4,
-                    "e" => 0.2,
+                    "e" | "x" => 0.2,
                     _ => 1.0,
                 }
             } else {
@@ -66,16 +69,26 @@ impl Script {
                 return Err(format!("duration out of range in '{tok}'"));
             }
             let ticks = (f64::from(secs) / f64::from(PHYS_DT)).round().max(1.0) as u64;
-            let (dir, jump, up, down, equip) = match cmd {
-                "w" => (1, false, false, false, false),
-                "a" => (-1, false, false, false, false),
-                "u" => (0, false, true, false, false),
-                "d" => (0, false, false, true, false),
-                "i" => (0, false, false, false, false),
-                "e" => (0, false, false, false, true),
-                _ => (0, true, false, false, false), // "j"
+            let (dir, jump, up, down, equip, use_tool) = match cmd {
+                "w" => (1, false, false, false, false, false),
+                "a" => (-1, false, false, false, false, false),
+                "u" => (0, false, true, false, false, false),
+                "d" => (0, false, false, true, false, false),
+                "i" => (0, false, false, false, false, false),
+                "e" => (0, false, false, false, true, false),
+                "x" => (0, false, false, false, false, true),
+                _ => (0, true, false, false, false, false), // "j"
             };
-            segments.push(Segment { ticks, dir, jump, hold_ticks: ticks, up, down, equip });
+            segments.push(Segment {
+                ticks,
+                dir,
+                jump,
+                hold_ticks: ticks,
+                up,
+                down,
+                equip,
+                use_tool,
+            });
         }
         // A jump inherits the running direction of the previous step:
         // jumps are taken while moving, like a player does (and a
@@ -104,7 +117,7 @@ impl Script {
                     jump_held: seg.jump && t < seg.hold_ticks,
                     up: seg.up,
                     down: seg.down,
-                    equip_pressed: seg.equip && t == 0,
+                    equip_pressed: seg.equip && t == 0, use_pressed: seg.use_tool && t == 0,
                 };
             }
             t -= seg.ticks;
@@ -166,7 +179,7 @@ mod tests {
 
     #[test]
     fn rejects_garbage_early() {
-        assert!(Script::parse("w1,x2").is_err());
+        assert!(Script::parse("w1,q2").is_err());
         assert!(Script::parse("wabc").is_err());
         assert!(Script::parse("").is_err());
     }

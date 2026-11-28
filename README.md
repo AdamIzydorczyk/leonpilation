@@ -57,6 +57,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | ↑ / W | look up (authored A_LOOKUP pose) away from climbables; on an extended ladder/rope it grabs and climbs instead |
 | ↓ / S | climb DOWN an extended ladder/rope; on the ground, nothing |
 | Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
+| X | use what the slot holds: answers the switch of whatever the lion is standing next to (the stick pries a boulder loose) |
 | G | ground-polyline overlay (solid lines) |
 | B | backdrop off/on (test view): every background layer drops out and the ground draws as solid lines |
 | R | reset to spawn |
@@ -153,6 +154,22 @@ cargo run -p ll_game -q -- --spawn "205,295" --script "i0.3,j0.62,i0.3"
 cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6,e,i0.2,e" --shot out.png
 #   → "equipment: machete" after the fruit; the slot really switches.
 
+# THE WATERFALLS AND THEIR THREE BOULDERS (the level's own machinery,
+# see mechanics.rs): ZARIA.01 starts with its three falls RUNNING, the
+# bank under them closed by the water, and three KAMIEN sitting on the
+# rock above the heads of the falls, each waiting for its switch. Stand
+# right of one and face it: X pries THAT one loose (one press, one
+# stone — the nearest it is standing at). It rolls along the level's own
+# rock to the x its placement names and stands up in the notch at its
+# fall's head; that fall's column, crest and splash stop together. Close
+# all three and the lake's supply is cut — the water becomes the still
+# pool and the bank opens.
+cargo run -p ll_game -q -- --spawn "1560,140" --script "a0.6,x,i8" --shot fall-cut.png
+#   → "boulder at (1460,181) pried loose" → "boulder stands at (1115,312)"
+#     → "waterfall at (992,610) closed"; the other two keep running
+cargo run -p ll_game -q -- --spawn "1500,200" --script "a0.8,x,i6"   # → stops at 1218
+cargo run -p ll_game -q -- --spawn "1450,270" --script "a0.3,x,i6"   # → stops at 1308
+
 # BACKDROP / PARALLAX: the depth drift is the level's own data. Its
 # LEVELDES block says `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and
 # `speed=39,40;85,66;100,100` — one x,y percent pair per plan — and
@@ -184,9 +201,12 @@ cargo run -p ll_game -q -- --spawn "100,640" --script "i0.2" --no-bg --shot out.
 DSL: comma-separated `w<s>` walk right, `a<s>` walk left, `i<s>`
 idle, `j<s>` jump (press + hold `<s>` seconds; short `<s>` = low
 tap hop), `u<s>` hold up / `d<s>` hold down (ladder & rope
-climbing), `e<s>` cycle equipment (one press at the step's start).
+climbing), `e<s>` cycle equipment (one press at the step's start),
+`x<s>` use the held tool (one press at the step's start — `X` in the
+window: it answers the switch of whatever the lion is standing next to,
+such as prying a boulder loose).
 Durations are seconds; defaults 1 s / 0.4 s (jump) / 0.2 s
-(equipment). A `j` step inherits the previous step's direction, so
+(equipment, use). A `j` step inherits the previous step's direction, so
 run-up jumps land forward like a player's do. A scenario run exits
 by itself (scenario + 2 s settle); parser errors abort startup.
 
@@ -313,6 +333,32 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   (`frame_box`). The level's palms are mostly the mirrored `palml`
   variant — ignoring the flip leaves their physics one frame-width
   (~94 px) away from the art, and the palms "never react".
+- The level's own machinery (the lake, its waterfalls, the boulders on
+  its head) is a separate module (`mechanics`) from the gated set pieces
+  (`gadgets`): these are the objects whose script says *when to change
+  state* instead of *what the lion touches*. ZARIA.01 writes it out:
+  `WODA` runs `wod.mov` (`A_RUN` → `A_RUN_AF` at `K_GEN1`, the same
+  pool drawn by a second sheet), its three waterfalls are GROUP HEADER
+  lines (`ZWODOSPD,992,610,wodospad.grp`) whose members are the column
+  (`STRUMIEN`), the crest over its head (`SPLYW`) and the splash at its
+  foot (`PIANA`) at offsets from the header — the cook expands ANY
+  `<TOKEN>,x,y,<stem>.grp` header and keeps the parameters written after
+  the coordinates verbatim (`PlacedObject::group` / `::params`), and the
+  game gathers a waterfall by the header that placed it. Each `KAMIEN`
+  placement carries one more number — `…,1360,250,1308` — and `A_GO`'s
+  exit is literally `A_STAND(x)`: that number is where the boulder is
+  authored to stop, and all three land in the three stream columns.
+  `A_GO` is `BY_X`, so a boulder is NOT a body in flight: its x is the
+  walk law and `CHECK_LN` is the level's rock under its feet — the route
+  is the level's own polylines (over the ridges between the falls, into
+  the notch in front of one), the roll frames are fed by the distance,
+  and a placement's authored y is only where it is DROPPED from, so all
+  three wait ON the ground. Standing is authored `SOLID`, so a seated
+  boulder becomes one-way terrain. Cutting a fall (a boulder seated
+  across its column) and the supply being cut (every fall closed, which
+  answers the lake's own edge) are the engine's reading, named as such
+  in the module docs; nothing in the shipped data says what answers the
+  boulders' `WAIT K_GEN1` — that is the lion using the stick (`X`).
 - Draw order is exactly sprite-push order (later = on top): the
   renderer batches per texture but places each texture's batch where
   that sheet FIRST appears in the list. Sorting by texture id
