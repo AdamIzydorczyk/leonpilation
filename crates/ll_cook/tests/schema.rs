@@ -48,6 +48,11 @@ fn sample() -> Manifest {
             // climb is the only states to write.
             moves: vec![(1, 9, -40)],
             loops: vec![(1, 0)],
+            // …and the hand-offs its own lines name: the state it hands
+            // to, the row OF THAT STATE the line names, and the condition
+            // words, verbatim (the lion's fight states are the only ones
+            // the manifest carries these for).
+            transitions: vec![("A_FIGHT_END".into(), Some("1".into()), "AC_BREAK_NEXT".into())],
             // …and the attack window: armed at one row, disarmed at another.
             atc: vec![(0, 1)],
             pull: vec![(1, 100.0, 0.0)],

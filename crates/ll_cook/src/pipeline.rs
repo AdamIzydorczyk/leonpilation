@@ -375,6 +375,10 @@ fn bake_animations(
     let script = mov::parse(&decode_text(payload(ctx.anim_hd, &mov_rec)?))
         .map_err(fmt_err(script_name))?;
 
+    // The states this record declares. A `TARGET(ROW)=COND` line is only
+    // a hand-off when TARGET is one of them: `[A_DRAP]`'s `time=350`
+    // reaches the parser as a line whose target is `time`, and that is a
+    // property of the state, not a state it hands to.
     for (state, mstate) in &script.states {
         let Some(stem) = mstate.seq.as_deref().map(str::to_lowercase) else { continue };
         if mstate.frames.is_empty() {
@@ -444,6 +448,17 @@ fn bake_animations(
         // A loop that jumps past the rows this state actually has is
         // dropped with the rest of what the sheet cannot draw.
         loops.retain(|&(_, to)| to < timeline.len());
+        // The hand-offs the state's own lines name — `A_FIGHT_END(1)
+        // =AC_BREAK_NEXT`, `A_FG_PACKA(x)=K_FIRE` — in the order the
+        // record wrote them. Which state an attack hands to, and which
+        // key keeps it running, is the record's business: the packa's
+        // answer is not the machete's.
+        let transitions: Vec<(String, Option<String>, String)> = mstate
+            .transitions
+            .iter()
+            .filter(|(target, _, _)| script.states.contains_key(target))
+            .cloned()
+            .collect();
         // A line that draws no art but writes a directive is the script
         // speaking to the object, not to the animator: `0,0,pos 1020,692`
         // places the body, `0,0,ldir` turns it. Kept verbatim, in the
@@ -463,6 +478,7 @@ fn bake_animations(
                 commands,
                 moves,
                 loops,
+                transitions,
                 pull,
                 atc,
             });

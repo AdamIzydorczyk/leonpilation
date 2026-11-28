@@ -505,6 +505,7 @@ impl Game {
                         commands: Vec::new(),
                         moves: Vec::new(),
                         loops: Vec::new(),
+                        transitions: Vec::new(),
                         atc: Vec::new(),
                         pull: Vec::new(),
                     };
@@ -1100,10 +1101,14 @@ impl Game {
                 .as_ref()
                 .and_then(|s| s.blows.get(lion.fight_blow()).or(s.blows.first()))
                 .map(|b| (&b.timeline, Tempo::Cycle(b.atk_seconds()))),
+            // What the attack does after its last blow: the packa's own
+            // hide rows, or the machete's sheathe. A spec that names
+            // neither never reaches this pose (`Lion::start_fight` keeps
+            // `fight_end` at 0), so there is nothing to draw.
             Action::FightEnd => self
                 .active_fight
                 .as_ref()
-                .map(|s| (&s.end_timeline, Tempo::Cycle(s.end_seconds()))),
+                .and_then(|s| s.end_timeline.as_ref().map(|t| (t, Tempo::Cycle(s.end_seconds())))),
             // The hit reaction (`A_DOSTAL`): his own nine rows, once.
             Action::Hit => self
                 .hit_timeline
@@ -2248,32 +2253,45 @@ const BLINK_TICKS: u64 = (lion::ENGINE_ITERATION / PHYS_DT) as u64;
 /// * A state that arms ONE window and writes a `GOTO` has its second
 ///   blow in that jump. `A_FG_PACKA`'s `15,200,GOTO 8` runs the thrust
 ///   from row 8 again: the same cycle, which is its second blow. Its
-///   first is the whole state, exactly as one press has always run it.
-///   `[A_FIGHT_DOWN]` (`12,200,GOTO 7`) and `A_FG_PACKA_DN`
+///   first is the state up to that jump, exactly as one press has always
+///   run it. `[A_FIGHT_DOWN]` (`12,200,GOTO 7`) and `A_FG_PACKA_DN`
 ///   (`10,200,GOTO 6`) are the same shape.
 /// * A state that arms no window, or writes no second pass, has one
 ///   blow — the air poses `A_FIGHT_UP` and `A_FG_PACKA_UP`, and the
 ///   pickaxe cut, which hurt nobody anyway.
+///
+/// Either way a blow stops at the row the state loops FROM. The rows past
+/// that one are walked only when the loop is NOT taken, which is what the
+/// state does with the key let go: `[A_FG_PACKA]`'s `6,200 5,200 4,200
+/// 3,200 2,200` are its own put-away, and counting them inside the swing
+/// is what made the packa take it off mid-punch. See [`own_hide`].
 fn state_blow_spans(tl: &StateTimeline) -> Vec<(usize, usize)> {
     let Some(last) = tl.timeline.len().checked_sub(1) else {
         return Vec::new();
     };
+    let fork = tl
+        .loops
+        .iter()
+        .map(|(row, _)| *row)
+        .max()
+        .unwrap_or(last)
+        .min(last);
     if tl.atc.len() >= 2 {
         let mut spans = Vec::new();
         let mut from = 0;
         for window in &tl.atc[..tl.atc.len() - 1] {
-            let cut = window.1.saturating_add(1).min(last);
-            if cut < from || cut >= last {
+            let cut = window.1.saturating_add(1).min(fork);
+            if cut < from || cut >= fork {
                 continue;
             }
             spans.push((from, cut));
             from = cut + 1;
         }
-        spans.push((from, last));
+        spans.push((from, fork));
         spans
     } else if tl.loops.first().is_some_and(|&(_, target)| target > 0 && target <= last) {
         let (_, target) = tl.loops[0];
-        vec![(0, last), (target, last)]
+        vec![(0, fork), (target, fork)]
     } else {
         vec![(0, last)]
     }
@@ -2302,15 +2320,19 @@ fn attack_blows(tl: &StateTimeline) -> Vec<Blow> {
             }
             // The rows this span armed: the only ticks its blow can
             // land, the original's one law of damage, at the same tick
-            // clock its art plays at.
+            // clock its art plays at. A window the state never disarms
+            // runs to its last row (`ATC_ON` with no `ATC_OFF`); the
+            // blow ends at the row the state loops from, so the window
+            // is held to the same row — the arm is still out there.
             let windows = tl
                 .atc
                 .iter()
-                .filter(|(a, b)| *a >= from && *b <= to && *b < tl.timeline.len())
-                .map(|(a, b)| {
+                .filter(|(from_armed, _)| *from_armed >= from && *from_armed <= to)
+                .map(|(from_armed, until)| {
+                    let until = (*until).min(to);
                     (
-                        row_start_ticks(&rows, a - from),
-                        row_start_ticks(&rows, b - from + 1),
+                        row_start_ticks(&rows, from_armed - from),
+                        row_start_ticks(&rows, until - from + 1),
                     )
                 })
                 .collect();
@@ -2332,9 +2354,66 @@ fn attack_blows(tl: &StateTimeline) -> Vec<Blow> {
         .collect()
 }
 
+/// The state an attack hands to when its row list runs out, exactly as
+/// its own record writes it: the line whose condition is the row-list
+/// break. `[A_FIGHT]` names `A_FIGHT_END` (the machete's sheathe), and
+/// `[A_FG_PACKA]` names `A_DRAP` — the packa has no sheathe, because it
+/// puts itself away (`own_hide`). A state naming none — the crouch poses,
+/// which stand back up through their own `A_DRAP(1)=K_GEN1` — ends at its
+/// last row.
+fn hands_off(tl: &StateTimeline) -> Option<&str> {
+    tl.transitions
+        .iter()
+        .find(|(target, _, cond)| {
+            target.as_str() != tl.state.as_str()
+                && cond.split(',').any(|c| c.trim() == "AC_BREAK_NEXT")
+        })
+        .map(|(target, _, _)| target.as_str())
+}
+
+/// The rows an attack state hides its own weapon with: the rows past the
+/// row it loops from. They belong to the state and are walked only when
+/// the loop is NOT taken. `[A_FG_PACKA]` writes `15,200,GOTO 8` — its
+/// thrust again while the key is held — and then, when it is not, walks
+/// back down `6,200 5,200 4,200 3,200 2,200` of its own `fight2` sheet:
+/// the packa coming off his paw. `[A_FIGHT]` has no such art — the one row
+/// past its loop shows the frame it is already on — which is exactly why
+/// that record names a sheathe state of its own instead.
+fn own_hide(tl: &StateTimeline) -> Option<StateTimeline> {
+    let fork = tl.loops.iter().map(|(row, _)| *row).max()?;
+    let tail = tl.timeline.get(fork + 1..)?.to_vec();
+    let standing = tl.timeline.get(fork)?.0;
+    if tail.is_empty() || tail.iter().all(|(frame, _)| *frame == standing) {
+        return None; // no picture of its own: this state hides nothing
+    }
+    let mut hidden = tl.clone();
+    hidden.timeline = tail;
+    hidden.atc.clear();
+    hidden.loops.clear();
+    hidden.moves.clear();
+    hidden.pull.clear();
+    hidden.transitions.clear();
+    Some(hidden)
+}
+
+/// What an attack does when its blows are done — its own hide, the sheathe
+/// its record names, or nothing at all. Every hand used to be sent to the
+/// machete's `A_FIGHT_END`, which put the packa through a `fight` sheet it
+/// never draws and left the crouch poses sheathing a weapon they are not
+/// holding; the records answer all three, differently.
+fn fight_end(tl: &StateTimeline, anims: &[StateTimeline]) -> Option<(StateTimeline, i64)> {
+    if let Some(hidden) = own_hide(tl) {
+        let ticks = state_ticks(&hidden);
+        return Some((hidden, ticks));
+    }
+    if hands_off(tl) != Some("A_FIGHT_END") {
+        return None;
+    }
+    let sheathe = find_timeline(anims, "A_FIGHT_END", "fight")?;
+    Some((sheathe.clone(), state_ticks(sheathe)))
+}
+
 fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
-    let end = find_timeline(anims, "A_FIGHT_END", "fight")?;
-    let end_ticks = state_ticks(end);
     let hit_len = find_timeline(anims, "A_DOSTAL", "hit").map_or(1, state_ticks).max(1);
     let mut hands = Vec::new();
     for (kind, states) in [
@@ -2347,10 +2426,14 @@ fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
             if blows.is_empty() {
                 return None;
             }
+            let (end_timeline, end_ticks) = match fight_end(&tl, anims) {
+                Some((end, ticks)) => (Some(end), ticks),
+                None => (None, 0),
+            };
             Some(FightSpec {
                 variant: [FightVariant::Ground, FightVariant::Down, FightVariant::Up][i],
                 blows,
-                end_timeline: end.clone(),
+                end_timeline,
                 end_ticks,
             })
         });
@@ -2998,6 +3081,7 @@ fn object_state_timeline(obj: &PlacedObject, state: &str) -> Option<StateTimelin
         commands: Vec::new(),
         moves: Vec::new(),
         loops: Vec::new(),
+        transitions: Vec::new(),
         atc: Vec::new(),
         pull: Vec::new(),
     })
@@ -3837,19 +3921,134 @@ mod tests {
         // second armed strike — two blows, divided where the arm comes
         // back to the guard.
         let machete = attack_rows(20, &[(5, 10), (15, 19)], &[(18, 10)]);
-        assert_eq!(state_blow_spans(&machete), vec![(0, 11), (12, 19)]);
+        assert_eq!(state_blow_spans(&machete), vec![(0, 11), (12, 18)]);
 
         // `A_FG_PACKA`: one armed thrust (`8,0,ATC_ON … 14,200,ATC_OFF`)
         // and `15,200,GOTO 8`, its own cycle running that thrust again.
-        // The first press is the whole state, as it has always been; the
-        // second takes the cycle from the row the jump names.
+        // The first press is the state up to that jump; the second takes
+        // the cycle from the row the jump names. Neither runs the five
+        // rows past it — those are the packa putting itself away, and
+        // they belong to the end of the attack, not to a blow (`own_hide`).
         let packa = attack_rows(21, &[(8, 14)], &[(15, 7)]);
-        assert_eq!(state_blow_spans(&packa), vec![(0, 20), (7, 20)]);
+        assert_eq!(state_blow_spans(&packa), vec![(0, 15), (7, 15)]);
 
         // The air poses arm one strike and write no second pass: one
         // blow, and the pickaxe cut, which arms nothing, is one too.
         assert_eq!(state_blow_spans(&attack_rows(6, &[(2, 5)], &[])), vec![(0, 5)]);
         assert_eq!(state_blow_spans(&attack_rows(9, &[], &[])), vec![(0, 8)]);
+    }
+
+    #[test]
+    fn a_state_hides_its_weapon_with_the_rows_past_its_own_loop() {
+        // The packa: the thrust and its cycle, then `6,200 5,200 4,200
+        // 3,200 2,200` — the rows it walks when the cycle is NOT taken,
+        // which are the packa coming off his paw.
+        let mut packa = attack_rows(21, &[(8, 14)], &[(15, 7)]);
+        for (i, frame) in [5usize, 4, 3, 2, 1].iter().enumerate() {
+            packa.timeline[16 + i].0 = *frame;
+        }
+        let hidden = own_hide(&packa).expect("rows of their own art past the loop");
+        assert_eq!(
+            hidden.timeline.iter().map(|(f, _)| *f).collect::<Vec<_>>(),
+            vec![5, 4, 3, 2, 1],
+            "its own rows, in the order its record wrote them"
+        );
+        assert!(
+            hidden.atc.is_empty() && hidden.loops.is_empty() && hidden.pull.is_empty(),
+            "the put-away fights nobody, cycles nothing and carries him nowhere"
+        );
+
+        // The machete's row past its loop is the frame it is already on
+        // (`19,100` follows `19,200,FC 120,0`), so it hides nothing —
+        // which is exactly why that record names a sheathe state instead.
+        let mut machete = attack_rows(20, &[(5, 10), (15, 19)], &[(18, 10)]);
+        machete.timeline[19].0 = machete.timeline[18].0;
+        assert!(own_hide(&machete).is_none(), "no picture of its own to hide with");
+
+        // The crouch poses loop on their LAST row: there are no rows past
+        // it, and their own lines stand him back up (`A_DRAP(1)=K_GEN1`).
+        assert!(own_hide(&attack_rows(11, &[(6, 8)], &[(10, 6)])).is_none());
+    }
+
+    #[test]
+    fn a_fight_ends_with_its_own_rows_or_with_the_state_it_names() {
+        // The order is the record's: a state carrying its own put-away
+        // ends with it; one that only names a sheathe state borrows that;
+        // one naming neither simply stops.
+        let mut sheathe = attack_rows(5, &[], &[]);
+        sheathe.state = "A_FIGHT_END".to_string();
+        let mut machete = attack_rows(20, &[(5, 10), (15, 19)], &[(18, 10)]);
+        machete.state = "A_FIGHT".to_string();
+        machete.timeline[19].0 = machete.timeline[18].0;
+        machete = hands_off_rows(machete, "A_FIGHT_END");
+
+        let anims = vec![machete.clone(), sheathe.clone()];
+        let (end, ticks) = fight_end(&machete, &anims).expect("the sheathe its line names");
+        assert_eq!(end.timeline, sheathe.timeline, "the state it names, not its own rows");
+        assert_eq!(ticks, state_ticks(&sheathe), "played at its own row clock");
+
+        let mut packa = attack_rows(21, &[(8, 14)], &[(15, 7)]);
+        packa.state = "A_FG_PACKA".to_string();
+        for (i, frame) in [5usize, 4, 3, 2, 1].iter().enumerate() {
+            packa.timeline[16 + i].0 = *frame;
+        }
+        packa = hands_off_rows(packa, "A_DRAP");
+        let (end, _) = fight_end(&packa, &anims).expect("its own put-away");
+        assert_eq!(end.sheet, packa.sheet, "the hand it is holding, not the other one's");
+        assert_eq!(end.timeline.len(), 5, "and only those rows");
+
+        let mut plain = attack_rows(9, &[(2, 5)], &[]);
+        plain.state = "A_KAMIEN".to_string();
+        assert!(
+            fight_end(&plain, &anims).is_none(),
+            "a state writing neither ends at its last row"
+        );
+    }
+
+    #[test]
+    fn the_packa_puts_itself_away_and_the_machete_has_its_sheathe() {
+        // Every hand used to be sent through the machete's `A_FIGHT_END`.
+        // The records answer three different ways, and the cooked level is
+        // the authority: the packa ends with rows of its own sheet, the
+        // machete with the state its line names, the crouch and air poses
+        // with nothing at all.
+        let m = zaria();
+        let kit = load_fight(&m.animations).expect("the level's lion writes fight states");
+        let sheathe = find_timeline(&m.animations, "A_FIGHT_END", "fight").expect("its sheathe");
+        let machete = kit
+            .spec(ItemKind::Machete, FightVariant::Ground)
+            .expect("the machete's ground blow");
+        assert_eq!(
+            machete.end_timeline.as_ref().map(|t| &t.timeline),
+            Some(&sheathe.timeline),
+            "the machete's own line names `A_FIGHT_END(1)=AC_BREAK_NEXT`"
+        );
+
+        let packa = kit
+            .spec(ItemKind::Packa, FightVariant::Ground)
+            .expect("the packa's ground thrust");
+        let hidden = packa.end_timeline.as_ref().expect("the packa hides itself");
+        assert_eq!(hidden.sheet, "fight2", "with art of the hand it is holding");
+        assert_eq!(
+            hidden.timeline.iter().map(|(f, _)| *f).collect::<Vec<_>>(),
+            vec![5, 4, 3, 2, 1],
+            "the rows past its own `GOTO`, walked back down the thrust"
+        );
+        assert!(packa.end_ticks > 0, "and they are played, not skipped");
+
+        for (kind, variant) in [
+            (ItemKind::Machete, FightVariant::Down),
+            (ItemKind::Packa, FightVariant::Down),
+            (ItemKind::Machete, FightVariant::Up),
+            (ItemKind::Packa, FightVariant::Up),
+        ] {
+            let spec = kit.spec(kind, variant).expect("the pose the level writes");
+            assert_eq!(
+                spec.end_ticks, 0,
+                "{kind:?} {variant:?}: its own lines stand him up or hand back \
+                 to the jump — no sheathe art belongs to this pose"
+            );
+        }
     }
 
     #[test]
@@ -3867,8 +4066,17 @@ mod tests {
         assert_eq!(blows[0].atk_ticks, 12 * row, "rows 0..=11");
         assert_eq!(blows[0].windows, vec![(5 * row, 11 * row)], "armed at its rows 5..=10");
         assert_eq!(blows[0].pull, vec![(6 * row, 7 * row, 100.0 * lion::FC_PX_PER_UNIT)]);
-        assert_eq!(blows[1].atk_ticks, 8 * row, "rows 12..=19");
-        assert_eq!(blows[1].windows, vec![(3 * row, 8 * row)], "its own pair, from its own row 3");
+        assert_eq!(
+            blows[1].atk_ticks,
+            7 * row,
+            "rows 12..=18: the row it loops from ends the blow"
+        );
+        assert_eq!(
+            blows[1].windows,
+            vec![(3 * row, 7 * row)],
+            "its own pair, from its own row 3, held open to the last row of the blow \
+             (`ATC_ON` with no `ATC_OFF` is armed until the state ends)"
+        );
         assert_eq!(
             blows[1].pull,
             vec![
@@ -3889,9 +4097,23 @@ mod tests {
             commands: Vec::new(),
             moves: Vec::new(),
             loops: loops.to_vec(),
+            transitions: Vec::new(),
             pull: Vec::new(),
             atc: atc.to_vec(),
         }
+    }
+
+    /// The same rows with the one hand-off their record writes when they
+    /// run out: `[A_FIGHT]` names `A_FIGHT_END`, `[A_FG_PACKA]` names
+    /// `A_DRAP`. That line, not this engine, decides what an attack ends
+    /// with.
+    fn hands_off_rows(mut tl: StateTimeline, target: &str) -> StateTimeline {
+        tl.transitions = vec![(
+            target.to_string(),
+            Some("1".to_string()),
+            "AC_BREAK_NEXT".to_string(),
+        )];
+        tl
     }
 
     /// The cooked level, read the way the game reads it: a crown's

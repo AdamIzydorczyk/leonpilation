@@ -577,7 +577,12 @@ impl Blow {
 pub struct FightSpec {
     pub variant: FightVariant,
     pub blows: Vec<Blow>,
-    pub end_timeline: StateTimeline,
+    /// What the state does after its last blow, read from ITS OWN record:
+    /// the rows it hides the weapon with, or the sheathe state its rows
+    /// name. `None` — with `end_ticks` 0 — is the record saying the
+    /// attack simply ends (the air poses hand back to the jump, the crouch
+    /// poses stand back up). See `main.rs::fight_end`.
+    pub end_timeline: Option<StateTimeline>,
     pub end_ticks: i64,
 }
 
@@ -2795,6 +2800,7 @@ mod tests {
             commands: Vec::new(),
             moves: Vec::new(),
             loops: Vec::new(),
+            transitions: Vec::new(),
             atc: Vec::new(),
             pull: Vec::new(),
         };
@@ -2840,6 +2846,7 @@ mod tests {
             commands: Vec::new(),
             moves: Vec::new(),
             loops: Vec::new(),
+            transitions: Vec::new(),
             atc: Vec::new(),
             pull: Vec::new(),
         }
@@ -3213,7 +3220,7 @@ mod tests {
         FightSpec {
             variant: FightVariant::Ground,
             blows,
-            end_timeline: walk(),
+            end_timeline: Some(walk()),
             end_ticks: 12,
         }
     }

@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 18;
+pub const FORMAT_VERSION: u32 = 19;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -169,6 +169,21 @@ pub struct StateTimeline {
     /// state in any shipped level writes one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pull: Vec<(usize, f32, f32)>,
+    /// The hand-offs the state's own lines name: `(the state it hands to,
+    /// the row OF THAT STATE the line names, the condition words)`, in
+    /// document order and verbatim — `A_FIGHT_END(1)=AC_BREAK_NEXT` is
+    /// the machete's way into its sheathe, `A_FG_PACKA(x)=K_FIRE` keeps
+    /// the packa's thrust running while the key is held, and the
+    /// sheathe's own `A_FIGHT(6)=K_FIRE,K_F1` re-arms a new swing from
+    /// the sheathe at the guard row, not from the wind-up. Only lines naming another
+    /// state of the same record are kept: `time=350` is a property of the
+    /// state, not a hand-off, and the parser cannot tell them apart.
+    /// The lion's fight family is the reason these are kept: which state
+    /// an attack ENDS in is the record's business, and the packa's answer
+    /// is not the machete's. No object script needs them — those hand-offs
+    /// are read at the object level (`ObjState::transitions`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub transitions: Vec<(String, Option<String>, String)>,
     /// The windows a state arms its own attack: `(row that writes ATC_ON,
     /// row that writes ATC_OFF)`, both inclusive, indexing into
     /// `timeline`. This is the original's own law of hurting things —

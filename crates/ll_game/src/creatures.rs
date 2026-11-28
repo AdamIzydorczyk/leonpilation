@@ -618,6 +618,7 @@ fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
         commands: Vec::new(),
         moves: Vec::new(),
         loops: Vec::new(),
+        transitions: Vec::new(),
         atc: Vec::new(),
         pull: Vec::new(),
     }

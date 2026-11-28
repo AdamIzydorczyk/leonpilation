@@ -132,8 +132,11 @@ opening chain. Concrete gaps to close:
   `damage=` (worm 20/15, spider 50/15, rhino 60/10), the lion's is
   22×16/10 = 35; a struck animal plays its authored `A_DOSTAL` and out
   of life its `A_DEAD`. His own fight states run in the three poses his
-  raisers pick (ground / Down held / air), `A_FIGHT_END` is the recovery
-  and `A_DOSTAL` the reaction his script raises out of every state.
+  raisers pick (ground / Down held / air), each ending with the art its
+  own state carries — the machete names `A_FIGHT_END`, the packa's put-
+  away is the rows past its own `GOTO`, the crouch poses stand back up
+  and the air poses hand to the jump (`StateTimeline::transitions` is
+  what says so) — and `A_DOSTAL` the reaction his script raises out of every state.
   Energy and lives are live now, and the interface reads them:
   `hud_energia`'s ten frames are the meter (the face fading to a bald
   head), `cyfryd` counts the lives (5, energy 100 — the level-start

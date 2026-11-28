@@ -293,9 +293,10 @@ cargo run -p ll_game -q -- --spawn "1790,620" --script "e,e,i0.3,x,i4,w0.6" \
 # family (`seq=fight`, the machete) and `A_FG_PACKA` family (`seq=fight2`,
 # the packa), each in the three poses HIS RAISERS pick — `A_FIGHT(1)=
 # K_FIRE,K_F1` on the ground, `A_FIGHT_DOWN(1)=…,K_DOWN,…` with Down held,
-# `A_FIGHT_UP(1)=…,K_GEN1,…` on air — then `A_FIGHT_END` as the recovery
-# (the packa's chain names that same end), and `A_DOSTAL` (`seq=hit`) as
-# the reaction his script raises out of EVERY state, `I -320,-250` and all.
+# `A_FIGHT_UP(1)=…,K_GEN1,…` on air — then the end each of them NAMES
+# (see the next block but one: the machete's is `A_FIGHT_END`, the packa
+# carries its own), and `A_DOSTAL` (`seq=hit`) as the reaction his script
+# raises out of EVERY state, `I -320,-250` and all.
 # The animals carry their own `A_ATAK`/`A_DOSTAL`/`A_DEAD` too, and they
 # are SOLID: they stop him and the only way past is over them. A hit lands
 # ONLY inside the window a state arms — his own `ATC_ON`…`ATC_OFF` rows,
@@ -320,6 +321,35 @@ cargo run -p ll_game -q -- --spawn "1790,620" --script "e,e,i0.3,x,i4,w0.6" \
 # is kept as a press for a whole new attack (`Lion::fight_queued`, the
 # same shape as the jump key's buffer), so mashing never multiplies:
 # three presses are three blows, not three copies of the whole state.
+# EACH HAND ENDS WITH ART OF ITS OWN. A state's own lines say where it
+# hands off when its rows run out, and the cook keeps them verbatim now
+# (`StateTimeline::transitions`: the state, the row OF THAT STATE the line
+# names, the condition words; FORMAT_VERSION 19). Read that way the
+# answers differ, and none of them is the other's:
+#   * `[A_FIGHT]` writes `A_FIGHT_END(1)=AC_BREAK_NEXT` — the machete has
+#     a sheathe, `seq=fight` walked back from frame 9 to 2.
+#   * `[A_FG_PACKA]` writes `A_DRAP(1)=AC_BREAK_NEXT` and no sheathe at
+#     all, because its own rows hide it: the five rows PAST its `GOTO`
+#     (`6,200 5,200 4,200 3,200 2,200` of `fight2`) are the packa coming
+#     off his paw, and they are walked only when the loop is NOT taken.
+#     So a blow now ENDS at the row the state loops from (`state_blow_spans`
+#     stops at that fork) and the put-away is the end of the attack, not
+#     the last third of the swing — which is what made the packa take his
+#     glove off in the middle of a punch and then sheathe a machete.
+#   * `[A_FIGHT_DOWN]`/`[A_FG_PACKA_DN]` write no break (they stand back
+#     up through their own `A_DRAP(1)=K_GEN1`) and `[A_FIGHT_UP]`/
+#     `[A_FG_PACKA_UP]` hand to `A_JUMP(9)=AC_BREAK_NEXT`: neither owns
+#     sheathe art, so neither is given any.
+cargo run -p ll_game -q -- --give packa --no-bg --spawn "900,650" \
+    --steps 285 --script "i1,e0.2,i0.3,x0.2" --shot packa-end.png
+#   → "packa attacks (Ground): 2 blows, this one 90 ticks, strike open at
+#     ticks [(48, 84)]" — the swing is 90 ticks, where it used to be 120
+#     with the put-away inside it, and the strike window is untouched. At
+#     step ~250 he is in his own five hide rows (`fight2` frames 5,4,3);
+#     at step 285 he is standing. The same command on the build before it
+#     is still sheathing at that step, with the machete's `fight` frames:
+#     the difference is 867 px of his own body, in one 50x63 block at
+#     rows 286-348, cols 288-337, and nothing else in the frame.
 # THE SWING GIVES WAY. `[A_FIGHT(1)]=K_JUMP` and `[A_FG_PACKA(1)]=
 # K_JUMP` name the jump as the state's own way out; this engine answers
 # that key at ANY row of the pose or the sheathe, and the direction key
