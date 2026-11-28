@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 11;
+pub const FORMAT_VERSION: u32 = 12;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -40,6 +40,13 @@ pub struct BakedLayer {
     /// Path relative to the manifest file.
     pub png: String,
     pub size: SizeU32,
+    /// Authored scroll speed in percent per axis, from the level's
+    /// `speed=` line (`39,40;85,66;100,100` — one entry per `tlo`
+    /// layer): 100 draws at the world's own pace, 39 crawls past at
+    /// 39% of it. The two axes are separate numbers in the original,
+    /// which is what makes the backdrop drift in all four directions,
+    /// not only sideways.
+    pub scroll: [u32; 2],
 }
 
 /// One sprite of a baked prop layer.

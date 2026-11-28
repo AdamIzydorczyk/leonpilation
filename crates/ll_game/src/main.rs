@@ -10,7 +10,7 @@ use std::time::Instant;
 
 use anyhow::Result;
 use clap::Parser;
-use ll_cook::manifest::{PlacedObject, StateTimeline};
+use ll_cook::manifest::{BakedLayer, PlacedObject, StateTimeline};
 use ll_render::{Camera, FrameUnavailable, Renderer, Sprite, TexId, WindowBinding};
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
@@ -51,6 +51,11 @@ struct Args {
     /// Start with the ground overlay visible.
     #[arg(long)]
     ground: bool,
+    /// Skip the background layers (plan*/backdrop) entirely — a test
+    /// aid for checking placements, collision and the ground line
+    /// without anything painted behind them. `B` toggles it live.
+    #[arg(long)]
+    no_bg: bool,
     /// Debug: synthesize walking right (no keyboard needed).
     #[arg(long, hide = true)]
     auto_walk: bool,
@@ -111,6 +116,10 @@ struct Game {
     cam: Option<FollowCam>,
     zoom: f32,
     show_ground: bool,
+    /// Backdrop layers on/off (`--no-bg`, `B`): a test switch, so the
+    /// ground line, placements and actors can be judged without
+    /// anything painted behind them.
+    show_bg: bool,
     left_held: bool,
     up_held: bool,
     down_held: bool,
@@ -172,6 +181,7 @@ impl Game {
         let mut surface = pollster::block_on(renderer.bind_window(window.clone()))?;
         self.zoom = self.args.zoom;
         self.show_ground = self.args.ground;
+        self.show_bg = !self.args.no_bg;
         let size = window.inner_size();
         renderer.configure(&mut surface, size.width, size.height);
         self.debug_tex = Some(renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]));
@@ -302,6 +312,12 @@ impl Game {
             KeyCode::ArrowUp | KeyCode::KeyW => self.up_held = down,
             KeyCode::ArrowDown | KeyCode::KeyS => self.down_held = down,
             KeyCode::KeyG if down => self.show_ground = !self.show_ground,
+            // Backdrop off/on — the test switch the user asked for, so
+            // the level can be judged with nothing painted behind it.
+            KeyCode::KeyB if down => {
+                self.show_bg = !self.show_bg;
+                log::info!("background layers: {}", if self.show_bg { "on" } else { "off" });
+            }
             KeyCode::Minus if down => {
                 self.zoom = match self.zoom {
                     z if z > 4.0 => 4.0,
@@ -515,21 +531,17 @@ impl Game {
 
         // --- build the sprite list
         let mut sprites: Vec<Sprite> = Vec::new();
-        for layer in &level.manifest.layers {
-            let Some(tex) = level.layers.get(&layer.name) else { continue };
-            let (lw, lh) = (layer.size.w as f32, layer.size.h as f32);
-            // Parallax: a layer at percent p scrolls as if the camera
-            // moved p of its real distance; tiles cover the view.
-            let p = parallax_for(layer.z);
-            let base_x = cam.left * (1.0 - p);
-            let first = ((cam.left * p) / lw).floor() as i64 - 1;
-            let last = first + (cam.view_w / lw).ceil() as i64 + 2;
-            for k in first..=last {
-                sprites.push(Sprite {
-                    tex: *tex,
-                    src: [0, 0, layer.size.w, layer.size.h],
-                    dst: [base_x + k as f32 * lw, wh - lh + cam.top * (1.0 - p), lw, lh],
-                });
+        if self.show_bg {
+            for layer in &level.manifest.layers {
+                let Some(tex) = level.layers.get(&layer.name) else { continue };
+                let (lw, lh) = (layer.size.w, layer.size.h);
+                for [x, y] in backdrop_tiles(layer, cam, wh) {
+                    sprites.push(Sprite {
+                        tex: *tex,
+                        src: [0, 0, lw, lh],
+                        dst: [x, y, lw as f32, lh as f32],
+                    });
+                }
             }
         }
 
@@ -680,16 +692,20 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
     let lion = Lion::new(sx, sy);
 
     let mut sprites: Vec<Sprite> = Vec::new();
-    for layer in &level.manifest.layers {
-        let Some(tex) = level.layers.get(&layer.name) else { continue };
-        let (lw, lh) = (layer.size.w as f32, layer.size.h as f32);
-        let p = parallax_for(layer.z);
-        for k in 0..(ww / lw).ceil() as i64 + 1 {
-            sprites.push(Sprite {
-                tex: *tex,
-                src: [0, 0, layer.size.w, layer.size.h],
-                dst: [k as f32 * lw * p.max(0.2), wh - lh, lw, lh],
-            });
+    if !args.no_bg {
+        // Same placement math as the window: a camera covering the whole
+        // world is exactly what the still shows.
+        let shot_cam = FollowCam::new(ww * 0.5, wh * 0.5, ww, wh, ww, wh);
+        for layer in &level.manifest.layers {
+            let Some(tex) = level.layers.get(&layer.name) else { continue };
+            let (lw, lh) = (layer.size.w, layer.size.h);
+            for [x, y] in backdrop_tiles(layer, &shot_cam, wh) {
+                sprites.push(Sprite {
+                    tex: *tex,
+                    src: [0, 0, lw, lh],
+                    dst: [x, y, lw as f32, lh as f32],
+                });
+            }
         }
     }
     // Optional headless simulation: advance every creature on the fixed
@@ -1019,14 +1035,48 @@ fn creature_states(creatures: &[Creature], objects: &[ll_cook::manifest::PlacedO
         .join(" ")
 }
 
-/// Tuned clean parallax percentages per depth layer (the legacy `speed=`
-/// table is reference, not chased 1:1).
-fn parallax_for(z: i32) -> f32 {
-    match z {
-        0 => 0.4,
-        1 => 0.7,
-        _ => 1.0,
-    }
+/// Where one authored backdrop layer sits for this camera: the list of
+/// destination rectangles, in world coordinates, to draw its art over.
+///
+/// The authored `speed` percent per axis (`BakedLayer::scroll`) is how
+/// fast the layer follows the camera: 100 pins it to the world (the
+/// main backdrop), 39 lets it crawl at 39% of the camera's pace. The
+/// two axes have separate numbers in the data (`39,40;85,66;100,100`),
+/// so the backdrop drifts on both — sideways AND up/down, in both
+/// directions, not only as the level scrolls right.
+///
+/// Two rules keep the picture whole while it drifts:
+///
+/// - a layer narrower than the view repeats sideways, because the
+///   authored plans are smaller than the 2240px level;
+/// - a backdrop never uncovers the top of the view. The plans were
+///   painted with their ground lines aligned (the far one is 475px of
+///   a 700px world), so pure bottom alignment would leave the sky
+///   missing up high: instead the layer is pulled up to cover, which
+///   is what the reference shows — the far layer's own sky band sits
+///   at the top of the frame at ground level, and no band of repeated
+///   jungle ever appears
+///   (`reference/video/zax37/ZARIA.01.mkv`, the high-branch shots).
+fn backdrop_tiles(layer: &BakedLayer, cam: &FollowCam, wh: f32) -> Vec<[f32; 2]> {
+    let lw = layer.size.w as f32;
+    let (x0, y0) = backdrop_anchor(layer, cam, wh);
+    let first = ((cam.left - x0) / lw).floor() as i64;
+    let last = ((cam.left + cam.view_w - x0) / lw).floor() as i64;
+    (first..=last)
+        .map(|k| [x0 + k as f32 * lw, y0])
+        .collect()
+}
+
+/// A layer's own top-left for this camera: the camera position scaled
+/// by `1.0 - authored speed` on each axis, with the never-uncovers-the-
+/// top rule on the vertical one.
+fn backdrop_anchor(layer: &BakedLayer, cam: &FollowCam, wh: f32) -> (f32, f32) {
+    let [sx, sy] = layer.scroll;
+    let (px, py) = (sx as f32 / 100.0, sy as f32 / 100.0);
+    (
+        cam.left * (1.0 - px),
+        (wh - layer.size.h as f32 + cam.top * (1.0 - py)).min(cam.top),
+    )
 }
 
 fn find_timeline<'a>(
@@ -1381,6 +1431,7 @@ fn main() -> std::process::ExitCode {
         cam: None,
         zoom: 2.0,
         show_ground: false,
+        show_bg: false,
         left_held: false,
         up_held: false,
         down_held: false,
@@ -1622,5 +1673,100 @@ mod tests {
             palm_crowns(std::slice::from_ref(&bare)).is_empty(),
             "no crown line, no platform"
         );
+    }
+
+    fn plan(w: u32, h: u32, scroll: [u32; 2]) -> BakedLayer {
+        BakedLayer {
+            name: "plan".into(),
+            z: 0,
+            png: String::new(),
+            size: ll_cook::manifest::SizeU32 { w, h },
+            scroll,
+        }
+    }
+
+    /// ZARIA.01's own `speed=39,40;85,66;100,100`: every plan moves at
+    /// its authored percent, so the backdrop drifts relative to the
+    /// player on both axes — and the main backdrop (100,100) stays
+    /// pinned to the world where it stands.
+    #[test]
+    fn each_plan_drifts_at_its_authored_percent() {
+        let (ww, wh) = (2240.0, 700.0);
+        let (far, main) = (plan(960, 475, [39, 40]), plan(2240, 700, [100, 100]));
+        let from = FollowCam::new(600.0, 640.0, 640.0, 360.0, ww, wh);
+        let to = FollowCam::new(1600.0, 200.0, 640.0, 360.0, ww, wh);
+        let (dx, dy) = (to.left - from.left, to.top - from.top);
+        assert!(dx > 0.0 && dy < 0.0, "the test camera moved right and up");
+
+        for (layer, px) in [(&far, 0.39), (&main, 1.0)] {
+            let (x0, _) = backdrop_anchor(layer, &from, wh);
+            let (x1, _) = backdrop_anchor(layer, &to, wh);
+            // Screen-relative, the layer follows the camera at its percent.
+            let drift = (x1 - x0) - dx;
+            assert!(
+                (drift + dx * px).abs() < 0.01,
+                "{} drifted {drift}, expected {}",
+                layer.name,
+                -dx * px
+            );
+        }
+    }
+
+    /// The vertical half of the same authored pair: where a plan has
+    /// room to move, it drifts up and down at its percent (85,66 does
+    /// here) — that is what makes the backdrop answer all four
+    /// directions, not only the sideways scroll. On screen it must lag
+    /// the camera at exactly 66%.
+    #[test]
+    fn a_plan_with_room_drifts_vertically_at_its_percent_too() {
+        let (ww, wh) = (2240.0, 700.0);
+        let mid = plan(960, 600, [85, 66]);
+        // Cameras low in the level, where the mid plan is not held by
+        // the never-uncovers-the-top rule.
+        let from = FollowCam::new(600.0, 700.0, 640.0, 360.0, ww, wh);
+        let to = FollowCam::new(600.0, 416.0, 640.0, 360.0, ww, wh);
+        assert!(to.top < from.top, "the test camera moved up");
+        let dy = to.top - from.top;
+
+        let s0 = backdrop_anchor(&mid, &from, wh).1 - from.top;
+        let s1 = backdrop_anchor(&mid, &to, wh).1 - to.top;
+        assert!(
+            ((s1 - s0) + dy * 0.66).abs() < 0.01,
+            "the mid plan must lag the camera vertically at 66%: got {}, wanted {}",
+            s1 - s0,
+            -dy * 0.66
+        );
+    }
+
+    /// A backdrop never leaves the view uncovered, whichever way the
+    /// camera went: the tiles always span it sideways, and no layer
+    /// starts below the top edge.
+    #[test]
+    fn backdrops_always_cover_the_view() {
+        let (ww, wh) = (2240.0, 700.0);
+        let plans = [plan(960, 475, [39, 40]), plan(960, 600, [85, 66])];
+        for (tx, ty) in [
+            (0.0, 700.0),    // bottom-left corner of the level
+            (2240.0, 0.0),   // top-right corner
+            (1120.0, 350.0), // mid-air centre
+        ] {
+            let cam = FollowCam::new(tx, ty, 640.0, 360.0, ww, wh);
+            for layer in &plans {
+                let tiles = backdrop_tiles(layer, &cam, wh);
+                assert!(!tiles.is_empty(), "no tiles drawn for {}", layer.name);
+                let left = tiles.iter().map(|t| t[0]).fold(f32::MAX, f32::min);
+                let right = tiles
+                    .iter()
+                    .map(|t| t[0] + layer.size.w as f32)
+                    .fold(0.0, f32::max);
+                let top = tiles.iter().map(|t| t[1]).fold(f32::MAX, f32::min);
+                assert!(
+                    left <= cam.left + 0.01 && right >= cam.left + cam.view_w - 0.01,
+                    "{} must span the view sideways",
+                    layer.name
+                );
+                assert!(top <= cam.top + 0.01, "{} must not uncover the top", layer.name);
+            }
+        }
     }
 }

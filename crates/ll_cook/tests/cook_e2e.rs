@@ -123,6 +123,22 @@ fn cook_zaria01_end_to_end() {
     assert_eq!(uniq.len(), sheet_files, "sheet PNG paths must be unique per sheet");
     assert!(m.layers.iter().any(|l| l.name == "plan1" && l.size.w == 2240));
 
+    // The backdrop's parallax is the level's own: LEVELDES says
+    // `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and `speed=39,40;85,66;100,100`,
+    // so each plan must carry its percent — including the different
+    // vertical one, which is what lets the background drift in all four
+    // directions instead of only sideways.
+    let scroll = |name: &str| {
+        m.layers
+            .iter()
+            .find(|l| l.name == name)
+            .unwrap_or_else(|| panic!("{} cooked", name))
+            .scroll
+    };
+    assert_eq!(scroll("plan3"), [39, 40], "the far plan crawls");
+    assert_eq!(scroll("plan2"), [85, 66], "the mid plan drifts");
+    assert_eq!(scroll("plan1"), [100, 100], "the main backdrop is pinned to the world");
+
     // The walk sheet carries every frame with its anchor: source x kept,
     // y normalized to the foot line (art is packed to the bottom minus
     // 2px of padding, so foot line = h - 1).

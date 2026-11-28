@@ -58,6 +58,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | ↓ / S | climb DOWN an extended ladder/rope; on the ground, nothing |
 | Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
 | G | toggle ground-polyline overlay |
+| B | toggle the backdrop layers off/on — test view of the level with nothing painted behind it |
 | R | reset to spawn |
 | +/- | zoom (1×–6×) |
 | Esc | quit |
@@ -70,6 +71,9 @@ fixed step first and draws their live positions — movement, terrain
 landing and bounds verified headless. `--spawn X,Y` starts the lion at
 any world position (feet at y) — scenario tests begin right at the
 mechanism under test instead of replaying the level opening.
+`--no-bg` skips every backdrop layer (same as `B` in the window):
+placements, the ground line and actors without anything painted
+behind them.
 
 ## Live test scenarios
 
@@ -145,6 +149,25 @@ cargo run -p ll_game -q -- --spawn "205,295" --script "i0.3,j0.62,i0.3"
 # so carrying fruit never pins it — a full bag still answers the key.
 cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6,e,i0.2,e" --shot out.png
 #   → "equipment: machete" after the fruit; the slot really switches.
+
+# BACKDROP / PARALLAX: the depth drift is the level's own data. Its
+# LEVELDES block says `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and
+# `speed=39,40;85,66;100,100` — one x,y percent pair per plan — and
+# the cook keeps it (`manifest.layers[].scroll`). So the far plan
+# crawls at 39% sideways / 40% up, the mid plan drifts at 85%/66%,
+# the main backdrop is pinned to the world: the plans slide against
+# each other AND against the player, in every direction the camera
+# goes. A plan keeps its authored ground-line alignment but never
+# uncovers the top of the view (the far plan is 475px of a 700px
+# world — the LP shows its own sky band up top, never a void and
+# never a repeated band).
+cargo run -p ll_game -q -- --spawn "100,640" --script "i0.2" --shot left.png
+cargo run -p ll_game -q -- --spawn "2100,640" --script "i0.2" --shot right.png
+#   compare the two: the plans have slid against the ground line.
+# --no-bg (or `B` in the window) drops every backdrop layer, so the
+# ground line, placements and actors can be judged with nothing
+# painted behind them (`G` still shows the collision polylines).
+cargo run -p ll_game -q -- --spawn "100,640" --script "i0.2" --no-bg --shot out.png
 
 # add --shot out.png to save the final frame (works with --script
 # and with --frames N: the last simulated frame is captured). The

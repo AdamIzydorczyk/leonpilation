@@ -44,6 +44,17 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
         sheets.len(),
         manifest.ground.polylines.len()
     );
+    // The backdrop's parallax is the level's own numbers; naming them
+    // here makes the drift checkable from the shell.
+    log::info!(
+        "backdrop drift (authored speed): {}",
+        manifest
+            .layers
+            .iter()
+            .map(|l| format!("{} {}%/{}%", l.name, l.scroll[0], l.scroll[1]))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
     Ok(LevelAssets { manifest, layers, sheets })
 }
 

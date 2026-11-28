@@ -43,6 +43,12 @@ opening chain. Concrete gaps to close:
   currently show the authored level-start state)
 - the level's exit/goal and what finishing it does for now
 - camera bounds per authored region, layer completeness audit
+  *(the backdrop depth itself is authored now: LEVELDES
+  `tlo=…, speed=39,40;85,66;100,100` cooks into
+  `manifest.layers[].scroll` and each plan drifts at its own percent
+  on both axes, keeping its authored ground line while never
+  uncovering the top of the view; `--no-bg`/`B` drops every layer so
+  the level can be inspected with nothing behind it)*
 - palette ramp check: the reference video shows the ZAR.PAL
   blue/green ramp (entries ~12–17) brighter at runtime than the
   static data (item-slot interior, water) — likely a runtime

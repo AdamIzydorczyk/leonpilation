@@ -19,6 +19,7 @@ fn sample() -> Manifest {
             z: 2,
             png: "layers/plan1.png".into(),
             size: SizeU32 { w: 2240, h: 700 },
+            scroll: [100, 100],
         }],
         props: vec![],
         sheets: vec![SpriteSheet {

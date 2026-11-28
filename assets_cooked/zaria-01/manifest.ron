@@ -1,5 +1,5 @@
 (
-    format_version: 11,
+    format_version: 12,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -20,6 +20,7 @@
                 w: 960,
                 h: 475,
             ),
+            scroll: (39, 40),
         ),
         (
             name: "plan2",
@@ -29,6 +30,7 @@
                 w: 960,
                 h: 600,
             ),
+            scroll: (85, 66),
         ),
         (
             name: "plan1",
@@ -38,6 +40,7 @@
                 w: 2240,
                 h: 700,
             ),
+            scroll: (100, 100),
         ),
     ],
     props: [],

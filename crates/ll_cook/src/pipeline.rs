@@ -186,6 +186,31 @@ fn parse_point(s: &str) -> Option<PointI32> {
     Some(PointI32 { x: x.trim().parse().ok()?, y: y.trim().parse().ok()? })
 }
 
+/// The level's authored backdrop scroll speeds: LEVELDES `speed=` holds
+/// one `x,y` percent per `tlo` layer, `;`-separated and in the same
+/// order (`39,40;85,66;100,100` for ZARIA.01 — the far layer creeps,
+/// the middle layer drifts sideways faster than up, and the main
+/// backdrop moves with the world). Percent of the world's own pace;
+/// a missing or broken entry scrolls at 100, the safe reading.
+fn parse_scroll(s: &str) -> Vec<[u32; 2]> {
+    s.split(';')
+        .map(|pair| pair.trim())
+        .filter(|pair| !pair.is_empty())
+        .map(|pair| {
+            let nums: Vec<u32> = pair
+                .split(',')
+                .map(|v| v.trim().parse::<u32>().unwrap_or(100))
+                .collect();
+            match nums.as_slice() {
+                // One number means both axes; none means the world's pace.
+                [x] => [*x, *x],
+                [x, y, ..] => [*x, *y],
+                _ => [100, 100],
+            }
+        })
+        .collect()
+}
+
 fn bake_palette(
     etapy_hd: &Container<'_>,
     level: &str,
@@ -211,6 +236,7 @@ fn bake_layers(
         .get("main_back")
         .and_then(|v| v.trim().parse().ok())
         .unwrap_or(0);
+    let scroll = parse_scroll(level_des.get("speed").unwrap_or(""));
     let mut world = SizeU32 { w: 0, h: 0 };
 
     for (z, spec) in tlo.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()).enumerate() {
@@ -239,7 +265,13 @@ fn bake_layers(
 
         let rel = format!("layers/{stem}.png");
         write_png(&level_dir.join(&rel), w, h, &rgba)?;
-        manifest.layers.push(BakedLayer { name: stem, z: z as i32, png: rel, size: SizeU32 { w: w as u32, h: h as u32 } });
+        manifest.layers.push(BakedLayer {
+            name: stem,
+            z: z as i32,
+            png: rel,
+            size: SizeU32 { w: w as u32, h: h as u32 },
+            scroll: scroll.get(z).copied().unwrap_or([100, 100]),
+        });
         if z == main_back {
             world = SizeU32 { w: w as u32, h: h as u32 };
         }
@@ -881,6 +913,22 @@ fn bake_sheet(ctx: &BakeCtx<'_>, leaf: &str, stem: &str, sheet_name: &str) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The level's `speed=` line is the backdrop's own parallax data,
+    /// one `x,y` percent per `tlo` entry; ZARIA.01's says the far plan
+    /// crawls at 39/40, the middle one drifts sideways faster than up,
+    /// and the main backdrop moves with the world.
+    #[test]
+    fn authored_scroll_speeds_carry_both_axes() {
+        assert_eq!(
+            parse_scroll("39,40;85,66;100,100"),
+            vec![[39, 40], [85, 66], [100, 100]]
+        );
+        // A single number means both axes; nothing readable means the
+        // world's own pace, never a guess of our own.
+        assert_eq!(parse_scroll("50"), vec![[50, 50]]);
+        assert_eq!(parse_scroll(""), Vec::<[u32; 2]>::new());
+    }
 
     #[test]
     fn object_timelines_keep_the_authored_pacing_rows() {
