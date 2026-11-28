@@ -267,9 +267,12 @@ opening chain. Concrete gaps to close:
   `PICT,panc.seq,20,29`. Read as a placement it painted the map's
   top-left corner instead. Cooked as `attached_to` (parent position +
   offset, FORMAT_VERSION 18); what the game does with it is the animal's
-  END, not its back — drawn nowhere while it walks, and at the place it
-  was defeated from then on (the authored offset counted from where the
-  body stood when the blow landed, the authored height kept)
+  END, not its back — drawn nowhere while it walks, and after the blow
+  exactly where the animal's own `A_DEAD` art lays it: its last frame
+  showing the armour sits bottom-at-the-feet of the body where it fell,
+  offset 20 px and mirrored per the face the animal died in (the same
+  mirroring the death frames draw with), not +20 unmirrored off the
+  defeat point, which sat it on a left-facing rhino's back
 - palette ramp check: the reference video shows the ZAR.PAL
   blue/green ramp (entries ~12–17) brighter at runtime than the
   static data (item-slot interior, water) — likely a runtime

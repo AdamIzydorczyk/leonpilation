@@ -524,20 +524,36 @@ cargo run -p ll_game -q -- --no-bg --spawn "1900,600" --steps 340 \
 # that walk reads as a prop glued to its hindquarters — and not at the
 # coordinates its line names either. It is drawn where the animal is
 # DEFEATED, and stays there: the blow that beats it is what puts the picture
-# down (`Game::left_behind` keeps the animal's x from that instant, and
-# `left_behind_sprite` draws it from then on). ENGINE LAW is only where the
-# offset is measured from: the authored 20 px is counted from the place the
-# body was beaten, not from the coordinates its placement names, which say
-# where the animal was DROPPED from and not where it was standing when the
-# blow landed. The height claims nothing: it is the number the record wrote
-# beside the picture, the only height in the data.
-cargo run -p ll_game -q -- --give machete --spawn "1650,680" --steps 900 \
-    --script "x0.3,i0.6,x0.3,i0.6,x0.3" --no-bg --shot rhino-end.png
+# down (`Game::left_behind` keeps the body's place, the level its feet
+# stood on and its facing from that instant, and `left_behind_sprite` draws
+# it from then on). WHERE is answered by the animal's own art: `A_DEAD`
+# (`nosorog_0004`) ends by throwing the body off and leaving the armour on
+# the ground, and the picture's art fits pixel-for-pixel into frame 9 — the
+# LAST frame that still draws it, past which the rows are streaks and dust.
+# That frame anchors bottom-centre at the creature, exactly as `actor_sprite`
+# anchors every animal frame, so the picture belongs at the body's FALLING
+# place, bottom at its FEET, offset and oriented as those death frames
+# offset and orient it for the face the animal died in: −20 unmirrored
+# facing left (the authored art's natural face), mirrored +20 facing right —
+# which is the record's own `PICT,…,20,29` measured for the face it was
+# authored in. ENGINE LAW is only the reading — that the picture belongs to
+# the end of the animal's art. Counting the offset always +20 with nothing
+# mirrored put it on the BACK of a left-facing rhino and floating off the
+# ground; measuring it from the death frames puts it exactly where the last
+# one draws it.
+cargo run -p ll_game -q -- --give machete --spawn "1645,650" --steps 2600 \
+    --script "x0.6,x1.2,x1.8,x2.4,x3.0,x3.6,x4.2,x4.8" --shot rhino-end.png
 #   → "the lion's blow lands on the nosorog …: life 60 -> 25" and then
-#     "life 25 -> -10, it dies". The frame after its `A_DEAD` has played out
-#     differs from the same frame before this by 1676 px in ONE 91x31 block
-#     at rows 288-318, cols 375-465: the mat, lying where the animal was
-#     beaten. Before, nothing was drawn there at all.
+#     "life 25 -> -10, it dies", followed by "the nosorog leaves its
+#     picture at (1700,685), facing Left". Template-matching the picture's
+#     own sheet art over the frame answers UNMIRRORED (error 4.7/255; the
+#     mirrored fit only 34.9) with its bottom row on y 685 — the feet
+#     line it died at. From 1760 (`a0.4`, then presses every 0.5 s) it
+#     dies facing Right and the SAME test answers MIRRORED (14.3, the
+#     unmirrored fit 22.9), bottom row on that death's feet line too.
+#     Before, the offset ignored the face — 40 px off a left-facing
+#     rhino's back, nothing mirrored — and the height, read from the
+#     animal's DROP point, floated the mat ~25 px above its body.
 cargo run -p ll_game -q -- --give machete --spawn "1560,680" --steps 240 \
     --script "i2.0" --no-bg --shot rhino-walk.png
 #   → and with the animal still walking, the same pair of frames differs by

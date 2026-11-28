@@ -318,14 +318,15 @@ struct Game {
     /// — they stop drawing once taken.
     hidden_objects: Vec<usize>,
     /// What a defeated animal left on the map: the index of a picture
-    /// written inside that animal's own record, and the x its body stood
-    /// at when it died. Such a picture is not an object standing at the
-    /// coordinates its line names, and it is not a coat worn by the
-    /// walking body — it belongs to the end of the animal (see
-    /// `left_behind_sprite`). The body itself is taken off the map once
-    /// its `A_DEAD` has played, so this list is what keeps the picture
-    /// where the animal was defeated.
-    left_behind: Vec<(usize, f32)>,
+    /// written inside that animal's own record, and where its body stood
+    /// and which way it looked when it died. Such a picture is not an
+    /// object standing at the coordinates its line names, and it is not
+    /// a coat worn by the walking body — it belongs to the end of the
+    /// animal, exactly where its last death frame lays it on the ground
+    /// (see `left_behind_sprite`). The body itself is taken off the map
+    /// once its `A_DEAD` has played, so this list is what keeps the
+    /// picture there.
+    left_behind: Vec<(usize, f32, f32, Facing)>,
 }
 
 impl Game {
@@ -2597,7 +2598,7 @@ fn step_fight(
     inventory: &mut Inventory,
     object_anims: &mut [Option<Animator>],
     hidden: &mut Vec<usize>,
-    left_behind: &mut Vec<(usize, f32)>,
+    left_behind: &mut Vec<(usize, f32, f32, Facing)>,
     lives: &mut u32,
     checkpoint: &mut (f32, f32),
     departure_ticks: i64,
@@ -2633,10 +2634,19 @@ fn step_fight(
                 // the rhino — `NOSOROG,…` then its properties then
                 // `PICT,panc.seq,20,29` — and the only place that means
                 // anything for the rest of the level is where the animal
-                // was beaten.
+                // fell: its place, the level its feet stood on, and its
+                // facing, because that is the frame of art the picture
+                // takes the place of (`fallen_picture_place`).
                 for (i, _) in attached_pictures(&level.manifest, &objects[c.src_index]) {
-                    if !left_behind.iter().any(|(j, _)| *j == i) {
-                        left_behind.push((i, c.x));
+                    if !left_behind.iter().any(|(j, ..)| *j == i) {
+                        left_behind.push((i, c.x, c.y, c.facing));
+                        log::info!(
+                            "the {} leaves its picture at ({:.0},{:.0}), facing {:?}",
+                            kind_of(objects, c.src_index),
+                            c.x,
+                            c.y,
+                            c.facing
+                        );
                     }
                 }
             }
@@ -3468,61 +3478,92 @@ fn attached_pictures<'a>(
         .filter(move |(_, o)| o.attached_to == Some(parent.pos))
 }
 
-/// Where the picture a defeated animal left lies: its authored offset,
-/// counted from the place its body was beaten, at the height the record
-/// gave it. ENGINE LAW is only where the offset is measured from — the
-/// place the animal ended at, not the coordinates its own placement
-/// names, which say where it was DROPPED from and not where it was
-/// standing when the blow landed. The height claims nothing: it is the
-/// number the record wrote for the picture, the only height there is.
-fn fallen_picture_place(pic: &PlacedObject, at_x: f32) -> Option<(f32, f32)> {
+/// Where the picture a defeated animal left lies. The animal's own
+/// art answers where: `A_DEAD` ends by throwing the body off and
+/// leaving the armour on the ground — the picture's art fits into
+/// frame 9 of `nosorog_0004`, the LAST frame that still draws it,
+/// pixel-for-pixel at that frame's own art (template match error a
+/// shade over 13/255; the frames past it are streaks and dust) —
+/// its bottom on the frame's bottom edge, which is exactly where
+/// the creature is anchored (`actor_sprite`), and its registration
+/// point the authored 20 px off the body. This engine draws an
+/// animal's frames mirrored when it faces right (`Creature::
+/// current_frame`), so the picture follows the same law: at the
+/// place the body fell, at the level its feet stood, offset and
+/// oriented as the death frames offset and orient it for THAT face.
+/// ENGINE LAW is only the reading — that the picture belongs to the
+/// END of the animal's art, not to its back mid-death, and not to
+/// the coordinates its line names, which say where it was DROPPED
+/// and not where it was standing when the blow landed.
+fn fallen_picture_place(
+    pic: &PlacedObject,
+    at_x: f32,
+    foot_y: f32,
+    facing: Facing,
+) -> Option<(f32, f32, bool)> {
     let parent = pic.attached_to?;
-    Some((
-        at_x + (pic.pos.x - parent.x) as f32,
-        pic.pos.y as f32,
-    ))
+    let dx = (pic.pos.x - parent.x) as f32;
+    // Facing left draws the authored art as written and the offset
+    // with it; facing right mirrors both, which keeps the authored
+    // +20 and matches what was drawn there all along.
+    let (x, flipped) = match facing {
+        Facing::Left => (at_x - dx, false),
+        Facing::Right => (at_x + dx, true),
+    };
+    Some((x, foot_y, flipped))
 }
 
-/// One of those pictures, drawn where its animal was defeated: a thing
-/// lying on the ground keeps its own face, so nothing is mirrored.
-fn fallen_picture_sprite(level: &LevelAssets, pic: &PlacedObject, at_x: f32) -> Option<Sprite> {
-    let (x, y) = fallen_picture_place(pic, at_x)?;
+/// One of those pictures, drawn where the animal fell: exactly where
+/// the last frame of its death art lays the thing it carried — on the
+/// ground at its feet, on the side it was facing, in that frame's own
+/// orientation (`fallen_picture_place`).
+fn fallen_picture_sprite(
+    level: &LevelAssets,
+    pic: &PlacedObject,
+    at_x: f32,
+    foot_y: f32,
+    facing: Facing,
+) -> Option<Sprite> {
+    let (x, y, flipped) = fallen_picture_place(pic, at_x, foot_y, facing)?;
     let sheet = pic.anims.first()?.sheet.as_str();
     let f = sheet_frame(level, sheet, 0)?;
     Some(Sprite::anchored(
         *level.sheets.get(sheet)?,
         [f.x, f.y, f.w, f.h],
-        [f.source_anchor.x, f.source_anchor.y],
+        [f.source_anchor.x, f.h as i32],
         x,
         y,
-        false,
+        flipped,
     ))
 }
 
 /// Where this picture's animal was defeated, if it was: the picture is
 /// known by its index, and nothing answers before the blow that beat the
 /// animal is recorded.
-fn left_behind_at(left_behind: &[(usize, f32)], index: usize) -> Option<f32> {
+fn left_behind_at(
+    left_behind: &[(usize, f32, f32, Facing)],
+    index: usize,
+) -> Option<(f32, f32, Facing)> {
     left_behind
         .iter()
-        .find(|(i, _)| *i == index)
-        .map(|(_, at_x)| *at_x)
+        .find(|(i, ..)| *i == index)
+        .map(|(_, x, y, facing)| (*x, *y, *facing))
 }
 
 /// The picture this placement is, if the animal whose record carried it
 /// was defeated here. Both draw paths (the window and the one-frame
 /// `--shot` view) ask this one question, and while the animal is still
 /// walking the answer is that nothing is drawn: the record's picture
-/// belongs to the end of the animal, not to its back and not to the
-/// coordinates it names.
+/// belongs to the end of the animal's art, not to its back and not to
+/// the coordinates it names.
 fn left_behind_sprite(
     level: &LevelAssets,
     pic: &PlacedObject,
     index: usize,
-    left_behind: &[(usize, f32)],
+    left_behind: &[(usize, f32, f32, Facing)],
 ) -> Option<Sprite> {
-    let at_x = left_behind_at(left_behind, index)?;
-    fallen_picture_sprite(level, pic, at_x)
+    let (at_x, foot_y, facing) = left_behind_at(left_behind, index)?;
+    fallen_picture_sprite(level, pic, at_x, foot_y, facing)
 }
 
 /// A placement that one of this engine's own bodies has moved onto one
@@ -4646,10 +4687,20 @@ mod tests {
     /// Where that picture belongs. The animal it is written under WALKS —
     /// the rhino patrols `bounds=1680,1950` from the post at 1700 — so
     /// the one place the picture can mean anything for the rest of the
-    /// level is where the animal was beaten. Not pinned to its back, and
-    /// not standing at the coordinates the line names either.
+    /// level is where the animal fell. And its place is the one its own
+    /// death art draws: `A_DEAD` throws the body off and leaves the
+    /// armour on the ground, and the picture's art sits pixel-for-pixel
+    /// at (24, 66) inside frame 9 of `nosorog_0004` — the LAST frame
+    /// that draws it, a 116x98 frame anchored bottom-centre, which puts
+    /// that armour at the animal's feet, its 92 px of art spanning
+    /// body-centre −34…+58 unmirrored. That is exactly what anchoring
+    /// the picture at its own registration point, −20 for a
+    /// left-facing animal (left edge −33) and mirrored +20 for a
+    /// right-facing one (art −59…+33), draws — within a pixel, both
+    /// ways, which is the authored `PICT,…,20,29` read for the facing
+    /// the animal actually died in.
     #[test]
-    fn the_rhino_s_picture_is_left_where_the_rhino_is_defeated() {
+    fn the_rhino_s_picture_is_left_where_its_own_death_art_lays_it() {
         let m = zaria();
         let rhino = m
             .objects
@@ -4667,26 +4718,39 @@ mod tests {
         // not in the frame at all.
         assert_eq!(left_behind_at(&[], pic_i), None);
 
-        // Beaten at the far end of that beat, its authored offset is
-        // counted from THERE, at the height its own line wrote.
-        let beaten_at = 1_930.0;
+        // Beaten at the far end of that beat, lying where ITS FEET
+        // stood, facing left: the picture lands as the last frame that
+        // draws it draws it — at the feet' level, not at the absolute
+        // height the line names.
+        let (beaten_at, feet) = (1_930.0, 660.0);
         assert_eq!(
-            left_behind_at(&[(pic_i, beaten_at)], pic_i),
-            Some(beaten_at),
+            left_behind_at(&[(pic_i, beaten_at, feet, Facing::Left)], pic_i),
+            Some((beaten_at, feet, Facing::Left)),
             "the picture is found by the animal that carried it"
         );
         assert_eq!(
-            left_behind_at(&[(pic_i + 1, beaten_at)], pic_i),
+            left_behind_at(&[(pic_i + 1, beaten_at, feet, Facing::Left)], pic_i),
             None,
             "and by no other"
         );
-        let (x, y) = fallen_picture_place(pic, beaten_at).expect("its own sheet");
-        assert_eq!(x, beaten_at + 20.0, "the authored 20 px from the body");
-        assert_eq!(y, pic.pos.y as f32, "the height the record wrote");
+        let (x, y, flipped) =
+            fallen_picture_place(pic, beaten_at, feet, Facing::Left).expect("its own sheet");
+        assert_eq!(
+            x,
+            beaten_at - 20.0,
+            "left-facing draws the authored art as written — and its authored 20 px \
+             to the LEFT, where the death frames put the armour; +20 is its back"
+        );
+        assert!(!flipped, "and unmirrored, exactly as those frames draw it");
+        assert_eq!(y, feet, "bottom at the feet the body fell at, on any ground");
         assert_ne!(
             x, pic.pos.x as f32,
             "not at the coordinates its line names — that post is 230 px away"
         );
+        let (x, _, flipped) =
+            fallen_picture_place(pic, beaten_at, feet, Facing::Right).expect("the other face");
+        assert_eq!(x, beaten_at + 20.0, "right-facing mirrors the whole of it");
+        assert!(flipped, "and draws the armour mirrored, as the death frames do");
     }
 
     #[test]
