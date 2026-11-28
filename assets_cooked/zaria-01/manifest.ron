@@ -1,5 +1,5 @@
 (
-    format_version: 15,
+    format_version: 16,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -14213,6 +14213,12 @@
                 (16, 500),
                 (15, 500),
                 (16, 500),
+            ],
+            commands: [
+                "lock",
+                "ldir",
+                "pos 1020,692",
+                "wait AC_TIME",
             ],
         ),
         (

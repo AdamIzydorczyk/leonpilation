@@ -7,7 +7,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 15;
+pub const FORMAT_VERSION: u32 = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -121,6 +121,17 @@ pub struct StateTimeline {
     /// (frame index into the sheet, display duration ms).
     /// Durations come from the legacy `.MOV`; gameplay timings are tunable.
     pub timeline: Vec<(usize, u32)>,
+    /// The state's COMMAND rows, verbatim, in document order: lines that
+    /// write a directive and draw no art (`0,0,lock`, `0,0,ldir`,
+    /// `0,0,pos 1020,692`). Everything else in a state is art or timing
+    /// and is already in `timeline`; these are instructions the script
+    /// gives the object itself. The cooker executes none of them.
+    ///
+    /// In the shipped lion script exactly one state has them:
+    /// `A_WYJSCIE`, the way out of the water, whose four commands are
+    /// `lock`, `ldir`, `pos 1020,692`, `wait AC_TIME`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub commands: Vec<String>,
 }
 
 /// Frame index for an authored `0,duration` pacing row: it advances no

@@ -289,6 +289,7 @@ impl Game {
                         state: anim.state.clone(),
                         sheet: anim.sheet.clone(),
                         timeline: anim.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
+                        commands: Vec::new(),
                     };
                     let mut a = Animator::new();
                     a.set_timeline(&tl, Tempo::LegacyLoop);

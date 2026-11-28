@@ -345,6 +345,7 @@ fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
         state: anim.state.clone(),
         sheet: String::new(),
         timeline: anim.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
+        commands: Vec::new(),
     }
 }
 

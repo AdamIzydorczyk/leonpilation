@@ -395,11 +395,23 @@ fn bake_animations(
                 (idx < frame_count).then_some((idx, f.duration_ms))
             })
             .collect();
+        // A line that draws no art but writes a directive is the script
+        // speaking to the object, not to the animator: `0,0,pos 1020,692`
+        // places the body, `0,0,ldir` turns it. Kept verbatim, in the
+        // order they appear; the `0,400` rows without a directive stay
+        // dropped with the rest of the hero's authored holds.
+        let commands: Vec<String> = mstate
+            .frames
+            .iter()
+            .filter(|f| f.frame_index_1based == 0 && !f.directives.is_empty())
+            .map(|f| f.directives.join(",")) // the parser split on ',': put it back
+            .collect();
         if !timeline.is_empty() {
             timelines.push(StateTimeline {
                 state: state.clone(),
                 sheet: sheet_list[sheet_idx].name.clone(),
                 timeline,
+                commands,
             });
         }
     }

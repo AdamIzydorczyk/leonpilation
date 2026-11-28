@@ -249,4 +249,42 @@ fn cook_zaria01_end_to_end() {
     assert_eq!(rings[0], Some(9), "rest-frame ring");
     assert_eq!(rings[5], Some(85), "leap-apex frame: ring far below the fish");
     assert!(rings[7..15].iter().all(Option::is_none), "mid-loop frames carry no ring");
+
+    // The water. The level's own trigger is a region line, not an
+    // object: `DRECT,988,645;1340,750` in ANI2.DES, the one DRECT in
+    // the shipped set, and it covers the pool between its three falls.
+    // Seven states of the lion's script name it as their entry
+    // condition (`A_WPAD(1)=AC_ONAIR,AC_DRECT`), so the box has to
+    // survive the cook for the dive to be the level's, not ours.
+    assert_eq!(
+        m.regions.iter().map(|r| (r.kind.as_str(), r.rect)).collect::<Vec<_>>(),
+        vec![
+            ("DRECT", [988, 645, 1340, 750]),
+            ("RECT", [1820, 380, 1970, 410]),
+            ("KILOF_PL", [1760, 590, 1832, 620]),
+        ],
+        "every region line, verbatim"
+    );
+    // A_WPAD is the plunge: the `wet` sheet, ten rows of 200 ms, and
+    // the state declares no gravity (`G=0,0`) — the body holds, only
+    // the art runs. A_WYJSCIE is the way out, and its commands say
+    // where and which way: `pos 1020,692`, `ldir`.
+    let dive = m.animations.iter().find(|a| a.state == "A_WPAD").expect("A_WPAD timeline");
+    assert_eq!(dive.sheet, "wet");
+    assert_eq!(dive.timeline.len(), 10);
+    assert!(dive.timeline.iter().all(|(_, d)| *d == 200));
+    let out = m.animations.iter().find(|a| a.state == "A_WYJSCIE").expect("A_WYJSCIE timeline");
+    assert_eq!(out.sheet, "dry");
+    assert_eq!(
+        out.commands,
+        ["lock", "ldir", "pos 1020,692", "wait AC_TIME"],
+        "the state's commands, exactly as written"
+    );
+    // No other lion state writes a command, which is why the engine
+    // can treat `pos` as this one state's authored teleport.
+    assert_eq!(
+        m.animations.iter().filter(|a| !a.commands.is_empty()).count(),
+        1,
+        "only A_WYJSCIE commands the body"
+    );
 }

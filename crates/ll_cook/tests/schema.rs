@@ -40,6 +40,9 @@ fn sample() -> Manifest {
             state: "A_WALK".into(),
             sheet: "walk".into(),
             timeline: vec![(9, 6), (10, 6)],
+            // The one command a state can write: where the script puts
+            // the body (`A_WYJSCIE`, out of the water).
+            commands: vec!["pos 1020,692".into()],
         }],
         objects: vec![PlacedObject {
             kind: "LICHA".into(),
