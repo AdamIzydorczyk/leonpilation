@@ -1599,6 +1599,8 @@ fn object_sprite(
 /// distance the art repeats at, so the joins carry on with the chevrons
 /// in step instead of throwing them a chevron out of phase, and the
 /// pieces abut exactly: the box is covered with no gap and no overlap.
+/// The band runs DOWNWARD as the scroll grows: the row shown at a given
+/// height is the one `scroll` px ABOVE it, which is water falling.
 fn column_pieces(frame_h: u32, pattern_px: u32, scroll: f32) -> Vec<(u32, u32, f32)> {
     let p = pattern_px.clamp(1, frame_h.max(1));
     let phase = scroll.rem_euclid(p as f32).floor() as i64;
@@ -1606,7 +1608,7 @@ fn column_pieces(frame_h: u32, pattern_px: u32, scroll: f32) -> Vec<(u32, u32, f
     let mut at = 0i64;
     while at < i64::from(frame_h) {
         // The row of the strip's repeat that belongs at this dst row.
-        let row = (at + phase) % i64::from(p);
+        let row = (at - phase).rem_euclid(i64::from(p));
         let rows = (i64::from(p) - row).min(i64::from(frame_h) - at) as u32;
         pieces.push((row as u32, rows, at as f32));
         at += i64::from(rows);
@@ -2440,14 +2442,31 @@ mod tests {
             column_pieces(H, P, 1_000.3),
             column_pieces(H, P, 1_000.3 - 37.0 * P as f32)
         );
-        // One pixel of scroll moves the tiling by one row of the repeat:
-        // the water runs continuously, it does not step or skip.
-        let one = column_pieces(H, P, 1.0);
-        assert_eq!(one[0].0, 1, "scroll 1 draws the repeat from row 1");
-        let none = column_pieces(H, P, 0.0);
-        assert_eq!(none[0].0, 0);
+        // The water runs DOWN the column: one more pixel of scroll
+        // shows, at every height, the row of the repeat that was one
+        // pixel ABOVE that height before.
+        let at0 = column_pieces(H, P, 0.0);
+        assert_eq!(column_row_at(&at0, 0), 0, "no scroll draws the repeat from its top");
+        for y in [1u32, 7, 26, 27, 100, H - 1] {
+            let s1 = column_pieces(H, P, 1.0);
+            assert_eq!(
+                column_row_at(&s1, y),
+                column_row_at(&at0, y - 1),
+                "scroll +1 must carry the pattern down to y={y}, not up"
+            );
+        }
         // A frame shorter than the repeat still draws its whole box.
         let short = column_pieces(4, P, 13.0);
         assert_eq!(short.iter().map(|p| p.1).sum::<u32>(), 4);
+    }
+
+    /// Which row of the strip's repeat a column tiling shows at height
+    /// `y` inside the column's box.
+    fn column_row_at(pieces: &[(u32, u32, f32)], y: u32) -> u32 {
+        pieces
+            .iter()
+            .find(|(_, rows, dy)| *dy as u32 <= y && y < *dy as u32 + *rows)
+            .map(|(row, ..)| *row)
+            .expect("the column is drawn at every height")
     }
 }
