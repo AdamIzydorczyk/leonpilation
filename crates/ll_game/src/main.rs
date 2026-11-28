@@ -306,15 +306,30 @@ impl Game {
         self.chisel_timeline =
             find_timeline(&level.manifest.animations, "A_KILOF", "use").cloned();
         let pass = self.chisel_timeline.as_ref().and_then(chisel_pass);
-        self.chisel_zone = match pass {
-            Some((ticks, step)) => level_chisel(&level.manifest.regions).map(|mut z| {
-                z.pass_ticks = ticks;
-                z.step = step;
+        if let (Some(tl), Some(p)) = (self.chisel_timeline.as_mut(), &pass) {
+            // Keep only the rows the cycle actually runs. The authored
+            // list continues past the `GOTO_REL` (the `GEN K_GEN1/K_GEN2`
+            // rows the exit plays) and opens with the rdir/lock entry
+            // rows; the state re-plays the loop span and nothing else
+            // while it climbs, so that span alone is what the animator
+            // may cycle — playing the whole list made the art walk into
+            // poses it never reaches and stall a full second in them.
+            tl.timeline = tl.timeline[p.from..=p.to].to_vec();
+            tl.moves.retain(|(m, ..)| *m >= p.from && *m <= p.to);
+            for m in &mut tl.moves {
+                m.0 -= p.from;
+            }
+            tl.loops.clear();
+        }
+        self.chisel_zone = match &pass {
+            Some(p) => level_chisel(&level.manifest.regions).map(|mut z| {
+                z.pass_ticks = p.ticks;
+                z.step = p.step;
                 z
             }),
             None => None,
         };
-        self.chisel_seconds = pass.map_or(0.0, |(ticks, _)| ticks as f32 * PHYS_DT);
+        self.chisel_seconds = pass.as_ref().map_or(0.0, |p| p.ticks as f32 * PHYS_DT);
         if let Some(z) = &self.chisel_zone {
             log::info!(
                 "the level's place for the pickaxe: box ({:.0},{:.0};{:.0},{:.0}) up to y={:.0}, {} px a pull over {:.2} s",
@@ -1815,10 +1830,11 @@ const KILOF_ROW_MS_SCALE: f32 = 2.0;
 /// What one pass of `A_KILOF`'s rows is worth: the loop the state writes
 /// and the `m dx,dy` words inside it. The rows loop (`1,300,GOTO_REL 3`)
 /// and the pull is written on a row of that loop, so a pass IS that span
-/// of rows and the step IS what they command — neither the reach of a
-/// pull nor its place in the cycle is the engine's; only the clock is
-/// (see `KILOF_ROW_MS_SCALE`).
-fn chisel_pass(tl: &StateTimeline) -> Option<(i64, (f32, f32))> {
+/// of rows — rows `from..=to` of the timeline, the cycle the state plays
+/// and re-plays — and the step IS what they command; neither the reach
+/// of a pull nor its place in the cycle is the engine's. The clock is
+/// the one authored figure the engine rescales (see `KILOF_ROW_MS_SCALE`).
+fn chisel_pass(tl: &StateTimeline) -> Option<ChiselPass> {
     let (at, target) = *tl.loops.iter().find(|(row, target)| {
         tl.moves.iter().any(|(m, _, _)| *m >= *target && *m <= *row)
     })?;
@@ -1828,7 +1844,16 @@ fn chisel_pass(tl: &StateTimeline) -> Option<(i64, (f32, f32))> {
     let ticks = (ms / KILOF_ROW_MS_SCALE / 1000.0 / PHYS_DT).round() as i64;
     let dx: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, x, _)| *x as f32).sum();
     let dy: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, _, y)| *y as f32).sum();
-    (ticks > 0 && dy < 0.0).then_some((ticks, (dx, dy)))
+    (ticks > 0 && dy < 0.0).then_some(ChiselPass { from, to, ticks, step: (dx, dy) })
+}
+
+/// One pass as read off the state: the span of rows the cycle runs, the
+/// clock for that span, and the displacement its `m` words command.
+struct ChiselPass {
+    from: usize,
+    to: usize,
+    ticks: i64,
+    step: (f32, f32),
 }
 
 /// The level's place for the pickaxe: the `KILOF_PL` box its own ANI2
