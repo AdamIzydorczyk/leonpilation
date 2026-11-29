@@ -24,6 +24,7 @@ pub mod pcx;
 pub mod pcm;
 pub mod plt;
 pub mod seq;
+pub mod wav;
 
 mod error;
 

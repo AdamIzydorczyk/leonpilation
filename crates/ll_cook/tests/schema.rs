@@ -3,8 +3,8 @@
 
 use ll_cook::manifest::{
     BakedLayer, Blockade, Ground, HudItem, LevelInfo, Manifest, ObjectAnim, ObjectPhysics,
-    PlacedObject, PointI32, Region, SizeU32, SpriteFrame, SpriteSheet, StateTimeline,
-    FORMAT_VERSION,
+    PlacedObject, PointI32, Region, SizeU32, SoundEvent, SoundFormat, SpriteFrame, SpriteSheet,
+    StateTimeline, FORMAT_VERSION,
 };
 
 fn sample() -> Manifest {
@@ -110,6 +110,19 @@ fn sample() -> Manifest {
         regions: vec![Region { kind: "DRECT".into(), rect: [988, 645, 1340, 750] }],
         // …and the walls of the `blokady=` file the level names (zar.blk).
         walls: vec![Blockade { x: 1299, y: 341, len: 118 }],
+        // …and the level's own sound list, one row of it as the cook
+        // writes it: index, name, path, the rate the level asks for, and
+        // what the file really is.
+        sounds: vec![SoundEvent {
+            index: 0,
+            name: "miecz.wav".into(),
+            file: "sounds/miecz.wav".into(),
+            play_rate: 16_400,
+            format: SoundFormat { bits: 8, channels: 1, rate: 22_050 },
+            frames: 1_486,
+            duration_s: 0.067_392_29,
+        }],
+        music: Some("zaria.mod".into()),
     }
 }
 

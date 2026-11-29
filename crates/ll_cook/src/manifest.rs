@@ -10,7 +10,9 @@ use serde::{Deserialize, Serialize};
 /// 21: object states carry the SOLID-family word their `control=` writes
 /// (`ObjectAnim::solid`), which is what says whether the object is a
 /// body while it is in that state.
-pub const FORMAT_VERSION: u32 = 24;
+/// 25: the level's own sound list (`manifest.sounds`, positional, with
+/// the authored playback rate) and its music track name.
+pub const FORMAT_VERSION: u32 = 25;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -329,6 +331,65 @@ pub struct ObjectPhysics {
     pub gravity: [f32; 2],
 }
 
+/// One entry of the level's positional sound list.
+///
+/// The list is the `sample.des` the level's descriptor names
+/// (`ZARIA1.DES`: `sample=sample.des`), which the HD `ETAPY` block
+/// carries under its own `SAMPLE.DES` key. The authored `sample=N` on a
+/// placement indexes into it, which is how ZARIA.01's `KORONA`
+/// placements carry `sample=18` → `korona.wav` and its two `SURPRISE`
+/// boxes carry `sample=19` → `surprise.wav`. The second number on every
+/// line is the rate to play the file AT, and it is NOT the file's own
+/// rate: ZARIA.01 asks 16 400 Hz for all 26 of its sounds and
+/// 13 400 Hz for the lion-in-water one, while the files behind them are
+/// recorded at 11 025/16 000/16 726 Hz.
+///
+/// This is the map the reference project recorded as missing ("`.des
+/// sample=sound.des` (logical-name → WAV map) is absent from the
+/// shipped data", its PLAN §"SFX") — it is not absent: it is inside the
+/// level's own `ETAPY` block, for every level that has sounds at all
+/// (KADMAR.07 writes its variant as `SAMPLE.LST`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SoundEvent {
+    /// The index an authored `sample=` value addresses. Row order in the
+    /// level's list IS the index; nothing re-sorts it.
+    pub index: u32,
+    /// The logical name, exactly as authored, lowercase: `miecz.wav`,
+    /// `jump.wav`, `metal.wav`, `katapult.wav`, `wpad.wav`, `sep.wav`,
+    /// `drab.wav`, `rzut.wav`, `kilof.wav`, `kokos.wav`, `au.wav`,
+    /// `liszka.wav`, `balon.wav`, `pajakat.wav`, `korona.wav`,
+    /// `surprise.wav`, `wodospad.wav`, … ZARIA.01's 27 rows are the
+    /// game's own verbs, which is why the engine plays THESE and does
+    /// not invent a table.
+    pub name: String,
+    /// The bundle file holding the samples: path relative to the
+    /// manifest file, as every other baked asset path here.
+    pub file: String,
+    /// The rate the level asks for, Hz — from the same line. Playback
+    /// resamples the file to this; it is part of the authored sound.
+    pub play_rate: u32,
+    /// What the file actually is, read from its own `fmt ` chunk, so the
+    /// engine never has to open it to know how to decode it.
+    pub format: SoundFormat,
+    /// Sample frames in the file, and its length at its OWN rate. The
+    /// engine's loop gates (a waterfall runs while its column stands)
+    /// are asked in seconds, so they are computed once here.
+    pub frames: u32,
+    pub duration_s: f32,
+}
+
+/// The `fmt ` of a cooked sound file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SoundFormat {
+    /// PCM samples: 8-bit UNSIGNED (`0x80` is silence) or 16-bit signed.
+    /// 262 of the shipped 269 are the first, 7 the second; no shipped
+    /// sound is anything else.
+    pub bits: u16,
+    pub channels: u16,
+    /// The file's recorded rate, Hz.
+    pub rate: u32,
+}
+
 /// What one `SURPRISE` placement was authored to hand out. These are
 /// the ONLY four words the class's property reader reads (`LEO.EXE`
 /// `0x3e5e0`: `' sample = %d '`@0x91471, `' effects = %s '`@0x9147f,
@@ -529,6 +590,17 @@ pub struct Manifest {
     /// cook could not read.
     #[serde(default)]
     pub hud: Vec<HudItem>,
+    /// The level's own sound list, positional (see [`SoundEvent`]):
+    /// `sample=` on any placement indexes into THIS. Empty for a level
+    /// whose descriptor names no `sample=` file.
+    #[serde(default)]
+    pub sounds: Vec<SoundEvent>,
+    /// The level's music track, `muzyka=` in its descriptor —
+    /// ZARIA.01 says `zaria.mod`. Carried as the authored name: the
+    /// `.MOD` tracker files (22 in the `SOUND` archive) are not decoded
+    /// by this engine yet, so there is nothing to play from it.
+    #[serde(default)]
+    pub music: Option<String>,
 }
 
 impl Manifest {
@@ -549,6 +621,8 @@ impl Manifest {
             regions: Vec::new(),
             walls: Vec::new(),
             hud: Vec::new(),
+            sounds: Vec::new(),
+            music: None,
         }
     }
 }

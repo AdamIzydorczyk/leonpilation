@@ -3,7 +3,7 @@
 //! `LL_CD`, skipped when that tree is not present). These pins are the
 //! contract the cooker and engine rely on.
 
-use ll_format::{des, llrs, mov, pcx, pcm, seq};
+use ll_format::{des, llrs, mov, pcx, pcm, seq, wav};
 
 fn data_dir() -> std::path::PathBuf {
     let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
@@ -225,6 +225,124 @@ fn zaria1_level_descriptor_from_leveldes() {
     assert_eq!(d.get("platformy"), Some("zaria_a.plt"));
     assert_eq!(d.get("paleta"), Some("zar.pal"));
     assert_eq!(d.get("belka"), Some("belka.des"), "the interface belt is named");
+    // The level's own sound wiring, both of it: the track it plays and
+    // the event list its sounds are indexed by.
+    assert_eq!(d.get("muzyka"), Some("zaria.mod"), "the level's music");
+    assert_eq!(d.get("sample"), Some("sample.des"), "the level's sound list");
+}
+
+/// The `SOUND` archive, end to end: 269 of its records are plain
+/// RIFF/WAVE and every one of them parses. The census of what the
+/// shipped sound bank actually IS lives here as a test, because the
+/// engine's audio path is written against exactly those numbers —
+/// mono, 8-bit unsigned, at a rate the level overrides.
+#[test]
+fn sound_archive_is_269_wavs_all_of_them_mono_pcm() {
+    let c = load_container("SOUND");
+    let wavs: Vec<&llrs::Slot> = c
+        .slots()
+        .iter()
+        .filter(|s| s.id == 1 && s.name.as_deref().is_some_and(|n| n.ends_with(".WAV")))
+        .collect();
+    assert_eq!(wavs.len(), 269, "the other 22 records are .MOD tracks");
+    let mut rates = std::collections::BTreeMap::new();
+    let mut widths = std::collections::BTreeMap::new();
+    for slot in &wavs {
+        let name = slot.name.clone().unwrap_or_default();
+        let w = wav::Wave::parse(c.payload(slot).unwrap())
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        assert_eq!(w.format.format, wav::PCM_INT, "{name} is not plain PCM");
+        assert_eq!(w.format.channels, 1, "{name} is not mono");
+        assert!(!w.data.is_empty(), "{name} has no samples");
+        *rates.entry(w.format.rate).or_insert(0) += 1;
+        *widths.entry(w.format.bits).or_insert(0) += 1;
+    }
+    assert_eq!(rates[&16_000], 114, "the most common rate");
+    assert_eq!(rates[&11_025], 56);
+    assert_eq!(rates[&16_726], 61);
+    assert_eq!(widths[&8], 262, "8-bit unsigned is the shipped width");
+    assert_eq!(widths[&16], 7);
+    // Exactly one file in the bank is recorded at 16 400 Hz — and 16 400
+    // is the rate EVERY level's sample list asks for. The bank was
+    // recorded to match the list; the list is not a guess.
+    assert_eq!(rates[&16_400], 1, "one file is at the authored playback rate");
+    // TWO files write a trailing LIST chunk with a nonsense length (GB in
+    // a kB file). Named here so the parser's clamping stays a known
+    // decision about real data, not a quiet one.
+    for bad in ["OGIEN1.WAV", "K2KROK1.WAV"] {
+        let w = wav::Wave::parse(c.payload(c.find(bad).unwrap()).unwrap())
+            .unwrap_or_else(|e| panic!("{bad} must still read: {e}"));
+        assert!(!w.data.is_empty(), "{bad} loses its samples to its own trailer");
+    }
+    // The one thing about this format a reader gets wrong: 8-bit WAV is
+    // UNSIGNED, so silence is 0x80, not 0. Measured over the whole bank:
+    // every file's samples sit centred on 0x80, which is what unsigned
+    // encoding looks like; a signed reading would hear a click on every
+    // one of them.
+    let (mut near_80, mut near_00) = (0usize, 0usize);
+    for slot in &wavs {
+        let w = wav::Wave::parse(c.payload(slot).unwrap()).unwrap();
+        if w.format.bits != 8 {
+            continue;
+        }
+        let mean = w.data.iter().map(|&b| b as usize).sum::<usize>() / w.data.len();
+        if (mean as i64 - 128).abs() < mean as i64 {
+            near_80 += 1;
+        } else {
+            near_00 += 1;
+        }
+    }
+    assert_eq!((near_80, near_00), (262, 0), "the bank is unsigned 8-bit, centred on 0x80");
+}
+
+/// The level's `sample.des`: the event list every authored `sample=N`
+/// indexes into, and the file behind each entry. ZARIA.01's 27 names
+/// are the game's own verbs — sword, jump, metal (the boulder), the
+/// catapult, landing, the SEP, ladder, throw, pickaxe, coconut, wind,
+/// hurt, the lizard, the balloon, the spider, the crown, the box, the
+/// waterfall — which is why this list, not a guess, decides what the
+/// engine plays.
+#[test]
+fn zaria01_names_its_own_sound_list_and_every_file_in_it_exists() {
+    let Some(tree) = ref_tree() else { eprintln!("skip: reference tree absent"); return };
+    let bytes = std::fs::read(tree.join("LEO_HDD/ETAPY")).unwrap();
+    let c = llrs::Container::parse(&bytes).unwrap();
+    let zaria = c.find("ZARIA.01").unwrap();
+    let rec = c.block_find(zaria, "SAMPLE.DES").unwrap().unwrap();
+    let text = std::str::from_utf8(c.payload(&rec).unwrap()).unwrap();
+    let rows: Vec<Vec<String>> = text
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(|l| l.split(',').map(str::to_owned).collect())
+        .collect();
+    assert_eq!(rows.len(), 27);
+    assert_eq!(rows[0][0], "miecz.wav", "index 0 is the sword");
+    assert_eq!((rows[1][0].as_str(), rows[1][1].as_str()), ("jump.wav", "16400"));
+    assert_eq!(rows[18][0], "korona.wav", "the crown's authored sample=18");
+    assert_eq!(rows[19][0], "surprise.wav", "the question-mark box's sample=19");
+    assert_eq!(
+        (rows[25][0].as_str(), rows[25][1].as_str()),
+        ("lewzwody.wav", "13400"),
+        "the one rate the level changes"
+    );
+    let sounds = load_container("SOUND");
+    for row in &rows {
+        let slot = sounds
+            .find(&row[0].to_uppercase())
+            .unwrap_or_else(|| panic!("{} is named by the level and missing from SOUND", row[0]));
+        let w = wav::Wave::parse(sounds.payload(slot).unwrap()).unwrap();
+        // The number in the level's list is the rate the engine must play
+        // the file AT — and it is not the file's own recorded rate.
+        let asked = row[1].parse::<u32>().unwrap();
+        assert_eq!(asked, if row[0] == "lewzwody.wav" { 13_400 } else { 16_400 });
+        assert_ne!(
+            w.format.rate, asked,
+            "{} was recorded at {}, not at the rate asked",
+            row[0],
+            w.format.rate
+        );
+    }
 }
 
 #[test]

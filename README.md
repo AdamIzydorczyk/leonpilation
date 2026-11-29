@@ -1139,6 +1139,53 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # them; and what the six letters of `effects=` really are, which is the
 # only thing standing between this engine's book-authored pool and the
 # per-box pool the levels actually wrote (ROADMAP).
+# A `sample=` ON A PLACEMENT IS AN INDEX INTO THE LEVEL'S OWN LIST, and
+# that list is in the shipped data. `ZARIA1.DES` names it — `sample=
+# sample.des` — and the level's own `ETAPY` block carries that file
+# (`SAMPLE.DES`, 476 bytes): 27 rows of `name,rate` in the order the
+# level wrote them, and ZARIA.01's are the game's own verbs — `miecz`,
+# `jump`, `metal`, `katapult`, `wpad`, `sep`, `drab`, `rzut`, `kilof`,
+# `kokos`, `przedm`, `nosor`, `au`, `liszka`, `balon`, `pajakat`,
+# `pajakde`, `spider`, `korona`, `surprise`, `liszkat`, `sepat`,
+# `nosoat`, `nosode`, `lewglaz`, `lewzwody`, `wodospad`. ROW ORDER IS
+# THE INDEX: exactly three placements in this level carry the word — the
+# crown at (1510,620) with `sample=18` → `korona.wav`, and the two
+# question-mark boxes with `sample=19` → `surprise.wav` (the power-up
+# record above). So a box's `sample=` was never a global sound id. The
+# reference project wrote this map off as absent from the shipped data
+# ("`.des sample=sound.des` (logical-name → WAV map) is absent", its
+# PLAN §SFX); it is not absent, and the law holds level to level —
+# KADMAR.07 writes its list as `SAMPLE.LST`, SADES.06 as `SOUND.DES`,
+# and SADES.06 names `strzal1.wav` TWICE, at 32 000 and at 8 200. The
+# row is the index, not the file: both rows exist, the bytes are one.
+# THE SECOND NUMBER IS THE RATE TO PLAY AT, and it is not the rate the
+# file was recorded at. ZARIA.01 asks 16 400 Hz for 26 of its sounds and
+# 13 400 Hz for one — `lewzwody.wav`, the lion in the water — while the
+# files behind them are recorded at 11 025/16 000/16 726/22 050 Hz. And
+# of the whole bank, exactly ONE file is recorded at 16 400: a bank made
+# FOR this list. So playback resamples, and a sound played at its own
+# recorded rate is not the sound the level authored.
+# THE BANK IS THE CD's `SOUND` CONTAINER: 291 records — 269 `.WAV` and
+# 22 `.MOD` — and every WAV payload is a plain RIFF/WAVE stored verbatim.
+# All 269 are PCM MONO; 262 are 8-bit UNSIGNED (`0x80` is silence —
+# measured over every file, since a signed reading clicks on every one)
+# and 7 are 16-bit. Two of them, `OGIEN1.WAV` and `K2KROK1.WAV`, declare
+# a trailing `LIST` of 2.68 GB and 2.32 GB in a 15 kB file, so a chunk
+# claiming more than the payload holds is CLAMPED and skipped rather than
+# an error: `fmt ` and `data` come first in every shipped file, and
+# losing a playable sound over a corrupt trailer is the wrong trade. Both
+# files are named in the tests so the clamping stays a decision.
+# WHAT THE COOK DOES NOW: it reads the level's own list, copies each file
+# VERBATIM into the bundle (`assets_cooked/zaria-01/sounds/`, 27 files,
+# 384 kB), and keeps every row in `manifest.sounds[]` — index, name,
+# path, the asked `play_rate`, and the `fmt ` read off the file itself
+# (FORMAT_VERSION 25). The music the descriptor names (`muzyka=zaria.mod`)
+# is carried as a NAME and cooked as nothing: the `.MOD` modules are not
+# decoded here, and a chiptune stand-in would be this engine's music, not
+# the level's. PLAYING them is the open half (ROADMAP): the events this
+# level already names in its own log lines — the sword, the jump, the
+# boulder's `metal`, the pickaxe, the crown, the box, the falls — are
+# what answers with these files, at the rate the level asked for.
 # THE LOOK OF THEM — what the original actually draws. Its power-ups are
 # PROPS with their own art, placed by the level that can offer them:
 # KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of

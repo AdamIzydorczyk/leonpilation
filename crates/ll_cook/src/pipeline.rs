@@ -6,10 +6,10 @@
 //! - `--reference` (HD install): the text layer — LEVELDES wiring, and the
 //!   HD ETAPY/ANIMACJE holding `.DES`, `.PAL`, `.PLT`, `.MOV` records.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use ll_format::{blk, des, mov, pal, pcx, pcm, plt, seq};
+use ll_format::{blk, des, mov, pal, pcx, pcm, plt, seq, wav};
 use ll_format::llrs::Container;
 
 use crate::cook::{
@@ -18,7 +18,8 @@ use crate::cook::{
 };
 use crate::manifest::{
     self, BakedLayer, Blockade, Ground, LevelInfo, Manifest, ObjectAnim, ObjectPhysics,
-    PlacedObject, PointI32, PowerUp, Region, SizeU32, SpriteFrame, SpriteSheet, StateTimeline,
+    PlacedObject, PointI32, PowerUp, Region, SizeU32, SoundEvent, SoundFormat, SpriteFrame,
+    SpriteSheet, StateTimeline,
 };
 use crate::objects;
 
@@ -43,6 +44,7 @@ pub struct CookSummary {
     pub regions: usize,
     pub walls: usize,
     pub hud: usize,
+    pub sounds: usize,
 }
 
 pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
@@ -69,11 +71,30 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
         opts.reference.join("LEO/ANIMACJE"),
     ])?;
 
+    // The sound bank, if the tree has one: NOT part of a level's own
+    // data — the CD's `SOUND` archive, which each level's sample list
+    // indexes into by name. Optional on purpose: cooking a level whose
+    // tree carries no archive (or which names no sounds) must still work.
+    let sound_raw = [
+        opts.data.join("SOUND"),
+        opts.reference.join("LEO/SOUND"),
+        opts.reference.join("LEO_HDD/SOUND"),
+    ]
+    .into_iter()
+    .find(|p| p.exists())
+    .map(|p| read_file(&p))
+    .transpose()?;
+
     let des_c = Container::parse(&des_raw).map_err(fmt_err("LEVELDES"))?;
     let etapy_cd = Container::parse(&etapy_cd).map_err(fmt_err("ETAPY (CD)"))?;
     let etapy_hd = Container::parse(&etapy_hd).map_err(fmt_err("ETAPY (HD)"))?;
     let anim_cd = Container::parse(&anim_cd).map_err(fmt_err("ANIMACJE (CD)"))?;
     let anim_hd = Container::parse(&anim_hd).map_err(fmt_err("ANIMACJE (HD)"))?;
+    let sound_c = sound_raw
+        .as_deref()
+        .map(Container::parse)
+        .transpose()
+        .map_err(fmt_err("SOUND"))?;
 
     let level_des = find_level_des(&des_c, opts.level)?;
     let mut manifest = Manifest::new(opts.level);
@@ -156,6 +177,23 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     summary.hud = bake_hud(
         opts, &level_dir, &level_des, &etapy_cd, &etapy_hd, &palette, &mut manifest,
     )?;
+
+    // The level's sound list (`sample=`), its samples copied verbatim
+    // into the bundle, and the music track it names. ZARIA.01: 27 rows —
+    // `miecz, jump, metal, katapult, wpad, sep, drab, rzut, kilof,
+    // kokos, przedm, nosor, au, liszka, balon, pajakat, pajakde, spider,
+    // korona, surprise, liszkat, sepat, nosoat, nosode, lewglaz,
+    // lewzwody, wodospad` — the game's own verbs, and `zaria.mod`.
+    let (sounds, music) = bake_sounds(
+        &level_dir,
+        sound_c.as_ref(),
+        &etapy_hd,
+        opts.level,
+        &level_des,
+    )?;
+    manifest.sounds = sounds;
+    manifest.music = music;
+    summary.sounds = manifest.sounds.len();
 
     let ron = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
         .map_err(|e| CookError::Format { what: "manifest".into(), message: e.to_string() })?;
@@ -631,6 +669,112 @@ fn bake_walls(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) 
         .into_iter()
         .map(|b| Blockade { x: b.x, y: b.y, len: b.len })
         .collect())
+}
+
+/// The level's own sound list, resolved to real samples, plus the music
+/// track its descriptor names.
+///
+/// `sample=` names a list file the level's own `ETAPY` block carries
+/// (`SAMPLE.DES`; KADMAR.07 writes its variant as `SAMPLE.LST`). Its row
+/// order IS the index every authored `sample=N` on a placement addresses —
+/// which is how ZARIA.01's `KORONA` placements mean `korona.wav` and its
+/// `SURPRISE` boxes mean `surprise.wav`. Each row's second number is the
+/// rate to play the file AT, and the samples live in the CD `SOUND`
+/// archive under the same name. Every file is copied VERBATIM into the
+/// bundle — it is already plain PCM, playable as it stands — and its
+/// `fmt ` is read once here, so the engine never has to guess a width or
+/// a rate.
+///
+/// A level that names no list, names one it does not carry, or ships no
+/// `SOUND` archive has no sounds: the level is unchanged, not broken.
+fn bake_sounds(
+    level_dir: &Path,
+    sound_c: Option<&Container<'_>>,
+    etapy_hd: &Container<'_>,
+    level: &str,
+    level_des: &des::LevelDes,
+) -> Result<(Vec<SoundEvent>, Option<String>), CookError> {
+    let music = level_des.get("muzyka").map(str::to_owned);
+    let Some(list_name) = level_des.get("sample") else {
+        return Ok((Vec::new(), music));
+    };
+    let Some(sounds) = sound_c else {
+        log::warn!("{level} names {list_name} but no SOUND archive was given: no sounds");
+        return Ok((Vec::new(), music));
+    };
+    let Ok(rec) = find_record(etapy_hd, level, list_name) else {
+        log::warn!("sample list {list_name} not found for {level}: the level has no sounds");
+        return Ok((Vec::new(), music));
+    };
+    let text = decode_text(payload(etapy_hd, &rec)?);
+    let sound_dir = level_dir.join("sounds");
+    std::fs::create_dir_all(&sound_dir).map_err(|e| CookError::Io {
+        path: sound_dir.display().to_string(),
+        source: e,
+    })?;
+    let list_label = rec.name.clone().unwrap_or_else(|| "sample list".into());
+    let mut out = Vec::new();
+    let mut written: BTreeSet<String> = BTreeSet::new();
+    for (index, line) in text.lines().map(str::trim).filter(|l| !l.is_empty()).enumerate() {
+        let mut fields = line.split(',').map(str::trim);
+        let name = fields.next().filter(|s| !s.is_empty());
+        let rate = fields.next().filter(|s| !s.is_empty());
+        let (Some(name), Some(rate)) = (name, rate) else {
+            log::warn!("{level} sample row {index}: {line:?} is not `name,rate`");
+            continue;
+        };
+        let Some(slot) = sounds.find(name) else {
+            log::warn!("{list_label} names {name}; the SOUND archive has no such record");
+            continue;
+        };
+        let bytes = payload(sounds, slot)?;
+        let wave = match wav::Wave::parse(bytes) {
+            Ok(w) => w,
+            Err(e) => {
+                log::warn!("{name} ({level} sample {index}) is not a readable WAV: {e}");
+                continue;
+            }
+        };
+        let play_rate = match rate.parse::<u32>() {
+            Ok(r) if r > 0 => r,
+            _ => {
+                log::warn!(
+                    "{level} asks {name} for an unusable rate {rate:?}: playing its own \
+                     {} Hz",
+                    wave.format.rate
+                );
+                wave.format.rate
+            }
+        };
+        // The file is copied verbatim — 8-bit unsigned or 16-bit signed
+        // PCM mono is what the game plays — under the lowercase name, the
+        // convention every baked path here uses. Two rows MAY name one
+        // file at different rates (SADES.06 does exactly that with
+        // `strzal1.wav`, at 32 000 and 8 200): the row is the index, not
+        // the file, so both events exist and the bytes land on disk once.
+        let stored = name.to_lowercase();
+        if written.insert(stored.clone()) {
+            write_bytes(&sound_dir.join(&stored), bytes)?;
+        }
+        out.push(SoundEvent {
+            // Row order IS the index. A text list of dozens of rows: this
+            // count cannot approach u32.
+            index: index as u32,
+            name: stored.clone(),
+            file: format!("sounds/{stored}"),
+            play_rate,
+            format: SoundFormat {
+                bits: wave.format.bits,
+                channels: wave.format.channels,
+                rate: wave.format.rate,
+            },
+            // A shipped sound is ≤ 300 kB: its frame count cannot
+            // approach u32 either.
+            frames: wave.frames() as u32,
+            duration_s: wave.duration_seconds(),
+        });
+    }
+    Ok((out, music))
 }
 
 /// Resolve the level's object-placement lists into world instances:

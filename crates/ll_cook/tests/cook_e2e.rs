@@ -350,4 +350,66 @@ fn cook_zaria01_end_to_end() {
         2,
         "A_KILOF and A_SCIAG are the only states that move themselves"
     );
+
+    // The level's OWN sound list. ZARIA1.DES says `sample=sample.des`,
+    // and the level's ETAPY block carries that file: 27 rows of
+    // `name.wav,rate`, in the order the authored `sample=N` on a
+    // placement indexes into. This is the map the reference project
+    // recorded as absent from the shipped data — it is not absent.
+    assert_eq!(summary.sounds, 27, "ZARIA.01 names 27 sounds");
+    assert_eq!(m.sounds.len(), 27);
+    assert_eq!(
+        m.sounds.iter().map(|s| s.index).collect::<Vec<_>>(),
+        (0..27).collect::<Vec<_>>(),
+        "row order IS the index: nothing re-sorts it"
+    );
+    let at = |i: u32| {
+        m.sounds
+            .iter()
+            .find(|s| s.index == i)
+            .unwrap_or_else(|| panic!("no sample {i}"))
+    };
+    // The two indexes the level's own placements actually use: its three
+    // KORONA lines carry `sample=18`, its two SURPRISE boxes `sample=19`.
+    assert_eq!(at(18).name, "korona.wav", "the crown's sound, by the level's index");
+    assert_eq!(at(19).name, "surprise.wav", "the question-mark box's sound");
+    // The names are the game's own verbs, and they are carried verbatim
+    // — this is why the engine plays the level's sounds and invents none.
+    for name in [
+        "miecz.wav", "jump.wav", "metal.wav", "katapult.wav", "wpad.wav", "drab.wav",
+        "rzut.wav", "kilof.wav", "kokos.wav", "au.wav", "balon.wav", "wodospad.wav",
+    ] {
+        assert!(m.sounds.iter().any(|s| s.name == name), "{name} is the level's own");
+    }
+    // The second number on the row is the rate to play AT, and it is not
+    // the file's recorded rate — 26 rows ask 16 400 Hz, the lion-in-water
+    // one asks 13 400, and every file behind them was recorded elsewhere.
+    assert_eq!(at(0).play_rate, 16_400, "the sword plays at the authored rate");
+    assert_eq!(at(25).name, "lewzwody.wav");
+    assert_eq!(at(25).play_rate, 13_400, "the one rate the level changes");
+    assert_ne!(at(25).format.rate, 13_400, "the file's own rate is not the asked one");
+    for s in &m.sounds {
+        assert_eq!(s.format.channels, 1, "{} is mono", s.name);
+        assert!([8, 16].contains(&s.format.bits), "{}: {} bit", s.name, s.format.bits);
+        assert!(s.frames > 0 && (s.frames as u64) < 1 << 20, "{}: {} frames", s.name, s.frames);
+        let secs = s.duration_s;
+        assert!((0.01..3.0).contains(&secs), "{}: {secs} s is not a game sound", s.name);
+        // The bytes are on disk, verbatim, and re-read as the same sound
+        // the manifest describes (they are NOT re-encoded).
+        let bytes = std::fs::read(dir.join(&s.file)).unwrap_or_else(|e| panic!("{}: {e}", s.file));
+        let wave = ll_format::wav::Wave::parse(&bytes)
+            .unwrap_or_else(|e| panic!("{}: {e}", s.name));
+        assert_eq!(wave.frames(), s.frames as usize, "{} frame count", s.name);
+        assert_eq!(wave.format.rate, s.format.rate, "{} rate", s.name);
+        assert_eq!(wave.format.bits, s.format.bits, "{} width", s.name);
+        assert!(wave.to_f32_samples().is_some(), "{} decodes for the mixer", s.name);
+    }
+    // The music is the track the descriptor names, carried as a NAME:
+    // the `.MOD` tracker files are not decoded by this engine, so there
+    // is deliberately no cooked audio for it.
+    assert_eq!(m.music.as_deref(), Some("zaria.mod"), "the level names its own track");
+    assert!(
+        !m.sounds.iter().any(|s| s.name.ends_with(".mod")),
+        "no .MOD is cooked as a sound effect"
+    );
 }
