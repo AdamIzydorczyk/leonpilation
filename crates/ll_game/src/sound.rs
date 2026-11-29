@@ -65,9 +65,16 @@ type Buffer = Arc<[f32]>;
 
 /// One sound playing now.
 struct Voice {
+    /// The row's own name. A one-shot never needs it; a STANDING voice is
+    /// found again by it when the level says the thing has stopped.
+    name: String,
     data: Buffer,
     /// Read position, in device frames.
     at: usize,
+    /// A standing sound is the level saying a thing RUNS — its waterfall
+    /// while the water flows. It never ends on its own: it starts again at
+    /// its first frame, and only `stand_off` takes it away.
+    standing: bool,
 }
 
 /// The mixer state the device callback owns.
@@ -87,21 +94,30 @@ impl Mixer {
     where
         T: cpal::Sample + cpal::FromSample<f32>,
     {
-        self.voices.retain(|v| v.at < v.data.len());
+        self.voices.retain(|v| v.standing || v.at < v.data.len());
         for frame in out.chunks_mut(self.channels.max(1)) {
             // Summed in f32 and converted once: the mix is scaled once
             // per frame, not once per channel, and a sum that reached
             // full scale still converts instead of wrapping around it.
             let mut sum = 0.0f32;
             for v in &mut self.voices {
-                // `get`, not an index: a voice's last frame is its last
-                // even when the callback outlives it, which is what a
-                // real callback does — the device asks for a block of
-                // frames and sounds end in the middle of one. Reading
-                // past the end panicked the audio thread (measured: a
-                // long run died in `cpal_alsa_out` with "index out of
-                // bounds: the len is 17382 but the index is 17382").
-                sum += v.data.get(v.at).copied().unwrap_or(0.0);
+                // A voice's last frame is its last even when the callback
+                // outlives it, which is what a real callback does — the
+                // device asks for a block of frames and sounds end in the
+                // middle of one. Reading past the end panicked the audio
+                // thread (measured: a long run died in `cpal_alsa_out`
+                // with "index out of bounds: the len is 17382 but the
+                // index is 17382"). A standing voice instead starts again:
+                // the level authored a LENGTH, not loop points, so the
+                // join is the raw one (ENGINE LAW) and a running
+                // waterfall is heard as running, not as one clip.
+                if v.at >= v.data.len() {
+                    if !v.standing || v.data.is_empty() {
+                        continue;
+                    }
+                    v.at = 0;
+                }
+                sum += v.data[v.at];
             }
             let mixed = (sum * MASTER).clamp(-0.999_5, 0.999_5);
             for channel in frame.iter_mut() {
@@ -201,7 +217,7 @@ impl Sound {
     /// not have — the cook already warned about that one.
     pub fn play_index(&self, index: u32) {
         match self.by_index.get(&index) {
-            Some(sample) => self.start(sample),
+            Some(sample) => self.start(sample, false),
             None => log::debug!("sound: this level has no sample {index}"),
         }
     }
@@ -214,7 +230,7 @@ impl Sound {
     /// stays silent for it.
     pub fn play(&self, name: &str) {
         match self.by_name.get(name) {
-            Some(sample) => self.start(sample),
+            Some(sample) => self.start(sample, false),
             None => log::debug!("sound: {name} is not in this level's list"),
         }
     }
@@ -266,18 +282,69 @@ impl Sound {
             .map(String::as_str)
     }
 
-    fn start(&self, sample: &Arc<Sample>) {
+    fn start(&self, sample: &Arc<Sample>, standing: bool) {
         let Some(mixer) = &self.mixer else { return };
-        log::debug!(
-            "sound: {} plays for {} ms at the asked rate",
-            sample.name,
-            self.length_ms(&sample.data)
-        );
         let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
-        if mixer.voices.len() >= MAX_VOICES {
-            mixer.voices.remove(0);
+        if mixer.voices.iter().filter(|v| !v.standing).count() >= MAX_VOICES {
+            // The level's standing sounds are never among the ones dropped
+            // to make room: they say what is running, and dropping one
+            // would be a lie about the world. If every live voice stands,
+            // this new one is what goes.
+            match mixer.voices.iter().position(|v| !v.standing) {
+                Some(i) => mixer.voices.remove(i),
+                None => return,
+            };
         }
-        mixer.voices.push(Voice { data: Arc::clone(&sample.data), at: 0 });
+        log::debug!(
+            "sound: {} plays for {} ms at the asked rate{}",
+            sample.name,
+            self.length_ms(&sample.data),
+            if standing { ", standing" } else { "" }
+        );
+        mixer.voices.push(Voice {
+            name: sample.name.clone(),
+            data: Arc::clone(&sample.data),
+            at: 0,
+            standing,
+        });
+    }
+
+    /// Starts the row this level names for a thing that RUNS — its
+    /// `wodospad.wav` (waterfall) while the authored columns of water
+    /// stand — and leaves it running, end to end and round again.
+    ///
+    /// Asking again for a row that already stands changes nothing, and that
+    /// is the point: the caller asks from the STATE of the world every tick
+    /// (`some fall is flowing`) instead of hunting for the edge where that
+    /// state began, and the sound cannot drift out of step with it.
+    pub fn stand(&self, name: &str) {
+        let Some(mixer) = &self.mixer else { return };
+        if mixer
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .voices
+            .iter()
+            .any(|v| v.standing && v.name == name)
+        {
+            return;
+        }
+        if let Some(sample) = self.by_name.get(name) {
+            self.start(sample, true);
+        } else {
+            log::debug!("sound: {name} is not in this level's list");
+        }
+    }
+
+    /// Takes a standing row away: the thing that made its sound has
+    /// stopped. A row that was never standing is not an error — the world
+    /// says what it says every tick.
+    pub fn stand_off(&self, name: &str) {
+        let Some(mixer) = &self.mixer else { return };
+        mixer
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .voices
+            .retain(|v| !(v.standing && v.name == name));
     }
 
     /// How long a loaded sample runs on this device: its frame count at
@@ -418,6 +485,15 @@ fn start(
 mod tests {
     use super::*;
 
+    /// A one-shot voice and a standing one: the mixer's own shape, and the
+    /// only difference between them is the flag.
+    fn shot(data: Buffer) -> Voice {
+        Voice { name: "t.wav".to_string(), data, at: 0, standing: false }
+    }
+    fn standing(data: Buffer) -> Voice {
+        Voice { name: "t.wav".to_string(), data, at: 0, standing: true }
+    }
+
     /// A sine at `hz` over `ms` milliseconds, sampled at `rate`.
     fn tone(rate: u32, hz: f64, ms: u32) -> Vec<f32> {
         let n = usize::try_from(rate * ms / 1_000).unwrap();
@@ -489,7 +565,7 @@ mod tests {
     #[test]
     fn a_voice_is_read_once_per_device_frame_and_dropped_on_the_next_callback() {
         let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
-        mixer.voices.push(Voice { data: Arc::from(tone(1_000, 50.0, 1_000)), at: 0 });
+        mixer.voices.push(shot(Arc::from(tone(1_000, 50.0, 1_000))));
         let mut out = vec![0.0f32; 1_000];
         mixer.fill(&mut out);
         assert_eq!(
@@ -513,7 +589,7 @@ mod tests {
         // is a block of frames, and sounds end in the middle of one. The
         // audio thread panicked on the frame past the end.
         let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
-        mixer.voices.push(Voice { data: Arc::from(vec![0.5f32; 4]), at: 0 });
+        mixer.voices.push(shot(Arc::from(vec![0.5f32; 4])));
         let mut out = vec![0.0f32; 10];
         mixer.fill(&mut out);
         assert_eq!(&out[..4], &[0.5 * MASTER; 4], "its four frames play");
@@ -527,7 +603,7 @@ mod tests {
     #[test]
     fn mono_reaches_every_channel_of_a_stereo_device_at_one_gain() {
         let mut mixer = Mixer { voices: Vec::new(), channels: 2 };
-        mixer.voices.push(Voice { data: Arc::from(vec![0.5f32; 8]), at: 0 });
+        mixer.voices.push(shot(Arc::from(vec![0.5f32; 8])));
         let mut out = vec![0.0f32; 10];
         mixer.fill(&mut out);
         assert_eq!(out[0], out[1], "mono in, both channels out");
@@ -545,7 +621,7 @@ mod tests {
         let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
         let loud: Buffer = Arc::from(vec![1.0f32; 8]);
         for _ in 0..4 {
-            mixer.voices.push(Voice { data: Arc::clone(&loud), at: 0 });
+            mixer.voices.push(shot(Arc::clone(&loud)));
         }
         let mut out = vec![0.0f32; 8];
         mixer.fill(&mut out);
@@ -562,7 +638,7 @@ mod tests {
     #[test]
     fn the_same_mix_reaches_a_16_bit_device_in_its_own_scale() {
         let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
-        mixer.voices.push(Voice { data: Arc::from(vec![0.5f32; 4]), at: 0 });
+        mixer.voices.push(shot(Arc::from(vec![0.5f32; 4])));
         let mut out = vec![0i16; 4];
         mixer.fill(&mut out);
         let expected = 0.5 * f64::from(MASTER) * f64::from(i16::MAX);
@@ -593,12 +669,81 @@ mod tests {
             by_name: names
                 .iter()
                 .map(|n| {
-                    let s = Sample { name: (*n).to_string(), data: Arc::from(Vec::<f32>::new()) };
+                    // Eight frames of a flat level, so the same bank can
+                    // also be asked what gets started and stopped.
+                    let s = Sample {
+                        name: (*n).to_string(),
+                        data: Arc::from(vec![0.5f32; 8]),
+                    };
                     ((*n).to_string(), Arc::new(s))
                 })
                 .collect(),
             ..Sound::default()
         }
+    }
+
+    /// The same bank with a mixer behind it: the questions about what
+    /// stands and what is taken away.
+    fn stage(names: &[&str]) -> Sound {
+        let bank = bank(names);
+        Sound {
+            by_name: bank.by_name,
+            mixer: Some(Arc::new(Mutex::new(Mixer { voices: Vec::new(), channels: 1 }))),
+            ..Sound::default()
+        }
+    }
+
+    /// The rows that stand are the level saying a thing RUNS. It has a
+    /// length, not loop points, so the join is the raw one and the sound
+    /// is heard as running rather than as one clip.
+    #[test]
+    fn a_standing_voice_starts_again_rather_than_ending() {
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        mixer.voices.push(standing(Arc::from(vec![0.5f32; 4])));
+        let mut out = vec![0.0f32; 10];
+        mixer.fill(&mut out);
+        assert!(out.iter().all(|s| *s > 0.0), "the callback never runs out of it");
+        assert_eq!(mixer.voices[0].at, 10 % 4, "the read position wrapped, and only the wraps");
+        mixer.voices.retain(|v| v.standing || v.at < v.data.len());
+        assert_eq!(mixer.voices.len(), 1, "and it is never dropped for being at its end");
+    }
+
+    /// The caller asks from the state of the world every tick, so the two
+    /// calls have to be idempotent — and the standing sound must not be
+    /// dropped to make room for a one-shot.
+    #[test]
+    fn standing_is_asked_once_and_taken_away_by_name() {
+        let s = stage(&["wodospad.wav", "au.wav"]);
+        for _ in 0..5 {
+            s.stand("wodospad.wav");
+        }
+        let live = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(live.voices.len(), 1, "asking five times is one sound");
+        assert!(live.voices[0].standing, "and it is the standing one");
+        drop(live);
+        for _ in 0..MAX_VOICES + 3 {
+            s.play("au.wav");
+        }
+        let live = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert!(live.voices.iter().any(|v| v.standing), "the water outlives the crowd");
+        assert!(
+            live.voices.iter().filter(|v| !v.standing).count() <= MAX_VOICES,
+            "the one-shots are what gets capped"
+        );
+        drop(live);
+        s.stand_off("wodospad.wav");
+        s.stand_off("wodospad.wav");
+        assert!(s.mixer.as_ref().unwrap().lock().unwrap().voices.iter().all(|v| !v.standing));
+    }
+
+    /// A bank answers every name question even when it is the silent kind,
+    /// and a row the level does not have is never invented.
+    #[test]
+    fn a_quiet_level_still_refuses_a_row_it_does_not_have() {
+        let s = bank(&["pajakat.wav"]);
+        s.stand("wodospad.wav");
+        s.stand_off("wodospad.wav");
+        assert!(s.mixer.is_none(), "no device, no voice, no change");
     }
 
     #[test]

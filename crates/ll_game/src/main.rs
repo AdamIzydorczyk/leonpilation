@@ -1368,6 +1368,21 @@ impl Game {
                     );
                 }
             }
+            // The level's water, heard while it runs. There is ONE row for
+            // it — `wodospad`, "waterfall", and `ZWODOSPD` is the class
+            // this level places — for three authored columns, so it is one
+            // standing sound for the level's falls, not three copies of the
+            // same sample in one frame. Asking from the state every tick is
+            // the shape: `stand`/`stand_off` are idempotent, so the sound
+            // cannot drift out of step with the water and nothing here has
+            // to find the tick a column was plugged. The lake has no row of
+            // its own in this level's list, so the pool stays silent, and
+            // that is the level's silence, not a gap here.
+            if self.falls.iter().any(|f| f.flowing()) {
+                self.sound.stand("wodospad.wav");
+            } else {
+                self.sound.stand_off("wodospad.wav");
+            }
             // The fight, then the balloons, the question-mark boxes and
             // the crowns, answered once both bodies have moved this tick.
             // The clocks of what the boxes handed over run on the same

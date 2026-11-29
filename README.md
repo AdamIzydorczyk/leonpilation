@@ -1271,10 +1271,27 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # row named for that animal with `at` on the end (`nosoat` — the level
 # shortens its own `NOSOROG` to `noso`), and the tick its last life ends
 # plays the one with `de` (`nosode`). A scorpion has no `sepde` row, so it
-# dies silent, and that silence is the level's. The engine only ever asks
+# dies silent, and that silence is the level's. And the level's WATER
+# stands: while any of its three authored columns runs, the row named
+# `wodospad` — "waterfall", the same word as the class `ZWODOSPD` the
+# level places — runs with them. The engine only ever asks
 # for a row by its authored name; a level whose list does not carry that
 # word is silent for that event, so a different level's list changes what
 # is heard and nothing else.
+# A STANDING SOUND IS NOT AN EVENT. `Sound::stand`/`stand_off` take the
+# row's NAME and are idempotent, so the caller asks from the STATE of the
+# world every tick — `some authored fall is flowing` — instead of hunting
+# for the tick that state began, and the sound cannot drift out of step
+# with the water. One voice, not three: the level wrote ONE row for its
+# three columns, and three copies of one sample in a frame is three times
+# the same noise. A standing voice starts again at its first frame when it
+# reaches its end: the level authored a LENGTH and not loop points, so the
+# join is the raw one (ENGINE LAW) and the sound of running water is heard
+# as running. It is never dropped to make room in the voice pool — it says
+# what is running, and dropping it would be a lie about the world. The pool
+# itself is silent, because this level's list has no row for a lake:
+# `lewzwody` is the lion in the water, `wodospad` is the falling of it,
+# and nothing else.
 # THE TWO PLACES THE NAME LAW NEEDS READING, AND BOTH ARE MARKED.
 # 1. `miecz` means sword, and ZARIA.01 has exactly one blade row while the
 # blades it puts in his hand are the machete and the packa — so that row
@@ -1374,6 +1391,18 @@ cargo run -p ll_game -q -- --give coconut --give coconut --give coconut \
 #   [INFO ll_game] the nosorog hits the lion for 10 at (1699,671): energy 90
 #   [INFO ll_game] the thrown pocisk reaches the nosorog at (1829,683): life 25 -> -10, it dies
 #   [DEBUG ll_game::sound] sound: nosode.wav plays for 1104 ms at the asked rate
+# and the level's water, standing while its columns run and silent when
+# the level starts with them cut — one line, because asking 120 times a
+# second for a row that already stands changes nothing:
+cargo run -p ll_game -q -- --spawn "1500,190" --steps 600 --script "w4.9"
+#   [DEBUG ll_game::sound] sound: wodospad.wav plays for 2685 ms at the asked
+#                            rate, standing
+cargo run -p ll_game -q -- --dry-falls --spawn "1090,620" --steps 700 --script "i2"
+#   …and no `wodospad` line at all: the sound follows the state of the
+#     water, not the existence of the level. Closing one of the three
+#     columns (pry the boulder at (1420,231) and let it settle —
+#     "waterfall at (1090,610) closed") leaves the sound running, because
+#     two of them still flow: it stops with the last one.
 # Every one of those scenarios ends on the same picture it ended on before
 # any of this existed, sound on or with `--mute`: `w4.9` from (1500,190)
 # at bea0f98a…, `a1` from (1150,660) at 4d6b0ec7…, `a3` from (260,200) at

@@ -523,12 +523,15 @@ opening chain. Concrete gaps to close:
   the animal's own `A_ATAK` begins and `nosode` the tick its last life
   ends; `pajakat`/`pajakde`, `liszkat`, `sepat` resolve the same way, and
   a scorpion with no `sepde` row dies silent because that is what this
-  level's list says. Still open, in this order: the level's STANDING
-  sounds — `wodospad` while its three authored columns stand, and the
-  lake — which need a loop that is started and stopped by state, not an
-  event — the `.MOD` music, which nothing here decodes yet, and the rows
-  no name law explains: `metal`, and the plain calls `nosor`, `liszka`,
-  `sep`, `spider`, and `metal`, which no name law explains
+  level's list says. And the level's STANDING water: `Sound::stand` /
+  `stand_off` take a row by name and are idempotent, so `frame` asks from
+  the state every tick — any authored `ZWODOSPD` column flowing — and
+  `wodospad.wav` runs with the falls, looping at the length the level
+  authored (it wrote no loop points), one voice for the three columns,
+  never evicted, and silent from the first tick with `--dry-falls`. Still
+  open, in this order: the `.MOD` music, which nothing here decodes yet,
+  and the rows no name law explains: `metal`, and the plain calls `nosor`,
+  `liszka`, `sep`, `spider`, and `metal`, which no name law explains
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.
