@@ -225,6 +225,10 @@ struct Game {
     /// flight state, the launch its rows write, and the smoke it turns
     /// into. None for a level that places nothing throwable.
     throw_record: Option<ThrowRecord>,
+    /// The same class read per animal: the animals whose OWN record
+    /// carried a `POCISK,…,0,0` line, and the record of the body that
+    /// line is. Empty for a level whose animals carry nothing.
+    ammo: BTreeMap<usize, ThrowRecord>,
     /// The bodies in the air this moment, fruit or egg, each with the
     /// record it flies under.
     thrown: Vec<Thrown>,
@@ -610,6 +614,38 @@ impl Game {
                 Creature::from_placed(i, o, (frame.w as i32, frame.h as i32))
             })
             .collect();
+        // Which of them the level gave something to throw. ZARIA.01 ends
+        // both its bird records with `POCISK,jajo.ani,jajo.mov,0,0` — a
+        // body of the fruit class, in that class's own egg art, standing
+        // at the animal — and an animal whose record wrote no such line
+        // has no ammunition and never throws.
+        self.ammo = self
+            .creatures
+            .iter()
+            .filter_map(|c| {
+                let parent = level.manifest.objects[c.src_index].pos;
+                ThrowRecord::carried_by(&level.manifest.objects, "POCISK", parent)
+                    .map(|r| (c.src_index, r))
+            })
+            .collect();
+        for c in &mut self.creatures {
+            if self.ammo.contains_key(&c.src_index) {
+                c.carries_thrown_body();
+            }
+        }
+        if !self.ammo.is_empty() {
+            log::info!(
+                "the level's animals carry {} thrown record(s): {}",
+                self.ammo.len(),
+                self.ammo
+                    .keys()
+                    .map(|i| format!("{} at ({},{})", kind_of(&level.manifest.objects, *i),
+                        level.manifest.objects[*i].pos.x,
+                        level.manifest.objects[*i].pos.y))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+        }
         self.gadgets = level_gadgets(&level.manifest.objects);
         // The level's walking surface, built first: the boulders of the
         // cliff head are placed ON it (their authored position is where
@@ -995,11 +1031,32 @@ impl Game {
                     for c in &mut self.creatures {
                         c.step(PHYS_DT, terrain, lion_pos, wh);
                     }
+                    // …and the animals that carry one let go of it at the
+                    // row their own reach opens on. An egg is the level's
+                    // own `POCISK` body — the art, the smoke and the cost
+                    // come from the record the animal's line named — and
+                    // what it is aimed at is the lion it was thrown at.
+                    step_animal_throws(
+                        &mut self.creatures,
+                        &self.ammo,
+                        &mut self.thrown,
+                        &mut self.throw_id,
+                        &level.manifest.objects,
+                    );
                 }
                 // …and what is in the air meets them: a thrown body is a
                 // body of the level's own `POCISK` class, flying its
                 // record's launch, reaching with the window its rows arm.
-                step_throws(&mut self.thrown, &mut self.creatures, level, terrain, (ww, wh));
+                let hit_len = self.fight.as_ref().map_or(1, |f| f.hit_len).max(1);
+                step_throws(
+                    &mut self.thrown,
+                    &mut self.creatures,
+                    lion,
+                    lion_body(level, lion, self.inventory.selected()),
+                    hit_len,
+                    level,
+                    terrain,
+                );
                 tick_gadgets(&mut self.gadgets, level, lion);
                 for it in &mut self.items {
                     if it.collect(lion.x, lion.y) {
@@ -1997,14 +2054,67 @@ fn start_throw(lion: &mut Lion, inventory: &mut Inventory, rows: i64) -> bool {
 /// and it must reach what his arm reaches), and is spent by the meeting:
 /// the reference's answer entry for `POCISK` ends by SPENDING the object.
 /// Anything the air gives up is taken out here, smoke included.
+/// What the animals that carry one let go of, at the row their own
+/// reach opens on: the body is the record their own placement named —
+/// its art, its smoke, its class — and what it costs the lion is the
+/// animal's authored `damage=`, the same number its bite carries. The
+/// animal's facing already answers which way: `Creature::step` turns it
+/// toward the lion its attack is aimed at.
+fn step_animal_throws(
+    creatures: &mut [Creature],
+    ammo: &BTreeMap<usize, ThrowRecord>,
+    thrown: &mut Vec<Thrown>,
+    next_id: &mut u32,
+    objects: &[PlacedObject],
+) {
+    for c in creatures.iter_mut() {
+        if !c.throw_due() {
+            continue;
+        }
+        let Some(record) = ammo.get(&c.src_index) else {
+            continue;
+        };
+        let (hx, hy) = c.throwing_hand();
+        let id = *next_id;
+        *next_id += 1;
+        thrown.push(Thrown::aimed_at(
+            record,
+            (hx, hy),
+            c.facing,
+            c.throw_aim(),
+            id,
+            c.src_index,
+            c.attack_damage(),
+        ));
+        let (ax, ay) = c.throw_aim();
+        log::info!(
+            "the {} at ({:.0},{:.0}) throws what its own record carries: a {} leaves it at \
+             ({hx:.0},{hy:.0}), aimed at ({ax:.0},{ay:.0}), {:.0} off the lion",
+            kind_of(objects, c.src_index),
+            c.x,
+            c.y,
+            kind_of(objects, record.src_index),
+            c.attack_damage(),
+        );
+    }
+}
+
+/// What is in the air meets what is on the ground. A thrown body is a
+/// body of the level's own `POCISK` class; WHICH of the class's records
+/// it flies under — the fruit hung on the trees, or the egg a bird's own
+/// record carries — is the body's own `src_index`, and the art it draws
+/// with comes from the same place.
 fn step_throws(
     thrown: &mut Vec<Thrown>,
     creatures: &mut [Creature],
+    lion: &mut Lion,
+    lion_box: Option<(f32, f32, f32, f32)>,
+    hit_len: i64,
     level: &LevelAssets,
     terrain: &Terrain,
-    world: (f32, f32),
 ) {
     let objects = &level.manifest.objects;
+    let world = world_size(level);
     for t in thrown.iter_mut() {
         let obj = &objects[t.src_index()];
         let what = kind_of(objects, t.src_index());
@@ -2014,25 +2124,44 @@ fn step_throws(
         t.advance_playback(obj, PHYS_DT);
         if t.flying() {
             let here = thrown_box(level, t);
-            for c in creatures.iter_mut() {
-                if c.phase() == Phase::Dying || !boxes_hit(here, c.body_box()) {
-                    continue;
+            // An animal's throw is aimed at the lion; the lion's own
+            // fruit is aimed at the animals, and the reference's answer
+            // entry for `POCISK` spends it there.
+            if t.thrower().is_some() {
+                if let Some(lb) = lion_box
+                    && t.damage() > 0.0
+                    && boxes_hit(here, lb)
+                    && lion.hit_from(t.pos().0, t.damage(), hit_len)
+                {
+                    log::info!(
+                        "the thrown {what} reaches the lion at ({:.0},{:.0}): energy {:.0}",
+                        t.pos().0,
+                        t.pos().1,
+                        lion.energy()
+                    );
+                    t.spend();
                 }
-                let before = c.hp();
-                if !c.hit_by_lion(t.id(), LION_CONTACT_DAMAGE) {
-                    continue;
+            } else {
+                for c in creatures.iter_mut() {
+                    if c.phase() == Phase::Dying || !boxes_hit(here, c.body_box()) {
+                        continue;
+                    }
+                    let before = c.hp();
+                    if !c.hit_by_lion(t.id(), LION_CONTACT_DAMAGE) {
+                        continue;
+                    }
+                    log::info!(
+                        "the thrown {what} reaches the {} at ({:.0},{:.0}): life {} -> {}{}",
+                        kind_of(objects, c.src_index),
+                        c.x,
+                        c.y,
+                        before,
+                        c.hp(),
+                        if c.phase() == Phase::Dying { ", it dies" } else { "" }
+                    );
+                    t.spend();
+                    break;
                 }
-                log::info!(
-                    "the thrown {what} reaches the {} at ({:.0},{:.0}): life {} -> {}{}",
-                    kind_of(objects, c.src_index),
-                    c.x,
-                    c.y,
-                    before,
-                    c.hp(),
-                    if c.phase() == Phase::Dying { ", it dies" } else { "" }
-                );
-                t.spend();
-                break;
             }
         }
         // The ground, the map's edge or the guard ends the flight; only
@@ -4349,6 +4478,7 @@ fn main() -> std::process::ExitCode {
         throw_rows: 0,
         throw_release_rows: 0,
         throw_record: None,
+        ammo: BTreeMap::new(),
         thrown: Vec::new(),
         throw_id: 1,
         pry_target: None,
@@ -4799,6 +4929,49 @@ mod tests {
         let text = std::fs::read_to_string(dir.join("manifest.ron"))
             .expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    /// The level writes ammunition: both its birds end their own records
+    /// with `POCISK,jajo.ani,jajo.mov,0,0`, and the cook keeps such a
+    /// line AT the animal that wrote it, with `attached_to` naming that
+    /// animal. The class is the fruit's — same three states, same `F
+    /// 1200,-300` flight word — but the art and the script are the
+    /// egg's own, and the free-placed fruit the trees hang stays what
+    /// the lion's throw reads.
+    #[test]
+    fn the_level_s_birds_carry_their_own_eggs() {
+        let m = zaria();
+        for kind in ["SEP", "SEP2"] {
+            let bird = m
+                .objects
+                .iter()
+                .find(|o| o.kind == kind)
+                .unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
+            let egg = ThrowRecord::carried_by(&m.objects, "POCISK", bird.pos)
+                .unwrap_or_else(|| panic!("{kind}'s own record carries a POCISK line"));
+            let obj = &m.objects[egg.src_index];
+            assert_eq!(obj.attached_to, Some(bird.pos), "it belongs to that bird");
+            assert_eq!((obj.pos.x, obj.pos.y), (bird.pos.x, bird.pos.y), "…and stands with it");
+            assert!(
+                obj.anims.iter().any(|a| a.sheet == "pocisk_jajo"),
+                "drawn from the egg art its own line names, not the coconut's"
+            );
+            assert_eq!(egg.launch, (1200.0, -300.0), "the flight word of the class");
+            assert!(egg.smoke_seconds > 0.0, "and its own smoke: this JAJO.MOV writes it");
+        }
+        let fruit = ThrowRecord::find(&m.objects, "POCISK").expect("the trees hang fruit");
+        assert!(
+            m.objects[fruit.src_index].anims.iter().any(|a| a.sheet == "pocisk_kokos"),
+            "the lion's throw still reads the free-placed record"
+        );
+        assert_eq!(
+            m.objects
+                .iter()
+                .filter(|o| o.attached_to.is_some() && o.kind == "POCISK")
+                .count(),
+            2,
+            "and only the two ammunition lines of the animals' records were re-parented"
+        );
     }
 
     #[test]
@@ -5263,7 +5436,8 @@ mod tests {
         );
         assert_eq!(pic.attached_to, Some(rhino.pos), "and it says whose it is");
         assert_eq!(
-            attached_pictures(&m, m.objects.iter().find(|o| o.kind == "SEP").unwrap()).count(),
+            attached_pictures(&m, m.objects.iter().find(|o| o.kind == "SEP").unwrap())
+                .count(),
             0,
             "a bird's carried body is ammunition, not a picture it leaves behind"
         );

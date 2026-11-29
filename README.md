@@ -565,6 +565,55 @@ cargo run -p ll_game -q -- --give coconut --spawn "1550,660" --steps 400 \
 #     fruit leaves his hand at (1488,655) … comes down at (968,650)". And
 #     with an empty bag there is no gesture at all: `--script "i0.5,t0.2"`
 #     (debug) → "nothing to throw at (1550,687): the bag is empty".
+# THE BIRDS THROW WHAT THEIR OWN RECORDS CARRY. `ZWIERZ1.DES` ends each of
+# the two bird records with a fifth line — `SEP,dummy,sep.mov,300,450 /
+# damage=10 bounds=290,440 scope=40 energy=40 / POCISK,jajo.ani,jajo.mov,
+# 0,0` — a body of the `POCISK` class in that class's own egg art, kept at
+# the animal that wrote it (the cook law above). An animal whose record
+# wrote no such line has no ammunition and never throws
+# (`ThrowRecord::carried_by`, `Creature::carries_thrown_body`).
+# What a throw is, in this engine:
+#   * the release row is the animal's own `ATC_ON` — the row its reach
+#     opens on — which is the row its bite is asked at, so the throw and
+#     the gesture are one thing (`Creature::throw_due`; one body per
+#     gesture, the same reading the lion's throw asks of its own animator);
+#   * the target is what the animal can HIT. ENGINE LAW, and the level is
+#     why: both its birds stand on a ledge that runs OVER the path below
+#     them, so a lion walking that path is under the ground the bird
+#     stands on — its body cannot reach him and a body let go there lands
+#     on the perch, 180 px above him. `scope=` still says how far an
+#     animal looks; for an animal carrying ammunition the ground also says
+#     what it can see (`Terrain::line_crosses_ground`, an exact
+#     segment-vs-segment test). A lion under the perch is no target at
+#     all — neither chased nor thrown at — and the bird walks its ledge as
+#     if he were not there;
+#   * the flight is AIMED, not fired. ENGINE LAW, and the record's own
+#     `F 1200,-300` is why: that is a fruit's line drive, and its `-300`
+#     of lift raises the body 37 px — a bird 55 px tall throwing at a lion
+#     standing on the same ledge would pass the egg under his feet. The
+#     animal's throw keeps from its record the class, the art, the smoke,
+#     the cost and the fact that the flight is a `POCISK` flight under the
+#     world's gravity; what it solves for is the speed, so the body
+#     arrives where the animal aimed (`Thrown::aimed_at`), and
+#     `THROW_SECONDS` = 0.55 s is what makes that an arc the lion has the
+#     time to answer. The solve is written against the two gravities this
+#     world uses — rise under `GRAVITY_RISE`, fall under `GRAVITY_FALL` —
+#     so the arrival is exact rather than approximate;
+#   * and it is NOT aimed ahead of him. An animal throws at where the lion
+#     STOOD when its hand opened, which is what keeps the egg avoidable by
+#     the one answer this game gives: walking. A lion standing still is
+#     met for the animal's authored `damage=` — 10, the same number its
+#     bite carries — and a lion who keeps walking walks out of it.
+cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
+#   → "the level's animals carry 2 thrown record(s): sep2 at (2120,200),
+#     sep at (300,450)", then "the sep at (300,517) throws what its own
+#     record carries: a pocisk leaves it at (318,476), aimed at (430,442),
+#     10 off the lion" and "the thrown pocisk reaches the lion at
+#     (435,454): energy 90". Walk away instead (`--script "a3.0,a2.0"`)
+#     and the same throw only comes down behind him: "the thrown pocisk
+#     comes down at (410,500), 0.67 s into its flight". Stand UNDER the
+#     perch (`--spawn "360,680" --script "d3.0,a3.0"`) and the bird never
+#     moves for you at all.
 # AN ANIMAL'S BITE IS AT THE STRIKE OF ITS ROWS, not their first row: an
 # animal's `A_ATAK` arms no `ATC` pair of its own, so where inside it the
 # blow reaches is this engine's to say, and it says startup/active/

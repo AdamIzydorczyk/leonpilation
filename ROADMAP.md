@@ -289,9 +289,20 @@ opening chain. Concrete gaps to close:
   flight unauthored, so an animal (the reference's answer entry SPENDS the
   object; one fruit is one machete blow, one reach id per body), the
   ground, the map's edge or 4 s of air ends it. Still open: `A_RZUT_UP`
-  (its `seq=i` names no art the game ships), and the `POCISK,…,0,0` lines
-  that follow the `SEP`/`SEP2` entries — the eggs those birds carry, which
-  this engine still drops with the rest of the placements at (0,0).
+  (its `seq=i` names no art the game ships).
+  The `POCISK,…,0,0` lines that follow the `SEP`/`SEP2` entries are the
+  eggs those birds carry, and they are no longer dropped with the rest of
+  the (0,0) placements: the cook keeps such a line AT the animal that wrote
+  it (manifest v23, the same ownership law as the rhino's `PICT` line), and
+  an animal whose record wrote one throws it — let go at the `ATC_ON` row of
+  its own `A_ATAK`, at a lion its throw can actually reach (`Terrain::
+  line_crosses_ground`: a lion under the bird's own ledge is no target at
+  all), aimed so it ARRIVES where the animal looked (`Thrown::aimed_at`,
+  `THROW_SECONDS` = 0.55 s) and never ahead of the lion, so that walking is
+  still the answer to it. It costs the lion the animal's authored `damage=`.
+  ENGINE LAW ×3 (the target law, the aim, and the 0.55 s), and the
+  reference build leaves those children uninstantiated (PR-544/OI-134), so
+  this is an engine reading of an authored child object, not a port.
   what the original does at zero lives
   (it leaves the level; this engine only stops the count), whether the
   animals are meant to be stood on as well as blocked by, and the

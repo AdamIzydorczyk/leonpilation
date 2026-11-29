@@ -1,11 +1,12 @@
 //! Thrown bodies: what leaves a hand and flies.
 //!
-//! The authored class is `POCISK` — the fruit the lion picks off the
-//! trees, and the eggs the `SEP` birds carry — and both records are the
-//! same three states: `[A_WISI]` the body hanging where it was placed,
-//! held until it is touched (`A_RZUT(1)=K_GEN1`), `[A_RZUT]` the
-//! flight, and `[A_DEAD]` the smoke it turns into. What the flight is
-//! made of is one row word, the same in both scripts:
+//! The authored class is `POCISK` — the fruit the level hangs on its
+//! trees, and the egg each of its two birds carries inside its own
+//! record (`SEP,…,300,450 / damage=… / POCISK,jajo.ani,jajo.mov,0,0`).
+//! Both records are the same three states: `[A_WISI]` the body hanging
+//! where it was placed, held until it is touched (`A_RZUT(1)=K_GEN1`),
+//! `[A_RZUT]` the flight, and `[A_DEAD]` the smoke it turns into. What
+//! the flight is made of is one row word, the same in both scripts:
 //!
 //! ```text
 //! [A_RZUT]   T=0,0 G=0,80
@@ -25,24 +26,28 @@
 //!
 //! Three things the record does not say, which this engine answers:
 //!
-//! - **how hard the throw is**. The pair is read at the unit this engine
-//!   already reads the lion's own impulse words in (`I -320,-250` of
-//!   `A_DOSTAL` is 320 px/s and 250 px/s, verbatim), and the fruit then
-//!   falls under the WORLD's gravity — the pair the lion's own body is
-//!   under — not the `G=0,80` of the state. At 80 px/s² that same launch
-//!   floats for 7.5 s and crosses 9000 px: a throw that never comes down
-//!   is not a throw. ENGINE LAW, and the standing steer (playable before
-//!   exact) is what chooses the world's gravity here.
+//! - **how hard the throw is**. For the fruit the lion throws, the pair
+//!   is read at the unit this engine already reads the lion's own impulse
+//!   words in (`I -320,-250` of `A_DOSTAL` is 320 px/s and 250 px/s,
+//!   verbatim), and the fruit then falls under the WORLD's gravity — the
+//!   pair the lion's own body is under — not the `G=0,80` of the state.
+//!   At 80 px/s² that same launch floats for 7.5 s and crosses 9000 px:
+//!   a throw that never comes down is not a throw. ENGINE LAW, and the
+//!   standing steer (playable before exact) is what chooses the world's
+//!   gravity there. For an animal's throw the word is dropped and a small
+//!   push takes its place — [`Thrown::let_go`] says why.
 //! - **what ends it**: `WAIT K_NEVER` says the flight does not stop on
-//!   its own. So it ends when the body meets an animal (the reference's
-//!   answer entry for `POCISK` SPENDS the object on meeting), when it
-//!   meets ground, when it leaves the map, or after `FLIGHT_GUARD`.
-//! - **what it costs the thrower**: nothing in the record. The caller
-//!   spends the fruit at the row where the hand opens, so a throw cut
-//!   short by a blow costs nothing, and nothing throws what it is not
-//!   holding.
+//!   its own. So it ends when the body meets what it was thrown at — an
+//!   animal for the lion's fruit (the reference's answer entry for
+//!   `POCISK` SPENDS the object on meeting), the lion for an animal's
+//!   egg — when it meets ground, when it leaves the map, or after
+//!   `FLIGHT_GUARD`.
+//! - **what it costs the thrower**: nothing in the record. The lion
+//!   spends the fruit at the row where his hand opens, so a throw cut
+//!   short by a blow costs him nothing, and nothing throws what it is not
+//!   holding; an animal's ammunition is its own and is not spent.
 
-use ll_cook::manifest::{ObjectAnim, PlacedObject, frame_at};
+use ll_cook::manifest::{ObjectAnim, PlacedObject, PointI32, frame_at};
 
 use crate::creatures::{TIME_FEED_SCALE, anim_seconds, timeline_of};
 use crate::lion::{Animator, Facing, GRAVITY_FALL, GRAVITY_RISE, Tempo};
@@ -52,6 +57,14 @@ use crate::terrain::Terrain;
 /// with `WAIT K_NEVER`, so nothing in the record would ever take the body
 /// out. Nothing a player can see of this level is further away than this.
 pub const FLIGHT_GUARD: f32 = 4.0;
+
+/// How long an animal's throw is aimed to take, seconds. ENGINE LAW, and
+/// it is the whole shape of the thing: it is the time the lion has to see
+/// the body leave the animal and step out of where it lands, and with the
+/// world's gravity in it it is what sets the arc — at 0.55 s a body
+/// thrown level rises 90 px and comes down 90 px on, an arc you can
+/// watch. Shorter and it is a shot; longer and it hangs in the air.
+pub const THROW_SECONDS: f32 = 0.55;
 
 /// A thrown body of the level's own `POCISK` class: which placement's
 /// record it flies under, the state that draws it, the launch the record
@@ -69,8 +82,9 @@ pub struct ThrowRecord {
     /// thrower's facing is applied to the x side.
     pub launch: (f32, f32),
     /// Wall-clock length of the record's `A_DEAD` rows: 0 when it writes
-    /// none, which is what `JAJO.MOV` does (its smoke lines are all
-    /// commented out) — an egg that lands simply stops being there.
+    /// none, and then the body simply stops being there. ZARIA.01's
+    /// `JAJO.MOV` does write its seven rows; a level of the same set
+    /// exists whose `JAJO.MOV` has every one of them commented out.
     pub smoke_seconds: f32,
 }
 
@@ -78,28 +92,48 @@ impl ThrowRecord {
     /// The record for a thrown class, by the placement's authored kind.
     /// `None` when the level places none of it, or places it without
     /// ever writing a flight: then nothing of this class can be thrown.
+    ///
+    /// The free-placed ones speak: ZARIA.01 hangs 16 `POCISK` on its
+    /// trees and its birds each carry one more, and a body a bird carries
+    /// is that bird's own record (`carried_by`), drawn from its own art —
+    /// `JAJO.MOV` runs the `pocisk_jajo` sheet, `KOKOS.MOV` the coconut's.
     pub fn find(objects: &[PlacedObject], kind: &str) -> Option<Self> {
-        for (i, o) in objects.iter().enumerate() {
-            if !o.kind.eq_ignore_ascii_case(kind) || o.raw {
-                continue;
-            }
-            let Some(flight) = o.anims.iter().position(flight_state) else {
-                continue;
-            };
-            let launch = o.anims[flight].launch.first().map(|&(_, dx, dy)| (dx, dy))?;
-            let smoke = o
-                .anims
-                .iter()
-                .position(|a| a.state.eq_ignore_ascii_case("A_DEAD") && !a.timeline.is_empty());
-            return Some(Self {
-                src_index: i,
-                flight,
-                smoke,
-                launch,
-                smoke_seconds: smoke.map_or(0.0, |i| anim_seconds(&o.anims[i])),
-            });
-        }
-        None
+        objects
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o.kind.eq_ignore_ascii_case(kind) && !o.raw && o.attached_to.is_none())
+            .find_map(|(i, o)| Self::of(i, o))
+    }
+
+    /// The record of the body one placement carries: the `POCISK,…,0,0`
+    /// line written inside an animal's own record, which the cook places
+    /// AT the animal with `attached_to` naming it. `None` when that
+    /// animal was written with no ammunition, or with an empty slot.
+    pub fn carried_by(objects: &[PlacedObject], kind: &str, parent: PointI32) -> Option<Self> {
+        objects.iter().enumerate().find_map(|(i, o)| {
+            (o.attached_to == Some(parent) && o.kind.eq_ignore_ascii_case(kind))
+                .then(|| Self::of(i, o))
+                .flatten()
+        })
+    }
+
+    /// Read a flight out of one placement: its state list, its launch
+    /// word, the smoke its `A_DEAD` rows write (none is a real answer:
+    /// a level's `JAJO.MOV` exists with every smoke row commented out).
+    fn of(i: usize, o: &PlacedObject) -> Option<Self> {
+        let flight = o.anims.iter().position(flight_state)?;
+        let launch = o.anims[flight].launch.first().map(|&(_, dx, dy)| (dx, dy))?;
+        let smoke = o
+            .anims
+            .iter()
+            .position(|a| a.state.eq_ignore_ascii_case("A_DEAD") && !a.timeline.is_empty());
+        Some(Self {
+            src_index: i,
+            flight,
+            smoke,
+            launch,
+            smoke_seconds: smoke.map_or(0.0, |i| anim_seconds(&o.anims[i])),
+        })
     }
 }
 
@@ -130,6 +164,13 @@ pub struct Thrown {
     /// crosses it — and a second animal on the same line is still there
     /// to be reached until the body is spent.
     id: u32,
+    /// What meeting the lion costs him: 0 for a body he threw himself
+    /// (his own fruit cannot hurt him), the thrower's authored `damage=`
+    /// for an animal's throw.
+    damage: f32,
+    /// The animal that let this one go, by its placement index: the body
+    /// starts on top of it, and meeting the thrower is not a meeting.
+    thrower: Option<usize>,
     /// Flight clock, and — once the body is spent — the smoke's own.
     elapsed: f32,
     /// Seconds the flight lasted, kept after it ends for whoever reports
@@ -151,17 +192,96 @@ impl Thrown {
     /// gravity from its first tick.
     pub fn new(record: &ThrowRecord, at: (f32, f32), facing: Facing, id: u32) -> Self {
         let dir = if facing == Facing::Right { 1.0 } else { -1.0 };
+        Self::launch(record, at, (record.launch.0 * dir, record.launch.1), facing, id, 0.0, None)
+    }
+
+    /// Let go of it, aimed where the thrower is aiming: the launch is
+    /// solved so the body ARRIVES at `target` after `THROW_SECONDS` of
+    /// flight under the world's gravity; the animal's facing turns the
+    /// art it draws with, and its arc's x side follows the target the
+    /// throw was aimed at (the same direction word the reference scales
+    /// a pull by).
+    ///
+    /// The record's own `F` word is NOT used here, and the reason is
+    /// measured, not assumed. It is a *fruit's* word: the 1200 px/s line
+    /// drive of a coconut knocked off a tree at the lion's own height,
+    /// and its `-300` of lift raises the body 37 px — under a bird that
+    /// stands 55 px tall on the same ledge as the lion, that arc passes
+    /// under him. So an animal's throw keeps from its record the class,
+    /// the art, the smoke, the cost, the fact that the flight is a
+    /// `POCISK` flight under the world's gravity, and the direction of
+    /// its own word (forward and UP: a lob, not a shot); what it solves
+    /// for is the speed, so that the thing an animal chooses to throw at
+    /// is the thing its throw arrives at. ENGINE LAW, on the standing
+    /// steer (playable before exact), and `THROW_SECONDS` is what keeps
+    /// it an arc the lion can see and step out of.
+    pub fn aimed_at(
+        record: &ThrowRecord,
+        at: (f32, f32),
+        facing: Facing,
+        target: (f32, f32),
+        id: u32,
+        thrower: usize,
+        damage: f32,
+    ) -> Self {
+        let t = THROW_SECONDS;
+        let dy = target.1 - at.1;
+        let vx = (target.0 - at.0) / t;
+        // The vertical half of the aim, solved against the two gravities
+        // this world really uses. A body thrown DOWN never stops falling,
+        // so its rise is the plain one: `dy = vy·t + ½·g·t²`. A body
+        // thrown UP is under `GRAVITY_RISE` to its apex and
+        // `GRAVITY_FALL` from it, so its rise time and fall time
+        // differ, and the flight is written as rise-then-fall:
+        //
+        // ```text
+        //   u/gr + √(2·(u²/2gr + dy)/gf) = t
+        // ```
+        //
+        // squared into a quadratic in the up-speed u. A target too high
+        // to arrive at in `t` has no solution (a negative discriminant);
+        // what is thrown then is the highest arc there is.
+        let vy = if dy > 0.5 * GRAVITY_FALL * t * t {
+            (dy - 0.5 * GRAVITY_FALL * t * t) / t
+        } else {
+            let (gr, gf) = (GRAVITY_RISE, GRAVITY_FALL);
+            let (a, b, c) = (
+                1.0 / (gr * gf) - 1.0 / (gr * gr),
+                2.0 * t / gr,
+                2.0 * dy / gf - t * t,
+            );
+            let disc = b * b - 4.0 * a * c;
+            if disc < 0.0 {
+                gr * t
+            } else {
+                (-b + disc.sqrt()) / (2.0 * a)
+            }
+        };
+        Self::launch(record, at, (vx, -vy), facing, id, damage, Some(thrower))
+    }
+
+    fn launch(
+        record: &ThrowRecord,
+        at: (f32, f32),
+        (vx, vy): (f32, f32),
+        facing: Facing,
+        id: u32,
+        damage: f32,
+        thrower: Option<usize>,
+    ) -> Self {
         Self {
             x: at.0,
             y: at.1,
-            vx: record.launch.0 * dir,
-            vy: record.launch.1,
+            vx,
+            vy,
             facing,
             src_index: record.src_index,
             flight: record.flight,
             smoke: record.smoke,
             smoke_seconds: record.smoke_seconds,
             id,
+            damage,
+            thrower,
             elapsed: 0.0,
             flown: 0.0,
             smoked: false,
@@ -180,6 +300,18 @@ impl Thrown {
 
     pub fn id(&self) -> u32 {
         self.id
+    }
+
+    /// What meeting the lion costs him: 0 for a body he threw himself.
+    pub fn damage(&self) -> f32 {
+        self.damage
+    }
+
+    /// The animal that let this one go, by its placement index. `None`
+    /// for a body the lion threw: that one is aimed at the animals, this
+    /// one at him.
+    pub fn thrower(&self) -> Option<usize> {
+        self.thrower
     }
 
     /// The placement this body's art comes from.
@@ -202,10 +334,11 @@ impl Thrown {
         self.alive
     }
 
-    /// This body met an animal and is spent: the smoke of its own record
-    /// starts at the place it stopped, and the flight is over. A record
-    /// that writes no smoke (`JAJO.MOV` comments its `A_DEAD` lines out)
-    /// simply stops being there.
+    /// This body met an animal (or the lion) and is spent: the smoke of
+    /// its own record starts at the place it stopped, and the flight is
+    /// over. A record that writes no smoke — the `JAJO.MOV` of one level
+    /// of this set comments every `A_DEAD` row out — simply stops being
+    /// there.
     pub fn spend(&mut self) {
         if self.smoked {
             return;
@@ -366,10 +499,11 @@ mod tests {
         );
     }
 
-    /// `JAJO.MOV` — the egg the SEP birds throw — has its smoke lines
-    /// commented out: what lands there simply stops being there.
+    /// `JAJO.MOV` of one level of this set comments every row of its
+    /// `A_DEAD` out: a body of that record, once it lands, is simply
+    /// gone — no smoke to wait out.
     #[test]
-    fn an_egg_whose_record_writes_no_smoke_simply_stops() {
+    fn a_record_that_writes_no_smoke_ends_at_the_ground() {
         let egg = ThrowRecord {
             src_index: 0,
             flight: 0,
@@ -407,5 +541,156 @@ mod tests {
         }
         assert!(!off.alive(), "out of the map's width it is out of the level");
         assert!(off.pos().0 > 500.0);
+    }
+
+    /// An animal's throw is aimed, not fired: the body is let go so that
+    /// it ARRIVES at the thing the animal is aimed at. The case the
+    /// record's own word cannot do is the one ZARIA.01 actually offers —
+    /// a bird on a ledge throwing at a lion standing on that same ledge,
+    /// whose chest is 32 px ABOVE the bird's hand and 160 px away. The
+    /// arc is also an arc: it stays in the air for the time it was aimed
+    /// to take, which is the time the lion has to see it and step away.
+    #[test]
+    fn an_animals_throw_arrives_where_it_is_aimed() {
+        let terrain = ground();
+        let (hand, target) = ((300.0, 650.0), (460.0, 618.0));
+        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, target, 5, 7, 10.0);
+        assert_eq!(egg.thrower(), Some(7), "it is the animal's own body");
+        assert_eq!(egg.damage(), 10.0, "and it costs the lion the animal's bite");
+
+        let mut steps = 0;
+        let (mut near, mut near_at) = (f32::MAX, 0.0);
+        while egg.flying() && steps < 400 {
+            egg.step(PHYS_DT, &terrain, (2240.0, 760.0));
+            let d = (egg.pos().0 - target.0).hypot(egg.pos().1 - target.1);
+            if d < near {
+                (near, near_at) = (d, steps as f32 * PHYS_DT);
+            }
+            steps += 1;
+        }
+        assert!(near < 4.0, "it arrives at what it was aimed at: {near:.1} px off");
+        assert!(
+            (near_at - THROW_SECONDS).abs() < 3.0 * PHYS_DT,
+            "and it gets there in the time it was aimed to take: {near_at:.2} s"
+        );
+        assert!(egg.pos().1 > 680.0 - 1.0, "…and in the end the ground takes it");
+    }
+
+    /// A body thrown at something BELOW the thrower is the easy half of
+    /// the aim: it never stops falling, and it arrives at the point too.
+    #[test]
+    fn a_throw_aimed_below_the_animal_arrives_there() {
+        let terrain = ground();
+        let (hand, target) = ((300.0, 450.0), (480.0, 618.0));
+        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, target, 6, 8, 10.0);
+        let mut steps = 0;
+        let (mut near, mut near_at) = (f32::MAX, 0.0);
+        while egg.flying() && steps < 400 {
+            egg.step(PHYS_DT, &terrain, (2240.0, 760.0));
+            let d = (egg.pos().0 - target.0).hypot(egg.pos().1 - target.1);
+            if d < near {
+                (near, near_at) = (d, steps as f32 * PHYS_DT);
+            }
+            steps += 1;
+        }
+        assert!(near < 4.0, "down is aimed just as well: {near:.1} px off");
+        assert!((near_at - THROW_SECONDS).abs() < 3.0 * PHYS_DT);
+    }
+
+    /// What that aim buys the lion: the walk. The body is aimed at where
+    /// he stands, and at the speed he walks he is 99 px down the path by
+    /// the time it gets there — so an animal's throw is answered the same
+    /// way every other hazard of this level is: by moving. An animal that
+    /// aimed where its target was GOING would take that answer away, and
+    /// that is why no lead is in this engine.
+    #[test]
+    fn a_lion_that_keeps_walking_is_not_met_by_the_body() {
+        let terrain = ground();
+        let (hand, stood) = ((300.0, 650.0), (460.0, 618.0));
+        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, stood, 9, 7, 10.0);
+        let walk = 180.0; // the lion's own walking speed
+        let mut steps = 0;
+        let mut gap = f32::MAX;
+        while egg.flying() && steps < 400 {
+            egg.step(PHYS_DT, &terrain, (2240.0, 760.0));
+            // His body, 20 px each way and from his feet up: the same
+            // box the game meets a thrown body with.
+            let lx = stood.0 + walk * steps as f32 * PHYS_DT;
+            let (bx0, by0, bx1, by1) = (lx - 20.0, 680.0 - 92.0, lx + 20.0, 680.0 - 32.0);
+            let dx = (bx0 - egg.pos().0).max(egg.pos().0 - bx1).max(0.0);
+            let dy = (by0 - egg.pos().1).max(egg.pos().1 - by1).max(0.0);
+            gap = gap.min((dx * dx + dy * dy).sqrt());
+            steps += 1;
+        }
+        assert!(
+            gap > 60.0,
+            "he was never where it landed: closest it came was {gap:.0} px"
+        );
+    }
+
+    /// The two records of the same class are not the same record: the
+    /// free-placed fruit the level hangs on its trees, and the egg a
+    /// bird's own record carries at the bird. The lion's throw reads the
+    /// first; the animal's reads the second, and is drawn from the art
+    /// its line names.
+    #[test]
+    fn the_fruit_and_the_egg_a_bird_carries_are_read_apart() {
+        let flight = |sheet: &str| ObjectAnim {
+            state: "A_RZUT".into(),
+            sheet: sheet.into(),
+            frame: 0,
+            mirrored: false,
+            timeline: vec![(0, 1, false), (0, 1, false)],
+            atc: Vec::new(),
+            launch: vec![(0, 1200.0, -300.0)],
+            by_x: false,
+            solid: None,
+            gate: None,
+            transitions: Vec::new(),
+            physics: None,
+        };
+        let objects = vec![
+            PlacedObject {
+                kind: "POCISK".into(),
+                pos: pt(85, 532),
+                raw: false,
+                collision: Vec::new(),
+                anims: vec![flight("pocisk_kokos")],
+                bounds: None,
+                scope: Vec::new(),
+                damage: None,
+                energy: None,
+                physics: None,
+                group: None,
+                attached_to: None,
+                plane: Some(2),
+                params: Vec::new(),
+            },
+            PlacedObject {
+                kind: "POCISK".into(),
+                pos: pt(2120, 200),
+                raw: false,
+                collision: Vec::new(),
+                anims: vec![flight("pocisk_jajo")],
+                bounds: None,
+                scope: Vec::new(),
+                damage: None,
+                energy: None,
+                physics: None,
+                group: None,
+                attached_to: Some(pt(2120, 200)),
+                plane: Some(2),
+                params: Vec::new(),
+            },
+        ];
+        let fruit = ThrowRecord::find(&objects, "POCISK").expect("the level places fruit");
+        assert_eq!(fruit.src_index, 0, "the free-placed record speaks for the class");
+        let egg = ThrowRecord::carried_by(&objects, "POCISK", pt(2120, 200))
+            .expect("that bird's record carries one");
+        assert_eq!(egg.src_index, 1, "drawn from the art its own line names");
+        assert!(
+            ThrowRecord::carried_by(&objects, "POCISK", pt(300, 450)).is_none(),
+            "and a bird whose record wrote none carries nothing"
+        );
     }
 }

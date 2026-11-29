@@ -45,6 +45,29 @@ pub const ATTACK_BOX: (f32, f32) = (40.0, 50.0);
 /// its attack animation while the lion stands in the box.
 const ATTACK_COOLDOWN: f32 = 0.8;
 
+/// How far an animal's THROW carries, px from its hand. ENGINE LAW, and
+/// nothing in the data says it: `bounds=` is the strip it walks, `scope=`
+/// is what it CHASES (ZARIA.01 writes its birds 40 and 200 — body
+/// ranges, and a bird that only notices a lion 40 px away has no
+/// throwing range at all), and no record has a word for the reach of a
+/// body it lets go of. This number is the arm, not the eye: it is what a
+/// body let go at `THROW_PUSH` from a perch above the ground actually
+/// carries in this level's geometry, so an animal never starts a gesture
+/// at a lion the thing it carries could not reach.
+pub const THROW_RANGE: f32 = 260.0;
+
+/// How far above the lion's foot point an animal aims a throw at him:
+/// his middle. The foot point itself is ON the ground he stands on, so
+/// a line drawn to it is always cut by that ground — and a body let go
+/// from a perch meets him somewhere in between, not at his shoes. Half
+/// of the lion's authored body box (`lion_body` draws him y-92..y-32).
+const LION_MID: f32 = 62.0;
+
+/// The point an animal aims a throw at: the lion's middle.
+fn lion_aim(lion: (f32, f32)) -> (f32, f32) {
+    (lion.0, lion.1 - LION_MID)
+}
+
 /// Safety floor for one state's playback length when its timeline
 /// carries no usable durations.
 const FALLBACK_STATE_SECONDS: f32 = 1.2;
@@ -218,6 +241,27 @@ pub struct Creature {
     pub attacking: bool,
     attack_timer: f32,
     cooldown: f32,
+    /// Whether the level wrote this animal a body of the `POCISK` class
+    /// to carry — the `POCISK,…,0,0` line inside its own record, which
+    /// the cook keeps attached to it. Set once at load by
+    /// [`Creature::carries_thrown_body`]; nothing else makes an animal a
+    /// thrower, and an animal the level gave none of never throws.
+    ammo: bool,
+    /// Seconds into its own `A_ATAK` when the body it carries leaves it:
+    /// the row its record writes `ATC_ON` on — the row its own reach
+    /// opens — which is the same moment its blow is asked of the lion.
+    /// Only asked of when the attack was aimed away from the body
+    /// (see `throwing`).
+    throw_at: f32,
+    /// What the attack that is running now was aimed at: its body (the
+    /// authored ATC window) or a lion standing out of reach below it
+    /// (the throw). One throw per gesture.
+    throwing: bool,
+    threw: bool,
+    /// Where the aim of the attack that is running now points: the
+    /// middle of the lion, as of the row the hand opened on. The
+    /// animal's own answer to "what am I throwing at".
+    aim_at: (f32, f32),
     animator: Animator,
     /// Horizontal px travelled since the animation was last fed
     /// (distance feed for BY_X states, `obj_walk`'s accumulator).
@@ -293,6 +337,15 @@ impl Creature {
             attack_len: atk_anim
                 .map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
             strike_window: atk_anim.and_then(|i| strike_rows(&obj.anims[i])),
+            // Where in its own attack the throw would be let go: the row
+            // its reach opens on. `strike_bounds` answers the same
+            // question for the bite, fallback included.
+            throw_at: atk_anim.map_or(0.0, |_| {
+                strike_rows(&obj.anims[atk_anim.unwrap()]).map_or(
+                    FALLBACK_STATE_SECONDS * STRIKE_START,
+                    |(from, _)| from,
+                )
+            }),
             hit_len: hit_anim
                 .map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
             dead_len: dead_anim
@@ -301,6 +354,10 @@ impl Creature {
             attacking: false,
             attack_timer: 0.0,
             cooldown: 0.0,
+            ammo: false,
+            throwing: false,
+            threw: false,
+            aim_at: (0.0, 0.0),
             animator: Animator::new(),
             moved: 0.0,
             entry: 0,
@@ -342,6 +399,80 @@ impl Creature {
     fn reach_covers(&self, lion: (f32, f32)) -> bool {
         let b = self.attack_box();
         lion.0 >= b.0 && lion.0 <= b.2 && lion.1 >= b.1 && lion.1 <= b.3
+    }
+
+    /// The reach of a THROW, for an animal the level gave ammunition: a
+    /// lion within the distance its arm carries (`THROW_RANGE`), with
+    /// nothing of the level standing between, and not standing where the
+    /// animal's own body already reaches him — a lion next to an animal
+    /// is met by the animal, which is what its rows are for.
+    ///
+    /// ENGINE LAW, and the level is why. Both of ZARIA.01's birds stand
+    /// on a ledge that runs OVER the path below them: a body let go from
+    /// the perch lands on the perch, 180 px above the lion it was aimed
+    /// at, and a throw that can only ever land at the thrower's own feet
+    /// is not a throw — so the ground, not a distance box, is what says
+    /// whether the animal has a target. And the distance is this engine's
+    /// because the record gives none: the authored `scope=` says what an
+    /// animal CHASES (the SEP's 40 px is a body reach, not a throwing
+    /// range), and what an animal carrying ammunition reaches with it is
+    /// nowhere in the data.
+    fn throw_reach_covers(&self, terrain: &Terrain, lion: (f32, f32)) -> bool {
+        self.ammo
+            && !self.reach_covers(lion)
+            && {
+                let (hx, hy) = self.throwing_hand();
+                let (ax, ay) = lion_aim(lion);
+                (ax - hx).hypot(ay - hy) <= THROW_RANGE
+                    && !terrain.line_crosses_ground((hx, hy), (ax, ay))
+            }
+    }
+
+    /// The animal carries a body of the thrown class: its record wrote
+    /// the `POCISK,…,0,0` line, and the level's own art and script for
+    /// that body exist. Asked of it once at load; an animal the level
+    /// gave nothing to throw never throws.
+    pub fn carries_thrown_body(&mut self) {
+        self.ammo = true;
+    }
+
+    /// Where the body this animal carries leaves it: the top of its
+    /// body, the end of it a creature throws with, on the side it is
+    /// facing. The thrown body's point is its own bottom, so nothing of
+    /// it starts inside the animal.
+    pub fn throwing_hand(&self) -> (f32, f32) {
+        let b = self.body_box();
+        let dir = if self.facing == Facing::Right { 1.0 } else { -1.0 };
+        (self.x + dir * self.half_w, b.1 + (b.3 - b.1) * 0.25)
+    }
+
+    /// The point the throw this animal is making is aimed at: the middle
+    /// of the lion, as of the row the hand opened on — NOT where he was
+    /// when the gesture started, and NOT where he is going. The first
+    /// would land behind a lion who was walking when the animal decided
+    /// to throw; the second would land where he is going, and an animal
+    /// that aims where its target is going cannot be avoided by walking,
+    /// which is the only answer this game gives. The lion's answer is
+    /// the flight: an animal throws at where he STOOD, and he has the
+    /// whole of `THROW_SECONDS` to not be standing there.
+    pub fn throw_aim(&self) -> (f32, f32) {
+        self.aim_at
+    }
+
+    /// The body it carries is out: true once per attack, at the row its
+    /// own reach opens on (`ATC_ON` of its `A_ATAK`) — the same row its
+    /// blow is asked of the lion at, so the throw and the gesture are one
+    /// thing. Only an attack aimed away from the body throws; the caller
+    /// still has to have a record to fly it under.
+    pub fn throw_due(&mut self) -> bool {
+        if !self.ammo || !self.attacking || !self.throwing || self.threw {
+            return false;
+        }
+        if self.attack_len - self.attack_timer < self.throw_at {
+            return false;
+        }
+        self.threw = true;
+        true
     }
 
     /// The authored life left in it.
@@ -521,8 +652,32 @@ impl Creature {
                 self.phase = Phase::Alive;
             }
         }
+        // Notice: the authored `scope=` box — and, for an animal the
+        // level gave a thrown body to, the lion on the far side of a
+        // clear line. ENGINE LAW, and the level is why: both its birds
+        // stand on a ledge that runs OVER the path below them, so a lion
+        // walking that path under the ledge is something a bird on the
+        // ledge has no way to answer — not with its body, not with what
+        // it carries — and an animal that can only watch him walk by is
+        // not aggro, it is scenery. The line is asked of a thrower only:
+        // `scope=` remains the whole answer for an animal whose weapon is
+        // its body, which is what the authored rows are for.
+        let noticed = self.scope.0 > 0.0
+            && (lion.0 - self.x).abs() < self.scope.0
+            && (lion.1 - self.y).abs() < self.scope.1
+            && (!self.ammo || !terrain.line_crosses_ground(self.throwing_hand(), lion_aim(lion)));
         if self.attacking {
             self.attack_timer -= dt;
+            // An animal that is throwing keeps its eye on what it is
+            // throwing at until its hand opens. The rows of a BITE hold
+            // the aim they started with — a body cannot turn mid-swing,
+            // which is the law above — but a throw is let go at the END
+            // of the gesture, and what it is aimed at is what is
+            // standing there when it goes. The lion's chance is the
+            // flight, not the wind-up.
+            if self.throwing {
+                self.aim_at = lion_aim(lion);
+            }
             if self.attack_timer <= 0.0 {
                 self.attacking = false;
                 self.cooldown = ATTACK_COOLDOWN;
@@ -530,7 +685,7 @@ impl Creature {
         } else if self.phase == Phase::Alive
             && self.atk_anim.is_some()
             && self.cooldown <= 0.0
-            && self.reach_covers(lion)
+            && (self.reach_covers(lion) || self.throw_reach_covers(terrain, lion))
         {
             // An attack is aimed at the creature it attacks. ENGINE LAW:
             // `scope=` is the authored notice range, and the reach that
@@ -547,12 +702,20 @@ impl Creature {
             } else {
                 Facing::Right
             };
+            // What the gesture is aimed with: its own body when the lion
+            // stands where the body reaches, the thing it carries when he
+            // does not. One throw per gesture, and the throw is asked of
+            // only an attack aimed away from the body — the animal a lion
+            // is standing next to bites him, it does not throw at him.
+            let (from, to) = self.strike_bounds();
             self.attacking = true;
             self.attack_timer = self.attack_len;
-            let (from, to) = self.strike_bounds();
+            self.throwing = self.ammo && !self.reach_covers(lion);
+            self.threw = false;
+            self.aim_at = lion_aim(lion);
             log::debug!(
                 "actor {} starts its attack at the lion {} px to its {}: \
-                 {:.2} s of rows, its bite out at {:.2}..{:.2} ({})",
+                 {:.2} s of rows, its bite out at {:.2}..{:.2} ({}){}",
                 self.src_index,
                 (lion.0 - self.x).abs().round() as i32,
                 if self.facing == Facing::Left {
@@ -567,15 +730,17 @@ impl Creature {
                     "its own ATC_ON…ATC_OFF rows"
                 } else {
                     "no rows armed: this engine's shape of a strike"
+                },
+                if self.throwing {
+                    ", and the body it carries goes with it"
+                } else {
+                    ""
                 }
             );
         }
 
         // Intent: stand while attacking, chase the lion once noticed
         // (authored `scope=`), otherwise patrol the authored bounds.
-        let noticed = self.scope.0 > 0.0
-            && (lion.0 - self.x).abs() < self.scope.0
-            && (lion.1 - self.y).abs() < self.scope.1;
         // Spot-loop swimmers hold their post: the leap lives in the
         // frames, not in travel.
         let mut dir = if self.swimmer { 0.0 } else { self.dir };
@@ -791,6 +956,155 @@ mod tests {
     /// foot line are read from: h = 31 → spawn foot = 681, the authored
     /// foot line.
     const FRAME: (i32, i32) = (32, 31);
+
+    /// A bird's ledge above the path it overlooks, and the path.
+    fn perch() -> Terrain {
+        Terrain::from_polylines(
+            &[
+                vec![PointI32 { x: 280, y: 450 }, PointI32 { x: 460, y: 450 }],
+                vec![PointI32 { x: 0, y: 690 }, PointI32 { x: 2000, y: 690 }],
+            ],
+            760.0,
+        )
+    }
+
+    /// The level's bird as `ZWIERZ1.DES` writes it: perched on a ledge
+    /// above the path, its `A_ATAK` arming its reach from its own rows
+    /// (`SEP.MOV`: `-5,400,ATC_ON … -10,400,ATC_OFF`), and a notice box
+    /// wide enough that the authored box alone would see a lion on the
+    /// path under it — which is exactly what the line law answers.
+    fn bird() -> PlacedObject {
+        let mut o = worm();
+        o.kind = "SEP".into();
+        o.pos = PointI32 { x: 300, y: 419 }; // foot line at 450, on its perch
+        o.bounds = Some([290, 440]);
+        o.scope = vec![300];
+        o.damage = Some(10);
+        o.anims[1].timeline = (0..12).map(|i| (i as usize, 400, true)).collect();
+        o.anims[1].atc = vec![(4, 9)];
+        o
+    }
+
+    /// A lion walking the path UNDER the perch is not a target at all:
+    /// the bird's body cannot reach him, and an egg let go from the
+    /// perch lands on the perch — so it neither throws at him nor leaves
+    /// its perch for him. ENGINE LAW, and the level's geometry is the
+    /// whole reason — see `throw_reach_covers`. Measured as "the lion
+    /// under the perch changes nothing about the bird": the same bird
+    /// with a lion far away walks the same path, tick for tick.
+    #[test]
+    fn a_lion_under_the_perch_is_no_target_at_all() {
+        let terrain = perch();
+        let obj = bird();
+        let mut under = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+        let mut away = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+        under.carries_thrown_body();
+        away.carries_thrown_body();
+        assert!(under.y < 500.0, "it stands on its perch, above the path");
+
+        for _ in 0..600 {
+            under.step(PHYS_DT, &terrain, (330.0, 690.0), 760.0);
+            away.step(PHYS_DT, &terrain, (1900.0, 690.0), 760.0);
+            assert_eq!(
+                (under.x, under.y, under.dir),
+                (away.x, away.y, away.dir),
+                "a lion under the perch moves the bird no more than no lion at all"
+            );
+            assert!(!under.attacking, "…and no gesture at a lion it cannot reach");
+            assert!(!under.throw_due(), "…and no body let go");
+        }
+    }
+
+    /// A lion standing on the perch WITH the bird, out of the body's
+    /// reach but inside the arm's, is met with the body the record
+    /// carries — let go at the row the animal's own reach opens on.
+    #[test]
+    fn an_animal_that_carries_a_body_throws_it_along_its_own_perch() {
+        let terrain = perch();
+        let obj = bird();
+        let mut c = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+        c.carries_thrown_body();
+        let target = c.x + 120.0;
+
+        let mut at = -1.0;
+        for _ in 0..600 {
+            c.step(PHYS_DT, &terrain, (target, 450.0), 760.0);
+            if c.throw_due() {
+                at = c.attack_len - c.attack_timer;
+                break;
+            }
+        }
+        assert!(at >= 0.0, "the bird throws at the lion standing with it");
+        assert!(c.attacking, "and the throw runs inside its own attack state");
+        assert_eq!(c.facing, Facing::Right, "turned to face what it threw at");
+        // `ATC_ON` is row 5 of the twelve it writes: 4 rows of 400 ms,
+        // at the row-clock feed every other object state runs at.
+        let authored = 4.0 * 400.0 / 1000.0 / TIME_FEED_SCALE;
+        assert!(
+            (at - authored).abs() < 2.0 * PHYS_DT,
+            "let go at the row its reach opens on: {at:.3} s, not {authored:.3} s"
+        );
+        assert!(!c.throw_due(), "one body per gesture");
+    }
+
+    /// A throw is aimed when the hand opens, not when the gesture
+    /// starts: the lion that walked during the wind-up is the lion the
+    /// egg is aimed at. (A bite keeps the aim its rows started with —
+    /// see the aim law in `step`.)
+    #[test]
+    fn a_throwing_animal_aims_at_where_the_lion_got_to() {
+        let terrain = perch();
+        let obj = bird();
+        let mut c = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+        c.carries_thrown_body();
+        let mut moved = c.x + 120.0;
+        loop {
+            c.step(PHYS_DT, &terrain, (moved, 450.0), 760.0);
+            if c.attacking {
+                break;
+            }
+        }
+        // The lion walks on while the gesture runs.
+        let from = c.throw_aim();
+        for _ in 0..40 {
+            moved += 4.0;
+            c.step(PHYS_DT, &terrain, (moved, 450.0), 760.0);
+        }
+        let to = c.throw_aim();
+        assert!(to.0 > from.0 + 100.0, "the aim followed him: {from:?} → {to:?}");
+        assert_eq!(to.1, 450.0 - LION_MID, "at his middle, not his feet");
+    }
+
+    /// A lion standing next to the animal is met by the animal: its
+    /// authored window, its body, its bite — not by what it carries.
+    #[test]
+    fn an_animal_beside_the_lion_bites_and_does_not_throw() {
+        let terrain = perch();
+        let obj = bird();
+        let mut c = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+        c.carries_thrown_body();
+        let mut attacked = false;
+        for _ in 0..600 {
+            // Level with it, inside the reach its body arms.
+            c.step(PHYS_DT, &terrain, (c.x + 20.0, c.y), 760.0);
+            attacked |= c.attacking;
+            assert!(!c.throw_due(), "the body answers what the body reaches");
+        }
+        assert!(attacked, "and it does answer");
+    }
+
+    /// Nothing throws what it was not given: the same bird, with no
+    /// ammunition line in its record, walks its ledge.
+    #[test]
+    fn an_animal_without_ammunition_never_throws() {
+        let terrain = perch();
+        let obj = bird();
+        let mut c = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+        for _ in 0..600 {
+            c.step(PHYS_DT, &terrain, (c.x + 120.0, 450.0), 760.0);
+            assert!(!c.throw_due());
+        }
+    }
 
     #[test]
     fn pacing_rows_hold_the_last_frame_never_an_index() {

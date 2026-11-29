@@ -162,6 +162,17 @@ impl Terrain {
             .min_by(|a, b| a.1.total_cmp(&b.1))
     }
 
+    /// Whether the level's ground stands ACROSS the straight line from
+    /// `from` to `to` — not under its ends, across it. This is the
+    /// question a body that sees, or aims, asks: an animal on a ledge
+    /// has the path below it well inside its `scope=` box, and its own
+    /// ground lies between it and every lion walking that path.
+    pub fn line_crosses_ground(&self, from: (f32, f32), to: (f32, f32)) -> bool {
+        self.segs
+            .iter()
+            .any(|s| segments_cross(from, to, (s.x1, s.y1), (s.x2, s.y2)))
+    }
+
     /// The surface closest to `foot_y` within `tol` of it, crossing `x`.
     /// This is the walking query: while walking, the feet stay attached to
     /// a surface within step tolerance (slope follow + small ledges).
@@ -172,6 +183,35 @@ impl Terrain {
             .filter_map(|(i, s)| s.y_at(x).filter(|y| (y - foot_y).abs() <= tol).map(|y| (i, y)))
             .min_by(|a, b| (a.1 - foot_y).abs().total_cmp(&(b.1 - foot_y).abs()))
     }
+}
+
+/// Whether the segment `a→b` crosses `c→d`, endpoints touching counted.
+/// The orientation test, with the collinear cases folded in by asking
+/// whether an endpoint lies on the other segment.
+fn segments_cross(a: (f32, f32), b: (f32, f32), c: (f32, f32), d: (f32, f32)) -> bool {
+    let side = |p: (f32, f32), q: (f32, f32), r: (f32, f32)| {
+        (q.0 - p.0) * (r.1 - p.1) - (q.1 - p.1) * (r.0 - p.0)
+    };
+    let on = |p: (f32, f32), q: (f32, f32), r: (f32, f32)| {
+        let (lo, hi) = (p.0.min(q.0), p.0.max(q.0));
+        let (y0, y1) = (p.1.min(q.1), p.1.max(q.1));
+        r.0 >= lo && r.0 <= hi && r.1 >= y0 && r.1 <= y1
+    };
+    let (o1, o2) = (side(a, b, c), side(a, b, d));
+    let (o3, o4) = (side(c, d, a), side(c, d, b));
+    if o1 == 0.0 && on(a, b, c) {
+        return true;
+    }
+    if o2 == 0.0 && on(a, b, d) {
+        return true;
+    }
+    if o3 == 0.0 && on(c, d, a) {
+        return true;
+    }
+    if o4 == 0.0 && on(c, d, b) {
+        return true;
+    }
+    (o1 > 0.0) != (o2 > 0.0) && (o3 > 0.0) != (o4 > 0.0)
 }
 
 #[cfg(test)]
@@ -194,6 +234,36 @@ mod tests {
             ],
             700.0,
         )
+    }
+
+    #[test]
+    fn the_ground_between_two_points_is_the_line_that_asks_for_it() {
+        let t = ground(); // floor y=100 [0..100], slope to y=80, terrace y=40 [120..140]
+        // Along one surface: nothing stands between two bodies walking it.
+        assert!(
+            !t.line_crosses_ground((20.0, 80.0), (90.0, 78.0)),
+            "a line above the floor is clear"
+        );
+        // Straight down through it.
+        assert!(
+            t.line_crosses_ground((50.0, 20.0), (50.0, 120.0)),
+            "a line down through the floor is cut by it"
+        );
+        // The terrace over the floor: what a body standing ON it sees of
+        // the ground under it — the bird on a ledge over a path.
+        assert!(
+            t.line_crosses_ground((130.0, 30.0), (130.0, 60.0)),
+            "its own ground stands between a body on a platform and the ground under it"
+        );
+        assert!(
+            !t.line_crosses_ground((160.0, 30.0), (160.0, 60.0)),
+            "past its edge the view is open again"
+        );
+        // Touching counts: a line ending on the surface met it.
+        assert!(
+            t.line_crosses_ground((20.0, 60.0), (60.0, 100.0)),
+            "a line that ends on the ground has crossed it"
+        );
     }
 
     #[test]
