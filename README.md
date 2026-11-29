@@ -1352,25 +1352,28 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # states own the clock — `ask_at` turns the state's `smpauto` row into
 # seconds by the same sum of row durations `strike_rows` uses for its
 # reach, so the sound and the art are on the same frame.
-# WHERE AN ATTACK IS HEARD: WHERE THE LEVEL WROTE IT. For an animal that
-# is its state's own row, and the level does not agree with itself:
-# `[A_ATAK]` of `SEP.MOV` and `LICHA3.MOV` write `smpauto` on the very
-# row that arms `ATC_ON` (rows 4 and 3), so their cry is on the bite —
-# while `PAJAKZ.MOV` and `NOS.MOV` write it on their FIRST row, a whole
-# wind-up before the bite at rows 6 and 3. Both are the level's word and
-# this engine plays both as written; the earlier "always at the bite" law
-# was this engine guessing, and the spider's hiss now starts with its
-# wind-up because `PAJAKZ.MOV` says it does. The lion has no state-driven
-# ask yet, so his blade keeps the first law: `Lion::fight_hit_open` is the
-# first tick of the `ATC_ON`…`ATC_OFF` window his own records arm.
-# That is worth the trouble it took: the spider's `A_ATAK` is twelve rows
-# of 400 ms and its bite is armed at its SEVENTH, so a sound taken at the
-# tick its state begins is heard half a second before anything reaches the
-# lion — the same desync the physics had already fixed once in
-# `its_bite_is_open_where_its_own_rows_arm_it`, reproduced in the ears.
-# Where an animal's rows put its row, that is where it is heard; the
-# sounds are short (`pajakat` is 0.24 s) and one state asks once, not one
-# row per tick of the window. The same ask-when-the-row-comes law answers
+# WHERE AN ATTACK IS HEARD: AT ITS BITE, WHICH IS WHERE THREE OF THE FOUR
+# ANIMALS WRITE IT. An animal's sound is its state's own row, and the
+# level does not agree with itself about where that row is: `[A_ATAK]` of
+# `SEP.MOV` and `LICHA3.MOV` write `smpauto` on the very row that arms
+# `ATC_ON` (rows 4 and 3), while `PAJAKZ.MOV` and `NOS.MOV` write it on
+# their FIRST row, with the bite armed at rows 6 and 3. So the authored
+# row is used whenever it is not earlier than the bite, and an ask written
+# BEFORE the state's own `ATC_ON` is heard at the bite instead — the row
+# number stays the level's, only its second becomes the bite's (ENGINE
+# LAW, chosen by ear over the record, and the reason is audible: the
+# spider's `A_ATAK` is twelve rows of 400 ms and its bite is armed at its
+# SEVENTH, so a hiss taken at the first row starts half a second before
+# anything can reach the lion — the desync the physics had already fixed
+# once in `its_bite_is_open_where_its_own_rows_arm_it`, reproduced in the
+# ears). A state that arms no window is left exactly as written: moving
+# that one would mean inventing the bite too, and no animal here is in
+# that case. The shift says so in the log, once per placement, under
+# `RUST_LOG=ll_game=debug`. The lion has no state-driven ask yet, so his
+# blade keeps the same point by the older route: `Lion::fight_hit_open` is
+# the first tick of the `ATC_ON`…`ATC_OFF` window his own records arm.
+# The sounds are short (`pajakat` is 0.24 s) and one state asks once, not
+# one row per tick of the window. The same ask-when-the-row-comes law answers
 # a state that LOOPS: `A_KILOF`'s rows end in `GOTO_REL 3` and
 # every pass of them is one pull at the rock — the level's own log says
 # "-40 px a pull over 1.00 s" — so `kilof.wav`, 0.1 s of one chip, is asked
@@ -1502,11 +1505,16 @@ cargo run -p ll_game -q -- --give machete --spawn "1000,600" --steps 600 --scrip
 #                  strike open at ticks [(12, 36)]
 #   [DEBUG ll_game::sound] sound: miecz.wav plays for 90 ms at the asked rate
 # and the animals, asked by their own states at the rows those states
-# write: the rhino's `A_ATAK` asks `nosoat` on its FIRST row (its bite is
-# three rows later — the level's timing, not this engine's), being hit is
+# write: the rhino's `A_ATAK` names `nosoat`, and the row it names is
+# heard at its `ATC_ON` (its `smpauto` sits three rows earlier, at the
+# wind-up, and that one is moved — ENGINE LAW, above), being hit is
 # `nosor` at once, and dying is `nosode` four rows into its `A_DEAD`:
 cargo run -p ll_game -q -- --give coconut --give coconut --give coconut \
     --spawn "1660,590" --steps 1400 --script "i0.5,t0.2,i2.5,t0.2,i2.5,t0.2,i2"
+RUST_LOG=ll_game=debug  # once per placement, at load, the engine says where it moved:
+#   [DEBUG ll_game::creatures] NOSOROG A_ATAK asks row 22 at row 0, before its
+#                            own bite opens at row 3: heard at the bite
+#   …and the sound itself:
 #   [DEBUG ll_game::sound] sound: nosoat.wav plays for 643 ms at the asked rate
 #   [INFO ll_game] the nosorog hits the lion for 10 at (1699,671): energy 90
 #   [INFO ll_game] the thrown pocisk reaches the nosorog at (1761,684): life 60 -> 25

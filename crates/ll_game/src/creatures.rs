@@ -403,9 +403,9 @@ impl Creature {
             strike_window: atk_anim.and_then(|i| strike_rows(&obj.anims[i])),
             // What its own states say they sound like, at the second in
             // the state their own row asks.
-            ask_attack: ask_at(atk_anim.map(|i| &obj.anims[i])),
-            ask_hurt: ask_at(hit_anim.map(|i| &obj.anims[i])),
-            ask_death: ask_at(dead_anim.map(|i| &obj.anims[i])),
+            ask_attack: ask_at(&obj.kind, atk_anim.map(|i| &obj.anims[i])),
+            ask_hurt: ask_at(&obj.kind, hit_anim.map(|i| &obj.anims[i])),
+            ask_death: ask_at(&obj.kind, dead_anim.map(|i| &obj.anims[i])),
             asked: None,
             asked_state: u8::MAX,
             asked_done: false,
@@ -1081,10 +1081,34 @@ fn strike_rows(anim: &ObjectAnim) -> Option<(f32, f32)> {
 /// its word on the same row as its `ATC_ON`; its `[A_DOSTAL]` one row in)
 /// so the first is the one: a state that wrote two would be asking twice,
 /// and that is a lion's fight state, not an animal's.
-fn ask_at(anim: Option<&ObjectAnim>) -> Option<(u32, f32)> {
+///
+/// One exception, and it is the player's ear and not the data (ENGINE
+/// LAW): an attack that arms a bite and asks its sound BEFORE that bite
+/// opens is heard at the bite instead. `PAJAKZ.MOV` and `NOS.MOV` write
+/// `smpauto` on their first row while the bite is armed at rows 6 and 3,
+/// so taken as written the hiss starts 0.6 s before anything can reach the
+/// lion — the desync this engine fixed for the bite itself in
+/// `strike_rows` and for the sound in `b0fe4c8`, and the level's own
+/// `[A_ATAK]` of `SEP.MOV`/`LICHA3.MOV` asks ON its `ATC_ON` row, which
+/// is where the bite is. The authored row is used whenever it is not
+/// earlier than the bite, and a state that arms no window is left exactly
+/// as written: moving that one would be inventing the bite as well.
+fn ask_at(what: &str, anim: Option<&ObjectAnim>) -> Option<(u32, f32)> {
     let anim = anim?;
     let (row, rows) = anim.sound.clone()?;
-    let at = rows.first().copied().unwrap_or(0);
+    let authored = rows.first().copied().unwrap_or(0);
+    let at = match anim.atc.first() {
+        Some((from, _)) if authored < *from => {
+            log::debug!(
+                "{} {} asks row {row} at row {authored}, before its own bite \
+                 opens at row {from}: heard at the bite",
+                what,
+                anim.state
+            );
+            *from
+        }
+        _ => authored,
+    };
     let ms: f32 = anim.timeline.iter().take(at).map(|(_, d, _)| *d as f32).sum();
     Some((row, ms / 1000.0 / TIME_FEED_SCALE))
 }
@@ -1710,6 +1734,43 @@ mod tests {
             "asked from the fifth of twelve 400 ms rows, the row its own \
              `ATC_ON` arms: tick {tick} is {at:.2} s in"
         );
+    }
+
+    /// …and the one case where the engine moves it (ENGINE LAW, the
+    /// player's ear): `PAJAKZ.MOV` writes `smpauto` on its FIRST row and
+    /// arms its bite at row 6, so taken as written the hiss starts a whole
+    /// wind-up before anything can reach the lion. The row it names is
+    /// still the row that plays; the second it plays at is the bite's.
+    #[test]
+    fn an_ask_written_before_the_bite_is_heard_at_the_bite() {
+        let mut spider = worm();
+        spider.kind = "PAJAK".into();
+        spider.anims[1].timeline = (0..12).map(|i| (i as usize, 400, true)).collect();
+        spider.anims[1].atc = vec![(6, 11)];
+        spider.anims[1].sound = Some((15, vec![0]));
+        let mut c = Creature::from_placed(0, &spider, FRAME).expect("the spider is an actor");
+        let terrain = flat();
+        for _ in 0..60 {
+            c.step(PHYS_DT, &terrain, (5000.0, 680.0), 700.0);
+        }
+        let lion = (c.x + 30.0, 680.0);
+        let mut asked = Vec::new();
+        for tick in 0..120_u32 {
+            c.step(PHYS_DT, &terrain, lion, 700.0);
+            if let Some(row) = c.just_asked() {
+                asked.push((tick, row));
+            }
+        }
+        assert_eq!(asked.len(), 1, "one attack, one ask");
+        let (tick, row) = asked[0];
+        assert_eq!(row, 15, "`pajakat`, the row its `[A_ATAK]` names");
+        let at = f64::from(tick) * f64::from(PHYS_DT);
+        assert!(
+            (0.6..0.75).contains(&at),
+            "at its `ATC_ON` row, not at the wind-up its own state starts \
+             with: tick {tick} is {at:.2} s in"
+        );
+        assert!(c.striking(), "and on a tick its own bite is out");
     }
 
     /// The other half of the census: being hit and dying are SEPARATE

@@ -580,14 +580,16 @@ opening chain. Concrete gaps to close:
   before the level's own word was readable, is gone. Three of its animals
   that were mute when struck now answer, its louse is heard end to end,
   and its vultures die silent because `SEP.MOV` names no `A_DEAD` row.
-  Two things that listening will decide: `PAJAKZ.MOV` and `NOS.MOV` write
-  their attack word on the state's FIRST row, a whole wind-up before the
-  bite at rows 6 and 3, so the hiss and the grunt now start before
-  anything reaches the lion — the level's timing, and it may be wrong for
-  playability. Still unplayed: `kokos` is the one row of the 27 that
-  neither a state nor a placement points at (an ENGINE READING — it is
-  played as the fruit's flight ending), and `metal` is `[A_BORRING]`'s,
-  which the Walkman item is about.
+  DECIDED BY EAR, AND MARKED: `PAJAKZ.MOV` and `NOS.MOV` write their
+  attack word on the state's FIRST row, with the bite armed at rows 6 and
+  3, so the hiss and the grunt started a wind-up early. The authored row
+  is still the row that plays; an ask written before the state's own
+  `ATC_ON` is heard at the bite instead (`creatures::ask_at`, and the log
+  says so once per placement), while `SEP.MOV`/`LICHA3.MOV`, which ask ON
+  their `ATC_ON` row, are untouched. Still unplayed: `kokos` is the one
+  row of the 27 that neither a state nor a placement points at (an ENGINE
+  READING — it is played as the fruit's flight ending), and `metal` is
+  `[A_BORRING]`'s, which the Walkman item is about.
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.
