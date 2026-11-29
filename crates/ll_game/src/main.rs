@@ -3378,14 +3378,37 @@ fn step_fight(
         );
     }
 
-    // An animal whose authored death state has played out is gone.
+    // Two endings for a dead animal, and the level decides which: the
+    // body came down and its dying rows are done, or the body is still
+    // falling and the bottom edge of the map is what takes it. The
+    // second is the bird's: it is beaten over a gap in its own perch,
+    // and the player is meant to see it drop out of the picture rather
+    // than have it blink out in mid-air (`Creature::dying_finished`,
+    // `Creature::left_the_level`).
+    let wh = world_size(level).1;
+    for c in creatures.iter().filter(|c| c.left_the_level(wh)) {
+        log::info!(
+            "the {} is out of the level at ({:.0},{:.0}): the map's bottom edge took it",
+            kind_of(objects, c.src_index),
+            c.x,
+            c.y
+        );
+    }
+    for c in creatures.iter().filter(|c| c.dying_finished() && c.death_left_the_ground()) {
+        log::info!(
+            "the {} comes down at ({:.0},{:.0}): its own death record took it off its perch",
+            kind_of(objects, c.src_index),
+            c.x,
+            c.y
+        );
+    }
     let gone: Vec<usize> = creatures
         .iter()
-        .filter(|c| c.dying_finished())
+        .filter(|c| c.dying_finished() || c.left_the_level(wh))
         .map(|c| c.src_index)
         .collect();
     if !gone.is_empty() {
-        creatures.retain(|c| !c.dying_finished());
+        creatures.retain(|c| !c.dying_finished() && !c.left_the_level(wh));
         hidden.extend(gone);
     }
 }

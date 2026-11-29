@@ -629,6 +629,40 @@ cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 #     comes down at (410,500), 0.67 s into its flight". Stand UNDER the
 #     perch (`--spawn "360,680" --script "d3.0,a3.0"`) and the bird never
 #     moves for you at all.
+# A DEATH RECORD THAT CARRIES ITS OWN `F` WORD IS ANIMAL SAYING: THIS BODY
+# IS NO LONGER STANDING. `SEP.MOV`'s `[A_DEAD]` writes `G=0,70` and eight
+# rows of `F 0,-70` — the only animal death record on this level with a
+# vertical word of its own, and the one whose art (`sep_death`, 12 frames
+# of it, 810x132 baked)
+# IS the bird hanging under a parachute. ENGINE LAW ×2, and the record is
+# why both are needed: (1) what is read from that word is the fact, not the
+# direction — taken literally the same `-70` is written by EVERY row, which
+# carries the bird off the top of the level, and the `T=20,30` beside it
+# would hold the fall to a 30 px/s crawl the art has no need of. So the
+# body is let go of the surface it died on, that surface is asked not to
+# catch it on the way past (`Terrain::surface_below_ignoring`), and it
+# falls under the `G=0,70` that same state writes, still cycling its dying
+# art; (2) the row clock ends the dying ART and gravity ends the falling
+# BODY — they are far apart here (14 rows at the ÷4 row clock is 1.6 s, and
+# the perch stands some 165 px above the path under it), and taking the
+# shorter of
+# two is what used to blink the bird out in mid-air. A body in the air is
+# never `dying_finished`: the bottom edge of the map, or real ground, ends
+# it (`Creature::left_the_level`). An ALIVE animal that falls into a pit is
+# still put back on its post — that is the level's hazard answered, not a
+# death.
+cargo run -p ll_game -q -- --spawn "150,510" --give coconut --give coconut \
+    --steps 4000 --script "i3.6,t0.2,i2.5,t0.2,i10"
+#   → "the thrown pocisk reaches the sep at (318,514): life 5 -> -30, it
+#     dies" — and two seconds later, on the path 169 px below the perch,
+#     "the sep comes down at (322,683): its own death record took it off
+#     its perch" — two seconds and 169 px below the perch, on the path that
+#     runs under it. Which of the two endings it is, is where the bird was
+#     beaten: the path under the perch ends at x=408 while the bird walks
+#     to 440, and past that the level has no floor at all, so the same
+#     fall ends at the map's edge — "the … is out of the level at
+#     (440,740): the map's bottom edge took it" (`Creature::left_the_level`,
+#     and the test that walks a body down past the world).
 # AN ANIMAL'S BITE IS AT THE STRIKE OF ITS ROWS, not their first row: an
 # animal's `A_ATAK` arms no `ATC` pair of its own, so where inside it the
 # blow reaches is this engine's to say, and it says startup/active/

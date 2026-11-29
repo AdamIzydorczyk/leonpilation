@@ -155,9 +155,23 @@ impl Terrain {
     /// (y down, `to > from`). This is the swept-leg landing query: while
     /// falling from `from` to `to`, this is what the feet hit first.
     pub fn surface_below(&self, x: f32, from: f32, to: f32) -> Option<(usize, f32)> {
+        self.surface_below_ignoring(x, from, to, None)
+    }
+
+    /// The same swept landing query with one surface asked to keep out:
+    /// a body that was standing on a ledge and was let go of it must not
+    /// be caught by that same ledge on its way past.
+    pub fn surface_below_ignoring(
+        &self,
+        x: f32,
+        from: f32,
+        to: f32,
+        ignore: Option<usize>,
+    ) -> Option<(usize, f32)> {
         self.segs
             .iter()
             .enumerate()
+            .filter(|(i, _)| Some(*i) != ignore)
             .filter_map(|(i, s)| s.y_at(x).filter(|y| *y >= from && *y <= to).map(|y| (i, y)))
             .min_by(|a, b| a.1.total_cmp(&b.1))
     }

@@ -309,6 +309,20 @@ opening chain. Concrete gaps to close:
   ENGINE LAW ×3 (the target law, the aim, and the 0.55 s), and the
   reference build leaves those children uninstantiated (PR-544/OI-134), so
   this is an engine reading of an authored child object, not a port.
+  `SEP.MOV`'s `[A_DEAD]` is the only animal DEATH record on the level that
+  carries a vertical word of its own (`G=0,70`, eight rows of `F 0,-70`),
+  and its art IS the bird under a parachute. A death record that writes one
+  is the animal saying this body no longer stands: the body is let go of the
+  surface it died on, that surface is asked not to catch it again
+  (`Terrain::surface_below_ignoring`), and it falls under the `G` that same
+  state writes, its dying art still cycling. ENGINE LAW ×2: the `F` word is
+  read as the fact and not the direction (every row repeats `-70`, which
+  verbatim carries the bird off the top of the map), and the row clock ends
+  the dying ART while gravity ends the falling BODY — 1.6 s of rows against
+  a 2 s drop of over 160 px, which is why the bird used to blink out in
+  mid-air.
+  It ends on the ground under its perch or at the bottom edge of the map;
+  only an ALIVE animal is pit-respawned back to its post.
   what the original does at zero lives
   (it leaves the level; this engine only stops the count), whether the
   animals are meant to be stood on as well as blocked by, and the

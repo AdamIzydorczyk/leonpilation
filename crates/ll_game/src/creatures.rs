@@ -188,6 +188,22 @@ pub struct Creature {
     accel: f32,
     cap: f32,
     gravity: f32,
+    /// The `G` word of this animal's own `A_DEAD`: the gravity its body
+    /// obeys WHILE IT IS DYING, which the cook keeps per state
+    /// (`ObjectAnim::physics`). `SEP.MOV` writes `G=0,70` there, against
+    /// the 100 of its walk. An animal whose death writes no `G` of its own
+    /// is under its usual one. This is a falling body, not a slow one: the
+    /// parachute is in the ART (`sep_death`), and that plays as it drops.
+    dead_gravity: f32,
+    /// Whether this animal's own `A_DEAD` says its dying body is not
+    /// standing: it carries an `F` word of its own. `SEP.MOV` is the only
+    /// animal record on this level that does (eight rows of `F 0,-70`),
+    /// and it is the bird whose death art is the animal hanging under a
+    /// parachute. See `left_ground`.
+    death_leaves_the_ground: bool,
+    /// The surface this body was standing on when its life ran out, which
+    /// therefore does not catch it again on the way down.
+    left_ground: Option<usize>,
     /// Last non-zero patrol intent (survives the pause at the bounds).
     dir: f32,
 
@@ -316,6 +332,23 @@ impl Creature {
             accel: phys.accel[0],
             cap: phys.cap[0],
             gravity: phys.gravity[1],
+            dead_gravity: dead_anim
+                .and_then(|i| obj.anims[i].physics)
+                .map_or(0.0, |p| p.gravity[1]),
+
+            // A death state with an `F` word of its own is a body that is
+            // not standing any more. What direction that word points is
+            // the record's, and read literally it is not one this engine
+            // can play: `SEP.MOV` sets the same `F 0,-70` at EVERY row of
+            // its death, which held verbatim carries the bird off the top
+            // of the level. What is taken from it is only what it says —
+            // this death leaves the ground — and the body then falls under
+            // the `G=0,70` the same state writes. ENGINE LAW, and the
+            // standing steer (playable before exact) chose it: the player
+            // watched a parachute and expects the bird to go down.
+            death_leaves_the_ground: dead_anim
+                .is_some_and(|i| !obj.anims[i].launch.is_empty()),
+            left_ground: None,
             swimmer,
             dir: -1.0,
             half_w: ((rest_frame.0 - 16) / 2).max(8) as f32,
@@ -514,6 +547,15 @@ impl Creature {
         if self.hp <= 0.0 {
             self.phase = Phase::Dying;
             self.phase_seconds = self.dead_len;
+            // A death record that carries an `F` word of its own is the
+            // animal saying its body is no longer standing. It is let go
+            // of the surface it died on, and that surface does not catch
+            // it again: the level's bird dies 180 px above the path under
+            // its perch, and the player is meant to see it drop.
+            if self.death_leaves_the_ground {
+                self.left_ground = self.grounding.take();
+                self.vy = 0.0;
+            }
         } else {
             self.phase = Phase::Hit;
             self.phase_seconds = self.hit_len;
@@ -567,14 +609,50 @@ impl Creature {
         self.phase == Phase::Hit
     }
 
-    /// True once the authored death state has played out: the caller
-    /// hides the placement and drops the body. An animal whose death is
-    /// a hold (`death_holds`) never finishes: its own record says the
-    /// state waits on a condition that never fires, so the body stays
-    /// where it stopped and the level answers with something else — see
-    /// `main.rs`, the lion's authored departure.
+    /// True once the authored death state has played out AND the body has
+    /// nothing left to do with it: the caller hides the placement and
+    /// drops the body. An animal whose death is a hold (`death_holds`)
+    /// never finishes: its own record says the state waits on a condition
+    /// that never fires, so the body stays where it stopped and the level
+    /// answers with something else — see `main.rs`, the lion's authored
+    /// departure.
+    ///
+    /// A body still in the air is not done with. ENGINE LAW: the row
+    /// clock ends the dying ART, and gravity ends the falling BODY — for
+    /// the level's bird those are far apart: its 14 rows of `sep_death` at
+    /// the ÷4 row clock are 1.6 s, and its perch stands over 160 px above
+    /// the path under it, which takes two seconds to reach. Taking the
+    /// shorter of the two is what made a defeated bird vanish in mid-air
+    /// with most of its parachute animation unplayed. `left_the_level` is
+    /// where a body that found no ground ends.
     pub fn dying_finished(&self) -> bool {
-        self.phase == Phase::Dying && self.phase_seconds <= 0.0 && !self.death_holds
+        self.phase == Phase::Dying
+            && self.phase_seconds <= 0.0
+            && !self.death_holds
+            // …and the body came down: a script that grounds nothing keeps
+            // its authored height and is never in the air, and one that
+            // does is only done when the ground has it back.
+            && (self.gravity <= 0.0 || self.grounding.is_some())
+    }
+
+    /// True once the body is below the bottom edge of the map: the level
+    /// has no place left to draw it. An animal that is still walking is
+    /// sent back to its post instead (`Creature::step`) — falling into a
+    /// pit is a hazard for the living, and the level's answer to one is
+    /// to put the animal back where it belongs. A body that is already
+    /// dying has no post: the player watched it go, and that is the end
+    /// of it. ENGINE LAW, and the bird is the case the level actually
+    /// shows — its perch has a gap in it, and its `A_DEAD` art is the
+    /// animal under a parachute.
+    pub fn left_the_level(&self, world_h: f32) -> bool {
+        self.phase != Phase::Alive && self.y > world_h
+    }
+
+    /// Whether this body's own death took it off the ground it stood on —
+    /// so a caller can say which deaths ended somewhere else than where
+    /// the animal was beaten.
+    pub fn death_left_the_ground(&self) -> bool {
+        self.left_ground.is_some()
     }
 
     /// Whether this animal's authored death is a HOLD rather than an
@@ -633,8 +711,10 @@ impl Creature {
     /// One fixed physics tick, same cadence and terrain laws as the
     /// lion (`physics-tuning`: only ever called with the fixed dt).
     pub fn step(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), world_h: f32) {
-        // A creature that fell into a pit returns to its post.
-        if self.y > world_h + PIT_RESPAWN_MARGIN {
+        // A creature that fell into a pit returns to its post — a body
+        // that is already dying has no post, and is left to fall away
+        // (`left_the_level`).
+        if self.phase == Phase::Alive && self.y > world_h + PIT_RESPAWN_MARGIN {
             self.x = self.spawn.0;
             self.y = self.spawn.1;
             self.vx = 0.0;
@@ -767,8 +847,19 @@ impl Creature {
 
         // Vertical: only for creatures the script grounds (a CHECK_LN
         // walking state carries G>0; a G=0 script keeps its height).
-        if self.gravity > 0.0 {
-            self.vy = (self.vy + self.gravity * dt).min(MAX_FALL);
+        // A dying body obeys the `G` its own `A_DEAD` writes, not the one
+        // its walk does (`SEP.MOV`: `G=0,70` against the 100 of `A_RUN`).
+        let g = if self.phase == Phase::Dying && self.dead_gravity > 0.0 {
+            self.dead_gravity
+        } else {
+            self.gravity
+        };
+        if g > 0.0 {
+            // No `T` limit here: the y side of a state's `T` belongs to
+            // its hop, and a dying body's parachute is the ART
+            // (`sep_death`'s frames ARE the bird hanging under one), not a
+            // speed the engine invents for the fall.
+            self.vy = (self.vy + g * dt).min(MAX_FALL);
             let prev_y = self.y;
             if self.grounding.is_some() {
                 match terrain.support(self.x, prev_y, STEP_TOL) {
@@ -782,9 +873,12 @@ impl Creature {
             }
             if self.grounding.is_none() {
                 self.y += self.vy * dt;
-                if self.vy > 0.0
-                    && let Some((s, y)) = terrain.surface_below(self.x, prev_y - 0.01, self.y)
-                {
+                let landed = if self.vy > 0.0 {
+                    terrain.surface_below_ignoring(self.x, prev_y - 0.01, self.y, self.left_ground)
+                } else {
+                    None
+                };
+                if let Some((s, y)) = landed {
                     self.y = y;
                     self.vy = 0.0;
                     self.grounding = Some(s);
@@ -980,8 +1074,31 @@ mod tests {
         o.bounds = Some([290, 440]);
         o.scope = vec![300];
         o.damage = Some(10);
+        o.energy = Some(40);
         o.anims[1].timeline = (0..12).map(|i| (i as usize, 400, true)).collect();
         o.anims[1].atc = vec![(4, 9)];
+        // `SEP.MOV`'s `[A_DEAD]` — `G=0,70` and eight rows that each write
+        // `F 0,-70`. The only animal death record on this level with an
+        // `F` word of its own, which is the level saying this body is not
+        // standing any more.
+        o.anims[3].timeline = vec![
+            (0, 100, true),
+            (0, 500, true),
+            (1, 600, true),
+            (2, 600, true),
+            (3, 600, true),
+            (4, 600, true),
+            (5, 600, true),
+            (6, 600, true),
+            (7, 500, true),
+            (8, 500, true),
+        ];
+        o.anims[3].physics = Some(ObjectPhysics {
+            accel: [0.0, 0.0],
+            cap: [20.0, 30.0],
+            gravity: [0.0, 70.0],
+        });
+        o.anims[3].launch = (1..=8).map(|r| (r, 0.0, -70.0)).collect();
         o
     }
 
@@ -1433,6 +1550,135 @@ mod tests {
         c.hit_by_lion(8, LION_CONTACT_DAMAGE);
         assert_eq!(c.phase(), Phase::Dying, "out of life: its `A_DEAD` plays");
         assert!(!c.dying_finished(), "and it plays to the end of its rows");
+    }
+
+    /// A body that is already dying falls: the level's pits do not send it
+    /// back to its post. ENGINE LAW, and the bird's own `A_DEAD` is what
+    /// asks for it — `sep.mov`'s death rows carry `F 0,-70` at
+    /// `G=0,70`, the record of a body let go of the perch, and the art is
+    /// the animal under a parachute. An animal that has run out of life
+    /// has no post to return to: it leaves the level, and until then the
+    /// player is allowed to watch it go.
+    #[test]
+    fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
+        // A perch with nothing under it: the level's bird dies on a ledge
+        // whose ground line stops before the path under it does, and the
+        // two do not meet over most of the bird's own bounds.
+        let terrain = Terrain::from_polylines(
+            &[vec![PointI32 { x: 280, y: 450 }, PointI32 { x: 400, y: 450 }]],
+            700.0,
+        );
+        let obj = bird();
+        let mut c = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+        let perch_y = c.y;
+        for _ in 0..120 {
+            c.step(PHYS_DT, &terrain, (5000.0, 690.0), 700.0);
+        }
+        assert!(
+            (c.y - perch_y).abs() < 2.0,
+            "alive, it stands on its perch: y={:.0}",
+            c.y
+        );
+
+        // Two blows and the bird is beaten — and its own record, which
+        // writes `F 0,-70` rows into `[A_DEAD]`, takes it off the perch.
+        for id in 1..=3 {
+            c.hit_by_lion(id, LION_CONTACT_DAMAGE);
+        }
+        assert_eq!(c.phase(), Phase::Dying, "out of life: its `A_DEAD` plays");
+
+        let mut lowest = c.y;
+        let mut fastest: f32 = 0.0;
+        let mut steps = 0;
+        let mut seen = Vec::new();
+        while !c.left_the_level(700.0) && steps < 4000 {
+            let before = c.y;
+            c.advance_playback(&obj, PHYS_DT);
+            let (anim_i, frame, _) = c.current_frame(&obj);
+            assert_eq!(obj.anims[anim_i].state, "A_DEAD", "its dying art owns the body");
+            seen.push(frame);
+            c.step(PHYS_DT, &terrain, (5000.0, 690.0), 700.0);
+            assert!(
+                c.y > perch_y - 1.0,
+                "a dying body is never back on its perch: y={:.0}",
+                c.y
+            );
+            assert!(
+                !c.dying_finished(),
+                "and it is not taken out in mid-air: y={:.0}, {:.2} s of rows left",
+                c.y,
+                c.phase_seconds
+            );
+            fastest = fastest.max((c.y - before) / PHYS_DT);
+            lowest = lowest.max(c.y);
+            steps += 1;
+        }
+        assert!(
+            c.left_the_level(700.0),
+            "it falls to the bottom edge of the map, not back to its post: {lowest:.0}"
+        );
+        // The fall is a fall: it is under the `G` its own `A_DEAD` writes
+        // (0,70) and nothing holds it back — the parachute is the ART, and
+        // that art is still playing all the way down. `sep_death` has ten
+        // frames of it; a body removed in mid-air showed none of them.
+        let distinct = {
+            let mut u = seen.clone();
+            u.sort_unstable();
+            u.dedup();
+            u.len()
+        };
+        assert!(
+            distinct >= 4,
+            "its dying art keeps cycling down the whole way: {} frames",
+            distinct
+        );
+        assert!(
+            fastest > 100.0,
+            "nothing slows the body artificially: {fastest:.0} px/s"
+        );
+        let secs = f64::from(steps) * f64::from(PHYS_DT);
+        assert!(
+            secs > 1.5,
+            "and it takes the level's whole height to get there: {secs:.1} s"
+        );
+    }
+
+    /// The other side of that law: an animal that is still ALIVE and fell
+    /// into a pit is put back on its post, because the level's hazard is
+    /// answered by the animal's own record (it is placed there, and the
+    /// player has not beaten it).
+    #[test]
+    fn a_living_animal_that_falls_out_of_the_map_is_back_at_its_post() {
+        let terrain = Terrain::from_polylines(
+            &[vec![PointI32 { x: 0, y: 450 }, PointI32 { x: 300, y: 450 }]],
+            700.0,
+        );
+        let obj = bird();
+        let mut c = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+        let perch_y = c.y;
+        c.x = 420.0;
+        c.grounding = None;
+        let mut fell = false;
+        let mut back_on_perch = false;
+        let mut deepest = c.y;
+        for _ in 0..1200 {
+            c.step(PHYS_DT, &terrain, (5000.0, 690.0), 700.0);
+            deepest = deepest.max(c.y);
+            fell |= c.y > 600.0;
+            if fell && c.y <= perch_y + 1.0 {
+                back_on_perch = true;
+            }
+        }
+        assert_eq!(c.phase(), Phase::Alive, "falling is not how an animal dies here");
+        assert!(fell, "walking off the end of its ledge it does fall");
+        assert!(
+            back_on_perch,
+            "and the pit sends it back to its perch, deepest {deepest:.0}"
+        );
+        assert!(
+            deepest < 700.0 + PIT_RESPAWN_MARGIN + 10.0,
+            "it is never left below the level's pit line: {deepest:.0}"
+        );
     }
 
     #[test]
