@@ -136,6 +136,15 @@ struct Args {
     /// it, so that part of the level is a scenario and not an errand.
     #[arg(long, hide = true)]
     dry_falls: bool,
+    /// The game's difficulty word, set. The original doubles every
+    /// question-mark box's authored `count=` when it is set
+    /// (`0x3e64e: mov eax,ds:0xa9ab4; test eax,eax; 0x3e657: add
+    /// ebx,ebx` — the flag is read out of the game's settings at
+    /// `0x5e75b`), and the instruction book's line for it is "on the
+    /// easy setting a box gives a second time". This engine has no
+    /// options screen, so the word is given here.
+    #[arg(long, hide = true)]
+    easy: bool,
     /// Render one full-world still (every layer, object, the lion) to a
     /// PNG and exit — no window, for checking placement.
     #[arg(long, value_name = "PATH")]
@@ -557,7 +566,21 @@ impl Game {
         // energy 100 and 5 lives (reference PR-550). A life comes back
         // at the level's start until a crown marks somewhere else.
         self.balloons = level_balloons(&level.manifest.objects);
-        self.surprises = level_surprises(&level.manifest.objects);
+        self.surprises = level_surprises(&level.manifest.objects, self.args.easy);
+        if !self.surprises.is_empty() {
+            let charges: Vec<String> =
+                self.surprises.iter().map(|b| b.charges.to_string()).collect();
+            log::info!(
+                "the level's question-mark boxes: {} wearing {} {}",
+                self.surprises.len(),
+                charges.join(","),
+                if self.args.easy {
+                    "— the difficulty word has doubled what the level authored"
+                } else {
+                    "— exactly what the level authored"
+                }
+            );
+        }
         self.crowns = level_crowns(&level.manifest.objects);
         self.checkpoint = spawn_point(&self.args, &level);
         self.lives = START_LIVES;
@@ -1563,6 +1586,18 @@ impl Game {
                 continue;
             }
             let anim = &mut self.object_anims[i];
+            // A question-mark box in the middle of a pick is showing its
+            // own `A_WAIT`, and that state has no picture of its own:
+            // its one row is the pacing hold `0,100`, which on this
+            // engine's rules keeps the last one drawn (`NO_ART_FRAME`).
+            // So the box stands there holding still for the level's own
+            // 350 ms — not wobbling its idle on, and not gone.
+            if self.surprises.iter().any(|b| b.src_index == i && b.popping()) {
+                if let Some(spr) = shown_state_sprite(level, obj, anim, 0.0, 0) {
+                    sprites.push(spr);
+                }
+                continue;
+            }
             if let Some(g) = self.gadgets.iter().find(|g| g.src_index == i) {
                 let (frame, mirrored) = g.current_frame(obj);
                 let state = g.state_index();
@@ -3410,17 +3445,33 @@ fn step_fight(
         );
     }
 
-    // Question-mark boxes: the level placed the box and its record says
-    // when it is opened, never what is inside (see `SurpriseBox` and
-    // `powerups`). What the box hands over is therefore drawn from the
-    // effects THIS level can honour — the game's instruction book calls
-    // it a random effect — and a box that finds nothing the lion can
-    // take now spends itself anyway and says so. The meet is the one
-    // every other pickup on this verb uses: his box against the box of
-    // the picture the level placed (see the balloons above).
+    // Question-mark boxes: the level placed the box, authored what it
+    // holds (`count=`, `effects=`) and authored the pop that follows a
+    // pick (`A_WAIT`, `time=350`) — see `SurpriseBox`. A pick spends one
+    // charge, and a box that still has one is ready again when its own
+    // `A_WAIT` has run out. What it hands over is drawn from the effects
+    // THIS level can honour — the game's instruction book calls it a
+    // random effect — and a box that finds nothing the lion can take now
+    // spends itself anyway and says so. The meet is the one every other
+    // pickup on this verb uses: his box against the box of the picture
+    // the level placed (see the balloons above).
     for s in surprises {
-        if s.opened {
+        if s.tick(PHYS_DT) && !hidden.contains(&s.src_index) {
+            // The last pick's pop has played out: the original wrote
+            // `-1` into the box's own energy when it spent that charge,
+            // and an object with no energy is gone.
+            log::info!(
+                "the question-mark box at ({:.0},{:.0}) is out of picks and goes",
+                s.x,
+                s.y
+            );
+            hidden.push(s.src_index);
+        }
+        if s.popping() {
             continue;
+        }
+        if s.charges == 0 {
+            continue; // `0x3e6b6`: an empty box does nothing
         }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
         let Some(picture) = object_picture_box(&level.manifest, &objects[s.src_index]) else {
@@ -3429,8 +3480,7 @@ fn step_fight(
         if !boxes_hit(picture, lion_box) {
             continue;
         }
-        s.opened = true;
-        hidden.push(s.src_index);
+        s.spend(box_pop_seconds(objects, s.src_index));
         let pool = power_effects(objects);
         let given = draw.give(&pool, |e| grant(e, lion, powers, lives));
         match given {
@@ -3606,24 +3656,94 @@ fn balloon_pop_seconds(objects: &[PlacedObject], i: usize) -> f32 {
         .map_or(1.0, creatures::anim_seconds)
 }
 
-/// A question-mark box: the level's `SURPRISE` placement, and whether
-/// it has been opened. The MEET is pinned by the original — the whole
-/// pickup verb (0x3db90 `GRABOBJ`/`KORONA`/`GWIAZDKI`) reaches these
-/// boxes through the same `rect_class_answer` test as the fruit and the
-/// tools, and the level places a `GWIAZDKI` sparkle set at each box,
-/// which is what its art shows. The REWARD is not in the box's own
-/// class: its property reader (`0x3e5e0`) takes only `sample=`,
-/// `effects=` and `count=`, and its pick verb (`0x3e680`) spends the
-/// count and plays that sound sequence — nothing else. What the boxes
-/// give is written in the game's instruction book, and this engine
-/// draws from it: see `powerups`, and `power_effects` for which of
-/// those effects a given level can honour.
+/// A question-mark box: the level's `SURPRISE` placement, the picks it
+/// was authored with, and whether one is being used up right now.
+///
+/// The MEET is pinned by the original — the whole pickup verb (0x3db90
+/// `GRABOBJ`/`KORONA`/`GWIAZDKI`) reaches these boxes through the same
+/// `rect_class_answer` test as the fruit and the tools, and the level
+/// places a `GWIAZDKI` sparkle set at each box, which is what its art
+/// shows. So is the CYCLE: the class's own script answers the meet
+/// signal `K_GEN1` from `A_IDLE` with `A_WAIT`, and `A_WAIT` ends at the
+/// level's own `time=350` and goes back to `A_IDLE` — a box that still
+/// has a pick in it is ready again 350 ms later. And so is the COUNT:
+/// `0x3e6b6: cmp [obj+0xf2],0` makes a box with none do nothing, and
+/// `0x3e733: mov [obj+0xf2],edi; dec edi; mov [obj+0xf2],edi` spends
+/// one per pick, and on the last one `0x3e742: movl $-1,[obj+0xad]` —
+/// a `-1` written into the object's own energy field, the same field
+/// the animals' authored `energy=` puts a number into. That is how the
+/// box ends: by the same law any object with no energy ends by.
+///
+/// The REWARD is not in the box's own class: its property reader
+/// (`0x3e5e0`) takes `sample=`, `effects=`, `count=` and `div=`
+/// (`PlacedObject::power`), and what the letters of `effects=` mean is
+/// not readable (see `powerups`). What the boxes give is written in the
+/// game's instruction book, and this engine draws from it: see
+/// `powerups`, and `power_effects` for which of those effects a given
+/// level can honour.
 #[derive(Clone, Debug)]
 pub struct SurpriseBox {
     src_index: usize,
     x: f32,
     y: f32,
-    opened: bool,
+    /// Picks left in this box, exactly as authored (`count=`), doubled
+    /// when the game's difficulty word is set (`0x3e657: add ebx,ebx`).
+    charges: u32,
+    /// Seconds of the box's own `A_WAIT` left. ENGINE LAW in one part
+    /// only: that state's single row is the pacing hold `0,100`, which
+    /// on this engine's rules keeps the picture it was standing on, so a
+    /// box mid-pop is drawn holding still (`NO_ART_FRAME` has no picture
+    /// of its own to draw). The 350 ms and the state are the level's.
+    waiting: Option<f32>,
+}
+
+impl SurpriseBox {
+    /// Whether a pick is being used up: the box neither chooses again
+    /// nor changes picture while its own `A_WAIT` runs.
+    fn popping(&self) -> bool {
+        self.waiting.is_some()
+    }
+
+    /// Use one pick up: the box spends a charge and starts its own
+    /// `A_WAIT`, which is the level's `time=` long.
+    fn spend(&mut self, pop_seconds: f32) {
+        self.charges -= 1;
+        self.waiting = Some(pop_seconds);
+    }
+
+    /// One physics tick of the pop. True when the box has just finished
+    /// its last one with nothing left in it — the point at which the
+    /// original's `-1` in the box's own energy field makes it gone.
+    fn tick(&mut self, dt: f32) -> bool {
+        let Some(left) = &mut self.waiting else {
+            return false;
+        };
+        *left -= dt;
+        if *left > 0.0 {
+            return false;
+        }
+        self.waiting = None;
+        self.charges == 0
+    }
+}
+
+/// How long a box's pop holds it, read off the level's own record: the
+/// `time=` word written on the box's `A_WAIT` state (ZARIA.01's two
+/// boxes both write 350 ms). A box whose state says no time pops for no
+/// time — this engine invents no pacing.
+fn box_pop_seconds(objects: &[PlacedObject], i: usize) -> f32 {
+    objects[i]
+        .anims
+        .iter()
+        .find(|a| a.state == "A_WAIT")
+        .and_then(|a| {
+            a.transitions
+                .iter()
+                .find(|(state, _)| state == "time")
+                .and_then(|(_, value)| value.parse::<f32>().ok())
+        })
+        .unwrap_or(0.0)
+        / 1000.0
 }
 
 /// The level's balloons, read off its `BAL` placements. ZARIA.01 places
@@ -3642,17 +3762,27 @@ fn level_balloons(objects: &[PlacedObject]) -> Vec<Balloon> {
         .collect()
 }
 
-/// The question-mark boxes, read off the level's `SURPRISE` placements.
-fn level_surprises(objects: &[PlacedObject]) -> Vec<SurpriseBox> {
+/// The question-mark boxes, read off the level's `SURPRISE` placements
+/// and the counts those same placements authored. `easy` is the game's
+/// difficulty word: the original doubles every box's authored `count=`
+/// when it is set — `0x3e64e: mov eax,ds:0xa9ab4; test eax,eax; 0x3e657:
+/// mov ebx,[obj+0xf2]; add ebx,ebx; mov [obj+0xf2],ebx` — which is the
+/// instruction book's "a second time on the easy setting". A box that
+/// authored no `count=` has no picks: the engine gives it none.
+fn level_surprises(objects: &[PlacedObject], easy: bool) -> Vec<SurpriseBox> {
     objects
         .iter()
         .enumerate()
         .filter(|(_, o)| o.kind.eq_ignore_ascii_case("SURPRISE"))
-        .map(|(i, o)| SurpriseBox {
-            src_index: i,
-            x: o.pos.x as f32,
-            y: o.pos.y as f32,
-            opened: false,
+        .map(|(i, o)| {
+            let authored = o.power.as_ref().map_or(0, |p| p.count.max(0) as u32);
+            SurpriseBox {
+                src_index: i,
+                x: o.pos.x as f32,
+                y: o.pos.y as f32,
+                charges: if easy { authored * 2 } else { authored },
+                waiting: None,
+            }
         })
         .collect()
 }
@@ -5827,7 +5957,7 @@ mod tests {
     fn a_question_mark_box_hands_over_an_effect_and_never_a_fruit() {
         let m = zaria();
         assert_eq!(
-            level_surprises(&m.objects).len(),
+            level_surprises(&m.objects, false).len(),
             2,
             "the level places its two boxes at (680,450) and (1720,250)"
         );
@@ -6027,7 +6157,7 @@ mod tests {
     #[test]
     fn the_two_boxes_carry_their_authored_powerup_records() {
         let m = zaria();
-        let boxes = level_surprises(&m.objects);
+        let boxes = level_surprises(&m.objects, false);
         assert_eq!(boxes.len(), 2, "ZARIA.01 places two boxes");
         let authored: Vec<(i32, &str, i32, i32)> = boxes
             .iter()
@@ -6044,6 +6174,34 @@ mod tests {
             vec![(19, "CCA", 1, 1), (19, "CAFG", 1, 1)],
             "one pick each, no divisor, and the letters the level chose"
         );
+        assert_eq!(
+            level_surprises(&m.objects, false)
+                .iter()
+                .map(|b| b.charges)
+                .collect::<Vec<_>>(),
+            vec![1, 1],
+            "and the game gives a box exactly the picks its record authored"
+        );
+        // The difficulty word doubles them — `0x3e657: mov ebx,[obj+0xf2];
+        // add ebx,ebx` — which is the instruction book's second box.
+        assert_eq!(
+            level_surprises(&m.objects, true)
+                .iter()
+                .map(|b| b.charges)
+                .collect::<Vec<_>>(),
+            vec![2, 2],
+            "the word doubles every box, as the original's reader does"
+        );
+        // And the pop a pick costs the box is the level's own `time=`
+        // word, written on the box's `A_WAIT` state.
+        for b in level_surprises(&m.objects, false) {
+            assert!(
+                (box_pop_seconds(&m.objects, b.src_index) - 0.35).abs() < 1e-6,
+                "the box at ({:.0},{:.0}) pops for its own 350 ms",
+                b.x,
+                b.y
+            );
+        }
     }
 
     /// The cooked data is only half of it: nothing in the shipped levels
@@ -6053,7 +6211,7 @@ mod tests {
     #[test]
     fn the_authored_letters_are_carried_and_not_yet_believed() {
         let m = zaria();
-        let letters: Vec<&str> = level_surprises(&m.objects)
+        let letters: Vec<&str> = level_surprises(&m.objects, false)
             .iter()
             .map(|b| {
                 m.objects[b.src_index]
@@ -6075,6 +6233,47 @@ mod tests {
             "and the pool a box here draws from is the book's list, which is \
              what this level's roster supports — those six letters are carried \
              and not interpreted"
+        );
+    }
+
+    /// The cycle the box's own record describes: `A_IDLE` answers the
+    /// meet signal `K_GEN1` with `A_WAIT`, `A_WAIT` ends at `time=350`
+    /// and goes back, and the pick verb spends one `count=` per meet and
+    /// kills the box (`-1` in its energy) when the last one goes.
+    #[test]
+    fn a_box_uses_one_pick_at_a_time_and_ends_after_its_last() {
+        let pop = 0.35;
+        let mut box_ = SurpriseBox {
+            src_index: 0,
+            x: 680.0,
+            y: 450.0,
+            charges: 2,
+            waiting: None,
+        };
+        box_.spend(pop);
+        assert!(box_.popping(), "the meet starts its `A_WAIT`");
+        assert_eq!(box_.charges, 1, "…and one pick is spent, not both");
+        let mut steps = 0;
+        while box_.popping() {
+            assert!(!box_.tick(PHYS_DT), "a box with a charge left never ends mid-pop");
+            steps += 1;
+        }
+        assert_eq!(
+            steps,
+            (pop / PHYS_DT).round() as u64,
+            "…and the pop runs for the level's own 350 ms on the world's step"
+        );
+        assert_eq!(box_.charges, 1, "so it is ready again with one pick in it");
+        box_.spend(pop);
+        let mut ended = false;
+        for _ in 0..(pop / PHYS_DT).round() as u64 + 1 {
+            ended |= box_.tick(PHYS_DT);
+        }
+        assert!(ended, "the last pick's pop ends with the box gone");
+        assert_eq!(box_.charges, 0, "and nothing is left in it to give");
+        assert!(
+            !box_.tick(PHYS_DT),
+            "an empty, finished box does nothing at all, however often he reaches it"
         );
     }
 

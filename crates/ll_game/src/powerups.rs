@@ -43,8 +43,11 @@
 //! that change the lion himself.
 //!
 //! NOT YET HERE, and named as such: flight, which needs the `SMIGLO`
-//! prop and the KADMAR level that places it, and after that the
-//! `count=` word with the difficulty doubling (ROADMAP).
+//! prop and the KADMAR level that places it; and the meaning of the
+//! `effects=` letters, with which the pool stops being this engine's
+//! reading of the book and becomes the per-box list the levels wrote
+//! (ROADMAP). The `count=` word and the difficulty doubling ARE here —
+//! the box spends them (`SurpriseBox`).
 //!
 //! THE NUMBERS ARE FROM THE BOOK, NOT THE DATA (ENGINE LAW). Nothing
 //! readable carries a duration for these: they are not classes and no

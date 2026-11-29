@@ -1057,16 +1057,39 @@ cargo run -p ll_game -q -- --under inverted --spawn "700,645" \
 #     left goes right and never reaches the pit, then "the lion is no
 #     longer under inverted controls" and the walking left after it falls
 #     as it does from the start with no effect at all.
+# A BOX SPENDS WHAT IT WAS AUTHORED, AND POPS BEFORE IT PICKS AGAIN.
+# `SurpriseBox` carries the level's `count=` as picks, and the pick
+# verb's own cycle: `A_IDLE` answers the meet signal `K_GEN1` with
+# `A_WAIT`, `A_WAIT` ends at the level's `time=350` and goes back to
+# `A_IDLE` — so a box that still has a pick in it is ready again 350 ms
+# later, and one meet can never spend two. What the pop DRAWS is
+# nothing of its own: that state's single row is the pacing hold
+# `0,100`, so the box stands there holding its last picture (ENGINE LAW
+# in one word only — the hold's meaning, which this engine already
+# honours for every other class's pacing rows). When the last charge is
+# spent the box goes, which is what the original's `-1` in the box's own
+# energy field does to any object.
+cargo run -p ll_game -q -- --easy --spawn "700,645" --steps 6000 \
+    --script "i0.3,j0.55,a0.15,i0.4,j0.55,i1.0,a2.0,i0.8,\
+i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
+#   → the load says what the boxes hold: "the level's question-mark
+#     boxes: 2 wearing 2,2 — the difficulty word has doubled what the
+#     level authored"; without `--easy` the same line says "2 wearing
+#     1,1 — exactly what the level authored". The scenario reaches the
+#     box at (680,450) twice: with the word it opens twice and then
+#     "…is out of picks and goes", and the SAME script without it opens
+#     once (1 open vs 2, counted from the log). And a meet spends one,
+#     never two: dropped inside that box's picture with two charges in
+#     it — `--easy --spawn "680,440" --steps 400 --script "i1.5"` — it
+#     opens once, because the pick holds the box in its `A_WAIT` for
+#     those 350 ms.
 # NOT YET HERE, and written as open work: flight, which needs the
 # `SMIGLO` prop and the KADMAR level that places it; whether turned
 # controls should be marked on the screen at all — nothing readable says
 # how the original showed them, and this engine changes no picture for
-# them;
-# the box's own `count=` (the book's second box on
-# easy — the original literally doubles the authored count when
-# `_difficulty_select` is set: `0x3e657: mov ebx,[obj+0xf2]; add
-# ebx,ebx`), and the box's own pop state (`A_WAIT`, `time=350`), which
-# would replace the single-frame removal it has today.
+# them; and what the six letters of `effects=` really are, which is the
+# only thing standing between this engine's book-authored pool and the
+# per-box pool the levels actually wrote (ROADMAP).
 # THE LOOK OF THEM — what the original actually draws. Its power-ups are
 # PROPS with their own art, placed by the level that can offer them:
 # KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of

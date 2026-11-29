@@ -380,16 +380,14 @@ opening chain. Concrete gaps to close:
   the book's "Predator's armor… because of the graphic effect",
   `MASKA.MOV` + `MASKA.SEQ`; KADMAR.07's `SMIGLO` prop), which is
   those levels' work, not this one's; the ~7 s durations, which come
-  from the book and not from any readable word (no level states a
-  duration, and the book's "shorter on the RAN level" needs a level that
-  says so); the boss exception in the armor ("bosses may still require few
-  hits" — no class says it is a boss); the box's own authored `count=`,
-  which the original doubles when `_difficulty_select` is set
-  (`0x3e657: add ebx,ebx`) — that IS the book's second box on easy, and 26
-  of the game's 27 boxes are `count=1` with one `count=3` in KADMAR.07;
-  the box's pop (`A_WAIT`, `time=350`), which would replace its one-frame
-  removal; and the `effects=`/`sample=` word, a sound sequence this engine
-  cannot play until the `SOUND` archive is cooked (v0.2). Crowns
+  from the book and not from any readable word — the closest the data
+  comes is the `div=` those same boxes write (the RAN level's five
+  boxes: 2 and 3, which is the book's "shorter on the RAN level"), and
+  what it divides is part of what the letters mean; the boss exception
+  in the armor ("bosses may still require few
+  hits" — no class says it is a boss); and the `effects=`/`sample=`
+  sound, which this engine cannot play until the `SOUND` archive is
+  cooked (v0.2). Crowns
   (`KORONA`)
   answer the meet with their authored `A_TWIST` — 31 rows of 200 ms at
   the row clock every other time-fed object state rides, and it writes no
