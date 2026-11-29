@@ -41,6 +41,19 @@ const MAX_FALL: f32 = 700.0;
 /// A named stand-in for the original per-class attack AI, same as there.
 pub const ATTACK_BOX: (f32, f32) = (40.0, 50.0);
 
+/// How far out an animal that CARRIES a thrown body reaches with its own
+/// body. ENGINE LAW, read off the art the level ships for the gesture:
+/// `sep_attack` is twelve rows whose `ATC_ON` row is the egg leaving the
+/// hand and whose next rows are the bird throwing its whole weight after
+/// it — wings out, the drawn body reaching some 60 px past its own
+/// anchor where its standing art ends at 30. So a lion inside that line
+/// is met by the animal, and only what is past it is answered with what
+/// the animal carries: the throw's near edge IS the body's far edge, and
+/// the same box is what the blow then lands in. An animal with nothing
+/// to throw keeps the 40 px reach of the class box — a rhino, a lizard,
+/// a fish are met at contact, which is what their rows are for.
+pub const MELEE_REACH: f32 = 60.0;
+
 /// Cooldown after an attack completes, so a creature does not stutter
 /// its attack animation while the lion stands in the box.
 const ATTACK_COOLDOWN: f32 = 0.8;
@@ -409,17 +422,21 @@ impl Creature {
 
     /// Where its blow answers from while the attack runs: its own body,
     /// reached out by the same distance the lion's blow uses
-    /// (`ATTACK_BOX`). ENGINE READING: the original arms the attack
-    /// from the state and measures the hit between shape boxes whose
-    /// numbers it never writes; measuring the reach from the body —
-    /// not from the foot point — is what lets a wide animal still
-    /// reach what it is blocking.
+    /// (`ATTACK_BOX`), or by the reach of a whole-body lunge when the
+    /// animal has something to throw (`MELEE_REACH`) — the near edge of
+    /// its throw is the far edge of its body, so an animal never lets go
+    /// of a body at a lion it could have reached. ENGINE READING: the
+    /// original arms the attack from the state and measures the hit
+    /// between shape boxes whose numbers it never writes; measuring the
+    /// reach from the body — not from the foot point — is what lets a
+    /// wide animal still reach what it is blocking.
     pub fn attack_box(&self) -> (f32, f32, f32, f32) {
         let b = self.body_box();
+        let reach = if self.ammo { MELEE_REACH } else { ATTACK_BOX.0 };
         (
-            b.0 - ATTACK_BOX.0,
+            b.0 - reach,
             b.1 - 10.0,
-            b.2 + ATTACK_BOX.0,
+            b.2 + reach,
             b.3 + 10.0,
         )
     }
@@ -1208,6 +1225,42 @@ mod tests {
             assert!(!c.throw_due(), "the body answers what the body reaches");
         }
         assert!(attacked, "and it does answer");
+    }
+
+    /// The line between the two answers is the animal's own reach, not
+    /// the 40 px of the class box: a lion at arm's length — a body
+    /// width and a lunge away, well past what an animal with nothing to
+    /// throw strikes at — is met by the animal, and the body it carries
+    /// stays in its hand. A step past that line and the same animal
+    /// answers with the body. ENGINE LAW (`MELEE_REACH`), read off
+    /// `sep_attack`, whose rows lean the whole bird forward past its own
+    /// anchor; one box decides and lands the blow, so an animal never
+    /// declines to hit what it could hit.
+    #[test]
+    fn an_animal_meets_what_it_can_reach_and_throws_at_what_it_cannot() {
+        let terrain = perch();
+        let obj = bird();
+        let reach = {
+            let c = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+            c.half_w + MELEE_REACH
+        };
+
+        let mut close = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+        close.carries_thrown_body();
+        let mut past = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+        past.carries_thrown_body();
+
+        let (mut close_attacked, mut threw, mut past_threw) = (false, false, false);
+        for _ in 0..900 {
+            close.step(PHYS_DT, &terrain, (close.x + reach - 6.0, close.y), 760.0);
+            close_attacked |= close.attacking;
+            threw |= close.throw_due();
+            past.step(PHYS_DT, &terrain, (past.x + reach + 24.0, past.y), 760.0);
+            past_threw |= past.throw_due();
+        }
+        assert!(close_attacked, "at arm's length: its own rows answer");
+        assert!(!threw, "…and nothing is let go at a lion it could reach");
+        assert!(past_threw, "one step past that line: the body it carries");
     }
 
     /// Nothing throws what it was not given: the same bird, with no

@@ -327,6 +327,16 @@ opening chain. Concrete gaps to close:
   mid-air.
   It ends on the ground under its perch or at the bottom edge of the map;
   only an ALIVE animal is pit-respawned back to its post.
+  An animal that carries something to let go of still fights with its own
+  body what it can reach with its body: the throw's near edge IS the
+  body's far edge (`MELEE_REACH` = 60 px, so the bird's bite ends exactly
+  where its egg begins). ENGINE LAW, read off `sep_attack` — its `ATC_ON`
+  row is the egg leaving the hand and the rows after it are the bird
+  throwing its whole weight forward, the drawn body reaching some 60 px
+  past its anchor where its standing art ends at 30. One box answers both
+  what the animal swings at and where the blow lands, so it never declines
+  to hit what it could hit; an animal with nothing to throw keeps the
+  40 px of the class box.
   what the original does at zero lives
   (it leaves the level; this engine only stops the count), whether the
   animals are meant to be stood on as well as blocked by, and the

@@ -588,6 +588,19 @@ cargo run -p ll_game -q -- --give coconut --spawn "1550,660" --steps 400 \
 # wrote no such line has no ammunition and never throws
 # (`ThrowRecord::carried_by`, `Creature::carries_thrown_body`).
 # What a throw is, in this engine:
+#   * what the gesture is aimed WITH is one line: its own body where its
+#     body reaches, the body it carries only past that. ENGINE LAW
+#     (`MELEE_REACH` = 60 px), read off the art of the gesture itself:
+#     `sep_attack` is twelve rows whose `ATC_ON` row is the egg leaving
+#     the hand and whose next rows are the bird throwing its whole weight
+#     after it — wings out, its drawn body reaching some 60 px past its
+#     own anchor where its standing art ends at 30. So the throw's near
+#     edge IS the body's far edge, and ONE box answers both questions —
+#     what the animal swings at and where that blow lands — because an
+#     animal that has to decline to hit what it could hit is only
+#     confusing. An animal the level gave nothing to throw keeps the
+#     40 px reach of the class box (`ATTACK_BOX`): a rhino, a lizard, a
+#     fish are met at contact, which is what their rows are for;
 #   * the release row is the animal's own `ATC_ON` — the row its reach
 #     opens on — which is the row its bite is asked at, so the throw and
 #     the gesture are one thing (`Creature::throw_due`; one body per
@@ -629,6 +642,15 @@ cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 #     comes down at (410,500), 0.67 s into its flight". Stand UNDER the
 #     perch (`--spawn "360,680" --script "d3.0,a3.0"`) and the bird never
 #     moves for you at all.
+# Meet it on ITS ledge, though (`--spawn "240,510" --steps 1500 --script
+# "i1.2"`, `-p ll_game` with `RUST_LOG=ll_game=debug`), and the same
+# animal answers twice, one gesture at a time: at 60 px it takes its own
+# `sep_attack` rows out with no egg in them — "actor 75 starts its
+# attack at the lion 60 px to its left: 1.20 s of rows, its bite out at
+# 0.40..1.00 (its own ATC_ON…ATC_OFF rows)" and then "the sep hits the
+# lion for 10 at (300,517): energy 90" — and at 112 px, one step past
+# the reach of its body, the same rows end "…and the body it carries
+# goes with it".
 # A DEATH RECORD THAT CARRIES ITS OWN `F` WORD IS ANIMAL SAYING: THIS BODY
 # IS NO LONGER STANDING. `SEP.MOV`'s `[A_DEAD]` writes `G=0,70` and eight
 # rows of `F 0,-70` — the only animal death record on this level with a
