@@ -740,6 +740,7 @@ mod tests {
             mirrored: false,
             timeline: tl,
             atc: Vec::new(),
+            loops: Vec::new(),
             launch: Vec::new(),
             by_x,
             // As `KAMIEN1.MOV` writes it: `SOLID` on `[A_STAND]` alone —

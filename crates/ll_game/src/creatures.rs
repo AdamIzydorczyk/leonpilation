@@ -634,14 +634,16 @@ impl Creature {
     /// answers with something else — see `main.rs`, the lion's authored
     /// departure.
     ///
-    /// A body still in the air is not done with. ENGINE LAW: the row
-    /// clock ends the dying ART, and gravity ends the falling BODY — for
-    /// the level's bird those are far apart: its 14 rows of `sep_death` at
-    /// the ÷4 row clock are 1.6 s, and its perch stands over 160 px above
-    /// the path under it, which takes two seconds to reach. Taking the
-    /// shorter of the two is what made a defeated bird vanish in mid-air
-    /// with most of its parachute animation unplayed. `left_the_level` is
-    /// where a body that found no ground ends.
+    /// A body still in the air is not done with. ENGINE LAW: the state's
+    /// clock ends the dying ART and gravity ends the falling BODY — they
+    /// are not the same clock and for the level's bird they are far
+    /// apart: its 14 rows of `sep_death` at the ÷4 row clock are 1.6 s,
+    /// and its perch stands over 160 px above the path under it, which
+    /// takes two seconds to reach. Taking the shorter of the two is what
+    /// made a defeated bird vanish in mid-air with most of its parachute
+    /// animation unplayed — and its own last row says `GOTO_REL -3`, so
+    /// the art does not run out at all: the bird goes on swaying under
+    /// the parachute until the ground or `left_the_level` ends the body.
     pub fn dying_finished(&self) -> bool {
         self.phase == Phase::Dying
             && self.phase_seconds <= 0.0
@@ -700,7 +702,20 @@ impl Creature {
             // (preserved as NO_ART holds) set the pause between cycles.
             dt * TIME_FEED_SCALE
         };
-        self.animator.set_timeline(&timeline_of(anim), Tempo::LegacyLoop);
+        let timeline = timeline_of(anim);
+        // A state that names the rows to repeat gets exactly those rows
+        // back, and never the rows before them; a state that names none
+        // cycles as a whole, as it always did. `[A_DEAD]` of `SEP.MOV`
+        // is the case that shows: `-12,400,GOTO_REL -3` is the bird
+        // hanging under its parachute over and over, and pretending the
+        // whole list was the cycle played its standing frames again
+        // while it fell.
+        let cycles = timeline
+            .loops
+            .iter()
+            .find(|(_, to)| *to > 0 && *to < timeline.timeline.len())
+            .map_or(Tempo::LegacyLoop, |(_, to)| Tempo::LegacyLoopFrom(*to));
+        self.animator.set_timeline(&timeline, cycles);
         self.entry = self.animator.advance_entry(feed);
     }
 
@@ -925,7 +940,11 @@ pub(crate) fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
         timeline: anim.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
         commands: Vec::new(),
         moves: Vec::new(),
-        loops: Vec::new(),
+        // The state's own jump words, kept with the row numbers this
+        // engine plays them at: what to do with them is the caller's,
+        // and for a body that is walking or dying it is "these rows
+        // again" — see `Tempo::LegacyLoopFrom`.
+        loops: anim.loops.clone(),
         transitions: Vec::new(),
         atc: Vec::new(),
         pull: Vec::new(),
@@ -988,6 +1007,7 @@ mod tests {
                     // Real authored walk rows: 4 px per frame, BY_X.
                     timeline: (0..4).map(|i| (i as usize, 4, true)).collect(),
                     atc: Vec::new(),
+                    loops: Vec::new(),
                     launch: Vec::new(),
                     by_x: true,
                     // As `LICHA3.MOV` writes it: the moving, biting and hurt
@@ -1005,6 +1025,7 @@ mod tests {
                     // Real authored combat rows: 300 ms per frame, time-fed.
                     timeline: vec![(0, 300, true), (1, 300, true)],
                     atc: Vec::new(),
+                    loops: Vec::new(),
                     launch: Vec::new(),
                     by_x: false,
                     // As `LICHA3.MOV` writes it: the moving, biting and hurt
@@ -1022,6 +1043,7 @@ mod tests {
                     // The real `LICHA.MOV` reaction: six rows of 200 ms.
                     timeline: (0..6).map(|i| (i as usize, 200, true)).collect(),
                     atc: Vec::new(),
+                    loops: Vec::new(),
                     launch: Vec::new(),
                     by_x: false,
                     // As `LICHA3.MOV` writes it: the moving, biting and hurt
@@ -1039,6 +1061,7 @@ mod tests {
                     // And its death: ten rows of 400 ms.
                     timeline: (0..10).map(|i| (i as usize, 400, true)).collect(),
                     atc: Vec::new(),
+                    loops: Vec::new(),
                     launch: Vec::new(),
                     by_x: false,
                     solid: None,
@@ -1094,10 +1117,11 @@ mod tests {
         o.energy = Some(40);
         o.anims[1].timeline = (0..12).map(|i| (i as usize, 400, true)).collect();
         o.anims[1].atc = vec![(4, 9)];
-        // `SEP.MOV`'s `[A_DEAD]` — `G=0,70` and eight rows that each write
-        // `F 0,-70`. The only animal death record on this level with an
-        // `F` word of its own, which is the level saying this body is not
-        // standing any more.
+        // `SEP.MOV`'s `[A_DEAD]` verbatim — `G=0,70`, eight rows that each
+        // write `F 0,-70`, and a last row that says `GOTO_REL -3`: the
+        // only animal death record on this level with an `F` word of its
+        // own (the level saying this body is not standing any more) and
+        // the only one that says which rows to repeat while it falls.
         o.anims[3].timeline = vec![
             (0, 100, true),
             (0, 500, true),
@@ -1108,8 +1132,13 @@ mod tests {
             (5, 600, true),
             (6, 600, true),
             (7, 500, true),
-            (8, 500, true),
+            (7, 100, true),
+            (8, 400, true),
+            (9, 400, true),
+            (10, 400, true),
+            (11, 400, true),
         ];
+        o.anims[3].loops = vec![(13, 10)];
         o.anims[3].physics = Some(ObjectPhysics {
             accel: [0.0, 0.0],
             cap: [20.0, 30.0],
@@ -1603,6 +1632,51 @@ mod tests {
         c.hit_by_lion(8, LION_CONTACT_DAMAGE);
         assert_eq!(c.phase(), Phase::Dying, "out of life: its `A_DEAD` plays");
         assert!(!c.dying_finished(), "and it plays to the end of its rows");
+    }
+
+    /// The rows a dying body repeats are the rows its own death names.
+    /// `[A_DEAD]` of `SEP.MOV` ends its last row `-12,400,GOTO_REL -3`,
+    /// and the cook keeps that word (`ObjectAnim::loops`): the body plays
+    /// its standing and tumbling rows once, on the way in, and after
+    /// that only the rows of the bird hanging under its parachute.
+    /// Cycling the whole row list instead is what sent the level's bird
+    /// back onto its feet, mid-air, while it was still falling.
+    #[test]
+    fn a_dying_body_repeats_the_rows_its_own_death_asks_for() {
+        let obj = bird();
+        let mut c = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
+        for id in 1..=3 {
+            c.hit_by_lion(id, LION_CONTACT_DAMAGE);
+        }
+        assert_eq!(c.phase(), Phase::Dying);
+
+        // Rows 10..13 of the fixture are the authored rows the jump word
+        // names back to; the frames they draw are the last four of the
+        // sheet — the parachute — and rows 0..9 are the way in.
+        let (mut way_in, mut after) = (Vec::new(), Vec::new());
+        let mut clock = 0.0;
+        while clock < 4.0 {
+            c.advance_playback(&obj, PHYS_DT);
+            let frame = c.current_frame(&obj).1;
+            if clock < 1.8 {
+                way_in.push(frame);
+            } else {
+                after.push(frame);
+            }
+            clock += PHYS_DT;
+        }
+        assert!(
+            way_in.contains(&0) && way_in.contains(&7),
+            "the way in plays the opening rows once: {way_in:?}"
+        );
+        assert!(
+            after.iter().all(|f| *f >= 8),
+            "and those rows do not come back: {after:?}"
+        );
+        assert!(
+            after.contains(&11) && after.contains(&8),
+            "the rows it asked for cycle, in order: {after:?}"
+        );
     }
 
     /// A body that is already dying falls: the level's pits do not send it

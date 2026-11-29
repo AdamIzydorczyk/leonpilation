@@ -425,7 +425,7 @@ fn bake_animations(
             if let Some(pl) = commanded_pull(&f.directives) {
                 pull.push((row, pl.0, pl.1));
             }
-            if let Some(to) = loop_target(&f.directives) {
+            if let Some(to) = loop_target(&f.directives, row) {
                 loops.push((row, to));
             }
             for d in &f.directives {
@@ -487,16 +487,27 @@ fn bake_animations(
     Ok(())
 }
 
-/// The row a `GOTO n` / `GOTO_REL n` word jumps back to, as an index into
-/// the rows kept here. The script numbers its rows from 1.
-fn loop_target(directives: &[String]) -> Option<usize> {
+/// The row a `GOTO n` / `GOTO_REL n` / `GOTOREL n` word jumps back to, as
+/// an index into the rows kept here. The absolute spelling numbers its
+/// rows from 1. A relative word counts back from the row that wrote it:
+/// `[A_DEAD]` of `SEP.MOV` ends `-12,400,GOTO_REL -3`, which names its
+/// own last four rows — the bird hanging under its parachute, over and
+/// over, and NOT the standing and tumbling rows before them. ENGINE
+/// READING of the spellings: the shipped scripts write all three and never
+/// disagree about which row is meant, and a negative number cannot name a
+/// row from 1.
+fn loop_target(directives: &[String], current: usize) -> Option<usize> {
     let joined = directives.join(",");
     let (head, rest) = joined.split_once(' ')?;
-    if head != "GOTO" && head != "GOTO_REL" {
+    if head != "GOTO" && head != "GOTO_REL" && head != "GOTOREL" {
         return None;
     }
-    let n: u32 = rest.trim().parse().ok()?;
-    Some(n.checked_sub(1)? as usize)
+    let n: i64 = rest.trim().parse().ok()?;
+    if n > 0 {
+        (n as usize).checked_sub(1)
+    } else {
+        current.checked_sub((-n) as usize)
+    }
 }
 
 /// The `m dx,dy` a frame row commands the body, when it writes one. The
@@ -742,6 +753,7 @@ fn bake_objects(
             let frame_count = sheet_list[sheet_idx].frames.len();
             let timeline: Vec<(usize, u32, bool)> = object_timeline(&st.lines, frame_count);
             let atc = object_atc(&st.lines, &st.directives, frame_count);
+            let loops = object_loops(&st.lines, &st.directives, frame_count);
             let launch = object_launch(&st.lines, &st.directives, frame_count);
             let (frame, mirrored) = timeline
                 .iter()
@@ -754,6 +766,7 @@ fn bake_objects(
                 mirrored,
                 timeline,
                 atc,
+                loops,
                 launch,
                 by_x: st.by_x,
                 solid: st.solid.clone(),
@@ -883,6 +896,30 @@ fn object_atc(
         windows.push((from, row.saturating_sub(1)));
     }
     windows
+}
+
+/// The row loops one of these states writes for itself: `GOTO n`,
+/// `GOTO_REL n`, `GOTOREL n` — the state saying "these rows again". Read
+/// off the rows that survive [`object_timeline`], exactly as
+/// [`object_atc`] reads its words, so a jump written on a row the sheet
+/// cannot draws is a word nobody hears.
+fn object_loops(
+    lines: &FrameLines,
+    directives: &[Vec<String>],
+    frame_count: usize,
+) -> Vec<(usize, usize)> {
+    let mut jumps = Vec::new();
+    let mut row = 0usize;
+    for (line, words) in lines.iter().zip(directives) {
+        if line.0 != 0 && (line.0 as usize) > frame_count {
+            continue;
+        }
+        if let Some(to) = loop_target(words, row) {
+            jumps.push((row, to));
+        }
+        row += 1;
+    }
+    jumps
 }
 
 /// The `F dx,dy` words one state writes, each with the row that wrote it
@@ -1375,6 +1412,44 @@ mod tests {
              is still row 0"
         );
         assert_eq!(object_atc(&eight, &words(8, 0, 0), 8), Vec::new());
+    }
+
+    #[test]
+    fn an_animal_s_own_rows_say_which_rows_repeat() {
+        let word = |rows: usize, at: usize, w: &str| -> Vec<Vec<String>> {
+            (1..=rows)
+                .map(|i| if i == at { vec![w.into()] } else { Vec::new() })
+                .collect()
+        };
+        // `[A_DEAD]` of `SEP.MOV`: fourteen rows over a twelve-frame
+        // sheet — the first frame held for two rows and frame 8 for two
+        // more — the last one writing `GOTO_REL -3`. A negative word
+        // counts back from the row that wrote it, and that cycle is the
+        // bird hanging under its parachute, never the standing frames
+        // before it.
+        let death: FrameLines =
+            vec![1, 1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 10, 11, 12]
+                .into_iter()
+                .map(|f| (f, true, 400))
+                .collect();
+        assert_eq!(
+            object_loops(&death, &word(14, 14, "GOTO_REL -3"), 12),
+            vec![(13, 10)],
+            "a negative word counts back from its own row"
+        );
+        // `[A_RUN]` of the same record: `-11,5,GOTO 4`. The absolute
+        // spelling numbers this state's own rows from 1, so its walk
+        // cycle is rows 4..11 and the three before them are the way in.
+        let walk: FrameLines = (1..=11u32).map(|i| (i, true, 5)).collect();
+        assert_eq!(object_loops(&walk, &word(11, 11, "GOTO 4"), 11), vec![(10, 3)]);
+        // `GOTOREL` is the same word without the underscore, and a jump
+        // written on a row the sheet cannot draw is a word nobody hears.
+        assert_eq!(
+            object_loops(&death, &word(14, 14, "GOTOREL -4"), 12),
+            vec![(13, 9)]
+        );
+        let missing: FrameLines = vec![(1, true, 400), (99, true, 400)];
+        assert!(object_loops(&missing, &word(2, 2, "GOTO_REL -1"), 1).is_empty());
     }
 
     #[test]

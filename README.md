@@ -664,27 +664,46 @@ cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 # body is let go of the surface it died on, that surface is asked not to
 # catch it on the way past (`Terrain::surface_below_ignoring`), and it
 # falls under the `G=0,70` that same state writes, still cycling its dying
-# art; (2) the row clock ends the dying ART and gravity ends the falling
-# BODY — they are far apart here (14 rows at the ÷4 row clock is 1.6 s, and
-# the perch stands some 165 px above the path under it), and taking the
-# shorter of
-# two is what used to blink the bird out in mid-air. A body in the air is
-# never `dying_finished`: the bottom edge of the map, or real ground, ends
-# it (`Creature::left_the_level`). An ALIVE animal that falls into a pit is
-# still put back on its post — that is the level's hazard answered, not a
-# death.
-cargo run -p ll_game -q -- --spawn "150,510" --give coconut --give coconut \
-    --steps 4000 --script "i3.6,t0.2,i2.5,t0.2,i10"
-#   → "the thrown pocisk reaches the sep at (318,514): life 5 -> -30, it
-#     dies" — and two seconds later, on the path 169 px below the perch,
-#     "the sep comes down at (322,683): its own death record took it off
-#     its perch" — two seconds and 169 px below the perch, on the path that
-#     runs under it. Which of the two endings it is, is where the bird was
+# art; (2) the state's clock ends the dying ART and gravity ends the
+# falling BODY — they are not one clock, and taking the shorter of the
+# two is what used to blink the bird out in mid-air: its 14 rows run at
+# the ÷4 row clock in 1.6 s, its perch stands some 165 px above the path
+# under it, and two seconds of falling is the difference. A body in the
+# air is never `dying_finished`: the bottom edge of the map, or real
+# ground, ends it (`Creature::left_the_level`). An ALIVE animal that
+# falls into a pit is still put back on its post — that is the level's
+# hazard answered, not a death.
+# A STATE'S OWN JUMP WORD SAYS WHICH OF ITS ROWS REPEAT. `GOTO n` names
+# one of the state's rows from 1, `GOTO_REL -n`/`GOTOREL -n` count back
+# from the row that wrote them, and the cook keeps the word with the row
+# that wrote it (`ObjectAnim::loops`, manifest v24 — the words were
+# already read for the lion's states, and never once for an object's).
+# `[A_DEAD]` of `SEP.MOV` ends `-12,400,GOTO_REL -3`, and that is the
+# whole of what the bird does next: rows 11…14 of its own death, the four
+# frames of it under an open parachute, again — never the standing and
+# tumbling rows before them. The engine plays those rows once on the way
+# in and cycles only the named ones after that
+# (`Tempo::LegacyLoopFrom`, chosen in `Creature::advance_playback`).
+# Cycling the whole row list instead is what sent the bird back onto its
+# feet in mid-fall: the player saw a parachute for a moment and then the
+# ordinary standing bird dropping out of the picture. Still read as spans
+# rather than cycles today: the water's and the boulder's jump words
+# (`STRUMIEN`, `SPLYW`, `KAMIEN`, `A_GO`) and the lion's own states —
+# the same words, the same law waiting for them (ROADMAP).
+cargo run -p ll_game -q -- --spawn "180,510" --give coconut --give coconut \
+    --give coconut --steps 4000 --script "i1.5,t0.3,t0.3,t0.3,i4"
+#   → "the thrown pocisk reaches the sep at (290,520): life 5 -> -30, it
+#     dies" — and two seconds later, on the path 163 px below the perch,
+#     "the sep comes down at (290,683): its own death record took it off
+#     its perch". Which of the two endings it is, is where the bird was
 #     beaten: the path under the perch ends at x=408 while the bird walks
-#     to 440, and past that the level has no floor at all, so the same
-#     fall ends at the map's edge — "the … is out of the level at
-#     (440,740): the map's bottom edge took it" (`Creature::left_the_level`,
-#     and the test that walks a body down past the world).
+#     to 440, and past that the level has no floor at all — there the same
+#     fall is ended by the bottom edge of the map instead, "the … is out of
+#     the level at (440,740): the map's bottom edge took it". That second
+#     ending is the one the test walks rather than the one measured from a
+#     window (`a_dead_body_falls_out_of_the_level_instead_of_returning_to_
+#     its_post`); every number above it, and the 163 px drop, are from the
+#     command on this block.
 # AN ANIMAL'S BITE IS AT THE STRIKE OF ITS ROWS, not their first row. Most
 # of them write the window themselves — `SEP.MOV` arms `-5,400,ATC_ON` and
 # lets go at `-10,400,ATC_OFF`, `PAJAKZ.MOV` at `-7,400` and `-12,400` —

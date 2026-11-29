@@ -729,6 +729,7 @@ mod tests {
             mirrored: false,
             timeline: vec![(0, 1, false), (0, 1, false)],
             atc: Vec::new(),
+            loops: Vec::new(),
             launch: vec![(0, 1200.0, -300.0)],
             by_x: false,
             solid: None,

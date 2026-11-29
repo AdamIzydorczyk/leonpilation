@@ -321,10 +321,16 @@ opening chain. Concrete gaps to close:
   (`Terrain::surface_below_ignoring`), and it falls under the `G` that same
   state writes, its dying art still cycling. ENGINE LAW ×2: the `F` word is
   read as the fact and not the direction (every row repeats `-70`, which
-  verbatim carries the bird off the top of the map), and the row clock ends
-  the dying ART while gravity ends the falling BODY — 1.6 s of rows against
-  a 2 s drop of over 160 px, which is why the bird used to blink out in
-  mid-air.
+  verbatim carries the bird off the top of the map), and the state's clock
+  ends the dying ART while gravity ends the falling BODY — 1.6 s of rows
+  against a 2 s drop of over 160 px, which is why the bird used to blink
+  out in mid-air. Its last row also writes `GOTO_REL -3`, and that word is
+  now kept (`ObjectAnim::loops`, manifest v24) and honoured: the state's
+  rows play once on the way in and only the named rows cycle after that
+  (`Tempo::LegacyLoopFrom`), so the bird sways under its parachute instead
+  of standing up again mid-fall. The same words on the water's, the
+  foam's and the boulders' states, and on the lion's own states, are still
+  read as spans rather than cycles — the open half of that law.
   It ends on the ground under its perch or at the bottom edge of the map;
   only an ALIVE animal is pit-respawned back to its post.
   An animal that carries something to let go of still fights with its own

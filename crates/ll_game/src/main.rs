@@ -5010,6 +5010,98 @@ mod tests {
         );
     }
 
+    /// The level's own bird, on the level's own ground: beaten on its
+    /// perch, it keeps its dying art for the whole way down and comes
+    /// down on the path under the perch. The record's rows are the
+    /// animation and the fall is longer than the animation, so the rows
+    /// its last row asks to repeat are what the player is left looking
+    /// at — never the walk frame the placement would otherwise stand in,
+    /// and never a blink-out in mid-air.
+    #[test]
+    fn a_shot_bird_falls_and_keeps_its_own_parachute() {
+        use crate::lion::LION_CONTACT_DAMAGE;
+        let m = zaria();
+        let world_h = m.level.world_size.h as f32;
+        let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+        let (i, bird) = m
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, o)| o.kind == "SEP")
+            .expect("ZARIA.01 places a bird");
+        let run = bird.anims.iter().position(|a| a.state == "A_RUN").unwrap();
+        let sheet = m
+            .sheets
+            .iter()
+            .find(|s| s.name == bird.anims[run].sheet)
+            .expect("its walk sheet is baked");
+        let rest = &sheet.frames[creatures::rest_frame(bird)];
+        let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32))
+            .expect("the bird is placed");
+        for _ in 0..120 {
+            c.step(PHYS_DT, &terrain, (5000.0, 690.0), world_h);
+        }
+        let perch = c.y;
+        for id in 1..=3 {
+            c.hit_by_lion(id, LION_CONTACT_DAMAGE);
+        }
+        assert_eq!(c.phase(), Phase::Dying, "three blows and it is beaten");
+
+        let mut seen = Vec::new();
+        let mut frames = Vec::new();
+        for _ in 0..900 {
+            c.advance_playback(bird, PHYS_DT);
+            let (a, frame, _) = c.current_frame(bird);
+            seen.push(bird.anims[a].state.clone());
+            frames.push(frame);
+            c.step(PHYS_DT, &terrain, (5000.0, 690.0), world_h);
+        }
+        let other: Vec<&String> = seen.iter().filter(|s| s.as_str() != "A_DEAD").collect();
+        assert!(other.is_empty(), "states seen while it fell: {other:?}");
+        // It left its perch and the path under it took it: 165 px down,
+        // and it is still not `dying_finished` until it is standing there.
+        assert!(
+            c.y > perch + 100.0 && c.y < world_h,
+            "the perch at {perch:.0}, the body came down to {:.0}",
+            c.y
+        );
+
+        let top = frames.iter().max().unwrap();
+        let dead = bird
+            .anims
+            .iter()
+            .find(|a| a.state == "A_DEAD")
+            .expect("its death art is in the record");
+        let baked = m
+            .sheets
+            .iter()
+            .find(|s| s.name == dead.sheet)
+            .map_or(0, |s| s.frames.len());
+        assert!(
+            *top < baked,
+            "every frame it asks of its own death sheet exists: {top} of {baked}"
+        );
+
+        // …and the record says which of those frames to repeat: its last
+        // row writes `GOTO_REL -3`, so the bird hangs under its
+        // parachute over and over and never stands up again mid-air.
+        assert_eq!(
+            dead.loops,
+            vec![(13, 10)],
+            "the row its own last row jumps back to"
+        );
+        let hangs = dead.timeline[10].0;
+        let late = &frames[frames.len() / 2..];
+        assert!(
+            late.iter().all(|f| *f >= hangs),
+            "past its first pass it only hangs under the parachute: {late:?}"
+        );
+        assert!(
+            late.contains(&dead.timeline[13].0),
+            "and the last of those frames keeps drawing"
+        );
+    }
+
     #[test]
     fn the_crown_answers_the_meet_with_its_own_twist() {
         let m = zaria();

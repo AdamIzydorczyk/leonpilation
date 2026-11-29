@@ -234,6 +234,14 @@ pub enum Tempo {
     /// Source durations, played once; the last entry is held (jump: a
     /// long hang must not replay the launch animation mid-flight).
     LegacyHold,
+    /// Source durations, played once, and then cycled from entry `from`
+    /// — the row the state's own `GOTO`/`GOTO_REL` word jumps back to.
+    /// A state that writes one is saying "these rows again", and only
+    /// those: `[A_DEAD]` of `SEP.MOV` ends `-12,400,GOTO_REL -3`, which
+    /// is the bird hanging under its four parachute rows, never the
+    /// standing and tumbling rows that opened the state. The rows before
+    /// `from` play once, on the way in.
+    LegacyLoopFrom(usize),
     /// Uniform steps over a fixed cycle length, looping (walk: the one
     /// tempo that is tuned, not sourced).
     Cycle(f32),
@@ -265,11 +273,25 @@ impl Animator {
     /// Total cycle length in seconds for the current timeline+tempo.
     fn cycle_seconds(&self) -> f32 {
         match self.tempo {
-            Tempo::LegacyLoop | Tempo::LegacyHold => {
+            Tempo::LegacyLoop | Tempo::LegacyHold | Tempo::LegacyLoopFrom(_) => {
                 self.timeline.iter().map(|(_, d)| *d as f32).sum::<f32>() / 1000.0
             }
             Tempo::Cycle(t) => t,
         }
+    }
+
+    /// The row a looping state restarts its cycle from, when it wrote one
+    /// (`Tempo::LegacyLoopFrom`), and the seconds of timeline BEFORE it —
+    /// the rows the state plays once, on the way in, and never again.
+    fn cycle_back(&self) -> Option<(usize, f32)> {
+        let Tempo::LegacyLoopFrom(from) = self.tempo else {
+            return None;
+        };
+        if from == 0 || from >= self.timeline.len() {
+            return None; // a jump to the first row IS the plain loop
+        }
+        let prefix = self.timeline[..from].iter().map(|(_, d)| *d as f32).sum::<f32>() / 1000.0;
+        (prefix < self.cycle_seconds()).then_some((from, prefix))
     }
 
     /// Uniform per-entry step (Cycle), or None to use source durations.
@@ -298,10 +320,18 @@ impl Animator {
             return 0;
         }
         let total = self.cycle_seconds().max(1e-4);
-        self.clock = if self.loops() {
-            (self.clock + dt) % total
-        } else {
-            (self.clock + dt).min(total)
+        let moved = self.clock + dt;
+        self.clock = match self.cycle_back() {
+            // A state that wrote "these rows again" plays its whole row
+            // list once, on the way in, and from then on only the rows
+            // it named — the standing frames of a death do not come back
+            // after the parachute opened.
+            Some((_, prefix)) => {
+                let span = (total - prefix).max(1e-4);
+                if moved < total { moved } else { prefix + (moved - total) % span }
+            }
+            None if self.loops() => moved % total,
+            None => moved.min(total),
         };
         let step = self.uniform_step();
         let last = self.timeline.len() - 1;

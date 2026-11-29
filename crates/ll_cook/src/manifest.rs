@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 /// 21: object states carry the SOLID-family word their `control=` writes
 /// (`ObjectAnim::solid`), which is what says whether the object is a
 /// body while it is in that state.
-pub const FORMAT_VERSION: u32 = 23;
+pub const FORMAT_VERSION: u32 = 24;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -260,6 +260,18 @@ pub struct ObjectAnim {
     /// the game falls back to its own shape of an attack.
     #[serde(default)]
     pub atc: Vec<(usize, usize)>,
+    /// The row loops this state writes for itself: `(the row that jumps,
+    /// the row it jumps back to)`, in the same row numbers
+    /// [`ObjectAnim::atc`] uses. A `GOTO n` names one of the state's own
+    /// rows from 1; `GOTO_REL`/`GOTOREL` with a NEGATIVE number counts
+    /// rows back from the row that wrote it. `[A_DEAD]` of `SEP.MOV` ends
+    /// `-12,400,GOTO_REL -3`, and that word is the whole of what the
+    /// dying bird does next: the four rows of it hanging under its
+    /// parachute, again, and never the standing rows before them. Kept
+    /// apart from the state's lengths because a loop point is not a
+    /// duration — see the game's `Tempo::LegacyLoopFrom`.
+    #[serde(default)]
+    pub loops: Vec<(usize, usize)>,
     /// `control=BY_X`: locomotion state, animation fed by distance.
     #[serde(default)]
     pub by_x: bool,
