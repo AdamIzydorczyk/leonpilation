@@ -456,6 +456,21 @@ opening chain. Concrete gaps to close:
   static data (item-slot interior, water) — likely a runtime
   palette cycle the engine applies; settle before claiming
   pixel-color fidelity beyond the baked palette
+- the frame loop used to own three things the TICK should own, and all
+  three are gone (2026-11-29): the ROW playback advanced on the wall
+  clock of the frame, so the walk tempo, a struck animal's blink and a
+  boulder's roll ran at the frame rate of the machine; falling below the
+  map was repaired once per FRAME, so the lion fell a few more steps on
+  a slow frame than on a fast one; and the physics loop and the exit
+  check each decided "am I done?" their own way, so a run stopped ON the
+  scripted end or one step short of it. A fourth came out of the same
+  arithmetic: the scenario's 2 s settle was written `2.0 / PHYS_DT as
+  u64` at f32 — 240.00000003 truncated to 239, one tick short. Now:
+  playback by the steps actually run, the fall answered on its own tick,
+  one `sim_target()`, and the settle a count. Verified by repeating the
+  scenarios that used to vary (README, "THE PICTURE IS A FUNCTION OF THE
+  SIMULATION"): `--spawn "300,650" --steps 1100 --script "w6"` hashed 3
+  ways before and is one file every run now
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.

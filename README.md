@@ -1414,6 +1414,13 @@ by itself (scenario + 2 s settle); parser errors abort startup.
   one-way swept polylines, same `STEP_TOL` ledge tolerance. Their body
   point is the rest frame's **bottom line**, which is why they land
   standing on the ground instead of floating by the source anchor.
+- The physics tick is the only clock. Nothing in the world advances on
+  the frame's wall clock: no state, no respawn, no animation row, and
+  not the end of a run — the row playback advances by exactly the steps
+  the loop actually ran, a fall below the map is answered on the tick it
+  happens, and one `sim_target()` number is both where the loop stops
+  and what the exit reads. That is what makes "the picture at step N is
+  the same picture in every run" true rather than mostly true.
 - Scripted set pieces (palms/catapult, ladder `DRABINKA`, ropes
   `LINA`) run their authored row machines: a state whose first row
   says `WAIT K_GEN1` holds its rest frame until lion contact;
@@ -1725,13 +1732,57 @@ cargo run -p ll_game -q -- --spawn "360,385" --steps 200 \
 #   72-frame hold of an 8 Hz smoothing reaches. From the floor at
 #   (900,688) the same test with `u1.2` pans 46 px UP, and `d1.2`
 #   matches the flat frame at shift 0 (error 0.4/255) — the clamp.
-- All timing is wall-clock (`dt`) driven: identical feel at any frame
-  rate (camera smoothing uses `1 - exp(-rate·dt)`).
-- Physics runs on a fixed 120 Hz step with a render-frame accumulator
+- Physics AND the row playback run on a fixed 120 Hz step (see "THE
+  PICTURE IS A FUNCTION OF THE SIMULATION" below); only the FRAME loop
+  runs on the window's clock, and the two are kept apart on purpose, so
+  the feel — and the picture — is the same at any frame rate. The
+  camera's smoothing is `1 - exp(-rate·dt)`, but it is fed the
+  simulation's dt and not the frame's, so the view moves with the world
+  it is looking at.
+- Physics runs on that fixed 120 Hz step with a render-frame accumulator
   (clamped substeps); ground is the cooked polylines as one-way swept
   surfaces. Jump feel: ~96 px apex at 0.45 s, coyote 12 ticks, jump
   buffer 14 ticks, release-cut tap hop, asymmetric gravity with apex
   hang — tuned targets, verified by unit tests.
+
+# THE PICTURE IS A FUNCTION OF THE SIMULATION, NOT OF THE FRAME RATE
+# (`frame`). Forces and collisions run on the fixed 120 Hz step, but
+# until now the ROWS — the lion's walk cycle, every animal's, the water
+# of a fall, the sparkles, the boulder's roll — advanced by the wall
+# clock of the frame loop. Two runs of one `--steps` scenario therefore
+# ended on different pictures on a loaded machine, which quietly broke
+# the promise `--steps` makes in its own help text, and a hitch or a
+# 144 Hz panel changed how the game LOOKS even though the physics was
+# identical: the walk tempo with it. The rows now advance by exactly how
+# far the physics loop got, counted off `phys_steps` — one multiply of
+# the whole count, so a frame of 6 steps and two frames of 3 give the
+# identical animation time to the bit.
+#
+# Two more things rode the FRAME boundary and came off with it, and
+# these changed the WORLD, not just its picture: falling out of the
+# bottom of the map was answered once per frame, so after the drop the
+# lion kept falling a few more steps on a slow frame than on a fast one
+# (measured: `--script "w6"` from (300,650) goes below y=700 at the
+# same tick every time, was answered at step 149 in one run and 150 in
+# the next, and the two ended 0.2 px apart at step 1100); and the loop
+# and the exit check each answered "am I done?" their own way, so the
+# run stopped ON the scripted end or one step short of it, at the frame
+# boundary's choice. A fall is now answered on the tick it happens —
+# like the out-of-energy respawn next to it — and ONE `sim_target()`
+# number is what the loop stops at and the exit reads
+# (`a_scripted_scenario_ends_on_one_exact_step`).
+cargo run -p ll_game -q -- --spawn "700,645" --steps 300 --script "i5" \
+    --shot anim.png   # and the SAME command pinned to one core while
+                      # 16 busy-loops hammer the machine, and nice-19
+#   before: different files for those runs (idle, water and the plants
+#   had animated at the frame rate of the machine); after: the same
+#   sha256 unloaded, pinned and under load (all `fc808e2d…`). And the
+#   scenario that was a coin-flip — `--spawn "300,650" --steps 1100
+#   --script "w6"`, the pit west of spawn: fall, respawn, walk — is
+#   every run / one file at BOTH boundaries now (`ef398bac…` ×4 at
+#   1100, `b66bfb6a…` ×4 at 720) where it hashed 3 ways before. This
+#   is the check that makes every other `--shot` comparison in this
+#   file worth trusting.
 
 ## Quality gates
 

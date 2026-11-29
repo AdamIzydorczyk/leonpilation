@@ -1020,20 +1020,23 @@ impl Game {
             return;
         };
         let (ww, wh) = world_size(level);
+        // Read before the field borrows below, and ONCE: the step the
+        // run stops on must be the same number the loop stops at and
+        // `done()` reports (see `sim_target`).
+        let sim_stop = sim_target(self.args.steps.as_ref(), self.script.as_ref());
 
         // --- simulate on the fixed 120 Hz step (`physics-tuning` skill:
         // forces and collisions only ever run at the fixed dt; rendering
         // presents once per vsync and never feeds the simulation).
         self.phys_acc += dt;
+        let before_steps = self.phys_steps;
         let mut steps = 0;
-        while self.phys_acc >= PHYS_DT && steps < 8 {
+        while self.phys_acc >= PHYS_DT && steps < 8 && before_steps + steps < sim_stop {
             // `--steps` stops the simulation on a step, not on a frame:
             // with `--script` that is what makes a scenario's picture
             // reproducible, and the frame drawn below is the one it
             // asks for.
-            if self.args.steps.is_some_and(|max| self.phys_steps >= max) {
-                break;
-            }
+            //
             // Read and clear the one-shot keys for this tick (see
             // `take_presses`). They are read here, not stored: the use key
             // once stayed latched, and one press of X then worked every
@@ -1320,6 +1323,21 @@ impl Game {
                 self.departure_ticks,
                 level,
             );
+            // Falling out of the bottom of the map is answered on the
+            // tick it happens, like every other part of the world here.
+            // It used to sit below the loop — once per FRAME — so the
+            // lion kept falling for a few more steps on a slow frame
+            // than on a fast one, and two runs of one `--steps`
+            // scenario ended on different states with the same step
+            // count (measured: the same `--script w6` from (300,650)
+            // fell below the map at step 700 in both runs, was answered
+            // at step 149 in one and 150 in the other, and their lion
+            // ended 0.2 px apart at step 1100).
+            if lion.fell_out_of_the_world(wh) {
+                log::warn!("lion fell out of the world — respawning");
+                let (cx, cy) = self.checkpoint;
+                lion.respawn(cx, cy);
+            }
             self.phys_steps += 1;
             self.phys_acc -= PHYS_DT;
             steps += 1;
@@ -1328,12 +1346,24 @@ impl Game {
             // After a long hitch, drop time rather than spiral into it.
             self.phys_acc = 0.0;
         }
-
-        if lion.fell_out_of_the_world(wh) {
-            log::warn!("lion fell out of the world — respawning");
-            let (cx, cy) = self.checkpoint;
-            lion.respawn(cx, cy);
-        }
+        // Everything below this line — the lion's rows, every animal's,
+        // the water of a fall, the sparkles, the camera — belongs to the
+        // world the loop above just ran, so it advances by exactly how
+        // far that loop got. This is NOT a detail: paced by the wall
+        // clock of the frame loop, the same scenario animated at the
+        // frame rate of the machine, so two runs of one `--steps`
+        // scenario ended on different pictures (which quietly broke the
+        // promise `--steps` makes in its own help text — "what the
+        // picture shows at step N is the same in every run" — and made
+        // a hitch or a 144 Hz panel change how the game looks: the walk
+        // tempo, a boulder's roll, a struck animal's blink among them).
+        // On this clock the picture is a function of the simulation, and
+        // `dt` keeps exactly one job: feeding the accumulator above.
+        // Counted off `phys_steps`, not off `steps`: one float multiply
+        // of the whole count is exact where summing `PHYS_DT` per step
+        // drifts, so one frame of 6 steps and two frames of 3 give the
+        // identical animation time to the bit.
+        let sim_dt = (self.phys_steps - before_steps) as f32 * PHYS_DT;
 
         // --- animation follows the physical state
         let action = lion.action();
@@ -1524,7 +1554,7 @@ impl Game {
         let anim_dt = if action == Action::Climb && !lion.climbing_moving() {
             0.0
         } else {
-            dt
+            sim_dt
         };
         let frame_idx = lion.animator().advance(anim_dt);
         if self.frame_count.is_multiple_of(60) {
@@ -1548,13 +1578,14 @@ impl Game {
             Action::LookDown => -1,
             _ => 0,
         };
-        cam.update(dt, lion.x, lion.y, lion.vx, look, ww, wh);
+        cam.update(sim_dt, lion.x, lion.y, lion.vx, look, ww, wh);
 
-        // --- advance object + creature playback (render-paced, like
-        // the lion's own animator)
+        // --- advance object + creature playback on the same clock the
+        // world just ran on (`sim_dt`), exactly like the lion's own
+        // animator above.
         for c in &mut self.creatures {
             if let Some(obj) = level.manifest.objects.get(c.src_index) {
-                c.advance_playback(obj, dt);
+                c.advance_playback(obj, sim_dt);
             }
         }
 
@@ -1593,7 +1624,7 @@ impl Game {
                             continue;
                         }
                         let anim = &mut self.object_anims[i];
-                        if let Some(spr) = plane_object_sprite(level, obj, anim, dt, shift) {
+                        if let Some(spr) = plane_object_sprite(level, obj, anim, sim_dt, shift) {
                             sprites.push(spr);
                         }
                     }
@@ -1671,7 +1702,7 @@ impl Game {
             // The lake draws its live state — the running strip and
             // the still pool are different sheets of the same box.
             if let Some(w) = self.water.as_mut().filter(|w| w.src_index == i) {
-                let (frame, mirrored) = w.step_frame(obj, dt);
+                let (frame, mirrored) = w.step_frame(obj, sim_dt);
                 if let Some(spr) = object_state_sprite(level, obj, w.state_index(), frame, mirrored)
                 {
                     sprites.push(spr);
@@ -1706,7 +1737,7 @@ impl Game {
                         .map(|b| b.showing(obj))
                 });
             if let Some(state) = shown {
-                if let Some(spr) = shown_state_sprite(level, obj, anim, dt, state) {
+                if let Some(spr) = shown_state_sprite(level, obj, anim, sim_dt, state) {
                     sprites.push(spr);
                 }
                 continue;
@@ -1740,7 +1771,7 @@ impl Game {
             let (frame, mirrored) = match anim.as_mut() {
                 Some(a) => {
                     let anim = obj.anims.first().unwrap();
-                    let entry = a.advance_entry(dt).min(anim.timeline.len() - 1);
+                    let entry = a.advance_entry(sim_dt).min(anim.timeline.len() - 1);
                     let (_, _, m) = anim.timeline[entry];
                     (anim.timeline[entry].0, m)
                 }
@@ -1792,7 +1823,7 @@ impl Game {
             && let Some(body) = lion_body(level, lion, self.inventory.selected())
             && let Some(sp) = self.sparkles.as_mut()
         {
-            sprites.extend(sparkle_sprites(sp, level, dt, body, self.phys_steps));
+            sprites.extend(sparkle_sprites(sp, level, sim_dt, body, self.phys_steps));
         }
 
         // HUD: the authored interface — energy head + lives digits
@@ -1845,13 +1876,36 @@ impl Game {
         if self.args.frames.is_some_and(|max| self.frame_count >= max) {
             return true;
         }
-        if self.args.steps.is_some_and(|max| self.phys_steps >= max) {
-            return true;
-        }
-        // A scripted scenario exits on its own: scenario + 2 s settle.
-        self.script
-            .as_ref()
-            .is_some_and(|sc| self.phys_steps >= sc.end_tick() + (2.0 / PHYS_DT) as u64)
+        // The step boundary is the loop's to hold (`sim_target`), so by
+        // the time this is read the count is exactly the target, and a
+        // second capture of the same state draws the same picture.
+        self.phys_steps >= sim_target(self.args.steps.as_ref(), self.script.as_ref())
+    }
+}
+
+/// A scripted scenario rests this many ticks after its last segment
+/// before the run ends: 2 s of the fixed step, i.e. exactly 240. Said
+/// as a count, not as `2.0 / PHYS_DT`: that division is done at f32,
+/// which answers 240.00000003, and the plain `as u64` cast then truncates
+/// it back to 239 — one tick of the scenario's own end, decided by a
+/// rounding error.
+const SCRIPT_SETTLE_TICKS: u64 = 240;
+
+/// The physics step this run stops ON — the one boundary that both the
+/// loop in `frame` and `done()` are read against. Named once on
+/// purpose: two places each answering "have we reached the end?" from
+/// their own comparison let the run stop one step SHORT of the scripted
+/// end on some frames and exactly on it on others, so two runs of one
+/// `--script` scenario ended a step apart — the lion a fifth of a pixel
+/// elsewhere, the water of a fall on another row — and their `--shot`
+/// files got different hashes. A free function of two fields rather
+/// than a method: `frame` must read it before the simulation's field
+/// borrows begin.
+fn sim_target(steps: Option<&u64>, script: Option<&Script>) -> u64 {
+    match steps {
+        Some(&max) => max,
+        // A scripted scenario ends on its own: scenario + settle.
+        None => script.map_or(u64::MAX, |sc| sc.end_tick() + SCRIPT_SETTLE_TICKS),
     }
 }
 
@@ -7261,6 +7315,32 @@ mod tests {
         // A frame shorter than the repeat still draws its whole box.
         let short = column_pieces(4, P, 13.0);
         assert_eq!(short.iter().map(|p| p.1).sum::<u32>(), 4);
+    }
+
+    /// A scripted scenario ends on exactly one step — the end of its
+    /// last segment plus the 2 s settle — and the loop and `done()` read
+    /// that same number. They used to answer the question separately,
+    /// and the run then stopped one step short of the scripted end on
+    /// some frames: two runs of one scenario, same `--steps`, ended with
+    /// the lion 0.2 px apart.
+    #[test]
+    fn a_scripted_scenario_ends_on_one_exact_step() {
+        let sc = Script::parse("e,e,x1.2,i0.2,x,i2").unwrap();
+        let end = sc.end_tick();
+        assert_eq!(SCRIPT_SETTLE_TICKS, 2 * 120, "2 s of the fixed step");
+        assert_eq!(
+            sim_target(None, Some(&sc)),
+            end + SCRIPT_SETTLE_TICKS,
+            "the settle is 2 s of the fixed step — a COUNT, and this is \
+             the ONLY stop (the float form `2.0 / PHYS_DT as u64` truncates \
+             to 239 and cut the scenario a tick short)"
+        );
+        assert_eq!(
+            sim_target(Some(&1100), Some(&sc)),
+            1100,
+            "--steps wins, and it is the step the run stops ON"
+        );
+        assert_eq!(sim_target(None, None), u64::MAX, "playing has no end");
     }
 
     /// Which row of the strip's repeat a column tiling shows at height
