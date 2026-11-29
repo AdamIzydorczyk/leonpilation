@@ -1018,6 +1018,9 @@ impl Game {
                 self.inventory.cycle_selected();
                 log::info!("equipment: {}", self.inventory.selected().map_or("none", ItemKind::label));
             }
+            // Which way those keys point. Answered once, here, before
+            // anything reads them, and nowhere else (`steer_input`).
+            let input = steer_input(&self.powers, input);
             if let Some(terrain) = &mut self.terrain {
                 let from_x = lion.x;
                 lion.set_climb(climb_zone(&self.gadgets, level, lion));
@@ -1222,7 +1225,7 @@ impl Game {
             // fixed step, and a power-up that has run out is reported:
             // the player is meant to see it go.
             for gone in self.powers.tick() {
-                log::info!("{} is off the lion now", gone.label());
+                log::info!("the lion is no longer under {}", gone.label());
             }
             step_fight(
                 lion,
@@ -3680,14 +3683,30 @@ fn grant(effect: Effect, lion: &mut Lion, powers: &mut Powers, lives: &mut u32) 
             *lives += 1;
             true
         }
-        // The two that run for a while and then leave him: raised on the
-        // fixed step, so what the book calls ~7 s is exactly the number
-        // of steps his own world moves on (`Effect::duration` says where
-        // that number comes from).
-        Effect::Invisibility | Effect::Invincibility => {
+        // The three that run for a while and then leave him: raised on
+        // the fixed step, so what the book calls ~7 s is exactly the
+        // number of steps his own world moves on (`Effect::duration`
+        // says where that number comes from).
+        Effect::Invisibility | Effect::Invincibility | Effect::InvertedControls => {
             powers.raise(effect);
             true
         }
+    }
+}
+
+/// The player's keys, as the world is allowed to answer them. The
+/// inverted controls are handled HERE, once, before anything reads an
+/// intent — the walk, the facing, and the aim and push that come with
+/// them — so no other law has to know the effect exists, and the verbs
+/// he presses (a jump, a swing, a throw) and the level's own ladders
+/// and ropes are left exactly as they were pressed. ENGINE LAW in its
+/// extent: the book names the effect and nothing readable says what it
+/// covers (see `Effect::InvertedControls`).
+fn steer_input(powers: &Powers, input: StepInput) -> StepInput {
+    StepInput {
+        dir: powers.steer(input.dir),
+        push: powers.steer(input.push),
+        ..input
     }
 }
 
@@ -5821,7 +5840,8 @@ mod tests {
                 "health",
                 "an extra life",
                 "invisibility",
-                "the predator's armor"
+                "the predator's armor",
+                "inverted controls"
             ],
             "no SMIGLO prop on this level, so no flight"
         );
@@ -5857,8 +5877,8 @@ mod tests {
         );
         assert_eq!(lives, before + 1, "the interface counts one more");
 
-        // …and the two that run for a while: raised, they hold, and they
-        // are what keeps an animal's bite off him.
+        // …and the three that run for a while: raised, they hold, and
+        // they are what keeps an animal's bite off him.
         assert!(
             grant(Effect::Invisibility, &mut lion, &mut powers, &mut lives),
             "the book's list is what the box offers"
@@ -5869,6 +5889,65 @@ mod tests {
             powers.steps_left(Effect::Invisibility),
             (EFFECT_SECONDS / PHYS_DT).round() as i64,
             "and it runs on the step the world moves on"
+        );
+        assert!(
+            grant(Effect::InvertedControls, &mut lion, &mut powers, &mut lives),
+            "…including the one that reaches the player's own hands"
+        );
+        assert!(
+            powers.active(Effect::InvertedControls),
+            "the inversion is on him as well, and it changes nothing else"
+        );
+    }
+
+    /// The whole of the inversion is one answer, given once, to the
+    /// question "which way are his keys pointing". Everything else the
+    /// player asks with is left exactly as it was pressed: a jump, a
+    /// swing, a throw, the tool key he holds, and the up and down that
+    /// take him along the level's own ladders and ropes.
+    #[test]
+    fn the_inversion_turns_his_steer_and_leaves_his_verbs_alone() {
+        let pressed = StepInput {
+            dir: 1,
+            push: 1,
+            jump_pressed: true,
+            jump_held: true,
+            up: true,
+            down: true,
+            equip_pressed: true,
+            use_pressed: true,
+            throw_pressed: true,
+            use_held: true,
+        };
+        let powers = Powers::default();
+        let as_pressed = steer_input(&powers, pressed);
+        assert_eq!(
+            as_pressed, pressed,
+            "as normal, the world takes the keys exactly as they were pressed"
+        );
+
+        let mut turned = Powers::default();
+        turned.raise(Effect::InvertedControls);
+        let turned = steer_input(&turned, pressed);
+        assert_eq!(
+            (turned.dir, turned.push),
+            (-1, -1),
+            "turned, he walks the other way and his aim turns with him"
+        );
+        assert_eq!(
+            (
+                turned.jump_pressed,
+                turned.jump_held,
+                turned.up,
+                turned.down,
+                turned.equip_pressed,
+                turned.use_pressed,
+                turned.throw_pressed,
+                turned.use_held
+            ),
+            (true, true, true, true, true, true, true, true),
+            "and every other key is answered where it was pressed: the verbs \
+             he asks for and the ladders and ropes of the level itself"
         );
     }
 

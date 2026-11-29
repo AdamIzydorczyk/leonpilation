@@ -28,9 +28,9 @@
 //! power-up prop at all, so the effects it can honour are the ones
 //! that change the lion himself.
 //!
-//! NOT YET HERE, and named as such: invisibility, the armor, inverted
-//! controls and flight — their behaviour is the next step, and the
-//! `count=` word with the difficulty doubling is after that (ROADMAP).
+//! NOT YET HERE, and named as such: flight, which needs the `SMIGLO`
+//! prop and the KADMAR level that places it, and after that the
+//! `count=` word with the difficulty doubling (ROADMAP).
 //!
 //! THE NUMBERS ARE FROM THE BOOK, NOT THE DATA (ENGINE LAW). Nothing
 //! readable carries a duration for these: they are not classes and no
@@ -44,9 +44,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crate::lion::PHYS_DT;
 use ll_render::SpriteMode;
 
-/// An effect a question-mark box can hand over. Invisibility and the
-/// armor are here; inverted controls and flight are not implemented yet
-/// and so are not in the pool.
+/// An effect a question-mark box can hand over. Four of the book's six
+/// are implemented and in the pool below; flight is not, and a level
+/// that places no flying prop (`SMIGLO`) cannot offer it anyway.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Effect {
     /// "Health restoration (similarly to a balloon)": the level's
@@ -64,6 +64,16 @@ pub enum Effect {
     /// though)." It also keeps their blows off him: the effect is named
     /// for a armour, and the user confirmed both halves.
     Invincibility,
+    /// The book's "control inversion": the directions he steers with go
+    /// the other way for a while. ENGINE LAW in its extent — nothing
+    /// readable says what the effect covers, and the only power-up
+    /// props in the shipped rosters (KARA.07's mask, KADMAR.07's prop)
+    /// carry no words either. This engine answers for steering: left and
+    /// right along the ground, and the aim that comes with them. What it
+    /// does NOT reach: the verbs — a jump, a swing and a throw still go
+    /// where he presses them — and the level's own ladders and ropes,
+    /// which are places in the world and not directions.
+    InvertedControls,
 }
 
 /// One hit per animal, ever, for the armor's touch. It is not a swing,
@@ -82,6 +92,7 @@ impl Effect {
             Effect::ExtraLife => "an extra life",
             Effect::Invisibility => "invisibility",
             Effect::Invincibility => "the predator's armor",
+            Effect::InvertedControls => "inverted controls",
         }
     }
 
@@ -94,14 +105,17 @@ impl Effect {
     /// (ROADMAP).
     pub fn duration(self) -> Option<f32> {
         match self {
-            Effect::Invisibility | Effect::Invincibility => Some(EFFECT_SECONDS),
+            Effect::Invisibility
+            | Effect::Invincibility
+            | Effect::InvertedControls => Some(EFFECT_SECONDS),
             Effect::Health | Effect::ExtraLife => None,
         }
     }
 
     /// The effects a level can honour. A level that places the flying
     /// prop asks for flight; every level that places a question-mark
-    /// box gets the effects that change the lion rather than the world.
+    /// box gets the effects that change the lion rather than the world —
+    /// his body, what reaches him, and which way his own keys point.
     /// No level asks for the prop yet: `SMIGLO` is KADMAR I's, and that
     /// level is a later milestone.
     pub fn pool(flights: bool) -> Vec<Effect> {
@@ -111,6 +125,7 @@ impl Effect {
             Effect::ExtraLife,
             Effect::Invisibility,
             Effect::Invincibility,
+            Effect::InvertedControls,
         ]
     }
 
@@ -122,6 +137,8 @@ impl Effect {
             "life" => Ok(Effect::ExtraLife),
             "invisibility" | "invisible" => Ok(Effect::Invisibility),
             "armor" | "invincibility" => Ok(Effect::Invincibility),
+            "inverted" | "invert" | "controls" | "inversion"
+            | "control inversion" | "control-inversion" => Ok(Effect::InvertedControls),
             _ => Err(format!("this level cannot give {s}")),
         }
     }
@@ -188,6 +205,21 @@ impl Powers {
     /// animals.
     pub fn takes_damage(&self) -> bool {
         !self.active(Effect::Invisibility) && !self.active(Effect::Invincibility)
+    }
+
+    /// Which way the controls he is holding point. This is the whole of
+    /// the inversion: one place, on the direction the player aims with,
+    /// before anything else reads it — so his walk, his facing and the
+    /// aim that comes with them all answer it, and a jump, a swing or a
+    /// throw still goes where he pressed it. ENGINE LAW, as said on
+    /// `Effect::InvertedControls`: the book names the effect and no
+    /// readable word says what it covers.
+    pub fn steer(&self, dir: i32) -> i32 {
+        if self.active(Effect::InvertedControls) {
+            -dir
+        } else {
+            dir
+        }
     }
 
     /// How his own art is drawn. The invisible lion is his outline and
@@ -314,9 +346,43 @@ mod tests {
         );
     }
 
+    /// The third timed effect, and the only one that reaches the
+    /// player's own hands: it turns his steer the other way, for the
+    /// same ~7 s on the same step, and nothing else.
     #[test]
-    fn a_box_offers_only_the_effects_that_level_supports() {
+    fn inverted_controls_turn_his_steer_and_leave_him_on_the_same_clock() {
+        let mut powers = Powers::default();
+        let keys = |p: &Powers| (p.steer(1), p.steer(-1), p.steer(0));
         assert_eq!(
+            keys(&powers),
+            (1, -1, 0),
+            "as normal, a key says what it says"
+        );
+        assert_eq!(
+            Effect::InvertedControls.duration(),
+            Some(EFFECT_SECONDS),
+            "timed, like the other two"
+        );
+        powers.raise(Effect::InvertedControls);
+        assert_eq!(keys(&powers), (-1, 1, 0), "turned, they point the other way");
+        let steps = (f64::from(EFFECT_SECONDS) / f64::from(PHYS_DT)).round() as usize;
+        for step in 0..steps {
+            assert_eq!(
+                powers.steps_left(Effect::InvertedControls),
+                (steps - step) as i64,
+                "and it counts down on the step the world moves on"
+            );
+            powers.tick();
+        }
+        assert!(
+            !powers.active(Effect::InvertedControls),
+            "it leaves him after the same number of steps as the other two"
+        );
+        assert_eq!(keys(&powers), (1, -1, 0), "and his keys are his own again");
+    }
+
+    #[test]
+    fn a_box_offers_only_the_effects_that_level_supports() {        assert_eq!(
             Effect::pool(false)
                 .iter()
                 .map(|e| e.label())
@@ -325,7 +391,8 @@ mod tests {
                 "health",
                 "an extra life",
                 "invisibility",
-                "the predator's armor"
+                "the predator's armor",
+                "inverted controls"
             ],
             "ZARIA.01 places no prop, so it offers no flight"
         );

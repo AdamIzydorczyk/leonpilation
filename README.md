@@ -965,10 +965,11 @@ cargo run -p ll_game -q -- --spawn "1530,231" --energy 60 --steps 300 --script "
 # places no prop, so its boxes change the lion: his health, on the
 # level's own balloon law (the same +32, the same refusal at full
 # energy — so at full energy a box is never a dud, it gives the other
-# thing); one more of the lives the interface counts; invisibility; or
-# the predator's armor. THE TWO TIMED ONES ARE ENGINE NUMBERS (ENGINE
-# LAW): the book's "approximately 7 seconds", since no readable word
-# carries a duration. INVISIBILITY answers for animals only — their blows
+# thing); one more of the lives the interface counts; invisibility; the
+# predator's armor; or his controls turned round. THE THREE TIMED ONES
+# ARE ENGINE NUMBERS (ENGINE LAW): the book's "approximately 7
+# seconds", since no readable word carries a duration. INVISIBILITY
+# answers for animals only — their blows
 # and their bodies take nothing, their thrown bodies too — while the
 # water, a fall and a pit still take him, exactly as the book says, and
 # while it runs he is DRAWN as the book says too: his outline and nothing
@@ -981,10 +982,20 @@ cargo run -p ll_game -q -- --spawn "1530,231" --energy 60 --steps 300 --script "
 # level's geometry has since solid bodies push each other apart. Its
 # `ARMOR_TOUCH` id is one hit per animal — the book's "bosses may still
 # require few hits" needs a class that says it is a boss, and no readable
-# data does. Ask for one effect by name with `--power health|life|
-# invisibility|armor`, fix the order of the draw with `--seed`, and start
-# the level under one with `--under`, because what an effect DOES has to
-# be verifiable without finding a box first.
+# data does. TURNED CONTROLS reach the player's own hands and nothing
+# else: `steer_input` answers the effect ONCE, on the direction he steers
+# with and the aim that comes with it, before anything in the world reads
+# an intent — so his walk, his facing and where a blow points all go the
+# other way — while a jump, a swing and a throw still go where he pressed
+# them, the tool key he holds stays held, and the up and down that take
+# him along the level's own ladders and ropes are places in the level and
+# not directions, so they are untouched. ENGINE LAW in its extent: the
+# book names the effect and no readable word says what it covers, and the
+# two power-up props the shipped rosters place (a mask, a propeller)
+# carry no words either. Ask for one effect by name with `--power health|
+# life|invisibility|armor|inverted`, fix the order of the draw with
+# `--seed`, and start the level under one with `--under`, because what an
+# effect DOES has to be verifiable without finding a box first.
 cargo run -p ll_game -q -- --spawn "700,645" --steps 1200 \
     --script "i0.3,j0.55,a0.15,i0.4,j0.55" --power life
 #   → "the question-mark box at (680,450) opens: an extra life — energy
@@ -999,9 +1010,29 @@ cargo run -p ll_game -q -- --under armor --spawn "1660,590" \
 #     at the lion at (117,681) and takes nothing", where the same run
 #     without it loses 15 energy twice; a SEP's thrown egg reaches him at
 #     (186,468) and takes nothing too. Held long enough, the effect ends
-#     on the clock the world moves on — 840 steps — "the predator's armor
-#     is off the lion now".
-# NOT YET HERE, and written as open work: inverted controls and flight;
+#     on the clock the world moves on — 840 steps — "the lion is no
+#     longer under the predator's armor".
+cargo run -p ll_game -q -- --under inverted --spawn "700,645" \
+    --steps 140 --script "w1.0"
+#   → "lion fell out of the world": a second of walking right goes left,
+#     into the pit west of where he stands. The whole 2×2 of that
+#     scenario, counted from the log — falls with `w1.0` then `a1.0`:
+#     plain 0 then 2, inverted 2 then 0 — and the picture the inverted
+#     `w1.0` ends on is pixel-for-pixel the picture of a plain `a1.0`
+#     (0 of the frame's 640×360 pixels differ), while it differs from
+#     the plain `w1.0` by 191138. From a box instead, in the run that
+#     already opens the one at (680,450): "…opens: inverted controls —
+#     energy 100, 5 lives", "the lion is under inverted controls for 840
+#     steps (7.0 s)", and the `w1.0` that follows it falls. Held past its
+#     clock — `--script "a1.0,i6.2,a2.5"` — the first second of walking
+#     left goes right and never reaches the pit, then "the lion is no
+#     longer under inverted controls" and the walking left after it falls
+#     as it does from the start with no effect at all.
+# NOT YET HERE, and written as open work: flight, which needs the
+# `SMIGLO` prop and the KADMAR level that places it; whether turned
+# controls should be marked on the screen at all — nothing readable says
+# how the original showed them, and this engine changes no picture for
+# them;
 # the box's own `count=` (the book's second box on
 # easy — the original literally doubles the authored count when
 # `_difficulty_select` is set: `0x3e657: mov ebx,[obj+0xf2]; add

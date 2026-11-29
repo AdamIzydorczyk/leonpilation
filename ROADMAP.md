@@ -352,15 +352,22 @@ opening chain. Concrete gaps to close:
   the level's roster supports: ZARIA.01 places no flying prop (`SMIGLO` is
   the KADMAR levels' class, which is the book's "only accessible in KADMAR
   I"), so its boxes give his health on the balloon's law, one more life,
-  invisibility, or the predator's armor — his body ends an animal that
+  invisibility, the predator's armor, or his controls turned round
+  (`steer_input`: answered once, on the direction he steers with and the
+  aim that comes with it, before anything reads an intent — the verbs he
+  presses and the level's own ladders and ropes are answered where they
+  were pressed, which is this engine's reading of an effect nothing
+  readable describes); his body ends an animal that
   reaches him, carrying that animal's own authored life, and no animal
-  reaches him at all while either of the timed effects runs; while he is
+  reaches him at all while any of the timed effects runs; while he is
   invisible he is also drawn that way, as his own outline and nothing
   else (`Powers::lion_mode` → `ll_render::SpriteMode::Outline`), because
   that is a render rule in the book and not a picture, and the armor is
   worn with the level's own `GWIAZDKI` sparkles turned into a ring round
   him (`Sparkles`) — the only art of that kind this level has. Open
-  there: inverted controls and flight; what those effects look like on
+  there: flight; whether turned controls are marked on the screen at all
+  (nothing readable says how the original shows them, and this engine
+  changes no picture for them); what those effects look like on
   the levels that own the real props (KARA.07's `KMASKA` mask =
   the book's "Predator's armor… because of the graphic effect",
   `MASKA.MOV` + `MASKA.SEQ`; KADMAR.07's `SMIGLO` prop), which is
