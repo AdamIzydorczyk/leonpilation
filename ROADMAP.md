@@ -351,17 +351,27 @@ opening chain. Concrete gaps to close:
   invisibility, invincibility, flight, inverted controls), drawn from what
   the level's roster supports: ZARIA.01 places no flying prop (`SMIGLO` is
   the KADMAR levels' class, which is the book's "only accessible in KADMAR
-  I"), so its boxes give his health on the balloon's law or one more life.
-  Open there: the other four effects (their ~7 s comes from the book, not
-  from any readable word — no level states a duration, and the book's note
-  that the same effect is shorter on the RAN level needs a level that says
-  so); the box's own authored `count=`, which the original doubles when
-  `_difficulty_select` is set (`0x3e657: add ebx,ebx`) — that IS the book's
-  second box on easy, and 26 of the game's 27 boxes are `count=1` with one
-  `count=3` in KADMAR.07; the box's pop (`A_WAIT`, `time=350`), which would
-  replace its one-frame removal; and the `effects=`/`sample=` word, a sound
-  sequence this engine cannot play until the `SOUND` archive is cooked
-  (v0.2). Crowns (`KORONA`)
+  I"), so its boxes give his health on the balloon's law, one more life,
+  invisibility, or the predator's armor — his body ends an animal that
+  reaches him, carrying that animal's own authored life, and no animal
+  reaches him at all while either of the timed effects runs. Open there:
+  inverted controls and flight; the LOOK of them, since the original draws
+  its power-ups as placed props (KARA.07's `KMASKA` mask = the book's
+  "Predator's armor… because of the graphic effect", `MASKA.MOV` +
+  `MASKA.SEQ`; KADMAR.07's `SMIGLO` prop) and ZARIA.01 places neither, so
+  the honest options on this level are the outline pass the book describes
+  and the level's own `GWIAZDKI` star set; the ~7 s durations, which come
+  from the book and not from any readable word (no level states a
+  duration, and the book's "shorter on the RAN level" needs a level that
+  says so); the boss exception in the armor ("bosses may still require few
+  hits" — no class says it is a boss); the box's own authored `count=`,
+  which the original doubles when `_difficulty_select` is set
+  (`0x3e657: add ebx,ebx`) — that IS the book's second box on easy, and 26
+  of the game's 27 boxes are `count=1` with one `count=3` in KADMAR.07;
+  the box's pop (`A_WAIT`, `time=350`), which would replace its one-frame
+  removal; and the `effects=`/`sample=` word, a sound sequence this engine
+  cannot play until the `SOUND` archive is cooked (v0.2). Crowns
+  (`KORONA`)
   answer the meet with their authored `A_TWIST` — 31 rows of 200 ms at
   the row clock every other time-fed object state rides, and it writes no
   gate and no transition of its own, so a reached crown has no way out of

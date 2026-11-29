@@ -42,7 +42,7 @@ use lion::{
     Tempo, Water, ENERGY_AT_START, LION_CONTACT_DAMAGE, MAX_WATER_BOXES, PHYS_DT,
 };
 use mechanics::{Boulder, Supply, Waterfall, body_push, solid_word};
-use powerups::{Draw, Effect};
+use powerups::{ARMOR_TOUCH, Draw, Effect, Powers};
 use terrain::{Terrain, Wall};
 use thrown::{FLIGHT_GUARD, THROW_ARM, ThrowRecord, Thrown};
 
@@ -105,6 +105,12 @@ struct Args {
     /// scenario that checks one of them asks for it by name here.
     #[arg(long, value_name = "EFFECT", value_parser = Effect::parse, hide = true)]
     power: Option<Effect>,
+    /// Test aid: start the level under this effect instead of waiting
+    /// for a box to hand it over. What an effect DOES has to be
+    /// verifiable from one command like every other scenario here, and
+    /// a box's draw is not a reproducible way to get one.
+    #[arg(long, value_name = "EFFECT", value_parser = Effect::parse, hide = true)]
+    under: Option<Effect>,
     /// Test aid: fix the order the question-mark boxes draw in. The
     /// draw is a seeded sequence, so a run of boxes is reproducible
     /// from the command line like every other scenario here.
@@ -294,6 +300,9 @@ struct Game {
     /// The draw those boxes hand from: which effect the next one gives
     /// (see `powerups`, where the pool and its reason are written).
     draw: Draw,
+    /// What the lion is under right now, and how long: the effects a
+    /// question-mark box handed over. See `powerups::Powers`.
+    powers: Powers,
     /// The crowns (`KORONA`) and which have turned; see `Crown`.
     crowns: Vec<Crown>,
     /// Where a lost life comes back: the level's start until he reaches
@@ -549,7 +558,6 @@ impl Game {
         self.crowns = level_crowns(&level.manifest.objects);
         self.checkpoint = spawn_point(&self.args, &level);
         self.lives = START_LIVES;
-        self.draw = Draw::new(self.args.power, self.args.seed);
         // The water, from the level's own records: the `DRECT` it places
         // over its pool, the two lion states that run there, and what the
         // exit state commands. A level that places no box has no dive.
@@ -1072,6 +1080,7 @@ impl Game {
                     lion,
                     lion_body(level, lion, self.inventory.selected()),
                     hit_len,
+                    &self.powers,
                     level,
                     terrain,
                 );
@@ -1203,6 +1212,12 @@ impl Game {
             }
             // The fight, then the balloons, the question-mark boxes and
             // the crowns, answered once both bodies have moved this tick.
+            // The clocks of what the boxes handed over run on the same
+            // fixed step, and a power-up that has run out is reported:
+            // the player is meant to see it go.
+            for gone in self.powers.tick() {
+                log::info!("{} is off the lion now", gone.label());
+            }
             step_fight(
                 lion,
                 &mut self.creatures,
@@ -1211,6 +1226,7 @@ impl Game {
                 &mut self.balloons,
                 &mut self.surprises,
                 &mut self.draw,
+                &mut self.powers,
                 &mut self.crowns,
                 &mut self.inventory,
                 &mut self.object_anims,
@@ -2123,12 +2139,16 @@ fn step_animal_throws(
 /// it flies under — the fruit hung on the trees, or the egg a bird's own
 /// record carries — is the body's own `src_index`, and the art it draws
 /// with comes from the same place.
+// Passed field by field like the other step helpers: the caller holds
+// `lion` borrowed, so no `&mut self` can reach this code.
+#[allow(clippy::too_many_arguments)]
 fn step_throws(
     thrown: &mut Vec<Thrown>,
     creatures: &mut [Creature],
     lion: &mut Lion,
     lion_box: Option<(f32, f32, f32, f32)>,
     hit_len: i64,
+    powers: &Powers,
     level: &LevelAssets,
     terrain: &Terrain,
 ) {
@@ -2150,14 +2170,24 @@ fn step_throws(
                 if let Some(lb) = lion_box
                     && t.damage() > 0.0
                     && boxes_hit(here, lb)
-                    && lion.hit_from(t.pos().0, t.damage(), hit_len)
                 {
-                    log::info!(
-                        "the thrown {what} reaches the lion at ({:.0},{:.0}): energy {:.0}",
-                        t.pos().0,
-                        t.pos().1,
-                        lion.energy()
-                    );
+                    // The body an animal threw is that animal's attack, so
+                    // the same answer as its teeth: invisibility and the
+                    // armor both take it, and it is spent either way.
+                    if powers.takes_damage() && lion.hit_from(t.pos().0, t.damage(), hit_len) {
+                        log::info!(
+                            "the thrown {what} reaches the lion at ({:.0},{:.0}): energy {:.0}",
+                            t.pos().0,
+                            t.pos().1,
+                            lion.energy()
+                        );
+                    } else {
+                        log::debug!(
+                            "the thrown {what} reaches the lion at ({:.0},{:.0}) and takes nothing",
+                            t.pos().0,
+                            t.pos().1
+                        );
+                    }
                     t.spend();
                 }
             } else {
@@ -3084,6 +3114,7 @@ fn step_fight(
     balloons: &mut [Balloon],
     surprises: &mut [SurpriseBox],
     draw: &mut Draw,
+    powers: &mut Powers,
     crowns: &mut [Crown],
     inventory: &mut Inventory,
     object_anims: &mut [Option<Animator>],
@@ -3127,18 +3158,44 @@ fn step_fight(
                 // fell: its place, the level its feet stood on, and its
                 // facing, because that is the frame of art the picture
                 // takes the place of (`fallen_picture_place`).
-                for (i, _) in attached_pictures(&level.manifest, &objects[c.src_index]) {
-                    if !left_behind.iter().any(|(j, ..)| *j == i) {
-                        left_behind.push((i, c.x, c.y, c.facing));
-                        log::info!(
-                            "the {} leaves its picture at ({:.0},{:.0}), facing {:?}",
-                            kind_of(objects, c.src_index),
-                            c.x,
-                            c.y,
-                            c.facing
-                        );
-                    }
-                }
+                animal_left_behind(&level.manifest, objects, c, left_behind);
+            }
+        }
+    }
+
+    // The predator's armor: while it runs, his own body is the blow. The
+    // game's book says one touch ends an animal ("When invincible Leon
+    // defeats enemies just by touching them once"), so the touch carries
+    // that animal's own life and `hit_by_lion` ends it; `ARMOR_TOUCH` is
+    // one id, so no body is ended twice. The book's exception — "bosses
+    // may still require few hits" — is open work: it needs a class that
+    // says it is a boss, and no readable data does (this level places
+    // none).
+    if powers.active(Effect::Invincibility)
+        && let Some(body) = lion_body(level, lion, held)
+    {
+        for c in creatures.iter_mut() {
+            // The meet is the one the animal itself uses against him: its
+            // own reach box against his body (`Creature::attack_box`). A
+            // body that is solid against his is pushed out of his, so
+            // their bodies never overlap, and this is the only reach the
+            // level's own geometry has for a touch — which is also why a
+            // rhino can bite him and his armor can answer it.
+            if c.phase() != Phase::Alive || !boxes_hit(c.attack_box(), body) {
+                continue;
+            }
+            let life = c.hp().max(0.0);
+            if !c.hit_by_lion(ARMOR_TOUCH, life) {
+                continue;
+            }
+            log::info!(
+                "the lion's armor ends the {} at ({:.0},{:.0}): it reached him",
+                kind_of(objects, c.src_index),
+                c.x,
+                c.y
+            );
+            if c.phase() == Phase::Dying {
+                animal_left_behind(&level.manifest, objects, c, left_behind);
             }
         }
     }
@@ -3171,6 +3228,20 @@ fn step_fight(
                 continue;
             }
             let dmg = c.attack_damage();
+            if !powers.takes_damage() {
+                // Invisibility ("Enemies don't damage us with their
+                // attacks or on contact") and the armor both answer here:
+                // the blow reaches him and takes nothing. What is NOT an
+                // animal — the water, a fall, a pit — is not this loop,
+                // and no effect keeps those off him.
+                log::debug!(
+                    "the {} bites at the lion at ({:.0},{:.0}) and takes nothing",
+                    kind_of(objects, c.src_index),
+                    c.x,
+                    c.y
+                );
+                continue;
+            }
             if lion.hit_from(c.x, dmg, hit_len) {
                 log::info!(
                     "the {} hits the lion for {dmg:.0} at ({:.0},{:.0}): energy {:.0}",
@@ -3328,16 +3399,28 @@ fn step_fight(
         s.opened = true;
         hidden.push(s.src_index);
         let pool = power_effects(objects);
-        let given = draw.give(&pool, |e| grant(e, lion, lives));
+        let given = draw.give(&pool, |e| grant(e, lion, powers, lives));
         match given {
-            Some(e) => log::info!(
-                "the question-mark box at ({:.0},{:.0}) opens: {} — energy {:.0}, {} lives",
-                s.x,
-                s.y,
-                e.label(),
-                lion.energy(),
-                *lives
-            ),
+            Some(e) => {
+                log::info!(
+                    "the question-mark box at ({:.0},{:.0}) opens: {} — energy {:.0}, {} lives",
+                    s.x,
+                    s.y,
+                    e.label(),
+                    lion.energy(),
+                    *lives
+                );
+                // What runs for a while says how long, so a scenario can
+                // ask for the moment it stops.
+                if let Some(secs) = e.duration() {
+                    log::info!(
+                        "the lion is under {} for {} steps ({:.1} s)",
+                        e.label(),
+                        powers.steps_left(e),
+                        secs
+                    );
+                }
+            }
             None => log::info!(
                 "the question-mark box at ({:.0},{:.0}) opens on nothing it can give",
                 s.x,
@@ -3556,7 +3639,7 @@ fn power_effects(objects: &[PlacedObject]) -> Vec<Effect> {
 /// already meet at full energy — the lion cannot take it now — which is
 /// what sends the draw on to the next effect rather than wasting the
 /// box.
-fn grant(effect: Effect, lion: &mut Lion, lives: &mut u32) -> bool {
+fn grant(effect: Effect, lion: &mut Lion, powers: &mut Powers, lives: &mut u32) -> bool {
     match effect {
         // "Health restoration (similarly to a balloon)": the level's own
         // balloon law, the same +32 and the same cap, on the same verb.
@@ -3566,6 +3649,55 @@ fn grant(effect: Effect, lion: &mut Lion, lives: &mut u32) -> bool {
         Effect::ExtraLife => {
             *lives += 1;
             true
+        }
+        // The two that run for a while and then leave him: raised on the
+        // fixed step, so what the book calls ~7 s is exactly the number
+        // of steps his own world moves on (`Effect::duration` says where
+        // that number comes from).
+        Effect::Invisibility | Effect::Invincibility => {
+            powers.raise(effect);
+            true
+        }
+    }
+}
+
+/// The effects the lion starts a level under. Only a test aid
+/// (`--under`): what an effect DOES has to be verifiable from one
+/// command like every other scenario here, and a box's draw is not a
+/// reproducible way to be handed one.
+fn start_powers(under: Option<Effect>) -> Powers {
+    let mut powers = Powers::default();
+    if let Some(effect) = under {
+        powers.raise(effect);
+        log::info!(
+            "the lion starts the level under {} ({:.1} s)",
+            effect.label(),
+            effect.duration().unwrap_or(0.0)
+        );
+    }
+    powers
+}
+
+/// What an animal leaves behind when it is ended on the spot: the
+/// picture the level wrote inside it, placed where the animal fell and
+/// facing as its own art was facing — the frame the picture takes the
+/// place of. Both venues that end an animal owe the level this answer.
+fn animal_left_behind(
+    manifest: &Manifest,
+    objects: &[PlacedObject],
+    c: &Creature,
+    left_behind: &mut Vec<(usize, f32, f32, Facing)>,
+) {
+    for (i, _) in attached_pictures(manifest, &objects[c.src_index]) {
+        if !left_behind.iter().any(|(j, ..)| *j == i) {
+            left_behind.push((i, c.x, c.y, c.facing));
+            log::info!(
+                "the {} leaves its picture at ({:.0},{:.0}), facing {:?}",
+                kind_of(objects, c.src_index),
+                c.x,
+                c.y,
+                c.facing
+            );
         }
     }
 }
@@ -4531,6 +4663,7 @@ fn main() -> std::process::ExitCode {
         }
     }
     let give = args.give.clone();
+    let (power, seed, under) = (args.power, args.seed, args.under);
     let mut game = Game {
         args,
         renderer: None,
@@ -4589,7 +4722,8 @@ fn main() -> std::process::ExitCode {
         lives: START_LIVES,
         balloons: Vec::new(),
         surprises: Vec::new(),
-        draw: Draw::new(None, Some(1)),
+        draw: Draw::new(power, seed),
+        powers: start_powers(under),
         crowns: Vec::new(),
         checkpoint: (0.0, 0.0),
         water_box: None,
@@ -4638,6 +4772,7 @@ fn main() -> std::process::ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::powerups::EFFECT_SECONDS;
     use std::path::Path;
 
     /// The fruit is let go at the picture, not at the keypress: the tick
@@ -5457,19 +5592,25 @@ mod tests {
                 .iter()
                 .map(|e| e.label())
                 .collect::<Vec<_>>(),
-            vec!["health", "an extra life"],
+            vec![
+                "health",
+                "an extra life",
+                "invisibility",
+                "the predator's armor"
+            ],
             "no SMIGLO prop on this level, so no flight"
         );
 
         let mut lives = START_LIVES;
+        let mut powers = Powers::default();
         let mut lion = Lion::new(300.0, 500.0);
         assert!(
-            !grant(Effect::Health, &mut lion, &mut lives),
+            !grant(Effect::Health, &mut lion, &mut powers, &mut lives),
             "at full energy this is the balloon's refusal, not a reward"
         );
         lion.set_energy(50.0);
         assert!(
-            grant(Effect::Health, &mut lion, &mut lives),
+            grant(Effect::Health, &mut lion, &mut powers, &mut lives),
             "below full, the box's health is the balloon's own number"
         );
         assert!(
@@ -5479,16 +5620,31 @@ mod tests {
         );
         lion.set_energy(ENERGY_AT_START - 10.0);
         assert!(
-            grant(Effect::Health, &mut lion, &mut lives) && lion.energy() == ENERGY_AT_START,
+            grant(Effect::Health, &mut lion, &mut powers, &mut lives)
+                && lion.energy() == ENERGY_AT_START,
             "and the same cap holds him at full"
         );
 
         let before = lives;
         assert!(
-            grant(Effect::ExtraLife, &mut lion, &mut lives),
+            grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
             "a life is his to take whenever the box offers one"
         );
         assert_eq!(lives, before + 1, "the interface counts one more");
+
+        // …and the two that run for a while: raised, they hold, and they
+        // are what keeps an animal's bite off him.
+        assert!(
+            grant(Effect::Invisibility, &mut lion, &mut powers, &mut lives),
+            "the book's list is what the box offers"
+        );
+        assert!(powers.active(Effect::Invisibility), "raised, it is on him");
+        assert!(!powers.takes_damage(), "invisible, an animal takes nothing");
+        assert_eq!(
+            powers.steps_left(Effect::Invisibility),
+            (EFFECT_SECONDS / PHYS_DT).round() as i64,
+            "and it runs on the step the world moves on"
+        );
     }
 
     /// The meet that pops a balloon is his box against the box of the

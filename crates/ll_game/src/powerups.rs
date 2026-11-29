@@ -41,10 +41,11 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// An effect a question-mark box can hand over. This round: the two
-/// that change a number the engine already keeps. The rest of the
-/// book's list — invisibility, the armor, inverted controls, flight —
-/// are not implemented yet and so are not in the pool.
+use crate::lion::PHYS_DT;
+
+/// An effect a question-mark box can hand over. Invisibility and the
+/// armor are here; inverted controls and flight are not implemented yet
+/// and so are not in the pool.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Effect {
     /// "Health restoration (similarly to a balloon)": the level's
@@ -52,24 +53,64 @@ pub enum Effect {
     Health,
     /// "Additional live": one more of the lives the interface counts.
     ExtraLife,
+    /// "Leon is completely invisible except for the character's
+    /// outline. Enemies don't damage us with their attacks or on
+    /// contact. Leon can still die however from some other hazards
+    /// (most common being falling into a bottomless pit)."
+    Invisibility,
+    /// "Predator's armor": "When invincible Leon defeats enemies just
+    /// by touching them once (bosses may still require few hits
+    /// though)." It also keeps their blows off him: the effect is named
+    /// for a armour, and the user confirmed both halves.
+    Invincibility,
 }
+
+/// One hit per animal, ever, for the armor's touch. It is not a swing,
+/// so there is no next swing to answer: the id is what stops the same
+/// body from being ended twice. `u32::MAX` itself is a creature's "no
+/// blow has reached me yet" value (`Creature::last_hit_fight`), so this
+/// sits just below it. ENGINE LAW, and the book's "bosses may still
+/// require few hits" is the open half of it — a boss needs a class that
+/// says it is one, and no readable data does.
+pub const ARMOR_TOUCH: u32 = u32::MAX - 1;
 
 impl Effect {
     pub fn label(self) -> &'static str {
         match self {
             Effect::Health => "health",
             Effect::ExtraLife => "an extra life",
+            Effect::Invisibility => "invisibility",
+            Effect::Invincibility => "the predator's armor",
+        }
+    }
+
+    /// How long this engine keeps an effect, in seconds; `None` is a
+    /// gain that is kept rather than a clock. ENGINE LAW: the game's
+    /// instruction book says "approximately 7 seconds", and NOTHING
+    /// readable carries a duration — these effects are not classes and
+    /// no level writes a timer word. The book adds that the same effect
+    /// is shorter on the RAN level, which no level says in data
+    /// (ROADMAP).
+    pub fn duration(self) -> Option<f32> {
+        match self {
+            Effect::Invisibility | Effect::Invincibility => Some(EFFECT_SECONDS),
+            Effect::Health | Effect::ExtraLife => None,
         }
     }
 
     /// The effects a level can honour. A level that places the flying
     /// prop asks for flight; every level that places a question-mark
     /// box gets the effects that change the lion rather than the world.
-    /// No level asks yet: the prop is KADMAR I's, and that level is a
-    /// later milestone.
+    /// No level asks for the prop yet: `SMIGLO` is KADMAR I's, and that
+    /// level is a later milestone.
     pub fn pool(flights: bool) -> Vec<Effect> {
         debug_assert!(!flights, "flight joins the pool with the prop itself");
-        vec![Effect::Health, Effect::ExtraLife]
+        vec![
+            Effect::Health,
+            Effect::ExtraLife,
+            Effect::Invisibility,
+            Effect::Invincibility,
+        ]
     }
 
     /// Parse `--power` so a scenario names the effect it expects
@@ -78,8 +119,74 @@ impl Effect {
         match s.trim().to_ascii_lowercase().as_str() {
             "health" => Ok(Effect::Health),
             "life" => Ok(Effect::ExtraLife),
+            "invisibility" | "invisible" => Ok(Effect::Invisibility),
+            "armor" | "invincibility" => Ok(Effect::Invincibility),
             _ => Err(format!("this level cannot give {s}")),
         }
+    }
+}
+
+/// The book's "approximately 7 seconds", in seconds. ENGINE LAW: the
+/// number has no authored home (see `Effect::duration`).
+pub const EFFECT_SECONDS: f32 = 7.0;
+
+/// The effects the lion is under right now. Health and a life are not
+/// here: they are spent the moment they arrive, into his energy and the
+/// level's lives count, and nothing runs out.
+#[derive(Clone, Debug, Default)]
+pub struct Powers {
+    on: Vec<(Effect, i64)>,
+}
+
+impl Powers {
+    /// Raise an effect. A second box of the same kind starts that effect
+    /// again rather than building it up, which is how the book describes
+    /// a fresh one.
+    pub fn raise(&mut self, effect: Effect) {
+        self.on.retain(|(e, _)| *e != effect);
+        if let Some(secs) = effect.duration() {
+            self.on.push((effect, (secs / PHYS_DT).round() as i64));
+        }
+    }
+
+    /// Count the clocks down one physics step, and say what just ran
+    /// out — the player is meant to see the effect go, and a scenario
+    /// has to be able to ask for it.
+    pub fn tick(&mut self) -> Vec<Effect> {
+        for (_, left) in self.on.iter_mut() {
+            *left -= 1;
+        }
+        let gone: Vec<Effect> = self
+            .on
+            .iter()
+            .filter(|(_, left)| *left <= 0)
+            .map(|(e, _)| *e)
+            .collect();
+        self.on.retain(|(_, left)| *left > 0);
+        gone
+    }
+
+    pub fn active(&self, effect: Effect) -> bool {
+        self.on.iter().any(|(e, _)| *e == effect)
+    }
+
+    /// Steps left on an effect, for the log that reports it starting.
+    pub fn steps_left(&self, effect: Effect) -> i64 {
+        self.on
+            .iter()
+            .find(|(e, _)| *e == effect)
+            .map_or(0, |(_, left)| *left)
+    }
+
+    /// Whether what an animal does to him reaches him now. Both of the
+    /// effects that are up keep their blows and their bodies off him —
+    /// the book says it for invisibility ("Enemies don't damage us with
+    /// their attacks or on contact"), and the user confirmed the same
+    /// half for the armor. Hazards are not animals: the water, a fall
+    /// and a pit still take him, which is why this answers only for
+    /// animals.
+    pub fn takes_damage(&self) -> bool {
+        !self.active(Effect::Invisibility) && !self.active(Effect::Invincibility)
     }
 }
 
@@ -196,9 +303,69 @@ mod tests {
                 .iter()
                 .map(|e| e.label())
                 .collect::<Vec<_>>(),
-            vec!["health", "an extra life"],
+            vec![
+                "health",
+                "an extra life",
+                "invisibility",
+                "the predator's armor"
+            ],
             "ZARIA.01 places no prop, so it offers no flight"
         );
+    }
+
+    #[test]
+    fn a_power_up_runs_out_and_says_it_went() {
+        let mut powers = Powers::default();
+        powers.raise(Effect::Invincibility);
+        assert!(powers.active(Effect::Invincibility), "raised, it holds");
+        assert!(
+            !powers.takes_damage(),
+            "and the armor keeps the animals off him"
+        );
+        let steps = (EFFECT_SECONDS / PHYS_DT).round() as i64;
+        let mut gone = Vec::new();
+        for _ in 0..steps {
+            gone.extend(powers.tick());
+        }
+        assert_eq!(gone, vec![Effect::Invincibility], "the book's ~7 s ran out");
+        assert!(!powers.active(Effect::Invincibility), "and he is bare again");
+        assert!(powers.takes_damage(), "so a bite lands again");
+    }
+
+    #[test]
+    fn what_is_gained_is_kept_and_a_second_box_restarts_the_clock() {
+        let mut powers = Powers::default();
+        powers.raise(Effect::Health);
+        powers.raise(Effect::ExtraLife);
+        assert_eq!(powers.steps_left(Effect::Health), 0, "neither is a clock");
+        for _ in 0..400 {
+            assert!(powers.tick().is_empty(), "and nothing of them runs out");
+        }
+
+        powers.raise(Effect::Invisibility);
+        let half = (EFFECT_SECONDS / PHYS_DT).round() as i64 / 2;
+        for _ in 0..half {
+            powers.tick();
+        }
+        powers.raise(Effect::Invisibility);
+        assert!(
+            powers.steps_left(Effect::Invisibility) > (EFFECT_SECONDS / PHYS_DT) as i64 / 2 + 10,
+            "a second box starts that effect again rather than building it up"
+        );
+    }
+
+    #[test]
+    fn invisibility_answers_for_animals_and_not_for_hazards() {
+        let mut powers = Powers::default();
+        assert!(powers.takes_damage(), "with nothing on him, a bite is a bite");
+        powers.raise(Effect::Invisibility);
+        assert!(!powers.takes_damage(), "invisible, their blows and bodies take nothing");
+        powers.raise(Effect::Invincibility);
+        assert!(!powers.takes_damage(), "armored, the same");
+        for _ in 0..(EFFECT_SECONDS / PHYS_DT).round() as i64 * 2 {
+            powers.tick();
+        }
+        assert!(powers.takes_damage(), "and when it is over, a bite is a bite again");
     }
 
     #[test]

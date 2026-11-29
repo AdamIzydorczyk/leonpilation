@@ -965,21 +965,62 @@ cargo run -p ll_game -q -- --spawn "1530,231" --energy 60 --steps 300 --script "
 # places no prop, so its boxes change the lion: his health, on the
 # level's own balloon law (the same +32, the same refusal at full
 # energy — so at full energy a box is never a dud, it gives the other
-# thing), or one more of the lives the interface counts. Ask for one by
-# name with `--power health|life`, or fix the order of the draw with
-# `--seed`.
+# thing); one more of the lives the interface counts; invisibility; or
+# the predator's armor. THE TWO TIMED ONES ARE ENGINE NUMBERS (ENGINE
+# LAW): the book's "approximately 7 seconds", since no readable word
+# carries a duration. INVISIBILITY answers for animals only — their blows
+# and their bodies take nothing, their thrown bodies too — while the
+# water, a fall and a pit still take him, exactly as the book says. THE
+# ARMOR goes both ways, as the user confirmed: the animals never reach
+# him, and his own body ends theirs. The book's "defeats enemies just by
+# touching them once" is read as carrying the animal's own authored life
+# (the rhino's 60, the bird's 40), so one touch does end it; the meet is
+# the animal's own reach box against his body, the only touch this
+# level's geometry has since solid bodies push each other apart. Its
+# `ARMOR_TOUCH` id is one hit per animal — the book's "bosses may still
+# require few hits" needs a class that says it is a boss, and no readable
+# data does. Ask for one effect by name with `--power health|life|
+# invisibility|armor`, fix the order of the draw with `--seed`, and start
+# the level under one with `--under`, because what an effect DOES has to
+# be verifiable without finding a box first.
 cargo run -p ll_game -q -- --spawn "700,645" --steps 1200 \
     --script "i0.3,j0.55,a0.15,i0.4,j0.55" --power life
 #   → "the question-mark box at (680,450) opens: an extra life — energy
 #     100, 6 lives". Drop `--power` and add `--seed 8`: the same run
-#     draws it at random; with `--energy 50 --seed 7` the same box
-#     draws health instead — "…opens: health — energy 82, 5 lives".
-# NOT YET HERE, and written as open work: the other four effects, the
-# box's own `count=` (the book's second box on easy — the original
-# literally doubles the authored count when `_difficulty_select` is set:
-# `0x3e657: mov ebx,[obj+0xf2]; add ebx,ebx`), and the box's own pop
-# state (`A_WAIT`, `time=350`), which would replace the single-frame
-# removal it has today.
+#     draws it at random; with `--energy 50 --seed 7` that box draws
+#     health instead — "…opens: health — energy 82, 5 lives".
+cargo run -p ll_game -q -- --under armor --spawn "1660,590" \
+    --steps 900 --script "w1.5"
+#   → "the lion's armor ends the nosorog at (1699,663): it reached him",
+#     and the rhino's own picture is left where it fell. `--under
+#     invisibility` into the lizard at (120,650) instead: "the licha bites
+#     at the lion at (117,681) and takes nothing", where the same run
+#     without it loses 15 energy twice; a SEP's thrown egg reaches him at
+#     (186,468) and takes nothing too. Held long enough, the effect ends
+#     on the clock the world moves on — 840 steps — "the predator's armor
+#     is off the lion now".
+# NOT YET HERE, and written as open work: inverted controls and flight;
+# what these effects LOOK like (see the note on the original's own
+# power-up props below); the box's own `count=` (the book's second box on
+# easy — the original literally doubles the authored count when
+# `_difficulty_select` is set: `0x3e657: mov ebx,[obj+0xf2]; add
+# ebx,ebx`), and the box's own pop state (`A_WAIT`, `time=350`), which
+# would replace the single-frame removal it has today.
+# THE LOOK OF THEM — what the original actually draws. Its power-ups are
+# PROPS with their own art, placed by the level that can offer them:
+# KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of
+# `seq=maska`, and the pixels are `MASKA.SEQ`, 0x7d1d, in the CD's
+# KARA.07 block) — that is the "Predator's armor… mainly because of the
+# graphic effect" of the book, a mask — and KADMAR.07 places `SMIGLO`,
+# the propeller. ZARIA.01 places neither: its `ANI2.DES` carries no
+# power-up prop, and the only effect-like art on this level is the
+# `GWIAZDKI` star set it hangs at its two tool pickups (four placements,
+# sheet `gwiazdki_zaria`, already cooked). So there is no authored sprite
+# here to hang on the armor or the invisibility, and what the book says
+# of the invisible lion is a RENDER rule ("completely invisible except
+# for the character's outline"), not a picture. Open, in that order of
+# honesty: the outline pass, and the level's own star set as an aura —
+# nothing invented between the two.
 
 # THE CROWN (`KORONA`, one: (1510,620), hanging in the leaves above the
 # path at the foot of the rock). Its own record is the whole law: its
