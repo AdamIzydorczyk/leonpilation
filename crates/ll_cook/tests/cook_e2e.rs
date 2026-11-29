@@ -369,10 +369,35 @@ fn cook_zaria01_end_to_end() {
             .find(|s| s.index == i)
             .unwrap_or_else(|| panic!("no sample {i}"))
     };
-    // The two indexes the level's own placements actually use: its three
-    // KORONA lines carry `sample=18`, its two SURPRISE boxes `sample=19`.
+    // The indexes the level's OWN placements ask for. Every one of them
+    // is a file named for the thing that makes the sound: the two tool
+    // groups author it on their member lines (`leaf GRABG → KIJ.GRP`,
+    // `KILOF.GRP`: `GRABOBJ,kijek.seq,0,0` then `sample=10`, `FKey=3`),
+    // and row 10 is `przedm.wav` — `przedmiot`, "object"; the crown asks
+    // 18 and its row is `korona.wav`; its two question-mark boxes ask
+    // 19 and their row is `surprise.wav`.
+    assert_eq!(at(10).name, "przedm.wav", "the level's word for picking a thing up");
     assert_eq!(at(18).name, "korona.wav", "the crown's sound, by the level's index");
     assert_eq!(at(19).name, "surprise.wav", "the question-mark box's sound");
+    let mut asked: Vec<(String, (i32, i32), u32, &str)> = m
+        .objects
+        .iter()
+        .filter_map(|o| {
+            o.sound.map(|s| (o.kind.clone(), (o.pos.x, o.pos.y), s, at(s).name.as_str()))
+        })
+        .collect();
+    asked.sort();
+    assert_eq!(
+        asked,
+        vec![
+            ("GRABOBJ".to_string(), (190, 210), 10, "przedm.wav"),
+            ("GRABOBJ".to_string(), (2113, 350), 10, "przedm.wav"),
+            ("KORONA".to_string(), (1510, 620), 18, "korona.wav"),
+            ("SURPRISE".to_string(), (680, 450), 19, "surprise.wav"),
+            ("SURPRISE".to_string(), (1720, 250), 19, "surprise.wav"),
+        ],
+        "five placements of this level name a sound, and every index lands"
+    );
     // The names are the game's own verbs, and they are carried verbatim
     // — this is why the engine plays the level's sounds and invents none.
     for name in [

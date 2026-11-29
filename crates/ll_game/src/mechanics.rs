@@ -799,7 +799,7 @@ mod tests {
             damage: None,
             energy: None,
             power: None,
-            physics: Some(ll_cook::manifest::ObjectPhysics {
+            sound: None,            physics: Some(ll_cook::manifest::ObjectPhysics {
                 accel: [0.0, 0.0],
                 cap: [12.0, 1.0],
                 gravity: [-70.0, 70.0],
@@ -826,7 +826,7 @@ mod tests {
             damage: None,
             energy: None,
             power: None,
-            physics: None,
+            sound: None,            physics: None,
             group: None,
             attached_to: None,
             plane: None,
@@ -855,7 +855,7 @@ mod tests {
             damage: None,
             energy: None,
             power: None,
-            physics: None,
+            sound: None,            physics: None,
             group: Some(pt(hx, hy)),
             attached_to: None,
             plane: None,

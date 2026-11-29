@@ -1075,7 +1075,7 @@ mod tests {
             damage: Some(15),
             energy: Some(20),
             power: None,
-            physics: Some(ObjectPhysics {
+            sound: None,            physics: Some(ObjectPhysics {
                 accel: [100.0, 0.0],
                 cap: [40.0, 0.0],
                 gravity: [0.0, 100.0],

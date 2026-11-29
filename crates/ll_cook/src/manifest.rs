@@ -12,7 +12,9 @@ use serde::{Deserialize, Serialize};
 /// body while it is in that state.
 /// 25: the level's own sound list (`manifest.sounds`, positional, with
 /// the authored playback rate) and its music track name.
-pub const FORMAT_VERSION: u32 = 25;
+/// 26: each placement keeps the `sample=` it wrote (`PlacedObject::sound`)
+/// — an index into that list, authored on ZARIA.01's crown and its two boxes.
+pub const FORMAT_VERSION: u32 = 26;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -477,9 +479,19 @@ pub struct PlacedObject {
     pub energy: Option<i32>,
     /// Present on a `SURPRISE` placement, whose own record writes the
     /// four power-up words (`count=`, `effects=`, `sample=`, `div=`).
-    /// Nothing else in any shipped level writes them (`PowerUp`).
+    /// No other placement writes that GROUP of words (`PowerUp`); one
+    /// writes `sample=` on its own — ZARIA.01's crown — and that one is
+    /// a sound, not a box, so it is carried in `sound` instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub power: Option<PowerUp>,
+    /// The sound this placement was authored to make: its own `sample=`
+    /// word, an index into this level's [`Manifest::sounds`] — not a
+    /// global sound id, and never a file name. ZARIA.01 writes it on
+    /// five placements: its two tools (`sample=10` → `przedm.wav`,
+    /// "object"), the crown (`sample=18` → `korona.wav`) and the two
+    /// question-mark boxes (`sample=19` → `surprise.wav`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<u32>,
     /// Present when the script has a walking (BY_X) state: this object
     /// is a physics actor (authored F/T/G, one-way terrain like the
     /// lion).

@@ -87,6 +87,9 @@ fn sample() -> Manifest {
             damage: Some(15),
             energy: Some(20),
             power: None,
+            // The authored `sample=` word, kept as the index it is: the
+            // schema test is where a dropped one would be caught.
+            sound: Some(11),
             physics: Some(ObjectPhysics {
                 accel: [100.0, 0.0],
                 cap: [40.0, 0.0],

@@ -263,7 +263,7 @@ mod tests {
             damage: None,
             energy: None,
             power: None,
-            physics: None,
+            sound: None,            physics: None,
             group: None,
             attached_to: None,
             plane: None,

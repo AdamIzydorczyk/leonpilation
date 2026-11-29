@@ -1148,16 +1148,34 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # `kokos`, `przedm`, `nosor`, `au`, `liszka`, `balon`, `pajakat`,
 # `pajakde`, `spider`, `korona`, `surprise`, `liszkat`, `sepat`,
 # `nosoat`, `nosode`, `lewglaz`, `lewzwody`, `wodospad`. ROW ORDER IS
-# THE INDEX: exactly three placements in this level carry the word — the
-# crown at (1510,620) with `sample=18` → `korona.wav`, and the two
-# question-mark boxes with `sample=19` → `surprise.wav` (the power-up
-# record above). So a box's `sample=` was never a global sound id. The
-# reference project wrote this map off as absent from the shipped data
-# ("`.des sample=sound.des` (logical-name → WAV map) is absent", its
-# PLAN §SFX); it is not absent, and the law holds level to level —
-# KADMAR.07 writes its list as `SAMPLE.LST`, SADES.06 as `SOUND.DES`,
-# and SADES.06 names `strzal1.wav` TWICE, at 32 000 and at 8 200. The
-# row is the index, not the file: both rows exist, the bytes are one.
+# THE INDEX, and five placements of this level use it:
+#
+# ```text
+# leaf GRABG → KIJ.GRP / KILOF.GRP   GRABOBJ,kijek.seq,0,0
+#                                            sample=10, FKey=3   → przedm.wav
+# ANI2.DES                                KORONA,dummy,zkorona.mov,1510,620
+#                                            sample=18           → korona.wav
+# ANI1.DES                                SURPRISE,…,680,450 / …,1720,250
+#                                            sample=19           → surprise.wav
+# ```
+#
+# The rows say the reading is right: 10 is `przedm` = `przedmiot`,
+# "object" — the sound of taking a thing off the map, authored by both
+# tool groups on their member lines; 18 is `korona` for the `KORONA`; 19
+# is `surprise` for the `SURPRISE`. So a box's `sample=` was never a
+# global sound id. The reference project wrote this map off as absent
+# from the shipped data ("`.des sample=sound.des` (logical-name → WAV
+# map) is absent", its PLAN §SFX); it is not absent, and the law holds
+# level to level — KADMAR.07 writes its list as `SAMPLE.LST`, SADES.06
+# as `SOUND.DES`, and SADES.06 names `strzal1.wav` TWICE, at 32 000 and
+# at 8 200. The row is the index, not the file: both rows exist, the
+# bytes are one. The names carry one more law, read here and used by the
+# runtime: a row is named for THE THING THAT MAKES THE SOUND, with `-at`
+# for its attack and `-de` for its death — `pajakat`/`pajakde` for the
+# `PAJAK`, `nosoat`/`nosode` for the `NOSOROG`, `sepat` for the `SEP` —
+# and a two-word row names the pair: `lewglaz` is `lew` + `głaz` (the
+# lion and the boulder), `lewzwody` is `lew` + `wody` (the lion in the
+# water).
 # THE SECOND NUMBER IS THE RATE TO PLAY AT, and it is not the rate the
 # file was recorded at. ZARIA.01 asks 16 400 Hz for 26 of its sounds and
 # 13 400 Hz for one — `lewzwody.wav`, the lion in the water — while the

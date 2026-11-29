@@ -1,5 +1,5 @@
 (
-    format_version: 25,
+    format_version: 26,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -15370,6 +15370,7 @@
             scope: [],
             damage: None,
             energy: None,
+            sound: Some(18),
             physics: None,
             group: None,
             attached_to: None,
@@ -15652,6 +15653,7 @@
             scope: [],
             damage: None,
             energy: None,
+            sound: Some(10),
             physics: None,
             group: Some((
                 x: 2113,
@@ -15808,6 +15810,7 @@
             scope: [],
             damage: None,
             energy: None,
+            sound: Some(10),
             physics: None,
             group: Some((
                 x: 190,
@@ -18583,6 +18586,7 @@
                 count: 1,
                 div: 1,
             )),
+            sound: Some(19),
             physics: None,
             group: None,
             attached_to: None,
@@ -18707,6 +18711,7 @@
                 count: 1,
                 div: 1,
             )),
+            sound: Some(19),
             physics: None,
             group: None,
             attached_to: None,

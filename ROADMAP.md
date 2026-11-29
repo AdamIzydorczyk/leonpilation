@@ -476,19 +476,22 @@ opening chain. Concrete gaps to close:
   the level carries itself — `ZARIA1.DES` says `sample=sample.des`, and
   the level's `ETAPY` block holds that file (`SAMPLE.DES`; KADMAR.07
   writes `SAMPLE.LST`, SADES.06 `SOUND.DES`). ZARIA.01's 27 rows are
-  the game's verbs, and its three placements that carry the word land
-  exactly: the crown's `sample=18` is `korona.wav`, the two boxes'
-  `sample=19` are `surprise.wav`. Each row's SECOND number is the rate
-  to play AT — 16 400 Hz for 26 of them, 13 400 for the lion in the
-  water — and never the file's recorded rate; the CD's `SOUND` bank is
-  291 records (269 plain mono PCM WAVs, 8-bit unsigned in 262, 16-bit
-  in 7; 22 `.MOD`), and exactly one file in it is recorded at 16 400,
-  which is what a bank made FOR that list looks like. The cook now
-  copies those files verbatim into `sounds/` and keeps every row, its
-  asked rate and its own `fmt ` in `manifest.sounds[]`
-  (FORMAT_VERSION 25). OPEN half: the audio device, and the events —
-  every one of them a line the engine already logs — plus the `.MOD`
-  music, which nothing here decodes yet
+  the game's verbs, and five of its placements name a sound — the two
+  tool groups on their member lines (`KIJ.GRP`/`KILOF.GRP`:
+  `sample=10` = `przedm.wav`, `przedmiot`, "object"), the crown
+  (`sample=18` → `korona.wav`) and the two boxes (`sample=19` →
+  `surprise.wav`). Now carried per placement (`PlacedObject::sound`,
+  FORMAT_VERSION 26), with the cook warning when a named index is past
+  the end of that list. Each row's SECOND number is the rate to play
+  AT — 16 400 Hz for 26 of them, 13 400 for the lion in the water —
+  and never the file's recorded rate; the CD's `SOUND` bank is 291
+  records (269 plain mono PCM WAVs, 8-bit unsigned in 262, 16-bit in 7;
+  22 `.MOD`), and exactly one file in it is recorded at 16 400, which is
+  what a bank made FOR that list looks like. The cook copies those files
+  verbatim into `sounds/` and keeps every row, its asked rate and its
+  own `fmt ` in `manifest.sounds[]` (FORMAT_VERSION 25). OPEN half: the
+  audio device, and the events — every one of them a line the engine
+  already logs — plus the `.MOD` music, which nothing here decodes yet
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.

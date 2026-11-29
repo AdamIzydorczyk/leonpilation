@@ -195,6 +195,26 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     manifest.music = music;
     summary.sounds = manifest.sounds.len();
 
+    // The two halves of the same authored thing, checked against each
+    // other: a placement's `sample=N` addresses the level's list BY
+    // POSITION, so an N past the end of that list is a contradiction in
+    // the data (or a list this cook mis-read), and silence is the wrong
+    // way to find that out.
+    let last = manifest.sounds.len() as u32;
+    for o in &manifest.objects {
+        if let Some(n) = o.sound
+            && n >= last
+        {
+            log::warn!(
+                "{} at ({},{}) names sample={n}, but {}'s sound list has {last} rows",
+                o.kind,
+                o.pos.x,
+                o.pos.y,
+                opts.level
+            );
+        }
+    }
+
     let ron = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
         .map_err(|e| CookError::Format { what: "manifest".into(), message: e.to_string() })?;
     write_bytes(&level_dir.join("manifest.ron"), ron.as_bytes())?;
@@ -931,6 +951,12 @@ fn bake_objects(
         // they do not go through `prop`; and a level that writes them
         // writes them on a box (`power_up`, `PowerUp`).
         let power = power_up(&p.props);
+        // `sample=` is a different thing, and the shape of the data says
+        // so: ZARIA.01 writes it on three placements, and the crown's is
+        // NOT a power-up record — the crown writes that one word alone.
+        // It is an index into the level's own sound list, so the cook
+        // keeps it on the placement whatever class wrote it.
+        let sound = placement_sound(&p.props);
         let bounds = prop("bounds")
             .filter(|v| v.len() == 2)
             .map(|v| [v[0].min(v[1]), v[0].max(v[1])]);
@@ -962,6 +988,7 @@ fn bake_objects(
             damage: prop("damage").into_iter().flatten().next(),
             energy: prop("energy").into_iter().flatten().next(),
             power,
+            sound,
             physics: script.physics,
             group: p.from_group.map(|(x, y)| PointI32 { x, y }),
             attached_to: p.attached_to.map(|(x, y)| PointI32 { x, y }),
@@ -974,12 +1001,32 @@ fn bake_objects(
     Ok(out)
 }
 
+/// The sound a placement was authored to make: its own `sample=` word,
+/// kept as the index into the level's sound list that it is. Read for
+/// EVERY placement, not only the boxes: ZARIA.01 writes it on five, and
+/// the word is not always alone — the two tool groups author it on their
+/// member lines (`leaf GRABG → KIJ.GRP` / `KILOF.GRP`: `GRABOBJ,kijek.
+/// seq,0,0` then `sample=10`, `FKey=3`), the crown writes it alone
+/// (`sample=18`, which is why a lone `sample=` is not a power-up
+/// record), and the boxes write it among their power-up words
+/// (`sample=19`). The row names confirm the reading: 10 is `przedm.wav`
+/// — `przedmiot`, "object", the sound of taking a thing off the map —
+/// 18 is `korona.wav`, 19 is `surprise.wav`.
+fn placement_sound(props: &[(String, String)]) -> Option<u32> {
+    props
+        .iter()
+        .find(|(k, _)| k == "sample")
+        .and_then(|(_, v)| v.trim().parse::<u32>().ok())
+}
+
 /// The four power-up words of one placement, kept as the one record the
 /// class's property reader reads them as (`PowerUp`: `0x3e5e0` parses
 /// `sample=`, `effects=`, `count=`, `div=`, in that order, into four
 /// fields of the same object). `None` is a placement that writes none
 /// of them — which is every placement in the shipped levels except the
-/// 50 `SURPRISE` boxes.
+/// 50 `SURPRISE` boxes. One placement writes `sample=` alone and is
+/// therefore NOT a box: ZARIA.01's `KORONA`, whose word is a sound
+/// (`PlacedObject::sound`, not this record).
 ///
 /// Two of the readings are the original's own defaults, not inventions:
 /// a `count=` that is missing is no box at all, a `count=` of 0 or less
@@ -1605,6 +1652,35 @@ mod tests {
             power_up(&props(&[("bounds", "1680,1950"), ("energy", "60")])).is_none(),
             "an animal's properties are not a power-up record"
         );
+    }
+
+    /// `sample=` is NOT part of the power-up record: it is an index into
+    /// the level's own sound list, and any class may write it. ZARIA.01
+    /// writes it on three placements — the crown, alone and with nothing
+    /// else (`KORONA,dummy,zkorona.mov,1510,620` then `sample=18`, in
+    /// ANI2.DES), and its two boxes, inside their power-up words.
+    #[test]
+    fn a_lone_sample_word_names_a_sound_and_not_a_box() {
+        let props = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
+            pairs
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect()
+        };
+        // The crown, verbatim: one word only, so it is not a box — but
+        // the crown the level authored is `korona.wav`, row 18.
+        let crown = props(&[("sample", "18")]);
+        assert_eq!(placement_sound(&crown), Some(18));
+        assert!(power_up(&crown).is_none(), "a crown is not a question-mark box");
+        // The box: both readings see the same number, because the box
+        // authored both a sound and a pick.
+        let boxed = props(&[("sample", "19"), ("effects", "CCA"), ("count", "1")]);
+        assert_eq!(placement_sound(&boxed), Some(19));
+        assert_eq!(power_up(&boxed).map(|p| p.sample), Some(19));
+        // Everything else the shipped rosters write is not a sound.
+        assert_eq!(placement_sound(&props(&[("effects", "CA")])), None);
+        assert_eq!(placement_sound(&props(&[("sample", "0")])), Some(0),
+            "row 0 is a sound (`miecz.wav` on ZARIA.01), not a missing word");
     }
 
     #[test]
