@@ -1883,24 +1883,25 @@ impl Game {
     }
 }
 
-/// A scripted scenario rests this many ticks after its last segment
-/// before the run ends: 2 s of the fixed step, i.e. exactly 240. Said
-/// as a count, not as `2.0 / PHYS_DT`: that division is done at f32,
-/// which answers 240.00000003, and the plain `as u64` cast then truncates
-/// it back to 239 — one tick of the scenario's own end, decided by a
-/// rounding error.
+/// The settle after a scripted scenario, in physics ticks.
+///
+/// Two seconds of the fixed step, said AS a count and not as
+/// `2.0 / PHYS_DT`: that division runs at f32, which answers
+/// 240.00000003, and the plain `as u64` cast then truncates it back to
+/// 239 — one tick of the scenario's own end decided by a rounding
+/// error.
 const SCRIPT_SETTLE_TICKS: u64 = 240;
 
-/// The physics step this run stops ON — the one boundary that both the
-/// loop in `frame` and `done()` are read against. Named once on
-/// purpose: two places each answering "have we reached the end?" from
-/// their own comparison let the run stop one step SHORT of the scripted
-/// end on some frames and exactly on it on others, so two runs of one
-/// `--script` scenario ended a step apart — the lion a fifth of a pixel
-/// elsewhere, the water of a fall on another row — and their `--shot`
-/// files got different hashes. A free function of two fields rather
-/// than a method: `frame` must read it before the simulation's field
-/// borrows begin.
+/// The step a run stops ON — its end of the simulation.
+///
+/// Named once on purpose: two places each answering "have we reached the
+/// end?" from their own comparison let the run stop one step SHORT of
+/// the scripted end on some frames and exactly on it on others, so two
+/// runs of one `--script` scenario ended a step apart — the lion a fifth
+/// of a pixel elsewhere, the water of a fall on another row — and their
+/// `--shot` files got different hashes. A free function of two fields
+/// rather than a method: `frame` must read it before the simulation's
+/// field borrows begin.
 fn sim_target(steps: Option<&u64>, script: Option<&Script>) -> u64 {
     match steps {
         Some(&max) => max,
