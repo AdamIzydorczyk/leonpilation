@@ -949,15 +949,44 @@ cargo run -p ll_game -q -- --spawn "1530,231" --energy 60 --steps 300 --script "
 # balloons — his box and the box of the picture (`object_picture_box`),
 # which is how the one at (680,450) is met: it hangs 228 px over the
 # ground, and he opens it falling past it.
-# WHAT A BOX GIVES IS NOT IN THE BOX. Its class's property reader in
-# `LEO.EXE` (`0x3e5e0`) reads exactly three authored words — `sample=`,
-# `effects=`, `count=` — and its pick verb (`0x3e680`) spends the count
-# and plays the sound sequence; it holds no reward of its own. What the
-# boxes give IS written down: in the game's own instruction book, which
-# the user quoted — a RANDOM effect out of health restoration, an
-# additional life, invisibility, invincibility ("the predator's
-# armor"), flight and inverted controls. So the pool is authored
-# knowledge and the draw is the engine's (`powerups`).
+# WHAT A BOX GIVES IS AUTHORED ON THE BOX, AND HALF OF IT IS NOT
+# READABLE. The level's own roster text writes property lines under each
+# placement — ZARIA.01: `SURPRISE,dummy,zaria01.mov,680,450` and then
+# `sample=19`, `effects=CCA`, `count=1` — and the class's property
+# reader (`LEO.EXE` `0x3e5e0`) reads exactly those four words into four
+# fields of the object: `sample` → `[obj+0xf6]`, `effects` →
+# `[obj+0xfe]`, `count` → `[obj+0xf2]`, `div` → `[obj+0xfa]`, with its
+# own default for the last one (absent or ≤ 0 becomes 1,
+# `0x3e637`…`0x3e64b`). The cooker carries that record verbatim as
+# `PlacedObject::power`, and this level's two boxes come out
+# `19/CCA/1/1` and `19/CAFG/1/1`
+# (`the_two_boxes_carry_their_authored_powerup_records`).
+# WHAT THE LETTERS MEAN IS NOT READABLE, SO THE POOL IS STILL THE
+# BOOK'S. Each pick takes one letter out of `effects=` — `strlen ×
+# rand / 0x7fff`, `0x3e6c3`…`0x3e6fc` — and sends it to the player
+# object as `letter - 'A'`, with `div=` beside it (`0x3e711: sub
+# bl,0x40`, `0x3e71a: call 0x52b10`). That signal, id `0xb`, has
+# exactly ONE sender in the whole EXE — this class — and the player's
+# answer to it has not been traced. Across the shipped rosters the
+# letters used are A(54) C(51) F(14) G(14) E(9) H(1): six of them, and
+# six is exactly what the game's own instruction book lists — health
+# restoration, an additional life, invisibility, invincibility ("the
+# predator's armor"), flight, inverted controls. Six counts is not a
+# reading, so the engine draws from the book's list and carries the
+# letters without believing them
+# (`the_authored_letters_are_carried_and_not_yet_believed`); naming
+# them is the open RE work (ROADMAP). The book's list is the source of
+# what a box CAN hand over here, and the draw is the engine's
+# (`powerups`).
+# THE CHARGES ARE AUTHORED TOO, AND THE SHIPPED NUMBERS ARE SMALL.
+# Counted over all 50 `SURPRISE` placements of the shipped rosters:
+# `count=1` ×44, `count=2` ×5, `count=3` ×1. The five and the one are
+# named by their own art: the five are `run1/2/3.mov` boxes — the RAN
+# running level — and they are also the only five in the game that write
+# `div=` (`3` ×4, `2` ×1), which is the book's "the same effect is
+# shorter on the RAN level"; the three-pick box is `kad3.mov`, one of
+# KADMAR.07's four. Nothing author more than three picks: a box is not a
+# dispenser.
 # A LEVEL HONOURS ONLY WHAT ITS OWN ROSTER SUPPORTS (`power_effects`):
 # flight belongs to a propeller the level has to place — `SMIGLO`, and
 # the shipped rosters give that class to the KADMAR levels only, which

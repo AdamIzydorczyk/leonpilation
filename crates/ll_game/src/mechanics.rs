@@ -798,6 +798,7 @@ mod tests {
             scope: vec![],
             damage: None,
             energy: None,
+            power: None,
             physics: Some(ll_cook::manifest::ObjectPhysics {
                 accel: [0.0, 0.0],
                 cap: [12.0, 1.0],
@@ -824,6 +825,7 @@ mod tests {
             scope: vec![],
             damage: None,
             energy: None,
+            power: None,
             physics: None,
             group: None,
             attached_to: None,
@@ -852,6 +854,7 @@ mod tests {
             scope: vec![],
             damage: None,
             energy: None,
+            power: None,
             physics: None,
             group: Some(pt(hx, hy)),
             attached_to: None,

@@ -17,9 +17,8 @@ use crate::cook::{
     CookError,
 };
 use crate::manifest::{
-    self,
-    BakedLayer, Blockade, Ground, LevelInfo, Manifest, ObjectAnim, ObjectPhysics, PlacedObject,
-    PointI32, Region, SizeU32, SpriteFrame, SpriteSheet, StateTimeline,
+    self, BakedLayer, Blockade, Ground, LevelInfo, Manifest, ObjectAnim, ObjectPhysics,
+    PlacedObject, PointI32, PowerUp, Region, SizeU32, SpriteFrame, SpriteSheet, StateTimeline,
 };
 use crate::objects;
 
@@ -784,6 +783,10 @@ fn bake_objects(
                 v.split(',').filter_map(|n| n.trim().parse().ok()).collect::<Vec<i32>>()
             })
         };
+        // The power-up words are TEXT properties, not number lists, so
+        // they do not go through `prop`; and a level that writes them
+        // writes them on a box (`power_up`, `PowerUp`).
+        let power = power_up(&p.props);
         let bounds = prop("bounds")
             .filter(|v| v.len() == 2)
             .map(|v| [v[0].min(v[1]), v[0].max(v[1])]);
@@ -814,6 +817,7 @@ fn bake_objects(
             scope: prop("scope").unwrap_or_default(),
             damage: prop("damage").into_iter().flatten().next(),
             energy: prop("energy").into_iter().flatten().next(),
+            power,
             physics: script.physics,
             group: p.from_group.map(|(x, y)| PointI32 { x, y }),
             attached_to: p.attached_to.map(|(x, y)| PointI32 { x, y }),
@@ -824,6 +828,51 @@ fn bake_objects(
     // Backdrop pictures first so actors draw on top of them.
     out.sort_by_key(|o| u8::from(!o.raw));
     Ok(out)
+}
+
+/// The four power-up words of one placement, kept as the one record the
+/// class's property reader reads them as (`PowerUp`: `0x3e5e0` parses
+/// `sample=`, `effects=`, `count=`, `div=`, in that order, into four
+/// fields of the same object). `None` is a placement that writes none
+/// of them — which is every placement in the shipped levels except the
+/// 50 `SURPRISE` boxes.
+///
+/// Two of the readings are the original's own defaults, not inventions:
+/// a `count=` that is missing is no box at all, a `count=` of 0 or less
+/// is a dead box (`0x3e6b6: cmp [obj+0xf2],0` → the pick does nothing),
+/// and `div=` absent or ≤ 0 is forced to 1 (`0x3e637`…`0x3e64b`). The
+/// letters of `effects=` are kept verbatim, upper-cased, and are not
+/// interpreted: what they mean is not readable yet (see
+/// `PowerUp::effects`).
+fn power_up(props: &[(String, String)]) -> Option<PowerUp> {
+    let text = |name: &str| {
+        props
+            .iter()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.trim().to_owned())
+    };
+    if props.iter().all(|(k, _)| k != "count" && k != "effects") {
+        return None;
+    }
+    Some(PowerUp {
+        sample: text("sample").and_then(|v| v.parse().ok()).unwrap_or(0),
+        effects: text("effects")
+            .unwrap_or_default()
+            .chars()
+            .filter(|c| c.is_ascii_alphabetic())
+            .map(|c| c.to_ascii_uppercase())
+            .collect(),
+        // Kept as authored, including 0 and a missing word: the pick
+        // verb asks `cmp [obj+0xf2],0` and does NOTHING when the count
+        // is gone, so an authored 0 is a dead box and this cooker
+        // invents no charges. (`div=` is the one word the original's
+        // own reader forces: absent or ≤ 0 becomes 1.)
+        count: text("count").and_then(|v| v.parse().ok()).unwrap_or(0),
+        div: text("div")
+            .and_then(|v| v.parse().ok())
+            .filter(|d| *d > 0)
+            .unwrap_or(1),
+    })
 }
 
 /// A parsed object script: its art states in document order (the game's
@@ -1353,6 +1402,65 @@ mod tests {
         assert_eq!(plane_for_cell(plan, 3), 2);
         assert_eq!(plane_for_cell("", 0), 0);
         assert_eq!(plane_for_cell("", 1), 0);
+    }
+
+    /// What a question-mark box holds is authored ON THE BOX: the four
+    /// words the class's own property reader reads. ZARIA.01 writes
+    /// them under each of its two placements, in the same roster record
+    /// that places the box at (680,450).
+    #[test]
+    fn a_box_carries_the_powerup_record_the_level_wrote_on_it() {
+        let props = |pairs: &[(&str, &str)]| -> Vec<(String, String)> {
+            pairs
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect()
+        };
+        // ZARIA.01's first box, verbatim from its own record.
+        let zaria = power_up(&props(&[
+            ("sample", "19"),
+            ("effects", "CCA"),
+            ("count", "1"),
+        ]))
+        .expect("the box says what it gives");
+        assert_eq!(
+            (zaria.sample, zaria.effects.as_str()),
+            (19, "CCA"),
+            "the letters survive exactly: they are what the pick reads"
+        );
+        assert_eq!((zaria.count, zaria.div), (1, 1), "one pick, no divisor");
+        // The RAN running level: two picks, and the only level of the
+        // shipped rosters that writes a divisor — the book's "the same
+        // effect is shorter on the RAN level".
+        let ran = power_up(&props(&[
+            ("sample", "6"),
+            ("effects", "ACC"),
+            ("count", "2"),
+            ("div", "3"),
+        ]))
+        .expect("…and the running level's boxes");
+        assert_eq!(
+            (ran.effects.as_str(), ran.count, ran.div),
+            ("ACC", 2, 3),
+            "the divisor is carried, not guessed at"
+        );
+        // KADMAR.07's: the one box of the game with three picks and one
+        // letter.
+        let kadmar = power_up(&props(&[("sample", "35"), ("effects", "H"), ("count", "3")]));
+        assert_eq!(
+            kadmar.as_ref().map(|p| (p.effects.as_str(), p.count)),
+            Some(("H", 3))
+        );
+        // And an authored `count=0` stays 0: the original's own test on
+        // that field makes a dead box, and this cooker invents no
+        // charges of its own.
+        let dead = power_up(&props(&[("effects", "CA"), ("count", "0")])).expect("still a box");
+        assert_eq!(dead.count, 0);
+        // A placement that writes none of these words is not a box.
+        assert!(
+            power_up(&props(&[("bounds", "1680,1950"), ("energy", "60")])).is_none(),
+            "an animal's properties are not a power-up record"
+        );
     }
 
     #[test]

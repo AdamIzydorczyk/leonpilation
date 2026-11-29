@@ -262,6 +262,7 @@ mod tests {
             scope: vec![],
             damage: None,
             energy: None,
+            power: None,
             physics: None,
             group: None,
             attached_to: None,

@@ -329,6 +329,53 @@ pub struct ObjectPhysics {
     pub gravity: [f32; 2],
 }
 
+/// What one `SURPRISE` placement was authored to hand out. These are
+/// the ONLY four words the class's property reader reads (`LEO.EXE`
+/// `0x3e5e0`: `' sample = %d '`@0x91471, `' effects = %s '`@0x9147f,
+/// `' count = %d '`@0x9148e, `' div = %d '`@0x9149b), and they are
+/// written per placement, in the level's own roster text — the HD
+/// `ETAPY` record that also places the box
+/// (`SURPRISE,dummy,zaria01.mov,680,450` + its four property lines).
+/// No other class in any shipped level writes them: across all 50 boxes
+/// in the shipped rosters, `count=1` ×44, `count=2` ×5 (every one of
+/// them in the RAN running level, the only level that also writes
+/// `div=`), `count=3` ×1 (KADMAR.07).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PowerUp {
+    /// `sample=` → `[obj+0xf6]`. The pick plays it
+    /// (`0x3e721: mov edx,[obj+0xf6]; call 0x52cc0`).
+    pub sample: i32,
+    /// `effects=` → `[obj+0xfe]`. A STRING OF LETTERS: each pick takes
+    /// `strlen(effects) * rand / 0x7fff` and reads THAT letter out of
+    /// the string (`0x3e6c3`…`0x3e6fc`), then sends it to the player as
+    /// `letter - 'A'` (`0x3e711: sub bl,0x40`). So a box says what IT
+    /// may give, per box. Letters in use across the shipped rosters:
+    /// A(54) C(51) F(14) G(14) E(9) H(1) — six of them, and what each
+    /// one IS is NOT readable yet: the player's answer to that signal
+    /// (id `0xb`, which this class is the only sender of anywhere in the
+    /// EXE) has not been traced. The game's instruction book lists six
+    /// effects — health, an extra life, invisibility, invincibility,
+    /// flight, inverted controls — and that is what the engine uses
+    /// until the letters are read.
+    pub effects: String,
+    /// `count=` → `[obj+0xf2]`: how many picks this one box holds. The
+    /// pick verb spends it (`0x3e6b6: cmp [obj+0xf2],0` → the box does
+    /// nothing when it is gone; `0x3e733: dec [obj+0xf2]`, and reaching
+    /// zero writes `-1` into `[obj+0xad]`). The level's difficulty word
+    /// doubles it at load — `0x3e64e: mov eax,ds:0xa9ab4; test
+    /// eax,eax; …0x3e657: mov ebx,[obj+0xf2]; add ebx,ebx` — which is
+    /// the book's "on the easy setting a box gives a second time".
+    pub count: i32,
+    /// `div=` → `[obj+0xfa]`, which the reader forces to 1 when it is
+    /// absent or ≤ 0 (`0x3e640: test edx,edx; jg …; mov [obj+0xfa],1`).
+    /// It travels with the effect letter into the signal
+    /// (`0x3e6ff: mov ecx,[obj+0xfa]`), and the only levels that write
+    /// it are the RAN ones — the book's "the same effect is shorter on
+    /// the RAN level". What it divides is part of what the letters mean,
+    /// so it is carried and not used.
+    pub div: i32,
+}
+
 /// A world object placed by the level's `animacje=`/`zwierzaki=`/
 /// `ani_plat=` lists, with everything baked that brings it to life:
 /// its script states, authored patrol bounds / notice ranges, and
@@ -367,6 +414,11 @@ pub struct PlacedObject {
     pub damage: Option<i32>,
     #[serde(default)]
     pub energy: Option<i32>,
+    /// Present on a `SURPRISE` placement, whose own record writes the
+    /// four power-up words (`count=`, `effects=`, `sample=`, `div=`).
+    /// Nothing else in any shipped level writes them (`PowerUp`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub power: Option<PowerUp>,
     /// Present when the script has a walking (BY_X) state: this object
     /// is a physics actor (authored F/T/G, one-way terrain like the
     /// lion).

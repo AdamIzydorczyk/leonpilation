@@ -1074,6 +1074,7 @@ mod tests {
             scope: vec![20],
             damage: Some(15),
             energy: Some(20),
+            power: None,
             physics: Some(ObjectPhysics {
                 accel: [100.0, 0.0],
                 cap: [40.0, 0.0],

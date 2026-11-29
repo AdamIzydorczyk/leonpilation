@@ -346,9 +346,17 @@ opening chain. Concrete gaps to close:
   what the original does at zero lives
   (it leaves the level; this engine only stops the count), whether the
   animals are meant to be stood on as well as blocked by, and the
-  `SURPRISE` boxes — what a box hands over is now the game's own list (the
-  instruction book: a random effect out of health, an extra life,
-  invisibility, invincibility, flight, inverted controls), drawn from what
+  `SURPRISE` boxes — a box says what it holds ON ITSELF (`count=`,
+  `effects=`, `sample=`, `div=`, written under the placement in the
+  level's own roster text, and the cooker carries them as
+  `PlacedObject::power`), but the letters are not readable yet: the pick
+  indexes one letter out of `effects=` and sends the player object
+  `letter - 'A'` with `div=` as signal `0xb` — the only signal this
+  class sends anywhere in the EXE — and the player's answer to it is not
+  traced. The letters in use across the shipped rosters are A/C/E/F/G/H,
+  six of them, and the instruction book lists six effects, but counts
+  alone are not a reading: naming those six is the RE task, and until it
+  is done the pool the box draws from is the book's list, read off what
   the level's roster supports: ZARIA.01 places no flying prop (`SMIGLO` is
   the KADMAR levels' class, which is the book's "only accessible in KADMAR
   I"), so its boxes give his health on the balloon's law, one more life,

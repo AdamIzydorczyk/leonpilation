@@ -6020,6 +6020,64 @@ mod tests {
         }
     }
 
+    /// What a question-mark box holds is authored ON THE BOX: the four
+    /// words the class's own property reader reads (`PowerUp`). ZARIA.01
+    /// writes them under each of its two placements, in the same roster
+    /// record that places the box at (680,450).
+    #[test]
+    fn the_two_boxes_carry_their_authored_powerup_records() {
+        let m = zaria();
+        let boxes = level_surprises(&m.objects);
+        assert_eq!(boxes.len(), 2, "ZARIA.01 places two boxes");
+        let authored: Vec<(i32, &str, i32, i32)> = boxes
+            .iter()
+            .map(|b| {
+                let power = m.objects[b.src_index]
+                    .power
+                    .as_ref()
+                    .expect("the level wrote its boxes");
+                (power.sample, power.effects.as_str(), power.count, power.div)
+            })
+            .collect();
+        assert_eq!(
+            authored,
+            vec![(19, "CCA", 1, 1), (19, "CAFG", 1, 1)],
+            "one pick each, no divisor, and the letters the level chose"
+        );
+    }
+
+    /// The cooked data is only half of it: nothing in the shipped levels
+    /// says what those letters ARE, so what a box may hand over stays
+    /// the instruction book's list (`powerups`), read off what the
+    /// level's roster supports and not off the letters.
+    #[test]
+    fn the_authored_letters_are_carried_and_not_yet_believed() {
+        let m = zaria();
+        let letters: Vec<&str> = level_surprises(&m.objects)
+            .iter()
+            .map(|b| {
+                m.objects[b.src_index]
+                    .power
+                    .as_ref()
+                    .expect("the level wrote its boxes")
+                    .effects
+                    .as_str()
+            })
+            .collect();
+        assert_eq!(
+            letters,
+            vec!["CCA", "CAFG"],
+            "what each box may pick, as the level wrote it"
+        );
+        assert_eq!(
+            power_effects(&m.objects),
+            Effect::pool(false),
+            "and the pool a box here draws from is the book's list, which is \
+             what this level's roster supports — those six letters are carried \
+             and not interpreted"
+        );
+    }
+
     /// The meet that pops a balloon is his box against the box of the
     /// picture the level placed — the same test as the fruit, the
     /// tools, the crown and the question-mark boxes, no smaller and no
@@ -6541,6 +6599,7 @@ mod tests {
             scope: Vec::new(),
             damage: None,
             energy: None,
+            power: None,
             physics: None,
             group: None,
             attached_to: None,

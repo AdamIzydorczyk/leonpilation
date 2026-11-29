@@ -1,25 +1,39 @@
 //! Power-ups: what a question-mark box hands over.
 //!
-//! THE SOURCE. The cooked data never says what is inside a `SURPRISE`
-//! placement — its record (`zaria01.MOV`) is the box's own art and its
-//! pop, and the class's property reader in `LEO.EXE` (`0x3e5e0`) reads
-//! exactly three authored words for it: `sample=`, `effects=` and
-//! `count=`. What these boxes give IS written down, in the game's own
-//! instruction book (the user quoted it to me): a random effect out of
-//! health restoration, an additional life, invisibility, invincibility
-//! ("Predator's armor"), flying and control inversion. So the pool is
-//! authored knowledge; the pick and the durations are the engine's.
+//! THE SOURCE, AND WHERE IT STOPS. A `SURPRISE` placement DOES say what
+//! it holds: the level's roster text writes four property lines under
+//! the placement (`sample=19`, `effects=CCA`, `count=1`, and on the RAN
+//! level `div=`), and `ll_cook` carries them as `PlacedObject::power`.
+//! What they MEAN is not readable. `effects=` is a string of letters,
+//! the pick indexes one of them at random, and the player object is
+//! sent `letter - 'A'` with `div=` (signal `0xb`, which this class alone
+//! in the whole EXE ever sends); the player's answer to that signal is
+//! not traced. Across the shipped rosters the letters are A(54) C(51)
+//! F(14) G(14) E(9) H(1) — six, which is the same number of effects the
+//! game's own instruction book lists (the user quoted it): health
+//! restoration, an additional life, invisibility, invincibility
+//! ("Predator's armor"), flying and control inversion. Six counts is not
+//! a reading, so this engine keeps the book's list as the pool and
+//! carries the letters without interpreting them — `Effect::pool` is
+//! what a box draws from, and the test
+//! `the_authored_letters_are_carried_and_not_yet_believed` says so out
+//! loud. The pick and the durations are the engine's.
 //!
 //! WHAT THE CODE DOES PIN — the "second box on easy" the book
-//! describes is literally in the original: that same property reader
+//! describes is literally in the original: the same property reader
 //! doubles the authored count when the difficulty word is set
-//! (`0x3e657: mov ebx,[obj+0xf2]; add ebx,ebx; mov [obj+0xf2],ebx`,
-//! gated on `ds:0xa9ab4` — the config's `_difficulty_select`, read at
-//! `0x5e75b`, and the first word of the save file). 26 of the game's
-//! 27 boxes are `count=1`; `KADMAR.07` has one `count=3`. The pick
-//! verb itself (`0x3e680`) spends that count and plays the `effects=`
-//! sound sequence — it holds no reward of its own, which is why the
-//! pool lives here rather than in the box.
+//! (`0x3e64e: mov eax,ds:0xa9ab4; test eax,eax; 0x3e657: mov
+//! ebx,[obj+0xf2]; add ebx,ebx; mov [obj+0xf2],ebx`), and that word
+//! comes from the game's settings (`0x5e75b: mov eax,[eax+0x30]; mov
+//! [0xa9ab4],eax`). Counted over the shipped rosters, 50 boxes carry
+//! `count=`: 44 of them `count=1`, five `count=2` — all five are the
+//! RAN running level's `run*.mov` boxes, and those five are also the
+//! only boxes in the game that write `div=` — and one `count=3`
+//! (KADMAR.07's `kad3.mov` box). The pick verb itself (`0x3e682`) asks
+//! that count, spends one per pick, and hands the level's letter to the
+//! player (`0x3e71a: call 0x52b10`, signal `0xb`, `letter - 'A'`,
+//! `div=`); it holds no reward of its own, which is why the pool lives
+//! here rather than in the box.
 //!
 //! A LEVEL HONOURS THE EFFECTS ITS OWN DATA SUPPORTS (`Effect::pool`).
 //! Flying comes from a prop the level must place: `SMIGLO` appears in
