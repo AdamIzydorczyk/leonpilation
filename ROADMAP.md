@@ -600,6 +600,37 @@ opening chain. Concrete gaps to close:
   27 that neither a state nor a placement points at (an ENGINE READING —
   it is played as the fruit's flight ending), and `metal` is
   `[A_BORRING]`'s, which the Walkman item is about.
+- A ROW CAN NAME ANOTHER SHEET. A script row written `s <stem> <frame>,
+  <dur>` says what THAT row draws, and the frame counts frames of the
+  sheet it names. Census of ZARIA.01's own 33 scripts (`cargo run -p
+  ll_cook -q --example art_switches -- …/ANIMACJE ZARIA.01`): 12 such
+  rows, all in the lion's two scripts, in exactly two states —
+  `[A_TO_BOR]` sits down on `seq=idle` and takes up his radio over its
+  last five rows on `borring`, `[A_FALL_DOWN]` opens on `idle` before its
+  own falling art — and none in any object script. Now carried as
+  `StateTimeline::art`, `(row, sheet)`, with each switched frame checked
+  against the sheet its line names (`FORMAT_VERSION` 28 → 29): those
+  numbers happen to fit both sheets here, so the manifest moves no row —
+  what the bundle could not say was WHICH art to draw, `borring`'s fifth
+  frame asked of `idle`, which has nine frames to `borring`'s thirteen.
+  ENGINE READING, the scope, named at the field: the line is its row's,
+  and the state keeps its `seq=` — the wider "from here on, always"
+  reading would leave `[A_FALL_DOWN]`'s own `seq=fall_dn`, the art that
+  state exists to draw, unused. NOT DRAWN YET, which is the point of the
+  next item: `[A_TO_BOR]` is the Walkman's first state, and while its
+  five rows go up it walks `VOL_MUSIC` 170→120→80→40, with `[A_BOR_END]`
+  walking it back 60→110→190 as he takes the headphones off — the level
+  ducking its own music for the radio, which lands with the `.MOD`.
+  THEN THE LION'S WALKMAN, which is what its own states say he does:
+  `[A_DRAP]` arms `A_TO_BOR(1)=AC_TIME` on its `time=350` countdown,
+  `[A_TO_BOR]` sits down and takes the radio up, `[A_BORRING]` asks
+  `metal.wav` from its second row and writes `smp_loop 0` on its first —
+  the row loops UNDER him, which is the level's word for a standing sound
+  (it writes it for its water too, `1,200,smp_loop 13774`, and its falls
+  already loop by this engine's standing law) — and `A_BOR_END(1)=
+  AC_BREAK_NEXT` puts it away. The wait is this engine's (15 s standing,
+  `WALKMAN_AFTER_STANDING`): 350 of an unreadable unit would sit him down
+  inside his own first standing row.
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.

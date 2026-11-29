@@ -1,5 +1,5 @@
 (
-    format_version: 28,
+    format_version: 29,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -13789,6 +13789,9 @@
                 (6, 0),
                 (7, 300),
             ],
+            art: [
+                (0, "idle"),
+            ],
             transitions: [
                 ("A_WPAD", Some("1"), "AC_ONAIR,AC_DRECT"),
                 ("A_WSP", Some("3"), "AC_DRAB_CATCH,AC_ONAIR"),
@@ -14423,6 +14426,13 @@
                 (2, 400),
                 (3, 400),
                 (4, 400),
+            ],
+            art: [
+                (6, "borring"),
+                (7, "borring"),
+                (8, "borring"),
+                (9, "borring"),
+                (10, "borring"),
             ],
             transitions: [
                 ("A_DOSTAL", Some("1"), "AC_ENEMY_ATC"),

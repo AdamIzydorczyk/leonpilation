@@ -22,7 +22,13 @@ use serde::{Deserialize, Serialize};
 /// belongs. ZARIA.01 writes it for the lion's verbs, every animal's
 /// attack, hurt and death, the waterfall, the catapult and the ladder;
 /// seven of its sound rows could not be heard at all without it.
-pub const FORMAT_VERSION: u32 = 28;
+/// 29: the lion's states carry the art-switch rows their script writes
+/// (`StateTimeline::art`) — `s <stem> <frame>,<dur>`, "this row draws that
+/// sheet". ZARIA.01 writes them twice: `[A_TO_BOR]` takes up his radio on
+/// `borring` over the last five rows of a state that opened on `idle`, and
+/// `[A_FALL_DOWN]` opens on `idle` before its falling art. Their frames
+/// were being checked, and so drawn, against the wrong sheet.
+pub const FORMAT_VERSION: u32 = 29;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -144,6 +150,32 @@ pub struct StateTimeline {
     /// (frame index into the sheet, display duration ms).
     /// Durations come from the legacy `.MOV`; gameplay timings are tunable.
     pub timeline: Vec<(usize, u32)>,
+    /// Rows that draw a DIFFERENT sheet than the state's own: an authored
+    /// `s <stem> <frame>,<duration>[,directives]` line names the art for
+    /// its own row. Carried as `(row, sheet name)`, the row being an index
+    /// into [`StateTimeline::timeline`]. The frame such a line names counts
+    /// the frames of the sheet IT names, so it is checked against that one
+    /// — an index into one sheet is not an index into another.
+    ///
+    /// ENGINE READING (scope): the line says which art a ROW draws and the
+    /// rows around it say nothing, so it is read as that row's own. The
+    /// wider reading — "from here on, always" — cannot be right:
+    /// `[A_FALL_DOWN]` opens with `s idle 1,300` and then writes two plain
+    /// rows, and under the wider reading its `seq=fall_dn`, the art the
+    /// whole state exists to draw, would never be used.
+    ///
+    /// ZARIA.01 writes these in 12 rows of 2 of its scripts — both of them
+    /// the lion (`LEW.MOV`, `LEWPL.MOV`), both eloquent: `[A_TO_BOR]` sits
+    /// down on `seq=idle` and takes up his radio over its last five rows
+    /// (`s borring 1,400` … `s borring 5,400`, which walk `VOL_MUSIC` down
+    /// 170→40 as he settles), and `[A_FALL_DOWN]` starts on his standing
+    /// pose before the falling art. Census: `cargo run -p ll_cook
+    /// --example art_switches`; no object script of this level writes one,
+    /// which is why `ObjectAnim` has no such field. The numbers happen to
+    /// sit inside both sheets today, so no row moves — what was missing was
+    /// the word about WHICH art to draw, and nothing drew it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub art: Vec<(usize, String)>,
     /// The state's COMMAND rows, verbatim, in document order: lines that
     /// write a directive and draw no art (`0,0,lock`, `0,0,ldir`,
     /// `0,0,pos 1020,692`). Everything else in a state is art or timing

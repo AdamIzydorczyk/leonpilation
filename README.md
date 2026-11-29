@@ -746,6 +746,48 @@ cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 # rather than cycles today: the water's and the boulder's jump words
 # (`STRUMIEN`, `SPLYW`, `KAMIEN`, `A_GO`) and the lion's own states —
 # the same words, the same law waiting for them (ROADMAP).
+# A STATE'S ROWS CAN NAME A DIFFERENT SHEET: `s <stem> <frame>,<dur>`.
+# Census over the level's own scripts — `cargo run -p ll_cook -q
+# --example art_switches -- <reference>/LEO_HDD/ANIMACJE ZARIA.01` —
+# finds 12 such rows in its 33 scripts, and every one of them is the lion:
+#
+# ```text
+# LEW.ZAR/LEW.MOV  [A_TO_BOR]  seq=idle
+#     7,200 6,200 5,200 4,200 3,200 2,200          ← he sits down, on his
+#                                                      own standing art
+#     s borring 1,400,VOL_MUSIC 170
+#     s borring 2,400,VOL_MUSIC 120                ← and over its LAST five
+#     s borring 3,400,VOL_MUSIC 80                    rows the art is
+#     s borring 4,400,VOL_MUSIC 40                    `borring`: the radio
+#     s borring 5,400                                 he is taking up
+#   [A_FALL_DOWN]  seq=fall_dn
+#     s idle 1,300,GEN K_GEN1                      ← he leaves the ground in
+#                                                      his standing pose
+# ```
+#
+# …and the same six lines again in `LEWPL.MOV`, the swimming copy of that
+# script. Nothing else in the level — no animal, no gadget, no water —
+# writes one, and that is why the manifest carries this for the lion's
+# states (`StateTimeline::art`) and not for an object's.
+# The frame such a line names counts the frames of the sheet IT names:
+# `borring` is 13, `idle` is 9, `fall_dn` is 8, so an index into one is
+# not an index into the other. The cook checks each one against the sheet
+# the line names (FORMAT_VERSION 29) — in ZARIA.01 every number happens to
+# fit both, so no row moved and nothing here looked wrong; what was missing
+# is the word about WHICH art to draw, and without it a renderer asked for
+# frame 4 of `borring` at `idle` draws the wrong picture.
+# ENGINE READING, one word of scope: the line says what a ROW draws, and
+# the rows beside it say nothing, so the state keeps its own `seq=` and
+# only that row is other art. The wider reading — "from here on, always" —
+# cannot be right: `[A_FALL_DOWN]` writes two plain rows after its switch,
+# and under that reading the state's own `seq=fall_dn`, the art the whole
+# state exists to draw, would never be used.
+# Neither of these two states is drawn yet. `[A_TO_BOR]` is the Walkman's
+# first state, asked by `[A_DRAP]`'s own `time=`/`AC_TIME` hand-off (the
+# sound census below), and the `VOL_MUSIC` those five lines walk down
+# 170→120→80→40 — with `[A_BOR_END]` walking it back up 60→110→190 as he
+# takes the headphones off — is the level ducking ITS OWN music for the
+# radio, which belongs with the `.MOD` nothing here decodes yet.
 cargo run -p ll_game -q -- --spawn "180,510" --give coconut --give coconut \
     --give coconut --steps 4000 --script "i1.5,t0.3,t0.3,t0.3,i4"
 #   → "the thrown pocisk reaches the sep at (290,520): life 5 -> -30, it

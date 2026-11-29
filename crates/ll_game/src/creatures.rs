@@ -1021,6 +1021,10 @@ pub(crate) fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
         state: anim.state.clone(),
         sheet: String::new(),
         timeline: anim.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
+        // No art switches: no object script of this level writes one, so
+        // `ObjectAnim` has no such field (census: `ll_cook`'s
+        // `examples/art_switches.rs`).
+        art: Vec::new(),
         commands: Vec::new(),
         moves: Vec::new(),
         // The state's own jump words, kept with the row numbers this

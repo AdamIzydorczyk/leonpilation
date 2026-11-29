@@ -482,15 +482,51 @@ fn bake_animations(
         // pickaxe of `[A_KILOF]` from one row the state's own loop
         // reaches twice. See `StateTimeline::sound`.
         let mut asked: Vec<usize> = Vec::new();
+        // An `s <stem> <frame>,<dur>` line names the art for its OWN row,
+        // which may be a different sheet than the state's `seq=`. Carried
+        // as `(row, sheet)` and checked against the sheet it names — see
+        // [`StateTimeline::art`]. ZARIA.01's `[A_TO_BOR]` sits down on
+        // `idle` and takes up his radio on `borring`; the frames of those
+        // five rows were being checked against `idle`, which has more
+        // frames than `borring`, so nothing looked wrong and the picture
+        // was simply the wrong art.
+        let mut art: Vec<(usize, String)> = Vec::new();
         let mut pull: Vec<(usize, f32, f32)> = Vec::new();
         let mut armed: Option<usize> = None;
         for f in &mstate.frames {
             let Some(idx) = f.frame_index_1based.checked_sub(1) else { continue };
             let idx = idx as usize;
+            // This row's sheet: found or baked exactly like the state's
+            // own, because a state that names art the level does not carry
+            // is a data error either way.
+            let switch = match f.art_stem.as_deref() {
+                Some(stem) => {
+                    let stem = stem.to_lowercase();
+                    let i = match sheets.get(&stem) {
+                        Some(i) => *i,
+                        None => {
+                            let sheet = bake_sheet(ctx, &leaf, &stem, &stem)?;
+                            sheet_list.push(sheet);
+                            let i = sheet_list.len() - 1;
+                            sheets.insert(stem, i);
+                            i
+                        }
+                    };
+                    Some((i, sheet_list[i].name.clone()))
+                }
+                None => None,
+            };
+            let frame_count = match switch {
+                Some((i, _)) => sheet_list[i].frames.len(),
+                None => frame_count,
+            };
             if idx >= frame_count {
                 continue;
             }
             let row = timeline.len();
+            if let Some((_, name)) = switch {
+                art.push((row, name));
+            }
             if asks_for_its_sound(&f.directives) {
                 asked.push(row);
             }
@@ -550,6 +586,7 @@ fn bake_animations(
                 state: state.clone(),
                 sheet: sheet_list[sheet_idx].name.clone(),
                 timeline,
+                art,
                 commands,
                 moves,
                 loops,

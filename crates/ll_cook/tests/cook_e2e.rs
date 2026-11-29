@@ -563,3 +563,155 @@ fn every_state_that_makes_a_says_which_row_and_when() {
         .collect();
     assert!(!named.contains(&9), "nothing in the level points at `kokos`");
 }
+
+/// A ROW can name a DIFFERENT sheet than the state: `s <stem> <frame>,
+/// <dur>`. Two of ZARIA.01's 33 scripts write one and both are the lion's,
+/// both of them things no single sheet can show — `[A_TO_BOR]` sits down on
+/// `seq=idle` and takes up his radio over its last five rows on `borring`,
+/// `[A_FALL_DOWN]` starts on his standing art before the falling art. The
+/// frame number in such a line counts frames of the sheet it NAMES: here
+/// both ranges happen to fit inside both sheets, so what was wrong was not
+/// a dropped row but an undrawable one — `borring`'s fifth frame asked of
+/// `idle`, which has nine.
+#[test]
+fn a_row_can_name_another_sheet_s_art() {
+    let Some(m) = zaria() else {
+        eprintln!("skip: data or reference tree absent");
+        return;
+    };
+    let state = |name: &str| {
+        m.animations
+            .iter()
+            .find(|a| a.state == name)
+            .unwrap_or_else(|| panic!("{name} timeline"))
+    };
+    let mut written: Vec<&str> = m
+        .animations
+        .iter()
+        .filter(|a| !a.art.is_empty())
+        .map(|a| a.state.as_str())
+        .collect();
+    written.sort_unstable();
+    assert_eq!(written, ["A_FALL_DOWN", "A_TO_BOR"], "these two states and no others");
+
+    let sit = state("A_TO_BOR");
+    assert_eq!(sit.sheet, "idle", "he sits down on his standing art");
+    // Rows 0…5 are six plain rows of `idle` (frames 7 down to 2: getting
+    // down); then five rows that each name `borring` — the same rows that
+    // walk VOL_MUSIC from 170 to 40 as he settles and puts the headphones
+    // on. Their frames 1…5 are 0-based 0…4 here, and that is a legal index
+    // into `idle` too, which is exactly how the level went on drawing the
+    // wrong sheet for them.
+    assert_eq!(
+        sit.art,
+        (6..=10)
+            .map(|row| (row, "borring".to_string()))
+            .collect::<Vec<_>>(),
+        "the radio is taken up over the last five rows"
+    );
+    let borring = m.sheets.iter().find(|s| s.name == "borring").expect("the radio art");
+    assert_eq!(
+        sit.timeline[6..],
+        [(0, 400), (1, 400), (2, 400), (3, 400), (4, 400)],
+        "and those rows are `borring` frames 1…5, not idle's"
+    );
+    assert!(
+        sit.art.iter().all(|(row, _)| *row < sit.timeline.len())
+            && sit.timeline[6..].iter().all(|(f, _)| *f < borring.frames.len()),
+        "every switched row and every switched frame stays inside its own art"
+    );
+
+    let fall = state("A_FALL_DOWN");
+    assert_eq!(
+        fall.art,
+        vec![(0, "idle".to_string())],
+        "the fall OPENS on his standing art (`s idle 1,300,GEN K_GEN1`) and its \
+         own rows are `fall_dn` again — which is why the line is read as its \
+         row's, not as 'from here on, always'"
+    );
+
+    for a in m.animations.iter().filter(|a| !a.art.is_empty()) {
+        for (row, sheet) in &a.art {
+            assert_ne!(*sheet, a.sheet, "{} row {row} names other art", a.state);
+            assert!(
+                m.sheets.iter().any(|s| s.name == *sheet),
+                "{} row {row} names `{sheet}`, which this level does not carry",
+                a.state
+            );
+        }
+    }
+}
+
+/// A state's art is not always one sheet. A row written `s <stem> <frame>,
+/// <dur>` names the art for ITS OWN row, and the frame number in it counts
+/// frames of THAT sheet, not of the one the state opened with. ZARIA.01
+/// writes these in exactly two states of its lion, and both are things he
+/// does that a single sheet cannot show: `[A_TO_BOR]` sits down on `idle`
+/// and takes the radio up over its last five rows on `borring`, and
+/// `[A_FALL_DOWN]` leaves the ground in his standing pose before the
+/// falling art begins. No object script of this level writes one.
+#[test]
+fn a_row_can_name_another_sheets_art() {
+    let Some(m) = zaria() else {
+        eprintln!("skip: data or reference tree absent");
+        return;
+    };
+    let mut with_art: Vec<&str> = m
+        .animations
+        .iter()
+        .filter(|a| !a.art.is_empty())
+        .map(|a| a.state.as_str())
+        .collect();
+    with_art.sort_unstable();
+    assert_eq!(
+        with_art,
+        ["A_FALL_DOWN", "A_TO_BOR"],
+        "the level switches art in these two states and nowhere else"
+    );
+
+    let sit = m
+        .animations
+        .iter()
+        .find(|a| a.state == "A_TO_BOR")
+        .expect("A_TO_BOR timeline");
+    assert_eq!(sit.sheet, "idle", "he sits down on his standing art");
+    // Rows 0..5 are plain rows of `idle` (frames 6 down to 1: the sit
+    // down); the last five rows each write `s borring 1,400` …
+    // `s borring 5,400` — the same five rows that walk VOL_MUSIC from
+    // 170 down to 40 as he settles and puts the headphones on.
+    assert_eq!(
+        sit.art,
+        (6..=10)
+            .map(|row| (row, "borring".to_string()))
+            .collect::<Vec<_>>()
+    );
+    assert!(
+        sit.art.iter().all(|(row, _)| *row < sit.timeline.len()),
+        "and they stay inside the state's own rows"
+    );
+
+    let fall = m
+        .animations
+        .iter()
+        .find(|a| a.state == "A_FALL_DOWN")
+        .expect("A_FALL_DOWN timeline");
+    assert_eq!(
+        fall.art,
+        vec![(0, "idle".to_string())],
+        "the first row of the fall is his standing art (`s idle 1,300,GEN K_GEN1`), \
+         and the rows after it are `fall_dn` again"
+    );
+
+    // The sheet a switch names is a real sheet of this level, and it is
+    // NOT the one the state opened with — which is the whole point.
+    for a in m.animations.iter().filter(|a| !a.art.is_empty()) {
+        for (row, sheet) in &a.art {
+            assert_ne!(*sheet, a.sheet, "{} row {row} names other art", a.state);
+            assert!(
+                m.sheets.iter().any(|s| s.name == *sheet),
+                "{} row {row} names `{sheet}`, which this level does not carry",
+                a.state
+            );
+        }
+    }
+}
