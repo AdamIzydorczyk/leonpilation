@@ -403,9 +403,9 @@ impl Creature {
             strike_window: atk_anim.and_then(|i| strike_rows(&obj.anims[i])),
             // What its own states say they sound like, at the second in
             // the state their own row asks.
-            ask_attack: ask_at(&obj.kind, atk_anim.map(|i| &obj.anims[i])),
-            ask_hurt: ask_at(&obj.kind, hit_anim.map(|i| &obj.anims[i])),
-            ask_death: ask_at(&obj.kind, dead_anim.map(|i| &obj.anims[i])),
+            ask_attack: ask_at(atk_anim.map(|i| &obj.anims[i])),
+            ask_hurt: ask_at(hit_anim.map(|i| &obj.anims[i])),
+            ask_death: ask_at(dead_anim.map(|i| &obj.anims[i])),
             asked: None,
             asked_state: u8::MAX,
             asked_done: false,
@@ -1082,33 +1082,20 @@ fn strike_rows(anim: &ObjectAnim) -> Option<(f32, f32)> {
 /// so the first is the one: a state that wrote two would be asking twice,
 /// and that is a lion's fight state, not an animal's.
 ///
-/// One exception, and it is the player's ear and not the data (ENGINE
-/// LAW): an attack that arms a bite and asks its sound BEFORE that bite
-/// opens is heard at the bite instead. `PAJAKZ.MOV` and `NOS.MOV` write
-/// `smpauto` on their first row while the bite is armed at rows 6 and 3,
-/// so taken as written the hiss starts 0.6 s before anything can reach the
-/// lion — the desync this engine fixed for the bite itself in
-/// `strike_rows` and for the sound in `b0fe4c8`, and the level's own
-/// `[A_ATAK]` of `SEP.MOV`/`LICHA3.MOV` asks ON its `ATC_ON` row, which
-/// is where the bite is. The authored row is used whenever it is not
-/// earlier than the bite, and a state that arms no window is left exactly
-/// as written: moving that one would be inventing the bite as well.
-fn ask_at(what: &str, anim: Option<&ObjectAnim>) -> Option<(u32, f32)> {
+/// Asked at exactly that row, and NOT at the bite: the level does not
+/// agree with itself — `[A_ATAK]` of `SEP.MOV` and `LICHA3.MOV` write
+/// `smpauto` on the row that arms `ATC_ON`, while `PAJAKZ.MOV` and
+/// `NOS.MOV` write it on their FIRST row, with the bite armed at rows 6
+/// and 3 — so the spider hisses through its whole wind-up and the rhino
+/// grunts 0.3 s before anything can reach the lion. That is the level's
+/// timing and it is played as written: an earlier build moved such asks
+/// to the bite (`27b16b9`), and the ear chose the record over it. Only
+/// the BITE stays where its own rows arm it (`strike_rows`) — what is
+/// heard and what hits are different questions.
+fn ask_at(anim: Option<&ObjectAnim>) -> Option<(u32, f32)> {
     let anim = anim?;
     let (row, rows) = anim.sound.clone()?;
-    let authored = rows.first().copied().unwrap_or(0);
-    let at = match anim.atc.first() {
-        Some((from, _)) if authored < *from => {
-            log::debug!(
-                "{} {} asks row {row} at row {authored}, before its own bite \
-                 opens at row {from}: heard at the bite",
-                what,
-                anim.state
-            );
-            *from
-        }
-        _ => authored,
-    };
+    let at = rows.first().copied().unwrap_or(0);
     let ms: f32 = anim.timeline.iter().take(at).map(|(_, d, _)| *d as f32).sum();
     Some((row, ms / 1000.0 / TIME_FEED_SCALE))
 }
@@ -1736,13 +1723,14 @@ mod tests {
         );
     }
 
-    /// …and the one case where the engine moves it (ENGINE LAW, the
-    /// player's ear): `PAJAKZ.MOV` writes `smpauto` on its FIRST row and
-    /// arms its bite at row 6, so taken as written the hiss starts a whole
-    /// wind-up before anything can reach the lion. The row it names is
-    /// still the row that plays; the second it plays at is the bite's.
+    /// …and the case the ear was asked about: `PAJAKZ.MOV` writes
+    /// `smpauto` on its FIRST row and arms its bite at row 6, so taken as
+    /// written the hiss runs through the whole wind-up. Moved to the bite
+    /// once (27b16b9); the level's own row won. The BITE stays at row 6 —
+    /// what is heard and what hits are different questions, and only one
+    /// of them was ever this engine's to shape.
     #[test]
-    fn an_ask_written_before_the_bite_is_heard_at_the_bite() {
+    fn an_ask_written_before_its_bite_is_heard_where_the_level_wrote_it() {
         let mut spider = worm();
         spider.kind = "PAJAK".into();
         spider.anims[1].timeline = (0..12).map(|i| (i as usize, 400, true)).collect();
@@ -1755,10 +1743,14 @@ mod tests {
         }
         let lion = (c.x + 30.0, 680.0);
         let mut asked = Vec::new();
+        let mut bite_at = None;
         for tick in 0..120_u32 {
             c.step(PHYS_DT, &terrain, lion, 700.0);
             if let Some(row) = c.just_asked() {
                 asked.push((tick, row));
+            }
+            if c.striking() && bite_at.is_none() {
+                bite_at = Some(tick);
             }
         }
         assert_eq!(asked.len(), 1, "one attack, one ask");
@@ -1766,11 +1758,16 @@ mod tests {
         assert_eq!(row, 15, "`pajakat`, the row its `[A_ATAK]` names");
         let at = f64::from(tick) * f64::from(PHYS_DT);
         assert!(
-            (0.6..0.75).contains(&at),
-            "at its `ATC_ON` row, not at the wind-up its own state starts \
-             with: tick {tick} is {at:.2} s in"
+            at < 0.15,
+            "at its first row, as written — not at the bite: tick {tick} is \
+             {at:.2} s in"
         );
-        assert!(c.striking(), "and on a tick its own bite is out");
+        let bite = bite_at.expect("the spider does bite, at its own rows");
+        assert!(
+            tick < bite,
+            "and the level's ask (tick {tick}) is a whole wind-up before its \
+             bite (tick {bite})"
+        );
     }
 
     /// The other half of the census: being hit and dying are SEPARATE

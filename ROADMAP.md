@@ -580,15 +580,16 @@ opening chain. Concrete gaps to close:
   before the level's own word was readable, is gone. Three of its animals
   that were mute when struck now answer, its louse is heard end to end,
   and its vultures die silent because `SEP.MOV` names no `A_DEAD` row.
-  DECIDED BY EAR, AND MARKED: `PAJAKZ.MOV` and `NOS.MOV` write their
-  attack word on the state's FIRST row, with the bite armed at rows 6 and
-  3, so the hiss and the grunt started a wind-up early. The authored row
-  is still the row that plays; an ask written before the state's own
-  `ATC_ON` is heard at the bite instead (`creatures::ask_at`, and the log
-  says so once per placement), while `SEP.MOV`/`LICHA3.MOV`, which ask ON
-  their `ATC_ON` row, are untouched. Still unplayed: `kokos` is the one
-  row of the 27 that neither a state nor a placement points at (an ENGINE
-  READING — it is played as the fruit's flight ending), and `metal` is
+  THE LEVEL'S ROW, WHEREVER IT SITS: `PAJAKZ.MOV` and `NOS.MOV` write
+  their attack word on the state's FIRST row, with the bite armed at rows
+  6 and 3, so the hiss runs through the wind-up and the grunt is 0.3 s
+  early. This engine moved such asks to the bite (`27b16b9`) and, asked to
+  choose, the ear said follow the level — the move is reverted and
+  `an_ask_written_before_its_bite_is_heard_where_the_level_wrote_it` keeps
+  it. The BITE itself is unchanged: it stays at the `ATC_ON`…`ATC_OFF`
+  rows its own record arms. Still unplayed: `kokos` is the one row of the
+  27 that neither a state nor a placement points at (an ENGINE READING —
+  it is played as the fruit's flight ending), and `metal` is
   `[A_BORRING]`'s, which the Walkman item is about.
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
