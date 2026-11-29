@@ -346,8 +346,22 @@ opening chain. Concrete gaps to close:
   what the original does at zero lives
   (it leaves the level; this engine only stops the count), whether the
   animals are meant to be stood on as well as blocked by, and the
-  `SURPRISE` boxes — the readable data never says what is inside one, so
-  this engine opens them into its fruit and says so. Crowns (`KORONA`)
+  `SURPRISE` boxes — what a box hands over is now the game's own list (the
+  instruction book: a random effect out of health, an extra life,
+  invisibility, invincibility, flight, inverted controls), drawn from what
+  the level's roster supports: ZARIA.01 places no flying prop (`SMIGLO` is
+  the KADMAR levels' class, which is the book's "only accessible in KADMAR
+  I"), so its boxes give his health on the balloon's law or one more life.
+  Open there: the other four effects (their ~7 s comes from the book, not
+  from any readable word — no level states a duration, and the book's note
+  that the same effect is shorter on the RAN level needs a level that says
+  so); the box's own authored `count=`, which the original doubles when
+  `_difficulty_select` is set (`0x3e657: add ebx,ebx`) — that IS the book's
+  second box on easy, and 26 of the game's 27 boxes are `count=1` with one
+  `count=3` in KADMAR.07; the box's pop (`A_WAIT`, `time=350`), which would
+  replace its one-frame removal; and the `effects=`/`sample=` word, a sound
+  sequence this engine cannot play until the `SOUND` archive is cooked
+  (v0.2). Crowns (`KORONA`)
   answer the meet with their authored `A_TWIST` — 31 rows of 200 ms at
   the row clock every other time-fed object state rides, and it writes no
   gate and no transition of its own, so a reached crown has no way out of

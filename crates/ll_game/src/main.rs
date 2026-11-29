@@ -26,6 +26,7 @@ mod follow;
 mod items;
 mod lion;
 mod mechanics;
+mod powerups;
 mod terrain;
 mod thrown;
 
@@ -41,6 +42,7 @@ use lion::{
     Tempo, Water, ENERGY_AT_START, LION_CONTACT_DAMAGE, MAX_WATER_BOXES, PHYS_DT,
 };
 use mechanics::{Boulder, Supply, Waterfall, body_push, solid_word};
+use powerups::{Draw, Effect};
 use terrain::{Terrain, Wall};
 use thrown::{FLIGHT_GUARD, THROW_ARM, ThrowRecord, Thrown};
 
@@ -97,6 +99,17 @@ struct Args {
     /// verifiable from one command, like every other scenario here.
     #[arg(long, value_name = "ITEM", value_parser = parse_item, value_delimiter = ',', hide = true)]
     give: Vec<ItemKind>,
+    /// Test aid: what the level's question-mark boxes hand over, named
+    /// instead of drawn. A box otherwise draws at random from the
+    /// effects this level can honour (`powerups::Effect::pool`), so a
+    /// scenario that checks one of them asks for it by name here.
+    #[arg(long, value_name = "EFFECT", value_parser = Effect::parse, hide = true)]
+    power: Option<Effect>,
+    /// Test aid: fix the order the question-mark boxes draw in. The
+    /// draw is a seeded sequence, so a run of boxes is reproducible
+    /// from the command line like every other scenario here.
+    #[arg(long, value_name = "SEED", hide = true)]
+    seed: Option<u64>,
     /// Test aid: start the level with this much life (0…100). The
     /// level's own number is the full 100 the original lands at level
     /// start; a balloon only answers below full, and so does the head
@@ -278,6 +291,9 @@ struct Game {
     /// The question-mark boxes (`SURPRISE`): authored pickups on the
     /// same pick verb as the fruit; see `SurpriseBox`.
     surprises: Vec<SurpriseBox>,
+    /// The draw those boxes hand from: which effect the next one gives
+    /// (see `powerups`, where the pool and its reason are written).
+    draw: Draw,
     /// The crowns (`KORONA`) and which have turned; see `Crown`.
     crowns: Vec<Crown>,
     /// Where a lost life comes back: the level's start until he reaches
@@ -533,6 +549,7 @@ impl Game {
         self.crowns = level_crowns(&level.manifest.objects);
         self.checkpoint = spawn_point(&self.args, &level);
         self.lives = START_LIVES;
+        self.draw = Draw::new(self.args.power, self.args.seed);
         // The water, from the level's own records: the `DRECT` it places
         // over its pool, the two lion states that run there, and what the
         // exit state commands. A level that places no box has no dive.
@@ -1193,6 +1210,7 @@ impl Game {
                 &mut self.active_fight,
                 &mut self.balloons,
                 &mut self.surprises,
+                &mut self.draw,
                 &mut self.crowns,
                 &mut self.inventory,
                 &mut self.object_anims,
@@ -3065,6 +3083,7 @@ fn step_fight(
     active: &mut Option<FightSpec>,
     balloons: &mut [Balloon],
     surprises: &mut [SurpriseBox],
+    draw: &mut Draw,
     crowns: &mut [Crown],
     inventory: &mut Inventory,
     object_anims: &mut [Option<Animator>],
@@ -3287,14 +3306,14 @@ fn step_fight(
         );
     }
 
-    // Question-mark boxes: what the original puts inside one is never
-    // written anywhere in the readable data (see `SurpriseBox`), so
-    // what this engine hands over is the reward on the same verb the
-    // level's fruit uses. The box is then gone, and the `GWIAZDKI`
-    // sparkle set the level placed with it keeps sparkling. It is
-    // reached the same way as anything else on that verb: his box
-    // against the box of the picture the level placed (see the
-    // balloons above).
+    // Question-mark boxes: the level placed the box and its record says
+    // when it is opened, never what is inside (see `SurpriseBox` and
+    // `powerups`). What the box hands over is therefore drawn from the
+    // effects THIS level can honour — the game's instruction book calls
+    // it a random effect — and a box that finds nothing the lion can
+    // take now spends itself anyway and says so. The meet is the one
+    // every other pickup on this verb uses: his box against the box of
+    // the picture the level placed (see the balloons above).
     for s in surprises {
         if s.opened {
             continue;
@@ -3308,13 +3327,23 @@ fn step_fight(
         }
         s.opened = true;
         hidden.push(s.src_index);
-        let carried = inventory.add(ItemKind::Coconut);
-        log::info!(
-            "the question-mark box at ({:.0},{:.0}) opens: {} fruit carried",
-            s.x,
-            s.y,
-            carried
-        );
+        let pool = power_effects(objects);
+        let given = draw.give(&pool, |e| grant(e, lion, lives));
+        match given {
+            Some(e) => log::info!(
+                "the question-mark box at ({:.0},{:.0}) opens: {} — energy {:.0}, {} lives",
+                s.x,
+                s.y,
+                e.label(),
+                lion.energy(),
+                *lives
+            ),
+            None => log::info!(
+                "the question-mark box at ({:.0},{:.0}) opens on nothing it can give",
+                s.x,
+                s.y
+            ),
+        }
     }
 
     // Crowns. Their own record says a crown answers `K_GEN1` — the
@@ -3462,14 +3491,17 @@ fn balloon_pop_seconds(objects: &[PlacedObject], i: usize) -> f32 {
 }
 
 /// A question-mark box: the level's `SURPRISE` placement, and whether
-/// it has been opened. What the original puts inside one is never
-/// written in the readable data — the reference build's whole pickup
-/// verb (0x3db90 `GRABOBJ`/`KORONA`/`GWIAZDKI`) reaches these boxes
-/// through the same `rect_class_answer` test as the fruit and the
-/// tools, and that is all it pins. ENGINE READING: a box opens into
-/// the level's own fruit — the reward on the same verb the fruit
-/// itself uses — and the level places a `GWIAZDKI` sparkle set at each
-/// box, which is what its art shows.
+/// it has been opened. The MEET is pinned by the original — the whole
+/// pickup verb (0x3db90 `GRABOBJ`/`KORONA`/`GWIAZDKI`) reaches these
+/// boxes through the same `rect_class_answer` test as the fruit and the
+/// tools, and the level places a `GWIAZDKI` sparkle set at each box,
+/// which is what its art shows. The REWARD is not in the box's own
+/// class: its property reader (`0x3e5e0`) takes only `sample=`,
+/// `effects=` and `count=`, and its pick verb (`0x3e680`) spends the
+/// count and plays that sound sequence — nothing else. What the boxes
+/// give is written in the game's instruction book, and this engine
+/// draws from it: see `powerups`, and `power_effects` for which of
+/// those effects a given level can honour.
 #[derive(Clone, Debug)]
 pub struct SurpriseBox {
     src_index: usize,
@@ -3507,6 +3539,35 @@ fn level_surprises(objects: &[PlacedObject]) -> Vec<SurpriseBox> {
             opened: false,
         })
         .collect()
+}
+
+/// What a box may hand over HERE, read off the level's own roster:
+/// flight belongs to a propeller the level must place (`SMIGLO`, the
+/// class the game's book draws as a prop on his head), and the shipped
+/// rosters give that class to the KADMAR levels only — which is the
+/// book's "this effect is only accessible in KADMAR I". ZARIA.01 places
+/// no such prop, so its boxes change the lion and nothing else.
+fn power_effects(objects: &[PlacedObject]) -> Vec<Effect> {
+    let flights = objects.iter().any(|o| o.kind.eq_ignore_ascii_case("SMIGLO"));
+    Effect::pool(flights)
+}
+
+/// Hand one effect over. `false` is the refusal the level's balloons
+/// already meet at full energy — the lion cannot take it now — which is
+/// what sends the draw on to the next effect rather than wasting the
+/// box.
+fn grant(effect: Effect, lion: &mut Lion, lives: &mut u32) -> bool {
+    match effect {
+        // "Health restoration (similarly to a balloon)": the level's own
+        // balloon law, the same +32 and the same cap, on the same verb.
+        Effect::Health => lion.heal(BALLOON_ENERGY),
+        // "Additional live": one more of the lives the interface counts,
+        // which is what a spent energy takes away again.
+        Effect::ExtraLife => {
+            *lives += 1;
+            true
+        }
+    }
 }
 
 /// A crown: the level's `KORONA` placement. What it does is written in
@@ -4528,6 +4589,7 @@ fn main() -> std::process::ExitCode {
         lives: START_LIVES,
         balloons: Vec::new(),
         surprises: Vec::new(),
+        draw: Draw::new(None, Some(1)),
         crowns: Vec::new(),
         checkpoint: (0.0, 0.0),
         water_box: None,
@@ -5374,6 +5436,59 @@ mod tests {
             / 1000.0
             / creatures::TIME_FEED_SCALE;
         assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
+    }
+
+    /// What this level's question-mark boxes may hand over is what its
+    /// own roster supports: the effects that change the lion, and no
+    /// flight, because the flying prop is not a class this level places
+    /// (`power_effects`). And what each effect costs the lion is the
+    /// level's own law, not a new one — health is the balloon's +32 with
+    /// the same refusal at full energy.
+    #[test]
+    fn a_question_mark_box_hands_over_an_effect_and_never_a_fruit() {
+        let m = zaria();
+        assert_eq!(
+            level_surprises(&m.objects).len(),
+            2,
+            "the level places its two boxes at (680,450) and (1720,250)"
+        );
+        assert_eq!(
+            power_effects(&m.objects)
+                .iter()
+                .map(|e| e.label())
+                .collect::<Vec<_>>(),
+            vec!["health", "an extra life"],
+            "no SMIGLO prop on this level, so no flight"
+        );
+
+        let mut lives = START_LIVES;
+        let mut lion = Lion::new(300.0, 500.0);
+        assert!(
+            !grant(Effect::Health, &mut lion, &mut lives),
+            "at full energy this is the balloon's refusal, not a reward"
+        );
+        lion.set_energy(50.0);
+        assert!(
+            grant(Effect::Health, &mut lion, &mut lives),
+            "below full, the box's health is the balloon's own number"
+        );
+        assert!(
+            (lion.energy() - (50.0 + BALLOON_ENERGY)).abs() < 1e-3,
+            "the +32, not a new amount: {:.0}",
+            lion.energy()
+        );
+        lion.set_energy(ENERGY_AT_START - 10.0);
+        assert!(
+            grant(Effect::Health, &mut lion, &mut lives) && lion.energy() == ENERGY_AT_START,
+            "and the same cap holds him at full"
+        );
+
+        let before = lives;
+        assert!(
+            grant(Effect::ExtraLife, &mut lion, &mut lives),
+            "a life is his to take whenever the box offers one"
+        );
+        assert_eq!(lives, before + 1, "the interface counts one more");
     }
 
     /// The meet that pops a balloon is his box against the box of the

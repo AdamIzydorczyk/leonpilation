@@ -948,14 +948,38 @@ cargo run -p ll_game -q -- --spawn "1530,231" --energy 60 --steps 300 --script "
 # same `rect_class_answer` test as the fruit, the tools and the
 # balloons — his box and the box of the picture (`object_picture_box`),
 # which is how the one at (680,450) is met: it hangs 228 px over the
-# ground, and he opens it falling past it. What the
-# original puts INSIDE one is nowhere in the readable data — so this
-# engine opens them into the reward on that same verb, its fruit, and
-# the level's own `GWIAZDKI` sparkle set keeps sparkling where the box
-# stood. Said plainly because it is the one part of the fight system the
-# data does not answer.
-cargo run -p ll_game -q -- --spawn "660,430" --script "w0.6,w0.6"
-#   → "the question-mark box at (680,450) opens: 1 fruit carried"
+# ground, and he opens it falling past it.
+# WHAT A BOX GIVES IS NOT IN THE BOX. Its class's property reader in
+# `LEO.EXE` (`0x3e5e0`) reads exactly three authored words — `sample=`,
+# `effects=`, `count=` — and its pick verb (`0x3e680`) spends the count
+# and plays the sound sequence; it holds no reward of its own. What the
+# boxes give IS written down: in the game's own instruction book, which
+# the user quoted — a RANDOM effect out of health restoration, an
+# additional life, invisibility, invincibility ("the predator's
+# armor"), flight and inverted controls. So the pool is authored
+# knowledge and the draw is the engine's (`powerups`).
+# A LEVEL HONOURS ONLY WHAT ITS OWN ROSTER SUPPORTS (`power_effects`):
+# flight belongs to a propeller the level has to place — `SMIGLO`, and
+# the shipped rosters give that class to the KADMAR levels only, which
+# is the book's "this effect is only accessible in KADMAR I". ZARIA.01
+# places no prop, so its boxes change the lion: his health, on the
+# level's own balloon law (the same +32, the same refusal at full
+# energy — so at full energy a box is never a dud, it gives the other
+# thing), or one more of the lives the interface counts. Ask for one by
+# name with `--power health|life`, or fix the order of the draw with
+# `--seed`.
+cargo run -p ll_game -q -- --spawn "700,645" --steps 1200 \
+    --script "i0.3,j0.55,a0.15,i0.4,j0.55" --power life
+#   → "the question-mark box at (680,450) opens: an extra life — energy
+#     100, 6 lives". Drop `--power` and add `--seed 8`: the same run
+#     draws it at random; with `--energy 50 --seed 7` the same box
+#     draws health instead — "…opens: health — energy 82, 5 lives".
+# NOT YET HERE, and written as open work: the other four effects, the
+# box's own `count=` (the book's second box on easy — the original
+# literally doubles the authored count when `_difficulty_select` is set:
+# `0x3e657: mov ebx,[obj+0xf2]; add ebx,ebx`), and the box's own pop
+# state (`A_WAIT`, `time=350`), which would replace the single-frame
+# removal it has today.
 
 # THE CROWN (`KORONA`, one: (1510,620), hanging in the leaves above the
 # path at the foot of the rock). Its own record is the whole law: its
