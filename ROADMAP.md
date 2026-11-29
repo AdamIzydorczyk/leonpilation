@@ -277,8 +277,13 @@ opening chain. Concrete gaps to close:
   `SURPRISE` boxes — the readable data never says what is inside one, so
   this engine opens them into its fruit and says so. Crowns (`KORONA`)
   answer the meet with their authored `A_TWIST` — 31 rows of 200 ms at
-  the row clock every other time-fed object state rides — and take
-  nothing, since their `A_DEAD` names no frame at all; what the touch
+  the row clock every other time-fed object state rides, and it writes no
+  gate and no transition of its own, so a reached crown has no way out of
+  it and turns continuously, one turn per 1.55 s (reading those rows as a
+  countdown, and putting the placement back on its one-frame `A_IDLE` when
+  they finished, is what made the turning stop after one pass) — and the
+  crown takes nothing, since its `A_DEAD` names no frame at all;
+  what the touch
   leaves behind is this engine's reading: the crown's spot becomes the
   checkpoint a spent life comes back to (`Game::checkpoint`), which is
   what a thing in a level is for when its only effect is to be reached.

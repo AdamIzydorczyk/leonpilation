@@ -753,9 +753,16 @@ cargo run -p ll_game -q -- --spawn "660,430" --script "w0.6,w0.6"
 # own field docs spell "contact with the lion" and the same one the
 # reference build grounds on BALONIK, DRABINKA, KATAPULT and KORONA.
 # `A_TWIST` is 31 rows of 200 ms, played at the row clock every other
-# time-fed object state rides (`TIME_FEED_SCALE`), and its `A_DEAD`
-# names NO frame at all: the crown is never taken — he reaches it, it
-# turns for 1.55 s, and it stands again. ENGINE LAW: what it marks is a
+# time-fed object state rides (`TIME_FEED_SCALE`) — and it writes NO gate
+# and NO transition of its own, so the state has no way out: reached, the
+# crown turns, and keeps turning, one turn per 1.55 s, for as long as the
+# level runs. Its `A_DEAD` names NO frame at all, so the crown is never
+# taken either. (This was read wrong here before: the engine treated the
+# rows as a countdown, put the placement back on its one-frame `A_IDLE`
+# when they finished, and never re-armed it — one turn and a still crown,
+# which is what the window reported as "crown animation stop working".
+# `Crown::turned` is the whole of it now: reached is reached.)
+# ENGINE LAW: what it marks is a
 # CHECKPOINT. The touch writes the crown's spot into the game's respawn
 # point, and a life spent at zero energy — or a fall out of the world —
 # starts there instead of the level's start (`Game::checkpoint`).
@@ -765,8 +772,11 @@ cargo run -p ll_game -q -- --spawn "1470,680" --script "i0.2,w1.5"
 #     costs a hop
 cargo run -p ll_game -q -- --spawn "1510,680" --script "i0.3,j0.4" --shot crown.png
 #   → "the crown at (1510,620) turns: a lost life comes back there",
-#     and in the window the PICTURE walks those 31 rows and stands
-#     again. Who drives it matters here: a crown's standing state is
+#     and in the window the PICTURE walks those 31 rows — and walks them
+#     again: over a 500-step run the drawn frames go 0…30, 0…30, and are
+#     still going (0,2,3,4,…,15) at the last one; before, the same run
+#     drew 0…30 ONCE and then sat on frame 0 for the 139 frames after it.
+#     Who drives it matters here: a crown's standing state is
 #     gated (`K_NEVER`), so the data reads it as a wound set piece, and
 #     the machine holds a placement on its rest frame — it drew the
 #     crown still for the whole twist while `Crown` ran the rows on an

@@ -2917,21 +2917,15 @@ fn step_fight(
     // meet signal, raised when his box meets the crown's picture — with
     // `A_TWIST`, 31 rows of 200 ms, and takes nothing: its `A_DEAD`
     // names no frame. So the touch plays its rows and marks the spot
-    // (see `Crown` for why that is a checkpoint here), and the marked
-    // crown stands again when its twist has run out.
+    // (see `Crown` for why that is a checkpoint here) — and since those
+    // rows lead nowhere else, the marked crown goes on turning.
     for c in crowns {
-        if let Some(left) = &mut c.twist {
-            *left = (*left - PHYS_DT).max(0.0);
-            if *left <= 0.0 {
-                // The twist has run its rows: the crown goes back to
-                // the one standing frame its own `A_IDLE` is.
-                let tl = object_state_timeline(&objects[c.src_index], "A_IDLE");
-                if let (Some(tl), Some(Some(a))) = (tl.as_ref(), object_anims.get_mut(c.src_index))
-                {
-                    a.set_timeline(tl, Tempo::LegacyHold);
-                    a.restart();
-                }
-            }
+        // A crown he has reached is finished with: `A_TWIST` writes no
+        // gate and no transition of its own, so it IS the state the
+        // placement is in now — its rows cycle for as long as the level
+        // runs — and the spot it marked is marked. Nothing puts it back
+        // and nothing re-arms it.
+        if c.turned {
             continue;
         }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
@@ -2941,14 +2935,15 @@ fn step_fight(
         if !boxes_hit(crown_box, lion_box) {
             continue;
         }
-        c.twist = Some(crown_twist_seconds(objects, c.src_index));
+        c.turned = true;
         *checkpoint = (c.x, c.y);
         // His state, at its own row clock: the authored rows are ticks
         // of the original's 100-unit clock, not milliseconds (see
-        // `TIME_FEED_SCALE`), so the twist is played as a uniform cycle
-        // of exactly the length those rows come to — the art and the
-        // state end together, which is also when the crown stands again.
-        let seconds = c.twist.unwrap_or(1.0);
+        // `TIME_FEED_SCALE`), so one turn is a uniform cycle of exactly
+        // the length those rows come to — and `Tempo::Cycle` LOOPS,
+        // which is what the record says to do here: the state names no
+        // way out of itself, so the crown keeps turning.
+        let seconds = crown_twist_seconds(objects, c.src_index);
         let tl = object_state_timeline(&objects[c.src_index], "A_TWIST");
         if let (Some(tl), Some(Some(a))) = (tl.as_ref(), object_anims.get_mut(c.src_index)) {
             a.set_timeline(tl, Tempo::Cycle(seconds));
@@ -3092,38 +3087,43 @@ fn level_surprises(objects: &[PlacedObject]) -> Vec<SurpriseBox> {
 /// `K_NEVER` gate, and its only transition is `A_TWIST` raised by
 /// `K_GEN1`, the signal the original raises when the lion's box meets
 /// the object's (the reference build grounds exactly these four classes
-/// on it: BALONIK, DRABINKA, KATAPULT, KORONA). `A_TWIST` is 31 rows
-/// of 200 ms and ends at itself, and `A_DEAD` names no frame at all,
-/// so the crown is never taken and never removed: it stands where it
-/// stands, and what it does when he reaches it is turn.
+/// on it: BALONIK, DRABINKA, KATAPULT, KORONA). `A_TWIST` is 31 rows of
+/// 200 ms and — read again for the picture, because the player asked
+/// where its turning had gone — it writes NO gate and NO transition of
+/// its own: the state has no way out, so those rows are simply what a
+/// reached crown does, over and over, at the row clock. `A_DEAD` names no
+/// frame at all, so the crown is never taken and never removed: it hangs
+/// where it hangs, stands until he reaches it, and turns afterwards.
 ///
 /// ENGINE LAW: what that marks is a checkpoint. The touch writes the
 /// crown's spot into the game's respawn point, and that is where a
 /// spent life comes back instead of the level start. Nothing in the
-/// crown's data says "checkpoint" — it says the crown answers the
-/// touch with a 6-second animation and nothing else, which is what a
-/// thing in a level does when its job is to be reached — and the
-/// player's word for it is the one this engine runs with.
+/// crown's data says "checkpoint" — it says the crown answers the touch
+/// with an animation that has no way back out of it, and takes nothing
+/// else, which is what a thing in a level does when its job is to be
+/// reached — and the player's word for it is the one this engine runs
+/// with.
 #[derive(Clone, Debug)]
 pub struct Crown {
     src_index: usize,
     x: f32,
     y: f32,
-    /// The wall-clock seconds of `A_TWIST` left to draw: `None` is a
-    /// crown he has never reached, `Some(0.0)` one that has marked its
-    /// spot and stands again — it twists once, not every time he walks
-    /// back through it.
-    twist: Option<f32>,
+    /// Whether he has reached it. The record makes `A_TWIST` a state
+    /// with NO way out — no gate, no transition line of its own — so
+    /// once the meet has raised it, the crown's rows are what it is
+    /// doing, and they run on: 31 frames of 200 at the row clock, over
+    /// and over. A reached crown turns; an unreached one stands.
+    turned: bool,
 }
 
 impl Crown {
     /// Which of its own authored states it is showing: the `A_TWIST`
-    /// its record raises for the meet, while those rows run, and the
-    /// one standing frame it is otherwise. This is the same test the
+    /// its record raises for the meet, once that meet has happened, and
+    /// the one standing frame it is otherwise. This is the same test the
     /// step uses to start that state, so the rows drawn and the rows
     /// the animator holds are always the same rows.
     fn showing(&self, obj: &PlacedObject) -> usize {
-        if self.twist.is_none() {
+        if !self.turned {
             return 0;
         }
         obj.anims.iter().position(|a| a.state == "A_TWIST").unwrap_or(0)
@@ -3142,13 +3142,15 @@ fn level_crowns(objects: &[PlacedObject]) -> Vec<Crown> {
             src_index: i,
             x: o.pos.x as f32,
             y: o.pos.y as f32,
-            twist: None,
+            turned: false,
         })
         .collect()
 }
 
-/// How long the crown's own twist runs, read from its own rows at the
-/// clock its art plays at — the same law as the balloon's pop.
+/// How long ONE turn of the crown's twist is, read from its own rows at
+/// the clock its art plays at — the same law as the balloon's pop. Its
+/// state names no end, so this is the PERIOD it repeats at, not a
+/// countdown: reached, the crown keeps turning.
 fn crown_twist_seconds(objects: &[PlacedObject], i: usize) -> f32 {
     objects[i]
         .anims
@@ -4482,9 +4484,20 @@ mod tests {
         let dead = obj.anims.iter().find(|a| a.state == "A_DEAD").expect("authored A_DEAD");
         assert_eq!(dead.timeline[0].0, usize::MAX, "A_DEAD has no frame — the crown stays");
 
-        // The twist is its own 31 rows of 200 ms, run at the row clock
-        // the level's other time-fed states ride, so its art and its
-        // state end together — which is also when the crown stands again.
+        // And the turning has no way out: `[A_TWIST]` writes no gate
+        // and no transition line of its own. Reached, that IS the state
+        // the crown is in, and its rows are what it does — which is why
+        // it turns continuously after the touch, not once.
+        let turning = obj.anims.iter().find(|a| a.state == "A_TWIST").expect("authored A_TWIST");
+        assert_eq!(turning.gate, None, "the turning state is not gated");
+        assert!(
+            turning.transitions.is_empty(),
+            "…and it leads nowhere: no way back to A_IDLE"
+        );
+
+        // One turn is the crown's own 31 rows of 200 ms, run at the row
+        // clock the level's other time-fed states ride: that length is
+        // when a turn ends, and the next one begins.
         let twist = obj.anims.iter().find(|a| a.state == "A_TWIST").expect("authored A_TWIST");
         assert_eq!(twist.timeline.len(), 31);
         assert!(twist.timeline.iter().all(|(_, d, _)| *d == 200), "200-row ticks of its own");
@@ -4505,9 +4518,41 @@ mod tests {
             })
             .collect();
         assert!(frames.first().is_some_and(|f| *f <= 1), "it starts from the standing frame");
-        assert_eq!(frames.last(), Some(&30), "its last row is where the countdown ends");
+        assert_eq!(frames.last(), Some(&30), "its last row is where the turn ends");
         assert!(frames.windows(2).all(|w| w[1] >= w[0]), "the rows run forwards");
         assert!(frames.iter().collect::<BTreeSet<_>>().len() >= 25, "and it really moves");
+
+        // Past its last row it goes back to its first and turns again —
+        // nothing in the record, and nothing here, stops it. Three more
+        // turns, each the same authored length, are checked to be the
+        // same 31 frames walked forward again.
+        let more: Vec<usize> = (0..(3.0 * seconds / PHYS_DT) as usize)
+            .map(|_| {
+                let entry = a.advance_entry(PHYS_DT).min(tl.timeline.len() - 1);
+                tl.timeline[entry].0
+            })
+            .collect();
+        assert_eq!(
+            more.iter().collect::<BTreeSet<_>>().len(),
+            31,
+            "the same 31 frames, every turn, for as long as the level runs"
+        );
+        // Where a row number goes DOWN is one turn ending and the next
+        // beginning: three restarts in three turns, and each whole turn
+        // in between walks all 31 rows, forward.
+        let restarts: Vec<usize> = (1..more.len()).filter(|&i| more[i] < more[i - 1]).collect();
+        assert_eq!(restarts.len(), 3, "one restart per turn — the turning repeats");
+        for w in restarts.windows(2) {
+            let turn = &more[w[0]..w[1]];
+            assert!(
+                turn.windows(2).all(|p| p[1] >= p[0]),
+                "a turn walks its rows forward, not back and forth"
+            );
+            assert!(
+                turn.iter().collect::<BTreeSet<_>>().len() >= 25,
+                "and all the way round them, not a wobble on the first frames"
+            );
+        }
 
         // The meet is asked of the picture the player sees, which is
         // where the art is drawn: `pos` is the frame's `source_anchor`,
@@ -4637,6 +4682,18 @@ mod tests {
                 .iter()
                 .all(|g| g.src_index != crown.src_index),
             "and the machine does not have it"
+        );
+
+        // And nothing takes the crown back: the turning state is the
+        // last state this placement has.
+        let reached = Crown {
+            turned: true,
+            ..crown.clone()
+        };
+        assert_eq!(
+            obj.anims[reached.showing(obj)].state,
+            "A_TWIST",
+            "reached, it is turning — and stays turning"
         );
     }
 
