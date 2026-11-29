@@ -740,6 +740,7 @@ fn bake_objects(
             let frame_count = sheet_list[sheet_idx].frames.len();
             let timeline: Vec<(usize, u32, bool)> = object_timeline(&st.lines, frame_count);
             let atc = object_atc(&st.lines, &st.directives, frame_count);
+            let launch = object_launch(&st.lines, &st.directives, frame_count);
             let (frame, mirrored) = timeline
                 .iter()
                 .find(|(i, _, _)| *i != manifest::NO_ART_FRAME)
@@ -751,6 +752,7 @@ fn bake_objects(
                 mirrored,
                 timeline,
                 atc,
+                launch,
                 by_x: st.by_x,
                 solid: st.solid.clone(),
                 gate: st.gate.clone(),
@@ -879,6 +881,44 @@ fn object_atc(
         windows.push((from, row.saturating_sub(1)));
     }
     windows
+}
+
+/// The `F dx,dy` words one state writes, each with the row that wrote it
+/// — rows numbered the way [`object_timeline`] numbers them, so a row the
+/// sheet cannot draw does not move a word off its row. Only the throw
+/// word is read here; the state's own `F=`/`T=`/`G=` line is the
+/// object's physics and is carried in [`ObjectAnim::physics`].
+fn object_launch(
+    lines: &FrameLines,
+    directives: &[Vec<String>],
+    frame_count: usize,
+) -> Vec<(usize, f32, f32)> {
+    let mut flings = Vec::new();
+    let mut row = 0usize;
+    for (line, words) in lines.iter().zip(directives) {
+        if line.0 != 0 && (line.0 as usize) > frame_count {
+            continue;
+        }
+        if let Some((dx, dy)) = commanded_launch(words) {
+            flings.push((row, dx, dy));
+        }
+        row += 1;
+    }
+    flings
+}
+
+/// The `F dx,dy` a frame row writes: the velocity the body takes at that
+/// row. The `.MOV` parser splits the line on commas, so the word's two
+/// numbers arrive as two directive pieces (`"F 1200"`, `"-300"`) — the
+/// same comma-split shape [`commanded_pull`] puts back together.
+fn commanded_launch(directives: &[String]) -> Option<(f32, f32)> {
+    let joined = directives.join(",");
+    let (head, rest) = joined.split_once(' ')?;
+    if head != "F" {
+        return None;
+    }
+    let (dx, dy) = rest.split_once(',')?;
+    Some((dx.trim().parse().ok()?, dy.trim().parse().ok()?))
 }
 
 /// One art state of an object script as parsed from its .MOV.
@@ -1333,5 +1373,48 @@ mod tests {
              is still row 0"
         );
         assert_eq!(object_atc(&eight, &words(8, 0, 0), 8), Vec::new());
+    }
+
+    #[test]
+    fn the_throw_word_stays_on_the_row_that_wrote_it() {
+        // `[A_RZUT]` of the shipped `KOKOS.MOV`, exactly as its lines
+        // parse: the fling on the first row, the hit armed on the second,
+        // and the third row holding the picture forever. The sheet has
+        // one frame, so all three rows survive and keep their numbers.
+        let rows: FrameLines = vec![(1, false, 1), (1, false, 1), (1, false, 0)];
+        let words = vec![
+            vec!["F 1200".into(), "-300".into()],
+            vec!["ATC_ON".into()],
+            vec!["WAIT K_NEVER".into()],
+        ];
+        assert_eq!(
+            object_launch(&rows, &words, 1),
+            vec![(0, 1200.0, -300.0)],
+            "the fruit's own record gives it its speed, and the cooker keeps it"
+        );
+        assert_eq!(
+            object_atc(&rows, &words, 1),
+            vec![(1, 2)],
+            "…beside the window that state arms for itself"
+        );
+
+        // A row the sheet cannot draw is dropped, and the word written on
+        // the row after it stays on the row the game will actually play.
+        let beyond: FrameLines = vec![(9, false, 400), (1, false, 1), (1, false, 0)];
+        assert_eq!(
+            object_launch(&beyond, &[vec![], words[0].clone(), vec![]], 1),
+            vec![(0, 1200.0, -300.0)]
+        );
+
+        // The state's own `F=`/`T=`/`G=` line is physics, not a fling,
+        // and no other row word reads as one.
+        assert_eq!(object_atc(&rows, &[vec!["F 1200".into()], vec![], vec![]], 1), Vec::new());
+        let plain = vec![
+            vec!["ATC_ON".into()],
+            vec!["WAIT K_GEN1".into()],
+            vec!["GOTO_REL 2".into()],
+            vec!["I -320,-250".into()],
+        ];
+        assert_eq!(object_launch(&rows, &plain, 1), Vec::new());
     }
 }

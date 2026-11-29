@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 /// 21: object states carry the SOLID-family word their `control=` writes
 /// (`ObjectAnim::solid`), which is what says whether the object is a
 /// body while it is in that state.
-pub const FORMAT_VERSION: u32 = 21;
+pub const FORMAT_VERSION: u32 = 22;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -296,6 +296,15 @@ pub struct ObjectAnim {
     /// "this one-shot finished" and never fires `K_NEVER`.
     #[serde(default)]
     pub transitions: Vec<(String, String)>,
+    /// The `F dx,dy` a frame row writes: the velocity the body takes at
+    /// that row, kept with the row that wrote it (index into
+    /// `timeline`, like [`ObjectAnim::atc`]). This is the throw word:
+    /// `[A_RZUT]` of both `KOKOS.MOV` and `JAJO.MOV` opens with
+    /// `1,1,F 1200,-300` while the state's own `T=0,0` says the body has
+    /// no locomotion of its own — so that one word IS the fling, and
+    /// nothing else in the record gives the thrown object a speed.
+    #[serde(default)]
+    pub launch: Vec<(usize, f32, f32)>,
 }
 
 /// Locomotion parameters authored in the walk state, kept verbatim:

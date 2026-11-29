@@ -1,5 +1,5 @@
 (
-    format_version: 21,
+    format_version: 22,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -14565,6 +14565,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14598,6 +14599,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14631,6 +14633,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14664,6 +14667,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14697,6 +14701,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14730,6 +14735,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14763,6 +14769,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14796,6 +14803,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14829,6 +14837,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14862,6 +14871,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14895,6 +14905,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14928,6 +14939,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14961,6 +14973,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -14994,6 +15007,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15048,6 +15062,7 @@
                     transitions: [
                         ("time", "10,80"),
                     ],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15112,6 +15127,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15147,6 +15163,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15182,6 +15199,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15223,6 +15241,7 @@
                     transitions: [
                         ("A_TWIST", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -15242,6 +15261,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_TWIST",
@@ -15291,6 +15311,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15328,6 +15349,7 @@
                     transitions: [
                         ("A_DROP", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DROP",
@@ -15353,6 +15375,7 @@
                     transitions: [
                         ("A_DOWN", "AC_BREAK_NEXT"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DOWN",
@@ -15368,6 +15391,7 @@
                     physics: None,
                     gate: Some("K_NEVER"),
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15405,6 +15429,7 @@
                     transitions: [
                         ("A_DROP", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DROP",
@@ -15429,6 +15454,7 @@
                     transitions: [
                         ("A_DOWN", "AC_BREAK_NEXT"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DOWN",
@@ -15444,6 +15470,7 @@
                     physics: None,
                     gate: Some("K_NEVER"),
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15481,6 +15508,7 @@
                     transitions: [
                         ("A_DROP", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DROP",
@@ -15505,6 +15533,7 @@
                     transitions: [
                         ("A_DOWN", "AC_BREAK_NEXT"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DOWN",
@@ -15520,6 +15549,7 @@
                     physics: None,
                     gate: Some("K_NEVER"),
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15553,6 +15583,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15610,6 +15641,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15667,6 +15699,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15703,6 +15736,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15760,6 +15794,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15817,6 +15852,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15870,6 +15906,7 @@
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -15891,6 +15928,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -15941,6 +15979,7 @@
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -15962,6 +16001,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -16012,6 +16052,7 @@
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16033,6 +16074,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -16083,6 +16125,7 @@
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16104,6 +16147,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -16154,6 +16198,7 @@
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16175,6 +16220,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -16225,6 +16271,7 @@
                     transitions: [
                         ("A_DEAD", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16246,6 +16293,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -16286,6 +16334,7 @@
                     transitions: [
                         ("A_RUN_AF", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_RUN_AF",
@@ -16304,6 +16353,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -16345,6 +16395,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16370,6 +16421,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -16393,6 +16445,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -16434,6 +16489,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16459,6 +16515,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -16482,6 +16539,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -16523,6 +16583,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16548,6 +16609,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -16571,6 +16633,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -16612,6 +16677,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16637,6 +16703,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -16660,6 +16727,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -16701,6 +16771,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16726,6 +16797,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -16749,6 +16821,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -16790,6 +16865,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16815,6 +16891,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -16838,6 +16915,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -16879,6 +16959,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16904,6 +16985,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -16927,6 +17009,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -16968,6 +17053,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -16993,6 +17079,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -17016,6 +17103,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -17057,6 +17147,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -17082,6 +17173,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -17105,6 +17197,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -17146,6 +17241,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -17171,6 +17267,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -17194,6 +17291,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -17235,6 +17335,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -17260,6 +17361,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -17283,6 +17385,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -17324,6 +17429,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -17349,6 +17455,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -17372,6 +17479,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -17413,6 +17523,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -17438,6 +17549,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -17461,6 +17573,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -17502,6 +17617,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -17527,6 +17643,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -17550,6 +17667,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -17591,6 +17711,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -17616,6 +17737,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -17639,6 +17761,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -17680,6 +17805,7 @@
                     transitions: [
                         ("A_RZUT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -17705,6 +17831,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RZUT",
@@ -17728,6 +17855,9 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
                 ),
             ],
             bounds: None,
@@ -17765,6 +17895,7 @@
                     transitions: [
                         ("A_RUN", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -17780,6 +17911,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_RUN",
@@ -17798,6 +17930,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -17831,6 +17964,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -17876,6 +18010,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -17917,6 +18052,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -17953,6 +18089,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -17998,6 +18135,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18039,6 +18177,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18075,6 +18214,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18120,6 +18260,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18161,6 +18302,7 @@
                     physics: None,
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18235,6 +18377,7 @@
                     transitions: [
                         ("A_WAIT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -18254,6 +18397,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_WAIT",
@@ -18276,6 +18420,7 @@
                         ("A_IDLE", "AC_TIME"),
                         ("time", "350"),
                     ],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18347,6 +18492,7 @@
                     transitions: [
                         ("A_WAIT", "K_GEN1"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -18366,6 +18512,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
                 (
                     state: "A_WAIT",
@@ -18388,6 +18535,7 @@
                         ("A_IDLE", "AC_TIME"),
                         ("time", "350"),
                     ],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18430,6 +18578,9 @@
                     transitions: [
                         ("A_GO", "AC_BREAK_NEXT"),
                     ],
+                    launch: [
+                        (1, -200.0, 80.0),
+                    ],
                 ),
                 (
                     state: "A_GO",
@@ -18458,6 +18609,7 @@
                     transitions: [
                         ("A_STAND", "K_GEN2"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_STAND",
@@ -18484,6 +18636,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18532,6 +18685,9 @@
                     transitions: [
                         ("A_GO", "AC_BREAK_NEXT"),
                     ],
+                    launch: [
+                        (1, -200.0, 80.0),
+                    ],
                 ),
                 (
                     state: "A_GO",
@@ -18560,6 +18716,7 @@
                     transitions: [
                         ("A_STAND", "K_GEN2"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_STAND",
@@ -18586,6 +18743,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18634,6 +18792,9 @@
                     transitions: [
                         ("A_GO", "AC_BREAK_NEXT"),
                     ],
+                    launch: [
+                        (1, -200.0, 80.0),
+                    ],
                 ),
                 (
                     state: "A_GO",
@@ -18662,6 +18823,7 @@
                     transitions: [
                         ("A_STAND", "K_GEN2"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_STAND",
@@ -18688,6 +18850,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18754,6 +18917,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18817,6 +18981,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -18870,6 +19035,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_ATAK",
@@ -18900,6 +19066,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DOSTAL",
@@ -18926,6 +19093,7 @@
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -18954,6 +19122,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: Some((100, 180)),
@@ -19009,6 +19178,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_ATAK",
@@ -19039,6 +19209,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DOSTAL",
@@ -19065,6 +19236,7 @@
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -19093,6 +19265,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: Some((230, 320)),
@@ -19148,6 +19321,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_ATAK",
@@ -19178,6 +19352,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DOSTAL",
@@ -19204,6 +19379,7 @@
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -19232,6 +19408,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: Some((2000, 2100)),
@@ -19285,6 +19462,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_ATAK",
@@ -19319,6 +19497,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DOSTAL",
@@ -19346,6 +19525,7 @@
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -19374,6 +19554,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: Some((1200, 1280)),
@@ -19427,6 +19608,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_ATAK",
@@ -19461,6 +19643,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DOSTAL",
@@ -19488,6 +19671,7 @@
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -19516,6 +19700,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: Some((1450, 1500)),
@@ -19573,6 +19758,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_ATAK",
@@ -19607,6 +19793,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DOSTAL",
@@ -19636,6 +19823,7 @@
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -19655,6 +19843,7 @@
                     )),
                     gate: Some("K_NEVER"),
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: Some((2060, 2200)),
@@ -19714,6 +19903,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_ATAK",
@@ -19748,6 +19938,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DOSTAL",
@@ -19777,6 +19968,7 @@
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -19809,6 +20001,16 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [
+                        (1, 0.0, -70.0),
+                        (2, 0.0, -70.0),
+                        (3, 0.0, -70.0),
+                        (4, 0.0, -70.0),
+                        (5, 0.0, -70.0),
+                        (6, 0.0, -70.0),
+                        (7, 0.0, -70.0),
+                        (8, 0.0, -70.0),
+                    ],
                 ),
             ],
             bounds: Some((290, 440)),
@@ -19865,6 +20067,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_ATAK",
@@ -19896,6 +20099,7 @@
                     transitions: [
                         ("A_DOSTAL", "AC_ENEMY_ATC"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DOSTAL",
@@ -19927,6 +20131,7 @@
                     transitions: [
                         ("A_RUN", "AC_BREAK_NEXT"),
                     ],
+                    launch: [],
                 ),
                 (
                     state: "A_DEAD",
@@ -19962,6 +20167,7 @@
                     )),
                     gate: None,
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: Some((1680, 1950)),
@@ -20022,6 +20228,7 @@
                     physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -20079,6 +20286,7 @@
                     physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -20136,6 +20344,7 @@
                     physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,
@@ -20193,6 +20402,7 @@
                     physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],
+                    launch: [],
                 ),
             ],
             bounds: None,

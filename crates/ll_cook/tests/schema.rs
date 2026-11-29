@@ -69,6 +69,10 @@ fn sample() -> Manifest {
                 mirrored: true,
                 timeline: vec![(1, 400, true), (2, 400, true)],
                 atc: Vec::new(),
+                // The throw word, with the row that wrote it: the fruit's
+                // `[A_RZUT]` is the only state that writes one, and a
+                // field like this is caught being dropped right here.
+                launch: vec![(0, 1200.0, -300.0)],
                 by_x: true,
                 // The SOLID-family word, verbatim: the schema test is
                 // where a field like this is caught being dropped.

@@ -237,6 +237,7 @@ mod tests {
             mirrored: false,
             timeline: tl,
             atc: Vec::new(),
+            launch: Vec::new(),
             by_x: false,
             solid: None,
             gate: gate.map(str::to_string),

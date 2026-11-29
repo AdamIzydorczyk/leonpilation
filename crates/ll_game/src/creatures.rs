@@ -712,6 +712,7 @@ mod tests {
                     // Real authored walk rows: 4 px per frame, BY_X.
                     timeline: (0..4).map(|i| (i as usize, 4, true)).collect(),
                     atc: Vec::new(),
+                    launch: Vec::new(),
                     by_x: true,
                     // As `LICHA3.MOV` writes it: the moving, biting and hurt
                     // states are `SEMI_SOLID`; the death is not.
@@ -728,6 +729,7 @@ mod tests {
                     // Real authored combat rows: 300 ms per frame, time-fed.
                     timeline: vec![(0, 300, true), (1, 300, true)],
                     atc: Vec::new(),
+                    launch: Vec::new(),
                     by_x: false,
                     // As `LICHA3.MOV` writes it: the moving, biting and hurt
                     // states are `SEMI_SOLID`; the death is not.
@@ -744,6 +746,7 @@ mod tests {
                     // The real `LICHA.MOV` reaction: six rows of 200 ms.
                     timeline: (0..6).map(|i| (i as usize, 200, true)).collect(),
                     atc: Vec::new(),
+                    launch: Vec::new(),
                     by_x: false,
                     // As `LICHA3.MOV` writes it: the moving, biting and hurt
                     // states are `SEMI_SOLID`; the death is not.
@@ -760,6 +763,7 @@ mod tests {
                     // And its death: ten rows of 400 ms.
                     timeline: (0..10).map(|i| (i as usize, 400, true)).collect(),
                     atc: Vec::new(),
+                    launch: Vec::new(),
                     by_x: false,
                     solid: None,
                     gate: None,
