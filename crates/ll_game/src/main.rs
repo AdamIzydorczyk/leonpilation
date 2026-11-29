@@ -1151,6 +1151,17 @@ impl Game {
                 if !was.2 && lion.diving_out() {
                     self.sound.play("lewzwody.wav");
                 }
+                // The pickaxe at the rock: once per PULL, not once per
+                // press. `A_KILOF`'s rows loop (`GOTO_REL 3`) and every
+                // pass of them is one pull at the rock — the state's own
+                // log says "N px a pull" — and row 8 of the level's list
+                // is `kilof.wav`, named for the class this level puts that
+                // tool under (`KILOF`), 108 ms long: one chip. Playing it
+                // at the press and nowhere else is what made a five-pull
+                // climb sound like one tap.
+                if lion.just_chopped() {
+                    self.sound.play("kilof.wav");
+                }
                 // Both water states end only at their own length
                 // (`AC_BREAK_NEXT`), and the last one hands to `A_DRAP` —
                 // the pose this engine already runs as the lion's ordinary
@@ -1266,7 +1277,7 @@ impl Game {
                         // `A_KILOF` — his own state, raised by that box and
                         // named for that tool (`A_KILOF(1)=K_FIRE,AC_KILOF,
                         // K_F4`) — and not a gesture at a stone.
-                        if !start_chisel(lion, &mut self.inventory, &self.sound) {
+                        if !start_chisel(lion, &mut self.inventory) {
                             let pry = self.pry_ticks;
                             self.pry_target = start_pry(
                                 &self.boulders,
@@ -4718,7 +4729,7 @@ fn level_chisel(regions: &[Region]) -> Option<ChiselZone> {
 /// hand is the one the state's raiser names (`K_F4`), and he is facing
 /// the rock. False when nothing about it answers, which is when the same
 /// key would have been the stone gesture instead.
-fn start_chisel(lion: &mut Lion, inventory: &mut Inventory, sound: &sound::Sound) -> bool {
+fn start_chisel(lion: &mut Lion, inventory: &mut Inventory) -> bool {
     if !lion.chisel_here() {
         return false;
     }
@@ -4732,11 +4743,9 @@ fn start_chisel(lion: &mut Lion, inventory: &mut Inventory, sound: &sound::Sound
     if !lion.start_chisel() {
         return false;
     }
+    // The sound is NOT here: it is on every pull at the rock, at the row
+    // its own state loops (`Lion::just_chopped`, and `kilof.wav` below).
     log::info!("the lion puts the pickaxe into the rock at ({:.0},{:.0})", lion.x, lion.y);
-    // Row 8 is `kilof.wav`, and `KILOF` is the class name this level puts
-    // on that tool: the row is named for the thing, and this is the one
-    // thing it does. 108 ms — one chip off the rock.
-    sound.play("kilof.wav");
     true
 }
 

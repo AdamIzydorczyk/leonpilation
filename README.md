@@ -1263,7 +1263,8 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # taking him plays `wpad` — the same word the authored `A_WPAD` this state
 # is made of — the way back out plays `lewzwody` (`lew` + `wody`), and the
 # blow that reaches him plays `au`, the only cry in the list; and of his
-# hands, the pickaxe into the rock plays `kilof`, the work on a boulder
+# hands, every pull of the pickaxe at the rock plays `kilof`, the work on
+# a boulder
 # plays `lewglaz`, the fruit leaving his hand plays `rzut` and that
 # flight's end plays `kokos`, a blade's strike plays `miecz`, the
 # catapult's fling plays `katapult` and a balloon plays `balon` as it
@@ -1288,7 +1289,15 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # the lion — the exact desync the physics already fixed once in
 # `its_bite_is_open_where_its_own_rows_arm_it`, reproduced in the ears. The
 # row is short (`pajakat` is 0.24 s), so it ends with the bite it belongs
-# to, and one blow is one sound, not one per tick of the window.
+# to, and one blow is one sound, not one per tick of the window. The same
+# law answers a state that LOOPS: `A_KILOF`'s rows end in `GOTO_REL 3` and
+# every pass of them is one pull at the rock — the level's own log says
+# "-40 px a pull over 1.00 s" — so `kilof.wav`, 0.1 s of one chip, is asked
+# at the first tick of every pass (`Lion::just_chopped`). Played at the key
+# press alone, a seven-pull climb sounded like one tap; played per pass it
+# is what the state says it is: seven pulls. What is NOT repeated is the
+# press: the press is one sound, and it is the row, not the key, that
+# repeats.
 # A STANDING SOUND IS NOT AN EVENT, AND IT IS HEARD WHERE IT IS.
 # `Sound::stand(name, level)` / `stand_off(name)` take the row's NAME and
 # are idempotent, so the caller asks from the STATE of the world every tick
@@ -1380,11 +1389,16 @@ RUST_LOG=info,ll_game::sound=debug  # his hands: the work on a boulder,
 #   [INFO ll_game] the lion works on the boulder at (1420,231)
 #   [DEBUG ll_game::sound] sound: lewglaz.wav plays for 466 ms at the asked rate
 #   [INFO ll_game] boulder at (1420,231) pried loose
-# and the pickaxe into the rock (the `KILOF_PL` box, README above):
-cargo run -p ll_game -q -- --give pickaxe --spawn "1790,620" --steps 500 \
-    --script "e,e,i0.3,x,i4,w0.6"
+# and the pickaxe at the rock — the level's own clock for it is in that
+# first line, and the row is heard once per pull of it, seven times up:
+cargo run -p ll_game -q -- --give pickaxe --spawn "1790,620" --steps 700 \
+    --script "e,e,i0.3,x,i6"
+#   [INFO ll_game] the level's place for the pickaxe: box (1760,590;1832,620)
+#                  up to y=380, -40 px a pull over 1.00 s
 #   [INFO ll_game] the lion puts the pickaxe into the rock at (1790,622)
 #   [DEBUG ll_game::sound] sound: kilof.wav plays for 107 ms at the asked rate
+#   …×7, one a second, until "the lion cuts his way up the rock to
+#     (1844,380) and jumps out"
 # and the throw, at the row its own art has no fruit in — and the fruit's
 # own row where its flight is stopped by a body:
 cargo run -p ll_game -q -- --give coconut --spawn "1550,660" --steps 400 \

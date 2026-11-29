@@ -509,7 +509,9 @@ opening chain. Concrete gaps to close:
   asks lower, 13 400, and that one is the lion in the water — the level
   pitched his underwater voice down and wrote it as a number in its own
   list. And his HANDS, same law, every row named by the level for the
-  thing it is: `kilof` at the pickaxe in the rock, `lewglaz` at the work
+  thing it is: `kilof` at every pull of the pickaxe at the rock (its
+  state loops `GOTO_REL 3`, so the row is asked per pass, not per press),
+  `lewglaz` at the work
   on a boulder (`lew` + `głaz` — a two-word row names the pair), `rzut`
   at the fruit leaving his hand and `kokos` where its flight stops,
   `miecz` at the first tick of a blade's authored strike window

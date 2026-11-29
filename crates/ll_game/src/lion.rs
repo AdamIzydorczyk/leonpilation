@@ -492,6 +492,13 @@ pub struct Lion {
     /// Ticks left in the current pass of `A_KILOF`'s rows: >0 means he
     /// is cutting holds, and the platformer's laws are not running.
     chisel_ticks: i64,
+    /// One-shot: set on the first tick of EVERY pass of those rows — the
+    /// way into the loop and each `GOTO_REL 3` back to its top — and taken
+    /// by `just_chopped`. The pass is the pull the state's own rows write
+    /// ("{} px a pull"), so this is where the level's `kilof` row belongs:
+    /// 0.1 s of one chip off the rock, not of the key press that started
+    /// the climb.
+    chisel_chop: bool,
     /// The tool held out at nothing (`A_KAMIEN_PR` with the stick,
     /// `A_KILOF_PR` with the pickaxe): `Some(tool)` while the tool key
     /// is down, that tool is in his hand, and the level has neither a
@@ -1018,6 +1025,13 @@ impl Lion {
     }
 
     /// True while the lion is cutting holds in the rock (`A_KILOF`).
+    /// True once, on the first tick of each pass of `A_KILOF`'s rows —
+    /// every pull at the rock, not the one press that started the climb
+    /// (see `chisel_chop`).
+    pub fn just_chopped(&mut self) -> bool {
+        std::mem::replace(&mut self.chisel_chop, false)
+    }
+
     pub fn chiselling(&self) -> bool {
         self.chisel_ticks > 0
     }
@@ -1060,6 +1074,7 @@ impl Lion {
             return false;
         }
         self.chisel_ticks = z.pass_ticks;
+        self.chisel_chop = true;
         self.vx = 0.0;
         self.vy = 0.0;
         true
@@ -1253,6 +1268,7 @@ impl Lion {
         self.pry_ticks = 0;
         self.throw_ticks = 0;
         self.chisel_ticks = 0;
+        self.chisel_chop = false;
         self.climbing = false;
         self.vx = 0.0;
         self.vy = 0.0;
@@ -1741,6 +1757,7 @@ impl Lion {
             climbing_moving: false,
             chisel: None,
             chisel_ticks: 0,
+            chisel_chop: false,
             lift_ticks: 0,
             up_intent: false,
             down_intent: false,
@@ -2102,8 +2119,11 @@ impl Lion {
                     self.y
                 );
             } else if self.chisel_ticks == 0 {
-                // One pass of the rows done: `GOTO_REL 3`, again.
+                // One pass of the rows done: `GOTO_REL 3`, again — and
+                // another pull at the rock, which the level's `kilof` row
+                // is one of each of.
                 self.chisel_ticks = z.pass_ticks;
+                self.chisel_chop = true;
             }
             return;
         }
@@ -4704,7 +4724,53 @@ mod tests {
         assert_eq!(lion.energy(), 80.0, "and out of it the next bite lands");
     }
 
+        /// The level's `kilof` row is one chip of 0.1 s and `A_KILOF`'s rows
+    /// loop: a climb is MANY pulls at the rock, so the sound is asked once
+    /// per pass of those rows. Playing it at the press and nowhere else made
+    /// a six-pull climb sound like one tap.
     #[test]
+    fn every_pull_at_the_rock_is_heard() {
+        let ground = Terrain::from_polylines(
+            &[vec![pt(1755, 626), pt(1814, 619)], vec![pt(1838, 371), pt(1925, 347)]],
+            700.0,
+        );
+        let zone = ChiselZone {
+            x1: 1760.0,
+            y1: 590.0,
+            x2: 1832.0,
+            y2: 620.0,
+            end_y: 380.0,
+            step: (9.0, -40.0),
+            pass_ticks: 45,
+        };
+        let still = StepInput::default();
+        let mut lion = Lion::new(1790.0, 620.0);
+        for _ in 0..20 {
+            lion.set_chisel(Some(zone));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(lion.start_chisel(), "the cut begins");
+        let mut at: Vec<i64> = Vec::new();
+        for tick in 0..400_i64 {
+            lion.step(&still, &ground, 2240.0);
+            if lion.just_chopped() {
+                at.push(tick);
+            }
+            if !lion.chiselling() {
+                break;
+            }
+        }
+        assert!(at.len() >= 5, "this climb is {} pulls at the rock", at.len());
+        let gaps: Vec<i64> = at.windows(2).map(|w| w[1] - w[0]).collect();
+        // One per pass of its own rows. ±1 tick, because the press arms the
+        // first pass and the rows re-arm at the end of the one before it.
+        assert!(
+            gaps.iter().all(|g| (*g - zone.pass_ticks).abs() <= 1),
+            "one sound per pass of its rows: {gaps:?}"
+        );
+    }
+
+#[test]
     fn the_pickaxe_climb_goes_on_while_the_rhino_takes_its_bite() {
         // The reference build measured the original doing exactly this:
         // "damage 10 -> lion energy 90" mid-climb, the climb unbroken.
