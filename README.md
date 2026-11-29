@@ -1002,8 +1002,7 @@ cargo run -p ll_game -q -- --under armor --spawn "1660,590" \
 #     on the clock the world moves on — 840 steps — "the predator's armor
 #     is off the lion now".
 # NOT YET HERE, and written as open work: inverted controls and flight;
-# a marker for the armor (the invisibility one is done — see THE LOOK OF
-# THEM below); the box's own `count=` (the book's second box on
+# the box's own `count=` (the book's second box on
 # easy — the original literally doubles the authored count when
 # `_difficulty_select` is set: `0x3e657: mov ebx,[obj+0xf2]; add
 # ebx,ebx`), and the box's own pop state (`A_WAIT`, `time=350`), which
@@ -1039,11 +1038,34 @@ cargo run -p ll_game -q -- --under invisibility --spawn "700,645" \
 #     (255,128,0)). Nothing else in the frame changed. Run past the
 #     clock — `--script "i8.5"` — and the log says "invisibility is off
 #     the lion now"; the picture that ends that run is pixel-for-pixel
-#     the picture of a run that never had the effect (0 of 640×700
-#     pixels differ).
-# STILL OPEN: a marker for the armor. The level's own star set is the
-# only honest candidate on this level; the mask itself is KARA.07's prop
-# and belongs with that level.
+#     the picture of a run that never had the effect (0 of the frame's
+#     640×360 pixels differ).
+# THE ARMOR IS WORN WITH WHAT THE LEVEL ALREADY DRAWS FOR SHINING. Its
+# `GWIAZDKI` ("little stars") placements are how this level marks a
+# thing it places as takeable: four of them, two in the authored group
+# of each of its two tools — the tool and its sparkles were written as
+# ONE set, and the pickup verb (0x3db90) reaches `GRABOBJ` and
+# `GWIAZDKI` through it together — and their class's `A_RUN` is twenty
+# rows of 300 ms: a sparkle that breathes. The book insists the armor is
+# seen, this level places none of the original's power-up props, and its
+# own word for shining is that set, so `Sparkles` reads it and wears it:
+# an even ring outside his body, turning on the world's own step, every
+# marker drawn from its own placement's state rows, frames and anchors
+# with its centre on the ring — the anchor those pictures hang from
+# belongs to the tool they were authored over, not to a lion. ENGINE LAW
+# for the choice and for the two numbers that make it readable: the ring
+# stands 14 px outside his body box (`SPARKLE_RING_PX`) and turns once
+# per 240 steps (`SPARKLE_TURN_STEPS`); the pictures, their rows and
+# their pacing are the level's. A level that places no sparkles draws no
+# mark, and the effect is unaffected.
+cargo run -p ll_game -q -- --under armor --spawn "700,645" \
+    --script "i0.4" --shot mark.png
+#   → 279 px of this level's own star art stand where the same run
+#     without the mark paints none of it: all within 90 px of him, at
+#     23..57 px from his centre (his body is 28 px tall in that
+#     picture) and spread the whole way round. The load says once what
+#     it found: "the level's sparkles: 4 GWIAZDKI placements on
+#     gwiazdki_zaria — what a power-up here is worn with".
 
 # THE CROWN (`KORONA`, one: (1510,620), hanging in the leaves above the
 # path at the foot of the rock). Its own record is the whole law: its

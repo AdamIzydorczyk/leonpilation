@@ -357,13 +357,14 @@ opening chain. Concrete gaps to close:
   reaches him at all while either of the timed effects runs; while he is
   invisible he is also drawn that way, as his own outline and nothing
   else (`Powers::lion_mode` → `ll_render::SpriteMode::Outline`), because
-  that is a render rule in the book and not a picture. Open there:
-  inverted controls and flight; a marker for the armor, since the
-  original draws its power-ups as placed props (KARA.07's `KMASKA` mask =
+  that is a render rule in the book and not a picture, and the armor is
+  worn with the level's own `GWIAZDKI` sparkles turned into a ring round
+  him (`Sparkles`) — the only art of that kind this level has. Open
+  there: inverted controls and flight; what those effects look like on
+  the levels that own the real props (KARA.07's `KMASKA` mask =
   the book's "Predator's armor… because of the graphic effect",
-  `MASKA.MOV` + `MASKA.SEQ`; KADMAR.07's `SMIGLO` prop), ZARIA.01 places
-  neither, and the only level art of that kind is its own `GWIAZDKI` star
-  set; the ~7 s durations, which come
+  `MASKA.MOV` + `MASKA.SEQ`; KADMAR.07's `SMIGLO` prop), which is
+  those levels' work, not this one's; the ~7 s durations, which come
   from the book and not from any readable word (no level states a
   duration, and the book's "shorter on the RAN level" needs a level that
   says so); the boss exception in the armor ("bosses may still require few
