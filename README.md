@@ -1234,6 +1234,15 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # landing in the same frame must not clip. The mix sums in f32 and
 # converts to the device's own format once per frame, so a mono sample
 # reaches both channels at one gain, never two.
+# A SAMPLE ENDS IN THE MIDDLE OF A CALLBACK, not at its edge: the device
+# asks for a block of frames at a time and sounds stop whenever they stop,
+# so a voice contributes until its last frame and silence after it, and is
+# dropped at the start of the NEXT callback (one callback of latency, and
+# the only cost of that shape is that a finished voice is seen late — a
+# thing no part of the world can observe). The first version of the mixer
+# indexed instead of asking, and a long run proved it: the audio thread
+# died with "index out of bounds: the len is 17382 but the index is
+# 17382", and the ALSA stream closed after it.
 # The device is OPTIONAL, and so is hearing it: with no output device, or
 # with `--mute`, this is a quiet level and the simulation cannot tell the
 # difference — sound is an output of the world here, never an input to

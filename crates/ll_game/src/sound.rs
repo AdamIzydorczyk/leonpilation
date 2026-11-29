@@ -94,7 +94,14 @@ impl Mixer {
             // full scale still converts instead of wrapping around it.
             let mut sum = 0.0f32;
             for v in &mut self.voices {
-                sum += v.data[v.at];
+                // `get`, not an index: a voice's last frame is its last
+                // even when the callback outlives it, which is what a
+                // real callback does — the device asks for a block of
+                // frames and sounds end in the middle of one. Reading
+                // past the end panicked the audio thread (measured: a
+                // long run died in `cpal_alsa_out` with "index out of
+                // bounds: the len is 17382 but the index is 17382").
+                sum += v.data.get(v.at).copied().unwrap_or(0.0);
             }
             let mixed = (sum * MASTER).clamp(-0.999_5, 0.999_5);
             for channel in frame.iter_mut() {
@@ -451,6 +458,23 @@ mod tests {
         mixer.fill(&mut next);
         assert!(mixer.voices.is_empty(), "a finished voice is gone, not rewound");
         assert!(next.iter().all(|s| *s == 0.0), "and it leaves silence, not a repeat");
+    }
+
+    #[test]
+    fn a_voice_that_ends_inside_a_callback_leaves_the_rest_of_it_silent() {
+        // The case the first version of `fill` got wrong: a real callback
+        // is a block of frames, and sounds end in the middle of one. The
+        // audio thread panicked on the frame past the end.
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        mixer.voices.push(Voice { data: Arc::from(vec![0.5f32; 4]), at: 0 });
+        let mut out = vec![0.0f32; 10];
+        mixer.fill(&mut out);
+        assert_eq!(&out[..4], &[0.5 * MASTER; 4], "its four frames play");
+        assert!(
+            out[4..].iter().all(|s| *s == 0.0),
+            "and the callback's remaining six frames hold nothing from it"
+        );
+        assert_eq!(mixer.voices[0].at, 10, "the read position still walks the callback");
     }
 
     #[test]
