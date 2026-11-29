@@ -287,16 +287,24 @@ pub struct Creature {
     /// (the throw). One throw per gesture.
     throwing: bool,
     threw: bool,
-    /// One-shot: set on the tick this animal's BLOW goes out — the first
-    /// tick of the `ATC_ON`…`ATC_OFF` window its own rows arm — and taken
-    /// by `just_struck`. The level names its `…at` row for the attack,
-    /// and the attack is where the bite is: the spider's state begins 0.6
-    /// s before its bite, and a 0.24 s row played there is heard as a
-    /// wind-up. Same law as the lion's blade (`Lion::fight_hit_open`).
-    struck: bool,
-    /// Whether the strike window was open last tick: the edge into it is
-    /// what `struck` records, so one attack is one sound, not one per tick.
-    strike_open: bool,
+    /// What each of this animal's own states says it sounds like, and
+    /// where in that state its row asks: `(row of the level's sound
+    /// list, seconds into the state)`. Read from the state's `sample=`
+    /// and the `smpauto` written on one of its rows — the level's own
+    /// words, and the only way to know them: ZARIA.01 answers its louse
+    /// with `liszka.wav` (a LIZARD's row, for a class named louse),
+    /// points the louse's hurt AND its death at that one row, and gives
+    /// its vulture a pain (`sep`) with no death at all.
+    ask_attack: Option<(u32, f32)>,
+    ask_hurt: Option<(u32, f32)>,
+    ask_death: Option<(u32, f32)>,
+    /// One-shot for the caller: the sound this animal's running state
+    /// asked for on this tick (`just_asked`). `asked_state`/`asked_done`
+    /// keep it to one ask per state — the animal's states are one shot
+    /// each, and `smpauto` is written once in them.
+    asked: Option<u32>,
+    asked_state: u8,
+    asked_done: bool,
     /// Where the aim of the attack that is running now points: the
     /// middle of the lion, as of the row the hand opened on. The
     /// animal's own answer to "what am I throwing at".
@@ -393,6 +401,14 @@ impl Creature {
             attack_len: atk_anim
                 .map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
             strike_window: atk_anim.and_then(|i| strike_rows(&obj.anims[i])),
+            // What its own states say they sound like, at the second in
+            // the state their own row asks.
+            ask_attack: ask_at(atk_anim.map(|i| &obj.anims[i])),
+            ask_hurt: ask_at(hit_anim.map(|i| &obj.anims[i])),
+            ask_death: ask_at(dead_anim.map(|i| &obj.anims[i])),
+            asked: None,
+            asked_state: u8::MAX,
+            asked_done: false,
             // Where in its own attack the throw would be let go: the row
             // its reach opens on. `strike_bounds` answers the same
             // question for the bite, fallback included.
@@ -409,12 +425,9 @@ impl Creature {
 
             attacking: false,
             attack_timer: 0.0,
-            cooldown: 0.0,
-            ammo: false,
+            cooldown: 0.0,            ammo: false,
             throwing: false,
             threw: false,
-            struck: false,
-            strike_open: false,
             aim_at: (0.0, 0.0),
             animator: Animator::new(),
             moved: 0.0,
@@ -596,8 +609,10 @@ impl Creature {
     /// `ATC_ON`…`ATC_OFF` window — see `struck`). The caller need not be in
     /// reach: a blow that reaches nothing still happened, and a row named
     /// `…at` is the level's word for the attack, not for its result.
-    pub fn just_struck(&mut self) -> bool {
-        std::mem::replace(&mut self.struck, false)
+    /// The row of the level's sound list this animal asked for on this
+    /// tick, from the state it is in — taken once, like the blow.
+    pub fn just_asked(&mut self) -> Option<u32> {
+        self.asked.take()
     }
 
     /// Whether the animal is inside the part of its own attack where the
@@ -873,16 +888,51 @@ impl Creature {
 
         // The edge into the strike window, recorded for the caller. An
         // animal's attack is WHERE ITS BITE IS — the first tick of the
-        // `ATC_ON`…`ATC_OFF` window its own record arms — and not at the
-        // wind-up that leads to it; the lion's blade is taken at the same
-        // point (`Lion::fight_hit_open`), and the level's `…at` rows are
-        // short: `pajakat` is 0.24 s while the spider's bite is out 0.6 s
-        // after its state begins, so the row belongs at the bite.
-        let open = self.striking();
-        if open && !self.strike_open {
-            self.struck = true;
+        // `ATC_ON`…`ATC_OFF` window its own record arms — and not the
+        // wind-up that leads to it: this is the tick damage is spent on,
+        // and the lion's blade is taken at the same point
+        // (`Lion::fight_hit_open`).
+
+        // What the animal SOUNDS like is its state's own word, and it is
+        // asked at the state's own row, on the clock that state's art
+        // plays at — not at the edge of the bite. The level writes both
+        // and they are not always the same row: `[A_ATAK]` of `SEP.MOV`
+        // and `LICHA3.MOV` put `smpauto` on the very row that arms
+        // `ATC_ON`, and `[A_ATAK]` of `PAJAKZ.MOV` and `NOS.MOV` write it
+        // on their first row, with the bite several rows later. Where an
+        // animal's noise belongs is what its record says; the row is read
+        // at the same fraction of the state as its art and its reach.
+        let state = match self.phase {
+            Phase::Dying => 2,
+            Phase::Hit => 1,
+            _ if self.attacking => 0,
+            _ => u8::MAX,
+        };
+        if state != self.asked_state {
+            self.asked_state = state;
+            self.asked_done = false;
         }
-        self.strike_open = open;
+        if !self.asked_done {
+            let ask = match state {
+                2 => self.ask_death,
+                1 => self.ask_hurt,
+                0 => self.ask_attack,
+                _ => None,
+            };
+            // Where in the running state this tick is: the state's length
+            // less the time it has left, the same clock `current_anim`
+            // draws these rows on.
+            let elapsed = match state {
+                2 => self.dead_len - self.phase_seconds,
+                1 => self.hit_len - self.phase_seconds,
+                0 => self.attack_len - self.attack_timer,
+                _ => 0.0,
+            };
+            if let Some((row, _)) = ask.filter(|(_, at)| elapsed >= *at) {
+                self.asked = Some(row);
+                self.asked_done = true;
+            }
+        }
 
         // Intent: stand while attacking, chase the lion once noticed
         // (authored `scope=`), otherwise patrol the authored bounds.
@@ -1021,6 +1071,22 @@ fn strike_rows(anim: &ObjectAnim) -> Option<(f32, f32)> {
         start / 1000.0 / TIME_FEED_SCALE,
         end / 1000.0 / TIME_FEED_SCALE,
     ))
+}
+
+/// The sound a state asks for and WHEN: its `sample=` names a row of the
+/// level's list and `smpauto` names the row of its own timeline that asks,
+/// which is turned into seconds of the state exactly as [`strike_rows`]
+/// turns the reach window — the same clock the state's art plays at. An
+/// animal's states each write one such row (`SEP.MOV`'s `[A_ATAK]` puts
+/// its word on the same row as its `ATC_ON`; its `[A_DOSTAL]` one row in)
+/// so the first is the one: a state that wrote two would be asking twice,
+/// and that is a lion's fight state, not an animal's.
+fn ask_at(anim: Option<&ObjectAnim>) -> Option<(u32, f32)> {
+    let anim = anim?;
+    let (row, rows) = anim.sound.clone()?;
+    let at = rows.first().copied().unwrap_or(0);
+    let ms: f32 = anim.timeline.iter().take(at).map(|(_, d, _)| *d as f32).sum();
+    Some((row, ms / 1000.0 / TIME_FEED_SCALE))
 }
 
 #[cfg(test)]
@@ -1608,41 +1674,99 @@ mod tests {
         );
     }
 
-    /// The level's `…at` row is heard at the bite, and once. The spider's
-    /// state is 1.20 s and its `ATC_ON` is its seventh row: a sound at the
-    /// first row is a wind-up half a second before anything reaches the
-    /// lion, which is what the player heard.
+    /// What an animal sounds like is its state's own word: `sample=` names
+    /// a row of the level's list and `smpauto` on one of the state's rows
+    /// says WHERE in the state it is asked. The level's animals do not
+    /// agree with each other: `[A_ATAK]` of `SEP.MOV` writes the word on
+    /// the same row that arms `ATC_ON`, while `PAJAKZ.MOV` writes it on
+    /// its first row a whole wind-up before its bite. Both are the level,
+    /// and one state asks once.
     #[test]
-    fn an_attack_is_heard_at_its_bite_and_only_once() {
-        let mut spider = worm();
-        spider.kind = "PAJAK".into();
-        spider.anims[1].sheet = "pajak_0002".into();
-        spider.anims[1].timeline = (0..12).map(|i| (i as usize, 400, true)).collect();
-        spider.anims[1].atc = vec![(6, 11)];
-        let mut c = Creature::from_placed(0, &spider, FRAME).expect("the spider is an actor");
+    fn an_animal_asks_for_its_sound_at_the_row_its_own_state_writes() {
+        let mut sep = worm();
+        sep.kind = "SEP".into();
+        sep.anims[1].timeline = (0..12).map(|i| (i as usize, 400, true)).collect();
+        sep.anims[1].atc = vec![(4, 9)];
+        sep.anims[1].sound = Some((21, vec![4]));
+        let mut c = Creature::from_placed(0, &sep, FRAME).expect("the vulture is an actor");
         let terrain = flat();
         for _ in 0..60 {
             c.step(PHYS_DT, &terrain, (5000.0, 680.0), 700.0);
         }
         let lion = (c.x + 30.0, 680.0);
-        let mut first = None;
-        let mut sounds = 0;
-        for tick in 0..140_u32 {
+        let mut asked = Vec::new();
+        for tick in 0..120_u32 {
             c.step(PHYS_DT, &terrain, lion, 700.0);
-            if c.just_struck() {
-                sounds += 1;
-                first = Some(tick);
-                assert!(c.striking(), "the sound is on a tick its own bite is out");
+            if let Some(row) = c.just_asked() {
+                asked.push((tick, row));
             }
         }
-        assert_eq!(sounds, 1, "one blow, one sound — not one per tick of the window");
-        let at = f64::from(first.expect("the spider did bite"));
+        assert_eq!(asked.len(), 1, "one state, one ask — not one per tick");
+        let (tick, row) = asked[0];
+        assert_eq!(row, 21, "row 21 is `sepat`, the row its header names");
+        let at = f64::from(tick) * f64::from(PHYS_DT);
         assert!(
-            at * f64::from(PHYS_DT) >= 0.6,
-            "and at its `ATC_ON` row, not at the wind-up: tick {at:.0} is \
-             {:.2} s into the state",
-            at * f64::from(PHYS_DT)
+            (0.4..0.55).contains(&at),
+            "asked from the fifth of twelve 400 ms rows, the row its own \
+             `ATC_ON` arms: tick {tick} is {at:.2} s in"
         );
+    }
+
+    /// The other half of the census: being hit and dying are SEPARATE
+    /// states with separate rows. `[A_DOSTAL] sample=11` of `NOS.MOV` is
+    /// asked from its first row — the rhino bellows as soon as the blow
+    /// lands — and its `[A_DEAD] sample=23` four rows into dying. Before
+    /// this, being hit made no sound at all: the level had said so in
+    /// 1993 and nothing read it.
+    #[test]
+    fn being_hit_has_its_own_state_and_its_own_sound() {
+        let mut nos = worm();
+        nos.kind = "NOSOROG".into();
+        nos.anims[2].timeline = (0..11).map(|i| (i as usize, 400, true)).collect();
+        nos.anims[2].sound = Some((11, vec![0]));
+        nos.anims[3].timeline = (0..17).map(|i| (i as usize, 400, true)).collect();
+        nos.anims[3].sound = Some((23, vec![4]));
+        let mut c = Creature::from_placed(0, &nos, FRAME).expect("the rhino is an actor");
+        let terrain = flat();
+        let far = (c.x + 400.0, c.y);
+        c.hit_by_lion(1, 5.0);
+        assert_eq!(c.phase(), Phase::Hit);
+        c.step(PHYS_DT, &terrain, far, 700.0);
+        assert_eq!(c.just_asked(), Some(11), "asked on the first row of being hit");
+        assert_eq!(c.just_asked(), None, "once");
+        // Its last life: the death state asks its own row, four in.
+        c.hit_by_lion(2, 1_000.0);
+        assert_eq!(c.phase(), Phase::Dying);
+        let mut asked = None;
+        for tick in 0..60_u32 {
+            c.step(PHYS_DT, &terrain, far, 700.0);
+            if let Some(row) = c.just_asked() {
+                assert!(asked.is_none(), "one ask per state");
+                asked = Some((tick, row));
+            }
+        }
+        let (tick, row) = asked.expect("its death asks too");
+        assert_eq!(row, 23, "`nosode`, the row its `[A_DEAD]` names");
+        let at = f64::from(tick) * f64::from(PHYS_DT);
+        assert!((0.4..0.55).contains(&at), "four rows of 400 ms in: {at:.2} s");
+    }
+
+    /// An animal the level gave no `sample=` to is silent, and that is the
+    /// level's silence: ZARIA.01's `SEP.MOV` writes no `A_DEAD` sound at
+    /// all, so its vultures die without a sound while a rhino roars.
+    #[test]
+    fn an_animal_the_level_says_nothing_about_makes_nothing() {
+        let mut sep = worm();
+        sep.kind = "SEP".into();
+        sep.anims[3].timeline = (0..17).map(|i| (i as usize, 400, true)).collect();
+        sep.anims[3].sound = None;
+        let mut c = Creature::from_placed(0, &sep, FRAME).expect("the vulture is an actor");
+        let terrain = flat();
+        c.hit_by_lion(1, 1_000.0);
+        for _ in 0..60 {
+            c.step(PHYS_DT, &terrain, (c.x + 400.0, c.y), 700.0);
+            assert_eq!(c.just_asked(), None, "no word, no sound");
+        }
     }
 
     #[test]

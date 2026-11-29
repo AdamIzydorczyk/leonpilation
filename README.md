@@ -1176,13 +1176,15 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # level to level — KADMAR.07 writes its list as `SAMPLE.LST`, SADES.06
 # as `SOUND.DES`, and SADES.06 names `strzal1.wav` TWICE, at 32 000 and
 # at 8 200. The row is the index, not the file: both rows exist, the
-# bytes are one. The names carry one more law, read here and used by the
-# runtime: a row is named for THE THING THAT MAKES THE SOUND, with `-at`
-# for its attack and `-de` for its death — `pajakat`/`pajakde` for the
-# `PAJAK`, `nosoat`/`nosode` for the `NOSOROG`, `sepat` for the `SEP` —
-# and a two-word row names the pair: `lewglaz` is `lew` + `głaz` (the
-# lion and the boulder), `lewzwody` is `lew` + `wody` (the lion in the
-# water).
+# bytes are one. The names carry one more law: a row is named for THE
+# THING THAT MAKES THE SOUND, with `-at` for its attack and `-de` for its
+# death — `pajakat`/`pajakde` for the `PAJAK`, `nosoat`/`nosode` for the
+# `NOSOROG`, `sepat` for the `SEP` — and a two-word row names the pair:
+# `lewglaz` is `lew` + `głaz` (the lion and the boulder), `lewzwody` is
+# `lew` + `wody` (the lion in the water). That law is what the level's
+# rows LOOK like; the engine uses it to reach a row only for things the
+# level's own scripts do not speak for — its `A_*` states do all the
+# talking for anything that has a script.
 # BUT THE NAMES ARE NOT THE BINDING — the states are, and the level says
 # so on their own headers. A script state writes `sample=N` and puts
 # `smpauto` on one of its rows: N is a row of the list above, and the row
@@ -1327,29 +1329,49 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # plays `lewglaz`, the fruit leaving his hand plays `rzut` and that
 # flight's end plays `kokos`, a blade's strike plays `miecz`, the
 # catapult's fling plays `katapult` and a balloon plays `balon` as it
-# pops; and of the animals, the tick its BITE goes out plays the row
-# named for that animal with `at` on the end (`nosoat` — the level
-# shortens its own `NOSOROG` to `noso`), and the tick its last life ends
-# plays the one with `de` (`nosode`). A scorpion has no `sepde` row, so it
-# dies silent, and that silence is the level's. And the level's WATER
+# pops; and the level's WATER
 # stands: while any of its three authored columns runs, the row named
 # `wodospad` — "waterfall", the same word as the class `ZWODOSPD` the
-# level places — runs with them. The engine only ever asks for a row by
-# its authored name; a level whose list does not carry that word is silent
+# level places — runs with them. The engine asks for those rows by their
+# authored name; a level whose list does not carry that word is silent
 # for that event, so a different level's list changes what is heard and
 # nothing else.
-# WHERE AN ATTACK IS HEARD: AT THE BITE, NOT AT THE WIND-UP. Both the
-# lion and the animals are asked at the first tick of the `ATC_ON`…`ATC_OFF`
-# window their own records arm — for the lion that is `Lion::fight_hit_open`
-# (`miecz`), for an animal `Creature::striking` (`pajakat`, `nosoat`,
-# `sepat`). It matters more than it sounds like: the spider's `A_ATAK` is
-# twelve rows of 400 ms and its bite is armed at its SEVENTH, so a sound at
-# the tick its state begins is heard half a second before anything reaches
-# the lion — the exact desync the physics already fixed once in
-# `its_bite_is_open_where_its_own_rows_arm_it`, reproduced in the ears. The
-# row is short (`pajakat` is 0.24 s), so it ends with the bite it belongs
-# to, and one blow is one sound, not one per tick of the window. The same
-# law answers a state that LOOPS: `A_KILOF`'s rows end in `GOTO_REL 3` and
+# THE ANIMALS ARE NOT ASKED BY NAME — THEY ASK. Every animal here has a
+# script, and its states say what they sound like (`sample=` + `smpauto`,
+# above), so the name law is not needed for them and the row number goes
+# straight to `Sound::play_index`: the louse's bite is `liszkat`, its pain
+# AND its death are the one row `liszka`; the rhino's attack is `nosoat`,
+# its pain `nosor` and its death `nosode` — three DIFFERENT rows, and the
+# middle one is not `noso` + anything, which is why no name law could ever
+# have found it; its vultures answer with `sepat`, hurt with `sep`, and
+# die without a sound because `SEP.MOV` writes no `A_DEAD` row. That is
+# the level's silence, not an oversight here, and a test keeps it:
+# `an_animal_the_level_says_nothing_about_makes_nothing`. What an animal
+# asks, when it asks it, is `Creature::just_asked`; one state asks once,
+# so one attack, one pain and one death are one row each, and the animal's
+# states own the clock — `ask_at` turns the state's `smpauto` row into
+# seconds by the same sum of row durations `strike_rows` uses for its
+# reach, so the sound and the art are on the same frame.
+# WHERE AN ATTACK IS HEARD: WHERE THE LEVEL WROTE IT. For an animal that
+# is its state's own row, and the level does not agree with itself:
+# `[A_ATAK]` of `SEP.MOV` and `LICHA3.MOV` write `smpauto` on the very
+# row that arms `ATC_ON` (rows 4 and 3), so their cry is on the bite —
+# while `PAJAKZ.MOV` and `NOS.MOV` write it on their FIRST row, a whole
+# wind-up before the bite at rows 6 and 3. Both are the level's word and
+# this engine plays both as written; the earlier "always at the bite" law
+# was this engine guessing, and the spider's hiss now starts with its
+# wind-up because `PAJAKZ.MOV` says it does. The lion has no state-driven
+# ask yet, so his blade keeps the first law: `Lion::fight_hit_open` is the
+# first tick of the `ATC_ON`…`ATC_OFF` window his own records arm.
+# That is worth the trouble it took: the spider's `A_ATAK` is twelve rows
+# of 400 ms and its bite is armed at its SEVENTH, so a sound taken at the
+# tick its state begins is heard half a second before anything reaches the
+# lion — the same desync the physics had already fixed once in
+# `its_bite_is_open_where_its_own_rows_arm_it`, reproduced in the ears.
+# Where an animal's rows put its row, that is where it is heard; the
+# sounds are short (`pajakat` is 0.24 s) and one state asks once, not one
+# row per tick of the window. The same ask-when-the-row-comes law answers
+# a state that LOOPS: `A_KILOF`'s rows end in `GOTO_REL 3` and
 # every pass of them is one pull at the rock — the level's own log says
 # "-40 px a pull over 1.00 s" — so `kilof.wav`, 0.1 s of one chip, is asked
 # at the first tick of every pass (`Lion::just_chopped`). Played at the key
@@ -1386,34 +1408,32 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # dropping it would be a lie about the world. The pool itself is silent,
 # because this level's list has no row for a lake: `lewzwody` is the lion in
 # the water, `wodospad` is the falling of it, and nothing else.
-# THE TWO PLACES THE NAME LAW NEEDS READING, AND BOTH ARE MARKED.
+# THE PLACE THE NAME LAW STILL NEEDS, AND THE PLACE IT WAS WRONG.
 # 1. `miecz` means sword, and ZARIA.01 has exactly one blade row while the
 # blades it puts in his hand are the machete and the packa — so that row
 # answers a blade's blow (ENGINE READING). It is played at the FIRST TICK
 # of `Lion::fight_hit_open`, the `ATC_ON`…`ATC_OFF` window the original's
 # one law of damage opens, so the sound sits on the row the blow actually
 # lands rather than on the key press: a swing interrupted before its
-# window opens is silent, because nothing was swung. 2. An animal's row is
-# its own class name with the act on the end, and the level ABBREVIATES
-# its own names — the class it places is `NOSOROG`, its two rows read
-# `noso` — so a row resolves when its word is the class name whole or at
-# least four letters of it, and a class whose name ends in a digit is the
-# same animal placed again with its own art (`SEP`, `SEP2`), so `sepat`
-# answers both (`Sound::play_action` is that law, and its tests are the
-# whole of it). The rule deliberately matches nothing else: `spider` is not
-# a name any creature here carries and stays unplayed, as do the rows that
-# name a thing rather than an act — `nosor`, `liszka`, `sep`. And `metal`
-# (1.64 s, a flat envelope, no attack and no decay) stays unbound: nothing
-# in the level or the code says what rings like that, and guessing would be
-# this engine's sound, not the level's.
+# window opens is silent, because nothing was swung. 2. THE ANIMAL HALF OF
+# THAT LAW WAS THIS ENGINE GUESSING. It read the class name off the
+# placement and added the act — `PAJAK` + `at` → `pajakat`, and the
+# rhino's row found through the level's own abbreviation `noso` — and it
+# worked for exactly the rows that happen to be shaped that way, while
+# `nosor` (the rhino's pain), `liszka` (the louse's pain AND its death)
+# and `sep` (the vulture's) stayed unplayed because no class is named
+# `nosor`. The level writes those three on its states instead, and the
+# guess is gone with the code that made it: no class name is matched to a
+# row anywhere in the runtime now. `spider` still plays on no event,
+# because nothing in this level names it (states included) — and `metal`
+# is no longer unbound by any reading: it is `[A_BORRING] sample=2`, the
+# lion's Walkman, which is the next thing here to be played.
 # WHY `lewzwody` MATTERS MORE THAN ITS NAME: of the 27 rows, 26 ask 16 400
 # Hz and exactly ONE asks lower — 13 400 — and that one is the lion in the
 # water. The level pitched his underwater voice DOWN, and it wrote it as a
 # number in its own list rather than as an effect: this is what the
 # asked-rate law above is for, and the log line below is what it sounds
-# like. `metal` (1.64 s, flat), `liszka`/`liszkat` and the standing
-# `wodospad` wait for the reading of the name law that justifies them, not
-# for a slot in the code.
+# like.
 cargo run -p ll_game -q -- --spawn "260,200" --steps 500 --script "a3"
 RUST_LOG=info,ll_game::sound=debug  # and the level says, in its own words:
 #   [INFO ll_game::sound] sound: Default Audio Device at 44100 Hz — 27 samples
@@ -1481,15 +1501,42 @@ cargo run -p ll_game -q -- --give machete --spawn "1000,600" --steps 600 --scrip
 #   [INFO ll_game] machete attacks (Up): 1 blows, this one 36 ticks,
 #                  strike open at ticks [(12, 36)]
 #   [DEBUG ll_game::sound] sound: miecz.wav plays for 90 ms at the asked rate
-# and the animals, each named by the word the level uses for it — the
-# rhino's attack at the tick its own `ATC_ON` row puts its bite out, its
-# death at the tick its last life ends:
+# and the animals, asked by their own states at the rows those states
+# write: the rhino's `A_ATAK` asks `nosoat` on its FIRST row (its bite is
+# three rows later — the level's timing, not this engine's), being hit is
+# `nosor` at once, and dying is `nosode` four rows into its `A_DEAD`:
 cargo run -p ll_game -q -- --give coconut --give coconut --give coconut \
     --spawn "1660,590" --steps 1400 --script "i0.5,t0.2,i2.5,t0.2,i2.5,t0.2,i2"
 #   [DEBUG ll_game::sound] sound: nosoat.wav plays for 643 ms at the asked rate
 #   [INFO ll_game] the nosorog hits the lion for 10 at (1699,671): energy 90
+#   [INFO ll_game] the thrown pocisk reaches the nosorog at (1761,684): life 60 -> 25
+#   [DEBUG ll_game::sound] sound: kokos.wav plays for 527 ms at the asked rate
+#   [DEBUG ll_game::sound] sound: nosor.wav plays for 757 ms at the asked rate
 #   [INFO ll_game] the thrown pocisk reaches the nosorog at (1829,683): life 25 -> -10, it dies
-#   [DEBUG ll_game::sound] sound: nosode.wav plays for 1104 ms at the asked rate
+#   [DEBUG ll_game::sound] sound: kokos.wav plays for 527 ms at the asked rate
+#   [DEBUG ll_game::sound] sound: nosode.wav plays for 1 104 ms at the asked rate
+# `nosor` and `nosode` are two different rows for two different states —
+# and being hit made no sound at all before this, because the level wrote
+# it where no name law looks. The louse is the other half of the same
+# record: its bite is `liszkat` at its `ATC_ON` row and its pain and its
+# death are the one row `liszka`, a LIZARD's word for a class named
+# `LICHA`, a louse.
+cargo run -p ll_game -q -- --spawn "200,640" --script "i0.2,x,i2,x,i2"
+#   [INFO ll_game] the lion's blow lands on the licha at (246,682): life 20 -> -15, it dies
+#   [DEBUG ll_game::sound] sound: liszka.wav plays for 375 ms at the asked rate
+#   [DEBUG ll_game::sound] sound: liszkat.wav plays for 231 ms at the asked rate
+# and its vultures, which have a pain (`sep`, one row into `A_DOSTAL`)
+# and no death: `SEP.MOV` names no `A_DEAD` sample, so the throw that ends
+# one is heard as the fruit and then silence — the level's silence.
+cargo run -p ll_game -q -- --spawn "180,510" --give coconut --give coconut \
+    --give coconut --steps 4000 --script "i1.5,t0.3,t0.3,t0.3,i4"
+#   [DEBUG ll_game::sound] sound: sepat.wav plays for 677 ms at the asked rate
+#   [INFO ll_game] the thrown pocisk reaches the sep at (290,520): life 40 -> 5
+#   [DEBUG ll_game::sound] sound: kokos.wav plays for 527 ms at the asked rate
+#   [DEBUG ll_game::sound] sound: sep.wav plays for 1 125 ms at the asked rate
+#   [INFO ll_game] the thrown pocisk reaches the sep at (290,520): life 5 -> -30, it dies
+#   [DEBUG ll_game::sound] sound: kokos.wav plays for 527 ms at the asked rate
+#   …and no row after it: the vulture dies quiet, and a rhino roars.
 # and the level's water: standing while its columns run, silent where the
 # level starts with them cut, and silent a thousand px away — one line
 # each, because asking 120 times a second for a row that already stands

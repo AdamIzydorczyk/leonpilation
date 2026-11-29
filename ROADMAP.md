@@ -538,7 +538,9 @@ opening chain. Concrete gaps to close:
   is taken at, not the tick its state begins — and `nosode` the tick its
   last life ends; `pajakat`/`pajakde`, `liszkat`, `sepat` resolve the same way, and
   a scorpion with no `sepde` row dies silent because that is what this
-  level's list says. And the level's STANDING water, heard WHERE IT IS:
+  level's list says. (SUPERSEDED: that name match was this engine reading
+  what the level writes on its states — see the `smpauto` item below, and
+  `Sound::play_action` is gone with it.) And the level's STANDING water, heard WHERE IT IS:
   `Sound::stand(name, level)` / `stand_off` take a row by name and are
   idempotent, so `frame` states the world every tick — an authored
   `ZWODOSPD` column flowing, and `Waterfall::water_distance` saying how far
@@ -571,10 +573,21 @@ opening chain. Concrete gaps to close:
   the state property it is — ZARIA.01's boxes say their own 350 ms open
   time that way, which this engine had been reading out of `transitions`
   as a hand-off to a state called `time` (FORMAT_VERSION 28). PLAYING
-  those rows is the next item: three of the level's animals are mute when
-  they are hit, its louse is mute all the way through, and the row the
-  engine plays as `kokos` is the one row of the 27 that neither a state
-  nor a placement points at — that stays this engine's reading.
+  THEM STARTED: the level's animals now ask their own rows — being hit is
+  `nosor`/`sep`/`liszka`, dying is `nosode`/`liszka`, the louse's bite is
+  `liszkat` — at the second the state's `smpauto` row says, and
+  `Sound::play_action`, the `-at`/`-de` name match this engine wrote
+  before the level's own word was readable, is gone. Three of its animals
+  that were mute when struck now answer, its louse is heard end to end,
+  and its vultures die silent because `SEP.MOV` names no `A_DEAD` row.
+  Two things that listening will decide: `PAJAKZ.MOV` and `NOS.MOV` write
+  their attack word on the state's FIRST row, a whole wind-up before the
+  bite at rows 6 and 3, so the hiss and the grunt now start before
+  anything reaches the lion — the level's timing, and it may be wrong for
+  playability. Still unplayed: `kokos` is the one row of the 27 that
+  neither a state nor a placement points at (an ENGINE READING — it is
+  played as the fruit's flight ending), and `metal` is `[A_BORRING]`'s,
+  which the Walkman item is about.
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.
