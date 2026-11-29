@@ -35,10 +35,23 @@ opening chain. Concrete gaps to close:
   authored too — `GRABG` headers
   expand through their `.grp` members into `GRABOBJ` placements
   (stick, pickaxe) with their real sprites and class-correct
-  GWIAZDKI sparkles. Still open:
-  the lion's interact states (`A_PALMA`, `A_KAMIEN`, `A_PATYK`) — items
-  are picked up on touch today; whether the original required the action
-  key is unsettled)*
+  GWIAZDKI sparkles. What the action key IS is no longer unsettled: it is
+  written out in `[A_DRAP]` of the lion's own script, one raiser per
+  answer, and the tool in his hand is part of the condition —
+  `A_FIGHT(1)=K_FIRE,K_F1` (machete), `A_FG_PACKA(1)=K_FIRE,K_F2`,
+  `A_KAMIEN(1)=K_FIRE,AC_STONE,K_F3` (the stick, and only where the level
+  says a stone is), `A_KILOF(1)=K_FIRE,AC_KILOF,K_F4` (the pickaxe at its
+  one place), `A_RZUT(1)=K_ALT` (throwing the fruit he carries),
+  `A_TURN(1)=K_BKWD` and `A_TURN_BACK(1)=K_UP,AC_DRAB_CATCH` (turning),
+  and the two wind-ups no key of ours has ever drawn:
+  `A_KAMIEN_PR(1)=K_FIRE,K_F3` / `A_KILOF_PR(1)=K_FIRE,K_F4` — a tool key
+  held with no target here raises the HELD pose (`WAIT K_NEVER` on its
+  last row), ended only by `!K_FIRE` or by the tool going out of his hand
+  (`!K_F3`). `A_KAMIEN` itself is the stone work — done, the boulder item
+  below — and its first two rows write `M -5,0`: he walks 5 px into the
+  stone as he works it, which this engine does not do yet. Items are still
+  picked up on touch today, and `A_PALMA`/`A_PATYK` belong to other
+  levels' lion scripts, not to ZARIA.01's)*
 - the level's own machinery at the lake: the three waterfalls
   (`ZWODOSPD` headers + `wodospad.grp`), the pool (`WODA`) and the
   three boulders (`KAMIEN`) above the falls
@@ -86,10 +99,14 @@ opening chain. Concrete gaps to close:
   behind the boulder stations) and the engine adds none of its own — the
   only faces that join during play are a seated stone's own, from the
   `SOLID` word its `A_STAND` writes. Still
-  open there: the original raises `AC_BLOK` and its lion answers with
-  `A_ZABLOK(x)` — walking against the face until a key turns him or the
-  ground goes — where this engine only stops him at the face, and the
-  level's ceilings (`sufity=`) are not read at all.)*
+  open there: the original raises `AC_BLOK` and hands `A_WALK` to
+  `A_ZABLOK(x)` — which is the SAME picture: `A_WALK` and `A_ZABLOK` are
+  identical row lists in `LEW.MOV` (the `walk` sheet, 12 rows fed 6 px a
+  row), so what the player sees against a face is what this engine already
+  gives him — the walk pose going while the face holds him. What is not
+  modelled is the state itself and its own exits (`A_FALL_DOWN(1)=AC_ONAIR`
+  on air, back to `A_WALK` while a key is held). The ceilings are not an
+  open item for this level: `ZARIA1.DES` writes `sufity=none.des`.)*
 - the lion's own water chain: `A_WPAD` (the fall in, `seq=wet`) and
   `A_WYJSCIE` (the way out, `seq=dry`), raised by `AC_ONAIR,AC_DRECT`
   against the level's single region box, each played once at its own row
