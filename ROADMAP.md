@@ -515,12 +515,20 @@ opening chain. Concrete gaps to close:
   `miecz` at the first tick of a blade's authored strike window
   (`ATC_ON`…`ATC_OFF`, so the sound is on the blow, not the press —
   ENGINE READING, one blade row for the two blades this level gives
-  him), `katapult` at the fling and `balon` at the pop. Still open, in
-  this order: the animals by the `-at`/`-de` law (`pajakat`, `nosoat`,
-  `sepat`…), the level's STANDING sounds — `wodospad` while its three
-  authored columns stand, and the lake — which need a loop that is
-  started and stopped by state, not an event — the `.MOD` music, which
-  nothing here decodes yet, and `metal`, which no name law explains
+  him), `katapult` at the fling and `balon` at the pop. And the ANIMALS,
+  by the same law: `Sound::play_action` resolves the class name the level
+  placed (whole, or abbreviated the way the level abbreviates it — its
+  `NOSOROG` rows read `noso`; `SEP2` is `SEP` again with its own art) with
+  `at` for the attack and `de` for its death, so `nosoat` answers the tick
+  the animal's own `A_ATAK` begins and `nosode` the tick its last life
+  ends; `pajakat`/`pajakde`, `liszkat`, `sepat` resolve the same way, and
+  a scorpion with no `sepde` row dies silent because that is what this
+  level's list says. Still open, in this order: the level's STANDING
+  sounds — `wodospad` while its three authored columns stand, and the
+  lake — which need a loop that is started and stopped by state, not an
+  event — the `.MOD` music, which nothing here decodes yet, and the rows
+  no name law explains: `metal`, and the plain calls `nosor`, `liszka`,
+  `sep`, `spider`, and `metal`, which no name law explains
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.

@@ -287,6 +287,12 @@ pub struct Creature {
     /// (the throw). One throw per gesture.
     throwing: bool,
     threw: bool,
+    /// One-shot: set on the tick this animal's attack state begins, and
+    /// taken by `just_attacked`. Its own rows say when the attack is, and
+    /// the level's sound list says what it sounds like (`pajakat` =
+    /// `PAJAK` + `at`): the two meet once per attack, which is what this
+    /// flag is for.
+    attack_announced: bool,
     /// Where the aim of the attack that is running now points: the
     /// middle of the lion, as of the row the hand opened on. The
     /// animal's own answer to "what am I throwing at".
@@ -403,6 +409,7 @@ impl Creature {
             ammo: false,
             throwing: false,
             threw: false,
+            attack_announced: false,
             aim_at: (0.0, 0.0),
             animator: Animator::new(),
             moved: 0.0,
@@ -578,6 +585,15 @@ impl Creature {
             self.phase_seconds = self.hit_len;
         }
         true
+    }
+
+    /// True once, on the tick its attack state begins (`attack_announced`).
+    /// The caller need not be in reach: an attack that bites nothing still
+    /// happened, and a row named `…at` is the level's word for the attack,
+    /// not for its result — the same law as the lion's blade sounding at
+    /// the first tick of its own strike window.
+    pub fn just_attacked(&mut self) -> bool {
+        std::mem::replace(&mut self.attack_announced, false)
     }
 
     /// Whether the animal is inside the part of its own attack where the
@@ -824,6 +840,7 @@ impl Creature {
             self.attack_timer = self.attack_len;
             self.throwing = self.ammo && !self.reach_covers(lion);
             self.threw = false;
+            self.attack_announced = true;
             self.aim_at = lion_aim(lion);
             log::debug!(
                 "actor {} starts its attack at the lion {} px to its {}: \

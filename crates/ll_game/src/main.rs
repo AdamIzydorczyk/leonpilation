@@ -2494,6 +2494,11 @@ fn step_throws(
                     // The fruit's own row, at the moment its flight is
                     // stopped by a body.
                     sound.play("kokos.wav");
+                    if c.phase() == Phase::Dying {
+                        // and, if that body was the animal's last, the
+                        // level's word for the animal dying.
+                        sound.play_action(&kind_of(objects, c.src_index), "de");
+                    }
                     t.spend();
                     break;
                 }
@@ -3506,6 +3511,11 @@ fn step_fight(
                 // facing, because that is the frame of art the picture
                 // takes the place of (`fallen_picture_place`).
                 animal_left_behind(&level.manifest, objects, c, left_behind);
+                // Its death, in the level's word for it: the row named
+                // for the animal with `de` on the end (`pajakde`,
+                // `nosode`). A level that wrote no such row lets it die
+                // silent, and that is its own silence, not ours.
+                sound.play_action(&kind_of(objects, c.src_index), "de");
             }
         }
     }
@@ -3543,11 +3553,26 @@ fn step_fight(
             );
             if c.phase() == Phase::Dying {
                 animal_left_behind(&level.manifest, objects, c, left_behind);
+                sound.play_action(&kind_of(objects, c.src_index), "de");
             }
         }
     }
     if !lion.fighting() {
         *active = None;
+    }
+
+    // What an animal's attack SOUNDS like is its own row: the level names
+    // it for the animal and the act — `pajakat` is `PAJAK` + `at`,
+    // `sepat` is `SEP` + `at`, and the rhino is `noso` because that is how
+    // the level shortens `NOSOROG` (`Sound::play_action` holds that law).
+    // One line per attack, at the tick its own state began it: the same
+    // point the law takes the lion's blade at, so a bite that reaches
+    // nobody still sounds like the animal that made it, and an animal the
+    // level has no row for is silent.
+    for c in creatures.iter_mut() {
+        if c.just_attacked() {
+            sound.play_action(&kind_of(objects, c.src_index), "at");
+        }
     }
 
     // Their blows. An animal with an attack state bites at the strike of

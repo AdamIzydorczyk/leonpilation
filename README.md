@@ -1267,20 +1267,34 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # plays `lewglaz`, the fruit leaving his hand plays `rzut` and that
 # flight's end plays `kokos`, a blade's strike plays `miecz`, the
 # catapult's fling plays `katapult` and a balloon plays `balon` as it
-# pops. The engine only ever asks for a row by its authored name; a level
-# whose list does not carry that word is silent for that event, so a
-# different level's list changes what is heard and nothing else.
-# THE ONE PLACE THE NAME LAW NEEDS READING, AND IT IS MARKED: `miecz`
-# means sword, and ZARIA.01 has exactly one blade row while the blades it
-# puts in his hand are the machete and the packa — so that row answers a
-# blade's blow (ENGINE READING). It is played at the FIRST TICK of
-# `Lion::fight_hit_open`, the `ATC_ON`…`ATC_OFF` window the original's one
-# law of damage opens, so the sound sits on the row the blow actually
+# pops; and of the animals, the tick its own attack state begins plays the
+# row named for that animal with `at` on the end (`nosoat` — the level
+# shortens its own `NOSOROG` to `noso`), and the tick its last life ends
+# plays the one with `de` (`nosode`). A scorpion has no `sepde` row, so it
+# dies silent, and that silence is the level's. The engine only ever asks
+# for a row by its authored name; a level whose list does not carry that
+# word is silent for that event, so a different level's list changes what
+# is heard and nothing else.
+# THE TWO PLACES THE NAME LAW NEEDS READING, AND BOTH ARE MARKED.
+# 1. `miecz` means sword, and ZARIA.01 has exactly one blade row while the
+# blades it puts in his hand are the machete and the packa — so that row
+# answers a blade's blow (ENGINE READING). It is played at the FIRST TICK
+# of `Lion::fight_hit_open`, the `ATC_ON`…`ATC_OFF` window the original's
+# one law of damage opens, so the sound sits on the row the blow actually
 # lands rather than on the key press: a swing interrupted before its
-# window opens is silent, because nothing was swung. `metal` (1.64 s, a
-# flat envelope — no attack, no decay) stays unbound: nothing in the level
-# or the code says what rings like that, and guessing would be this
-# engine's sound, not the level's.
+# window opens is silent, because nothing was swung. 2. An animal's row is
+# its own class name with the act on the end, and the level ABBREVIATES
+# its own names — the class it places is `NOSOROG`, its two rows read
+# `noso` — so a row resolves when its word is the class name whole or at
+# least four letters of it, and a class whose name ends in a digit is the
+# same animal placed again with its own art (`SEP`, `SEP2`), so `sepat`
+# answers both (`Sound::play_action` is that law, and its tests are the
+# whole of it). The rule deliberately matches nothing else: `spider` is not
+# a name any creature here carries and stays unplayed, as do the rows that
+# name a thing rather than an act — `nosor`, `liszka`, `sep`. And `metal`
+# (1.64 s, a flat envelope, no attack and no decay) stays unbound: nothing
+# in the level or the code says what rings like that, and guessing would be
+# this engine's sound, not the level's.
 # WHY `lewzwody` MATTERS MORE THAN ITS NAME: of the 27 rows, 26 ask 16 400
 # Hz and exactly ONE asks lower — 13 400 — and that one is the lion in the
 # water. The level pitched his underwater voice DOWN, and it wrote it as a
@@ -1351,6 +1365,15 @@ cargo run -p ll_game -q -- --give machete --spawn "1000,600" --steps 600 --scrip
 #   [INFO ll_game] machete attacks (Up): 1 blows, this one 36 ticks,
 #                  strike open at ticks [(12, 36)]
 #   [DEBUG ll_game::sound] sound: miecz.wav plays for 90 ms at the asked rate
+# and the animals, each named by the word the level uses for it — the
+# rhino's attack at the tick its own `A_ATAK` begins, its death at the
+# tick its last life ends:
+cargo run -p ll_game -q -- --give coconut --give coconut --give coconut \
+    --spawn "1660,590" --steps 1400 --script "i0.5,t0.2,i2.5,t0.2,i2.5,t0.2,i2"
+#   [DEBUG ll_game::sound] sound: nosoat.wav plays for 643 ms at the asked rate
+#   [INFO ll_game] the nosorog hits the lion for 10 at (1699,671): energy 90
+#   [INFO ll_game] the thrown pocisk reaches the nosorog at (1829,683): life 25 -> -10, it dies
+#   [DEBUG ll_game::sound] sound: nosode.wav plays for 1104 ms at the asked rate
 # Every one of those scenarios ends on the same picture it ended on before
 # any of this existed, sound on or with `--mute`: `w4.9` from (1500,190)
 # at bea0f98a…, `a1` from (1150,660) at 4d6b0ec7…, `a3` from (260,200) at

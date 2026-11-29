@@ -219,6 +219,53 @@ impl Sound {
         }
     }
 
+    /// Plays the row this level names for `actor` (a class name as the
+    /// level wrote it, `PAJAK`) performing `action` (`"at"`, `"de"`).
+    ///
+    /// This is the level's own naming law, not a table this engine keeps:
+    /// rows are named for the thing that makes the sound, and an animal's
+    /// row is that animal's name with `at` for its attack and `de` for its
+    /// death — ZARIA.01 places `PAJAK` and writes `pajakat` and `pajakde`,
+    /// `LISZKA` and writes `liszkat`, `SEP` and `SEP2` and writes `sepat`.
+    ///
+    /// ENGINE READING, and narrow on purpose: the level abbreviates its own
+    /// names — the rhino class it places is `NOSOROG` and its two rows read
+    /// `noso` — so a row matches when its word is the class name itself or
+    /// a prefix of it at least four letters long, and a class name ending
+    /// in a digit is the same animal placed again with its own art (`SEP`,
+    /// `SEP2`), so its rows resolve for both. Nothing else matches: the
+    /// row called `spider` is not a name any creature here carries, and a
+    /// level that has no `sepde` is silent when the scorpion dies.
+    pub fn play_action(&self, actor: &str, action: &str) {
+        match self.row_for_action(actor, action) {
+            Some(name) => self.play(name),
+            None => log::debug!("sound: this level names no {action} for {actor}"),
+        }
+    }
+
+    /// Which row of the list names `actor` doing `action`, by its file
+    /// name — the name question `play_action` asks, kept apart from the
+    /// mixer so the law can be answered by a test with no sound card.
+    fn row_for_action(&self, actor: &str, action: &str) -> Option<&str> {
+        let actor = actor.trim_end_matches(char::is_numeric).to_lowercase();
+        self.by_name
+            .keys()
+            .filter(|file| {
+                let word = file.strip_suffix(".wav").unwrap_or(file);
+                match word.strip_suffix(action) {
+                    // A row only counts if what comes before the act is
+                    // the animal's own name — whole, or abbreviated the way
+                    // the level abbreviates it (at least four letters of it).
+                    Some(stem) => stem == actor || (stem.len() >= 4 && actor.starts_with(stem)),
+                    None => false,
+                }
+            })
+            // The most specific name wins, so a level carrying both a
+            // short form and the whole word is heard in the longer one.
+            .max_by_key(|file| file.strip_suffix(".wav").unwrap_or(file).len() - action.len())
+            .map(String::as_str)
+    }
+
     fn start(&self, sample: &Arc<Sample>) {
         let Some(mixer) = &self.mixer else { return };
         log::debug!(
@@ -537,5 +584,64 @@ mod tests {
         assert!(quiet.by_index.is_empty());
         assert!(quiet.mixer.is_none());
         assert_eq!(quiet.length_ms(&[0.0f32; 441]), 0);
+    }
+
+    /// A bank of row NAMES with no device behind it: the level's naming
+    /// law is a name question, and answering it must not need a sound card.
+    fn bank(names: &[&str]) -> Sound {
+        Sound {
+            by_name: names
+                .iter()
+                .map(|n| {
+                    let s = Sample { name: (*n).to_string(), data: Arc::from(Vec::<f32>::new()) };
+                    ((*n).to_string(), Arc::new(s))
+                })
+                .collect(),
+            ..Sound::default()
+        }
+    }
+
+    #[test]
+    fn an_animal_is_found_by_the_name_the_level_calls_it() {
+        let s = bank(&[
+            "pajakat.wav",
+            "pajakde.wav",
+            "sepat.wav",
+            "nosoat.wav",
+            "nosode.wav",
+            "liszkat.wav",
+            "spider.wav",
+            "lewglaz.wav",
+            "jump.wav",
+        ]);
+        assert_eq!(s.row_for_action("PAJAK", "at"), Some("pajakat.wav"));
+        assert_eq!(s.row_for_action("PAJAK", "de"), Some("pajakde.wav"));
+        assert_eq!(s.row_for_action("LISZKA", "at"), Some("liszkat.wav"));
+        assert_eq!(
+            s.row_for_action("NOSOROG", "at"),
+            Some("nosoat.wav"),
+            "the level shortens its own rhino to `noso`, and so it is found"
+        );
+        assert_eq!(s.row_for_action("NOSOROG", "de"), Some("nosode.wav"));
+        assert_eq!(
+            s.row_for_action("SEP2", "at"),
+            Some("sepat.wav"),
+            "SEP2 is the same animal placed again, with its own art"
+        );
+        assert_eq!(s.row_for_action("SEP", "de"), None, "no death row: it dies silent");
+        assert_eq!(s.row_for_action("PTAK", "at"), None, "a bird this level does not name");
+        assert_eq!(s.row_for_action("SPIDER", "at"), None, "`spider` is not a class name here");
+        assert_eq!(s.row_for_action("LEW", "at"), None, "`lewglaz` is a pair, not a lion's attack");
+        assert_eq!(s.row_for_action("PAJAK", "zz"), None, "an act the level never wrote");
+    }
+
+    #[test]
+    fn a_level_naming_an_animal_whole_is_heard_in_the_longer_name() {
+        let s = bank(&["nosoat.wav", "nosorogat.wav"]);
+        assert_eq!(
+            s.row_for_action("NOSOROG", "at"),
+            Some("nosorogat.wav"),
+            "both would match; the whole word is the more specific one"
+        );
     }
 }
