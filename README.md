@@ -1249,20 +1249,38 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # it, and every scenario in this file stays reproducible with or without
 # a sound card.
 # What answers with them so far is EXACTLY what this level authored — its
-# five placements, and the lion's own body. Nothing is invented between
-# the event and the file: the events are matched to rows BY THE ROW'S OWN
-# NAME, which is the level's naming law doing the work (a row is named for
-# the thing that makes it, and the lion's rows are named for him). Its two
-# tools play `przedm` when they are picked up, its question-mark boxes
-# play `surprise` as they open (whether or not they had anything to hand
-# over — the word is on the opening), and its crown plays `korona` as it
-# turns; and of the lion himself, the jump off the ground plays `jump`,
-# the water taking him plays `wpad` — the same word the authored `A_WPAD`
-# this state is made of — the way back out plays `lewzwody` (`lew` +
-# `wody`), and the blow that reaches him plays `au`, the only cry in the
-# list. The engine only ever asks for a row by its authored name; a level
+# five placements, and the lion's own body and hands. Nothing is invented
+# between the event and the file: the events are matched to rows BY THE
+# ROW'S OWN NAME, which is the level's naming law doing the work — a row
+# is named for the thing that makes it, the lion's rows are named for him,
+# a two-word row names the PAIR (`lewglaz` = `lew` + `głaz`: the lion at
+# the boulder), and a tool's row is the very class name the level puts on
+# that tool (`kilof` for the `KILOF` it places). Its two tools play
+# `przedm` when they are picked up, its question-mark boxes play
+# `surprise` as they open (whether or not they had anything to hand over —
+# the word is on the opening), and its crown plays `korona` as it turns;
+# of the lion himself, the jump off the ground plays `jump`, the water
+# taking him plays `wpad` — the same word the authored `A_WPAD` this state
+# is made of — the way back out plays `lewzwody` (`lew` + `wody`), and the
+# blow that reaches him plays `au`, the only cry in the list; and of his
+# hands, the pickaxe into the rock plays `kilof`, the work on a boulder
+# plays `lewglaz`, the fruit leaving his hand plays `rzut` and that
+# flight's end plays `kokos`, a blade's strike plays `miecz`, the
+# catapult's fling plays `katapult` and a balloon plays `balon` as it
+# pops. The engine only ever asks for a row by its authored name; a level
 # whose list does not carry that word is silent for that event, so a
 # different level's list changes what is heard and nothing else.
+# THE ONE PLACE THE NAME LAW NEEDS READING, AND IT IS MARKED: `miecz`
+# means sword, and ZARIA.01 has exactly one blade row while the blades it
+# puts in his hand are the machete and the packa — so that row answers a
+# blade's blow (ENGINE READING). It is played at the FIRST TICK of
+# `Lion::fight_hit_open`, the `ATC_ON`…`ATC_OFF` window the original's one
+# law of damage opens, so the sound sits on the row the blow actually
+# lands rather than on the key press: a swing interrupted before its
+# window opens is silent, because nothing was swung. `metal` (1.64 s, a
+# flat envelope — no attack, no decay) stays unbound: nothing in the level
+# or the code says what rings like that, and guessing would be this
+# engine's sound, not the level's.
 # WHY `lewzwody` MATTERS MORE THAN ITS NAME: of the 27 rows, 26 ask 16 400
 # Hz and exactly ONE asks lower — 13 400 — and that one is the lion in the
 # water. The level pitched his underwater voice DOWN, and it wrote it as a
@@ -1299,6 +1317,44 @@ RUST_LOG=info,ll_game::sound=debug  # the lion's own verbs, same one line each:
 # Nothing about the run changes: `--spawn "1150,660" --steps 400 --script
 # "a1"` with `--mute` and without it both write
 # 4d6b0ec7abe5408ef14dcf37581042e0af253fb5f2ee0c275cfed7b088ec4764.
+cargo run -p ll_game -q -- --give stick --spawn "1455,225" --steps 500 \
+    --script "e,e,a0.2,i0.3,x,i3"
+RUST_LOG=info,ll_game::sound=debug  # his hands: the work on a boulder,
+#   [INFO ll_game] the lion works on the boulder at (1420,231)
+#   [DEBUG ll_game::sound] sound: lewglaz.wav plays for 466 ms at the asked rate
+#   [INFO ll_game] boulder at (1420,231) pried loose
+# and the pickaxe into the rock (the `KILOF_PL` box, README above):
+cargo run -p ll_game -q -- --give pickaxe --spawn "1790,620" --steps 500 \
+    --script "e,e,i0.3,x,i4,w0.6"
+#   [INFO ll_game] the lion puts the pickaxe into the rock at (1790,622)
+#   [DEBUG ll_game::sound] sound: kilof.wav plays for 107 ms at the asked rate
+# and the throw, at the row its own art has no fruit in — and the fruit's
+# own row where its flight is stopped by a body:
+cargo run -p ll_game -q -- --give coconut --spawn "1550,660" --steps 400 \
+    --script "i0.5,t0.2,i1"
+#   [DEBUG ll_game::sound] sound: rzut.wav plays for 657 ms at the asked rate
+#   [INFO ll_game] the fruit leaves his hand at (1582,654): tick 64 of the throw
+#   [INFO ll_game] the thrown pocisk reaches the nosorog at (1689,685): life 60 -> 25
+#   [DEBUG ll_game::sound] sound: kokos.wav plays for 527 ms at the asked rate
+# and the level's two gadgets, at the one act each of them performs:
+cargo run -p ll_game -q -- --spawn "320,560" --steps 700 --script "i4"
+#   [INFO ll_game] gadget katapult triggered
+#   [DEBUG ll_game::sound] sound: katapult.wav plays for 685 ms at the asked rate
+#   [INFO ll_game] catapult fling at (320,607)
+cargo run -p ll_game -q -- --spawn "1262,420" --energy 60 --steps 400 \
+    --script "i0.5,w0.3,j0.6,w0.2,j0.6"
+#   [DEBUG ll_game::sound] sound: balon.wav plays for 369 ms at the asked rate
+#   [INFO ll_game] the balloon at (1270,460) pops: energy 92
+# and a blade, at the row the state armed as the strike — the first tick
+# of the window its own record writes between `ATC_ON` and `ATC_OFF`:
+cargo run -p ll_game -q -- --give machete --spawn "1000,600" --steps 600 --script "x,i2"
+#   [INFO ll_game] machete attacks (Up): 1 blows, this one 36 ticks,
+#                  strike open at ticks [(12, 36)]
+#   [DEBUG ll_game::sound] sound: miecz.wav plays for 90 ms at the asked rate
+# Every one of those scenarios ends on the same picture it ended on before
+# any of this existed, sound on or with `--mute`: `w4.9` from (1500,190)
+# at bea0f98a…, `a1` from (1150,660) at 4d6b0ec7…, `a3` from (260,200) at
+# cefa9acc…
 # THE LOOK OF THEM — what the original actually draws. Its power-ups are
 # PROPS with their own art, placed by the level that can offer them:
 # KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of

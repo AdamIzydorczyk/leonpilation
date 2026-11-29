@@ -373,6 +373,10 @@ struct Game {
     /// The attack the last tick was playing (`Lion::fight_id` counts
     /// them): a new id is a new attack, and its rows start again.
     prev_fight_id: u32,
+    /// Whether the strike window of the CURRENT blow was open last tick
+    /// (`Lion::fight_hit_open`): the edge into it is the swing itself,
+    /// which is the event the level's blade row answers.
+    prev_hit_open: bool,
     /// Per-object playback state, parallel to `manifest.objects`
     /// (None for static pictures and for creatures — those own their
     /// `Creature` state, whose animator covers playback).
@@ -1207,8 +1211,9 @@ impl Game {
                     &self.powers,
                     level,
                     terrain,
+                    &self.sound,
                 );
-                tick_gadgets(&mut self.gadgets, level, lion);
+                tick_gadgets(&mut self.gadgets, level, lion, &self.sound);
                 for it in &mut self.items {
                     if it.collect(lion.x, lion.y) {
                         let held = self.inventory.add(it.kind);
@@ -1261,10 +1266,16 @@ impl Game {
                         // `A_KILOF` — his own state, raised by that box and
                         // named for that tool (`A_KILOF(1)=K_FIRE,AC_KILOF,
                         // K_F4`) — and not a gesture at a stone.
-                        if !start_chisel(lion, &mut self.inventory) {
+                        if !start_chisel(lion, &mut self.inventory, &self.sound) {
                             let pry = self.pry_ticks;
-                            self.pry_target =
-                                start_pry(&self.boulders, level, lion, &mut self.inventory, pry);
+                            self.pry_target = start_pry(
+                                &self.boulders,
+                                level,
+                                lion,
+                                &mut self.inventory,
+                                pry,
+                                &self.sound,
+                            );
                             if self.pry_target.is_none() {
                                 // Neither the rock nor a stone is here. His
                                 // script's own second answer to this very
@@ -1311,6 +1322,10 @@ impl Game {
                         let id = self.throw_id;
                         self.throw_id += 1;
                         self.thrown.push(Thrown::new(record, (hx, hy), lion.facing, id));
+                        // Row 7 is `rzut.wav` — `rzut`, "throw": the level's
+                        // word for the act, and the act is this row, the one
+                        // its own art has no fruit in.
+                        self.sound.play("rzut.wav");
                         log::info!(
                             "the fruit leaves his hand at ({hx:.0},{hy:.0}): tick {} of the \
                              throw, the row its art has no fruit in it",
@@ -1381,6 +1396,21 @@ impl Game {
                 &self.sound,
                 level,
             );
+            // The swing, at the row the state armed it. `Lion::fight_hit_open`
+            // is the window the original's one law of damage opens
+            // (`ATC_ON`…`ATC_OFF`), so its first tick IS the blow landing,
+            // not a drawing detail — and row 0 of the level's list is
+            // `miecz.wav`: `miecz`, sword. ENGINE READING: ZARIA.01's list
+            // carries one row for a blade and no row for the machete or the
+            // packa by name, and those are the two blades this level puts in
+            // his hand, so the blade row answers the blade's blow. The other
+            // blade-adjacent row, `metal` (1.64 s, a flat envelope), stays
+            // unbound: nothing in the level or the code says what rings like
+            // that, and guessing would be the engine's sound, not the level's.
+            if !self.prev_hit_open && lion.fight_hit_open() {
+                self.sound.play("miecz.wav");
+            }
+            self.prev_hit_open = lion.fight_hit_open();
             // Falling out of the bottom of the map is answered on the
             // tick it happens, like every other part of the world here.
             // It used to sit below the loop — once per FRAME — so the
@@ -2228,6 +2258,7 @@ fn start_pry(
     lion: &mut Lion,
     inventory: &mut Inventory,
     gesture_ticks: i64,
+    sound: &sound::Sound,
 ) -> Option<usize> {
     let facing_left = lion.facing == Facing::Left;
     let nearest = boulders
@@ -2260,6 +2291,12 @@ fn start_pry(
         return None;
     }
     log::info!("the lion works on the boulder at ({bx:.0},{by:.0})");
+    // Row 24 is `lewglaz.wav` = `lew` + `głaz`: the lion AND the boulder,
+    // a two-word row naming the pair — which is exactly this act, and the
+    // only row in the list that names it. It answers the press that starts
+    // the work, not the stone coming loose: the gesture is the event the
+    // player performs.
+    sound.play("lewglaz.wav");
     Some(wanted)
 }
 
@@ -2389,6 +2426,7 @@ fn step_throws(
     powers: &Powers,
     level: &LevelAssets,
     terrain: &Terrain,
+    sound: &sound::Sound,
 ) {
     let objects = &level.manifest.objects;
     let world = world_size(level);
@@ -2413,6 +2451,13 @@ fn step_throws(
                     // the same answer as its teeth: invisibility and the
                     // armor both take it, and it is spent either way.
                     if powers.takes_damage() && lion.hit_from(t.pos().0, t.damage(), hit_len) {
+                        // His cry: the comment above is right that an
+                        // animal's throw IS that animal's attack, so it is
+                        // answered as its teeth are. Row 12, `au.wav`, the
+                        // only cry in the list. NOT the fruit's row: what an
+                        // animal carries is its own record's body (a bird's
+                        // egg among them), and `kokos` is the coconut.
+                        sound.play("au.wav");
                         log::info!(
                             "the thrown {what} reaches the lion at ({:.0},{:.0}): energy {:.0}",
                             t.pos().0,
@@ -2446,6 +2491,9 @@ fn step_throws(
                         c.hp(),
                         if c.phase() == Phase::Dying { ", it dies" } else { "" }
                     );
+                    // The fruit's own row, at the moment its flight is
+                    // stopped by a body.
+                    sound.play("kokos.wav");
                     t.spend();
                     break;
                 }
@@ -2467,6 +2515,13 @@ fn step_throws(
                      nothing, so this engine does"
                 );
             } else {
+                // The ground stopping the lion's own fruit: the fruit's row
+                // again. An animal's body is not a coconut, and the level
+                // has no row for what an egg sounds like, so it stays as
+                // silent as the level left it.
+                if t.thrower().is_none() {
+                    sound.play("kokos.wav");
+                }
                 log::info!(
                     "the thrown {what} comes down at ({x:.0},{y:.0}), {flown:.2} s into its flight"
                 );
@@ -2602,7 +2657,12 @@ fn lake_answers_creatures(
     );
 }
 
-fn tick_gadgets(gadgets: &mut [Gadget], level: &LevelAssets, lion: &mut Lion) {
+fn tick_gadgets(
+    gadgets: &mut [Gadget],
+    level: &LevelAssets,
+    lion: &mut Lion,
+    sound: &sound::Sound,
+) {
     for g in gadgets {
         let Some(obj) = level.manifest.objects.get(g.src_index) else { continue };
         g.step(obj, PHYS_DT);
@@ -2618,6 +2678,12 @@ fn tick_gadgets(gadgets: &mut [Gadget], level: &LevelAssets, lion: &mut Lion) {
             });
             if still_on {
                 lion.launch(gadgets::FLING_VELOCITY, gadgets::FLING_DRIFT_X);
+                // Row 3 is `katapult.wav`, and the class the level places
+                // here is the catapult: the row is named for the thing and
+                // this is the one act it performs. It answers the fling,
+                // not the wind-up — a throw the lion walked off of stays
+                // silent, like the plant that ends "into nothing".
+                sound.play("katapult.wav");
                 log::info!("catapult fling at ({:.0},{:.0})", lion.x, lion.y);
             } else {
                 log::debug!("catapult throw cancelled: the lion left the plant");
@@ -3647,6 +3713,11 @@ fn step_fight(
             continue;
         }
         b.popped = Some(balloon_pop_seconds(objects, b.src_index));
+        // Row 14 is `balon.wav`. The class here is `BAL` and its art is
+        // `balonik.ani` — `balonik`, "little balloon" — and the row is the
+        // level's own word for the same thing: this is the one act a balloon
+        // has, and it names its pop.
+        sound.play("balon.wav");
         // The pop is the level's own state: its `A_DEAD` (`bal_dym`),
         // played once and held while its rows run out.
         let tl = object_state_timeline(&objects[b.src_index], "A_DEAD");
@@ -4595,7 +4666,7 @@ fn level_chisel(regions: &[Region]) -> Option<ChiselZone> {
 /// hand is the one the state's raiser names (`K_F4`), and he is facing
 /// the rock. False when nothing about it answers, which is when the same
 /// key would have been the stone gesture instead.
-fn start_chisel(lion: &mut Lion, inventory: &mut Inventory) -> bool {
+fn start_chisel(lion: &mut Lion, inventory: &mut Inventory, sound: &sound::Sound) -> bool {
     if !lion.chisel_here() {
         return false;
     }
@@ -4610,6 +4681,10 @@ fn start_chisel(lion: &mut Lion, inventory: &mut Inventory) -> bool {
         return false;
     }
     log::info!("the lion puts the pickaxe into the rock at ({:.0},{:.0})", lion.x, lion.y);
+    // Row 8 is `kilof.wav`, and `KILOF` is the class name this level puts
+    // on that tool: the row is named for the thing, and this is the one
+    // thing it does. 108 ms — one chip off the rock.
+    sound.play("kilof.wav");
     true
 }
 
@@ -5371,6 +5446,7 @@ fn main() -> std::process::ExitCode {
         prev_diving_out: false,
         prev_action: None,
         prev_fight_id: 0,
+        prev_hit_open: false,
         object_anims: Vec::new(),
         sparkles: None,
         creatures: Vec::new(),
