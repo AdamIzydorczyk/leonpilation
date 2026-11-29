@@ -54,8 +54,14 @@ opening chain. Concrete gaps to close:
   loose at the row its art stops drawing it. It then rolls the level's
   own ground lines to the x its placement names and stands up in the
   notch at that fall's head, and that fall's column, crest and splash
-  stop; standing is authored `SOLID` so a seated stone is one-way
-  terrain. The level's own `blokady=zar.blk` walls are what stands in
+  stop; `SOLID` is written on `[A_STAND]` alone, so a seated stone is
+  ground at its drawn top AND a body with sides — the original's SOLID
+  pushes a body out of its sides as well as holding it up
+  (`ll_level.c::FUN_00053ae0`), so its two faces join the terrain in the
+  same pass that makes its top ground (`Boulder::side_walls`), and the
+  next stone along stops him AT its face; a waiting or rolling stone
+  carries no such word and presents nothing. The level's own
+  `blokady=zar.blk` walls are what stands in
   the lion's way — cooked into `manifest.walls` and asked of his box
   every step — so its three cliff-top faces close the ground behind the
   boulder stations and `1299,341,118` closes the bank under the third
@@ -74,7 +80,9 @@ opening chain. Concrete gaps to close:
   `manifest.walls` (6 records, `(x, y, ly)` vertical barriers — `0,0,700`
   and `2240,0,700` seal the world, one of them stands inside the third
   fall's column from 28 px under its crest, and three close the cliff top
-  behind the boulder stations) and the engine adds none of its own. Still
+  behind the boulder stations) and the engine adds none of its own — the
+  only faces that join during play are a seated stone's own, from the
+  `SOLID` word its `A_STAND` writes. Still
   open there: the original raises `AC_BLOK` and its lion answers with
   `A_ZABLOK(x)` — walking against the face until a key turns him or the
   ground goes — where this engine only stops him at the face, and the

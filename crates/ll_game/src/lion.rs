@@ -167,6 +167,10 @@ pub const BODY_TOP: f32 = 56.0;
 
 const NEVER: i64 = -1_000_000_000;
 
+/// No face is holding him — the value `Lion::walled_at` starts at and
+/// returns to the moment his body is clear of a wall again.
+const NO_WALL: f32 = f32::MAX;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Facing {
     Right,
@@ -446,6 +450,10 @@ pub struct Lion {
     /// Down held: the crouch intent (`Action::LookDown`) — the same
     /// reading of that key the climb laws already make.
     down_intent: bool,
+    /// The face he is pressed against, if any (`NO_WALL` when he is not
+    /// at one). Only ever read to log a wall once per face instead of
+    /// once per tick — see `met_a_wall`.
+    walled_at: f32,
     /// The water the level offered this tick (its authored `DRECT`
     /// region), set by the caller before each `step` exactly like a
     /// climbable is. See `start_dive`.
@@ -1503,6 +1511,7 @@ impl Lion {
             lift_ticks: 0,
             up_intent: false,
             down_intent: false,
+            walled_at: NO_WALL,
             water: None,
             dive_ticks: 0,
             exit_ticks: 0,
@@ -1654,6 +1663,21 @@ impl Lion {
 
     pub fn animator(&mut self) -> &mut Animator {
         &mut self.animator
+    }
+
+    /// A face stopped him this tick. Said ONCE per face and not once per
+    /// tick — he is against it every tick he keeps walking into it, and
+    /// what a `--script` run has to answer is which face it was and where
+    /// he came to rest at it.
+    fn met_a_wall(&mut self, face: f32) {
+        if (self.walled_at - face).abs() >= 0.01 {
+            log::debug!(
+                "a wall at {face:.0} stops him at ({:.0},{:.0})",
+                self.x,
+                self.y
+            );
+            self.walled_at = face;
+        }
     }
 
     /// One fixed physics tick. Order follows the `platformer` skill's
@@ -2180,12 +2204,17 @@ impl Lion {
             Some(wx) if next_x > self.x => {
                 self.x = wx - BODY_HALF;
                 self.vx = 0.0;
+                self.met_a_wall(wx);
             }
             Some(wx) => {
                 self.x = wx + BODY_HALF;
                 self.vx = 0.0;
+                self.met_a_wall(wx);
             }
-            None => self.x = next_x,
+            None => {
+                self.x = next_x;
+                self.walled_at = NO_WALL;
+            }
         }
 
         if self.grounding.is_some() {

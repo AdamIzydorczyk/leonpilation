@@ -92,8 +92,9 @@ impl Terrain {
     }
 
     /// The walls that stand in a body's way: the level's own records,
-    /// put down once at load. The count is returned so a caller can see
-    /// how many it added.
+    /// put down at load, plus the faces a stone presents when it comes to
+    /// rest in the level (`Boulder::side_walls`). The count is returned
+    /// so a caller can see how many it added.
     pub fn add_walls(&mut self, walls: &[Wall]) -> usize {
         self.walls.extend_from_slice(walls);
         self.walls.len()

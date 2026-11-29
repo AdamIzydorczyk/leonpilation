@@ -255,21 +255,44 @@ cargo run -p ll_game -q -- --energy 60 --spawn "1440,283" --steps 200 --script "
 # by walking against the face (`A_ZABLOK(x)=AC_BLOK`); stopping at the face
 # is that settled end state (the walk-in-place pose is not implemented).
 # Three of them are behind the boulder stations, and each one covers only
-# the vertical band of its own step:
-cargo run -p ll_game -q -- --spawn "1450,270" --script "w0.4"
-#   → stopped at x=1430, his edge at the face of `1462,244,28`
-cargo run -p ll_game -q -- --spawn "1480,231" --script "w0.6"   # → stopped at x=1508
-cargo run -p ll_game -q -- --spawn "1560,140" --script "w0.4"   # → stopped at x=1588
+# the vertical band of its own step. With `RUST_LOG=ll_game=debug` a face
+# that stops him is named once (not once per tick):
+cargo run -p ll_game -q -- --spawn "1400,270" --script "w0.6"
+#   → "a wall at 1462 stops him at (1430,284)": his edge at the face of
+#     `1462,244,28` (started at 1450 he would already be past the face)
+cargo run -p ll_game -q -- --spawn "1480,231" --script "w0.6"
+#   → "a wall at 1540 stops him at (1508,232)"
+cargo run -p ll_game -q -- --spawn "1560,140" --script "w0.4"
+#   → "a wall at 1620 stops him at (1588,187)"
 # and one stands inside the third fall's column (`1299,341,118`), from 28
 # px UNDER its crest down to the bank shelf — so the walk along the bank
 # under the falls is closed there, while the falls themselves are crossed
 # at the top.
 cargo run -p ll_game -q -- --spawn "1240,504" --script "w0.6"
-#   → stopped at x=1267, his edge at the face of that wall
+#   → "a wall at 1299 stops him at (1267,504)", his edge at that face
+# A stone that has COME TO REST joins them: its `A_STAND` carries the
+# authored `SOLID` word and the original's SOLID pushes a body out of its
+# sides, not only up, so seating a boulder puts the two faces of its body
+# into the same terrain (`Boulder::side_walls`; a waiting or rolling
+# stone carries no such word and presents nothing):
+cargo run -p ll_game -q -- --give stick --spawn "1450,270" \
+    --steps 700 --script "e,e,a0.3,x,i2,a2.5"
+#   → "boulder stands at (1308,313)", "the seated stones are part of the
+#     rock now: 2 faces added", and the walk back left ends with
+#     "a wall at 1339 stops him at (1371,283)" — flush at the face of the
+#     stone he planted. On the build before it the same script walks
+#     THROUGH that stone and answers "the lion goes into the water at
+#     (1225,378) … down the column to the pool" — through the rock and
+#     off the cliff, at the foot of the fall he had just closed. He is not shut in: the same
+#     run with `,j0.1,a1.2` after it takes him up onto the stone's top
+#     (`x=1312 y=265`, the top as it is drawn) and off its far side, and
+#     standing on one top he walks ACROSS it — a face starts at the top,
+#     so his own band is never inside it.
 # …and a fall whose stone stands in its head offers nothing. The same walk
 # after that stone is planted (`a0.3,x` works the station at (1360,283)):
 cargo run -p ll_game -q -- --spawn "1450,270" --script "e,e,a0.3,x,i1,a1.2" --give stick
-#   → no "goes into the water": that column is closed and the walk is dry
+#   → no "goes into the water": that column is closed, and the stone
+#     standing in its head stops the walk short of the drop
 # THE PICKAXE AND THE ONE ROCK IT CLIMBS (see `lion::ChiselZone`): the
 # level authors exactly one place for it — `KILOF_PL,1760,590;1832,620`
 # on the east bank, drawn over the platform `1755,626;1814,619`, and a
@@ -971,13 +994,31 @@ cargo run -p ll_game -q -- --spawn "900,688" --steps 72 \
   is the level's own polylines (over the ridges between the falls, into
   the notch in front of one), the roll frames are fed by the distance,
   and a placement's authored y is only where it is DROPPED from, so all
-  three wait ON the ground. Standing is authored `SOLID`, so a seated
+  three wait ON the ground. Standing is authored `SOLID` — the word is
+  written on `[A_STAND]` ALONE (`KAMIEN1.MOV`:
+  `control=BY_X|CHECK_LN|CHECK_ANI|CHECK_LEW|SOLID`; `[A_STOP]` and
+  `[A_GO]` carry none), so a seated
   boulder becomes one-way terrain, at the height of the stone AS DRAWN:
   those sheets pack one stone in eight poses of different sizes
   (`kamien_k1` runs 48..58 px tall), and the top he stands on is the box
   of the frame its `A_STAND` state draws (`Boulder::standing_box`) — not
   the tallest pose of its roll, which left him standing on 6..14 px of
-  air above the stone. Cutting a fall (a boulder seated across its
+  air above the stone. `SOLID` is not only a surface UNDER him either:
+  in the original it pushes a body out of its SIDES as well as holding it
+  up (`ll_level.c::FUN_00053ae0` — "SOLID alone displaces B by the
+  penetration r horizontally, message {1, r, 0}", and "a push UP (dy < 0)
+  is standing on the object"). So the stone that comes to rest also
+  presents the two FACES of its body over the band from its drawn top
+  down to its feet (`Boulder::side_walls`), put into the terrain in the
+  same pass that makes its top ground. A stone standing in front of him
+  IS in his way: walking along the top of one toward the next is stopped
+  at its face instead of walking through the rock he can see (that was
+  the report — "chodil po kamenu a před ním další kámen, tak s ním
+  nekolidoval"). Faces start AT the top, so standing on a stone he is not
+  inside its own band and walks across it and off its edge. And only the
+  seated state carries the word: a waiting stone and a rolling one
+  present nothing, exactly as the original's solidity follows the CURRENT
+  state. Cutting a fall (a boulder seated across its
   column) and the supply being cut (every fall closed, which answers the
   lake's own edge) are the engine's reading, named as such
   in the module docs; nothing in the shipped data says what answers the
@@ -996,12 +1037,18 @@ cargo run -p ll_game -q -- --spawn "900,688" --steps 72 \
   it, and three at the cliff top behind the boulder stations, each
   covering only the band of its own step (which is what makes the cliff
   top a route and not a wall). `ll_cook` copies them verbatim into
-  `manifest.walls` and the game adds them to `Terrain` once at load. The
+  `manifest.walls` and the game adds them to `Terrain` at load — the
+  faces of a stone that comes to rest during play join them, same query
+  (see `Boulder::side_walls` above). The
   original asks them of every mover's box on every step (`ll_block_hit`
   over the box the frame is DRAWN at; the first record that answers
   telescopes the body flush to its face) and its lion answers `AC_BLOK`
   by walking against it (`A_ZABLOK(x)=AC_BLOK`); stopping at the face is
   that state's settled end, and the walk-in-place pose is not done yet.
+  (Named difference: this engine refuses the CROSSING and sets the body
+  flush at the face; it does not push out a body that is ALREADY inside
+  one, which in the level's own geometry happens only where a lion is
+  standing at a station the stone has just rolled out of.)
   A fall
   that runs draws all three of its members moving. Its column is one
   tall strip with NO frames — what the group gives it instead is

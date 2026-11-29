@@ -59,7 +59,7 @@
 use ll_cook::manifest::{PlacedObject, PointI32 as Point, SpriteSheet, frame_at};
 
 use crate::creatures::TIME_FEED_SCALE;
-use crate::terrain::Terrain;
+use crate::terrain::{Terrain, Wall};
 
 /// A released boulder's rate along the ground. `A_GO` is authored
 /// `BY_X`, and the original runs no physics register for a `BY_X`
@@ -623,15 +623,44 @@ impl Boulder {
     }
 
     /// The top of a standing boulder is a real platform: its `A_STAND`
-    /// state is authored `SOLID`. (One-way like every other surface in
-    /// the level, so the lion climbs onto a boulder rather than being
-    /// stopped by it — objects are not each other's walls.)
+    /// state is authored `SOLID`. The surface itself is one-way like
+    /// every other surface of the level, so the lion is put up onto a
+    /// stone by a jump rather than lifted by a step; what stops him
+    /// walking THROUGH one is the stone's own faces, just below.
     pub fn platform(&self) -> Option<Vec<Point>> {
         self.seated.then(|| {
             let top = (self.foot_y - self.h).round() as i32;
             vec![
                 Point { x: (self.x - self.w / 2.0).round() as i32, y: top },
                 Point { x: (self.x + self.w / 2.0).round() as i32, y: top },
+            ]
+        })
+    }
+
+    /// The faces of a seated stone. The same `SOLID` word is what makes
+    /// them: `KAMIEN1.MOV` writes it on `[A_STAND]` alone
+    /// (`control=BY_X|CHECK_LN|CHECK_ANI|CHECK_LEW|SOLID`), and in the
+    /// original a SOLID state does not only hold a body UP — it pushes a
+    /// body out of its SIDES (`ll_level.c::FUN_00053ae0`: "SOLID alone
+    /// displaces B by the penetration r horizontally, message {1, r, 0}";
+    /// "a push UP (dy < 0) is standing on the object"). So a stone that
+    /// has come to rest in front of the lion IS in his way: walking along
+    /// the top of one stone toward the next, he stops at its face instead
+    /// of walking through the rock he can see.
+    ///
+    /// A waiting stone (`A_STOP`) and a rolling one (`A_GO`) write no such
+    /// word and present no faces — the original's solidity follows the
+    /// CURRENT state, and only the seated one carries it. The band starts
+    /// AT the top, which is how a body standing on that top walks across
+    /// it and off the edge without meeting a face of the stone it is on
+    /// (see `Terrain::wall_ahead`: a wall answers only a band that truly
+    /// overlaps it).
+    pub fn side_walls(&self) -> Option<Vec<Wall>> {
+        self.seated.then(|| {
+            let top = self.foot_y - self.h;
+            vec![
+                Wall { x: self.x - self.w / 2.0, top, bottom: self.foot_y },
+                Wall { x: self.x + self.w / 2.0, top, bottom: self.foot_y },
             ]
         })
     }

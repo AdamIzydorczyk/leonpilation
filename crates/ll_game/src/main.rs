@@ -601,6 +601,19 @@ impl Game {
                 Boulder::from_placed(i, o, (w, h), &terrain, world_h)
             })
             .collect();
+        if log::log_enabled!(log::Level::Debug) && !self.boulders.is_empty() {
+            log::debug!(
+                "the stones and the bodies they present: {}",
+                self.boulders
+                    .iter()
+                    .map(|b| format!(
+                        "x={:.0} foot={:.0} body {:.0}x{:.0}",
+                        b.x, b.foot_y, b.w, b.h
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+        }
         // The waterfalls: every `ZWODOSPD,…,wodospad.grp` header's
         // members are one authored set — the column, the flow over its
         // head, the splash at its foot. They are gathered by the header
@@ -990,7 +1003,7 @@ impl Game {
                     &mut self.water,
                     self.args.water_speed,
                     terrain,
-                    level,
+                    &level.manifest,
                     wh,
                 ) && self.water.as_ref().is_some_and(|w| !w.flowing())
                 {
@@ -1794,7 +1807,7 @@ fn start_pry(
 /// answered — its supply is cut, its art becomes the still pool, and
 /// the shore opens. True when any of that happened this tick, which is
 /// when the terrain has to be rebuilt: a seated boulder is one-way
-/// ground. `column_speed` is
+/// ground AND the faces of its body. `column_speed` is
 /// how fast the water of a fall that still runs moves (the engine's own
 /// number is `COLUMN_SPEED_PX_PER_S`; the game lets it be tuned).
 fn step_machinery(
@@ -1803,23 +1816,38 @@ fn step_machinery(
     water: &mut Option<Supply>,
     column_speed: f32,
     terrain: &mut Terrain,
-    level: &LevelAssets,
+    manifest: &Manifest,
     world_h: f32,
 ) -> bool {
     if boulders.is_empty() {
         return false;
     }
     let mut new_ground = Vec::new();
+    let mut new_faces = Vec::new();
     for b in boulders.iter_mut() {
-        let Some(obj) = level.manifest.objects.get(b.src_index) else { continue };
-        if b.step(obj, PHYS_DT, terrain, world_h)
-            && let Some(top) = b.platform()
-        {
-            new_ground.push(top);
+        let Some(obj) = manifest.objects.get(b.src_index) else { continue };
+        if b.step(obj, PHYS_DT, terrain, world_h) {
+            if let Some(top) = b.platform() {
+                new_ground.push(top);
+            }
+            // The same `SOLID` word that makes its top ground makes its
+            // sides a wall: a stone that has come to rest is part of the
+            // rock, and the next one along is IN FRONT of him, not under
+            // his feet.
+            if let Some(faces) = b.side_walls() {
+                new_faces.extend(faces);
+            }
         }
     }
     if !new_ground.is_empty() {
         terrain.add_platforms(&new_ground);
+    }
+    if !new_faces.is_empty() {
+        terrain.add_walls(&new_faces);
+        log::info!(
+            "the seated stones are part of the rock now: {} faces added",
+            new_faces.len()
+        );
     }
     let mut changed = false;
     for f in falls.iter_mut() {
@@ -1831,7 +1859,7 @@ fn step_machinery(
     if !falls.is_empty()
         && falls.iter().all(|f| !f.flowing())
         && let Some(w) = water.as_mut()
-        && let Some(obj) = level.manifest.objects.get(w.src_index)
+        && let Some(obj) = manifest.objects.get(w.src_index)
     {
         w.cut(obj);
         changed = true;
@@ -4452,6 +4480,100 @@ mod tests {
         // so the 26×22 crown covers (1498,600)-(1524,622) — the level
         // put it hanging above the path, and reaching it is a hop.
         assert_eq!(object_picture_box(&m, obj), Some((1498.0, 600.0, 1524.0, 622.0)));
+    }
+
+    /// A stone that has come to rest is part of the rock, not only a
+    /// surface: `KAMIEN1.MOV` writes `SOLID` on `[A_STAND]` alone, and
+    /// the reference build's SOLID pushes a body out of its SIDES
+    /// (`ll_level.c::FUN_00053ae0`) as well as holding it up. The window
+    /// asked for exactly this — walking along the top of one stone, the
+    /// next one ahead has to BE there. So the pass that seats a boulder
+    /// has to put its faces into the same terrain the lion's move asks.
+    #[test]
+    fn seating_a_stone_puts_its_faces_in_the_lion_s_way() {
+        use lion::{BODY_HALF, BODY_TOP};
+        let m = zaria();
+        let world_h = m.level.world_size.h as f32;
+        let mut terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+        let mut boulders: Vec<Boulder> = m
+            .objects
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| Boulder::is_boulder(o))
+            .filter_map(|(i, o)| {
+                let (w, h) = Boulder::standing_box(o, &m.sheets)?;
+                Boulder::from_placed(i, o, (w, h), &terrain, world_h)
+            })
+            .collect();
+        assert_eq!(boulders.len(), 3, "ZARIA.01 places three stones");
+
+        // Walking into a WAITING stone is not stopped: `A_STOP` and `A_GO`
+        // carry no SOLID word, so in the original neither is a body.
+        let first = &boulders[0];
+        assert!(first.side_walls().is_none(), "a held stone presents no faces");
+        assert_eq!(
+            terrain.wall_ahead(
+                first.x - 80.0,
+                first.x - 50.0,
+                BODY_HALF,
+                first.foot_y - BODY_TOP,
+                first.foot_y
+            ),
+            None,
+            "and nothing in the level stops him there yet"
+        );
+
+        for b in boulders.iter_mut() {
+            let obj = &m.objects[b.src_index];
+            assert!(b.release(obj), "every stone names the switch its station answers");
+        }
+        // Worked loose and left to the machinery: the same pass that
+        // makes its top ground adds its faces.
+        for _ in 0..(40.0 / PHYS_DT) as u32 {
+            step_machinery(
+                &mut boulders,
+                &mut Vec::new(),
+                &mut None,
+                0.0,
+                &mut terrain,
+                &m,
+                world_h,
+            );
+        }
+        for b in &boulders {
+            let faces = b
+                .side_walls()
+                .unwrap_or_else(|| panic!("the route ends in its notch: x={}", b.x));
+            assert_eq!(faces.len(), 2, "both of its sides");
+            assert!(
+                faces.iter().all(|w| (w.bottom - b.foot_y).abs() < 0.01),
+                "each face runs down to its feet"
+            );
+            // Walking at its side, on the ground it stands on, he is
+            // stopped AT the face rather than walking through the rock.
+            let got = terrain
+                .wall_ahead(
+                    b.x - 80.0,
+                    b.x - 50.0,
+                    BODY_HALF,
+                    b.foot_y - BODY_TOP,
+                    b.foot_y,
+                )
+                .expect("the stone in front of him is in his way");
+            let left = b.x - b.w / 2.0;
+            assert!(
+                (got - left).abs() < 0.01,
+                "stopped at the face at {left:.0}, not {got:.0}"
+            );
+            // Standing on its top he is not inside its own band: the face
+            // starts AT the top, so he walks across and off the edge.
+            let top = b.foot_y - b.h;
+            assert_eq!(
+                terrain.wall_ahead(b.x - 10.0, b.x + 10.0, BODY_HALF, top - BODY_TOP, top),
+                None,
+                "the top of the stone he stands on is not a wall"
+            );
+        }
     }
 
     /// …and no machine may run the crown. Its rest state really IS
