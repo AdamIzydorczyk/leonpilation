@@ -19,6 +19,7 @@ winit.workspace = true
 wgpu.workspace = true
 glam.workspace = true
 pollster.workspace = true
+cpal.workspace = true
 
 [lints]
 workspace = true

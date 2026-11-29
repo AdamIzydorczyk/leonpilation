@@ -27,6 +27,7 @@ mod items;
 mod lion;
 mod mechanics;
 mod powerups;
+mod sound;
 mod terrain;
 mod thrown;
 
@@ -148,10 +149,18 @@ struct Args {
     /// Render one full-world still (every layer, object, the lion) to a
     /// PNG and exit — no window, for checking placement.
     #[arg(long, value_name = "PATH")]
-    shot: Option<PathBuf>,    /// With --shot: advance the creature simulation this many seconds
+    shot: Option<PathBuf>,
+    /// With --shot: advance the creature simulation this many seconds
     /// before capturing, to check movement headlessly.
     #[arg(long, default_value_t = 0.0)]
     sim: f32,
+    /// No sound. The level's own samples play through the machine's
+    /// output device by default, and a scenario run in a loop from the
+    /// shell does not have to be heard four times to be checked: this
+    /// is the switch for that, and it is also what a machine with no
+    /// output device gets anyway.
+    #[arg(long)]
+    mute: bool,
 }
 
 /// `--spawn X,Y` value parser.
@@ -197,6 +206,11 @@ struct Game {
     window: Option<std::sync::Arc<Window>>,
     surface: Option<WindowBinding<'static>>,
     level: Option<LevelAssets>,
+    /// The level's own sound bank and the device it plays through
+    /// (`sound`). Made when the level is made; a machine with no output
+    /// device, or `--mute`, gets a quiet one, and nothing in the
+    /// simulation is ever asked about it.
+    sound: sound::Sound,
     lion: Option<Lion>,
     terrain: Option<Terrain>,
     cam: Option<FollowCam>,
@@ -890,6 +904,13 @@ impl Game {
             self.items.len(),
             level.manifest.hud.len()
         );
+        // The level's OWN sounds: the samples it lists, opened on the
+        // machine's output device, each played at the rate its own row
+        // asked for (`sound`). Done here, with the level, because the
+        // list is the level's — and never fatal: no device, or `--mute`,
+        // leaves a quiet level the simulation cannot tell the difference
+        // about.
+        self.sound = sound::Sound::open(&self.args.assets, &level.manifest, self.args.mute);
         let (vw, vh) = self.view_size(size.width, size.height);
         let (ww, wh) = world_size(&level);
         let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh);
@@ -1168,6 +1189,17 @@ impl Game {
                         let held = self.inventory.add(it.kind);
                         if let Some(i) = it.src_index {
                             self.hidden_objects.push(i);
+                            // The sound of taking it is the one its own
+                            // placement authored: both tool groups write
+                            // `sample=10` on their member lines
+                            // (`KIJ.GRP`, `KILOF.GRP`), and row 10 of
+                            // this level's list is `przedm.wav` —
+                            // `przedmiot`, "object". A pickup whose
+                            // placement names no row stays as silent as
+                            // the level left it.
+                            if let Some(n) = level.manifest.objects[i].sound {
+                                self.sound.play_index(n);
+                            }
                             // An authored group is ONE set: picking up
                             // the tool takes its GWIAZDKI sparkles too.
                             self.hidden_objects
@@ -1321,6 +1353,7 @@ impl Game {
                 &mut self.lives,
                 &mut self.checkpoint,
                 self.departure_ticks,
+                &self.sound,
                 level,
             );
             // Falling out of the bottom of the map is answered on the
@@ -3345,6 +3378,7 @@ fn step_fight(
     lives: &mut u32,
     checkpoint: &mut (f32, f32),
     departure_ticks: i64,
+    sound: &sound::Sound,
     level: &LevelAssets,
 ) {
     let held = inventory.selected();
@@ -3635,6 +3669,13 @@ fn step_fight(
             continue;
         }
         s.spend(box_pop_seconds(objects, s.src_index));
+        // The box's sound is the one its OWN placement authored — both of
+        // this level's `SURPRISE` lines write `sample=19`, and its row is
+        // `surprise.wav`. It plays whether or not the box had anything to
+        // hand over: the word is on the opening, not on the gift.
+        if let Some(n) = objects[s.src_index].sound {
+            sound.play_index(n);
+        }
         let pool = power_effects(objects);
         let given = draw.give(&pool, |e| grant(e, lion, powers, lives));
         match given {
@@ -3690,6 +3731,12 @@ fn step_fight(
         }
         c.turned = true;
         *checkpoint = (c.x, c.y);
+        // And the sound its placement authored: this level's `KORONA`
+        // line writes `sample=18`, whose row is `korona.wav` — the file
+        // is named for the thing, exactly as the placement is.
+        if let Some(n) = objects[c.src_index].sound {
+            sound.play_index(n);
+        }
         // His state, at its own row clock: the authored rows are ticks
         // of the original's 100-unit clock, not milliseconds (see
         // `TIME_FEED_SCALE`), so one turn is a uniform cycle of exactly
@@ -5225,6 +5272,7 @@ fn main() -> std::process::ExitCode {
         window: None,
         surface: None,
         level: None,
+        sound: sound::Sound::default(),
         lion: None,
         terrain: None,
         cam: None,

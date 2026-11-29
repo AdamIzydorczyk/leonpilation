@@ -90,6 +90,13 @@ where the level ends up once its three boulders have been worked and seated.
 It is the same first tick the play reaches on its own — the supply is cut,
 the pool goes still, and what the level placed inside its water comes out of
 it — so that part of the level is a one-line scenario instead of an errand.
+`--mute` runs the level silent. By default the level's OWN samples play
+through the machine's output device at the rates the level asked for (see
+the sound notes below); a scenario replayed in a loop from the shell does
+not have to be heard four times to be checked, and a machine with no
+sound card gets this behaviour anyway. Nothing in the simulation is ever
+asked about it: the same scenario with sound on and with `--mute` runs to
+the same step and the same pixels.
 `--no-bg` is the test view: the backdrop layers AND the painted
 scenery placed as objects (`PICT`/`ANIBACK`/`ANITAB` — including the
 `pict_plan*` backdrop pieces and `pict_lisc0` leaf clusters) all drop
@@ -1204,6 +1211,59 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # level already names in its own log lines — the sword, the jump, the
 # boulder's `metal`, the pickaxe, the crown, the box, the falls — are
 # what answers with these files, at the rate the level asked for.
+# WHAT THE ENGINE DOES WITH THEM NOW: it plays them, at the rate the row
+# asks for, through the machine's own output device (`cpal`, opened once
+# at load, in `crates/ll_game/src/sound.rs`). The asked rate is applied
+# ONCE, at load, because it is a PITCH and a LENGTH at once — not a
+# playback hint:
+#
+# output[k] = input(k · play_rate / device_rate)        ENGINE LAW
+#
+# so a loaded sample holds `frames · device_rate / play_rate` samples and
+# lasts `frames / play_rate` SECONDS, and playback after that is a
+# straight read, one frame per device frame. Linear interpolation only:
+# every rate this level asks (16 400, and 13 400 for `lewzwody`) is
+# BELOW a modern device's, so the conversion only ever interpolates and
+# never folds anything back, and there is nothing to filter away. A row
+# whose rate does not read like a sound card at all (0 Hz, 4 MHz) is
+# played at the rate its own file was recorded at, and the level says so
+# — the alternative is a sample stretched to nothing or to everything.
+# NO VOLUME is authored anywhere in the shipped data, neither in a level
+# nor in the bank, so one master gain is ENGINE LAW: 0.55, which is
+# head-room, because the bank's peaks sit at full scale and two of them
+# landing in the same frame must not clip. The mix sums in f32 and
+# converts to the device's own format once per frame, so a mono sample
+# reaches both channels at one gain, never two.
+# The device is OPTIONAL, and so is hearing it: with no output device, or
+# with `--mute`, this is a quiet level and the simulation cannot tell the
+# difference — sound is an output of the world here, never an input to
+# it, and every scenario in this file stays reproducible with or without
+# a sound card.
+# What answers with them so far is EXACTLY what this level authored, the
+# five placements above, and nothing else: its two tools play `przedm`
+# when they are picked up, its question-mark boxes play `surprise` as
+# they open (whether or not they had anything to hand over — the word is
+# on the opening), and its crown plays `korona` as it turns. The rest of
+# the list waits for the events that would use it, in this engine's own
+# log lines, and `metal`/`przedm`/`liszka` wait for the reading of the
+# name law that justifies them.
+cargo run -p ll_game -q -- --spawn "260,200" --steps 500 --script "a3"
+RUST_LOG=info,ll_game::sound=debug  # and the level says, in its own words:
+#   [INFO ll_game::sound] sound: Default Audio Device at 44100 Hz — 27 samples
+#                          ready, played at the rates the level asked for
+#   [INFO ll_game] collected stick at (224,237) — holding 1
+#   [DEBUG ll_game::sound] sound: przedm.wav plays for 1300 ms at the asked rate
+# 1300 ms is the law, measured: that file is 21 328 frames at its OWN 11 025
+# Hz — 1.93 s — and 21 328 / 16 400 is 1.30 s, which is what the level asked
+# for and what plays. (`korona.wav`: 15 298 frames at 16 000 → 956 s-of-file,
+# 933 ms played. `lewzwody.wav` is the one row asked DOWN: 16 298 at 16 000 →
+# 1.02 s, played at 13 400 → 1 216 ms.) The same run with `--mute` logs
+# "sound: --mute — the level runs silent" and ends on the SAME picture
+# (both halves of `--spawn "260,200" --steps 500 --script "a3"` write
+# cefa9accc1225c9b205076e7b123aa79f91f115aee11cb3fea588cf9e5f86ad7); with
+# sound on, `--spawn "1500,190" --steps 600 --script "w4.9"` still ends at
+# bea0f98a20a0ea7f93fc77c4f309e42cad6c7b93fba565e2c024821135ed8664 — the
+# audio thread never reaches the simulation.
 # THE LOOK OF THEM — what the original actually draws. Its power-ups are
 # PROPS with their own art, placed by the level that can offer them:
 # KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of

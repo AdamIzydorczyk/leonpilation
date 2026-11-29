@@ -1,0 +1,491 @@
+//! Sound: the level's own samples, played at the rates it asked for.
+//!
+//! What the level authored is a list (`manifest.sounds`, cooked from its
+//! own `SAMPLE.DES`) of named rows, each with the rate to play the file
+//! AT, and five of its placements point at a row by index
+//! (`PlacedObject::sound`). This module turns that into sound: it reads
+//! the cooked files (plain PCM mono, decoded by [`ll_format::wav`]),
+//! resamples each one ONCE, at load, so the device plays it at the rate
+//! the level asked for, and mixes the few voices that are playing into
+//! the device's own buffer.
+//!
+//! The resampling is the part the data cares about. A row asking 16 400
+//! Hz for a file recorded at 22 050 Hz is not a hint: it is a pitch and
+//! a length change, and the bank was recorded for those numbers — of 269
+//! files exactly ONE is at 16 400. So `play_rate` is applied here and
+//! nowhere else:
+//!
+//! ```text
+//! output[k] = input(k · play_rate / device_rate)      ENGINE LAW
+//! ```
+//!
+//! which is the ordinary A→B resample with A relabelled to the asked
+//! rate: the result holds `frames · device_rate / play_rate` samples, so
+//! it lasts `frames / play_rate` seconds — shorter and higher than the
+//! file's own length whenever the level asked for a higher rate
+//! (`resample`'s test measures exactly that, on a tone). Linear
+//! interpolation, because every rate this level asks for is BELOW this
+//! machine's device rate (16 400 < 44 100): the conversion only ever
+//! interpolates and never folds anything back, so there is nothing to
+//! filter away.
+//!
+//! The device is optional on purpose. Every scenario in this repo is run
+//! from the shell, on machines that may have no sound card, and a level
+//! that cannot be heard is still the same level: with no device, or with
+//! `--mute`, this is a quiet object and the simulation never notices.
+//!
+//! The mixing runs on the device's own thread, behind one lock: the
+//! callback reads buffers that were prepared at load and allocates
+//! nothing. The worst it can do is start a voice a few milliseconds late,
+//! and nothing in the world is asked about it — sound is an output of the
+//! simulation, never an input to it.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use ll_cook::manifest::{Manifest, SoundEvent};
+use ll_format::wav;
+
+/// What every mixed sample is multiplied by. The bank's peaks sit at full
+/// scale, so two of them landing together would clip: this is the
+/// head-room that keeps a pair of them clean. ENGINE LAW — no volume is
+/// authored anywhere in the shipped data.
+const MASTER: f32 = 0.55;
+
+/// Concurrent voices before the oldest gives way. A level this small
+/// never gets near it; it is the bound that keeps a pile of overlapping
+/// sounds from filling the mix.
+const MAX_VOICES: usize = 12;
+
+/// A sample, decoded and resampled to the device: playing it is a
+/// straight read, one frame per device frame.
+type Buffer = Arc<[f32]>;
+
+/// One sound playing now.
+struct Voice {
+    data: Buffer,
+    /// Read position, in device frames.
+    at: usize,
+}
+
+/// The mixer state the device callback owns.
+struct Mixer {
+    voices: Vec<Voice>,
+    /// Frames of the device's interleaved buffer: the level's samples are
+    /// mono, so one sample of the mix is copied to each of them.
+    channels: usize,
+}
+
+impl Mixer {
+    /// Fills one device callback's worth of frames from every live voice,
+    /// in whatever sample format the device asked for, and drops the
+    /// voices that finished. `out` is interleaved: `channels` samples per
+    /// frame.
+    fn fill<T>(&mut self, out: &mut [T])
+    where
+        T: cpal::Sample + cpal::FromSample<f32>,
+    {
+        self.voices.retain(|v| v.at < v.data.len());
+        for frame in out.chunks_mut(self.channels.max(1)) {
+            // Summed in f32 and converted once: the mix is scaled once
+            // per frame, not once per channel, and a sum that reached
+            // full scale still converts instead of wrapping around it.
+            let mut sum = 0.0f32;
+            for v in &mut self.voices {
+                sum += v.data[v.at];
+            }
+            let mixed = (sum * MASTER).clamp(-0.999_5, 0.999_5);
+            for channel in frame.iter_mut() {
+                *channel = <T as cpal::Sample>::from_sample(mixed);
+            }
+            for v in &mut self.voices {
+                v.at += 1;
+            }
+        }
+    }
+}
+
+/// One row of the level's list, decoded and resampled to the device. The
+/// row's name travels with it: it is the level's own word for the thing
+/// that makes the sound, so it is what a log line can say.
+struct Sample {
+    name: String,
+    data: Buffer,
+}
+
+/// The level's samples, ready to play, addressed by the row index an
+/// authored `sample=` writes.
+#[derive(Default)]
+pub struct Sound {
+    by_index: HashMap<u32, Arc<Sample>>,
+    /// The mixer the device thread reads; `None` is the quiet level.
+    mixer: Option<Arc<Mutex<Mixer>>>,
+    /// Held so the stream is not dropped: dropping it stops the sound.
+    _stream: Option<cpal::Stream>,
+    rate: u32,
+}
+
+impl Sound {
+    /// Opens the default output device and loads every sample the level
+    /// names. Never fails: no device, or `--mute`, gives a quiet level
+    /// and one log line saying so.
+    #[must_use]
+    pub fn open(bundle: &Path, manifest: &Manifest, muted: bool) -> Self {
+        if muted {
+            log::info!("sound: --mute — the level runs silent");
+            return Self::default();
+        }
+        let host = cpal::default_host();
+        let Some(device) = host.default_output_device() else {
+            log::info!("sound: no output device — the level runs silent");
+            return Self::default();
+        };
+        let name = device
+            .description()
+            .map(|d| d.name().to_owned())
+            .unwrap_or_else(|_| "the default output".to_string());
+        let config = match device.default_output_config() {
+            Ok(c) => c,
+            Err(e) => {
+                log::info!("sound: {name} has no usable configuration ({e}): the level is silent");
+                return Self::default();
+            }
+        };
+        let rate = config.sample_rate();
+        let by_index = load(bundle, &manifest.sounds, rate);
+        let mixer = Arc::new(Mutex::new(Mixer {
+            voices: Vec::new(),
+            channels: usize::from(config.channels()).max(1),
+        }));
+        match start(&device, &config, &mixer) {
+            Ok(stream) => {
+                if let Err(e) = stream.play() {
+                    log::info!("sound: {name} would not start ({e}): the level runs silent");
+                    return Self::default();
+                }
+                log::info!(
+                    "sound: {name} at {rate} Hz — {} samples ready, played at the rates the \
+                     level asked for",
+                    by_index.len()
+                );
+                Self { by_index, mixer: Some(mixer), _stream: Some(stream), rate }
+            }
+            Err(e) => {
+                log::info!("sound: {name} would not open ({e}): the level runs silent");
+                Self::default()
+            }
+        }
+    }
+
+    /// Plays one row of the level's list by the index an authored
+    /// `sample=` addresses. Nothing happens for an index the level does
+    /// not have — the cook already warned about that one.
+    pub fn play_index(&self, index: u32) {
+        let Some(mixer) = &self.mixer else { return };
+        let Some(sample) = self.by_index.get(&index) else {
+            log::debug!("sound: this level has no sample {index}");
+            return;
+        };
+        log::debug!(
+            "sound: {} plays for {} ms at the asked rate",
+            sample.name,
+            self.length_ms(&sample.data)
+        );
+        let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
+        if mixer.voices.len() >= MAX_VOICES {
+            mixer.voices.remove(0);
+        }
+        mixer.voices.push(Voice { data: Arc::clone(&sample.data), at: 0 });
+    }
+
+    /// How long a loaded sample runs on this device: its frame count at
+    /// the rate the level asked for, which is NOT the length its own file
+    /// header says. The honesty check behind the log line.
+    fn length_ms(&self, data: &[f32]) -> u32 {
+        if self.rate == 0 {
+            return 0;
+        }
+        let ms = u64::try_from(data.len()).unwrap_or(0) * 1_000 / u64::from(self.rate);
+        u32::try_from(ms).unwrap_or(u32::MAX)
+    }
+}
+
+/// Reads and resamples every row of the level's list. A row whose file is
+/// missing, or is a WAV this engine cannot decode, is dropped here with a
+/// warning: the level runs without that one sound.
+fn load(bundle: &Path, rows: &[SoundEvent], device_rate: u32) -> HashMap<u32, Arc<Sample>> {
+    let mut out = HashMap::new();
+    for row in rows {
+        let Ok(bytes) = std::fs::read(bundle.join(&row.file)) else {
+            log::warn!("sound: {} cannot be read", row.file);
+            continue;
+        };
+        let Ok(wave) = wav::Wave::parse(&bytes) else {
+            log::warn!("sound: {} is not a playable WAV", row.name);
+            continue;
+        };
+        let Some(samples) = wave.to_f32_samples() else {
+            log::warn!(
+                "sound: {} is {} bit × {} channel, which this engine does not decode",
+                row.name,
+                wave.format.bits,
+                wave.format.channels
+            );
+            continue;
+        };
+        // A row's rate is a sound-card rate, and this engine checks that
+        // it reads like one: 0 Hz or 4 MHz would stretch the sample to
+        // nothing or to everything. Outside the band an output device
+        // carries, the row is played at the rate its own file says it was
+        // recorded at, and the level says so.
+        let asked = if (8_000..=192_000).contains(&row.play_rate) {
+            row.play_rate
+        } else {
+            log::warn!(
+                "sound: {} asks for {} Hz, which no output device carries — played at its \
+                 recorded {} Hz",
+                row.name,
+                row.play_rate,
+                row.format.rate
+            );
+            row.format.rate
+        };
+        let data: Buffer = Arc::from(resample(&samples, asked, device_rate));
+        if data.is_empty() {
+            log::warn!("sound: {} holds no samples", row.name);
+            continue;
+        }
+        out.insert(row.index, Arc::new(Sample { name: row.name.clone(), data }));
+    }
+    out
+}
+
+/// The resample: the samples relabelled to `asked` Hz, then taken to
+/// `device` Hz. One pass at load; the result is read one sample per
+/// device frame afterwards, which is why playback carries no rate at all.
+fn resample(input: &[f32], asked: u32, device: u32) -> Vec<f32> {
+    if input.is_empty() || asked == 0 || device == 0 {
+        return Vec::new();
+    }
+    // The length the asked rate implies and the stride that reads the
+    // input at that rate — the module's law. Both in f64: an f32's
+    // 24-bit tail would lose the end of a sample this long. `load` keeps
+    // `asked` inside the band a device carries, so the length stays a
+    // small multiple of the file's own frame count.
+    let frames = f64::from(u32::try_from(input.len()).unwrap_or(u32::MAX));
+    let ratio = f64::from(asked) / f64::from(device);
+    let len = (frames / ratio).ceil() as usize;
+    let last = input.len() - 1;
+    let mut out = Vec::with_capacity(len);
+    // `at` is the read position in INPUT frames: one stride per output
+    // frame. Its whole part is the index, its fraction the interpolation.
+    let mut at = 0.0f64;
+    for _ in 0..len {
+        let whole = at.floor();
+        // Inside `len` by construction, and `min` keeps the read in the
+        // file at the last frame, where the stride steps past its end.
+        let i = (whole as usize).min(last);
+        let a = f64::from(input[i]);
+        let b = f64::from(input[(i + 1).min(last)]);
+        // Interpolated in f64, narrowed once, to what the mixer and the
+        // device work in.
+        out.push((a + (b - a) * (at - whole)) as f32);
+        at += ratio;
+    }
+    out
+}
+
+/// Builds and starts the output stream in whatever sample format the
+/// device asks for.
+fn start(
+    device: &cpal::Device,
+    config: &cpal::SupportedStreamConfig,
+    mixer: &Arc<Mutex<Mixer>>,
+) -> Result<cpal::Stream, cpal::BuildStreamError> {
+    macro_rules! sink {
+        ($t:ty) => {{
+            let mixer = Arc::clone(mixer);
+            device.build_output_stream(
+                &config.config(),
+                move |data: &mut [$t], _| {
+                    let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
+                    mixer.fill(data);
+                },
+                |e| log::warn!("sound: the device dropped a buffer ({e})"),
+                None,
+            )
+        }};
+    }
+    match config.sample_format() {
+        cpal::SampleFormat::F32 => sink!(f32),
+        cpal::SampleFormat::F64 => sink!(f64),
+        cpal::SampleFormat::I16 => sink!(i16),
+        cpal::SampleFormat::U16 => sink!(u16),
+        cpal::SampleFormat::I32 => sink!(i32),
+        cpal::SampleFormat::U32 => sink!(u32),
+        cpal::SampleFormat::I8 => sink!(i8),
+        cpal::SampleFormat::U8 => sink!(u8),
+        other => {
+            log::info!("sound: the device asks for {other:?}, which this engine does not feed");
+            Err(cpal::BuildStreamError::StreamConfigNotSupported)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A sine at `hz` over `ms` milliseconds, sampled at `rate`.
+    fn tone(rate: u32, hz: f64, ms: u32) -> Vec<f32> {
+        let n = usize::try_from(rate * ms / 1_000).unwrap();
+        let step = (2.0 * std::f64::consts::PI * hz) / f64::from(rate);
+        (0..n)
+            .map(|k| {
+                let k = f64::from(u32::try_from(k).unwrap());
+                (step * k).sin() as f32
+            })
+            .collect()
+    }
+
+    /// Cycles per second, counted the only way that needs no FFT: the
+    /// zero crossings, across the buffer's own length.
+    fn measured_hz(v: &[f32], rate: u32) -> f64 {
+        let crossings = f64::from(u32::try_from(v.windows(2).filter(|w| (w[0] < 0.0) != (w[1] < 0.0)).count()).unwrap());
+        crossings * f64::from(rate) / (2.0 * f64::from(u32::try_from(v.len()).unwrap()))
+    }
+
+    /// The asked rate is a PITCH and a LENGTH at once — the second
+    /// number on the level's row is not metadata. Measured on a tone, so
+    /// the law above is checked against what a listener would hear.
+    #[test]
+    fn the_asked_rate_changes_the_length_and_the_pitch() {
+        let src = tone(8_000, 200.0, 1_000);
+        assert!(
+            (measured_hz(&src, 8_000) - 200.0).abs() < 1.0,
+            "the test's own tone, first"
+        );
+
+        // Asked at its own rate onto the same device: nothing to hear.
+        let same = resample(&src, 8_000, 8_000);
+        assert_eq!(same.len(), src.len(), "a matching rate is the identity");
+        assert!((measured_hz(&same, 8_000) - 200.0).abs() < 1.0);
+        assert!((same[0] - src[0]).abs() < 1e-3, "and it starts where the file starts");
+
+        // An octave DOWN from the rate it was recorded at: the sound
+        // lasts twice as long and the tone is half the frequency.
+        let slow = resample(&src, 4_000, 8_000);
+        assert_eq!(
+            slow.len(),
+            src.len() * 2,
+            "it lasts frames/asked seconds, not frames/recorded seconds"
+        );
+        assert!((measured_hz(&slow, 8_000) - 100.0).abs() < 1.0);
+
+        // And UP, which is what every row of ZARIA.01 asks: a file
+        // recorded at 8 000 played at 16 000. The frame count is the
+        // same — the device rate and the asked rate agree — but the
+        // device reads them twice as fast, so the sound is half as long
+        // and an octave higher. This is the case the bank was recorded
+        // for, and the reason the file's own header rate is not used.
+        let up = resample(&src, 16_000, 16_000);
+        assert_eq!(up.len(), src.len(), "the asked rate decides the length, not the device");
+        assert!((measured_hz(&up, 16_000) - 400.0).abs() < 2.0);
+
+        // The same asked rate onto a different device: the same seconds,
+        // in that device's own frame count.
+        let other = resample(&src, 16_000, 32_000);
+        assert_eq!(other.len(), src.len() * 2, "one device frame per 1/16 000 s, either way");
+        assert!((measured_hz(&other, 32_000) - 400.0).abs() < 2.0);
+
+        // Nothing an empty input or a zero rate can turn into a panic.
+        assert!(resample(&[], 16_000, 44_100).is_empty());
+        assert!(resample(&src, 0, 44_100).is_empty());
+        assert!(resample(&src, 16_000, 0).is_empty());
+    }
+
+    #[test]
+    fn a_voice_is_read_once_per_device_frame_and_dropped_on_the_next_callback() {
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        mixer.voices.push(Voice { data: Arc::from(tone(1_000, 50.0, 1_000)), at: 0 });
+        let mut out = vec![0.0f32; 1_000];
+        mixer.fill(&mut out);
+        assert_eq!(
+            mixer.voices[0].at,
+            1_000,
+            "one frame of the sample per device frame, and no further"
+        );
+        let peak = out.iter().fold(0.0f32, |m, s| m.max(s.abs()));
+        assert!(peak > 0.0 && peak <= MASTER + 1e-3, "one voice peaks at the master gain");
+        // Its end is noticed at the NEXT callback: the cost of mixing in
+        // the callback itself, and one that no part of the world can see.
+        let mut next = vec![0.0f32; 10];
+        mixer.fill(&mut next);
+        assert!(mixer.voices.is_empty(), "a finished voice is gone, not rewound");
+        assert!(next.iter().all(|s| *s == 0.0), "and it leaves silence, not a repeat");
+    }
+
+    #[test]
+    fn mono_reaches_every_channel_of_a_stereo_device_at_one_gain() {
+        let mut mixer = Mixer { voices: Vec::new(), channels: 2 };
+        mixer.voices.push(Voice { data: Arc::from(vec![0.5f32; 8]), at: 0 });
+        let mut out = vec![0.0f32; 10];
+        mixer.fill(&mut out);
+        assert_eq!(out[0], out[1], "mono in, both channels out");
+        assert!(
+            (out[0] - 0.5 * MASTER).abs() < 1e-3,
+            "scaled once per frame, not once per channel"
+        );
+        // Ten samples of a stereo device is five frames: the voice moved
+        // five, not ten.
+        assert_eq!(mixer.voices[0].at, 5);
+    }
+
+    #[test]
+    fn voices_add_up_and_never_wrap_past_the_device() {
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        let loud: Buffer = Arc::from(vec![1.0f32; 8]);
+        for _ in 0..4 {
+            mixer.voices.push(Voice { data: Arc::clone(&loud), at: 0 });
+        }
+        let mut out = vec![0.0f32; 8];
+        mixer.fill(&mut out);
+        assert!(out.iter().all(|s| s.abs() <= 0.999_5), "no wrap into silence or into a click");
+        assert!(
+            out[0] > 0.99 && out[0] <= 0.999_5,
+            "four full-scale voices add up to more than one — and the ceiling, not the \
+             sample width, is what stops them"
+        );
+    }
+
+    /// The same mix into a 16-bit device: in the device's own scale, and
+    /// still no wrap.
+    #[test]
+    fn the_same_mix_reaches_a_16_bit_device_in_its_own_scale() {
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        mixer.voices.push(Voice { data: Arc::from(vec![0.5f32; 4]), at: 0 });
+        let mut out = vec![0i16; 4];
+        mixer.fill(&mut out);
+        let expected = 0.5 * f64::from(MASTER) * f64::from(i16::MAX);
+        let got = f64::from(out[0]);
+        assert!(
+            (got - expected).abs() < expected * 0.02,
+            "the device's own scale, not a second gain: {got} against {expected}"
+        );
+        assert!(out.iter().all(|s| *s > 0), "not silence, not a wrap past the maximum");
+    }
+
+    /// The quiet level is a real state, not a missing one: every call the
+    /// game makes on it is allowed and does nothing.
+    #[test]
+    fn a_level_with_no_device_answers_everything_with_silence() {
+        let quiet = Sound::default();
+        quiet.play_index(18);
+        quiet.play_index(999);
+        assert!(quiet.by_index.is_empty());
+        assert!(quiet.mixer.is_none());
+        assert_eq!(quiet.length_ms(&[0.0f32; 441]), 0);
+    }
+}

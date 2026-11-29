@@ -489,9 +489,25 @@ opening chain. Concrete gaps to close:
   22 `.MOD`), and exactly one file in it is recorded at 16 400, which is
   what a bank made FOR that list looks like. The cook copies those files
   verbatim into `sounds/` and keeps every row, its asked rate and its
-  own `fmt ` in `manifest.sounds[]` (FORMAT_VERSION 25). OPEN half: the
-  audio device, and the events — every one of them a line the engine
-  already logs — plus the `.MOD` music, which nothing here decodes yet
+  own `fmt ` in `manifest.sounds[]` (FORMAT_VERSION 25); they PLAY now
+  (`crates/ll_game/src/sound.rs`, cpal): the default output device is
+  opened at load, every row is resampled ONCE to the rate it asked for —
+  `output[k] = input(k · play_rate / device_rate)`, so length and pitch
+  follow the row and not the file header — and the mix is summed in f32
+  and converted to whatever format the device wants, with one master gain
+  (0.55) because no volume is authored anywhere in the shipped data. The
+  device is optional: no device, or `--mute`, gives a quiet level and the
+  simulation cannot tell (`--spawn "1500,190" --steps 600 --script
+  "w4.9"` ends at the same hash with sound on). Playing today: exactly
+  the five placements this level authored — `przedm` on both tool
+  pickups, `surprise` as each box opens, `korona` as the crown turns.
+  Still open, in this order: the lion's own verbs (the rows are named for
+  them — `miecz`, `jump`, `rzut`, `kilof`, `kokos`, `au`, `lewglaz`,
+  `lewzwody`, `wpad`), the animals by the `-at`/`-de` law (`pajakat`,
+  `nosoat`, `sepat`…), the level's STANDING sounds — `wodospad` while its
+  three authored columns stand, and the lake — which need a loop that is
+  started and stopped by state, not an event — and the `.MOD` music,
+  which nothing here decodes yet
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.
@@ -501,8 +517,9 @@ window-verified end to end.
 Title/menu (`LEO` screen), intro & rights screens (`LOGO.IS`,
 `INTRO_P.IS`, `PRAWA.IS` — cook needs an `.IS` reader), level
 select gated to implemented levels, high-score/lives framing as
-authored, sound: decode the `SOUND` archive → SFX through the
-cook. Accept: from process start, through intro/menu, into a
+authored, music: the `.MOD` modules the levels name (`zaria.mod`) are
+carried as names and cooked as nothing, and nothing here decodes them.
+Accept: from process start, through intro/menu, into a
 level, with sound.
 
 ## v0.3 … v0.9 — the remaining 11 levels, grouped by world
