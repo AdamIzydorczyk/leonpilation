@@ -3501,6 +3501,12 @@ mod tests {
             loops: Vec::new(),
             transitions: Vec::new(),
             atc: Vec::new(),
+            // The level's own word for what this state sounds like; these
+            // fixtures are about the body, not the sound.
+            sound: None,
+            // The `time=` word is the box's own open-for; these fixtures are
+            // about the body. (The schema fixture pins it below.)
+            time: None,
             pull: Vec::new(),
         };
         let mut a = Animator::new();
@@ -3547,6 +3553,12 @@ mod tests {
             loops: Vec::new(),
             transitions: Vec::new(),
             atc: Vec::new(),
+            // The level's own word for what this state sounds like; these
+            // fixtures are about the body, not the sound.
+            sound: None,
+            // The `time=` word is the box's own open-for; these fixtures are
+            // about the body. (The schema fixture pins it below.)
+            time: None,
             pull: Vec::new(),
         }
     }

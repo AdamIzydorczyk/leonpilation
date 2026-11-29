@@ -699,6 +699,8 @@ impl Game {
                         loops: Vec::new(),
                         transitions: Vec::new(),
                         atc: Vec::new(),
+                        sound: anim.sound.clone(),
+                        time: anim.time,
                         pull: Vec::new(),
                     };
                     let mut a = Animator::new();
@@ -4133,13 +4135,8 @@ fn box_pop_seconds(objects: &[PlacedObject], i: usize) -> f32 {
         .anims
         .iter()
         .find(|a| a.state == "A_WAIT")
-        .and_then(|a| {
-            a.transitions
-                .iter()
-                .find(|(state, _)| state == "time")
-                .and_then(|(_, value)| value.parse::<f32>().ok())
-        })
-        .unwrap_or(0.0)
+        .and_then(|a| a.time)
+        .unwrap_or(0) as f32
         / 1000.0
 }
 
@@ -4309,6 +4306,8 @@ impl Sparkles {
             loops: Vec::new(),
             transitions: Vec::new(),
             atc: Vec::new(),
+            sound: rows.sound.clone(),
+            time: rows.time,
             pull: Vec::new(),
         };
         let mut anim = Animator::new();
@@ -4624,6 +4623,10 @@ fn object_state_timeline(obj: &PlacedObject, state: &str) -> Option<StateTimelin
         loops: Vec::new(),
         transitions: Vec::new(),
         atc: Vec::new(),
+        // The object's own state says what it sounds like; an animator
+        // playing those rows carries that with them.
+        sound: a.sound.clone(),
+        time: a.time,
         pull: Vec::new(),
     })
 }
@@ -6013,6 +6016,12 @@ mod tests {
             transitions: Vec::new(),
             pull: Vec::new(),
             atc: atc.to_vec(),
+            // The level's own word for what this state sounds like; these
+            // fixtures are about the body, not the sound.
+            sound: None,
+            // The `time=` word is the box's own open-for; these fixtures are
+            // about the body. (The schema fixture pins it below.)
+            time: None,
         }
     }
 

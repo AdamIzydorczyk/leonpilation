@@ -1183,6 +1183,65 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # and a two-word row names the pair: `lewglaz` is `lew` + `głaz` (the
 # lion and the boulder), `lewzwody` is `lew` + `wody` (the lion in the
 # water).
+# BUT THE NAMES ARE NOT THE BINDING — the states are, and the level says
+# so on their own headers. A script state writes `sample=N` and puts
+# `smpauto` on one of its rows: N is a row of the list above, and the row
+# carrying the word is where it is asked. This is the same property the
+# crown and the boxes use under their placements (`PlacedObject::sound`,
+# read in the reference as PR-432 for the row verb and PR-551 for the
+# property — they reach one routine), and ZARIA.01 writes it for 47 of
+# its script states — the lion's verbs (in both his scripts, walking and
+# swimming), every animal's attack, hurt and death, its own waterfall,
+# its catapult and its ladder — naming 22 of the level's 27 rows:
+#
+# ```text
+# LEW.ZAR/LEW.MOV   [A_FIGHT]   sample=0   two rows ask it, `9,100,smpauto`
+#                               and `15,100,smpauto` — and the first of
+#                               them is the row that writes ATC_ON: the
+#                               blow, not the wind-up
+#                 [A_KILOF]   sample=8   `5,300,smpauto` written twice in
+#                                          the state, and its own loop
+#                                          word re-runs the rows around
+#                                          the first of them (a press of
+#                                          the pickaxe is more than one
+#                                          swing, which is what this
+#                                          engine already plays)
+#                 [A_KAMIEN]  sample=24  · [A_RZUT] 7 · [A_JUMP] 1
+#                 [A_DOSTAL]  sample=12 from its first row
+#                 [A_BORRING] sample=2   `7,400,smpauto`  ← `metal.wav`
+# LEW.ZAR/LEWPL.MOV the same script again (the swimming lion)
+# LICHA3.MOV      [A_ATAK]    sample=20  · [A_DOSTAL] 13 · [A_DEAD] 13
+# NOS.MOV         [A_ATAK]    sample=22  · [A_DOSTAL] 11 · [A_DEAD] 23
+# SEP.MOV/SEP2.MOV[A_ATAK]    sample=21  · [A_DOSTAL] 5   · no A_DEAD
+# PAJAKZ.MOV      [A_ATAK]    sample=15  · [A_DEAD] 16
+# SPLYW.MOV       [A_RUN]     sample=26  ← the water names its own fall
+# KAT.MOV         [A_RUN]     sample=3   · DRAB.MOV [A_DROP] sample=6
+# ```
+#
+# Three things this settles, and one it does not. It is why the louse is
+# answered by `liszka.wav` — a LIZARD's row, for a class named `LICHA`,
+# a louse: nothing about the name could have said so, and the same row is
+# written for being hit AND for dying. It is why `SEP` has no death sound
+# at all (no `A_DEAD` row exists in its script, so the level's vulture
+# dies silent, and that is the level's silence). And it is why
+# `metal.wav` — the row no name law could explain, `metal` for a lion —
+# is not a sound effect at all: it is the rest of his Walkman, which is the
+# next item here. What it does NOT
+# settle is `kokos.wav`: no state and no placement of this level points
+# at it, so where it is heard stays this engine's reading.
+# A STATE ALSO HOLDS A NUMBER FOR ITSELF: `time=N`, which one of its
+# `TARGET(ROW)=AC_TIME` lines acts on. ZARIA.01 writes `time=350` on
+# `[A_WAIT]` of both question-mark boxes — where 350 ms of open box is
+# what the box does on screen, and the engine read that number out of
+# `transitions` until this was parsed as the property it is — `time=220`
+# on `[A_DEAD]`, and `time=350` on `[A_DRAP]` with `A_TO_BOR(1)=AC_TIME`,
+# which is the lion's rest handing to his Walkman. The unit is not
+# readable from the data: it is not frames, not one of the row clock's
+# milliseconds, and 350 ms would sit the lion down inside his own first
+# standing row. The number is carried (`ObjectAnim::time`,
+# `StateTimeline::time`) and NOT used for the lion; the game's own wait
+# is the engine's own (`WALKMAN_AFTER_STANDING` in the game), the next
+# item here.
 # THE SECOND NUMBER IS THE RATE TO PLAY AT, and it is not the rate the
 # file was recorded at. ZARIA.01 asks 16 400 Hz for 26 of its sounds and
 # 13 400 Hz for one — `lewzwody.wav`, the lion in the water — while the

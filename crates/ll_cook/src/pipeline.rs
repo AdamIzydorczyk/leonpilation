@@ -476,6 +476,12 @@ fn bake_animations(
         // they are written, inclusive. This is how the original lets a
         // hit land — damage flows only through these windows.
         let mut atc: Vec<(usize, usize)> = Vec::new();
+        // `smpauto` on a row is the script asking for the sound its
+        // `sample=` names, on THAT row: the sword of `[A_FIGHT]` is
+        // asked from two rows because the state swings twice, the
+        // pickaxe of `[A_KILOF]` from one row the state's own loop
+        // reaches twice. See `StateTimeline::sound`.
+        let mut asked: Vec<usize> = Vec::new();
         let mut pull: Vec<(usize, f32, f32)> = Vec::new();
         let mut armed: Option<usize> = None;
         for f in &mstate.frames {
@@ -485,6 +491,9 @@ fn bake_animations(
                 continue;
             }
             let row = timeline.len();
+            if asks_for_its_sound(&f.directives) {
+                asked.push(row);
+            }
             if let Some(mv) = commanded_move(&f.directives) {
                 moves.push((row, mv.0, mv.1));
             }
@@ -547,6 +556,12 @@ fn bake_animations(
                 transitions,
                 pull,
                 atc,
+                // A state with no `sample=` asks for nothing, whatever
+                // its rows say; one that names a sound and writes no
+                // `smpauto` row keeps an empty list, which the game
+                // reads as "ask it at the first row".
+                sound: mstate.sample.map(|n| (n, asked)),
+                time: mstate.time,
             });
         }
     }
@@ -878,6 +893,10 @@ fn bake_objects(
                     name: String::new(),
                     lines: Vec::new(),
                     directives: Vec::new(),
+                    // A `seq=`-only placement has no script, so no state
+                    // header: no `sample=` and no `time=` either.
+                    sample: None,
+                    time: None,
                     by_x: false,
                     // No script, so no `control=` words: nothing in the
                     // data says this placement is a body.
@@ -926,6 +945,7 @@ fn bake_objects(
             let timeline: Vec<(usize, u32, bool)> = object_timeline(&st.lines, frame_count);
             let atc = object_atc(&st.lines, &st.directives, frame_count);
             let loops = object_loops(&st.lines, &st.directives, frame_count);
+            let sound = st.sample.map(|n| (n, object_asks(&st.lines, &st.directives, frame_count)));
             let launch = object_launch(&st.lines, &st.directives, frame_count);
             let (frame, mirrored) = timeline
                 .iter()
@@ -940,6 +960,8 @@ fn bake_objects(
                 atc,
                 loops,
                 launch,
+                sound,
+                time: st.time,
                 by_x: st.by_x,
                 solid: st.solid.clone(),
                 gate: st.gate.clone(),
@@ -1109,6 +1131,39 @@ fn object_timeline(lines: &FrameLines, frame_count: usize) -> Vec<(usize, u32, b
         .collect()
 }
 
+/// Whether a row asks for the sound its state names: the `smpauto` word
+/// on it. PR-432's read of the verb table — `smp` plays a row written on
+/// the line, `smpauto` plays the `sample=` the state header carries — and
+/// every `sample=` in the shipped scripts is paired with a row written
+/// this way, so the word is where the sound belongs, not the state's
+/// first frame.
+fn asks_for_its_sound(directives: &[String]) -> bool {
+    directives.iter().any(|d| d.eq_ignore_ascii_case("smpauto"))
+}
+
+/// The rows of one of these states that ask for its sound, numbered in
+/// the COOKED timeline exactly as [`object_atc`] numbers its windows: a
+/// word written on a row the sheet cannot draw is a word nobody hears.
+/// Empty means the state names a sound and writes no row for it.
+fn object_asks(
+    lines: &FrameLines,
+    directives: &[Vec<String>],
+    frame_count: usize,
+) -> Vec<usize> {
+    let mut rows = Vec::new();
+    let mut row = 0usize;
+    for (line, words) in lines.iter().zip(directives) {
+        if line.0 != 0 && (line.0 as usize) > frame_count {
+            continue;
+        }
+        if asks_for_its_sound(words) {
+            rows.push(row);
+        }
+        row += 1;
+    }
+    rows
+}
+
 /// The attack windows one of these states arms for itself: `ATC_ON`
 /// opens a hit, `ATC_OFF` closes it — the same words the lion's states
 /// write, and an animal's `A_ATAK` is no different: `PAJAKZ.MOV` ends
@@ -1231,6 +1286,12 @@ struct ObjState {
     solid: Option<String>,
     /// First row's WAIT condition ("K_GEN1", "K_NEVER", …), if any.
     gate: Option<String>,
+    /// The row of the level's sound list this state names with
+    /// `sample=`, if it names one. Paired with the rows that write
+    /// `smpauto` when the animation is built — see [`ObjectAnim::sound`].
+    sample: Option<u32>,
+    /// `time=N` on the state header, verbatim — see [`ObjectAnim::time`].
+    time: Option<u32>,
     /// Transition lines (target state, condition), verbatim.
     transitions: Vec<(String, String)>,
     /// This state's own `F`/`T`/`G` words: the physics the object
@@ -1316,6 +1377,11 @@ fn parse_object_script(
             .and_then(|f| f.directives.iter().find_map(|d| d.strip_prefix("WAIT ").map(str::to_owned)));
         let transitions =
             mstate.transitions.iter().map(|(t, _, c)| (t.clone(), c.clone())).collect();
+        // The sound this state names, and the rows that ask for it, are
+        // carried apart because `object_timeline` renumbers the rows —
+        // the same reason the `ATC_ON` words are.
+        let sample = mstate.sample;
+        let time = mstate.time;
         // The physics this state itself commands, when it writes any.
         let state_physics =
             match (mstate.f, mstate.t, mstate.g) {
@@ -1334,6 +1400,8 @@ fn parse_object_script(
             by_x,
             solid,
             gate,
+            sample,
+            time,
             transitions,
             physics: state_physics,
         });
@@ -1749,6 +1817,40 @@ mod tests {
              is still row 0"
         );
         assert_eq!(object_atc(&eight, &words(8, 0, 0), 8), Vec::new());
+    }
+
+    #[test]
+    fn a_state_that_names_a_says_which_row_asks_for_it() {
+        // `[A_ATAK]` of `LICHA3.MOV`: `sample=20` on the header, and the
+        // sound is asked from `-4,400,ATC_ON,smpauto` — the same row that
+        // arms the bite. A row the sheet cannot draw is not counted, so
+        // the word stays on its row exactly as `ATC_ON` does.
+        let rows: FrameLines = (1..=8u32).map(|i| (i, true, 400)).collect();
+        let words = |at: usize| -> Vec<Vec<String>> {
+            (1..=8)
+                .map(|i| if i == at { vec!["ATC_ON".into(), "smpauto".into()] } else { vec![] })
+                .collect()
+        };
+        assert_eq!(
+            object_asks(&rows, &words(4), 8),
+            vec![3],
+            "the louse asks on the fourth row, whatever number that row \
+             has in the cooked timeline"
+        );
+        let missing: FrameLines = vec![(99, false, 400), (1, false, 400), (2, false, 400)];
+        assert_eq!(
+            object_asks(&missing, &[vec![], vec!["smpauto".into()], vec![]], 2),
+            vec![0],
+            "the row with no art for it is dropped; its neighbour is row 0"
+        );
+        // `[A_PRE_JUMP]` of `LEW.MOV` names `sample=1` and writes no
+        // `smpauto`: the empty list is the level's silence, and the game
+        // reads it as "ask at the first row".
+        let three: FrameLines = vec![(1, false, 225), (2, false, 100), (3, false, 300)];
+        assert_eq!(object_asks(&three, &[vec![], vec![], vec![]], 8), Vec::new());
+        // `smpauto2` is not the word: this level writes only `smpauto`,
+        // and a second spelling would be a second sound, not this one.
+        assert_eq!(object_asks(&three, &[vec!["smpauto2".into()], vec![], vec![]], 8), Vec::new());
     }
 
     #[test]

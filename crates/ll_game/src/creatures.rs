@@ -980,6 +980,10 @@ pub(crate) fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
         loops: anim.loops.clone(),
         transitions: Vec::new(),
         atc: Vec::new(),
+        // What this state says it sounds like, kept with the rows it is
+        // asked from: which of them is heard is the caller's business.
+        sound: anim.sound.clone(),
+        time: anim.time,
         pull: Vec::new(),
     }
 }
@@ -1040,6 +1044,12 @@ mod tests {
                     // Real authored walk rows: 4 px per frame, BY_X.
                     timeline: (0..4).map(|i| (i as usize, 4, true)).collect(),
                     atc: Vec::new(),
+                    // The level's own word for what this state sounds like; these
+                    // fixtures are about the body, not the sound.
+                    sound: None,
+                    // The `time=` word is the box's own open-for; these fixtures are
+                    // about the body. (The schema fixture pins it below.)
+                    time: None,
                     loops: Vec::new(),
                     launch: Vec::new(),
                     by_x: true,
@@ -1058,6 +1068,12 @@ mod tests {
                     // Real authored combat rows: 300 ms per frame, time-fed.
                     timeline: vec![(0, 300, true), (1, 300, true)],
                     atc: Vec::new(),
+                    // The level's own word for what this state sounds like; these
+                    // fixtures are about the body, not the sound.
+                    sound: None,
+                    // The `time=` word is the box's own open-for; these fixtures are
+                    // about the body. (The schema fixture pins it below.)
+                    time: None,
                     loops: Vec::new(),
                     launch: Vec::new(),
                     by_x: false,
@@ -1076,6 +1092,12 @@ mod tests {
                     // The real `LICHA.MOV` reaction: six rows of 200 ms.
                     timeline: (0..6).map(|i| (i as usize, 200, true)).collect(),
                     atc: Vec::new(),
+                    // The level's own word for what this state sounds like; these
+                    // fixtures are about the body, not the sound.
+                    sound: None,
+                    // The `time=` word is the box's own open-for; these fixtures are
+                    // about the body. (The schema fixture pins it below.)
+                    time: None,
                     loops: Vec::new(),
                     launch: Vec::new(),
                     by_x: false,
@@ -1094,6 +1116,12 @@ mod tests {
                     // And its death: ten rows of 400 ms.
                     timeline: (0..10).map(|i| (i as usize, 400, true)).collect(),
                     atc: Vec::new(),
+                    // The level's own word for what this state sounds like; these
+                    // fixtures are about the body, not the sound.
+                    sound: None,
+                    // The `time=` word is the box's own open-for; these fixtures are
+                    // about the body. (The schema fixture pins it below.)
+                    time: None,
                     loops: Vec::new(),
                     launch: Vec::new(),
                     by_x: false,

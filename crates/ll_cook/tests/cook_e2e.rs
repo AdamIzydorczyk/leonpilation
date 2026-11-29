@@ -12,6 +12,30 @@ fn ref_tree() -> Option<PathBuf> {
     p.exists().then_some(p)
 }
 
+/// The cooked ZARIA.01 manifest, once per test binary. `None` when the
+/// shipped trees are not installed, which is how this suite skips.
+fn zaria() -> Option<&'static ll_cook::manifest::Manifest> {
+    use std::sync::OnceLock;
+    static CACHED: OnceLock<Option<ll_cook::manifest::Manifest>> = OnceLock::new();
+    CACHED
+        .get_or_init(|| {
+            let (Some(reference), true) = (ref_tree(), repo_data().exists()) else {
+                return None;
+            };
+            let out = std::env::temp_dir().join("leo-cook-test-e2e-manifest");
+            ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
+                data: &repo_data(),
+                reference: &reference,
+                out: &out,
+                level: "ZARIA.01",
+            })
+            .ok()?;
+            let text = std::fs::read_to_string(out.join("zaria-01").join("manifest.ron")).ok()?;
+            ron::from_str(&text).ok()
+        })
+        .as_ref()
+}
+
 #[test]
 fn cook_zaria01_end_to_end() {
     let (Some(reference), true) = (ref_tree(), repo_data().exists()) else {
@@ -437,4 +461,105 @@ fn cook_zaria01_end_to_end() {
         !m.sounds.iter().any(|s| s.name.ends_with(".mod")),
         "no .MOD is cooked as a sound effect"
     );
+}
+
+/// What the level says its sounds are FOR. A script state's header names
+/// a row of the list with `sample=`, and one of its rows writes `smpauto`
+/// to say when to ask — the same word the placement property the crown
+/// and the boxes already use (PR-432 read the verb, PR-551 the property;
+/// both reach the same routine). This is the only way most of the level's
+/// rows are pointed at: `nosor.wav` does not follow from `NOSOROG`'s
+/// name, and the louse is answered by `liszka.wav`, a lizard. Seven of
+/// this level's 27 rows could not be heard at all before it was carried.
+#[test]
+fn every_state_that_makes_a_says_which_row_and_when() {
+    let Some(m) = zaria() else {
+        eprintln!("skip: data or reference tree absent");
+        return;
+    };
+    let lion = |state: &str| -> Option<(u32, Vec<usize>)> {
+        m.animations.iter().find(|a| a.state == state).and_then(|a| a.sound.clone())
+    };
+    for (state, row, asks) in [
+        // The lion's own verbs: the machete twice because the state
+        // swings twice, the pickaxe once at a row its own loop reaches
+        // twice, the stone he lifts and the coconut he throws.
+        ("A_FIGHT", 0u32, vec![7, 13]),
+        ("A_KILOF", 8, vec![5, 17]),
+        ("A_KAMIEN", 24, vec![4]),
+        ("A_RZUT", 7, vec![4]),
+        ("A_JUMP", 1, vec![1]),
+        ("A_DOSTAL", 12, vec![0]),
+        ("A_WYJSCIE", 25, vec![11]),
+        // …and the rest he takes out of his bag: `metal.wav`, asked from
+        // the second row of the state where he has the headphones on.
+        ("A_BORRING", 2, vec![1]),
+    ] {
+        assert_eq!(lion(state), Some((row, asks)), "{state} names row {row}");
+    }
+    assert_eq!(
+        lion("A_PRE_JUMP"),
+        Some((1, vec![])),
+        "the crouch names the jump's own sound and writes no row for it"
+    );
+
+    let placed = |kind: &str, state: &str| -> Option<(u32, Vec<usize>)> {
+        m.objects
+            .iter()
+            .find(|o| o.kind == kind)
+            .and_then(|o| o.anims.iter().find(|a| a.state == state))
+            .and_then(|a| a.sound.clone())
+    };
+    for (kind, state, row, asks) in [
+        // The louse: its bite, and the SAME row for being hit and for
+        // dying — that is what its record writes, not an engine shortcut.
+        ("LICHA", "A_ATAK", 20, vec![3]),
+        ("LICHA", "A_DOSTAL", 13, vec![1]),
+        ("LICHA", "A_DEAD", 13, vec![1]),
+        // The rhino bellows from the first row it is hit on, and answers
+        // its death four rows in.
+        ("NOSOROG", "A_DOSTAL", 11, vec![0]),
+        ("NOSOROG", "A_DEAD", 23, vec![4]),
+        // The vulture's pain, one row into being hit; its egg goes out
+        // with its own row, four rows into the attack it arms itself.
+        ("SEP", "A_DOSTAL", 5, vec![1]),
+        ("SEP", "A_ATAK", 21, vec![4]),
+        // The spider's death hiss is asked from its first row; the ladder
+        // is the ratchet of itself going down, second row of its drop.
+        ("PAJAK", "A_DEAD", 16, vec![0]),
+        ("DRABINKA", "A_DROP", 6, vec![1]),
+        // The water names its own fall, and so does the catapult.
+        ("SPLYW", "A_RUN", 26, vec![0]),
+        ("KATAPULT", "A_RUN", 3, vec![6]),
+    ] {
+        assert_eq!(
+            placed(kind, state),
+            Some((row, asks)),
+            "{kind}'s {state} asks for row {row}"
+        );
+    }
+    let sep = m.objects.iter().find(|o| o.kind == "SEP").expect("the level places a vulture");
+    assert!(
+        sep.anims
+            .iter()
+            .filter(|a| a.sound.is_some())
+            .all(|a| a.state == "A_ATAK" || a.state == "A_DOSTAL"),
+        "and the vulture names nothing else: no `sepde`, so it dies silent"
+    );
+    // The fruit is the one row of this level's list that NO state and no
+    // placement points at — where it is heard is this engine's reading.
+    let named: std::collections::BTreeSet<u32> = m
+        .objects
+        .iter()
+        .flat_map(|o| {
+            o.sound.into_iter().chain(
+                o.anims
+                    .iter()
+                    .filter_map(|a| a.sound.as_ref().map(|(n, _)| *n))
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .chain(m.animations.iter().filter_map(|a| a.sound.as_ref().map(|(n, _)| *n)))
+        .collect();
+    assert!(!named.contains(&9), "nothing in the level points at `kokos`");
 }

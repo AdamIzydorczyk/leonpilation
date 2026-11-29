@@ -37,6 +37,12 @@ pub struct MovState {
     /// Art stem selected by `seq=` (names a `<stem>.SEQ` in the leaf table).
     pub seq: Option<String>,
     pub sample: Option<u32>,
+    /// `time=N` on the state header: a countdown the state holds for
+    /// itself, which one of its `TARGET(ROW)=AC_TIME` lines is written to
+    /// act on. The unit is not readable from the shipped data — this is
+    /// the only word in the scripts that is not frames, milliseconds or a
+    /// pixel count — so the value is carried, not interpreted here.
+    pub time: Option<u32>,
     /// Transitions: `(target_state, authored start row or None, condition text)`.
     pub transitions: Vec<(String, Option<String>, String)>,
     pub frames: Vec<MovFrameLine>,
@@ -132,6 +138,16 @@ pub fn parse(text: &str) -> Result<MovScript> {
                 }
                 "seq" => state.seq = Some(value.trim().to_string()),
                 "sample" => state.sample = value.trim().parse().ok(),
+                // A number the state holds for itself, not a state it
+                // hands to: `[A_WAIT] time=350` on the level's boxes and
+                // `[A_DRAP] time=350` on the lion's rest are both read
+                // this way, and the hand-off each one belongs to is a
+                // separate line naming a state that exists (`A_TO_BOR(1)
+                // =AC_TIME`). Left in `transitions`, the parser invents a
+                // state called `time` — which is what this engine did
+                // until its box-pop law read the number back out of the
+                // wrong list.
+                "time" => state.time = value.trim().parse().ok(),
                 _ => {
                     // transition: TARGET[(start)] = COND — only when the key
                     // is an identifier once any (start) suffix is stripped.

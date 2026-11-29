@@ -549,8 +549,32 @@ opening chain. Concrete gaps to close:
   falloff (full at 150 px, gone past 450) is ENGINE LAW and named as such:
   no volume and no reach is authored anywhere in the data. Still open, in
   this order: the `.MOD` music, which nothing here decodes yet, and the
-  rows no name law explains — `metal`, and the plain calls `nosor`,
-  `liszka`, `sep`, `spider`
+  rows that name law left unexplained — `metal`, and the plain calls
+  `nosor`, `liszka`, `sep`, `spider`. THOSE WERE THE LEVEL'S OWN WORDS,
+  written where the name law could not see them: a script state's header
+  carries `sample=N` and one of its rows writes `smpauto` to say which
+  row asks. A census of every `.MOV` in the shipped set (507 such records)
+  and of this level's 47 states names 22 of its 27 rows, including all
+  five of those: `[A_DOSTAL] sample=11` is the rhino being hit
+  (`nosor.wav`, a plain call, not `noso`+`de`), `[A_DOSTAL] sample=5` the
+  vulture's (`sep`), `LICHA`'s attack, hurt AND death all three point at
+  `liszka`/`liszkat` — a LIZARD's rows, for a class named louse, which no
+  name law could ever have read — and `metal.wav` is `[A_BORRING]
+  sample=2`: the lion's own rest sits down, puts a Walkman on and
+  head-bangs, its sheet is `borring`, `A_TO_BOR(1)=AC_TIME` hands to it
+  and `[A_DRAP]`'s own `time=` word arms that hand-off. `spider` is
+  genuinely unused here: no state or placement of this level names it, and
+  byte-compared with `pajakde` it shares its last 1 936 frames and
+  differs only in the loud front. Now carried: `StateTimeline::sound` and
+  `ObjectAnim::sound` (the level's row, and the timeline rows that write
+  `smpauto`, renumbered like the attack windows), plus `time=` parsed as
+  the state property it is — ZARIA.01's boxes say their own 350 ms open
+  time that way, which this engine had been reading out of `transitions`
+  as a hand-off to a state called `time` (FORMAT_VERSION 28). PLAYING
+  those rows is the next item: three of the level's animals are mute when
+  they are hit, its louse is mute all the way through, and the row the
+  engine plays as `kokos` is the one row of the 27 that neither a state
+  nor a placement points at — that stays this engine's reading.
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.

@@ -16,7 +16,13 @@ use serde::{Deserialize, Serialize};
 /// — an index into that list, authored on ZARIA.01's crown and its two boxes.
 /// 27: the level's own catch line (`LevelInfo::death_line`), which is its
 /// `main_back` layer's height plus the engine's 500 px below the picture.
-pub const FORMAT_VERSION: u32 = 27;
+/// 28: every script state carries the sound its own header names and the
+/// rows that ask for it (`StateTimeline::sound`, `ObjectAnim::sound`) —
+/// `sample=N` with `smpauto` on a row, the level's word for WHEN a sound
+/// belongs. ZARIA.01 writes it for the lion's verbs, every animal's
+/// attack, hurt and death, the waterfall, the catapult and the ladder;
+/// seven of its sound rows could not be heard at all without it.
+pub const FORMAT_VERSION: u32 = 28;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -211,6 +217,36 @@ pub struct StateTimeline {
     /// packa states are the same pattern on their own rows.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub atc: Vec<(usize, usize)>,
+    /// The sound this state asks for: `(N, rows)` where `sample=N` on the
+    /// state's header names row N of the level's `sounds` list, and
+    /// `rows` are the rows of `timeline` carrying `smpauto` — the rows
+    /// where the script says to ask it. PR-432 read the row verb and
+    /// PR-551 the placement property: `smpauto` on a row and `sample=`
+    /// under a placement (`PlacedObject::sound`, which this engine
+    /// already plays for the crown and the grabbable fruit) reach the
+    /// same routine, so one number means one row of the level's list
+    /// either way. ZARIA.01 writes it for the lion's own states —
+    /// `[A_FIGHT] sample=0` asked from `9,100,smpauto` and again from
+    /// `15,100,smpauto`, two swings of one state, `[A_KILOF] sample=8`
+    /// asked once at `5,300,smpauto` and reached again by the state's own
+    /// loop — so WHEN a sound belongs is the level's word, beside the
+    /// attack windows above. A state that names a sample and writes no
+    /// such row asks at its first row (`A_PRE_JUMP` of `LEW.MOV` is the
+    /// only one here, and its sample is the jump's own): ENGINE READING,
+    /// the only alternative being silence.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<(u32, Vec<usize>)>,
+    /// The `time=N` word the state's header holds for itself, verbatim:
+    /// the countdown one of its `TARGET(ROW)=AC_TIME` lines acts on. Its
+    /// unit is not readable from the shipped data. ZARIA.01 writes
+    /// `time=350` on `[A_WAIT]` of its question-mark boxes — where the
+    /// game's own reading of the number, 350 ms of open box, is what the
+    /// box does on screen — and `time=350` again on `[A_DRAP]`, the
+    /// lion's rest, where the same number would sit him down inside his
+    /// own first standing row. Carried, not interpreted; the game's
+    /// `WALKMAN_AFTER_STANDING` is why that one is not used.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time: Option<u32>,
 }
 
 /// Frame index for an authored `0,duration` pacing row: it advances no
@@ -286,6 +322,25 @@ pub struct ObjectAnim {
     /// duration — see the game's `Tempo::LegacyLoopFrom`.
     #[serde(default)]
     pub loops: Vec<(usize, usize)>,
+    /// The sound this state asks for, `(N, rows)` — the same two words
+    /// and the same meaning as [`StateTimeline::sound`], read off this
+    /// level's object scripts: `[A_DOSTAL] sample=11` of `NOS.MOV` asked
+    /// from its first row, `[A_ATAK] sample=20` of `LICHA3.MOV` asked
+    /// from the same row that writes `ATC_ON`, `[A_DROP] sample=6` of
+    /// `DRAB.MOV` asked as the ladder starts down. This is how the level
+    /// says what its animals and machines SOUND like when they are hit,
+    /// bite and move, and it is not derivable from any name: `LICHA` — a
+    /// louse — is answered by `liszka.wav`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<(u32, Vec<usize>)>,
+    /// The `time=N` word this state's header holds for itself, verbatim
+    /// and uninterpreted, as [`StateTimeline::time`] describes it.
+    /// ZARIA.01 writes `time=350` on `[A_WAIT]` of its two question-mark
+    /// boxes, and that is how long the box stays open: a property of the
+    /// state, and NOT a hand-off — which is what this engine's first
+    /// reading of this parser had it as.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time: Option<u32>,
     /// `control=BY_X`: locomotion state, animation fed by distance.
     #[serde(default)]
     pub by_x: bool,

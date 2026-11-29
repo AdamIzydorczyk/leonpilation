@@ -1,5 +1,5 @@
 (
-    format_version: 27,
+    format_version: 28,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -13632,6 +13632,9 @@
                 ("A_BORRING", Some("10"), "|K_ANY"),
                 ("A_FALL_DOWN", Some("1"), "AC_ONAIR"),
             ],
+            sound: Some((2, [
+                1,
+            ])),
         ),
         (
             state: "A_BOR_END",
@@ -13691,6 +13694,7 @@
                 ("A_DEAD", Some("33"), "AC_TIME"),
                 ("A_DEAD", Some("33"), "|K_ANY"),
             ],
+            time: Some(220),
         ),
         (
             state: "A_DOSTAL",
@@ -13709,6 +13713,9 @@
             transitions: [
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            sound: Some((12, [
+                0,
+            ])),
         ),
         (
             state: "A_DRAP",
@@ -13772,6 +13779,7 @@
                 ("A_TO_BOR", Some("1"), "AC_TIME"),
                 ("A_RZUT", Some("1"), "K_ALT"),
             ],
+            time: Some(350),
         ),
         (
             state: "A_FALL_DOWN",
@@ -13830,6 +13838,9 @@
             atc: [
                 (8, 14),
             ],
+            sound: Some((0, [
+                7,
+            ])),
         ),
         (
             state: "A_FG_PACKA_DN",
@@ -13860,6 +13871,9 @@
             atc: [
                 (6, 8),
             ],
+            sound: Some((0, [
+                7,
+            ])),
         ),
         (
             state: "A_FG_PACKA_UP",
@@ -13933,6 +13947,10 @@
                 (5, 10),
                 (15, 19),
             ],
+            sound: Some((0, [
+                7,
+                13,
+            ])),
         ),
         (
             state: "A_FIGHT_DOWN",
@@ -13965,6 +13983,9 @@
             atc: [
                 (8, 10),
             ],
+            sound: Some((0, [
+                7,
+            ])),
         ),
         (
             state: "A_FIGHT_END",
@@ -14003,6 +14024,9 @@
             atc: [
                 (2, 5),
             ],
+            sound: Some((0, [
+                3,
+            ])),
         ),
         (
             state: "A_JUMP",
@@ -14033,6 +14057,9 @@
                 ("A_JUMP", Some("11"), "AC_DUP"),
                 ("A_WALK", Some("7"), "AC_BREAK_NEXT"),
             ],
+            sound: Some((1, [
+                1,
+            ])),
         ),
         (
             state: "A_JUMP_DOWN",
@@ -14071,6 +14098,9 @@
                 ("A_JUMP_S", Some("9"), "AC_DUP"),
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            sound: Some((1, [
+                0,
+            ])),
         ),
         (
             state: "A_KAMIEN",
@@ -14095,6 +14125,9 @@
                 ("A_DOSTAL", Some("1"), "AC_ENEMY_ATC"),
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            sound: Some((24, [
+                4,
+            ])),
         ),
         (
             state: "A_KAMIEN_PR",
@@ -14156,6 +14189,10 @@
                 ("A_FALL_DOWN", Some("1"), "AC_TIME"),
                 ("A_JUMP_S", Some("2"), "AC_BREAK_NEXT"),
             ],
+            sound: Some((8, [
+                5,
+                17,
+            ])),
         ),
         (
             state: "A_KILOF_PR",
@@ -14298,6 +14335,7 @@
                 ("A_JUMP", Some("11"), "AC_DUP"),
                 ("A_JUMP", Some("4"), "AC_BREAK_NEXT"),
             ],
+            sound: Some((1, [])),
         ),
         (
             state: "A_RZUT",
@@ -14317,6 +14355,9 @@
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
                 ("A_FALL_DOWN", Some("1"), "AC_ONAIR"),
             ],
+            sound: Some((7, [
+                4,
+            ])),
         ),
         (
             state: "A_RZUT_UP",
@@ -14335,6 +14376,9 @@
                 ("A_DRAP", Some("1"), "AC_DUP"),
                 ("A_JUMP", Some("9"), "AC_BREAK_NEXT"),
             ],
+            sound: Some((7, [
+                4,
+            ])),
         ),
         (
             state: "A_SCIAG",
@@ -14474,6 +14518,9 @@
             transitions: [
                 ("A_WYJSCIE", Some("1"), "AC_BREAK_NEXT"),
             ],
+            sound: Some((4, [
+                1,
+            ])),
         ),
         (
             state: "A_WSP",
@@ -14551,6 +14598,9 @@
             transitions: [
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            sound: Some((25, [
+                11,
+            ])),
         ),
         (
             state: "A_ZABLOK",
@@ -15106,9 +15156,7 @@
                     solid: None,
                     physics: None,
                     gate: None,
-                    transitions: [
-                        ("time", "10,80"),
-                    ],
+                    transitions: [],
                     launch: [],
                 ),
             ],
@@ -15424,6 +15472,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((6, [
+                        1,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -15996,6 +16047,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((14, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -16071,6 +16125,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((14, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -16146,6 +16203,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((14, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -16221,6 +16281,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((14, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -16296,6 +16359,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((14, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -16371,6 +16437,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((14, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -18145,6 +18214,9 @@
                     loops: [
                         (7, 3),
                     ],
+                    sound: Some((26, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -18275,6 +18347,9 @@
                     loops: [
                         (7, 3),
                     ],
+                    sound: Some((26, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -18405,6 +18480,9 @@
                     loops: [
                         (7, 3),
                     ],
+                    sound: Some((26, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -18562,6 +18640,7 @@
                     ],
                     atc: [],
                     loops: [],
+                    time: Some(350),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -18572,7 +18651,6 @@
                     gate: None,
                     transitions: [
                         ("A_IDLE", "AC_TIME"),
-                        ("time", "350"),
                     ],
                     launch: [],
                 ),
@@ -18687,6 +18765,7 @@
                     ],
                     atc: [],
                     loops: [],
+                    time: Some(350),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -18697,7 +18776,6 @@
                     gate: None,
                     transitions: [
                         ("A_IDLE", "AC_TIME"),
-                        ("time", "350"),
                     ],
                     launch: [],
                 ),
@@ -19247,6 +19325,9 @@
                         (3, 7),
                     ],
                     loops: [],
+                    sound: Some((20, [
+                        3,
+                    ])),
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -19275,6 +19356,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((13, [
+                        1,
+                    ])),
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -19307,6 +19391,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((13, [
+                        1,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -19394,6 +19481,9 @@
                         (3, 7),
                     ],
                     loops: [],
+                    sound: Some((20, [
+                        3,
+                    ])),
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -19422,6 +19512,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((13, [
+                        1,
+                    ])),
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -19454,6 +19547,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((13, [
+                        1,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -19541,6 +19637,9 @@
                         (3, 7),
                     ],
                     loops: [],
+                    sound: Some((20, [
+                        3,
+                    ])),
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -19569,6 +19668,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((13, [
+                        1,
+                    ])),
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -19601,6 +19703,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((13, [
+                        1,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -19690,6 +19795,9 @@
                         (6, 11),
                     ],
                     loops: [],
+                    sound: Some((15, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -19751,6 +19859,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((16, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -19840,6 +19951,9 @@
                         (6, 11),
                     ],
                     loops: [],
+                    sound: Some((15, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -19901,6 +20015,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((16, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -19996,6 +20113,9 @@
                         (4, 9),
                     ],
                     loops: [],
+                    sound: Some((21, [
+                        4,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -20027,6 +20147,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((5, [
+                        1,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -20247,6 +20370,9 @@
                         (4, 9),
                     ],
                     loops: [],
+                    sound: Some((21, [
+                        4,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -20278,6 +20404,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((5, [
+                        1,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -20514,6 +20643,9 @@
                         (3, 7),
                     ],
                     loops: [],
+                    sound: Some((22, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -20547,6 +20679,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((11, [
+                        0,
+                    ])),
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -20586,6 +20721,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((23, [
+                        4,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -20652,6 +20790,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    sound: Some((3, [
+                        6,
+                    ])),
                     by_x: false,
                     solid: None,
                     physics: None,

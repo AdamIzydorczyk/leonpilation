@@ -56,6 +56,14 @@ fn sample() -> Manifest {
             transitions: vec![("A_FIGHT_END".into(), Some("1".into()), "AC_BREAK_NEXT".into())],
             // …and the attack window: armed at one row, disarmed at another.
             atc: vec![(0, 1)],
+            // …and the sound the state names for itself, asked from one of
+            // its own rows (`sample=12`, `smpauto`) — the level's word for
+            // when a sound belongs.
+            sound: Some((12, vec![1])),
+            // …and the `time=` the state holds for itself. `[A_WAIT]` of
+            // the level's boxes writes 350, and the game reads it as the
+            // box's open-for.
+            time: Some(350),
             pull: vec![(1, 100.0, 0.0)],
         }],
         objects: vec![PlacedObject {
@@ -80,6 +88,11 @@ fn sample() -> Manifest {
                 // where a field like this is caught being dropped.
                 solid: Some("SEMI_SOLID".into()),
                 gate: None,
+                // What the animal's own state says it sounds like: the
+                // louse answers with `liszka.wav`, row 13 of the level's
+                // list, asked from its second row.
+                sound: Some((13, vec![1])),
+                time: None,
                 transitions: vec![],
                 physics: None,
             }],
