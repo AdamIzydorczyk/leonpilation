@@ -243,7 +243,11 @@ opening chain. Concrete gaps to close:
   the two `RYBA`, whose whole record is one `A_RUN` — is met by its
   body rather than by a strike window (`Creature::bites_on_contact`):
   that authored number otherwise asks of nobody. An animal with attack
-  rows keeps the old rule exactly, only the middle of its state bites.
+  rows keeps the old rule exactly: where its own `A_ATAK` arms a window,
+  those rows ARE it (`strike_rows` — `SEP.MOV` writes rows 5…10 of its
+  twelve, and `sep_attack`'s 12 frames play across them), and the
+  engine's startup/active/recovery shape — only the middle of the state
+  bites — answers for the records that arm none.
   A bite taken in the water or mid-climb spends the energy and does
   not take the body off its own state — both are `F=0,0 G=0,0` with
   their rows under `lock`, and the original's own hit line reads the

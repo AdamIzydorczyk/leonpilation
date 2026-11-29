@@ -663,9 +663,15 @@ cargo run -p ll_game -q -- --spawn "150,510" --give coconut --give coconut \
 #     fall ends at the map's edge — "the … is out of the level at
 #     (440,740): the map's bottom edge took it" (`Creature::left_the_level`,
 #     and the test that walks a body down past the world).
-# AN ANIMAL'S BITE IS AT THE STRIKE OF ITS ROWS, not their first row: an
-# animal's `A_ATAK` arms no `ATC` pair of its own, so where inside it the
-# blow reaches is this engine's to say, and it says startup/active/
+# AN ANIMAL'S BITE IS AT THE STRIKE OF ITS ROWS, not their first row. Most
+# of them write the window themselves — `SEP.MOV` arms `-5,400,ATC_ON` and
+# lets go at `-10,400,ATC_OFF`, `PAJAKZ.MOV` at `-7,400` and `-12,400` —
+# and those rows ARE the answer (`creatures::strike_rows`), the same words
+# the lion's own states arm: the bird's bite is out at 0.40…1.00 of the
+# 1.20 s its 12 attack rows run at this engine's row clock, at the art its
+# own `.ANI` names (`sep_attack`, 12 frames, baked), and the egg it carries
+# is let go at the opening row of that same window. Only a state that arms
+# nothing is this engine's to shape, and it shapes it as startup/active/
 # recovery — 0.4…0.8 of the state (creatures::STRIKE_START/STRIKE_END),
 # calibrated on the art the animals actually draw (a worm's attack rows go
 # five rearing-up frames and then the lunge). A touch during the wind-up
