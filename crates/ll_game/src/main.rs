@@ -3580,12 +3580,15 @@ fn step_fight(
     // it for the animal and the act — `pajakat` is `PAJAK` + `at`,
     // `sepat` is `SEP` + `at`, and the rhino is `noso` because that is how
     // the level shortens `NOSOROG` (`Sound::play_action` holds that law).
-    // One line per attack, at the tick its own state began it: the same
-    // point the law takes the lion's blade at, so a bite that reaches
-    // nobody still sounds like the animal that made it, and an animal the
-    // level has no row for is silent.
+    // One line per blow, at the tick the BITE goes out — the first tick of
+    // the `ATC_ON`…`ATC_OFF` window its own record arms, which is the same
+    // point the lion's blade is taken at, and NOT the tick its state
+    // begins: the spider's rows run 1.2 s and its bite is out at 0.6 s of
+    // them, so a row played at the start is heard as a wind-up half a
+    // second before anything reaches him. An animal the level has no row
+    // for is silent.
     for c in creatures.iter_mut() {
-        if c.just_attacked() {
+        if c.just_struck() {
             sound.play_action(&kind_of(objects, c.src_index), "at");
         }
     }

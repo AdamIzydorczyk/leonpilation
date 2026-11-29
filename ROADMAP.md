@@ -520,8 +520,9 @@ opening chain. Concrete gaps to close:
   placed (whole, or abbreviated the way the level abbreviates it — its
   `NOSOROG` rows read `noso`; `SEP2` is `SEP` again with its own art) with
   `at` for the attack and `de` for its death, so `nosoat` answers the tick
-  the animal's own `A_ATAK` begins and `nosode` the tick its last life
-  ends; `pajakat`/`pajakde`, `liszkat`, `sepat` resolve the same way, and
+  its own `ATC_ON` row puts the bite out — the same point the lion's blade
+  is taken at, not the tick its state begins — and `nosode` the tick its
+  last life ends; `pajakat`/`pajakde`, `liszkat`, `sepat` resolve the same way, and
   a scorpion with no `sepde` row dies silent because that is what this
   level's list says. And the level's STANDING water: `Sound::stand` /
   `stand_off` take a row by name and are idempotent, so `frame` asks from

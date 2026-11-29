@@ -1267,17 +1267,28 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # plays `lewglaz`, the fruit leaving his hand plays `rzut` and that
 # flight's end plays `kokos`, a blade's strike plays `miecz`, the
 # catapult's fling plays `katapult` and a balloon plays `balon` as it
-# pops; and of the animals, the tick its own attack state begins plays the
-# row named for that animal with `at` on the end (`nosoat` — the level
+# pops; and of the animals, the tick its BITE goes out plays the row
+# named for that animal with `at` on the end (`nosoat` — the level
 # shortens its own `NOSOROG` to `noso`), and the tick its last life ends
 # plays the one with `de` (`nosode`). A scorpion has no `sepde` row, so it
 # dies silent, and that silence is the level's. And the level's WATER
 # stands: while any of its three authored columns runs, the row named
 # `wodospad` — "waterfall", the same word as the class `ZWODOSPD` the
-# level places — runs with them. The engine only ever asks
-# for a row by its authored name; a level whose list does not carry that
-# word is silent for that event, so a different level's list changes what
-# is heard and nothing else.
+# level places — runs with them. The engine only ever asks for a row by
+# its authored name; a level whose list does not carry that word is silent
+# for that event, so a different level's list changes what is heard and
+# nothing else.
+# WHERE AN ATTACK IS HEARD: AT THE BITE, NOT AT THE WIND-UP. Both the
+# lion and the animals are asked at the first tick of the `ATC_ON`…`ATC_OFF`
+# window their own records arm — for the lion that is `Lion::fight_hit_open`
+# (`miecz`), for an animal `Creature::striking` (`pajakat`, `nosoat`,
+# `sepat`). It matters more than it sounds like: the spider's `A_ATAK` is
+# twelve rows of 400 ms and its bite is armed at its SEVENTH, so a sound at
+# the tick its state begins is heard half a second before anything reaches
+# the lion — the exact desync the physics already fixed once in
+# `its_bite_is_open_where_its_own_rows_arm_it`, reproduced in the ears. The
+# row is short (`pajakat` is 0.24 s), so it ends with the bite it belongs
+# to, and one blow is one sound, not one per tick of the window.
 # A STANDING SOUND IS NOT AN EVENT. `Sound::stand`/`stand_off` take the
 # row's NAME and are idempotent, so the caller asks from the STATE of the
 # world every tick — `some authored fall is flowing` — instead of hunting
@@ -1383,8 +1394,8 @@ cargo run -p ll_game -q -- --give machete --spawn "1000,600" --steps 600 --scrip
 #                  strike open at ticks [(12, 36)]
 #   [DEBUG ll_game::sound] sound: miecz.wav plays for 90 ms at the asked rate
 # and the animals, each named by the word the level uses for it — the
-# rhino's attack at the tick its own `A_ATAK` begins, its death at the
-# tick its last life ends:
+# rhino's attack at the tick its own `ATC_ON` row puts its bite out, its
+# death at the tick its last life ends:
 cargo run -p ll_game -q -- --give coconut --give coconut --give coconut \
     --spawn "1660,590" --steps 1400 --script "i0.5,t0.2,i2.5,t0.2,i2.5,t0.2,i2"
 #   [DEBUG ll_game::sound] sound: nosoat.wav plays for 643 ms at the asked rate

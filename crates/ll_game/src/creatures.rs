@@ -287,12 +287,16 @@ pub struct Creature {
     /// (the throw). One throw per gesture.
     throwing: bool,
     threw: bool,
-    /// One-shot: set on the tick this animal's attack state begins, and
-    /// taken by `just_attacked`. Its own rows say when the attack is, and
-    /// the level's sound list says what it sounds like (`pajakat` =
-    /// `PAJAK` + `at`): the two meet once per attack, which is what this
-    /// flag is for.
-    attack_announced: bool,
+    /// One-shot: set on the tick this animal's BLOW goes out — the first
+    /// tick of the `ATC_ON`…`ATC_OFF` window its own rows arm — and taken
+    /// by `just_struck`. The level names its `…at` row for the attack,
+    /// and the attack is where the bite is: the spider's state begins 0.6
+    /// s before its bite, and a 0.24 s row played there is heard as a
+    /// wind-up. Same law as the lion's blade (`Lion::fight_hit_open`).
+    struck: bool,
+    /// Whether the strike window was open last tick: the edge into it is
+    /// what `struck` records, so one attack is one sound, not one per tick.
+    strike_open: bool,
     /// Where the aim of the attack that is running now points: the
     /// middle of the lion, as of the row the hand opened on. The
     /// animal's own answer to "what am I throwing at".
@@ -409,7 +413,8 @@ impl Creature {
             ammo: false,
             throwing: false,
             threw: false,
-            attack_announced: false,
+            struck: false,
+            strike_open: false,
             aim_at: (0.0, 0.0),
             animator: Animator::new(),
             moved: 0.0,
@@ -587,13 +592,12 @@ impl Creature {
         true
     }
 
-    /// True once, on the tick its attack state begins (`attack_announced`).
-    /// The caller need not be in reach: an attack that bites nothing still
-    /// happened, and a row named `…at` is the level's word for the attack,
-    /// not for its result — the same law as the lion's blade sounding at
-    /// the first tick of its own strike window.
-    pub fn just_attacked(&mut self) -> bool {
-        std::mem::replace(&mut self.attack_announced, false)
+    /// True once, on the tick its blow goes out (the first tick of its own
+    /// `ATC_ON`…`ATC_OFF` window — see `struck`). The caller need not be in
+    /// reach: a blow that reaches nothing still happened, and a row named
+    /// `…at` is the level's word for the attack, not for its result.
+    pub fn just_struck(&mut self) -> bool {
+        std::mem::replace(&mut self.struck, false)
     }
 
     /// Whether the animal is inside the part of its own attack where the
@@ -840,7 +844,6 @@ impl Creature {
             self.attack_timer = self.attack_len;
             self.throwing = self.ammo && !self.reach_covers(lion);
             self.threw = false;
-            self.attack_announced = true;
             self.aim_at = lion_aim(lion);
             log::debug!(
                 "actor {} starts its attack at the lion {} px to its {}: \
@@ -867,6 +870,19 @@ impl Creature {
                 }
             );
         }
+
+        // The edge into the strike window, recorded for the caller. An
+        // animal's attack is WHERE ITS BITE IS — the first tick of the
+        // `ATC_ON`…`ATC_OFF` window its own record arms — and not at the
+        // wind-up that leads to it; the lion's blade is taken at the same
+        // point (`Lion::fight_hit_open`), and the level's `…at` rows are
+        // short: `pajakat` is 0.24 s while the spider's bite is out 0.6 s
+        // after its state begins, so the row belongs at the bite.
+        let open = self.striking();
+        if open && !self.strike_open {
+            self.struck = true;
+        }
+        self.strike_open = open;
 
         // Intent: stand while attacking, chase the lion once noticed
         // (authored `scope=`), otherwise patrol the authored bounds.
@@ -1561,6 +1577,43 @@ mod tests {
             c.striking(),
             "0.62 s in: its `ATC_ON` row is reached, the art has its fangs \
              out, and only now does the hit land"
+        );
+    }
+
+    /// The level's `…at` row is heard at the bite, and once. The spider's
+    /// state is 1.20 s and its `ATC_ON` is its seventh row: a sound at the
+    /// first row is a wind-up half a second before anything reaches the
+    /// lion, which is what the player heard.
+    #[test]
+    fn an_attack_is_heard_at_its_bite_and_only_once() {
+        let mut spider = worm();
+        spider.kind = "PAJAK".into();
+        spider.anims[1].sheet = "pajak_0002".into();
+        spider.anims[1].timeline = (0..12).map(|i| (i as usize, 400, true)).collect();
+        spider.anims[1].atc = vec![(6, 11)];
+        let mut c = Creature::from_placed(0, &spider, FRAME).expect("the spider is an actor");
+        let terrain = flat();
+        for _ in 0..60 {
+            c.step(PHYS_DT, &terrain, (5000.0, 680.0), 700.0);
+        }
+        let lion = (c.x + 30.0, 680.0);
+        let mut first = None;
+        let mut sounds = 0;
+        for tick in 0..140_u32 {
+            c.step(PHYS_DT, &terrain, lion, 700.0);
+            if c.just_struck() {
+                sounds += 1;
+                first = Some(tick);
+                assert!(c.striking(), "the sound is on a tick its own bite is out");
+            }
+        }
+        assert_eq!(sounds, 1, "one blow, one sound — not one per tick of the window");
+        let at = f64::from(first.expect("the spider did bite"));
+        assert!(
+            at * f64::from(PHYS_DT) >= 0.6,
+            "and at its `ATC_ON` row, not at the wind-up: tick {at:.0} is \
+             {:.2} s into the state",
+            at * f64::from(PHYS_DT)
         );
     }
 
