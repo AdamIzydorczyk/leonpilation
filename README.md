@@ -546,13 +546,13 @@ cargo run -p ll_game -q -- --give machete --spawn "900,688" \
 # under, not the state's `G=0,80`: at 80 px/s² that same launch floats for
 # 7.5 s and crosses 9000 px, and a throw that never comes down is not a
 # throw; (2) the size of that launch is this engine's (`THROW_ARM` =
-# 780 px/s of forward), not the record's — the `F` line is a CLASS word,
+# 620 px/s of forward), not the record's — the `F` line is a CLASS word,
 # the same pair in the script of all 18 of the level's fruit, and read at
 # full size it carries the body some 640 px, most of a screen, past
 # anything the player is aiming at and anything that can bite him back.
 # What is kept is what the word actually says: its 4:1 ratio, so the throw
-# still has the record's line in it, at the size of a man's arm — about
-# 300 px of reach, past the reach of anything that bites him; (3) the
+# still has the record's line in it, at the size of a man's arm — 207 px
+# of reach measured, a little past the reach of his own machete; (3) the
 # record says only that the flight does not end by itself,
 # so what ends it is the meeting — an animal (the reference's answer entry
 # for `POCISK` SPENDS the object; the blow is his throw at the force of his
@@ -570,12 +570,14 @@ cargo run -p ll_game -q -- --give coconut --spawn "1550,660" --steps 400 \
 #     "the fruit leaves his hand at (1582,654): tick 64 of the throw, the
 #     row its art has no fruit in it" — 32 px forward of his anchor and 33
 #     above it, measured off that last frame — and "the thrown pocisk
-#     reaches the nosorog at (1687,685): life 60 -> 25". Two fruit and the
+#     reaches the nosorog at (1689,685): life 60 -> 25". Two fruit and the
 #     rhino is beaten: one fruit and one machete blow are the same blow.
-#     Facing the other way the x word turns with him: `a0.3,t0.2` → "the
-#     fruit leaves his hand at (1488,655) … is out of the level at
-#     (1156,703)" — 330 px away, into the gap in the level's ground south
-#     of the rhino, which is where a shorter throw from that ledge goes.
+#     The reach of the arm, on open ground (`--spawn "1900,660"`) → "the
+#     fruit leaves his hand at (1932,650) … comes down at (2139,679)":
+#     207 px. Facing the other way the x word turns with him: `a0.3,t0.2`
+#     → "the fruit leaves his hand at (1488,655) … is out of the level at
+#     (1256,701)" — the same 230 px the other way, into the gap in the
+#     level's ground south of the rhino.
 #     And with an empty bag there is no gesture at all: `--script "i0.5,t0.2"`
 #     (debug) → "nothing to throw at (1550,687): the bag is empty".
 # THE BIRDS THROW WHAT THEIR OWN RECORDS CARRY. `ZWIERZ1.DES` ends each of

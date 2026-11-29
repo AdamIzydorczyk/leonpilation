@@ -71,9 +71,11 @@ pub const FLIGHT_GUARD: f32 = 4.0;
 /// word keeps its whole job here, which is to say what a `POCISK` throw
 /// LOOKS like: the ratio of its two sides — a 4:1 forward-and-up line —
 /// is the arc, unchanged. What is this engine's is how big that arc is,
-/// and 780 px/s lands the body about 300 px away: past the reach of
-/// anything that bites him, inside the screen he is watching.
-pub const THROW_ARM: f32 = 780.0;
+/// and 620 px/s carries the body 207 px (measured: let go at (1932,650),
+/// comes down at (2139,679)) — a little past the reach of his own
+/// machete, so the throw stays a weapon he aims at what is in front of
+/// him instead of a line drive he waits for out of sight.
+pub const THROW_ARM: f32 = 620.0;
 
 /// How long an animal's throw is aimed to take, seconds. ENGINE LAW, and
 /// it is the whole shape of the thing: it is the time the lion has to see
@@ -498,7 +500,7 @@ mod tests {
             top = top.min(t.pos().1);
         }
         assert!(t.pos().0 > 400.0, "it travels the way it was thrown");
-        assert!(top < 650.0 - 10.0, "and it rises before it falls: apex y={top:.0}");
+        assert!(top < 650.0 - 5.0, "and it rises before it falls: apex y={top:.0}");
 
         // Then it comes down and the ground takes it, at the line the
         // swept query answers, and it is spent: no more travelling, and
@@ -575,15 +577,15 @@ mod tests {
         }
         let reach = t.pos().0 - 400.0;
         assert!(
-            (200.0..400.0).contains(&reach),
+            (150.0..260.0).contains(&reach),
             "the reach of an arm, not of the class word: {reach:.0} px"
         );
-        // `F 1200,-300` at 780 px/s of forward is 195 px/s of lift: 16 px
+        // `F 1200,-300` at 620 px/s of forward is 155 px/s of lift: 9 px
         // of rise. The word's full size would be 37 px, and a throw with
         // no line in it at all would be 0 — the record's shape, at the
         // arm's size.
         assert!(
-            (12.0..20.0).contains(&rise),
+            (7.0..13.0).contains(&rise),
             "the record's 4:1 line, at the arm's size: {rise:.0} px of rise"
         );
     }

@@ -286,7 +286,7 @@ opening chain. Concrete gaps to close:
   standing steer (playable before exact) choosing all three: the pair is read in
   px/s, the unit his own impulse words are read in, and the body falls
   under the WORLD's gravity — the state's `G=0,80` floats that same launch
-  for 7.5 s across 9000 px — its size is the engine's (`THROW_ARM` = 780
+  for 7.5 s across 9000 px — its size is the engine's (`THROW_ARM` = 620
   px/s of forward), because that pair is one CLASS word, written the same
   in the script of all 18 of the level's fruit, and at its full size it
   carries the body some 640 px, most of a screen — and `WAIT K_NEVER`
