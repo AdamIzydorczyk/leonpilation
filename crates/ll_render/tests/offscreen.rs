@@ -3,7 +3,7 @@
 //! blending, and the anchored placement / mirror math. Runs on any GPU
 //! backend; skips cleanly when no adapter exists.
 
-use ll_render::{Camera, Renderer, Sprite};
+use ll_render::{Camera, Renderer, Sprite, SpriteMode};
 
 const W: u32 = 64;
 const H: u32 = 32;
@@ -42,7 +42,12 @@ fn renders_anchored_and_mirrored_sprites() {
     let full = [0u32, 0, 4, 4];
 
     // Unanchored: sprite drawn at world (10, 5) at 8x8 px (2x zoom).
-    let plain = Sprite { tex, src: full, dst: [10.0, 5.0, 8.0, 8.0] };
+    let plain = Sprite {
+        tex,
+        src: full,
+        dst: [10.0, 5.0, 8.0, 8.0],
+        mode: SpriteMode::Normal,
+    };
     // Anchored at its center, placed at (40, 20), mirrored.
     let mirrored = Sprite::anchored(tex, full, [2, 2], 40.0, 20.0, true);
 
@@ -80,6 +85,80 @@ fn renders_anchored_and_mirrored_sprites() {
 }
 
 #[test]
+fn outline_mode_keeps_the_edge_and_drops_the_inside() {
+    let Ok(renderer_result) = pollster::block_on(Renderer::new()) else {
+        eprintln!("skip: no GPU adapter");
+        return;
+    };
+    let mut renderer = renderer_result;
+    let target = renderer.create_render_target("outline", W, H);
+    let solid = |c: [u8; 4], w: u32, h: u32| {
+        let mut px = vec![0u8; (w * h * 4) as usize];
+        for p in px.chunks_mut(4) {
+            p.copy_from_slice(&c);
+        }
+        px
+    };
+    // One solid block of art, and inside it an 8x8 square drawn as a
+    // frame's source rect: the texel just past its right edge is OPAQUE
+    // art of the same sheet, so a naive neighbour probe would see a
+    // neighbouring frame and call the edge an interior.
+    let block = renderer.upload_rgba("block", 16, 16, &solid([255, 0, 255, 255], 16, 16));
+    let frame = [4u32, 4, 8, 8];
+    let at_frame = Sprite {
+        tex: block,
+        src: frame,
+        dst: [0.0, 0.0, 8.0, 8.0],
+        mode: SpriteMode::Normal,
+    };
+    renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &[at_frame]);
+    let rgba = renderer.read_rgba(&target).unwrap();
+    // The frame's texels 4..12 land on pixels 0..8.
+    assert_eq!(at(&rgba, 0, 0), [255, 0, 255, 255], "normal mode paints the whole frame");
+    assert_eq!(at(&rgba, 1, 1), [255, 0, 255, 255], "including its inside");
+
+    let outline = Sprite {
+        mode: SpriteMode::Outline,
+        ..at_frame
+    };
+    renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &[outline]);
+    let rgba = renderer.read_rgba(&target).unwrap();
+    assert_eq!(at(&rgba, 0, 0), [255, 0, 255, 255], "top-left corner of the shape");
+    assert_eq!(at(&rgba, 0, 6), [255, 0, 255, 255], "its left edge");
+    assert_eq!(
+        at(&rgba, 7, 6),
+        [255, 0, 255, 255],
+        "its right edge, though the next texel of that sheet is opaque art"
+    );
+    assert_eq!(at(&rgba, 3, 0), [255, 0, 255, 255], "and its top edge");
+    assert_eq!(at(&rgba, 3, 7), [255, 0, 255, 255], "and its bottom edge");
+    assert_eq!(at(&rgba, 2, 2), [0, 0, 0, 0], "the inside of the shape is gone");
+    assert_eq!(at(&rgba, 4, 4), [0, 0, 0, 0], "every inside pixel, not just the middle");
+
+    // A body with transparent space around it: its own outline stands
+    // where the body ends, and nothing appears out in the space.
+    let mut body = vec![0u8; 8 * 8 * 4];
+    for y in 1..7u32 {
+        for x in 1..7u32 {
+            let i = ((y * 8 + x) as usize) * 4;
+            body[i..i + 4].copy_from_slice(&[0, 255, 0, 255]);
+        }
+    }
+    let blob = renderer.upload_rgba("blob", 8, 8, &body);
+    let blob = Sprite {
+        tex: blob,
+        src: [0, 0, 8, 8],
+        dst: [32.0, 0.0, 8.0, 8.0],
+        mode: SpriteMode::Outline,
+    };
+    renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &[blob]);
+    let rgba = renderer.read_rgba(&target).unwrap();
+    assert_eq!(at(&rgba, 33, 4), [0, 255, 0, 255], "the body's own edge pixel");
+    assert_eq!(at(&rgba, 34, 4), [0, 0, 0, 0], "its inside is not drawn");
+    assert_eq!(at(&rgba, 32, 4), [0, 0, 0, 0], "and the transparent space stays empty");
+}
+
+#[test]
 fn batches_multiple_textures_without_artifacts() {
     let Ok(renderer_result) = pollster::block_on(Renderer::new()) else {
         eprintln!("skip: no GPU adapter");
@@ -98,9 +177,24 @@ fn batches_multiple_textures_without_artifacts() {
     let blue = renderer.upload_rgba("blue", 2, 2, &solid([0, 0, 255, 255]));
 
     let sprites = [
-        Sprite { tex: red, src: [0, 0, 2, 2], dst: [0.0, 0.0, 16.0, 16.0] },
-        Sprite { tex: blue, src: [0, 0, 2, 2], dst: [4.0, 4.0, 16.0, 16.0] }, // drawn over red
-        Sprite { tex: red, src: [0, 0, 2, 2], dst: [48.0, 0.0, 16.0, 16.0] }, // same tex again
+        Sprite {
+            tex: red,
+            src: [0, 0, 2, 2],
+            dst: [0.0, 0.0, 16.0, 16.0],
+            mode: SpriteMode::Normal,
+        },
+        Sprite {
+            tex: blue,
+            src: [0, 0, 2, 2],
+            dst: [4.0, 4.0, 16.0, 16.0],
+            mode: SpriteMode::Normal,
+        }, // drawn over red
+        Sprite {
+            tex: red,
+            src: [0, 0, 2, 2],
+            dst: [48.0, 0.0, 16.0, 16.0],
+            mode: SpriteMode::Normal,
+        }, // same tex again
     ];
     renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &sprites);
     let rgba = renderer.read_rgba(&target).unwrap();

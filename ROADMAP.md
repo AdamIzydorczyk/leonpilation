@@ -354,13 +354,16 @@ opening chain. Concrete gaps to close:
   I"), so its boxes give his health on the balloon's law, one more life,
   invisibility, or the predator's armor — his body ends an animal that
   reaches him, carrying that animal's own authored life, and no animal
-  reaches him at all while either of the timed effects runs. Open there:
-  inverted controls and flight; the LOOK of them, since the original draws
-  its power-ups as placed props (KARA.07's `KMASKA` mask = the book's
-  "Predator's armor… because of the graphic effect", `MASKA.MOV` +
-  `MASKA.SEQ`; KADMAR.07's `SMIGLO` prop) and ZARIA.01 places neither, so
-  the honest options on this level are the outline pass the book describes
-  and the level's own `GWIAZDKI` star set; the ~7 s durations, which come
+  reaches him at all while either of the timed effects runs; while he is
+  invisible he is also drawn that way, as his own outline and nothing
+  else (`Powers::lion_mode` → `ll_render::SpriteMode::Outline`), because
+  that is a render rule in the book and not a picture. Open there:
+  inverted controls and flight; a marker for the armor, since the
+  original draws its power-ups as placed props (KARA.07's `KMASKA` mask =
+  the book's "Predator's armor… because of the graphic effect",
+  `MASKA.MOV` + `MASKA.SEQ`; KADMAR.07's `SMIGLO` prop), ZARIA.01 places
+  neither, and the only level art of that kind is its own `GWIAZDKI` star
+  set; the ~7 s durations, which come
   from the book and not from any readable word (no level states a
   duration, and the book's "shorter on the RAN level" needs a level that
   says so); the boss exception in the armor ("bosses may still require few

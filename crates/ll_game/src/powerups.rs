@@ -42,6 +42,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::lion::PHYS_DT;
+use ll_render::SpriteMode;
 
 /// An effect a question-mark box can hand over. Invisibility and the
 /// armor are here; inverted controls and flight are not implemented yet
@@ -187,6 +188,23 @@ impl Powers {
     /// animals.
     pub fn takes_damage(&self) -> bool {
         !self.active(Effect::Invisibility) && !self.active(Effect::Invincibility)
+    }
+
+    /// How his own art is drawn. The invisible lion is his outline and
+    /// nothing else — "Leon is completely invisible except for the
+    /// character's outline" — and since no level places a picture for
+    /// this effect, his own pixels are the art it is drawn from, with no
+    /// outline colour invented because none is authored. The armor hides
+    /// nothing: it is the animals that keep off him.
+    ///
+    /// This is the whole engine-side rule, in one place; what the pixels
+    /// actually do is `ll_render::SpriteMode::Outline`.
+    pub fn lion_mode(&self) -> SpriteMode {
+        if self.active(Effect::Invisibility) {
+            SpriteMode::Outline
+        } else {
+            SpriteMode::Normal
+        }
     }
 }
 
@@ -366,6 +384,28 @@ mod tests {
             powers.tick();
         }
         assert!(powers.takes_damage(), "and when it is over, a bite is a bite again");
+    }
+
+    #[test]
+    fn the_invisible_lion_is_his_outline_and_the_armor_hides_nothing() {
+        let mut powers = Powers::default();
+        assert_eq!(powers.lion_mode(), SpriteMode::Normal, "as ordinary as ever");
+        powers.raise(Effect::Invincibility);
+        assert_eq!(powers.lion_mode(), SpriteMode::Normal, "the armor hides nothing");
+        powers.raise(Effect::Invisibility);
+        assert_eq!(
+            powers.lion_mode(),
+            SpriteMode::Outline,
+            "invisible, only his outline stands"
+        );
+        for _ in 0..(EFFECT_SECONDS / PHYS_DT).round() as i64 {
+            powers.tick();
+        }
+        assert_eq!(
+            powers.lion_mode(),
+            SpriteMode::Normal,
+            "and the level's art is his again when the effect is over"
+        );
     }
 
     #[test]

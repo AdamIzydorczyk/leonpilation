@@ -11,7 +11,7 @@ use std::time::Instant;
 use anyhow::Result;
 use clap::Parser;
 use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, Region, StateTimeline};
-use ll_render::{Camera, FrameUnavailable, Renderer, Sprite, TexId, WindowBinding};
+use ll_render::{Camera, FrameUnavailable, Renderer, Sprite, SpriteMode, TexId, WindowBinding};
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -1482,6 +1482,7 @@ impl Game {
                         tex: *tex,
                         src: [0, 0, lw, lh],
                         dst: [x, y, lw as f32, lh as f32],
+                        mode: SpriteMode::Normal,
                     });
                 }
                 // The level's own animals that RIDE this plane. `plany=`
@@ -1667,7 +1668,13 @@ impl Game {
         }
 
         if !(blink_off && lion.blinking())
-            && let Some(spr) = lion_sprite(level, lion, frame_idx, self.inventory.selected())
+            && let Some(spr) = lion_sprite(
+                level,
+                lion,
+                frame_idx,
+                self.inventory.selected(),
+                self.powers.lion_mode(),
+            )
         {
             sprites.push(spr);
         }
@@ -1754,6 +1761,7 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
                     tex: *tex,
                     src: [0, 0, lw, lh],
                     dst: [x, y, lw as f32, lh as f32],
+                    mode: SpriteMode::Normal,
                 });
             }
         }
@@ -1865,7 +1873,8 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
         let dtex = renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]);
         sprites.extend(ground_line_sprites(&ground, dtex));
     }
-    if let Some(spr) = lion_sprite(&level, &lion, 0, None) {
+    // A whole-level picture has no effects running: it simulates nothing.
+    if let Some(spr) = lion_sprite(&level, &lion, 0, None, SpriteMode::Normal) {
         sprites.push(spr);
     }
 
@@ -2529,7 +2538,12 @@ fn ground_line_rects(polylines: &[Vec<ll_cook::manifest::PointI32>]) -> Vec<[f32
 fn ground_line_sprites(polylines: &[Vec<ll_cook::manifest::PointI32>], tex: TexId) -> Vec<Sprite> {
     ground_line_rects(polylines)
         .into_iter()
-        .map(|dst| Sprite { tex, src: [0, 0, 1, 1], dst })
+        .map(|dst| Sprite {
+            tex,
+            src: [0, 0, 1, 1],
+            dst,
+            mode: SpriteMode::Normal,
+        })
         .collect()
 }
 
@@ -4133,6 +4147,7 @@ fn column_sprites(level: &LevelAssets, obj: &PlacedObject, scroll: f32) -> Vec<S
             tex: *tex,
             src: [f.x, f.y + row, f.w, rows],
             dst: [x, y + dy, f.w as f32, rows as f32],
+            mode: SpriteMode::Normal,
         })
         .collect()
 }
@@ -4480,6 +4495,7 @@ fn hud_sprites(
             tex,
             src: [f.x, f.y, f.w, f.h],
             dst: [sx + dx, sy, f.w as f32 * s, f.h as f32 * s],
+            mode: SpriteMode::Normal,
         })
     };
     // A number through one of the belt's digit sheets: one frame
@@ -4584,24 +4600,36 @@ fn lion_mirrored(sheet_name: &str, facing: Facing) -> bool {
     (facing == Facing::Left) != (sheet_name == "dry")
 }
 
+/// The lion himself. `mode` is how his pixels reach the screen: the
+/// invisible lion is the same frame drawn as its outline and nothing
+/// else, which is how the game's book describes that effect ("Leon is
+/// completely invisible except for the character's outline") — see
+/// `Powers::lion_mode` for when that is asked for, and
+/// `ll_render::SpriteMode::Outline` for what it does to the pixels. No
+/// level places a picture for it (ZARIA.01's roster has no power-up
+/// prop), so his own pixels are the only art there is to draw it with.
 fn lion_sprite(
     level: &LevelAssets,
     lion: &Lion,
     frame_idx: usize,
     held: Option<ItemKind>,
+    mode: SpriteMode,
 ) -> Option<Sprite> {
     let sheet = lion_sheet(level, lion, held)?;
     let tex = level.sheets.get(&sheet.name)?;
     let idx = frame_idx.min(sheet.frames.len() - 1);
     let f = sheet.frames.get(idx)?;
-    Some(Sprite::anchored(
-        *tex,
-        [f.x, f.y, f.w, f.h],
-        [f.anchor.x, f.anchor.y],
-        lion.x,
-        lion.y,
-        lion_mirrored(&sheet.name, lion.facing),
-    ))
+    Some(
+        Sprite::anchored(
+            *tex,
+            [f.x, f.y, f.w, f.h],
+            [f.anchor.x, f.anchor.y],
+            lion.x,
+            lion.y,
+            lion_mirrored(&sheet.name, lion.facing),
+        )
+        .with_mode(mode),
+    )
 }
 
 impl ApplicationHandler for Game {

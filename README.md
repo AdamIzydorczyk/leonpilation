@@ -16,7 +16,7 @@ formats and layer conventions; no architecture was copied from it.
 |---|---|
 | `crates/ll_format` | Hand-written, bounds-checked parsers for the legacy container formats (LLRS, PCX, PCM, SEQ, PAL, PLT, MOV, DES) with `thiserror` diagnostics. |
 | `crates/ll_cook` | Offline conversion pipeline + `ll-cook` CLI: dumps legacy data (`dump`, `cat`) and bakes a level bundle (`cook`) into PNGs + a RON manifest. |
-| `crates/ll_render` | wgpu 30 renderer: orthographic camera, one instanced-quad pipeline, texture-batched sprites, offscreen render targets with pixel readback, and a window-surface lifecycle generic over any window provider. |
+| `crates/ll_render` | wgpu 30 renderer: orthographic camera, one instanced-quad pipeline, texture-batched sprites, two sprite draw modes (a frame's own pixels, or its edge only), offscreen render targets with pixel readback, and a window-surface lifecycle generic over any window provider. |
 | `crates/ll_game` | The ZARIA.01 vertical slice: winit event loop, asset loading, lion input + timeline animation, follow camera, creatures/gadgets/collectibles with a corner HUD, debug overlays. |
 
 ## Asset pipeline (cook once, ship PNG+RON)
@@ -970,9 +970,11 @@ cargo run -p ll_game -q -- --spawn "1530,231" --energy 60 --steps 300 --script "
 # LAW): the book's "approximately 7 seconds", since no readable word
 # carries a duration. INVISIBILITY answers for animals only — their blows
 # and their bodies take nothing, their thrown bodies too — while the
-# water, a fall and a pit still take him, exactly as the book says. THE
-# ARMOR goes both ways, as the user confirmed: the animals never reach
-# him, and his own body ends theirs. The book's "defeats enemies just by
+# water, a fall and a pit still take him, exactly as the book says, and
+# while it runs he is DRAWN as the book says too: his outline and nothing
+# else (`Powers::lion_mode`, see below). THE ARMOR goes both ways, as the
+# user confirmed: the animals never reach him, and his own body ends
+# theirs. The book's "defeats enemies just by
 # touching them once" is read as carrying the animal's own authored life
 # (the rhino's 60, the bird's 40), so one touch does end it; the meet is
 # the animal's own reach box against his body, the only touch this
@@ -1000,8 +1002,8 @@ cargo run -p ll_game -q -- --under armor --spawn "1660,590" \
 #     on the clock the world moves on — 840 steps — "the predator's armor
 #     is off the lion now".
 # NOT YET HERE, and written as open work: inverted controls and flight;
-# what these effects LOOK like (see the note on the original's own
-# power-up props below); the box's own `count=` (the book's second box on
+# a marker for the armor (the invisibility one is done — see THE LOOK OF
+# THEM below); the box's own `count=` (the book's second box on
 # easy — the original literally doubles the authored count when
 # `_difficulty_select` is set: `0x3e657: mov ebx,[obj+0xf2]; add
 # ebx,ebx`), and the box's own pop state (`A_WAIT`, `time=350`), which
@@ -1018,9 +1020,30 @@ cargo run -p ll_game -q -- --under armor --spawn "1660,590" \
 # sheet `gwiazdki_zaria`, already cooked). So there is no authored sprite
 # here to hang on the armor or the invisibility, and what the book says
 # of the invisible lion is a RENDER rule ("completely invisible except
-# for the character's outline"), not a picture. Open, in that order of
-# honesty: the outline pass, and the level's own star set as an aura —
-# nothing invented between the two.
+# for the character's outline"), not a picture — so it is run as one.
+# `Powers::lion_mode` asks for `ll_render::SpriteMode::Outline`: a pixel
+# of the body is kept only where one of its four neighbours is
+# transparent, and every other body pixel is dropped. The figure goes,
+# its edge stays, and it stays in the character's OWN colours — no
+# outline colour is invented because none is authored anywhere. It is one
+# more instance attribute and a branch-free fragment, not a second pass:
+# the draw order, the batching and every ordinary sprite are untouched
+# (a normal sprite multiplies its alpha by exactly 1.0).
+cargo run -p ll_game -q -- --under invisibility --spawn "700,645" \
+    --script "i0.4" --shot lion-outline.png
+#   → compared pixel by pixel with the same run without `--under` — the
+#     world is identical either way, so only his art can differ: his body
+#     is 36×56 px, 777 px of it are gone, and the 225 px that stand are
+#     exactly the ring around that region, every one of them bordering
+#     the gone interior, in his own border colours ((38,19,6),
+#     (255,128,0)). Nothing else in the frame changed. Run past the
+#     clock — `--script "i8.5"` — and the log says "invisibility is off
+#     the lion now"; the picture that ends that run is pixel-for-pixel
+#     the picture of a run that never had the effect (0 of 640×700
+#     pixels differ).
+# STILL OPEN: a marker for the armor. The level's own star set is the
+# only honest candidate on this level; the mask itself is KARA.07's prop
+# and belongs with that level.
 
 # THE CROWN (`KORONA`, one: (1510,620), hanging in the leaves above the
 # path at the foot of the rock). Its own record is the whole law: its

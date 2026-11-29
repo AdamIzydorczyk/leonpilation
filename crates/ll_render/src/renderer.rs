@@ -1,6 +1,11 @@
 //! The renderer: GPU setup, texture registry, and the instanced sprite
 //! batcher. One pipeline, one uniform, one bind group layout; every sprite
 //! is one GPU instance, batched per texture.
+//!
+//! A sprite also says HOW its pixels reach the screen ([`SpriteMode`] —
+//! ordinary, or only the shape's edge). That is a property of the same
+//! instanced quad, not a second pass: no render target, no composite, and
+//! the draw order of everything else is untouched.
 
 use std::collections::HashMap;
 use std::sync::mpsc;
@@ -21,6 +26,23 @@ const SHADER: &str = include_str!("sprite.wgsl");
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TexId(u32);
 
+/// How a sprite's pixels reach the screen. Everything the game draws is
+/// `Normal`; one state asks for more, and it is a rule about the pixels
+/// rather than about the picture — see `SpriteMode::Outline`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SpriteMode {
+    /// The frame's own pixels, alpha-blended.
+    #[default]
+    Normal,
+    /// Only the pixels on the shape's edge. A pixel of the body that is
+    /// surrounded by body is dropped; a body pixel with a transparent
+    /// neighbour keeps its own authored colour, and the transparent
+    /// pixels outside stay transparent. So the figure disappears and its
+    /// outline stands, drawn from the character's own art: no outline
+    /// colour is invented because none is authored anywhere.
+    Outline,
+}
+
 /// One sprite to draw.
 #[derive(Debug, Clone, Copy)]
 pub struct Sprite {
@@ -31,6 +53,8 @@ pub struct Sprite {
     /// Destination rectangle in world coordinates, px (y down). A negative
     /// width mirrors the sprite horizontally.
     pub dst: [f32; 4],
+    /// How the pixels reach the screen.
+    pub mode: SpriteMode,
 }
 
 impl Sprite {
@@ -53,7 +77,22 @@ impl Sprite {
         } else {
             (x - ax, w as f32)
         };
-        Sprite { tex, src, dst: [dx, y - ay, dw, h as f32] }
+        Sprite {
+            tex,
+            src,
+            dst: [dx, y - ay, dw, h as f32],
+            mode: SpriteMode::Normal,
+        }
+    }
+
+    /// This same sprite drawn with `mode` (see `SpriteMode`).
+    pub fn with_mode(mut self, mode: SpriteMode) -> Self {
+        self.mode = mode;
+        self
+    }
+
+    pub fn mode(&self) -> SpriteMode {
+        self.mode
     }
 }
 
@@ -72,6 +111,10 @@ struct SpriteInstance {
     size: [f32; 2],
     uv_min: [f32; 2],
     uv_max: [f32; 2],
+    /// `x` is the draw mode (0 = normal, 1 = outline); the rest is
+    /// unused padding kept so the instance stays a whole number of
+    /// 16-byte steps.
+    attrs: [f32; 4],
 }
 
 struct TextureEntry {
@@ -258,6 +301,11 @@ impl Renderer {
                                 format: wgpu::VertexFormat::Float32x2,
                                 offset: 24,
                             },
+                            wgpu::VertexAttribute {
+                                shader_location: 5,
+                                format: wgpu::VertexFormat::Float32x4,
+                                offset: 32,
+                            },
                         ],
                     }),
                 ],
@@ -415,6 +463,15 @@ impl Renderer {
                     size: [dw, dh],
                     uv_min: [sx / tw, sy / th],
                     uv_max: [(sx + sw) / tw, (sy + sh) / th],
+                    attrs: [
+                        match s.mode {
+                            SpriteMode::Normal => 0.0,
+                            SpriteMode::Outline => 1.0,
+                        },
+                        0.0,
+                        0.0,
+                        0.0,
+                    ],
                 },
             ));
         }
@@ -532,7 +589,12 @@ mod tests {
     use super::*;
 
     fn sprite(tex: u32) -> Sprite {
-        Sprite { tex: TexId(tex), src: [0, 0, 1, 1], dst: [0.0, 0.0, 1.0, 1.0] }
+        Sprite {
+            tex: TexId(tex),
+            src: [0, 0, 1, 1],
+            dst: [0.0, 0.0, 1.0, 1.0],
+            mode: SpriteMode::Normal,
+        }
     }
 
     #[test]
