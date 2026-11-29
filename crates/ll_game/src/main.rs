@@ -42,7 +42,7 @@ use lion::{
 };
 use mechanics::{Boulder, Supply, Waterfall, body_push, solid_word};
 use terrain::{Terrain, Wall};
-use thrown::{ThrowRecord, Thrown};
+use thrown::{FLIGHT_GUARD, THROW_ARM, ThrowRecord, Thrown};
 
 #[derive(Parser)]
 #[command(name = "ll-game", about = "Lew Leon engine — ZARIA.01 vertical slice")]
@@ -447,8 +447,8 @@ impl Game {
             let o = &level.manifest.objects[r.src_index];
             log::info!(
                 "the lion's throw: {} rows of the `throw` sheet ({} physics ticks), the fruit \
-                 let go {}/{} ticks in, flying the {} record at ({},{}) at ({:.0},{:.0}) px/s, \
-                 {:.2}s of smoke when it lands",
+                 let go {}/{} ticks in, flying the {} record at ({},{}) — its line \
+                 ({:.0},{:.0}) at his arm's {:.0} px/s, {:.2}s of smoke when it lands",
                 tl.timeline.len(),
                 rows,
                 release,
@@ -458,6 +458,7 @@ impl Game {
                 o.pos.y,
                 r.launch.0,
                 r.launch.1,
+                THROW_ARM,
                 r.smoke_seconds,
             );
         }
@@ -2169,9 +2170,21 @@ fn step_throws(
         let (was_flying, flown, x, y) = (t.flying(), t.flown(), t.pos().0, t.pos().1);
         t.step(PHYS_DT, terrain, world);
         if was_flying && !t.flying() {
-            log::info!(
-                "the thrown {what} comes down at ({x:.0},{y:.0}), {flown:.2} s into its flight"
-            );
+            if x < 0.0 || x > world.0 || y > world.1 {
+                log::info!(
+                    "the thrown {what} is out of the level at ({x:.0},{y:.0}), {flown:.2} s \
+                     into its flight — no ground took it"
+                );
+            } else if flown >= FLIGHT_GUARD {
+                log::info!(
+                    "the thrown {what} runs out of flight at ({x:.0},{y:.0}): the record ends \
+                     nothing, so this engine does"
+                );
+            } else {
+                log::info!(
+                    "the thrown {what} comes down at ({x:.0},{y:.0}), {flown:.2} s into its flight"
+                );
+            }
         }
     }
     thrown.retain(|t| t.alive());

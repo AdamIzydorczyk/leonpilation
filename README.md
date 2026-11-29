@@ -58,7 +58,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | ↓ / S | climb DOWN an extended ladder/rope; on the ground, the authored crouch (A_LOOKDOWN pose, held while the key is held) — the stance the Down-held attack rises from |
 | Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
 | X | his own action verb: with a weapon in hand it is the attack (the pose his script picks — on the ground, with Down held, or in the air; held down it chains the packa, and one press is one blow with the machete); otherwise it answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose), or — in one place on ZARIA.01's east bank — puts the pickaxe into the rock and climbs (see below) |
-| T | the throw (authored A_RZUT, `seq=throw`): ground only, and what goes is the fruit in the bag — the bowl in the corner counts it. The fruit leaves the hand at the row the animation opens it, and the flight is the `POCISK` record's own `F 1200,-300` word (see below) |
+| T | the throw (authored A_RZUT, `seq=throw`): ground only, and what goes is the fruit in the bag — the bowl in the corner counts it. The fruit leaves the hand at the row the animation opens it, and flies the `POCISK` record's line at the reach of his arm (see below) |
 | G | ground-polyline overlay (solid lines) |
 | B | backdrop off/on (test view): every background layer drops out and the ground draws as solid lines |
 | R | reset to spawn |
@@ -539,20 +539,31 @@ cargo run -p ll_game -q -- --give machete --spawn "900,688" \
 # scales its x side by the object's direction word (`ll_play.c::apply_row_pull`,
 # PR-253) — so here too the x side follows the thrower's facing and the y
 # side does not.
-# ENGINE LAW ×2, and the standing steer (playable before exact) chose both:
-# (1) the pair is read at the unit this engine already reads his impulse
-# words in — `I -320,-250` of `A_DOSTAL` is 320 and 250 px/s — and the
-# body then falls under the WORLD's gravity, the pair his own body is
+# ENGINE LAW ×3, and the standing steer (playable before exact) chose all
+# three: (1) the pair is read at the unit this engine already reads his
+# impulse words in — `I -320,-250` of `A_DOSTAL` is 320 and 250 px/s — and
+# the body then falls under the WORLD's gravity, the pair his own body is
 # under, not the state's `G=0,80`: at 80 px/s² that same launch floats for
 # 7.5 s and crosses 9000 px, and a throw that never comes down is not a
-# throw; (2) the record says only that the flight does not end by itself,
+# throw; (2) the size of that launch is this engine's (`THROW_ARM` =
+# 780 px/s of forward), not the record's — the `F` line is a CLASS word,
+# the same pair in the script of all 18 of the level's fruit, and read at
+# full size it carries the body some 640 px, most of a screen, past
+# anything the player is aiming at and anything that can bite him back.
+# What is kept is what the word actually says: its 4:1 ratio, so the throw
+# still has the record's line in it, at the size of a man's arm — about
+# 300 px of reach, past the reach of anything that bites him; (3) the
+# record says only that the flight does not end by itself,
 # so what ends it is the meeting — an animal (the reference's answer entry
 # for `POCISK` SPENDS the object; the blow is his throw at the force of his
 # arm, one fruit one machete blow, `LION_CONTACT_DAMAGE`, and one reach id
 # per body so one fruit reaches each animal exactly once), then the ground,
 # the map's edge, or 4 s of air. What it turns into is the record's own
 # `A_DEAD`: seven rows of `pocisk_dym`, 0.35 s of smoke at the place it
-# stopped.
+# stopped. A body that finds no ground under it at all — this level has
+# gaps in its ground lines, pits between one ledge and the next — leaves
+# the level: the flight ends, and no puff is drawn, because there is no
+# place in the level to draw one.
 cargo run -p ll_game -q -- --give coconut --spawn "1550,660" --steps 400 \
     --script "i0.5,t0.2,i1"
 #   → "the lion draws back the fruit he carries, 72 rows of A_RZUT", then
@@ -562,8 +573,10 @@ cargo run -p ll_game -q -- --give coconut --spawn "1550,660" --steps 400 \
 #     reaches the nosorog at (1687,685): life 60 -> 25". Two fruit and the
 #     rhino is beaten: one fruit and one machete blow are the same blow.
 #     Facing the other way the x word turns with him: `a0.3,t0.2` → "the
-#     fruit leaves his hand at (1488,655) … comes down at (968,650)". And
-#     with an empty bag there is no gesture at all: `--script "i0.5,t0.2"`
+#     fruit leaves his hand at (1488,655) … is out of the level at
+#     (1156,703)" — 330 px away, into the gap in the level's ground south
+#     of the rhino, which is where a shorter throw from that ledge goes.
+#     And with an empty bag there is no gesture at all: `--script "i0.5,t0.2"`
 #     (debug) → "nothing to throw at (1550,687): the bag is empty".
 # THE BIRDS THROW WHAT THEIR OWN RECORDS CARRY. `ZWIERZ1.DES` ends each of
 # the two bird records with a fifth line — `SEP,dummy,sep.mov,300,450 /

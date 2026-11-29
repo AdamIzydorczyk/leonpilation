@@ -279,16 +279,22 @@ opening chain. Concrete gaps to close:
   showing the gesture's LAST frame (`throw_state_ticks`) — physics and
   picture cannot drift. What flies is the level's own `POCISK` class record
   (`crates/ll_game/src/thrown.rs`, cooked as `ObjectAnim::launch`): its
-  `[A_RZUT]` word `F 1200,-300` is the launch, the x side turned by the
-  thrower's facing exactly as `ll_play.c::apply_row_pull` turns it, and
-  what it stops into is the class's own `A_DEAD` smoke. ENGINE LAW ×2, the
-  standing steer (playable before exact) choosing both: the pair is read in
+  `[A_RZUT]` word `F 1200,-300` is the LINE of the launch — its ratio,
+  the x side turned by the thrower's facing exactly as
+  `ll_play.c::apply_row_pull` turns it — and what it stops into is the
+  class's own `A_DEAD` smoke. ENGINE LAW ×3, the
+  standing steer (playable before exact) choosing all three: the pair is read in
   px/s, the unit his own impulse words are read in, and the body falls
   under the WORLD's gravity — the state's `G=0,80` floats that same launch
-  for 7.5 s across 9000 px — and `WAIT K_NEVER` leaves only the END of the
+  for 7.5 s across 9000 px — its size is the engine's (`THROW_ARM` = 780
+  px/s of forward), because that pair is one CLASS word, written the same
+  in the script of all 18 of the level's fruit, and at its full size it
+  carries the body some 640 px, most of a screen — and `WAIT K_NEVER`
+  leaves only the END of the
   flight unauthored, so an animal (the reference's answer entry SPENDS the
   object; one fruit is one machete blow, one reach id per body), the
-  ground, the map's edge or 4 s of air ends it. Still open: `A_RZUT_UP`
+  ground, the map's edge or 4 s of air ends it, and a body that finds no
+  ground at all leaves the level rather than falling forever. Still open: `A_RZUT_UP`
   (its `seq=i` names no art the game ships).
   The `POCISK,…,0,0` lines that follow the `SEP`/`SEP2` entries are the
   eggs those birds carry, and they are no longer dropped with the rest of

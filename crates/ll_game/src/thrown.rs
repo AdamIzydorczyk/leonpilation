@@ -26,16 +26,19 @@
 //!
 //! Three things the record does not say, which this engine answers:
 //!
-//! - **how hard the throw is**. For the fruit the lion throws, the pair
-//!   is read at the unit this engine already reads the lion's own impulse
-//!   words in (`I -320,-250` of `A_DOSTAL` is 320 px/s and 250 px/s,
-//!   verbatim), and the fruit then falls under the WORLD's gravity — the
-//!   pair the lion's own body is under — not the `G=0,80` of the state.
-//!   At 80 px/s² that same launch floats for 7.5 s and crosses 9000 px:
-//!   a throw that never comes down is not a throw. ENGINE LAW, and the
-//!   standing steer (playable before exact) is what chooses the world's
-//!   gravity there. For an animal's throw the word is dropped and a small
-//!   push takes its place — [`Thrown::let_go`] says why.
+//! - **how hard the throw is**. The `F` pair is a CLASS word — the same
+//!   line is in the script of every one of the level's 18 fruit — so what
+//!   is read from it is its LINE: the 4:1 ratio of forward to up that
+//!   says what a `POCISK` throw looks like. The size of it is this
+//!   engine's (`THROW_ARM`): read at full size the pair carries the fruit
+//!   some 640 px, most of a screen, past anything the player is aiming at
+//!   and anything that can bite him back. Either way the body falls under
+//!   the WORLD's gravity — the pair the lion's own body is under — not the
+//!   `G=0,80` of the state: at 80 px/s² that same launch floats for 7.5 s
+//!   and crosses 9000 px, and a throw that never comes down is not a
+//!   throw. ENGINE LAW both times, and the standing steer (playable
+//!   before exact) chose them. For an animal's throw the word is dropped
+//!   and an aim takes its place — [`Thrown::aimed_at`] says why.
 //! - **what ends it**: `WAIT K_NEVER` says the flight does not stop on
 //!   its own. So it ends when the body meets what it was thrown at — an
 //!   animal for the lion's fruit (the reference's answer entry for
@@ -57,6 +60,20 @@ use crate::terrain::Terrain;
 /// with `WAIT K_NEVER`, so nothing in the record would ever take the body
 /// out. Nothing a player can see of this level is further away than this.
 pub const FLIGHT_GUARD: f32 = 4.0;
+
+/// How hard the lion's arm is: the speed, px/s, it sends a thrown body
+/// along the ground. ENGINE LAW, and the record is why it has to be this
+/// engine's: `F 1200,-300` is a CLASS word — the same line is in the
+/// script of every one of the level's 18 fruit bodies, and nothing in the
+/// level says the arm of a man holding a coconut is what sets that
+/// number. Read verbatim it carries the fruit some 640 px, most of a
+/// screen, and the player stops following it long before it lands. So the
+/// word keeps its whole job here, which is to say what a `POCISK` throw
+/// LOOKS like: the ratio of its two sides — a 4:1 forward-and-up line —
+/// is the arc, unchanged. What is this engine's is how big that arc is,
+/// and 780 px/s lands the body about 300 px away: past the reach of
+/// anything that bites him, inside the screen he is watching.
+pub const THROW_ARM: f32 = 780.0;
 
 /// How long an animal's throw is aimed to take, seconds. ENGINE LAW, and
 /// it is the whole shape of the thing: it is the time the lion has to see
@@ -186,13 +203,16 @@ pub struct Thrown {
 }
 
 impl Thrown {
-    /// Let go with it: the launch is the record's, the x side turned by
-    /// the thrower's facing exactly as the reference's direction word
-    /// turns it, and the body is already falling under the world's
-    /// gravity from its first tick.
+    /// Let go with it: the record's own LINE — the ratio of its two sides,
+    /// which is the whole job that word has — at the strength of the
+    /// thrower's arm (`THROW_ARM`). The x side is turned by the thrower's
+    /// facing exactly as the reference's direction word turns it, and the
+    /// body is falling under the world's gravity from its first tick.
     pub fn new(record: &ThrowRecord, at: (f32, f32), facing: Facing, id: u32) -> Self {
         let dir = if facing == Facing::Right { 1.0 } else { -1.0 };
-        Self::launch(record, at, (record.launch.0 * dir, record.launch.1), facing, id, 0.0, None)
+        let (fx, fy) = record.launch;
+        let scale = if fx == 0.0 { 1.0 } else { THROW_ARM / fx.abs() };
+        Self::launch(record, at, (fx * scale * dir, fy * scale), facing, id, 0.0, None)
     }
 
     /// Let go of it, aimed where the thrower is aiming: the launch is
@@ -319,9 +339,12 @@ impl Thrown {
         self.src_index
     }
 
-    /// Still in the air: the only phase that reaches what it meets.
+    /// Still in the air: the only phase that reaches what it meets. A
+    /// body that is gone is not in the air either — and the caller can
+    /// then tell the two endings apart, a body the ground took from one
+    /// that left the level.
     pub fn flying(&self) -> bool {
-        !self.smoked
+        self.alive && !self.smoked
     }
 
     /// How long the flight has lasted, or lasted before it was spent.
@@ -371,6 +394,11 @@ impl Thrown {
             return self.alive;
         }
         if self.elapsed >= FLIGHT_GUARD || self.x < 0.0 || self.x > world.0 || self.y > world.1 {
+            // Out of the level, or a flight that met nothing for the
+            // guard's length: not landed, just gone — no smoke, because
+            // there is no place in the level to draw a puff at. `flying`
+            // follows `alive`, so the caller can tell a body that stopped
+            // being there from one that stopped on the ground.
             self.alive = false;
             return false;
         }
@@ -470,7 +498,7 @@ mod tests {
             top = top.min(t.pos().1);
         }
         assert!(t.pos().0 > 400.0, "it travels the way it was thrown");
-        assert!(top < 650.0 - 20.0, "and it rises before it falls: apex y={top:.0}");
+        assert!(top < 650.0 - 10.0, "and it rises before it falls: apex y={top:.0}");
 
         // Then it comes down and the ground takes it, at the line the
         // swept query answers, and it is spent: no more travelling, and
@@ -483,6 +511,13 @@ mod tests {
         assert!(!t.flying(), "the ground ends a flight that nothing else met");
         assert!((t.pos().1 - 680.0).abs() < 0.01, "it is set down on the ground line");
         assert!(t.flown() < FLIGHT_GUARD, "and it was the ground, not the guard");
+        // …inside the reach of an arm: the class word at full size would
+        // carry this body off the level instead.
+        assert!(
+            t.pos().0 < 400.0 + 400.0,
+            "and it came down within his arm: {:.0} px",
+            t.pos().0 - 400.0
+        );
         assert!(t.alive(), "the smoke is still to be drawn");
 
         // The smoke runs the length of the record's own `A_DEAD` rows,
@@ -521,6 +556,38 @@ mod tests {
         assert!(!t.alive(), "it is spent and there is nothing after it");
     }
 
+    /// The record's `F` word is a CLASS word — the same line is in the
+    /// script of all 18 of the level's fruit — so it says what a `POCISK`
+    /// throw LOOKS like and not how hard this lion's arm is. The line is
+    /// kept and the size is the engine's: the arc still rises on the
+    /// record's 4:1 ratio, and the fruit comes down inside the screen the
+    /// player is watching instead of two thirds of a kilometre of level.
+    #[test]
+    fn the_fruit_flies_the_records_line_at_the_reach_of_his_arm() {
+        let terrain = ground();
+        let mut t = Thrown::new(&fruit(), (400.0, 654.0), Facing::Right, 1);
+        let mut steps = 0;
+        let mut rise: f32 = 0.0;
+        while t.flying() && steps < 2000 {
+            t.step(PHYS_DT, &terrain, (2240.0, 760.0));
+            rise = rise.max(654.0 - t.pos().1);
+            steps += 1;
+        }
+        let reach = t.pos().0 - 400.0;
+        assert!(
+            (200.0..400.0).contains(&reach),
+            "the reach of an arm, not of the class word: {reach:.0} px"
+        );
+        // `F 1200,-300` at 780 px/s of forward is 195 px/s of lift: 16 px
+        // of rise. The word's full size would be 37 px, and a throw with
+        // no line in it at all would be 0 — the record's shape, at the
+        // arm's size.
+        assert!(
+            (12.0..20.0).contains(&rise),
+            "the record's 4:1 line, at the arm's size: {rise:.0} px of rise"
+        );
+    }
+
     /// The record's x word follows the thrower's direction — the same
     /// direction word the reference scales the pull by — and a body that
     /// leaves the map leaves the level with it.
@@ -541,6 +608,24 @@ mod tests {
         }
         assert!(!off.alive(), "out of the map's width it is out of the level");
         assert!(off.pos().0 > 500.0);
+    }
+
+    /// A body that found no ground under it — a pit in the level, which
+    /// this level has several — leaves the level. The flight ends as a
+    /// flight, not as a landing: it is over, and there is nothing left to
+    /// draw, because there is no place in the level to draw a puff at.
+    #[test]
+    fn a_body_that_falls_past_the_world_leaves_the_level() {
+        let terrain = Terrain::from_polylines(&[vec![pt(-100, 680), pt(300, 680)]], 700.0);
+        let mut t = Thrown::new(&fruit(), (290.0, 650.0), Facing::Right, 10);
+        let mut steps = 0;
+        while t.flying() && steps < 2000 {
+            t.step(PHYS_DT, &terrain, (2240.0, 760.0));
+            steps += 1;
+        }
+        assert!(!t.flying(), "out of the bottom of the world it is gone");
+        assert!(!t.alive(), "and nothing is left to draw");
+        assert!(t.pos().1 > 760.0, "it left the level's height: y={:.0}", t.pos().1);
     }
 
     /// An animal's throw is aimed, not fired: the body is let go so that
