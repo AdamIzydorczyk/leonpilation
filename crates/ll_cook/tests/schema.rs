@@ -14,6 +14,7 @@ fn sample() -> Manifest {
             name: "ZARIA.01".into(),
             world_size: SizeU32 { w: 2240, h: 700 },
             spawn: PointI32 { x: 50, y: 640 },
+            death_line: 1200,
         },
         layers: vec![BakedLayer {
             name: "plan1".into(),

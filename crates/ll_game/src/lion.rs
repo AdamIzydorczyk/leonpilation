@@ -1890,8 +1890,14 @@ impl Lion {
         self.grounding = Some(usize::MAX);
     }
 
-    pub fn fell_out_of_the_world(&self, world_h: f32) -> bool {
-        self.y > world_h
+    /// Whether this body has fallen past the line its own level puts out
+    /// of the world (`LevelInfo::death_line`). It is NOT the bottom of the
+    /// picture: the level's own backdrop ends 500 px above it, so a body
+    /// leaves what the player can see and keeps falling for half a screen
+    /// before the level answers — which is what makes a pit read as a pit
+    /// instead of a blink.
+    pub fn fell_out_of_the_world(&self, line: f32) -> bool {
+        self.y > line
     }
 
     pub fn action(&self) -> Action {

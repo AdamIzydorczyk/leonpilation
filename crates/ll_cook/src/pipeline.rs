@@ -47,6 +47,14 @@ pub struct CookSummary {
     pub sounds: usize,
 }
 
+/// How far below its own backdrop a level lets a body fall before it is
+/// out of the world. The original's number, not this engine's: the
+/// reference reads the shipped law as the `main_back` layer's height plus
+/// `0x1f4`, and its per-level census prints 1 200 for ZARIA.01 — whose
+/// `main_back=2` is `plan1.pcm`, 2 240×700. Every level in the shipped
+/// set measures the same way; nothing in a `.DES` writes a line of its own.
+const CATCH_BELOW_PICTURE: u32 = 500;
+
 pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     let level_dir = opts.out.join(opts.level.to_lowercase().replace('.', "-"));
     std::fs::create_dir_all(&level_dir).map_err(|e| CookError::Io {
@@ -116,6 +124,7 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
                 what: "pozycja".into(),
                 message: "expected x,y".into(),
             })?,
+        death_line: world.h + CATCH_BELOW_PICTURE,
     };
 
     // Ground polylines.

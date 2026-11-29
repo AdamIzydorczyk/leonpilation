@@ -146,7 +146,7 @@ cargo run -p ll_game -q -- --spawn "935,380" --script "i0.2,j0.45,i1.0"
 cargo run -p ll_game -q -- --spawn "1000,600" --script "i0.3,w0.3,j0.9,i0.8"
 # the stones are STEPS — the max leap off the ledge edge overshoots
 # the stone into the water but never clears the whole lake; the water
-# is what answers it now, not "lion fell out of the world"
+# is what answers it now, not the level's answer for a body out of it
 cargo run -p ll_game -q -- --spawn "1040,600" --script "i0.3,w0.12,j1.5,i0.4"
 # and the level's first big hop — shore UP onto the rock terrace
 # `(782,555)-(843,549)`, the ~128 px rise that floors the jump
@@ -1099,8 +1099,8 @@ cargo run -p ll_game -q -- --under armor --spawn "1660,590" \
 #     longer under the predator's armor".
 cargo run -p ll_game -q -- --under inverted --spawn "700,645" \
     --steps 140 --script "w1.0"
-#   → "lion fell out of the world": a second of walking right goes left,
-#     into the pit west of where he stands. The whole 2×2 of that
+#   → "the lion is down out of the level": a second of walking right goes
+#     left, into the pit west of where he stands. The whole 2×2 of that
 #     scenario, counted from the log — falls with `w1.0` then `a1.0`:
 #     plain 0 then 2, inverted 2 then 0 — and the picture the inverted
 #     `w1.0` ends on is pixel-for-pixel the picture of a plain `a1.0`
@@ -1532,8 +1532,8 @@ cargo run -p ll_game -q -- --under armor --spawn "700,645" \
 # `Crown::turned` is the whole of it now: reached is reached.)
 # ENGINE LAW: what it marks is a
 # CHECKPOINT. The touch writes the crown's spot into the game's respawn
-# point, and a life spent at zero energy — or a fall out of the world —
-# starts there instead of the level's start (`Game::checkpoint`).
+# point, and a life spent — at zero energy or in the level's pit, one law
+# (`lose_a_life`) — starts there instead of the level's start (`Game::checkpoint`).
 cargo run -p ll_game -q -- --spawn "1470,680" --script "i0.2,w1.5"
 #   → nothing: walking past it on the ground never touches it (its
 #     picture is above his head) — the level put it where reaching it
@@ -1554,6 +1554,31 @@ cargo run -p ll_game -q -- --spawn "1500,600" --energy 15 --frames 600 --script 
 #   → the crown turns, then the rhino at (1700,600) bites twice: "the
 #     lion is out of energy: 4 lives left" — and the `frame N: lion x=…`
 #     trace has him back at x≈1510, the crown's spot, not the level's
+
+# WHAT A LIFE COSTS, AND WHERE THE LEVEL ENDS. Two things spend the lives
+# the interface counts, and they are ONE law here (`lose_a_life`): running
+# out of energy, and falling past the line this level puts out of its own
+# world. The line is NOT the bottom of the picture. `ZARIA1.DES` writes
+# `main_back=2` — `plan1.pcm`, 2 240×700 — and the shipped law measures
+# the line 500 px below that backdrop, so here it is y = 1 200: half a
+# screen below anything drawn (`LevelInfo::death_line`, cooked from the
+# descriptor; the reference's per-level census prints 1 200 for this
+# level and 3 500 for SADES.06, 1 074 for ENA.03 — every level measures
+# its own art, and no `.DES` writes a line). A body therefore leaves what
+# the player can see and keeps falling, which is what makes a pit read as
+# a pit, and only then is the life spent: the next one starts at the last
+# spot he marked with his energy back at the level's number, because that
+# is what a new life is. Before this the pit took NOTHING, so the level's
+# one lethal feature was a lift and the lives moved only at zero energy.
+# The reference is blunt about the law and tested it on THIS level: five
+# falls and the interface reads `4,3,2,1,0`, then the run ends (PR-531).
+# What it does AT the zero — its level loop's exit into its own
+# game-over routine — is not implemented here: at zero the count stops and
+# says so in the log, because the frame to hand the run back to is v0.2's.
+cargo run -p ll_game -q -- --spawn "300,650" --steps 700 --script "w6"
+#   → "the lion is down out of the level: 4 lives left", then the same at
+#     "3 lives left": the pit west of the lake, twice, and each time he is
+#     back at (300,650) with his energy whole.
 
 # THE END OF THE LEVEL — the data itself splits the level's two
 # vultures. `SEP` at (300,450) dies the way an animal does: 13 rows of

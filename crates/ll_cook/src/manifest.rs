@@ -14,7 +14,9 @@ use serde::{Deserialize, Serialize};
 /// the authored playback rate) and its music track name.
 /// 26: each placement keeps the `sample=` it wrote (`PlacedObject::sound`)
 /// — an index into that list, authored on ZARIA.01's crown and its two boxes.
-pub const FORMAT_VERSION: u32 = 26;
+/// 27: the level's own catch line (`LevelInfo::death_line`), which is its
+/// `main_back` layer's height plus the engine's 500 px below the picture.
+pub const FORMAT_VERSION: u32 = 27;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -36,6 +38,14 @@ pub struct LevelInfo {
     pub world_size: SizeU32,
     /// Protagonist start position in world pixels, y down.
     pub spawn: PointI32,
+    /// The line a body has to fall past to be OUT of this level, y down.
+    /// It is NOT the bottom of the picture: the original measures it from
+    /// its own backdrop and 500 px below it, so a body leaves the drawn
+    /// world and keeps falling for half a screen before the level answers.
+    /// On ZARIA.01 `main_back=2` is `plan1.pcm` at 2 240×700 and the line
+    /// is 1 200 — the number the reference's per-level census prints for
+    /// this level, from its read of the shipped law (`+ 0x1f4`).
+    pub death_line: u32,
 }
 
 /// A baked background layer, already RGBA.
@@ -623,6 +633,7 @@ impl Manifest {
                 name: level_name.to_owned(),
                 world_size: SizeU32 { w: 0, h: 0 },
                 spawn: PointI32 { x: 0, y: 0 },
+                death_line: 0,
             },
             layers: Vec::new(),
             props: Vec::new(),

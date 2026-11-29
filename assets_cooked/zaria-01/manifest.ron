@@ -1,5 +1,5 @@
 (
-    format_version: 26,
+    format_version: 27,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -10,6 +10,7 @@
             x: 50,
             y: 640,
         ),
+        death_line: 1200,
     ),
     layers: [
         (

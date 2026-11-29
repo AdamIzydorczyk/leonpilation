@@ -125,7 +125,15 @@ opening chain. Concrete gaps to close:
   him life: the level's `DRECT,988,645;1340,750` writes no number, no
   `.MOV`/`.DES` record gives one, and the reference build spends the
   lion's energy in exactly three places — an animal's `damage=`, the
-  balloon's `+32`, and the `-1` for falling below the level. So its cost
+  balloon's `+32`, and the `-1` for falling below the level — and PR-531
+  has since read that third one and shipped it: the step below the line
+  writes the energy and the NEXT step spends a life, restores 100 and
+  respawns, its own self-test on ZARIA.01 reading `4,3,2,1,0` over five
+  falls (and the line itself is its `main_back` art's height + 500, so
+  1 200 here: PR-532 measured it per level). Both halves of that are here
+  now — the line is cooked (`LevelInfo::death_line`) and the pit costs the
+  life through the same law as zero energy does (`lose_a_life`), where
+  before a fall took nothing at all. So its water's cost
   is ENGINE LAW, and it is deliberately small: a quarter of the level's
   largest animal bite (`WATER_DIVE_DAMAGE`, 5), paid when its region or
   one of its falls' columns takes him, once per plunge however long that
@@ -348,7 +356,11 @@ opening chain. Concrete gaps to close:
   to hit what it could hit; an animal with nothing to throw keeps the
   40 px of the class box.
   what the original does at zero lives
-  (it leaves the level; this engine only stops the count), whether the
+  — read now, and not implemented: the counter has no floor on the death
+  verb, zero arms the level loop's exit (code 2) and its consumer resets
+  the count to 5 before stopping (PR-531) — this engine still only stops
+  the count there, which is the honest half until v0.2's frame exists.
+  Also open there: whether the
   animals are meant to be stood on as well as blocked by, and the
   `SURPRISE` boxes — a box says what it holds ON ITSELF (`count=`,
   `effects=`, `sample=`, `div=`, written under the placement in the

@@ -1456,10 +1456,16 @@ impl Game {
             // fell below the map at step 700 in both runs, was answered
             // at step 149 in one and 150 in the other, and their lion
             // ended 0.2 px apart at step 1100).
-            if lion.fell_out_of_the_world(wh) {
-                log::warn!("lion fell out of the world — respawning");
+            if lion.fell_out_of_the_world(death_line(level)) {
+                // Out of the world is not a free trip back: it costs the
+                // life, exactly as running out of energy does, and the
+                // reference is plain that this is the shipped law — its
+                // own self-test on THIS level walks five falls and prints
+                // `4,3,2,1,0` and then ends the run. Before this the pit
+                // took nothing, so the level's one lethal feature was a
+                // lift, and the lives the interface counts never moved.
                 let (cx, cy) = self.checkpoint;
-                lion.respawn(cx, cy);
+                lose_a_life(&mut self.lives, lion, (cx, cy), "down out of the level");
             }
             self.phys_steps += 1;
             self.phys_acc -= PHYS_DT;
@@ -2187,6 +2193,43 @@ fn world_size(level: &LevelAssets) -> (f32, f32) {
         level.manifest.level.world_size.w as f32,
         level.manifest.level.world_size.h as f32,
     )
+}
+
+/// The line a body has to fall past to be out of this level. The level's
+/// own number, cooked from its own descriptor: ZARIA.01's `main_back=2` is
+/// `plan1.pcm` at 2 240×700, and the line is 500 px below that picture —
+/// y = 1 200, the value the reference's per-level census prints for it.
+/// The engine adds nothing of its own here and, unlike the picture's
+/// bottom edge, does not answer a body that is merely out of sight.
+fn death_line(level: &LevelAssets) -> f32 {
+    level.manifest.level.death_line as f32
+}
+
+/// The lion being out: one of the lives the interface counts is spent and
+/// the next one starts again at the last spot he marked — the level's start
+/// until he reaches a crown, that crown's spot after — with his energy
+/// back at the level's start number, because that is what a NEW life is.
+/// ENGINE READING, an authored one: the shipped counter starts at 5, the
+/// death verb's `dec` has no floor, and the two stages the original splits
+/// this over (the step that notices, the next step that spends) land in
+/// the same tick here — one frame of this engine IS one step. What the
+/// original does at the count's zero is its loop's exit into its own
+/// game-over routine; this engine has no such frame yet (v0.2), so at zero
+/// the count simply stops, which is the honest half and says so in the log.
+/// Both ways out of a life are this one law: running out of energy, and
+/// falling past the level's line. A pit is not free in this level.
+fn lose_a_life(lives: &mut u32, lion: &mut Lion, at: (f32, f32), cause: &str) {
+    if *lives == 0 {
+        log::warn!(
+            "the lion is {cause} with no lives left: the count stops here, \
+             and this engine has no end of the run to hand him to yet"
+        );
+    } else {
+        *lives -= 1;
+        log::info!("the lion is {cause}: {} lives left", *lives);
+    }
+    lion.respawn(at.0, at.1);
+    lion.restore_energy();
 }
 
 /// Advance the scripted set pieces and test the lion against them:
@@ -3669,20 +3712,10 @@ fn step_fight(
 
         // Out of energy: a life is spent, and the next one starts again
     // at the last spot he marked — the level's start until he reaches a
-    // crown, that crown's spot after — the same shape this engine
-    // already answers a fall with. ENGINE READING: the original keeps
-    // the lives count in its interface and what it does at zero is not
-    // in the readable data; running out of lives only stops the count
-    // here, since this engine has no end-of-level to hand it to.
+    // crown, that crown's spot after — the same law the pit is answered
+    // with (see `lose_a_life`).
     if lion.out_of_energy() {
-        if *lives > 0 {
-            *lives -= 1;
-            log::info!("the lion is out of energy: {} lives left", *lives);
-        } else {
-            log::warn!("the lion is out of energy with no lives left: the count stops here");
-        }
-        lion.respawn(checkpoint.0, checkpoint.1);
-        lion.restore_energy();
+        lose_a_life(lives, lion, *checkpoint, "out of energy");
     }
 
     // Bodies in the lion's way. WHICH objects are bodies is authored,
