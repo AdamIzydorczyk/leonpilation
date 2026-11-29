@@ -1092,7 +1092,9 @@ fn strike_rows(anim: &ObjectAnim) -> Option<(f32, f32)> {
 /// to the bite (`27b16b9`), and the ear chose the record over it. Only
 /// the BITE stays where its own rows arm it (`strike_rows`) — what is
 /// heard and what hits are different questions.
-fn ask_at(anim: Option<&ObjectAnim>) -> Option<(u32, f32)> {
+/// A machine asks the same question of its own state's rows
+/// (`gadgets::Gadget::step`), which is why this is crate-visible.
+pub(crate) fn ask_at(anim: Option<&ObjectAnim>) -> Option<(u32, f32)> {
     let anim = anim?;
     let (row, rows) = anim.sound.clone()?;
     let at = rows.first().copied().unwrap_or(0);

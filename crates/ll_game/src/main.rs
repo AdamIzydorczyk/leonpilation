@@ -2749,6 +2749,17 @@ fn tick_gadgets(
     for g in gadgets {
         let Some(obj) = level.manifest.objects.get(g.src_index) else { continue };
         g.step(obj, PHYS_DT);
+        // What a machine sounds like is written on its own state
+        // (`sample=` + `smpauto`), so it ASKS, at the row and on the clock
+        // its own art plays at: the ladder's `A_DROP` is `drab.wav` at its
+        // second row, and `[A_RUN]` of `KATAPULT` asks the plant's own
+        // `katapult.wav` at the seventh row of ten — the whip of the
+        // throw, which is why the fling below no longer plays it. A machine
+        // the level said nothing about (palms, rope, the parked crown) is
+        // silent, and that is its silence.
+        if let Some(row) = g.just_asked() {
+            sound.play_index(row);
+        }
         // The throw invokes at the END of the plant's animation —
         // and only while the lion is still on it. If he walked or
         // jumped off meanwhile, the cycle completes into nothing.
@@ -2761,12 +2772,6 @@ fn tick_gadgets(
             });
             if still_on {
                 lion.launch(gadgets::FLING_VELOCITY, gadgets::FLING_DRIFT_X);
-                // Row 3 is `katapult.wav`, and the class the level places
-                // here is the catapult: the row is named for the thing and
-                // this is the one act it performs. It answers the fling,
-                // not the wind-up — a throw the lion walked off of stays
-                // silent, like the plant that ends "into nothing".
-                sound.play("katapult.wav");
                 log::info!("catapult fling at ({:.0},{:.0})", lion.x, lion.y);
             } else {
                 log::debug!("catapult throw cancelled: the lion left the plant");

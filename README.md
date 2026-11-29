@@ -1327,9 +1327,8 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # hands, every pull of the pickaxe at the rock plays `kilof`, the work on
 # a boulder
 # plays `lewglaz`, the fruit leaving his hand plays `rzut` and that
-# flight's end plays `kokos`, a blade's strike plays `miecz`, the
-# catapult's fling plays `katapult` and a balloon plays `balon` as it
-# pops; and the level's WATER
+# flight's end plays `kokos`, a blade's strike plays `miecz`, and a
+# balloon plays `balon` as it pops; and the level's WATER
 # stands: while any of its three authored columns runs, the row named
 # `wodospad` — "waterfall", the same word as the class `ZWODOSPD` the
 # level places — runs with them. The engine asks for those rows by their
@@ -1491,11 +1490,31 @@ cargo run -p ll_game -q -- --give coconut --spawn "1550,660" --steps 400 \
 #   [INFO ll_game] the fruit leaves his hand at (1582,654): tick 64 of the throw
 #   [INFO ll_game] the thrown pocisk reaches the nosorog at (1689,685): life 60 -> 25
 #   [DEBUG ll_game::sound] sound: kokos.wav plays for 527 ms at the asked rate
-# and the level's two gadgets, at the one act each of them performs:
+# and the level's machines, which ASK like its animals do — the plant's
+# `[A_RUN]` names `katapult` at its SEVENTH row of ten, so the whip is
+# heard before the impulse, and a cycle that re-arms asks again because it
+# is another throw:
 cargo run -p ll_game -q -- --spawn "320,560" --steps 700 --script "i4"
 #   [INFO ll_game] gadget katapult triggered
 #   [DEBUG ll_game::sound] sound: katapult.wav plays for 685 ms at the asked rate
 #   [INFO ll_game] catapult fling at (320,607)
+# That row was played by NAME before (`katapult` for the class
+# `KATAPULT`), at the impulse; `sample=3` on `[A_RUN]` is the level's own
+# word for the same sound, at its own second, and it also says where —
+# which is why the fling no longer plays it.
+# And the LADDER. This is the sound no reading of the names could ever
+# have produced: row 6 of the list is `drab`, which is not a class, not an
+# act, and not two words at all — and `DRAB.MOV`'s `[A_DROP]` asks it at
+# its SECOND row, 0.1 s into the ladder unrolling. Until this the ladder
+# moved silently:
+cargo run -p ll_game -q -- --spawn "320,560" --steps 900 --script "i0.3,a1.0,a1.0"
+#   [INFO ll_game] gadget katapult triggered
+#   [DEBUG ll_game::sound] sound: katapult.wav plays for 685 ms at the asked rate
+#   [INFO ll_game] catapult fling at (320,607)
+#   [INFO ll_game] gadget drabinka triggered
+#   [DEBUG ll_game::sound] sound: drab.wav plays for 806 ms at the asked rate
+# (`drab` is recorded at 11 025 Hz and its row asks 16 400, so it plays
+# UP: 13 232 frames, 1.20 s of file, become 806 ms — what the line says.)
 cargo run -p ll_game -q -- --spawn "1262,420" --energy 60 --steps 400 \
     --script "i0.5,w0.3,j0.6,w0.2,j0.6"
 #   [DEBUG ll_game::sound] sound: balon.wav plays for 369 ms at the asked rate

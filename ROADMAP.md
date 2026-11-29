@@ -580,6 +580,15 @@ opening chain. Concrete gaps to close:
   before the level's own word was readable, is gone. Three of its animals
   that were mute when struck now answer, its louse is heard end to end,
   and its vultures die silent because `SEP.MOV` names no `A_DEAD` row.
+  Its MACHINES ask the same way (`Gadget::just_asked`, one ask per run of
+  a state's rows): the ladder's `A_DROP` is `drab.wav` at its SECOND row —
+  a sound no name law could ever have reached, `drab` being neither a
+  class nor an act — and `[A_RUN]` of `KATAPULT` asks the plant's own
+  `katapult.wav` at its seventh row of ten, which replaces this engine's
+  "play it by name at the impulse". Only `SPLYW`'s `A_RUN sample=26` is
+  left alone: the water is a STANDING sound here (`Sound::stand`), aimed
+  at the nearest flowing column and following the state of the water every
+  tick, which is a better answer than one ask per animation loop.
   THE LEVEL'S ROW, WHEREVER IT SITS: `PAJAKZ.MOV` and `NOS.MOV` write
   their attack word on the state's FIRST row, with the bite armed at rows
   6 and 3, so the hiss runs through the wind-up and the grunt is 0.3 s

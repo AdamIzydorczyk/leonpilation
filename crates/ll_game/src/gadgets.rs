@@ -16,7 +16,7 @@
 
 use ll_cook::manifest::{ObjectAnim, PlacedObject, frame_at};
 
-use crate::creatures::TIME_FEED_SCALE;
+use crate::creatures::{TIME_FEED_SCALE, ask_at};
 
 /// The catapult fling: apex ≈55 px above the plant (v²/2g against
 /// the lion's rise gravity) — the arc tops out at the MIDDLE of the
@@ -81,6 +81,13 @@ pub struct Gadget {
     fling_ready: bool,
     /// Contact state last tick — PALMA crowns answer only the edge.
     was_touching: bool,
+    /// The row of the level's sound list this machine's running state
+    /// asked for on this tick (`just_asked`), from its `sample=` and the
+    /// `smpauto` written on one of its rows. `asked_state_done` keeps it
+    /// to one ask per run of a state — a machine re-arms, and each run
+    /// of its rows is one act.
+    asked: Option<u32>,
+    asked_done: bool,
 }
 
 impl Gadget {
@@ -93,6 +100,8 @@ impl Gadget {
             pending_fling: false,
             fling_ready: false,
             was_touching: false,
+            asked: None,
+            asked_done: false,
         })
     }
 
@@ -149,6 +158,22 @@ impl Gadget {
         frame_at(&anim.timeline, entry).unwrap_or(fallback)
     }
 
+    /// Starting a state's rows again — its one-shot, a hand-off to the
+    /// next state, or a spring machine re-arming. One run of a state's
+    /// rows is one act, so it asks its sound once: this is where that
+    /// counter is cleared.
+    fn rewind(&mut self) {
+        self.clock = 0.0;
+        self.asked_done = false;
+    }
+
+    /// The row of the level's sound list this machine asked for on this
+    /// tick, from the state its clock is playing — taken once, like the
+    /// fling.
+    pub fn just_asked(&mut self) -> Option<u32> {
+        self.asked.take()
+    }
+
     /// Advance one physics tick: play the one-shot, follow its
     /// authored `AC_BREAK_NEXT` edge, or re-arm when there is none.
     pub fn step(&mut self, obj: &PlacedObject, dt: f32) {
@@ -157,6 +182,23 @@ impl Gadget {
         }
         self.clock += dt;
         let anim = &obj.anims[self.state];
+        // What this machine SOUNDS like is its state's own word: `sample=`
+        // names a row of the level's list and `smpauto` on one of the
+        // state's rows says WHERE in the state to ask it, on the same row
+        // clock `current_frame` draws these frames at. ZARIA.01 writes it
+        // for two of its machines, and one of them was silent in every
+        // reading this engine had: `[A_DROP] sample=6` of `DRAB.MOV` —
+        // `drab.wav`, the ladder going down, asked at its SECOND row — and
+        // `[A_RUN] sample=3` of `KAT.MOV`, the plant's own whip, asked at
+        // the seventh row of its ten. A machine that names nothing makes
+        // nothing: the palms, the rope and the parked crown are that
+        // silence.
+        if !self.asked_done
+            && let Some((row, _)) = ask_at(Some(anim)).filter(|(_, at)| self.clock >= *at)
+        {
+            self.asked = Some(row);
+            self.asked_done = true;
+        }
         let total = state_seconds(anim).max(0.05);
         // The launch moment: the upswing, a beat before the gesture
         // fully settles — full cocking motion first, but the impulse
@@ -178,7 +220,7 @@ impl Gadget {
             self.state = 0; // spring machines (catapult, palms) re-arm
             self.held = true;
         }
-        self.clock = 0.0;
+        self.rewind();
     }
 
     /// The `K_GEN1` contact edge (main verifies geometry first).
@@ -200,11 +242,11 @@ impl Gadget {
         {
             self.state = next;
             self.held = false;
-            self.clock = 0.0;
+            self.rewind();
             return true;
         }
         self.held = false;
-        self.clock = 0.0;
+        self.rewind();
         self.pending_fling = obj.kind.eq_ignore_ascii_case("KATAPULT");
         true
     }
@@ -364,6 +406,80 @@ mod tests {
             assert!(!g.touch(&obj), "K_NEVER parks forever");
         }
         assert_eq!(g.current_frame(&obj).0, 10);
+    }
+
+    /// The ladder's drop is not a thing this engine could name its way to:
+    /// `drab.wav` is row 6 of the level's list and nothing is called
+    /// `drab`, so no name law reached it and the ladder fell silent. Its
+    /// own `[A_DROP]` says it, at its SECOND row — one row in is where the
+    /// ladder has actually started to move.
+    #[test]
+    fn the_ladder_is_heard_where_its_own_drop_asks_it() {
+        const DT: f32 = 1.0 / 120.0;
+        let mut obj = ladder();
+        obj.anims[1].sound = Some((6, vec![1]));
+        let mut g = Gadget::from_placed(0, &obj).unwrap();
+        assert!(g.touch(&obj), "the ladder starts unrolling on contact");
+        assert_eq!(g.state_index(), 1, "its `A_DROP` rows are what play");
+        assert_eq!(g.just_asked(), None, "nothing is asked before its row comes");
+        let mut asked = Vec::new();
+        for tick in 0..200_u32 {
+            g.step(&obj, DT);
+            if let Some(row) = g.just_asked() {
+                asked.push((tick, row));
+            }
+        }
+        assert_eq!(asked.len(), 1, "one drop, one ask — not one per tick");
+        let (tick, row) = asked[0];
+        assert_eq!(row, 6, "`drab.wav`, the row its `[A_DROP]` names");
+        let at = f64::from(tick) / 120.0;
+        assert!(
+            (0.09..0.15).contains(&at),
+            "at its second row of nine 400 ms rows on the ÷4 row clock: \
+             tick {tick} is {at:.3} s in"
+        );
+    }
+
+    /// The plant asks its own row too — and this is the level replacing an
+    /// ENGINE READING: the fling used to be answered by name (`katapult`
+    /// for the class `KATAPULT`) at the impulse, while `[A_RUN]` asks row
+    /// 3 at its SEVENTH row of ten, on the whip, before the lion is let
+    /// go. The same row, at the level's second.
+    #[test]
+    fn the_catapult_asks_its_own_row_on_the_whip_not_at_the_impulse() {
+        const DT: f32 = 1.0 / 120.0;
+        let mut obj = catapult();
+        obj.anims[0].sound = Some((3, vec![6]));
+        let mut g = Gadget::from_placed(0, &obj).unwrap();
+        assert!(g.touch(&obj), "the plant starts its gesture");
+        let total = f64::from(state_seconds(&obj.anims[0]));
+        let mut asked = None;
+        let mut flung_at = None;
+        for tick in 0..200_u32 {
+            g.step(&obj, DT);
+            if let Some(row) = g.just_asked() {
+                assert!(asked.is_none(), "one cycle, one ask");
+                asked = Some((tick, row));
+            }
+            if g.take_fling() && flung_at.is_none() {
+                flung_at = Some(tick);
+            }
+        }
+        let (tick, row) = asked.expect("the plant asks for its own row");
+        assert_eq!(row, 3, "`katapult.wav`, the row its `[A_RUN]` names");
+        let at = f64::from(tick) / 120.0;
+        assert!(
+            (0.36..0.45).contains(&at),
+            "at its seventh row, which is {:.2} of its 0.68 s of rows: \
+             tick {tick} is {at:.3} s in",
+            at / total
+        );
+        let fling = flung_at.expect("and it does throw");
+        assert!(
+            tick < fling,
+            "the whip is heard before the impulse: ask tick {tick}, \
+             fling tick {fling}"
+        );
     }
 
     #[test]
