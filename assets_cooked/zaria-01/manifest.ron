@@ -1,5 +1,5 @@
 (
-    format_version: 22,
+    format_version: 23,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -11691,6 +11691,31 @@
             ],
         ),
         (
+            name: "pocisk_jajo",
+            png: "sheets/pocisk_jajo.png",
+            size: (
+                w: 16,
+                h: 17,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 16,
+                    h: 17,
+                    anchor: (
+                        x: -1,
+                        y: 16,
+                    ),
+                    source_anchor: (
+                        x: -1,
+                        y: -1,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
             name: "sep_death",
             png: "sheets/sep_death.png",
             size: (
@@ -19863,6 +19888,103 @@
             params: [],
         ),
         (
+            kind: "POCISK",
+            pos: (
+                x: 2120,
+                y: 200,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "A_WISI",
+                    sheet: "pocisk_jajo",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 0, false),
+                    ],
+                    atc: [],
+                    by_x: false,
+                    solid: None,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
+                    gate: Some("K_NEVER"),
+                    transitions: [
+                        ("A_RZUT", "K_GEN1"),
+                    ],
+                    launch: [],
+                ),
+                (
+                    state: "A_DEAD",
+                    sheet: "pocisk_dym",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 200, false),
+                        (1, 200, false),
+                        (2, 200, false),
+                        (3, 200, false),
+                        (4, 200, false),
+                        (5, 200, false),
+                        (6, 200, false),
+                    ],
+                    atc: [],
+                    by_x: false,
+                    solid: None,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
+                    gate: None,
+                    transitions: [],
+                    launch: [],
+                ),
+                (
+                    state: "A_RZUT",
+                    sheet: "pocisk_jajo",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 1, false),
+                        (0, 1, false),
+                        (0, 0, false),
+                    ],
+                    atc: [
+                        (1, 2),
+                    ],
+                    by_x: false,
+                    solid: None,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 90.0),
+                    )),
+                    gate: None,
+                    transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: None,
+            attached_to: Some((
+                x: 2120,
+                y: 200,
+            )),
+            plane: Some(2),
+            params: [],
+        ),
+        (
             kind: "SEP",
             pos: (
                 x: 300,
@@ -20026,6 +20148,103 @@
             )),
             group: None,
             attached_to: None,
+            plane: Some(2),
+            params: [],
+        ),
+        (
+            kind: "POCISK",
+            pos: (
+                x: 300,
+                y: 450,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "A_WISI",
+                    sheet: "pocisk_jajo",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 0, false),
+                    ],
+                    atc: [],
+                    by_x: false,
+                    solid: None,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
+                    gate: Some("K_NEVER"),
+                    transitions: [
+                        ("A_RZUT", "K_GEN1"),
+                    ],
+                    launch: [],
+                ),
+                (
+                    state: "A_DEAD",
+                    sheet: "pocisk_dym",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 200, false),
+                        (1, 200, false),
+                        (2, 200, false),
+                        (3, 200, false),
+                        (4, 200, false),
+                        (5, 200, false),
+                        (6, 200, false),
+                    ],
+                    atc: [],
+                    by_x: false,
+                    solid: None,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (100.0, 100.0),
+                        gravity: (0.0, 0.0),
+                    )),
+                    gate: None,
+                    transitions: [],
+                    launch: [],
+                ),
+                (
+                    state: "A_RZUT",
+                    sheet: "pocisk_jajo",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 1, false),
+                        (0, 1, false),
+                        (0, 0, false),
+                    ],
+                    atc: [
+                        (1, 2),
+                    ],
+                    by_x: false,
+                    solid: None,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 90.0),
+                    )),
+                    gate: None,
+                    transitions: [],
+                    launch: [
+                        (0, 1200.0, -300.0),
+                    ],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: None,
+            attached_to: Some((
+                x: 300,
+                y: 450,
+            )),
             plane: Some(2),
             params: [],
         ),

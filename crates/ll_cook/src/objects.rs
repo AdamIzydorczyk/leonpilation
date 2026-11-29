@@ -4,8 +4,13 @@
 //! Line grammar observed in ZARIA/KADMAR level data:
 //!
 //! - First non-empty line: entry count (ignored; we parse what is there).
-//! - `TYPE,dummy|<art>.ani,<script>.mov,x,y[,extra]` — a movable object
-//!   (creature/mechanism); its states live in `<script>.mov`.
+//! - `<TYPE>,dummy|<art>.ani,<script>.mov,x,y[,extra]` — a movable object
+//!   (creature/mechanism); its states live in `<script>.mov`. One
+//!   exception, same shape as the `.SEQ` one below: such a line written
+//!   at (0,0) directly after a bounded walker's own property lines is a
+//!   body that walker CARRIES — ZARIA.01 ends both its bird records with
+//!   `POCISK,jajo.ani,jajo.mov,0,0`, the egg-throw of the class the level
+//!   also hangs on its trees. Its numbers are an offset from the animal.
 //! - `<TYPE>,<art>.seq,x,y` — a static picture placed at x,y: `PICT`
 //!   (backdrop planes `plan4..6`, foliage `lisc*`, …) and the members
 //!   of an expanded group (`GRABOBJ,kijek.seq,0,0`) use this form.
@@ -74,9 +79,12 @@ pub struct Placement {
     /// `…scope=40,150 energy=60` and then `PICT,panc.seq,20,29`. Its
     /// numbers are then an offset from that entry, not a world position:
     /// read as one, the rhino's armour sits at the map corner (20,29).
-    /// The value is the parent entry's own position; the reference build
-    /// reads the same line the same way ("the mat belongs under the
-    /// rhino, not at the world corner", PR-95).
+    /// The same holds for a scripted object line the block gives (0,0):
+    /// ZARIA.01's two birds each end with `POCISK,jajo.ani,jajo.mov,0,0`,
+    /// a body of the fruit class they carry rather than a fruit at the
+    /// world corner. The value is the parent entry's own position; the
+    /// reference build reads the first of these the same way ("the mat
+    /// belongs under the rhino, not at the world corner", PR-95).
     pub attached_to: Option<(i32, i32)>,
 }
 
@@ -182,6 +190,26 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                 // the y field carries the first parameter after a space).
                 let coord = |s: &str| s.split_whitespace().next().and_then(|t| t.parse().ok());
                 if let (Some(x), Some(y)) = (coord(xs), coord(ys)) {
+                    // The same ownership law one step further: an object
+                    // line written at (0,0) INSIDE a bounded walker's own
+                    // property block is not an object at the world corner
+                    // — it is the thing that walker carries. ZARIA.01 ends
+                    // both its bird records (`SEP,dummy,sep.mov,300,450 /
+                    // damage=10 / bounds=290,440 / scope=40 / energy=40`)
+                    // with `POCISK,jajo.ani,jajo.mov,0,0`: a body of the
+                    // fruit class hanging on the animal, in the same shape
+                    // the rhino's `PICT` line has below its own
+                    // properties. The reference build counts these as a
+                    // separate thing from the fruit its level places ("the
+                    // 0,0 POCISK children", PR-544/OI-134); its two
+                    // numbers are an offset from the animal, and here that
+                    // offset is nothing: the animal carries it.
+                    let (px, py, attached_to) = match (after_props, x, y, out.last()) {
+                        (true, 0, 0, Some(p)) if is_patrol_actor(p) => {
+                            (p.x, p.y, Some((p.x, p.y)))
+                        }
+                        _ => (x, y, None),
+                    };
                     let mut after_y = ys.split_whitespace();
                     after_y.next(); // the coordinate itself
                     let params = after_y
@@ -196,13 +224,13 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         kind: (*kind).to_owned(),
                         seq_stem: None,
                         mov: Some(script.to_lowercase()),
-                        x,
-                        y,
+                        x: px,
+                        y: py,
                         props: Vec::new(),
                         group: None,
                         params,
                         from_group: None,
-                        attached_to: None,
+                        attached_to,
                     });
                 }
             }
@@ -310,6 +338,36 @@ mod tests {
         assert_eq!(sign.kind, "TABLICA");
         assert_eq!(sign.attached_to, None, "its own object is not a walker");
         assert_eq!((sign.x, sign.y), (70, 480), "so its own authored place");
+    }
+
+    /// ZARIA.01's bird record from `ZWIERZ1.DES`, and the fruit lines
+    /// from `ANI2.DES` next to it: an object line at (0,0) written inside
+    /// a bounded walker's own property block belongs to that walker; a
+    /// fruit the level places at a real position is placed there.
+    #[test]
+    fn an_object_line_at_the_origin_inside_a_walker_is_what_it_carries() {
+        let src = "4\n\
+            SEP2,dummy,sep2.mov,2120,200\n\
+            damage=10\n\
+            bounds=2060,2200\n\
+            scope=200\n\
+            energy=80\n\
+            POCISK,jajo.ani,jajo.mov,0,0\n\
+            \n\
+            POCISK,dummy,kokos.mov,70,523\n\
+            POCISK,kokos.ani,kokos.mov,85,532\n";
+        let p = parse_placements(src);
+        assert_eq!(p.len(), 4, "{p:?}");
+        let egg = &p[1];
+        assert_eq!(egg.kind, "POCISK");
+        assert_eq!(egg.mov.as_deref(), Some("jajo.mov"), "the egg's own script");
+        assert_eq!(egg.attached_to, Some((2120, 200)), "the SEP2's, not the world's");
+        assert_eq!((egg.x, egg.y), (2120, 200), "carried at the animal that has it");
+        for placed in &p[2..] {
+            assert_eq!(placed.attached_to, None, "a fruit the level places is placed");
+        }
+        assert_eq!((p[2].x, p[2].y), (70, 523));
+        assert_eq!((p[3].x, p[3].y), (85, 532));
     }
 
     #[test]

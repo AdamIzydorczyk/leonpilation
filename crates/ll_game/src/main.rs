@@ -3811,6 +3811,10 @@ fn object_state_sprite(
 /// which is where reading it as a placement put it. Cooked, each carries
 /// `attached_to` = its parent's position; this is who they belong to.
 /// ZARIA.01 writes exactly one, under its one rhino.
+///
+/// Only images: the same ownership law also re-parents the `POCISK` line
+/// a bird's record carries, and that is a body it throws, not a picture
+/// it leaves behind (`thrown::ThrowRecord::carried_by` reads it).
 fn attached_pictures<'a>(
     manifest: &'a Manifest,
     parent: &'a PlacedObject,
@@ -3819,7 +3823,9 @@ fn attached_pictures<'a>(
         .objects
         .iter()
         .enumerate()
-        .filter(move |(_, o)| o.attached_to == Some(parent.pos))
+        .filter(move |(_, o)| {
+            o.attached_to == Some(parent.pos) && o.kind.eq_ignore_ascii_case("PICT")
+        })
 }
 
 /// Where the picture a defeated animal left lies. The animal's own
@@ -5257,9 +5263,14 @@ mod tests {
         );
         assert_eq!(pic.attached_to, Some(rhino.pos), "and it says whose it is");
         assert_eq!(
+            attached_pictures(&m, m.objects.iter().find(|o| o.kind == "SEP").unwrap()).count(),
+            0,
+            "a bird's carried body is ammunition, not a picture it leaves behind"
+        );
+        assert_eq!(
             m.objects.iter().filter(|o| o.attached_to.is_some()).count(),
-            1,
-            "the level writes one such image, and nothing else was re-parented"
+            3,
+            "one image and the two bodies the level's birds carry — nothing else re-parented"
         );
     }
 

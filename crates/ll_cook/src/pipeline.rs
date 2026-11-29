@@ -677,8 +677,10 @@ fn bake_objects(
     let mut script_cache: BTreeMap<(String, String), Option<ObjectScript>> = BTreeMap::new();
     let mut out = Vec::new();
     for (plane, p) in placements {
-        // The creature-list placeholders (`POCISK,…,jajo.mov,0,0`) name
-        // no object: an empty ammo slot, not an egg at the world origin.
+        // A scripted (0,0) line no animal's own record claimed: an empty
+        // ammo slot, not an object at the world origin. The ones a bird's
+        // record DID write come through as that animal's own — placed at
+        // the animal, with `attached_to` set (`objects::parse_placements`).
         if p.x == 0 && p.y == 0 && matches!(p.kind.as_str(), "POCISK" | "ZARROW") {
             continue;
         }

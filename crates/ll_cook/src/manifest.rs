@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 /// 21: object states carry the SOLID-family word their `control=` writes
 /// (`ObjectAnim::solid`), which is what says whether the object is a
 /// body while it is in that state.
-pub const FORMAT_VERSION: u32 = 22;
+pub const FORMAT_VERSION: u32 = 23;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {

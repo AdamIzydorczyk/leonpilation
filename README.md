@@ -688,6 +688,18 @@ cargo run -p ll_game -q -- --no-bg --spawn "1900,600" --steps 340 \
 # keeps such a line with the entry that carried it (`Placement::attached_to`
 # → the manifest's `attached_to`, cooked position = parent + offset;
 # FORMAT_VERSION 18).
+# THAT LAW HAS A SECOND CASE, and this one is not a picture. Each of the
+# level's two bird records ends with a fifth line — `SEP,dummy,sep.mov,
+# 300,450 / … / POCISK,jajo.ani,jajo.mov,0,0` — a body of the `POCISK`
+# class, in that class's own EGG art, standing at the animal rather than
+# anywhere on the map. It is ammunition, not a decoration it leaves behind:
+# the same arm of the parser keeps it AT the animal that wrote it (its
+# position is the animal's own, `attached_to` names it), and `attached_pictures`
+# — which is what draws a defeated animal's leftovers — had to be scoped to
+# `PICT`, because a bird that dies does not leave its egg on the ground.
+# FORMAT_VERSION 23, and the level's 80 placements became 82. The reference
+# build never instantiates these children (PR-544/OI-134, "the 0,0 POCISK
+# children"), so what they are FOR is this engine's to say.
 # WHAT IT IS FOR is the animal's END, not its back. It is not drawn while the
 # animal walks — the rhino patrols `bounds=1680,1950`, and a picture riding
 # that walk reads as a prop glued to its hindquarters — and not at the
