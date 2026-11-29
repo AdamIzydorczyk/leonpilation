@@ -2558,12 +2558,23 @@ fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
                     && row.as_deref() == Some("x")
                     && keys.split(',').any(|key| key.trim() == "K_FIRE")
             });
+            // Whether the key HELD (not only pressed) keeps that chain
+            // going. Nothing here tells: all four ground states write the
+            // same `X(x)=K_FIRE` self-raiser and the reference build
+            // matches such a line against the live key. The two weapons
+            // feel different and the player asked for that difference
+            // ("long pressing shouldnt work like packa"): the packa's
+            // rows are one thrust cycling into the next (`15,200,
+            // GOTO 8`) and it runs while the key is down; the machete
+            // answers one press per blow. ENGINE LAW, named as one.
+            let chain_on_hold = chain_on_press && matches!(kind, ItemKind::Packa);
             Some(FightSpec {
                 variant: [FightVariant::Ground, FightVariant::Down, FightVariant::Up][i],
                 blows,
                 end_timeline,
                 end_ticks,
                 chain_on_press,
+                chain_on_hold,
                 cycle_replay: chain_on_press.then(|| cycle_replay(&tl)).flatten(),
             })
         });
@@ -4288,6 +4299,16 @@ mod tests {
             assert!(
                 spec.chain_on_press,
                 "{kind:?} {variant:?} raises itself on a press in its own header"
+            );
+            // Whether a HELD key asks as well is NOT in the record — all
+            // four write the same line — so this half is the player's
+            // rule about the two weapons, stated as one (`FightSpec::
+            // chain_on_hold`): the packa runs while the key is down, the
+            // machete wants a press per blow.
+            assert_eq!(
+                spec.chain_on_hold,
+                matches!(kind, ItemKind::Packa),
+                "{kind:?} {variant:?}: holding the key chains the packa only"
             );
         }
         for (kind, variant) in [

@@ -57,7 +57,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | ↑ / W | look up (authored A_LOOKUP pose) away from climbables; on an extended ladder/rope it grabs and climbs instead |
 | ↓ / S | climb DOWN an extended ladder/rope; on the ground, the authored crouch (A_LOOKDOWN pose, held while the key is held) — the stance the Down-held attack rises from |
 | Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
-| X | his own action verb: with a weapon in hand it is the attack (the pose his script picks — on the ground, with Down held, or in the air); otherwise it answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose), or — in one place on ZARIA.01's east bank — puts the pickaxe into the rock and climbs (see below) |
+| X | his own action verb: with a weapon in hand it is the attack (the pose his script picks — on the ground, with Down held, or in the air; held down it chains the packa, and one press is one blow with the machete); otherwise it answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose), or — in one place on ZARIA.01's east bank — puts the pickaxe into the rock and climbs (see below) |
 | G | ground-polyline overlay (solid lines) |
 | B | backdrop off/on (test view): every background layer drops out and the ground draws as solid lines |
 | R | reset to spawn |
@@ -386,18 +386,22 @@ cargo run -p ll_game -q -- --spawn "1240,500" --sim 4 --shot spider.png
 # PAST the last blow his rows write, the same raisers answer by CYCLING
 # them: the first blow's animation again, then the second's, as many
 # times as he keeps asking — repeating only the LAST one would be one
-# animal stuck on half its swing. And asking is a PRESS or the KEY
-# HELD DOWN: the raisers are written at EVERY row of the running
-# state, and the reference build matches those condition words against
-# the LIVE key, not an edge (`ll_play.c::live_bits_with`) — a held
-# attack key is still asking at every row. So hold X and the chain
-# goes on, blow after authored blow; let go before the next junction
-# and the current blow ends, the hide runs, and the weapon is away —
-# which is exactly what the window asked for: keep the attack key
-# going and the attacks keep going, stop and the weapon goes away.
-# Three presses in series are
-# still three swings in series; the weapon goes back to the bag only
-# when the asking stops.
+# animal stuck on half its swing. A press made inside a swing is never
+# dropped: `Lion::chain_asked` answers it at the junction where that
+# blow ends and its next begins.
+#
+# WHETHER A KEY HELD DOWN asks as well as a press is NOT in the record —
+# all four ground states write the same `X(x)=K_FIRE` line and the
+# reference build matches such a line against the live key
+# (`ll_play.c::live_bits_with`) — so it is `FightSpec::chain_on_hold`,
+# ENGINE LAW at the player's word ("machete attack works the same for
+# long pressing and for a key stroke — long pressing should not work
+# like packa"): the PACKA runs while the key is down, which is also what
+# its rows do by themselves, one thrust cycling into the next
+# (`15,200,GOTO 8`); the MACHETE answers one press per blow. Hold X with
+# the machete and he swings once, sheathes, and stands — however long
+# the hand stays on the key. Press it in series and the chain runs with
+# either weapon.
 # `FightSpec::chain_on_press` is not a decision — it is the question
 # "does this state's own header raise THIS state at row `x` on `K_FIRE`",
 # read off the baked transitions, and the four ground states answer yes.
@@ -482,24 +486,31 @@ cargo run -p ll_game -q -- --give packa --no-bg --spawn "900,650" \
 # as the animal lunging unasked. A key held AGAINST the facing is the
 # step back (`fight_gives_way`), and the air poses carry with the air
 # body as their own records raise them.
-# AN ATTACK IS TAKEN FROM A STAND: on the ground, with the body walking
-# (`|vx|` past `WALK_EPS` — the engine's own Idle/Walk line, see
-# `action()`), the press is simply dropped; the pose's rows plant the
-# feet and a swing mid-stride fights that. ENGINE LAW, again at the
-# player's word ("the original allow attack only on standing"): the
-# shipped script does raise `A_FIGHT` from `A_WALK`, and here the
-# settled rule outranks the raiser. The air `_UP` poses are exempt —
-# raised on air by their own records.
+# BOTH ORDERS OF THE KEYS ANSWER. His script raises the ground attacks out
+# of the WALK exactly as out of standing still — `[A_WALK]` writes the
+# same `A_FIGHT(1)=K_FIRE,K_F1` and `A_FG_PACKA(1)=K_FIRE,K_F2` as
+# `[A_DRAP]` — and a record that never says which key came first may not
+# be implemented as if it did: arrow-then-X and X-then-arrow both start
+# the blow. The pose stays planted: the stride's speed goes at the entry,
+# exactly as a chained next blow drops it, and what moves him through the
+# swing after that is that state's `FC` rows and nothing else. (The rule
+# here before — a press dropped while walking, at an earlier word of the
+# same player, "the original allow attack only on standing" — was wrong
+# in the window: the answer he wanted was the blow.) The air `_UP` poses
+# keep the air body, as their own records raise them only on air.
 cargo run -p ll_game -q -- --give machete --spawn "900,688" \
     --steps 200 --script "i0.3,x0.3,i1.0"
 #   → the attack runs and x never moves: 900.0 at every frame. The
 #     capital script verbs (`W`/`A`: the key HELD, no walk before it)
 #     say what the carry asks — `… --script "i0.3,W1.2,i0.5"` → x
-#     911.3 mid-swing, ~11 px: those FC rows' own measure (their 540
-#     units × FC_PX_PER_UNIT over their 27 ticks). And the stand rule:
-#     `w0.5,x0.3` draws no "machete attacks" line at all — the press
-#     is dropped — while `w0.5,i0.3,x0.3` answers "machete attacks
-#     (Ground)".
+#     910.9 mid-swing, ~17 px over the whole swing: those FC rows' own
+#     measure (their 540 units × FC_PX_PER_UNIT over their 27 ticks).
+#     And both orders: `w0.4,W1.2,i0.4` — walking, then the tool key
+#     with the arrow still down — answers "machete attacks (Ground)" and
+#     takes him 900 → 942.0 in the stride → 953.7 through the swing.
+#     `w0.5,x0.5` (the arrow LET GO at the press) starts the same pose
+#     and plants him at 946.2 for the rest of it: the walk's speed went
+#     at the entry and no key is asking for the carry.
 # AN ANIMAL'S BITE IS AT THE STRIKE OF ITS ROWS, not their first row: an
 # animal's `A_ATAK` arms no `ATC` pair of its own, so where inside it the
 # blow reaches is this engine's to say, and it says startup/active/
@@ -541,6 +552,14 @@ cargo run -p ll_game -q -- --give machete --spawn "900,650" --steps 500 \
 #     never frames 0-3, the reach into the backpack; the build before
 #     this one stands at frame 3 at the very same step, pulling the
 #     machete out again.
+cargo run -p ll_game -q -- --give machete --spawn "900,688" \
+    --steps 400 --script "i0.4,x1.5,i0.5"
+#   → the SAME long press, run at the player's word: one line only,
+#     "machete attacks (Ground): 2 blows, this one 108 ticks" — its two
+#     authored blows and the hide, the key down the whole 1.5 s. The
+#     chain needs presses (`x0.1,x0.5,…` above), and this is the same
+#     command one build earlier answering "the key chains blow 3", "…
+#     blow 4": holding the machete key was holding the packa key.
 cargo run -p ll_game -q -- --give packa --spawn "900,688" \
     --steps 400 --script "i0.5,e0.2,i0.3,x1.6,i0.5"
 #   → ONE press, then the key HELD 1.6 s: "packa attacks (Ground): 2
@@ -557,9 +576,9 @@ cargo run -p ll_game -q -- --spawn "390,660" --give machete --script "i0.5,x,i0.
 #     the sheathe with it. Put `j` where the `a` is and the same press
 #     jumps instead
 cargo run -p ll_game -q -- --spawn "390,660" --give packa --script "i0.5,e,i0.3,x,i0.2,x"
-#   → "packa attacks (Ground): 2 blows, this one 120 ticks, strike open
-#     at ticks [(48, 84)]" — one press, one thrust; the next press runs
-#     the thrust its own `15,200,GOTO 8` cycles
+#   → "packa attacks (Ground): 2 blows, this one 90 ticks, strike open
+#     at ticks [(48, 84)]" — one press, one thrust; the next press, made
+#     inside it, is answered by the thrust its own `15,200,GOTO 8` cycles
 cargo run -p ll_game -q -- --spawn "200,560" --script "j0.15,x,i0.4"
 #   → "machete attacks (Up): 1 blows, this one 36 ticks" → the
 #     blow lands, and at its last row he is back in the air state: no
@@ -645,11 +664,12 @@ cargo run -p ll_game -q -- --give machete --spawn "1645,650" --steps 2600 \
 #     own sheet art over the frame answers UNMIRRORED (error 4.7/255; the
 #     mirrored fit only 34.9) with its bottom row on y 685 — the feet
 #     line it died at. From 1760 (`a0.4`, then presses every 0.5 s) it
-#     dies facing Right — "leaves its picture at (1917,682), facing
-#     Right" (the stand rule below drops its first mid-walk press, so
-#     the death sits at 1917 now, not 1950) — and the picture in that
-#     frame is the MIRRORED fit with its bottom on that death's feet
-#     line too.
+#     dies facing Right — "leaves its picture at (1916,682), facing
+#     Right" (one px off the number this block carried while a mid-walk
+#     press was dropped: now the first of those presses answers out of
+#     the stride, and the swing's own `FC` rows move him) — and the
+#     picture in that frame is the MIRRORED fit with its bottom on that
+#     death's feet line too.
 #     Before, the offset ignored the face — 40 px off a left-facing
 #     rhino's back, nothing mirrored — and the height, read from the
 #     animal's DROP point, floated the mat ~25 px above its body.

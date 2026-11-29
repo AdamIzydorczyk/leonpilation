@@ -97,8 +97,9 @@ pub const FC_PX_PER_UNIT: f32 = RUN_SPEED / 180.0;
 /// The speed that still counts as STANDING. A body under this is not
 /// walking: `action()` draws Idle below it and Walk above it, and the
 /// look-up and crouch states require it — so "standing still" in this
-/// engine's own words is `|vx| ≤ WALK_EPS`, and the attack gate below
-/// uses those same words, not a second number.
+/// engine's own words is `|vx| ≤ WALK_EPS`. The fight does NOT ask it:
+/// `[A_WALK]` raises the ground attacks itself, so a blow is not gated
+/// on the body's speed (`start_fight`).
 const WALK_EPS: f32 = 5.0;
 
 /// How long a press kept through a swing stays answerable once the pose
@@ -553,6 +554,15 @@ pub struct Lion {
     /// times as the player keeps pressing, the weapon never going back
     /// to the bag between them.
     fight_chain: bool,
+    /// Whether a key HELD DOWN (not only a fresh press) keeps that chain
+    /// going. The four ground records write the same self-raiser for both
+    /// weapons, so the data cannot tell a held key from presses in
+    /// series; this is carried from the spec (`FightSpec::chain_on_hold`)
+    /// and it is where the player's word about the two weapons lives —
+    /// the packa's own rows thrust on into the next (`15,200,GOTO 8`) and
+    /// it runs while the key is held, the machete answers one press per
+    /// blow.
+    fight_chain_hold: bool,
     /// What `fight_end` was when the attack started: a press that
     /// interrupts a half-played sheathe re-arms the attack, and the
     /// sheathe that follows the chained blow plays WHOLE, not with the
@@ -661,6 +671,17 @@ pub struct FightSpec {
     /// a NEW attack, never a chained one. `main.rs::load_fight` reads
     /// the flag off the baked transitions; nothing here is invented.
     pub chain_on_press: bool,
+    /// Whether the key being HELD — not a fresh press — keeps that chain
+    /// going. ENGINE LAW, and the player's word: all four ground records
+    /// write the same self-raiser (`A_FIGHT(x)=K_FIRE` as much as
+    /// `A_FG_PACKA(x)=K_FIRE`) and the reference build matches it
+    /// against the live key, so nothing in the data tells a key held
+    /// down from presses in series. It is the feel of the two weapons
+    /// that differs: the packa's rows are ONE thrust cycling back into
+    /// the next (`15,200,GOTO 8`), so holding it swings on; the machete
+    /// answers one press per blow, and a long press is one swing and the
+    /// put-away. `chain_on_press` still decides whether presses chain.
+    pub chain_on_hold: bool,
     /// What a cycle back to the FIRST blow plays instead of its full
     /// rows: the same strike cut to begin at the state's own first
     /// `ATC_ON` row, so the chain never replays the weapon being
@@ -1149,14 +1170,16 @@ impl Lion {
     /// body), and the caller strikes only while `fight_hit_open()`
     /// says the authored window is open.
     ///
-    /// A ground attack starts STANDING, not mid-walk: while the body is
-    /// walking (`|vx|` over `WALK_EPS` — the engine's own word for the
-    /// line between Idle and Walk, see `action()`) the press is simply
-    /// dropped. ENGINE LAW, and the player asked for it: his rows plant
-    /// the feet, but the shipped script raises `A_FIGHT` from `A_WALK`
-    /// too, and that reads as an animal swinging its machete in full
-    /// stride. The air `_UP` poses are exempt — they are raised on air
-    /// by their own records and never on the ground.
+    /// A ground attack starts out of the WALK as well as out of standing
+    /// still, because his own script raises it from there: `[A_WALK]`
+    /// writes `A_FIGHT(1)=K_FIRE,K_F1` and `A_FG_PACKA(1)=K_FIRE,K_F2`
+    /// beside the same lines in `[A_DRAP]`. The record does not know
+    /// which key came first, so neither may this one: arrow-then-tool and
+    /// tool-then-arrow both answer. The pose plants the feet — the
+    /// stride's own speed goes on entry, exactly as a chained next blow
+    /// drops it — and what moves him through the swing is that state's
+    /// `FC` rows and nothing else (`apply_fight_pull`). The air `_UP`
+    /// poses keep the air body: their records raise them on air only.
     pub fn start_fight(&mut self, spec: &FightSpec) -> bool {
         if self.hit_ticks > 0
             || self.diving()
@@ -1166,9 +1189,6 @@ impl Lion {
             || self.chisel_ticks > 0
             || self.departure_ticks > 0
             || self.departed
-            || (spec.variant != FightVariant::Up
-                && self.grounded()
-                && self.vx.abs() > WALK_EPS)
             || spec.blows.first().is_none_or(|b| b.atk_ticks <= 0)
         {
             return false;
@@ -1190,6 +1210,7 @@ impl Lion {
         self.fight_press_tick = NEVER;
         self.fight_phase = 1;
         self.fight_chain = spec.chain_on_press;
+        self.fight_chain_hold = spec.chain_on_hold;
         self.fight_variant = spec.variant;
         // The `_UP` poses have no recovery of their own to chain into:
         // `[A_FIGHT_UP]`'s last rows hand straight back to the jump
@@ -1325,6 +1346,18 @@ impl Lion {
     fn fight_gives_way(&self, input: &StepInput) -> bool {
         let facing_left = self.facing == Facing::Left;
         input.jump_pressed || (input.dir != 0 && (input.dir > 0) == facing_left)
+    }
+
+    /// Whether the chain is still being ASKED at a junction between two
+    /// blows of the same attack. A press made inside the swing always
+    /// counts (`fight_press_tick`). The key merely being held counts only
+    /// for a weapon whose spec says holding it asks — ENGINE LAW at the
+    /// player's word, see `FightSpec::chain_on_hold` and the field
+    /// `fight_chain_hold` that carries it: the packa runs while the key
+    /// is down, the machete needs a press per blow.
+    fn chain_asked(&self, raw_use_held: bool) -> bool {
+        self.fight_chain
+            && (self.fight_press_tick != NEVER || (raw_use_held && self.fight_chain_hold))
     }
 
     /// The `FC` rows of the attack now running: the blow carries the
@@ -1534,6 +1567,7 @@ impl Lion {
             fight_id: 0,
             fight_press_tick: NEVER,
             fight_chain: false,
+            fight_chain_hold: false,
             fight_end_len: 0,
             fight_blows: Vec::new(),
             fight_cycle: None,
@@ -1892,24 +1926,25 @@ impl Lion {
                         // first one again — because that pair IS its
                         // attack animation, and repeating only the
                         // last is one animal stuck on half its swing.
-                        // Asking is a PRESS (`fight_press_tick`) or the
-                        // key simply being DOWN: the raisers are
-                        // written at EVERY row of the running state
-                        // (`A_FIGHT(x)=K_FIRE` and friends), and the
-                        // reference build matches those conditions
-                        // against the live key, not an edge (`ll_play.
-                        // c::live_bits_with`) — a held key is still
-                        // asking at every row. ENGINE LAW is only the
-                        // count: the record writes the loop jump once
-                        // (`[A_FIGHT]`'s `19,100,GOTO 11` is followed
-                        // by a plain `19,100`, so its rows cycle twice
-                        // and stop), and this engine keeps cycling the
-                        // authored blows as long as the asking goes on
-                        // — presses in series, or one key held. The
-                        // weapon goes back to the bag when it stops.
-                        if self.fight_chain
-                            && (self.fight_press_tick != NEVER || raw_use_held)
-                        {
+                        // Asking is a PRESS (`fight_press_tick`), and for
+                        // the packa the key being DOWN as well: its
+                        // raiser is written at EVERY row of the running
+                        // state (`A_FG_PACKA(x)=K_FIRE`) and the
+                        // reference build matches such conditions against
+                        // the live key, not an edge (`ll_play.c::
+                        // live_bits_with`). The machete's record writes
+                        // the same line, so the data cannot tell a held
+                        // key from presses in series, and there the
+                        // player's word decides: one press per blow
+                        // (`chain_asked`, `FightSpec::chain_on_hold`).
+                        // ENGINE LAW is also the count: the record writes
+                        // its loop jump once (`[A_FIGHT]`'s `19,100,
+                        // GOTO 11` is followed by a plain `19,100`, so
+                        // its rows cycle twice and stop), and this engine
+                        // keeps cycling the authored blows as long as the
+                        // asking goes on. The weapon goes back to the bag
+                        // when it stops.
+                        if self.chain_asked(raw_use_held) {
                             self.fight_blow =
                                 (self.fight_blow + 1) % self.fight_blows.len();
                             self.fight_blow_runs += 1;
@@ -1941,19 +1976,18 @@ impl Lion {
                     // gets both, instead of standing with the weapon
                     // raised while its rows run out.
                     self.end_fight();
-                } else if self.fight_chain
-                    && (self.fight_press_tick != NEVER || raw_use_held)
-                {
-                    // The sheathe answers a press as well, and says so
+                } else if self.chain_asked(raw_use_held) {
+                    // The sheathe answers a PRESS as well, and says so
                     // itself: `[A_FIGHT_END]` raises `A_FIGHT(6)=
                     // K_FIRE,K_F1` — the weapon coming straight back
-                    // out of the bag — and at EVERY row, read against
-                    // the live key like the rest. The chain goes on —
-                    // one more blow, next in the cycle of the ones its
-                    // own rows write — and the hide that follows plays
-                    // WHOLE (`fight_end_len`), not with the rows this
-                    // interrupted one had left: the picture is another
-                    // swing, not one half-sheathe stitched to another.
+                    // out of the bag. Held-key or press-per-blow is the
+                    // same rule as between two blows (`chain_asked`).
+                    // The chain goes on — one more blow, next in the
+                    // cycle of the ones its own rows write — and the
+                    // hide that follows plays WHOLE (`fight_end_len`),
+                    // not with the rows this interrupted one had left:
+                    // the picture is another swing, not one half-sheathe
+                    // stitched to another.
                     self.fight_phase = 1;
                     self.fight_end = self.fight_end_len;
                     self.fight_blow = (self.fight_blow + 1) % self.fight_blows.len();
@@ -3606,6 +3640,7 @@ mod tests {
             end_timeline: Some(walk()),
             end_ticks: 12,
             chain_on_press: false,
+            chain_on_hold: false,
             cycle_replay: None,
         }
     }
@@ -3792,19 +3827,21 @@ mod tests {
 
     #[test]
     fn a_held_key_asks_the_chain_on_and_a_release_ends_it() {
-        // The raisers (`A_FIGHT(x)=K_FIRE` and its twins) are written
-        // at EVERY row, and the reference build matches them against
-        // the LIVE key, not an edge (`ll_play.c::live_bits_with`) —
-        // so holding the attack key down through the end of a blow is
-        // still asking, and the next authored blow answers. Releasing
-        // before the next junction is the asking stopping: the blow
-        // running finishes, the hide runs, done. Same fixture as the
-        // presses-in-series test, one key held instead of pressed.
+        // The weapon whose spec says holding it asks — the packa. Its
+        // raiser (`A_FG_PACKA(x)=K_FIRE`) is written at EVERY row and the
+        // reference build matches such a line against the LIVE key, not an
+        // edge (`ll_play.c::live_bits_with`), so holding the key down
+        // through the end of a blow is still asking, and the next authored
+        // blow answers. Releasing before the next junction is the asking
+        // stopping: the blow running finishes, the hide runs, done. Same
+        // fixture as the presses-in-series test, one key held instead of
+        // pressed.
         let terrain = flat_terrain();
         let mut lion = Lion::new(300.0, 640.0);
         settle(&mut lion, &terrain);
         let mut spec = fight_of(vec![blow(24, vec![(5, 10)]), blow(16, vec![(2, 7)])]);
         spec.chain_on_press = true;
+        spec.chain_on_hold = true;
         let held = StepInput {
             use_held: true,
             ..StepInput::default()
@@ -3846,6 +3883,41 @@ mod tests {
             lion.step(&still, &terrain, 2240.0);
         }
         assert!(!lion.fighting(), "and the hide ran whole");
+    }
+
+    #[test]
+    fn a_held_key_does_not_run_the_machete_like_the_packa() {
+        // The other half of the rule above, at the player's word: the
+        // machete answers the same for a long press and for a key stroke,
+        // and it should not run like the packa. A spec that does not
+        // answer a held key (`chain_on_hold` false — what `load_fight`
+        // builds for the machete) plays the ONE attack its rows write and
+        // sheathes it however long the key stays down; a fresh press after
+        // that is a new attack, because presses are never refused.
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, &terrain);
+        let mut spec = fight_of(vec![blow(24, vec![(5, 10)]), blow(16, vec![(2, 7)])]);
+        spec.chain_on_press = true;
+        let held = StepInput {
+            use_held: true,
+            ..StepInput::default()
+        };
+        assert!(lion.start_fight(&spec), "started by the press edge");
+        for _ in 0..24 {
+            lion.step(&held, &terrain, 2240.0);
+        }
+        assert_eq!(lion.fight_blow_runs(), 1, "its first blow, and no second one");
+        assert_eq!(
+            lion.action(),
+            Action::FightEnd,
+            "the key is still down and the bag comes out anyway"
+        );
+        for _ in 0..12 {
+            lion.step(&held, &terrain, 2240.0);
+        }
+        assert!(!lion.fighting(), "one long press is one attack");
+        assert!(lion.start_fight(&spec), "a press is still a new attack");
     }
 
     #[test]
@@ -4077,14 +4149,15 @@ mod tests {
     }
 
     #[test]
-    fn a_ground_blow_starts_from_a_stand_and_not_from_a_walk() {
-        // "the lion can attack when walking, the original allow attack
-        // only on standing" — the press mid-walk is dropped, and a
-        // standing press answers. The engine's own word for standing
-        // is `WALK_EPS` (the Idle/Walk line in `action()`), so the
-        // gate says exactly that. ENGINE LAW: the shipped script also
-        // raises `A_FIGHT` from `A_WALK`; the player's word outranks
-        // it here.
+    fn a_blow_starts_out_of_the_walk_and_plants_the_feet() {
+        // Both orders of the keys answer, because his script does not
+        // know which came first: `[A_DRAP]` and `[A_WALK]` write the same
+        // raisers (`A_FIGHT(1)=K_FIRE,K_F1`, `A_FG_PACKA(1)=K_FIRE,K_F2`).
+        // So a press while walking starts the ground pose — and the pose is
+        // still planted: the stride's speed goes at the entry, exactly as
+        // a chained next blow drops it, and what moves him through the
+        // swing after that is the state's own `FC` rows
+        // (`the_blow_carries_him_only_while_a_key_toward_it_is_held`).
         let terrain = flat_terrain();
         let mut lion = Lion::new(300.0, 640.0);
         settle(&mut lion, &terrain);
@@ -4097,22 +4170,17 @@ mod tests {
             lion.step(&forward, &terrain, 2240.0);
         }
         assert!(lion.vx.abs() > 5.0, "he is walking: vx {}", lion.vx);
-        assert!(!lion.start_fight(&spec), "mid-walk the press is dropped");
-        assert!(!lion.fighting(), "and no pose runs");
-
-        // Come to a stand — the same press now starts the pose.
-        for _ in 0..40 {
-            lion.step(&still, &terrain, 2240.0);
-        }
-        assert!(lion.vx.abs() <= 5.0, "he stands: vx {}", lion.vx);
-        assert!(lion.start_fight(&spec), "from a stand the blow starts");
+        assert!(lion.start_fight(&spec), "arrow first, tool second: the blow starts");
+        assert_eq!(lion.action(), Action::Fight);
+        assert_eq!(lion.vx, 0.0, "and the pose plants his feet as it begins");
     }
 
     #[test]
-    fn the_air_blow_is_not_answered_by_the_ground_stand_rule() {
-        // The `_UP` poses are raised on air by their own records; the
-        // standing gate is a ground law and must not touch them — a
-        // fast-flying body still swings.
+    fn the_air_blow_keeps_its_air_body() {
+        // The `_UP` poses are raised on air by their own records, and the
+        // ground poses plant the feet: an air swing keeps whatever speed
+        // the body already has (`start_fight` zeroes `vx` for the ground
+        // variants only).
         let mut lion = Lion::new(300.0, 400.0); // mid-jump, falling
         lion.vx = 30.0; // plainly faster than the standing line
         let spec = FightSpec {
@@ -4120,8 +4188,9 @@ mod tests {
             ..fight_spec(vec![(3, 8)])
         };
         assert!(!lion.grounded(), "on air");
-        assert!(lion.start_fight(&spec), "the air pose is unaffected");
+        assert!(lion.start_fight(&spec), "the air pose takes the air body");
         assert_eq!(lion.action(), Action::FightUp);
+        assert_eq!(lion.vx, 30.0, "and none of it is taken away");
     }
 
     #[test]

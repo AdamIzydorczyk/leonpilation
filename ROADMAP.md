@@ -191,11 +191,15 @@ opening chain. Concrete gaps to close:
    the row the NEXT blow of the same state begins, sheathe-free. PAST
    the blows its own rows write the self-raisers answer by CYCLING
    them — first animation, second, first again, as many times as
-   asked — by presses in series OR by the key held: the raisers stand
-   at EVERY row and the reference build matches those conditions
-   against the live key, not an edge (`ll_play.c::live_bits_with`),
-   so `StepInput::use_held` keeps the chain raising and a release
-   lets the running blow end into its hide; a cycle of the first
+   asked — by presses in series, and by a HELD key only for the weapon
+   whose spec says holding it asks (`FightSpec::chain_on_hold`): all
+   four ground records write the same `X(x)=K_FIRE` line and the
+   reference build matches such a line against the live key, not an
+   edge (`ll_play.c::live_bits_with`), so nothing in the data tells a
+   held key from presses in series, and the split is the player's word
+   ("long pressing should not work like packa") — the packa runs while
+   the key is down, as its own rows do, the machete wants a press per
+   blow. A release lets the running blow end into its hide; a cycle of the first
    blow begins at the state's own first
    `ATC_ON` row, never at its rows that draw the weapon out of the
    bag (`FightSpec::cycle_replay`, and the drawer follows what the
@@ -210,10 +214,11 @@ opening chain. Concrete gaps to close:
    from his facing answer out of the pose and out of the sheathe alike:
    `A_FIGHT(1)=K_JUMP` is the authored raiser, and answering it at any
    row and adding the step back is this engine's. The air poses end at
-   their own last row, and an attack is taken only from a stand: a
-   press while the body walks (`|vx|` past the engine's own Idle/Walk
-   line) is dropped — ENGINE LAW at the player's word, though the
-   shipped script raises `A_FIGHT` from `A_WALK` too.
+   their own last row, and a ground attack starts out of the WALK as well
+   as out of standing still: `[A_WALK]` writes the same raisers as
+   `[A_DRAP]`, so neither key order may be refused — the pose plants the
+   feet (the stride's speed goes at the entry) and that state's own `FC`
+   rows are what move him after that.
   `FC` rows its own state writes (cooked as `StateTimeline.pull`,
   PR-250's velocity-pull channel: `FC 100,0` is half a walk by the walk's
   measured velocity law), and the ground rows carry only while the
