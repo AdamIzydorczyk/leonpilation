@@ -345,6 +345,18 @@ impl Waterfall {
         self.members.contains(&src_index)
     }
 
+    /// How far a point is from this fall's water: 0 inside the column it
+    /// falls through, otherwise the distance to the nearest point of it.
+    /// The box is the level's own — the `STRUMIEN` column it drew, crest
+    /// to pool — so the answer is where this level put the water, and no
+    /// radius here is the engine's invention. What a distance MEANS for the
+    /// ears is the sound module's law (`sound::carry`).
+    pub fn water_distance(&self, x: f32, y: f32) -> f32 {
+        let dx = (self.left - x).max(x - self.right).max(0.0);
+        let dy = (self.top - y).max(y - self.bottom).max(0.0);
+        (dx * dx + dy * dy).sqrt()
+    }
+
     /// The member drawn as the falling column itself: the one the
     /// column's scroll is applied to.
     pub fn is_column(&self, src_index: usize) -> bool {
@@ -914,6 +926,33 @@ mod tests {
 
     fn supply() -> Supply {
         Supply::from_placed(0, &water_obj(), (370, 44)).expect("the WODA placement")
+    }
+
+    /// Where a fall's water IS — what a standing sound is aimed by: 0
+    /// anywhere inside the column the level drew, otherwise the distance to
+    /// the nearest point of it. The boxes are the level's own (`STRUMIEN`,
+    /// crest to pool), so no radius here is the engine's; only what a
+    /// distance is WORTH is (`sound::carry`).
+    #[test]
+    fn the_distance_to_a_fall_is_measured_to_its_own_water() {
+        let all = falls();
+        assert_eq!(all.len(), 3, "this level's three authored columns");
+        for f in &all {
+            let cy = (f.top + f.bottom) / 2.0;
+            assert_eq!(f.water_distance((f.left + f.right) / 2.0, cy), 0.0, "in the water");
+            assert!((f.water_distance(f.right + 100.0, cy) - 100.0).abs() < 1e-3, "beside it");
+            assert!(
+                (f.water_distance(f.right + 300.0, f.bottom + 400.0) - 500.0).abs() < 1e-2,
+                "and off its corner, the straight line"
+            );
+        }
+        // The lion's authored start (50,640) is nowhere near any of them:
+        // the level's falls are not heard from where the level begins.
+        let nearest = all
+            .iter()
+            .map(|f| f.water_distance(50.0, 640.0))
+            .fold(f32::MAX, f32::min);
+        assert!(nearest > 900.0, "the start is {nearest:.0} px from any water");
     }
 
     #[test]

@@ -524,15 +524,19 @@ opening chain. Concrete gaps to close:
   is taken at, not the tick its state begins — and `nosode` the tick its
   last life ends; `pajakat`/`pajakde`, `liszkat`, `sepat` resolve the same way, and
   a scorpion with no `sepde` row dies silent because that is what this
-  level's list says. And the level's STANDING water: `Sound::stand` /
-  `stand_off` take a row by name and are idempotent, so `frame` asks from
-  the state every tick — any authored `ZWODOSPD` column flowing — and
-  `wodospad.wav` runs with the falls, looping at the length the level
-  authored (it wrote no loop points), one voice for the three columns,
-  never evicted, and silent from the first tick with `--dry-falls`. Still
-  open, in this order: the `.MOD` music, which nothing here decodes yet,
-  and the rows no name law explains: `metal`, and the plain calls `nosor`,
-  `liszka`, `sep`, `spider`, and `metal`, which no name law explains
+  level's list says. And the level's STANDING water, heard WHERE IT IS:
+  `Sound::stand(name, level)` / `stand_off` take a row by name and are
+  idempotent, so `frame` states the world every tick — an authored
+  `ZWODOSPD` column flowing, and `Waterfall::water_distance` saying how far
+  off its water is — and `wodospad.wav` runs with the falls, looping at the
+  length the level authored (it wrote no loop points), one voice aimed at
+  the nearest flowing column, never evicted, silent from the first tick with
+  `--dry-falls` and silent a thousand px away at the level's own start. The
+  falloff (full at 150 px, gone past 450) is ENGINE LAW and named as such:
+  no volume and no reach is authored anywhere in the data. Still open, in
+  this order: the `.MOD` music, which nothing here decodes yet, and the
+  rows no name law explains — `metal`, and the plain calls `nosor`,
+  `liszka`, `sep`, `spider`
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.

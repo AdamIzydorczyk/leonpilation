@@ -59,6 +59,30 @@ const MASTER: f32 = 0.55;
 /// sounds from filling the mix.
 const MAX_VOICES: usize = 12;
 
+/// A standing sound is heard FULL within this many px of the water (or
+/// whatever made it), and not at all past this many. ENGINE LAW, and the
+/// most invented number in this engine: nothing in the shipped data — no
+/// level, object or sample row — states a distance or a volume, so the
+/// reach of a sound is the engine's. Both numbers are read off this
+/// level's own geometry: its three waterfall columns are placed at x =
+/// 1 076, 1 174 and 1 274 — 200 px apart, each 50 px of water — so "full"
+/// is the width of one column plus a stride and "gone" is well inside the
+/// gap to the next. The lion's authored start (50,640) is a thousand px
+/// along x from the nearest of them, and from there the falls are not
+/// heard at all; walking down to the pool is a rise, not a switch.
+const HEARD_AT: f32 = 150.0;
+const HEARD_PAST: f32 = 450.0;
+
+/// What a standing sound is worth at `distance` px from the thing making
+/// it: full within `HEARD_AT`, silence past `HEARD_PAST`, a straight line
+/// between them so walking past the falls is a walk and not a switch.
+/// The caller asks once per physics tick — 8.3 ms — which is a fade for
+/// anything that moves and a cut for anything that teleports, and a cut is
+/// what a teleport is.
+pub fn carry(distance: f32) -> f32 {
+    ((HEARD_PAST - distance) / (HEARD_PAST - HEARD_AT)).clamp(0.0, 1.0)
+}
+
 /// A sample, decoded and resampled to the device: playing it is a
 /// straight read, one frame per device frame.
 type Buffer = Arc<[f32]>;
@@ -75,6 +99,11 @@ struct Voice {
     /// while the water flows. It never ends on its own: it starts again at
     /// its first frame, and only `stand_off` takes it away.
     standing: bool,
+    /// What this voice is worth, 0.0..=1.0 on top of `MASTER`. A one-shot
+    /// is 1.0 — it is heard or it is not. A standing voice is the distance
+    /// law (`carry`), re-set by `stand` every physics tick, which is why
+    /// walking up to the falls is a rise and not a switch.
+    gain: f32,
 }
 
 /// The mixer state the device callback owns.
@@ -117,7 +146,7 @@ impl Mixer {
                     }
                     v.at = 0;
                 }
-                sum += v.data[v.at];
+                sum += v.data[v.at] * v.gain;
             }
             let mixed = (sum * MASTER).clamp(-0.999_5, 0.999_5);
             for channel in frame.iter_mut() {
@@ -217,7 +246,7 @@ impl Sound {
     /// not have — the cook already warned about that one.
     pub fn play_index(&self, index: u32) {
         match self.by_index.get(&index) {
-            Some(sample) => self.start(sample, false),
+            Some(sample) => self.start(sample, false, 1.0),
             None => log::debug!("sound: this level has no sample {index}"),
         }
     }
@@ -230,7 +259,7 @@ impl Sound {
     /// stays silent for it.
     pub fn play(&self, name: &str) {
         match self.by_name.get(name) {
-            Some(sample) => self.start(sample, false),
+            Some(sample) => self.start(sample, false, 1.0),
             None => log::debug!("sound: {name} is not in this level's list"),
         }
     }
@@ -282,7 +311,7 @@ impl Sound {
             .map(String::as_str)
     }
 
-    fn start(&self, sample: &Arc<Sample>, standing: bool) {
+    fn start(&self, sample: &Arc<Sample>, standing: bool, gain: f32) {
         let Some(mixer) = &self.mixer else { return };
         let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
         if mixer.voices.iter().filter(|v| !v.standing).count() >= MAX_VOICES {
@@ -306,30 +335,38 @@ impl Sound {
             data: Arc::clone(&sample.data),
             at: 0,
             standing,
+            gain,
         });
     }
 
     /// Starts the row this level names for a thing that RUNS — its
     /// `wodospad.wav` (waterfall) while the authored columns of water
-    /// stand — and leaves it running, end to end and round again.
+    /// stand — at `level` (0.0..=1.0, see `carry`), and leaves it running,
+    /// end to end and round again.
     ///
-    /// Asking again for a row that already stands changes nothing, and that
-    /// is the point: the caller asks from the STATE of the world every tick
-    /// (`some fall is flowing`) instead of hunting for the edge where that
-    /// state began, and the sound cannot drift out of step with it.
-    pub fn stand(&self, name: &str) {
+    /// Asking again for a row that already stands only re-sets its level,
+    /// and that is the point: the caller states the STATE of the world every
+    /// tick (`a fall is flowing, and the water is this far off`) instead of
+    /// hunting for the edge where that state began, so the sound can drift
+    /// neither out of step with the water nor out of step with the walk.
+    pub fn stand(&self, name: &str, level: f32) {
         let Some(mixer) = &self.mixer else { return };
-        if mixer
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .voices
-            .iter()
-            .any(|v| v.standing && v.name == name)
+        let level = level.clamp(0.0, 1.0);
         {
+            let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
+            if let Some(v) = mixer.voices.iter_mut().find(|v| v.standing && v.name == name) {
+                v.gain = level;
+                return;
+            }
+        }
+        if level <= 0.0 {
+            // Nothing to hear, and nothing to start: the caller says the
+            // water is out of earshot, so this is silence, not a voice at
+            // zero that only the log knows about.
             return;
         }
         if let Some(sample) = self.by_name.get(name) {
-            self.start(sample, true);
+            self.start(sample, true, level);
         } else {
             log::debug!("sound: {name} is not in this level's list");
         }
@@ -488,10 +525,10 @@ mod tests {
     /// A one-shot voice and a standing one: the mixer's own shape, and the
     /// only difference between them is the flag.
     fn shot(data: Buffer) -> Voice {
-        Voice { name: "t.wav".to_string(), data, at: 0, standing: false }
+        Voice { name: "t.wav".to_string(), data, at: 0, standing: false, gain: 1.0 }
     }
     fn standing(data: Buffer) -> Voice {
-        Voice { name: "t.wav".to_string(), data, at: 0, standing: true }
+        Voice { name: "t.wav".to_string(), data, at: 0, standing: true, gain: 1.0 }
     }
 
     /// A sine at `hz` over `ms` milliseconds, sampled at `rate`.
@@ -693,6 +730,42 @@ mod tests {
         }
     }
 
+    /// What the level's water is worth at a distance: full at the water,
+    /// gone well before the next one, and a line between. ENGINE LAW —
+    /// nothing in the shipped data states a volume or a reach.
+    #[test]
+    fn a_standing_sound_carries_so_far_and_no_farther() {
+        assert_eq!(carry(0.0), 1.0, "in the water");
+        assert_eq!(carry(HEARD_AT), 1.0, "still the width of one column away");
+        assert!((carry((HEARD_AT + HEARD_PAST) / 2.0) - 0.5).abs() < 1e-6, "a walk is a slope");
+        assert_eq!(carry(HEARD_PAST), 0.0, "and it is gone, not a hum");
+        assert_eq!(carry(5_000.0), 0.0, "the far end of the level is silent");
+    }
+
+    /// Asking every tick with the lion walking is a fade, and asking with
+    /// him out of earshot starts nothing at all.
+    #[test]
+    fn a_standing_voice_is_turned_down_as_the_world_moves_away() {
+        let s = stage(&["wodospad.wav"]);
+        s.stand("wodospad.wav", carry(1_040.0));
+        assert!(s.mixer.as_ref().unwrap().lock().unwrap().voices.is_empty(), "the level start");
+        s.stand("wodospad.wav", carry(100.0));
+        let live = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(live.voices.len(), 1, "heard when the water is near");
+        assert!(live.voices[0].gain > 0.99, "close enough is full");
+        drop(live);
+        s.stand("wodospad.wav", carry(300.0));
+        let live = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(live.voices.len(), 1, "one voice, whatever the distance");
+        assert!((live.voices[0].gain - 0.5).abs() < 1e-6, "half-way is half as loud");
+        drop(live);
+        let mut out = vec![0.0f32; 4];
+        s.mixer.as_ref().unwrap().lock().unwrap().voices.iter().for_each(|_| {});
+        let mut mixer = s.mixer.as_ref().unwrap().lock().unwrap();
+        mixer.fill(&mut out);
+        assert!(out[0] > 0.0 && out[0] < 0.5 * MASTER + 1e-3, "and the mix hears that gain");
+    }
+
     /// The rows that stand are the level saying a thing RUNS. It has a
     /// length, not loop points, so the join is the raw one and the sound
     /// is heard as running rather than as one clip.
@@ -715,7 +788,7 @@ mod tests {
     fn standing_is_asked_once_and_taken_away_by_name() {
         let s = stage(&["wodospad.wav", "au.wav"]);
         for _ in 0..5 {
-            s.stand("wodospad.wav");
+            s.stand("wodospad.wav", 1.0);
         }
         let live = s.mixer.as_ref().unwrap().lock().unwrap();
         assert_eq!(live.voices.len(), 1, "asking five times is one sound");
@@ -741,7 +814,7 @@ mod tests {
     #[test]
     fn a_quiet_level_still_refuses_a_row_it_does_not_have() {
         let s = bank(&["pajakat.wav"]);
-        s.stand("wodospad.wav");
+        s.stand("wodospad.wav", 1.0);
         s.stand_off("wodospad.wav");
         assert!(s.mixer.is_none(), "no device, no voice, no change");
     }

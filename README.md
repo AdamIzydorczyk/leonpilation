@@ -1289,20 +1289,35 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # `its_bite_is_open_where_its_own_rows_arm_it`, reproduced in the ears. The
 # row is short (`pajakat` is 0.24 s), so it ends with the bite it belongs
 # to, and one blow is one sound, not one per tick of the window.
-# A STANDING SOUND IS NOT AN EVENT. `Sound::stand`/`stand_off` take the
-# row's NAME and are idempotent, so the caller asks from the STATE of the
-# world every tick — `some authored fall is flowing` — instead of hunting
-# for the tick that state began, and the sound cannot drift out of step
-# with the water. One voice, not three: the level wrote ONE row for its
-# three columns, and three copies of one sample in a frame is three times
-# the same noise. A standing voice starts again at its first frame when it
-# reaches its end: the level authored a LENGTH and not loop points, so the
-# join is the raw one (ENGINE LAW) and the sound of running water is heard
-# as running. It is never dropped to make room in the voice pool — it says
-# what is running, and dropping it would be a lie about the world. The pool
-# itself is silent, because this level's list has no row for a lake:
-# `lewzwody` is the lion in the water, `wodospad` is the falling of it,
-# and nothing else.
+# A STANDING SOUND IS NOT AN EVENT, AND IT IS HEARD WHERE IT IS.
+# `Sound::stand(name, level)` / `stand_off(name)` take the row's NAME and
+# are idempotent, so the caller asks from the STATE of the world every tick
+# — `a fall is flowing, and its water is this far off` — instead of hunting
+# for the tick that state began, and the sound cannot drift out of step with
+# the water. The distance is the level's geometry: `Waterfall::water_distance`
+# measures to the `STRUMIEN` column it drew, crest to pool. What a distance
+# is WORTH is the engine's, and that number is the most invented one here:
+# full within 150 px, silence past 450, a straight line between them
+# (`sound::carry`). ENGINE LAW, because nothing in the shipped data states a
+# volume or a reach — no level, no object, no sample row. The two numbers are
+# read off this level's own geometry: its columns are 50 px of water placed
+# at x = 1 076, 1 174, 1 274 — 200 px apart — so "full" is a column plus a
+# stride and "gone" is well inside the gap to the next one. The lion's
+# authored start (50,640) is a thousand px along x from the nearest of them
+# and the falls are NOT heard from where the level begins, while walking down
+# to the pool is a rise. Asking once per physics tick (8.3 ms) is a fade for
+# anything that walks and a cut for anything that teleports — and a cut is
+# what a teleport is.
+# One voice, not three: the level wrote ONE row for its three columns, and
+# three copies of one sample in a frame is three times the same noise, so
+# the sound is aimed at the nearest column that still flows. A standing
+# voice starts again at its first frame when it reaches its end: the level
+# authored a LENGTH and not loop points, so the join is the raw one (ENGINE
+# LAW) and the sound of running water is heard as running. It is never
+# dropped to make room in the voice pool — it says what is running, and
+# dropping it would be a lie about the world. The pool itself is silent,
+# because this level's list has no row for a lake: `lewzwody` is the lion in
+# the water, `wodospad` is the falling of it, and nothing else.
 # THE TWO PLACES THE NAME LAW NEEDS READING, AND BOTH ARE MARKED.
 # 1. `miecz` means sword, and ZARIA.01 has exactly one blade row while the
 # blades it puts in his hand are the machete and the packa — so that row
@@ -1402,9 +1417,10 @@ cargo run -p ll_game -q -- --give coconut --give coconut --give coconut \
 #   [INFO ll_game] the nosorog hits the lion for 10 at (1699,671): energy 90
 #   [INFO ll_game] the thrown pocisk reaches the nosorog at (1829,683): life 25 -> -10, it dies
 #   [DEBUG ll_game::sound] sound: nosode.wav plays for 1104 ms at the asked rate
-# and the level's water, standing while its columns run and silent when
-# the level starts with them cut — one line, because asking 120 times a
-# second for a row that already stands changes nothing:
+# and the level's water: standing while its columns run, silent where the
+# level starts with them cut, and silent a thousand px away — one line
+# each, because asking 120 times a second for a row that already stands
+# changes nothing:
 cargo run -p ll_game -q -- --spawn "1500,190" --steps 600 --script "w4.9"
 #   [DEBUG ll_game::sound] sound: wodospad.wav plays for 2685 ms at the asked
 #                            rate, standing
@@ -1414,6 +1430,12 @@ cargo run -p ll_game -q -- --dry-falls --spawn "1090,620" --steps 700 --script "
 #     columns (pry the boulder at (1420,231) and let it settle —
 #     "waterfall at (1090,610) closed") leaves the sound running, because
 #     two of them still flow: it stops with the last one.
+cargo run -p ll_game -q -- --steps 700 --script "w6"
+#   …and no `wodospad` line either: that walk starts at the level's own
+#     (50,640), a thousand px along x from the nearest column. Near the
+#     water it is there — `--spawn "780,600" --steps 600 --script "w2"`
+#     logs the standing line — and what is heard between the two is a
+#     slope (`sound::carry`: full at 150 px, gone past 450).
 # Every one of those scenarios ends on the same picture it ended on before
 # any of this existed, sound on or with `--mute`: `w4.9` from (1500,190)
 # at bea0f98a…, `a1` from (1150,660) at 4d6b0ec7…, `a3` from (260,200) at
