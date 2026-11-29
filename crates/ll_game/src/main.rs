@@ -39,7 +39,7 @@ use lion::{
     StepInput,
     Tempo, Water, ENERGY_AT_START, LION_CONTACT_DAMAGE, MAX_WATER_BOXES, PHYS_DT,
 };
-use mechanics::{Boulder, Supply, Waterfall};
+use mechanics::{Boulder, Supply, Waterfall, body_push, solid_word};
 use terrain::{Terrain, Wall};
 
 #[derive(Parser)]
@@ -1834,7 +1834,7 @@ fn step_machinery(
             // sides a wall: a stone that has come to rest is part of the
             // rock, and the next one along is IN FRONT of him, not under
             // his feet.
-            if let Some(faces) = b.side_walls() {
+            if let Some(faces) = b.side_walls(obj) {
                 new_faces.extend(faces);
             }
         }
@@ -2636,8 +2636,9 @@ const BALLOON_ENERGY: f32 = 32.0;
 /// an animal's while its `A_ATAK` runs — and a bare touch of two
 /// bodies never hurts (the reference build's PR-549/PR-553 reading of
 /// the shipped lion script). Bodies are the other half of the same
-/// record: they are solid, they push one another out, and the way past
-/// an animal is over it.
+/// record: WHICH ones are bodies is the authored SOLID word
+/// (`mechanics::solid_word`), and where there is one the way past an
+/// animal is over it.
 // The world's fighting state is passed field by field, as the other
 // step helpers here do: `frame` holds `self.lion` borrowed, so no
 // `&mut self` can reach this code.
@@ -2765,41 +2766,53 @@ fn step_fight(
         lion.restore_energy();
     }
 
-    // Solid bodies: neither gives way, so the one that moved into
-        // the other is pushed back out and stops. Above the animal's
-        // head the lion is over it — which is the whole point of the
-        // jump.
-        for c in creatures.iter_mut() {
-            if c.phase() == Phase::Dying {
-                continue;
-            }
-            let body = c.body_box();
-            if lion.y <= body.1 {
-                continue;
-            }
-            let here = match lion_body(level, lion, held) {
-                Some(b) => b,
-                None => break,
-            };
-            if !boxes_hit(body, here) {
-                continue;
-            }
-            // Out through the side he is on: his edge to its edge, so
-            // neither ends up inside the other — and no further, which
-            // is what kept him out of the animal's own reach.
-            let (out_left, out_right) = (here.2 - body.0, body.2 - here.0);
-            if lion.x < c.x {
-                lion.x -= out_left;
-                if lion.vx > 0.0 {
-                    lion.vx = 0.0;
-                }
-            } else {
-                lion.x += out_right;
-                if lion.vx < 0.0 {
-                    lion.vx = 0.0;
-                }
-            }
+    // Bodies in the lion's way. WHICH objects are bodies is authored,
+    // state by state (`solid_word`); what a meeting does is the
+    // reference build's own shape push (`body_push`).
+    for c in creatures.iter_mut() {
+        if c.phase() == Phase::Dying {
+            continue;
         }
+        let Some(gives_way) = objects
+            .get(c.src_index)
+            .and_then(|o| o.anims.get(c.active_anim()))
+            .and_then(|a| solid_word(a.solid.as_deref()))
+        else {
+            continue;
+        };
+        let body = c.body_box();
+        if lion.y <= body.1 {
+            continue;
+        }
+        let here = match lion_body(level, lion, held) {
+            Some(b) => b,
+            None => break,
+        };
+        // Out through the side he is on, once the meeting is a sideways
+        // one: the boxes must really overlap on BOTH axes, and the axis
+        // to separate along is the shallower overlap. A meeting whose
+        // shallower side is the vertical one is from above or below, and
+        // a body that gives way never holds anyone up — so it moves
+        // nobody.
+        let (over_x, over_y) = (
+            (here.2 - body.0).min(body.2 - here.0),
+            (here.3 - body.1).min(body.3 - here.1),
+        );
+        if over_x <= 0.0 || over_y <= 0.0 || over_x >= over_y {
+            continue;
+        }
+        let r = if lion.x < c.x { -1.0 } else { 1.0 } * body_push(gives_way, over_x);
+        if r == 0.0 {
+            continue;
+        }
+        lion.x += r;
+        // Only a body that does not give way stops him dead; a
+        // semi-solid one does not (the original counts a velocity
+        // impulse there and stops nothing).
+        if gives_way && (lion.vx > 0.0 && r < 0.0 || lion.vx < 0.0 && r > 0.0) {
+            lion.vx = 0.0;
+        }
+    }
     }
 
     // Balloons. The reference build's shipped pickup path (PR-536) is
@@ -4510,7 +4523,10 @@ mod tests {
         // Walking into a WAITING stone is not stopped: `A_STOP` and `A_GO`
         // carry no SOLID word, so in the original neither is a body.
         let first = &boulders[0];
-        assert!(first.side_walls().is_none(), "a held stone presents no faces");
+        assert!(
+            first.side_walls(&m.objects[first.src_index]).is_none(),
+            "a held stone presents no faces"
+        );
         assert_eq!(
             terrain.wall_ahead(
                 first.x - 80.0,
@@ -4541,8 +4557,9 @@ mod tests {
             );
         }
         for b in &boulders {
+            let obj = &m.objects[b.src_index];
             let faces = b
-                .side_walls()
+                .side_walls(obj)
                 .unwrap_or_else(|| panic!("the route ends in its notch: x={}", b.x));
             assert_eq!(faces.len(), 2, "both of its sides");
             assert!(

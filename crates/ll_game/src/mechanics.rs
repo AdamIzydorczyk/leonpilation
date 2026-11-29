@@ -86,6 +86,45 @@ const HELD_STATE: &str = "A_STOP";
 const ROLL_STATE: &str = "A_GO";
 const STAND_STATE: &str = "A_STAND";
 
+/// Whether the object is a BODY at all while it is in the state it is
+/// in, reading the SOLID-family word that state writes in its
+/// `control=` line: `Some(true)` for `SOLID`/`SOLID2` — neither side
+/// gives way — `Some(false)` for `SEMI_SOLID` — it gives way — and
+/// `None` when the state carries no such word, which means the object is
+/// something that may bite him, not something he is shoved out of.
+///
+/// This follows the CURRENT state because the reference build does
+/// (`ll_level.c::FUN_00053ae0`: "an object is A when its CURRENT state
+/// carries SOLID (flag word 0x400)"). In this level that is what makes
+/// the stone a body only while it is seated (`KAMIEN1.MOV` writes
+/// `SOLID` on `[A_STAND]` alone), makes the spider, rhinoceros and
+/// lizard bodies only while they run, bite or are hurt (`SEMI_SOLID`)
+/// and not once they are dead, and makes the fish never a body at all.
+pub(crate) fn solid_word(word: Option<&str>) -> Option<bool> {
+    match word {
+        Some("SEMI_SOLID") => Some(false),
+        Some("SOLID") | Some("SOLID2") => Some(true),
+        _ => None,
+    }
+}
+
+/// How far a body in his way moves him, as the same function's shape
+/// push answers it (`ll_seq_shape_push2` feeding `FUN_00053ae0`): `r` is
+/// the SHALLOWER overlap of the pair — not the sideways one, which is
+/// why a 4 px graze never shoves anyone 20 px — and a body that does not
+/// give way is paid the whole of it (`dx = r`), while one that gives way
+/// answers `dx = (r > 5 || r < -5) ? r/5 : 0`: a fifth, and nothing at
+/// all for a touch of 5 px or less.
+pub(crate) fn body_push(gives_way: bool, r: f32) -> f32 {
+    if gives_way {
+        r
+    } else if r.abs() > 5.0 {
+        r / 5.0
+    } else {
+        0.0
+    }
+}
+
 /// The kinds of `wodospad.grp`'s members, by their own names: the
 /// column, the flow over it, the splash at its foot.
 const STREAM_KIND: &str = "STRUMIEN";
@@ -637,32 +676,41 @@ impl Boulder {
         })
     }
 
-    /// The faces of a seated stone. The same `SOLID` word is what makes
-    /// them: `KAMIEN1.MOV` writes it on `[A_STAND]` alone
-    /// (`control=BY_X|CHECK_LN|CHECK_ANI|CHECK_LEW|SOLID`), and in the
-    /// original a SOLID state does not only hold a body UP — it pushes a
-    /// body out of its SIDES (`ll_level.c::FUN_00053ae0`: "SOLID alone
-    /// displaces B by the penetration r horizontally, message {1, r, 0}";
-    /// "a push UP (dy < 0) is standing on the object"). So a stone that
-    /// has come to rest in front of the lion IS in his way: walking along
-    /// the top of one stone toward the next, he stops at its face instead
-    /// of walking through the rock he can see.
+    /// The faces of a seated stone — asked of the state this stone is
+    /// IN, exactly as the animals' bodies are asked (`solid_word`): after
+    /// `stand_at` that state is `A_STAND`, and `KAMIEN1.MOV` writes
+    /// `control=BY_X|CHECK_LN|CHECK_ANI|CHECK_LEW|SOLID` on that state
+    /// alone. In the original a SOLID state does not only hold a body UP
+    /// — it pushes a body out of its SIDES (`ll_level.c::FUN_00053ae0`:
+    /// "SOLID alone displaces B by the penetration r horizontally,
+    /// message {1, r, 0}"; "a push UP (dy < 0) is standing on the
+    /// object"). So a stone that has come to rest in front of the lion
+    /// IS in his way: walking along the top of one stone toward the
+    /// next, he stops at its face instead of walking through the rock he
+    /// can see.
     ///
     /// A waiting stone (`A_STOP`) and a rolling one (`A_GO`) write no such
-    /// word and present no faces — the original's solidity follows the
-    /// CURRENT state, and only the seated one carries it. The band starts
+    /// word and present no faces. Only a body that does not give way is
+    /// a face: one that gives way (`SEMI_SOLID`) would let him walk into
+    /// it, and the terrain has no such half-way answer. The band starts
     /// AT the top, which is how a body standing on that top walks across
     /// it and off the edge without meeting a face of the stone it is on
     /// (see `Terrain::wall_ahead`: a wall answers only a band that truly
     /// overlaps it).
-    pub fn side_walls(&self) -> Option<Vec<Wall>> {
-        self.seated.then(|| {
-            let top = self.foot_y - self.h;
-            vec![
-                Wall { x: self.x - self.w / 2.0, top, bottom: self.foot_y },
-                Wall { x: self.x + self.w / 2.0, top, bottom: self.foot_y },
-            ]
-        })
+    pub fn side_walls(&self, obj: &PlacedObject) -> Option<Vec<Wall>> {
+        if obj
+            .anims
+            .get(self.state)
+            .and_then(|a| solid_word(a.solid.as_deref()))
+            != Some(true)
+        {
+            return None;
+        }
+        let top = self.foot_y - self.h;
+        Some(vec![
+            Wall { x: self.x - self.w / 2.0, top, bottom: self.foot_y },
+            Wall { x: self.x + self.w / 2.0, top, bottom: self.foot_y },
+        ])
     }
 
     fn exit_state(&self, obj: &PlacedObject, condition: &str) -> Option<usize> {
@@ -693,6 +741,10 @@ mod tests {
             timeline: tl,
             atc: Vec::new(),
             by_x,
+            // As `KAMIEN1.MOV` writes it: `SOLID` on `[A_STAND]` alone —
+            // the held `[A_STOP]` and rolling `[A_GO]` states carry no
+            // such word.
+            solid: (state == STAND_STATE).then(|| "SOLID".to_string()),
             gate: (state == HELD_STATE).then(|| "K_GEN1".to_string()),
             transitions: match state {
                 HELD_STATE => vec![("A_GO".into(), "AC_BREAK_NEXT".into())],
@@ -1028,6 +1080,64 @@ mod tests {
             (b.foot_y - 48.0) as i32,
             "the top of the stone as it is drawn, not of a rolling pose 10 px taller"
         );
+    }
+
+    /// …and the same stone's SIDES answer the same authored word rather
+    /// than this module's idea of what a stone is: held or rolling it
+    /// presents nothing, seated it presents both of its faces, and
+    /// taking the word out of its `A_STAND` takes the faces with it.
+    #[test]
+    fn a_stone_presents_its_faces_only_while_its_state_says_solid() {
+        let mut obj = boulder_obj();
+        let t = terrain();
+        let mut b = Boulder::from_placed(3, &obj, (62, 48), &t, 700.0).unwrap();
+        assert!(b.side_walls(&obj).is_none(), "held: `A_STOP` writes no word");
+        assert!(b.release(&obj));
+        assert!(b.side_walls(&obj).is_none(), "rolling: `A_GO` writes none either");
+        assert!(settle(&mut b, &obj, &t), "it comes to rest in its notch");
+        let faces = b.side_walls(&obj).expect("seated: `A_STAND` writes SOLID");
+        assert_eq!(faces.len(), 2, "both of its sides");
+        assert!(
+            faces.iter().all(|w| (w.bottom - b.foot_y).abs() < 0.01),
+            "each face runs down to its feet"
+        );
+        let stand = obj.anims.iter().position(|a| a.state == STAND_STATE).unwrap();
+        obj.anims[stand].solid = None;
+        assert!(b.side_walls(&obj).is_none(), "the word is the authority, not the shape");
+    }
+
+    /// Which objects are bodies at all is not a list this engine keeps:
+    /// it is the SOLID-family word of the state each one is IN, carried
+    /// verbatim through the cook as `ObjectAnim::solid` and read the way
+    /// the reference build reads it — the stone is a body while it is
+    /// seated and nothing while it is held or rolling, the animals are
+    /// bodies while they run, bite or are hurt and nothing once they are
+    /// dead, and the fish was never one at all.
+    #[test]
+    fn only_a_state_that_writes_a_solid_word_is_a_body() {
+        assert_eq!(solid_word(Some("SOLID")), Some(true), "a seated stone");
+        assert_eq!(solid_word(Some("SOLID2")), Some(true));
+        assert_eq!(solid_word(Some("SEMI_SOLID")), Some(false), "a running animal");
+        assert_eq!(solid_word(None), None, "no word, no body");
+        assert_eq!(solid_word(Some("DANGER")), None, "the fish's flag is not a body");
+    }
+
+    /// What the meeting does, from that same function: a body that does
+    /// not give way is paid the whole overlap, one that gives way a fifth
+    /// of it, and a touch of 5 px or less moves nobody at all. This is
+    /// the law that had closed the top boulder station: the spider
+    /// hanging over that step overlapped the lion 32 px sideways while
+    /// their boxes did not meet top to bottom at all, and the old engine
+    /// shoved him the whole 32 px — off the step's edge, and the stone
+    /// gesture is planted-feet work.
+    #[test]
+    fn a_body_that_gives_way_gives_a_fifth_and_a_touch_nothing() {
+        assert_eq!(body_push(true, 32.0), 32.0, "the stone he walks into");
+        for (in_px, out_px) in [(32.0, 6.4), (10.0, 2.0), (6.0, 1.2)] {
+            assert!((body_push(false, in_px) - out_px).abs() < 1e-4, "{in_px} px");
+        }
+        assert_eq!(body_push(false, 5.0), 0.0, "5 px is a brush, not a shove");
+        assert_eq!(body_push(false, 4.0), 0.0, "as the spider's 4 px were");
     }
 
     #[test]

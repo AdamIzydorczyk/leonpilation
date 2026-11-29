@@ -694,6 +694,9 @@ fn bake_objects(
                     lines: Vec::new(),
                     directives: Vec::new(),
                     by_x: false,
+                    // No script, so no `control=` words: nothing in the
+                    // data says this placement is a body.
+                    solid: None,
                     gate: None,
                     transitions: Vec::new(),
                     physics: None,
@@ -749,6 +752,7 @@ fn bake_objects(
                 timeline,
                 atc,
                 by_x: st.by_x,
+                solid: st.solid.clone(),
                 gate: st.gate.clone(),
                 transitions: st.transitions.clone(),
                 physics: st.physics,
@@ -890,6 +894,13 @@ struct ObjState {
     /// words belong to the row they were written on.
     directives: Vec<Vec<String>>,
     by_x: bool,
+    /// The SOLID-family word this state's `control=` writes, verbatim
+    /// (`SOLID`, `SEMI_SOLID`, `SOLID2`), `None` when it writes none:
+    /// whether the object is a body WHILE IN THIS STATE. Carried as
+    /// written because the words differ in what they do — a plain
+    /// `SOLID` neither gives way, `SEMI_SOLID` mostly does — and that
+    /// difference belongs to the game, not to the cook.
+    solid: Option<String>,
     /// First row's WAIT condition ("K_GEN1", "K_NEVER", …), if any.
     gate: Option<String>,
     /// Transition lines (target state, condition), verbatim.
@@ -961,6 +972,14 @@ fn parse_object_script(
             .map(|f| f.directives.clone())
             .collect();
         let by_x = mstate.control_flags.iter().any(|f| f == "BY_X");
+        // The SOLID-family word, as written: which of them it is changes
+        // what the contact does, and that is the game's question, so the
+        // word is copied rather than read here.
+        let solid = mstate
+            .control_flags
+            .iter()
+            .find(|f| matches!(f.as_str(), "SOLID" | "SOLID2" | "SEMI_SOLID"))
+            .cloned();
         // The first row's WAIT directive gates the state: it holds the
         // rest pose until the named condition (K_GEN1 = lion contact).
         let gate = mstate
@@ -985,6 +1004,7 @@ fn parse_object_script(
             lines,
             directives,
             by_x,
+            solid,
             gate,
             transitions,
             physics: state_physics,

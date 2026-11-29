@@ -7,7 +7,10 @@
 use serde::{Deserialize, Serialize};
 
 /// Current manifest schema version; bump on incompatible layout changes.
-pub const FORMAT_VERSION: u32 = 20;
+/// 21: object states carry the SOLID-family word their `control=` writes
+/// (`ObjectAnim::solid`), which is what says whether the object is a
+/// body while it is in that state.
+pub const FORMAT_VERSION: u32 = 21;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -260,6 +263,18 @@ pub struct ObjectAnim {
     /// `control=BY_X`: locomotion state, animation fed by distance.
     #[serde(default)]
     pub by_x: bool,
+    /// The SOLID-family word this state writes in its `control=`, kept
+    /// verbatim (`SOLID`, `SEMI_SOLID`, `SOLID2`), and `None` when the
+    /// state writes none. This is what says whether the object is a BODY
+    /// at all while it is in this state: ZARIA.01 writes `SOLID` on
+    /// `[A_STAND]` of the three boulders and nowhere else, `SEMI_SOLID`
+    /// on `[A_RUN]`/`[A_ATAK]`/`[A_DOSTAL]` of the spider, rhinoceros
+    /// and lizard (NOT on their `[A_DEAD]`), and no such word at all for
+    /// the fish, the boar and the fruit. The reference build asks the
+    /// CURRENT state for it (`ll_level.c::FUN_00053ae0`: "an object is A
+    /// when its CURRENT state carries SOLID (flag word 0x400)").
+    #[serde(default)]
+    pub solid: Option<String>,
     /// Present when this state carries its own `F`/`T`/`G` words: the
     /// physics the object obeys WHILE IN THIS STATE. Every moving object
     /// in the shipped data states them per state — a held stone

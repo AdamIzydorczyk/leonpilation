@@ -307,11 +307,12 @@ impl Creature {
         })
     }
 
-    /// The body as the lion meets it: a solid rectangle standing on the
-    /// foot line. It BLOCKS him (the original's collision law is
-    /// push-out, not damage — a touch shoves, it does not hurt; see
-    /// `main.rs`); he clears it by jumping over it, and the rectangle
-    /// is only as wide as the creature's own drawn frame.
+    /// The body as the lion meets it: a rectangle standing on the foot
+    /// line. WHETHER it is a body at all is the authored SOLID word of
+    /// the state it is in (`ObjectAnim::solid`, asked in `main.rs`) —
+    /// where it is one, the law is push-out and not damage: a touch
+    /// shoves, it does not hurt. He clears it by jumping over it, and
+    /// the rectangle is only as wide as the creature's own drawn frame.
     pub fn body_box(&self) -> (f32, f32, f32, f32) {
         (self.x - self.half_w, self.y - self.top_off, self.x + self.half_w, self.y)
     }
@@ -627,7 +628,11 @@ impl Creature {
         }
     }
 
-    fn active_anim(&self) -> usize {
+    /// The state it is IN right now — the one its picture comes from,
+    /// and the one the body law asks its SOLID word of, because the
+    /// original's solidity follows the CURRENT state of the object
+    /// (`ll_level.c::FUN_00053ae0`).
+    pub fn active_anim(&self) -> usize {
         match self.phase {
             Phase::Dying => self.dead_anim.unwrap_or(self.run_anim),
             Phase::Hit => self.hit_anim.unwrap_or(self.run_anim),
@@ -708,6 +713,9 @@ mod tests {
                     timeline: (0..4).map(|i| (i as usize, 4, true)).collect(),
                     atc: Vec::new(),
                     by_x: true,
+                    // As `LICHA3.MOV` writes it: the moving, biting and hurt
+                    // states are `SEMI_SOLID`; the death is not.
+                    solid: Some("SEMI_SOLID".into()),
                     gate: None,
                     transitions: vec![],
                     physics: None,
@@ -721,6 +729,9 @@ mod tests {
                     timeline: vec![(0, 300, true), (1, 300, true)],
                     atc: Vec::new(),
                     by_x: false,
+                    // As `LICHA3.MOV` writes it: the moving, biting and hurt
+                    // states are `SEMI_SOLID`; the death is not.
+                    solid: Some("SEMI_SOLID".into()),
                     gate: None,
                     transitions: vec![],
                     physics: None,
@@ -734,6 +745,9 @@ mod tests {
                     timeline: (0..6).map(|i| (i as usize, 200, true)).collect(),
                     atc: Vec::new(),
                     by_x: false,
+                    // As `LICHA3.MOV` writes it: the moving, biting and hurt
+                    // states are `SEMI_SOLID`; the death is not.
+                    solid: Some("SEMI_SOLID".into()),
                     gate: None,
                     transitions: vec![],
                     physics: None,
@@ -747,6 +761,7 @@ mod tests {
                     timeline: (0..10).map(|i| (i as usize, 400, true)).collect(),
                     atc: Vec::new(),
                     by_x: false,
+                    solid: None,
                     gate: None,
                     transitions: vec![],
                     physics: None,

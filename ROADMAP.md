@@ -60,7 +60,10 @@ opening chain. Concrete gaps to close:
   (`ll_level.c::FUN_00053ae0`), so its two faces join the terrain in the
   same pass that makes its top ground (`Boulder::side_walls`), and the
   next stone along stops him AT its face; a waiting or rolling stone
-  carries no such word and presents nothing. The level's own
+  carries no such word and presents nothing. All three stations answer one
+  press now — the top one at (1420,231) included, whose blocker was an
+  animal's push and not the stone's own law (see the creatures item below). The
+  level's own
   `blokady=zar.blk` walls are what stands in
   the lion's way — cooked into `manifest.walls` and asked of his box
   every step — so its three cliff-top faces close the ground behind the
@@ -126,9 +129,20 @@ opening chain. Concrete gaps to close:
   rock's east edge (`A_DRAP`, not modelled), and no shipped data spends
   the pickaxe anywhere else, so `A_KILOF_PR` (the wind-up, no motion) is
   not drawn yet — pressing X away from any answer is nothing at all.
-- creatures as the level's fight: the animals are SOLID (the lion walks
-  into them and the only way past is over them — bodies push out, never
-  through), and damage flows only through the window a state arms, which
+- creatures as the level's fight: whether an animal is a BODY at all is the
+  authored SOLID-family word of the state it is IN — `SEMI_SOLID` on the
+  spider's, rhinoceros's and lizard's run/bite/hurt states, no word at all on
+  their `A_DEAD` nor anywhere on the fish — cooked verbatim as
+  `ObjectAnim::solid` and asked per state as `ll_level.c::FUN_00053ae0` does.
+  The push is that function's own too: the whole overlap for a plain `SOLID`, a
+  fifth of it for `SEMI_SOLID`, nothing at all for a touch of 5 px or less, and
+  a body that gives way never holds anyone up; a pair is separated along its
+  shallower overlap, so a meeting that is only vertical moves nobody. That last
+  half is what had closed the top boulder station — the spider hanging over
+  that step shoved the lion 32 px off his footing, boxes that did not meet top
+  to bottom, and the stone gesture is planted-feet work. He still cannot walk
+  THROUGH an animal that is a body, and damage flows only through the window a
+  state arms, which
   is the original's own law: the lion's `A_FIGHT`/`A_FG_PACKA` families
   carry `ATC_ON`…`ATC_OFF` row pairs (cooked as `StateTimeline.atc`) and
   a blow of his lands nowhere else; an animal's lands the same way, in

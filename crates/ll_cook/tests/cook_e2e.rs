@@ -192,6 +192,37 @@ fn cook_zaria01_end_to_end() {
     assert!(anchor.y > 0 && anchor.y < move_sheet.frames[worm.anims[0].frame as usize].h as i32, "bad anchor {anchor:?}");
     assert!(m.objects.iter().any(|o| o.kind == "PICT" && o.anims[0].timeline.is_empty()));
 
+    // Whether an object is a BODY at all is authored per state too, and
+    // the word has to survive the cook for the game to follow it: the
+    // reference build asks the CURRENT state (`ll_level.c::FUN_00053ae0`).
+    // `KAMIEN1.MOV` writes `SOLID` on `[A_STAND]` alone, the spider,
+    // rhinoceros and lizard scripts write `SEMI_SOLID` on their run,
+    // bite and hurt states (not their `A_DEAD`), the fish writes no
+    // such word anywhere.
+    let words = |kind: &str| -> Vec<(&str, Option<&str>)> {
+        m.objects
+            .iter()
+            .find(|o| o.kind == kind)
+            .unwrap_or_else(|| panic!("{kind} placed"))
+            .anims
+            .iter()
+            .map(|a| (a.state.as_str(), a.solid.as_deref()))
+            .collect()
+    };
+    let stone = words("KAMIEN");
+    assert_eq!(
+        stone.iter().find(|(s, _)| *s == "A_STAND").expect("the stone's A_STAND").1,
+        Some("SOLID"),
+        "the stone is a body while it is seated"
+    );
+    assert!(stone.iter().filter(|(s, _)| *s != "A_STAND").all(|(_, w)| w.is_none()));
+    for kind in ["PAJAK", "NOSOROG", "LICHA"] {
+        let w = words(kind);
+        assert!(w.iter().any(|(s, word)| *s == "A_RUN" && *word == Some("SEMI_SOLID")));
+        assert!(w.iter().any(|(s, word)| *s == "A_DEAD" && word.is_none()), "{kind} A_DEAD");
+    }
+    assert!(words("RYBA").iter().all(|(_, w)| w.is_none()), "the fish is never a body");
+
     // Gadget machines come through authored, not invented: the ladder
     // (DRABINKA) and ropes (LINA) hold their stowed frame on
     // `WAIT K_GEN1`, transition to A_DROP on contact, and park in

@@ -293,6 +293,34 @@ cargo run -p ll_game -q -- --give stick --spawn "1450,270" \
 cargo run -p ll_game -q -- --spawn "1450,270" --script "e,e,a0.3,x,i1,a1.2" --give stick
 #   → no "goes into the water": that column is closed, and the stone
 #     standing in its head stops the walk short of the drop
+# BODIES IN HIS WAY ARE AUTHORED, STATE BY STATE (see `main.rs::solid_word`,
+# `body_push`). The reference build asks an object's CURRENT state for the
+# SOLID-family word its `control=` line writes (`ll_level.c::FUN_00053ae0`:
+# "an object is A when its CURRENT state carries SOLID"), and the words do
+# different things: a plain `SOLID` neither side gives way — the other body is
+# displaced by the whole penetration — while `SEMI_SOLID` answers a fifth of it
+# and NOTHING for a touch of 5 px or less, and never holds anyone up. What
+# this level writes, verbatim through the cook as `ObjectAnim::solid`: `SOLID`
+# on `[A_STAND]` of the three stones and nowhere else (`KAMIEN1.MOV`) — that is
+# exactly the difference above, a seated stone being rock and a held or rolling
+# one not; `SEMI_SOLID` on `[A_RUN]`/`[A_ATAK]`/`[A_DOSTAL]` of the spider,
+# rhinoceros and lizard, NOT on their `[A_DEAD]`; and no such word at all on
+# the fish, so the fish never is a body. A pair is separated along its
+# SHALLOWER overlap, and only if it overlaps on both axes at all — a meeting
+# that is vertical is being on top of a thing or under it, and a body that
+# gives way holds nobody up. This is what had closed the top boulder station:
+# the spider hanging over that step (`PAJAK` at 1460,120) overlapped the lion
+# 32 px sideways while their boxes did not meet top to bottom at all, and the
+# old engine shoved him the whole 32 px — off the step's edge at 1402 — so the
+# stone gesture, which is planted-feet work, cancelled on the next tick:
+cargo run -p ll_game -q -- --give stick --spawn "1455,225" --steps 500 --script "e,e,a0.2,i0.3,x,i3"
+#   → "the lion works on the boulder at (1420,231)" and THEN "boulder at
+#     (1420,231) pried loose" → "boulder stands at (1218,314)", the authored
+#     stop for that station. Before it the same script printed the first line
+#     and nothing else, and no station could be finished this way. A body he
+#     does meet still keeps its ground: walking into the rhino he is pushed
+#     back out every tick and cannot pass through it, and its charge still
+#     knocks him back (see the fight scenarios below).
 # THE PICKAXE AND THE ONE ROCK IT CLIMBS (see `lion::ChiselZone`): the
 # level authors exactly one place for it — `KILOF_PL,1760,590;1832,620`
 # on the east bank, drawn over the platform `1755,626;1814,619`, and a

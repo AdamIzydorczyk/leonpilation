@@ -1,5 +1,5 @@
 (
-    format_version: 20,
+    format_version: 21,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -14561,6 +14561,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14593,6 +14594,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14625,6 +14627,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14657,6 +14660,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14689,6 +14693,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14721,6 +14726,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14753,6 +14759,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14785,6 +14792,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14817,6 +14825,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14849,6 +14858,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14881,6 +14891,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14913,6 +14924,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14945,6 +14957,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -14977,6 +14990,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15028,6 +15042,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -15093,6 +15108,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15127,6 +15143,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15161,6 +15178,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15195,6 +15213,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -15215,6 +15234,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -15263,6 +15283,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -15301,6 +15322,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [
@@ -15325,6 +15347,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -15341,6 +15364,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: Some("K_NEVER"),
                     transitions: [],
@@ -15375,6 +15399,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [
@@ -15398,6 +15423,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -15414,6 +15440,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: Some("K_NEVER"),
                     transitions: [],
@@ -15448,6 +15475,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [
@@ -15471,6 +15499,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -15487,6 +15516,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: Some("K_NEVER"),
                     transitions: [],
@@ -15519,6 +15549,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15575,6 +15606,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15631,6 +15663,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15666,6 +15699,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15722,6 +15756,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15778,6 +15813,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15828,6 +15864,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -15850,6 +15887,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15897,6 +15935,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -15919,6 +15958,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -15966,6 +16006,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -15988,6 +16029,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -16035,6 +16077,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -16057,6 +16100,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -16104,6 +16148,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -16126,6 +16171,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -16173,6 +16219,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -16195,6 +16242,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -16232,6 +16280,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -16251,6 +16300,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -16285,6 +16335,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16311,6 +16362,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16333,6 +16385,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -16371,6 +16424,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16397,6 +16451,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16419,6 +16474,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -16457,6 +16513,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16483,6 +16540,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16505,6 +16563,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -16543,6 +16602,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16569,6 +16629,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16591,6 +16652,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -16629,6 +16691,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16655,6 +16718,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16677,6 +16741,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -16715,6 +16780,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16741,6 +16807,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16763,6 +16830,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -16801,6 +16869,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16827,6 +16896,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16849,6 +16919,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -16887,6 +16958,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16913,6 +16985,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16935,6 +17008,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -16973,6 +17047,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -16999,6 +17074,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17021,6 +17097,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -17059,6 +17136,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17085,6 +17163,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17107,6 +17186,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -17145,6 +17225,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17171,6 +17252,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17193,6 +17275,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -17231,6 +17314,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17257,6 +17341,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17279,6 +17364,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -17317,6 +17403,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17343,6 +17430,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17365,6 +17453,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -17403,6 +17492,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17429,6 +17519,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17451,6 +17542,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -17489,6 +17581,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17515,6 +17608,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17537,6 +17631,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -17575,6 +17670,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17601,6 +17697,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -17623,6 +17720,7 @@
                         (1, 2),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -17661,6 +17759,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [
@@ -17677,6 +17776,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -17694,6 +17794,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -17726,6 +17827,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -17770,6 +17872,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -17810,6 +17913,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -17845,6 +17949,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -17889,6 +17994,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -17929,6 +18035,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -17964,6 +18071,7 @@
                     timeline: [],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -18008,6 +18116,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -18048,6 +18157,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: None,
                     transitions: [],
@@ -18115,6 +18225,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -18135,6 +18246,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -18153,6 +18265,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -18224,6 +18337,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -18244,6 +18358,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -18262,6 +18377,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (0.0, 0.0),
@@ -18304,6 +18420,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 30.0),
@@ -18331,6 +18448,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (12.0, 1.0),
@@ -18358,6 +18476,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: Some("SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 30.0),
@@ -18403,6 +18522,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 30.0),
@@ -18430,6 +18550,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (12.0, 1.0),
@@ -18457,6 +18578,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: Some("SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 30.0),
@@ -18502,6 +18624,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 30.0),
@@ -18529,6 +18652,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (12.0, 1.0),
@@ -18556,6 +18680,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: Some("SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 30.0),
@@ -18621,6 +18746,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -18683,6 +18809,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -18733,6 +18860,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (100.0, 0.0),
                         cap: (40.0, 0.0),
@@ -18762,6 +18890,7 @@
                         (3, 7),
                     ],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -18787,6 +18916,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -18816,6 +18946,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -18868,6 +18999,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (100.0, 0.0),
                         cap: (40.0, 0.0),
@@ -18897,6 +19029,7 @@
                         (3, 7),
                     ],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -18922,6 +19055,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -18951,6 +19085,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19003,6 +19138,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (100.0, 0.0),
                         cap: (40.0, 0.0),
@@ -19032,6 +19168,7 @@
                         (3, 7),
                     ],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19057,6 +19194,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19086,6 +19224,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19136,6 +19275,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (100.0, 0.0),
                         cap: (40.0, 0.0),
@@ -19169,6 +19309,7 @@
                         (6, 11),
                     ],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19195,6 +19336,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19224,6 +19366,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19274,6 +19417,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (100.0, 0.0),
                         cap: (40.0, 0.0),
@@ -19307,6 +19451,7 @@
                         (6, 11),
                     ],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19333,6 +19478,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19362,6 +19508,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19416,6 +19563,7 @@
                     ],
                     atc: [],
                     by_x: true,
+                    solid: None,
                     physics: Some((
                         accel: (110.0, 0.0),
                         cap: (40.0, 10.0),
@@ -19449,6 +19597,7 @@
                         (4, 9),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 10.0),
@@ -19477,6 +19626,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19497,6 +19647,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (100.0, 100.0),
@@ -19553,6 +19704,7 @@
                         (4, 6),
                     ],
                     by_x: true,
+                    solid: None,
                     physics: Some((
                         accel: (110.0, 0.0),
                         cap: (40.0, 10.0),
@@ -19586,6 +19738,7 @@
                         (4, 9),
                     ],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 10.0),
@@ -19614,6 +19767,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19647,6 +19801,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (20.0, 30.0),
@@ -19700,6 +19855,7 @@
                         (1, 4),
                     ],
                     by_x: true,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (180.0, 0.0),
                         cap: (40.0, 0.0),
@@ -19730,6 +19886,7 @@
                         (3, 7),
                     ],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19760,6 +19917,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: Some("SEMI_SOLID"),
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19796,6 +19954,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: Some((
                         accel: (0.0, 0.0),
                         cap: (30.0, 0.0),
@@ -19859,6 +20018,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],
@@ -19915,6 +20075,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],
@@ -19971,6 +20132,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],
@@ -20027,6 +20189,7 @@
                     ],
                     atc: [],
                     by_x: false,
+                    solid: None,
                     physics: None,
                     gate: Some("K_GEN1"),
                     transitions: [],

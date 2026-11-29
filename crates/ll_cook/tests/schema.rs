@@ -70,6 +70,9 @@ fn sample() -> Manifest {
                 timeline: vec![(1, 400, true), (2, 400, true)],
                 atc: Vec::new(),
                 by_x: true,
+                // The SOLID-family word, verbatim: the schema test is
+                // where a field like this is caught being dropped.
+                solid: Some("SEMI_SOLID".into()),
                 gate: None,
                 transitions: vec![],
                 physics: None,

@@ -238,6 +238,7 @@ mod tests {
             timeline: tl,
             atc: Vec::new(),
             by_x: false,
+            solid: None,
             gate: gate.map(str::to_string),
             transitions: trans.iter().map(|(t, c)| (t.to_string(), c.to_string())).collect(),
             physics: None,
