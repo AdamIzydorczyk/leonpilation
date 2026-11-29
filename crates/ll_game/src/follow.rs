@@ -13,6 +13,20 @@ pub const SMOOTH_RATE: f32 = 8.0;
 /// looking down at the floor of a level moves nothing, because the
 /// view already sits on its bottom edge.
 pub const LOOK_LEAD_PX: f32 = 70.0;
+/// The speed the full lead is asked at. ENGINE LAW: the lead is not a
+/// switch on the sign of the velocity, it is proportional to a FOLLOWED
+/// speed — at the hero's own top speed (`lion::RUN_SPEED`) the view
+/// leans the whole `LEAD_PX`, at half that speed it leans half as far,
+/// and a shove or a step leans it a little. A raw sign does neither:
+/// a blow that carries him writes its `FC` rows on some rows of the
+/// swing and not on the next, so the velocity pulses forward–still–
+/// forward several times a second, and a lead that flips between 0 and
+/// `LEAD_PX` with it is the view shaking on the beat of the swing.
+pub const LEAD_FULL_V: f32 = 100.0;
+/// How fast that followed speed tracks the real one, per second. Slower
+/// than the view itself on purpose: the direction is answered promptly
+/// (a turn is a real change), the pulse of one swing is smoothed away.
+pub const LEAD_FOLLOW_RATE: f32 = 3.0;
 
 pub struct FollowCam {
     pub left: f32,
@@ -20,6 +34,7 @@ pub struct FollowCam {
     pub view_w: f32,
     pub view_h: f32,
     focus_x: f32,
+    lead_vx: f32,
 }
 
 impl FollowCam {
@@ -31,6 +46,7 @@ impl FollowCam {
             view_w,
             view_h,
             focus_x: target_x,
+            lead_vx: 0.0,
         };
         cam.snap(target_x, target_y, world_w, world_h);
         cam
@@ -56,7 +72,13 @@ impl FollowCam {
         let to = tx - self.focus_x;
         self.focus_x += (to.abs() - DEAD_ZONE_HALF_X).max(0.0) * to.signum();
 
-        let lead = if vel_x == 0.0 { 0.0 } else { vel_x.signum() * LEAD_PX };
+        // The lead is asked of a FOLLOWED speed, never of this tick's
+        // sign — see `LEAD_FULL_V`: a carrying swing's rows pulse the
+        // body forward and still several times a second, and a lead that
+        // follows that pulse is the view shaking on the swing.
+        let beta = 1.0 - (-LEAD_FOLLOW_RATE * dt).exp();
+        self.lead_vx += (vel_x - self.lead_vx) * beta;
+        let lead = (self.lead_vx / LEAD_FULL_V).clamp(-1.0, 1.0) * LEAD_PX;
         let want_center_x = self.focus_x + lead;
         let want_left = want_center_x - self.view_w * 0.5;
         // The vertical aim is the target's usual line — feet slightly
@@ -80,6 +102,7 @@ impl FollowCam {
     #[allow(clippy::unused_self)]
     fn snap(&mut self, tx: f32, ty: f32, world_w: f32, world_h: f32) {
         self.focus_x = tx;
+        self.lead_vx = 0.0;
         self.left = tx - self.view_w * 0.5;
         self.top = ty - self.view_h * 0.6;
         self.clamp_view(world_w, world_h);
@@ -130,6 +153,47 @@ mod tests {
         let fast = lag_for(1.0 / 144.0);
         assert!((slow - fast).abs() < 8.0, "lag must not depend on fps: {slow} vs {fast}");
         // And the deadzone means small target moves don't move the camera.
+    }
+
+    #[test]
+    fn a_carrying_blow_does_not_shake_the_view() {
+        // The shape of `[A_FIGHT]`'s `FC` rows: the body is carried on
+        // some rows of the swing (the rows' own measure, ~56 px/s here)
+        // and planted on the next, and a fresh blow starts from a stopped
+        // body. Asked of the raw velocity sign, the lead jumps the whole
+        // `LEAD_PX` at every one of those edges — several times a second,
+        // which is the view shaking on the beat of the swing.
+        //
+        // The measure is the SHAKE, not the travel: the view's step from
+        // one frame to the next, compared with its previous step. A view
+        // following a body at a steady speed has a steady step, so this
+        // says nothing about how far the camera goes; it catches a step
+        // that JUMPS. Asked of a followed speed (`LEAD_FULL_V`) the step
+        // stays steady across the edges.
+        let dt = 1.0 / 60.0;
+        let mut cam = FollowCam::new(1000.0, 300.0, 640.0, 360.0, 5000.0, 2000.0);
+        let (mut x, mut t) = (1000.0, 0.0f32);
+        let (mut prev_left, mut prev_step, mut shake) = (cam.left, 0.0f32, 0.0f32);
+        while t < 4.0 {
+            let carried = ((t * 2.0) as i32 % 2) == 0;
+            let v = if carried { 55.0 } else { 0.0 };
+            x += v * dt;
+            cam.update(dt, x, 300.0, v, 0, 5000.0, 2000.0);
+            let step = cam.left - prev_left;
+            prev_left = cam.left;
+            if t > 1.0 {
+                // The first second is the lead coming in — a real camera
+                // settling onto a moving body, not a shake.
+                shake = shake.max((step - prev_step).abs());
+            }
+            prev_step = step;
+            t += dt;
+        }
+        assert!(
+            shake < 0.6,
+            "the view must not jump on the edges of a swing: {shake} px of change \
+             in one frame's step"
+        );
     }
 
     #[test]

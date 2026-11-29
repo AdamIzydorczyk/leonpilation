@@ -1215,9 +1215,19 @@ cargo run -p ll_game -q -- --spawn "900,688" --steps 72 \
 - Numeric tuning (speeds, animation cycles, parallax percentages,
   camera feel) is clean tuned values — the legacy `speed=`/`.MOV`
   durations are kept in the manifest as reference, not chased 1:1.
-  One camera law is the player's, not a tuned number: when he LOOKS
+  Two camera laws are the player's, not tuned numbers. When he LOOKS
   (the `A_LOOKUP`/`A_LOOKDOWN` states), the view shifts that way by
   `follow::LOOK_LEAD_PX`, so the thing being looked at is on screen.
+  And the lead he WALKS with is asked of a followed speed, never of one
+  tick's sign: `follow::LEAD_FULL_V` is the speed the full `LEAD_PX` is
+  asked at (his own top speed), so half that speed leans the view half
+  as far and a shove leans it a little. The `FC` rows of a carrying
+  swing pulse his speed forward–stopped–forward several times a second,
+  and a lead switched on that pulse moved the view 8 px in a frame, over
+  and over — the view shaking on the beat of the machete. The test
+  (`follow::a_carrying_blow_does_not_shake_the_view`) measures exactly
+  that: the change in the view's step per frame, 8.1 px under the
+  switched rule, under 0.6 px now.
   The view's own world clamp ends the shift — standing on the floor
   of the level, a look down moves NOTHING (the view already sits on
   the map's bottom edge: "ofc not look below map"), and from that
