@@ -273,6 +273,14 @@ struct Game {
     /// wall-clock length of one pass of its rows.
     chisel_timeline: Option<StateTimeline>,
     chisel_seconds: f32,
+    /// The lion's two authored wind-ups — the tool key answered with the
+    /// tool held out at nothing (`A_KAMIEN_PR` with the stick,
+    /// `A_KILOF_PR` with the pickaxe). Each is the rows of the real
+    /// gesture up to the point of contact and back, on that gesture's
+    /// own sheet; the map is keyed by the tool, because the tool is what
+    /// the record's condition asks (`K_F3`/`K_F4`). Empty for a level
+    /// whose lion script has no `_PR` state. See `lion::start_wind`.
+    wind_ups: BTreeMap<ItemKind, WindUp>,
     /// The lion's own fight kit: every attack state his script holds —
     /// machete (`A_FIGHT` family) and packa (`A_FG_PACKA` family),
     /// each in its ground/down/up variants — with the row-derived
@@ -543,6 +551,33 @@ impl Game {
                 self.chisel_seconds
             );
         }
+        // The two tool wind-ups, from the same script: the answer to the
+        // tool key when neither the level's stone nor its rock is here.
+        // Both are the level's own states on the real gestures' own
+        // sheets, so what a wind-up costs and looks like is read, never
+        // guessed (see `lion::start_wind`).
+        self.wind_ups = load_wind_ups(&level.manifest.animations);
+        log::info!(
+            "the level's tool wind-ups: {}",
+            if self.wind_ups.is_empty() {
+                "this level's lion has none — the tool key at nothing stays silent".to_string()
+            } else {
+                self.wind_ups
+                    .iter()
+                    .map(|(tool, w)| {
+                        format!(
+                            "{} holds {} out for {:.2} s with {} rows of {}",
+                            tool.label(),
+                            w.state,
+                            w.seconds,
+                            w.timeline.timeline.len(),
+                            w.timeline.sheet
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            }
+        );
         // The lion's fight kit, from his own state records: both
         // weapons, the three poses each, and the windows their rows arm.
         self.fight = load_fight(&level.manifest.animations);
@@ -1038,7 +1073,15 @@ impl Game {
                 }
             };
             if input.equip_pressed {
+                let before = self.inventory.selected();
                 self.inventory.cycle_selected();
+                if before.is_some() && before != self.inventory.selected() {
+                    // The tool out of his hand: the wind-up's other named
+                    // exit, `A_KAMIEN_PR(1)=!K_F3` / `A_KILOF_PR(1)=!K_F4`.
+                    // Whatever was in his hand, this key takes it away, so
+                    // the pose that was holding it out stops with it.
+                    lion.end_wind();
+                }
                 log::info!("equipment: {}", self.inventory.selected().map_or("none", ItemKind::label));
             }
             // Which way those keys point. Answered once, here, before
@@ -1162,6 +1205,14 @@ impl Game {
                             let pry = self.pry_ticks;
                             self.pry_target =
                                 start_pry(&self.boulders, level, lion, &mut self.inventory, pry);
+                            if self.pry_target.is_none() {
+                                // Neither the rock nor a stone is here. His
+                                // script's own second answer to this very
+                                // press: the tool held out (`A_KAMIEN_PR`
+                                // with the stick, `A_KILOF_PR` with the
+                                // pickaxe) until the key is let go.
+                                start_wind(lion, &self.wind_ups, &self.inventory);
+                            }
                         }
                     }
                 } else if lion.fight_queued()
@@ -1311,6 +1362,7 @@ impl Game {
                     | Action::Climb
                     | Action::LookUp
                     | Action::LookDown
+                    | Action::Wind
                     | Action::Pry
                     | Action::Throw
                     | Action::Chisel
@@ -1350,6 +1402,16 @@ impl Game {
                 .pry_timeline
                 .as_ref()
                 .map(|t| (t, Tempo::Cycle(self.pry_ticks as f32 * PHYS_DT))),
+            // The tool held out at nothing (`A_KAMIEN_PR` with the stick,
+            // `A_KILOF_PR` with the pickaxe): the level's rows, played
+            // once at the same ÷4 clock the real gesture runs at, and
+            // then its LAST row held — which is the frame its first row
+            // is, the tool out at nothing. The pose ends when the key
+            // does, not when the art does (`Lion::step`).
+            Action::Wind => lion
+                .wind_tool()
+                .and_then(|tool| self.wind_ups.get(&tool))
+                .map(|w| (&w.timeline, Tempo::Cycle(w.seconds))),
             // Letting go (A_RZUT): the authored row list, played once
             // across exactly the ticks the physics were given for it — the
             // same pairing as the stone gesture, and what makes the fruit
@@ -2783,6 +2845,43 @@ fn state_ticks(tl: &StateTimeline) -> i64 {
     row_ticks(tl.timeline.iter().map(|(_, d)| *d).sum())
 }
 
+/// One of the tool wind-ups (`A_KAMIEN_PR` / `A_KILOF_PR`): the state's
+/// own rows and the wall-clock length they run at, read the same way as
+/// every other authored one-shot here (`state_ticks`). The rows end back
+/// at their first frame, so playing the list once and holding its last
+/// entry IS the pose: the tool out, waiting.
+#[derive(Clone, Debug)]
+struct WindUp {
+    state: &'static str,
+    timeline: StateTimeline,
+    seconds: f32,
+}
+
+/// Read both wind-ups out of the level's own lion script, keyed by the
+/// tool each one's raiser asks for: `A_KAMIEN_PR(1)=K_FIRE,K_F3` is the
+/// stick's and `A_KILOF_PR(1)=K_FIRE,K_F4` the pickaxe's. A level whose
+/// script has neither has no wind-up, and this engine invents no pose
+/// for it — the key stays silent, as it was before.
+fn load_wind_ups(anims: &[StateTimeline]) -> BTreeMap<ItemKind, WindUp> {
+    let mut out = BTreeMap::new();
+    for (state, sheet, tool) in [
+        ("A_KAMIEN_PR", "stone", ItemKind::Stick),
+        ("A_KILOF_PR", "use", ItemKind::Pickaxe),
+    ] {
+        if let Some(tl) = find_timeline(anims, state, sheet) {
+            out.insert(
+                tool,
+                WindUp {
+                    state,
+                    timeline: tl.clone(),
+                    seconds: state_ticks(tl) as f32 * PHYS_DT,
+                },
+            );
+        }
+    }
+    out
+}
+
 /// The lives the HUD's bottom-left digits count. The original lands
 /// this many at level start (reference PR-550 reads its level-start
 /// verb: 5 lives, energy 100); what runs out at zero — the original
@@ -4142,6 +4241,12 @@ fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>) -> &'stat
         }
         Action::LookUp => "look_up",
         Action::LookDown => "look_dn",
+        // The wind-ups are not their own art: `A_KAMIEN_PR` is `seq=stone`
+        // and `A_KILOF_PR` is `seq=use` — the real gesture's sheet, wound
+        // up and back down — so which of the two to draw is decided by the
+        // tool the state was started with.
+        Action::Wind if matches!(held, Some(ItemKind::Pickaxe)) => "use",
+        Action::Wind => "stone",
         Action::Pry => "stone",
         Action::Throw => "throw",
         Action::Chisel => "use",
@@ -4375,6 +4480,28 @@ fn start_chisel(lion: &mut Lion, inventory: &mut Inventory) -> bool {
     }
     log::info!("the lion puts the pickaxe into the rock at ({:.0},{:.0})", lion.x, lion.y);
     true
+}
+
+/// The tool key answered by NOTHING here: the wind-up the level wrote for
+/// the tool in his hand (`A_KAMIEN_PR` for the stick, `A_KILOF_PR` for
+/// the pickaxe), when his script has one. It is asked LAST — after the
+/// attack, the rock and the stone have all refused — which is what the
+/// record's own conditions amount to: those two raisers are written in
+/// the same state as the real gestures, with the same key and the same
+/// tool word, and no target word at all. A level whose lion has no such
+/// state gets nothing here, as before: no invented shrug.
+fn start_wind(lion: &mut Lion, wind: &BTreeMap<ItemKind, WindUp>, inventory: &Inventory) {
+    let Some(tool) = inventory.selected() else { return };
+    let Some(w) = wind.get(&tool) else { return };
+    if lion.start_wind(tool) {
+        log::info!(
+            "nothing here for the {} — the lion holds it out ({}: {} rows over {:.2} s)",
+            tool.label(),
+            w.state,
+            w.timeline.timeline.len(),
+            w.seconds
+        );
+    }
 }
 
 /// Render of a placed level object at one animation frame, faithful to
@@ -5088,6 +5215,7 @@ fn main() -> std::process::ExitCode {
         chisel_zone: None,
         chisel_timeline: None,
         chisel_seconds: 0.0,
+        wind_ups: BTreeMap::new(),
         fight: None,
         active_fight: None,
         armed_blow: None,
@@ -5461,6 +5589,77 @@ mod tests {
                 "the air poses never chain, so they have no cycle to trim"
             );
         }
+    }
+
+    /// The tool key at nothing is the record's OWN second answer, and the
+    /// pose it answers with is this level's: ZARIA.01's lion script writes
+    /// both wind-ups, on the real gestures' own sheets, and their only
+    /// exits are the two key releases this engine obeys.
+    #[test]
+    fn the_level_writes_both_tool_wind_ups() {
+        let m = zaria();
+        let wind = load_wind_ups(&m.animations);
+        assert_eq!(
+            wind.keys().copied().collect::<Vec<_>>(),
+            vec![ItemKind::Pickaxe, ItemKind::Stick],
+            "the pickaxe's (`K_F4`) and the stick's (`K_F3`) — no other tool's"
+        );
+        for (tool, state, real_state, sheet, tool_key) in [
+            (ItemKind::Stick, "A_KAMIEN_PR", "A_KAMIEN", "stone", "!K_F3"),
+            (ItemKind::Pickaxe, "A_KILOF_PR", "A_KILOF", "use", "!K_F4"),
+        ] {
+            let w = wind.get(&tool).expect("the wind-up this level writes");
+            assert_eq!(
+                (w.state, w.timeline.sheet.as_str()),
+                (state, sheet),
+                "{state} is drawn from the real gesture's own `seq={sheet}`"
+            );
+            let real = find_timeline(&m.animations, real_state, "").expect("the real gesture");
+            let got: Vec<usize> = w.timeline.timeline.iter().map(|(f, _)| *f).collect();
+            assert_eq!(
+                got,
+                vec![0, 1, 2, 3, 2, 1, 0],
+                "{state}: the tool raised toward the target and back down, the \
+                 level's own rows verbatim — ending on the frame it began on, \
+                 which is why holding its last row IS the pose"
+            );
+            let mut real_frames: Vec<usize> = real.timeline.iter().map(|(f, _)| *f).collect();
+            real_frames.sort_unstable();
+            real_frames.dedup();
+            assert!(
+                got.iter().all(|f| real_frames.contains(f)),
+                "{state} draws ONLY frames {real_state} draws: it is that \
+                 gesture begun and never reached, not a pose of this engine's"
+            );
+            let mut exits: Vec<(&str, &str)> = w
+                .timeline
+                .transitions
+                .iter()
+                .map(|(state, _, cond)| (state.as_str(), cond.as_str()))
+                .collect();
+            let mut want = vec![("A_DRAP", "!K_FIRE"), ("A_DRAP", tool_key)];
+            want.sort_unstable();
+            exits.sort_unstable();
+            assert_eq!(
+                exits, want,
+                "and the only way out of it is the tool out of his hand \
+                 ({tool_key}, the same word its raiser asks for) or the key let \
+                 go — the two ends this engine obeys, and no others"
+            );
+            let authored_ms: u32 = w.timeline.timeline.iter().map(|(_, d)| *d).sum();
+            assert_eq!(authored_ms, 2100, "seven rows of 300 ms as the level wrote them");
+            assert!(
+                (w.seconds - 0.525).abs() < 1e-3,
+                "played at the state-feed ÷4 clock, {:.3} s — the same \
+                 pace the real gesture at these same row widths runs at, not the \
+                 authored 2.1 s",
+                w.seconds
+            );
+        }
+        // Which of the two is drawn follows the tool in his hand, exactly
+        // as each state's `seq=` says.
+        assert_eq!(lion_sheet_name(Action::Wind, false, Some(ItemKind::Stick)), "stone");
+        assert_eq!(lion_sheet_name(Action::Wind, false, Some(ItemKind::Pickaxe)), "use");
     }
 
     #[test]

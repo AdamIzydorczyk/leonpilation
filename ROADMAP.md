@@ -43,10 +43,11 @@ opening chain. Concrete gaps to close:
   says a stone is), `A_KILOF(1)=K_FIRE,AC_KILOF,K_F4` (the pickaxe at its
   one place), `A_RZUT(1)=K_ALT` (throwing the fruit he carries),
   `A_TURN(1)=K_BKWD` and `A_TURN_BACK(1)=K_UP,AC_DRAB_CATCH` (turning),
-  and the two wind-ups no key of ours has ever drawn:
+  and the two wind-ups, now drawn:
   `A_KAMIEN_PR(1)=K_FIRE,K_F3` / `A_KILOF_PR(1)=K_FIRE,K_F4` — a tool key
-  held with no target here raises the HELD pose (`WAIT K_NEVER` on its
-  last row), ended only by `!K_FIRE` or by the tool going out of his hand
+  held with no target here raises the HELD pose (its row list writes no
+  loop of its own, so played once and held at its last row IS the pose),
+  ended only by `!K_FIRE` or by the tool going out of his hand
   (`!K_F3`). `A_KAMIEN` itself is the stone work — done, the boulder item
   below — and its first two rows write `M -5,0`: he walks 5 px into the
   stone as he works it, which this engine does not do yet. Items are still
@@ -141,11 +142,14 @@ opening chain. Concrete gaps to close:
   loop it writes (`.loops`), pull him up an arm's length a pass. The
   climb ends at the top of the authored `RECT` band — its own last row's
   `AC_RECT` — and hands to `A_JUMP_S`, its authored exit, landing on the
-  ledge at 1838..1925. Away from the box the same key stays the stone
-  gesture. Still open: the original starts the climb from a hang at the
-  rock's east edge (`A_DRAP`, not modelled), and no shipped data spends
-  the pickaxe anywhere else, so `A_KILOF_PR` (the wind-up, no motion) is
-  not drawn yet — pressing X away from any answer is nothing at all.
+  ledge at 1838..1925. Away from the box the same key is the stone
+  gesture, or — where neither answers — the tool held out: `A_KILOF_PR`
+  runs with the pickaxe in hand and nothing here to work, on the climb's
+  own `use` sheet, and ends on the key or on the tool going away (see the
+  wind-up note above). Still open: the original starts the climb from a
+  hang at the rock's east edge (`A_DRAP`, not modelled), and no shipped
+  data spends the pickaxe — or the stick — anywhere, so a tool here is
+  never used up.
 - creatures as the level's fight: whether an animal is a BODY at all is the
   authored SOLID-family word of the state it is IN — `SEMI_SOLID` on the
   spider's, rhinoceros's and lizard's run/bite/hurt states, no word at all on

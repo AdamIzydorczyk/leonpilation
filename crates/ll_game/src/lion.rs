@@ -23,6 +23,7 @@
 
 use ll_cook::manifest::StateTimeline;
 
+use crate::items::ItemKind;
 use crate::terrain::Terrain;
 
 /// Simulation step: 120 Hz. Twice typical vsync, so no render
@@ -385,6 +386,19 @@ pub enum Action {
     /// `A_FIGHT_DOWN` from row 4 of exactly these rows), so the crouch is
     /// not decoration: it is the guard he attacks from.
     LookDown,
+    /// The tool wind-up with nothing to work on (`A_KAMIEN_PR` with the
+    /// stick, `A_KILOF_PR` with the pickaxe, `seq=stone` / `seq=use`):
+    /// the tool key is held, the tool is in his hand, and neither the
+    /// level's stone nor its rock answers here. His script raises these
+    /// two states for exactly that case — `A_KAMIEN_PR(1)=K_FIRE,K_F3`
+    /// and `A_KILOF_PR(1)=K_FIRE,K_F4`, with no target word in either
+    /// condition — and both end the same two ways, `!K_FIRE` (the key
+    /// let go) and `!K_F3`/`!K_F4` (the tool out of his hand). The art
+    /// is the same sheet as the real gesture, wound up and back down
+    /// again and nothing else: `0,300 1,300 2,300 3,300 2,300 1,300
+    /// 0,300` — he lifts the tool, holds it there while the key is
+    /// held, and lowers it.
+    Wind,
     /// The authored stone gesture (`A_KAMIEN`, `seq=stone`): the lion
     /// works on something with the tool in hand. Feet planted, the
     /// gesture played once.
@@ -478,6 +492,12 @@ pub struct Lion {
     /// Ticks left in the current pass of `A_KILOF`'s rows: >0 means he
     /// is cutting holds, and the platformer's laws are not running.
     chisel_ticks: i64,
+    /// The tool held out at nothing (`A_KAMIEN_PR` with the stick,
+    /// `A_KILOF_PR` with the pickaxe): `Some(tool)` while the tool key
+    /// is down, that tool is in his hand, and the level has neither a
+    /// stone nor a rock here to work. See `Action::Wind` and
+    /// `start_wind`.
+    wind_tool: Option<ItemKind>,
     /// True only on ticks where a grip actually MOVES the body: the
     /// climb pose advances hand-over-hand while climbing and freezes —
     /// hanging on still must not cycle the animation.
@@ -1045,6 +1065,70 @@ impl Lion {
         true
     }
 
+    // ---- the tool held out at nothing (A_KAMIEN_PR / A_KILOF_PR) ------
+    //
+    /// The tool key answered by nothing: `A_KAMIEN_PR` with the stick in
+    /// hand, `A_KILOF_PR` with the pickaxe. Both are raised by the level's
+    /// own script from `[A_DRAP]` — standing still — with the tool's own
+    /// key word and NOTHING else:
+    ///
+    /// ```text
+    /// [A_DRAP] A_KAMIEN(1)   = K_FIRE,AC_STONE,K_F3     the stone answers
+    /// [A_DRAP] A_KAMIEN_PR(1)= K_FIRE,         K_F3     nothing there
+    /// [A_DRAP] A_KILOF(1)    = K_FIRE,AC_KILOF,K_F4     the rock answers
+    /// [A_DRAP] A_KILOF_PR(1) = K_FIRE,         K_F4     nothing there
+    /// ```
+    ///
+    /// So the wind-up is not this engine's courtesy: it is the record's
+    /// own second answer to the same press, and the tool condition is
+    /// written on it (`K_F3`/`K_F4`) — a machete in hand, or no tool at
+    /// all, raises neither, exactly as pressing here does nothing for
+    /// them. Both are refused off the ground and off a climb: their
+    /// raiser is the standing state, and their records name no air or
+    /// grip variant. What the pose is, its rows say: `0,300 1,300 2,300
+    /// 3,300 2,300 1,300 0,300` on the real gesture's own sheet — he
+    /// lifts the tool out toward what is not there, and the list ends
+    /// back at frame 0, the tool held out. The caller plays it once and
+    /// holds that last row while the key stays down; `end_wind` and the
+    /// key's own release are the only ways out.
+    pub fn start_wind(&mut self, tool: ItemKind) -> bool {
+        if !matches!(tool, ItemKind::Stick | ItemKind::Pickaxe) {
+            return false;
+        }
+        if self.wind_tool.is_some()
+            || self.pry_ticks > 0
+            || self.chisel_ticks > 0
+            || self.throwing()
+            || self.fighting()
+            || self.hit_ticks > 0
+            || self.diving()
+            || self.diving_out()
+            || self.departing()
+            || self.climbing
+            || !self.grounded()
+        {
+            return false;
+        }
+        self.wind_tool = Some(tool);
+        // His own feet: the state is planted work, like the gesture it
+        // stands in for.
+        self.vx = 0.0;
+        true
+    }
+
+    /// Whether he is standing there with a tool out in his hand.
+    pub fn wind_tool(&self) -> Option<ItemKind> {
+        self.wind_tool
+    }
+
+    /// The tool out of his hand: the wind-up's second authored exit,
+    /// `A_KAMIEN_PR(1)=!K_F3` and `A_KILOF_PR(1)=!K_F4`. The caller owns
+    /// the kit, so it calls this when the tool is spent or cycled away;
+    /// the first exit, `!K_FIRE`, is read from the key in `step`.
+    pub fn end_wind(&mut self) {
+        self.wind_tool = None;
+    }
+
     /// Offer (or withdraw) the level's water for the next tick: its
     /// authored `DRECT` region, and the row lengths of the two states
     /// the level's lion script runs in it.
@@ -1550,6 +1634,11 @@ impl Lion {
         // else was running.
         self.fight_phase = 0;
         self.pry_ticks = 0;
+        // …and a blow ends the tool held out at nothing. His script
+        // raises this reaction out of EVERY state, both wind-ups
+        // included, and neither of them names a way back into itself:
+        // the only way he lifts the tool again is the key, pressed again.
+        self.wind_tool = None;
         // A throw cut before its last row never let go of anything: the
         // caller's release watch needs a live gesture, and this one is
         // over — no fruit is spent.
@@ -1648,6 +1737,7 @@ impl Lion {
             climb: None,
             climbing: false,
             climbing_rope: false,
+            wind_tool: None,
             climbing_moving: false,
             chisel: None,
             chisel_ticks: 0,
@@ -1740,6 +1830,9 @@ impl Lion {
         // …and so does a throw: the fruit was not let go, and no fruit
         // was spent, so nothing is left hanging in the world.
         self.throw_ticks = 0;
+        // A pose cut short by falling out of the world does not come
+        // back with him either — neither does the tool held out.
+        self.wind_tool = None;
         self.fight_blows.clear();
         self.fight_cycle = None;
         self.fight_armed = None;
@@ -1799,6 +1892,8 @@ impl Lion {
             Action::Throw
         } else if self.climbing {
             Action::Climb
+        } else if self.wind_tool.is_some() {
+            Action::Wind
         } else if self.grounded() && self.up_intent && self.vx.abs() <= WALK_EPS {
             Action::LookUp
         } else if self.grounded() && self.down_intent && self.vx.abs() <= WALK_EPS {
@@ -1845,6 +1940,17 @@ impl Lion {
         // records' raisers are written at EVERY row of the running
         // state and the reference build matches them against it.
         let raw_use_held = input.use_held;
+
+        // The tool held out at nothing ends on the live key, exactly as
+        // its record writes it: `A_KAMIEN_PR(1)=!K_FIRE` and
+        // `A_KILOF_PR(1)=!K_FIRE` — the moment the tool key is let go he
+        // is standing normally again. Its other named exit, the tool out
+        // of his hand (`!K_F3`/`!K_F4`), is the caller's (`end_wind`).
+        // Losing the ground ends it too: these two states are raised out
+        // of `[A_DRAP]`, standing still, and neither names an air form.
+        if self.wind_tool.is_some() && (!raw_use_held || !self.grounded()) {
+            self.wind_tool = None;
+        }
 
         // The departure (`A_ODLOT`, `seq=end`) — the level's ending, and
         // the only state of his that no key of his own raises. Its rows
@@ -2171,6 +2277,13 @@ impl Lion {
             {
                 self.vx = 0.0;
             }
+            &planted
+        } else if self.wind_tool.is_some() {
+            // Standing there with the tool out: planted work, like the
+            // gesture it stands in for — no walk, no jump, no look-up.
+            // His records for these two states name no arrow key and no
+            // jump among their exits at all, only the key let go and the
+            // tool out of his hand, so the keys may not steer him here.
             &planted
         } else {
             self.pry_ticks = 0;
@@ -2680,6 +2793,99 @@ mod tests {
         lion.step(&stand(0), &Terrain::from_polylines(&[], 700.0), 2000.0);
         lion.step(&stand(0), &Terrain::from_polylines(&[], 700.0), 2000.0);
         assert!(!lion.prying(), "off the ground, the gesture is over");
+    }
+
+    /// The tool key at nothing is not nothing: the level's script answers
+    /// the same press with the tool held out (`A_KAMIEN_PR` for the
+    /// stick, `A_KILOF_PR` for the pickaxe) and lets go of it when the
+    /// key or the tool goes.
+    #[test]
+    fn the_tool_key_at_nothing_holds_the_tool_out_until_the_key_is_let_go() {
+        let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+        let let_go = StepInput::default();
+        let held = StepInput { use_held: true, ..StepInput::default() };
+
+        let mut lion = Lion::new(300.0, 599.0);
+        for _ in 0..4 {
+            lion.step(&let_go, &ground, 2000.0);
+        }
+        assert!(lion.grounded(), "standing on the level's floor");
+        assert!(
+            !lion.start_wind(ItemKind::Machete),
+            "a weapon in hand answers with his attack: neither wind-up's \
+             raiser carries K_F1 or K_F2"
+        );
+        assert!(lion.start_wind(ItemKind::Stick), "`A_KAMIEN_PR(1)=K_FIRE,K_F3` — the stick");
+        assert!(lion.wind_tool().is_some(), "the pose is running");
+        assert!(matches!(lion.action(), Action::Wind), "the tool pose, not the idle");
+        assert_eq!(
+            lion.wind_tool(),
+            Some(ItemKind::Stick),
+            "and the state knows which tool it is drawn with (`seq=stone`)"
+        );
+
+        // Planted work, like the gesture it stands in for: the state's
+        // record names no arrow key and no jump among its exits at all.
+        let x = lion.x;
+        let walking = StepInput { dir: 1, push: 1, use_held: true, ..StepInput::default() };
+        for _ in 0..20 {
+            lion.step(&walking, &ground, 2000.0);
+        }
+        assert!(
+            lion.wind_tool().is_some() && lion.x == x,
+            "the feet stay planted, however hard the arrow is held"
+        );
+        let jumping = StepInput {
+            jump_pressed: true,
+            jump_held: true,
+            use_held: true,
+            ..StepInput::default()
+        };
+        lion.step(&jumping, &ground, 2000.0);
+        assert!(
+            lion.grounded() && lion.wind_tool().is_some(),
+            "and no jump comes out of a state that names none"
+        );
+
+        // The key let go is the first exit its record writes, `!K_FIRE`.
+        lion.step(&let_go, &ground, 2000.0);
+        assert!(lion.wind_tool().is_none(), "the key up ends it, on that tick");
+        assert!(matches!(lion.action(), Action::Idle), "and he is standing normally again");
+
+        // The other exit, the tool out of his hand (`!K_F3`/`!K_F4`),
+        // belongs to the kit, so it is the caller's to call.
+        assert!(lion.start_wind(ItemKind::Pickaxe), "`A_KILOF_PR(1)=K_FIRE,K_F4` — the pickaxe");
+        assert_eq!(lion.wind_tool(), Some(ItemKind::Pickaxe), "drawn from `seq=use`");
+        lion.end_wind();
+        assert!(lion.wind_tool().is_none(), "the tool gone, the pose is over");
+
+        // A blow ends it as well, and does not hand it back afterwards:
+        // `[A_DOSTAL]` is raised out of EVERY state, and neither wind-up
+        // names a way back into itself.
+        assert!(lion.start_wind(ItemKind::Stick));
+        lion.hit_from(lion.x + 40.0, 10.0, 20);
+        lion.step(&held, &ground, 2000.0);
+        assert!(lion.hit_ticks > 0, "the reaction is running");
+        for _ in 0..30 {
+            lion.step(&held, &ground, 2000.0);
+        }
+        assert!(
+            lion.wind_tool().is_none(),
+            "and the pose is not waiting when he stands back up"
+        );
+
+        // Not off the ground, and not back from a fall: his script raises
+        // both states out of `[A_DRAP]` — standing still — and writes no
+        // air form of either.
+        let mut lion = Lion::new(300.0, 400.0);
+        assert!(!lion.start_wind(ItemKind::Stick), "not on air");
+        let mut lion = Lion::new(300.0, 599.0);
+        for _ in 0..4 {
+            lion.step(&let_go, &ground, 2000.0);
+        }
+        assert!(lion.start_wind(ItemKind::Stick));
+        lion.respawn(300.0, 599.0);
+        assert!(lion.wind_tool().is_none(), "a pose cut short by a fall is over");
     }
 
     #[test]

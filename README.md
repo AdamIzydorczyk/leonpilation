@@ -57,7 +57,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | ↑ / W | look up (authored A_LOOKUP pose) away from climbables; on an extended ladder/rope it grabs and climbs instead |
 | ↓ / S | climb DOWN an extended ladder/rope; on the ground, the authored crouch (A_LOOKDOWN pose, held while the key is held) — the stance the Down-held attack rises from |
 | Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
-| X | his own action verb: with a weapon in hand it is the attack (the pose his script picks — on the ground, with Down held, or in the air; held down it chains the packa, and one press is one blow with the machete); otherwise it answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose), or — in one place on ZARIA.01's east bank — puts the pickaxe into the rock and climbs (see below) |
+| X | his own action verb: with a weapon in hand it is the attack (the pose his script picks — on the ground, with Down held, or in the air; held down it chains the packa, and one press is one blow with the machete); otherwise it answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose), or — in one place on ZARIA.01's east bank — puts the pickaxe into the rock and climbs. With the stick or the pickaxe in hand and NOTHING here to work, it is the tool held out at nothing (`A_KAMIEN_PR`/`A_KILOF_PR`), kept out while the key is held and lowered the moment the key or the tool goes (see below) |
 | T | the throw (authored A_RZUT, `seq=throw`): ground only, and what goes is the fruit in the bag — the bowl in the corner counts it. The fruit leaves the hand at the row the animation opens it, and flies the `POCISK` record's line at the reach of his arm (see below) |
 | G | ground-polyline overlay (solid lines) |
 | B | backdrop off/on (test view): every background layer drops out and the ground draws as solid lines |
@@ -334,11 +334,60 @@ cargo run -p ll_game -q -- --give stick --spawn "1455,225" --steps 500 --script 
 # chopping and an arm's length up the rock per pass. The climb ends where
 # the state's own last row reads `AC_RECT`, and its only exit at the top
 # is `A_JUMP_S`: the hop onto the authored ledge. Press X anywhere else
-# and it is not this: the same key is the stone gesture, or nothing.
+# and it is not this: the same key is the stone gesture, or — where
+# neither answers — the tool held out (next section).
 cargo run -p ll_game -q -- --spawn "1790,620" --script "e,e,i0.3,x,i4,w0.6" \
     --give pickaxe --shot top.png
 #   → "the lion puts the pickaxe into the rock at (1790,622)" → "the lion
 #     cuts his way up the rock to (1844,380) and jumps out", on the ledge
+
+# THE TOOL KEY AT NOTHING IS THE TOOL HELD OUT (`start_wind`,
+# `Action::Wind`). Pressing X with the stick or the pickaxe in hand where
+# neither a boulder's station nor the rock answers used to do nothing at
+# all — no pose, no answer to a press. It turns out the record answers:
+# his script writes the second branch itself, in the same state, with the
+# same key and the same tool word and no target word at all:
+#
+#     [A_DRAP] A_KAMIEN(1)    = K_FIRE,AC_STONE,K_F3   the stone answers
+#     [A_DRAP] A_KAMIEN_PR(1) = K_FIRE,         K_F3   nothing here
+#     [A_DRAP] A_KILOF(1)     = K_FIRE,AC_KILOF,K_F4   the rock answers
+#     [A_DRAP] A_KILOF_PR(1)  = K_FIRE,         K_F4   nothing here
+#
+# And the pose is not a new one either: both `_PR` states are the real
+# gesture's own sheet — `seq=stone`, `seq=use` — and only frames the real
+# gesture draws, `0,1,2,3,2,1,0`: the tool raised toward the target and
+# back down, ending on the frame it began on, which is why playing the
+# list once and HOLDING its last row is the pose (the test
+# `the_level_writes_both_tool_wind_ups` reads exactly this off the shipped
+# level). The clock is the state-feed ÷4 the real gestures run at, so the
+# wind-up takes 0.53 s of the level's 2100 authored ms — the same pace as
+# the work it stops short of. Its exits are the two its record names and
+# no others: `!K_FIRE` (the key let go, read in `Lion::step`) and
+# `!K_F3`/`!K_F4` (the tool out of his hand, which belongs to the kit, so
+# the equipment key calls `end_wind`). While it runs the feet are planted
+# like the gesture it stands in for: no walk, no jump — those two states
+# name no arrow key and no jump at all. A weapon in hand never gets it
+# (`A_FIGHT`'s raiser has no target word either, so the attack always
+# answers first), and a level whose lion writes no `_PR` state gets
+# nothing, as before: no invented shrug.
+cargo run -p ll_game -q -- --spawn "1500,190" --steps 900 \
+    --script "e,e,x1.2,i0.2,x,i2" --give stick
+#   → "nothing here for the stick — the lion holds it out (A_KAMIEN_PR: 7
+#     rows over 0.53 s)" TWICE, and the same script with one long hold
+#     instead — `e,e,x3.2` — gets it ONCE: the pose follows the key, not a
+#     repeating press (2 vs 1, counted from the log). Same place, the real
+#     thing still wins: `--spawn "1500,190" --script "e,e,a0.5,x,i6"` walks
+#     him to the boulder's station and answers with "the lion works on the
+#     boulder at (1420,231)" → "pried loose", not with the pose. Facing the
+#     other way at the pickaxe place it is the pose instead of the climb —
+#     `--give pickaxe --spawn "1810,618" --script "e,e,a0.4,i0.3,x,i2"` →
+#     "nothing here for the pickaxe — the lion holds it out (A_KILOF_PR:
+#     7 rows over 0.53 s)" — because the box's own verb wants him facing
+#     right. Pictures say nothing decisive here: the pose is drawn from
+#     frames the real gestures already draw, and it ENDS on the frame it
+#     began on, so the deciding measurements are these log counts and the
+#     unit test that walks the whole cycle (`lion::
+#     the_tool_key_at_nothing_holds_the_tool_out_until_the_key_is_let_go`).
 
 # FIGHTING (see `FightKit`, `creatures::Creature`). Both of his weapons
 # and every animal on the map are authored fight states: his `A_FIGHT`
