@@ -642,7 +642,7 @@ impl Creature {
     }
 }
 
-fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
+pub(crate) fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
     StateTimeline {
         state: anim.state.clone(),
         sheet: String::new(),

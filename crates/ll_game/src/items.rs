@@ -181,6 +181,21 @@ impl Inventory {
         self.counts.get(&kind).copied().unwrap_or(0)
     }
 
+    /// Spend one fruit: true only when there was one, and it is gone
+    /// from the bag now. Throwing is the only thing that spends fruit
+    /// here, and nothing throws what it is not holding — the records give
+    /// the throw no ammunition rule of their own (`A_RZUT(1)=K_ALT` is
+    /// the whole ask), so this is where that answer lives. The bowl in
+    /// the interface counts what is left, as it always has.
+    pub fn spend_fruit(&mut self) -> bool {
+        let left = self.count(ItemKind::Coconut);
+        if left == 0 {
+            return false;
+        }
+        self.counts.insert(ItemKind::Coconut, left - 1);
+        true
+    }
+
     /// The held tools in kit order.
     pub fn tools(&self) -> Vec<ItemKind> {
         [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick]

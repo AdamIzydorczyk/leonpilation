@@ -269,8 +269,29 @@ opening chain. Concrete gaps to close:
   the terrace below at (1322…1460, 283) — the authored terrace at
   (1427…1658, 185) catches him mid-jump, so that route wants a
   flatter, faster arc than this engine's tuned one.
-  Still open: his own throw (`A_RZUT`/`A_RZUT_UP`,
-  the coconut he hurls — the engine has no thrown-fruit projectile yet),
+  His throw (`A_RZUT`, `seq=throw`) is played as its own eight rows:
+  planted feet, ground only, `A_DOSTAL` out of it on a blow — and the
+  fruit is spent at the row the ART opens the hand, not at the keypress
+  (a gesture cut short costs nothing). WHICH row that is was read off the
+  sheet: frames 0..6 of the `throw` sequence still carry the 12×13 fruit
+  and the last two draw an empty arm, so the release tick is asked of the
+  same animator the window draws with and answered with the first tick
+  showing the gesture's LAST frame (`throw_state_ticks`) — physics and
+  picture cannot drift. What flies is the level's own `POCISK` class record
+  (`crates/ll_game/src/thrown.rs`, cooked as `ObjectAnim::launch`): its
+  `[A_RZUT]` word `F 1200,-300` is the launch, the x side turned by the
+  thrower's facing exactly as `ll_play.c::apply_row_pull` turns it, and
+  what it stops into is the class's own `A_DEAD` smoke. ENGINE LAW ×2, the
+  standing steer (playable before exact) choosing both: the pair is read in
+  px/s, the unit his own impulse words are read in, and the body falls
+  under the WORLD's gravity — the state's `G=0,80` floats that same launch
+  for 7.5 s across 9000 px — and `WAIT K_NEVER` leaves only the END of the
+  flight unauthored, so an animal (the reference's answer entry SPENDS the
+  object; one fruit is one machete blow, one reach id per body), the
+  ground, the map's edge or 4 s of air ends it. Still open: `A_RZUT_UP`
+  (its `seq=i` names no art the game ships), and the `POCISK,…,0,0` lines
+  that follow the `SEP`/`SEP2` entries — the eggs those birds carry, which
+  this engine still drops with the rest of the placements at (0,0).
   what the original does at zero lives
   (it leaves the level; this engine only stops the count), whether the
   animals are meant to be stood on as well as blocked by, and the

@@ -15,6 +15,8 @@
 //! x<s>  hold the tool key <s>: one press at the step's start, the
 //!       key kept down through the step (an attack chain keeps
 //!       raising while it is held)
+//! t<s>  press the throw key: one press at the step's start, nothing
+//!       held — the gesture it raises has its own rows
 //! ```
 //!
 //! Durations default to 1 s for movement/idle, 0.4 s for a jump.
@@ -56,6 +58,8 @@ struct Segment {
     equip: bool,
     /// "Use the held tool" press: exactly the segment's first tick.
     use_tool: bool,
+    /// "Let go with the fruit" press: exactly the segment's first tick.
+    throw: bool,
 }
 
 pub struct Script {
@@ -72,13 +76,13 @@ impl Script {
                 continue;
             }
             let (cmd, rest) = tok.split_at(1);
-            if !matches!(cmd, "w" | "a" | "W" | "A" | "i" | "j" | "u" | "d" | "e" | "x") {
+            if !matches!(cmd, "w" | "a" | "W" | "A" | "i" | "j" | "u" | "d" | "e" | "x" | "t") {
                 return Err(format!("unknown action '{cmd}' in '{tok}'"));
             }
             let secs: f32 = if rest.trim().is_empty() {
                 match cmd {
                     "j" => 0.4,
-                    "e" | "x" => 0.2,
+                    "e" | "x" | "t" => 0.2,
                     _ => 1.0,
                 }
             } else {
@@ -91,20 +95,21 @@ impl Script {
                 return Err(format!("duration out of range in '{tok}'"));
             }
             let ticks = (f64::from(secs) / f64::from(PHYS_DT)).round().max(1.0) as u64;
-            let (key, jump, up, down, equip, use_tool) = match cmd {
-                "w" => (WALK_R, false, false, false, false, false),
-                "a" => (WALK_L, false, false, false, false, false),
+            let (key, jump, up, down, equip, use_tool, throw) = match cmd {
+                "w" => (WALK_R, false, false, false, false, false, false),
+                "a" => (WALK_L, false, false, false, false, false, false),
                 // Capital verbs: the key is HELD, but no walking comes
                 // first — a player stopping to set a blow keeps his
                 // arrow down and the pose answers the key, not a step.
-                "W" => (HOLD_R, false, false, false, false, true),
-                "A" => (HOLD_L, false, false, false, false, true),
-                "u" => (NO_KEY, false, true, false, false, false),
-                "d" => (NO_KEY, false, false, true, false, false),
-                "i" => (NO_KEY, false, false, false, false, false),
-                "e" => (NO_KEY, false, false, false, true, false),
-                "x" => (NO_KEY, false, false, false, false, true),
-                _ => (NO_KEY, true, false, false, false, false), // "j"
+                "W" => (HOLD_R, false, false, false, false, true, false),
+                "A" => (HOLD_L, false, false, false, false, true, false),
+                "u" => (NO_KEY, false, true, false, false, false, false),
+                "d" => (NO_KEY, false, false, true, false, false, false),
+                "i" => (NO_KEY, false, false, false, false, false, false),
+                "e" => (NO_KEY, false, false, false, true, false, false),
+                "x" => (NO_KEY, false, false, false, false, true, false),
+                "t" => (NO_KEY, false, false, false, false, false, true),
+                _ => (NO_KEY, true, false, false, false, false, false), // "j"
             };
             segments.push(Segment {
                 ticks,
@@ -116,6 +121,7 @@ impl Script {
                 down,
                 equip,
                 use_tool,
+                throw,
             });
         }
         // A jump inherits the running direction of the previous step:
@@ -153,6 +159,7 @@ impl Script {
                     // reads to keep going (see `StepInput::use_held`).
                     use_pressed: seg.use_tool && t == 0,
                     use_held: seg.use_tool,
+                    throw_pressed: seg.throw && t == 0,
                 };
             }
             t -= seg.ticks;

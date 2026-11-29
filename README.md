@@ -58,6 +58,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | ↓ / S | climb DOWN an extended ladder/rope; on the ground, the authored crouch (A_LOOKDOWN pose, held while the key is held) — the stance the Down-held attack rises from |
 | Tab (E/Q also) | cycle the corner slot: the tools held, and the fruit bowl while any is carried |
 | X | his own action verb: with a weapon in hand it is the attack (the pose his script picks — on the ground, with Down held, or in the air; held down it chains the packa, and one press is one blow with the machete); otherwise it answers the switch of the one thing the lion is standing at (the stick pries the boulder at his own step loose), or — in one place on ZARIA.01's east bank — puts the pickaxe into the rock and climbs (see below) |
+| T | the throw (authored A_RZUT, `seq=throw`): ground only, and what goes is the fruit in the bag — the bowl in the corner counts it. The fruit leaves the hand at the row the animation opens it, and the flight is the `POCISK` record's own `F 1200,-300` word (see below) |
 | G | ground-polyline overlay (solid lines) |
 | B | backdrop off/on (test view): every background layer drops out and the ground draws as solid lines |
 | R | reset to spawn |
@@ -77,7 +78,7 @@ fixed step first and draws their live positions — movement, terrain
 landing and bounds verified headless. `--spawn X,Y` starts the lion at
 any world position (feet at y) — scenario tests begin right at the
 mechanism under test instead of replaying the level opening.
-`--give stick` (also `machete`/`packa`/`pickaxe`/`fruit`) puts a tool in
+`--give stick` (also `machete`/`packa`/`pickaxe`/`coconut`) puts a tool in
 his kit on the first frame, so a mechanism that needs a held tool can be
 tested without walking the level to its pickup. It joins the KIT and does
 not choose his hand — nothing a pickup does moves the slot, so a scenario
@@ -511,6 +512,59 @@ cargo run -p ll_game -q -- --give machete --spawn "900,688" \
 #     `w0.5,x0.5` (the arrow LET GO at the press) starts the same pose
 #     and plants him at 946.2 for the rest of it: the walk's speed went
 #     at the entry and no key is asking for the carry.
+# THE THROW (`A_RZUT`, `seq=throw`): T asks for it and his own record
+# answers — `[A_RZUT(1)]=K_ALT` out of the standing states, `A_DOSTAL` on
+# `AC_ENEMY_ATC`, `A_FALL_DOWN` the moment he is on air. It is a ground
+# gesture with planted feet: eight rows of 300 ms, no step in it, and a
+# blow cancels it. What he throws is the fruit in the bag — the bowl in the
+# corner counts it — because his script names no tool condition and no
+# ammunition line anywhere, so the bag is the only place "he has nothing in
+# his hand" can be answered. The fruit is spent at the row the hand OPENS,
+# not at the keypress: a gesture cut short by a blow costs him nothing, and
+# an empty bag never starts one.
+# WHICH ROW opens the hand comes off the picture, not off this engine:
+# frames 0..6 of the `throw` sheet still carry the 12×13 fruit — the very
+# sprite the level's trees hang — and the last two draw the arm finished
+# with nothing in it. So the release tick is asked of the same animator the
+# window draws with, and it answers with the first tick that shows the
+# gesture's LAST frame (64 of the 72 the state runs at this engine's row
+# clock): the fruit leaves the hand on the last frame of the animation, and
+# never one tick before it (`throw_state_ticks`, `Game::throw_release_rows`).
+# The body that flies is the level's own `POCISK` class — the same record
+# its trees hang, one script for the whole class — and its `[A_RZUT]`
+# writes the whole flight in one row word: `F 1200,-300`, then `ATC_ON`
+# (it reaches with its body from there on), then `WAIT K_NEVER`. The cook
+# keeps that word as `ObjectAnim::launch`; the reference applies the same
+# pair ONCE, at the row's admission, to the object's velocity register and
+# scales its x side by the object's direction word (`ll_play.c::apply_row_pull`,
+# PR-253) — so here too the x side follows the thrower's facing and the y
+# side does not.
+# ENGINE LAW ×2, and the standing steer (playable before exact) chose both:
+# (1) the pair is read at the unit this engine already reads his impulse
+# words in — `I -320,-250` of `A_DOSTAL` is 320 and 250 px/s — and the
+# body then falls under the WORLD's gravity, the pair his own body is
+# under, not the state's `G=0,80`: at 80 px/s² that same launch floats for
+# 7.5 s and crosses 9000 px, and a throw that never comes down is not a
+# throw; (2) the record says only that the flight does not end by itself,
+# so what ends it is the meeting — an animal (the reference's answer entry
+# for `POCISK` SPENDS the object; the blow is his throw at the force of his
+# arm, one fruit one machete blow, `LION_CONTACT_DAMAGE`, and one reach id
+# per body so one fruit reaches each animal exactly once), then the ground,
+# the map's edge, or 4 s of air. What it turns into is the record's own
+# `A_DEAD`: seven rows of `pocisk_dym`, 0.35 s of smoke at the place it
+# stopped.
+cargo run -p ll_game -q -- --give coconut --spawn "1550,660" --steps 400 \
+    --script "i0.5,t0.2,i1"
+#   → "the lion draws back the fruit he carries, 72 rows of A_RZUT", then
+#     "the fruit leaves his hand at (1582,654): tick 64 of the throw, the
+#     row its art has no fruit in it" — 32 px forward of his anchor and 33
+#     above it, measured off that last frame — and "the thrown pocisk
+#     reaches the nosorog at (1687,685): life 60 -> 25". Two fruit and the
+#     rhino is beaten: one fruit and one machete blow are the same blow.
+#     Facing the other way the x word turns with him: `a0.3,t0.2` → "the
+#     fruit leaves his hand at (1488,655) … comes down at (968,650)". And
+#     with an empty bag there is no gesture at all: `--script "i0.5,t0.2"`
+#     (debug) → "nothing to throw at (1550,687): the bag is empty".
 # AN ANIMAL'S BITE IS AT THE STRIKE OF ITS ROWS, not their first row: an
 # animal's `A_ATAK` arms no `ATC` pair of its own, so where inside it the
 # blow reaches is this engine's to say, and it says startup/active/
@@ -886,9 +940,11 @@ tap hop), `u<s>` hold up / `d<s>` hold down (ladder & rope
 climbing), `e<s>` cycle equipment (one press at the step's start),
 `x<s>` use the held tool (one press at the step's start — `X` in the
 window: it answers the switch of whatever the lion is standing next to,
-such as prying a boulder loose).
+such as prying a boulder loose), `t<s>` the throw (one press at the
+step's start — `T` in the window; the gesture it raises has rows of its
+own, so holding the key asks for one gesture, not a longer one).
 Durations are seconds; defaults 1 s / 0.4 s (jump) / 0.2 s
-(equipment, use). A `j` step inherits the previous step's direction, so
+(equipment, use, throw). A `j` step inherits the previous step's direction, so
 run-up jumps land forward like a player's do. A scenario run exits
 by itself (scenario + 2 s settle); parser errors abort startup.
 

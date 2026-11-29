@@ -27,6 +27,7 @@ mod items;
 mod lion;
 mod mechanics;
 mod terrain;
+mod thrown;
 
 use assets::LevelAssets;
 use creatures::{Creature, Phase};
@@ -41,6 +42,7 @@ use lion::{
 };
 use mechanics::{Boulder, Supply, Waterfall, body_push, solid_word};
 use terrain::{Terrain, Wall};
+use thrown::{ThrowRecord, Thrown};
 
 #[derive(Parser)]
 #[command(name = "ll-game", about = "Lew Leon engine — ZARIA.01 vertical slice")]
@@ -89,10 +91,10 @@ struct Args {
     /// with --script/--shot.
     #[arg(long, value_name = "X,Y", value_parser = parse_xy)]
     spawn: Option<(i32, i32)>,
-    /// Test aid: start the level holding these tools (`stick`,
-    /// `pickaxe`, `machete`, `packa`, comma separated). A mechanism the
-    /// level only reaches after a long walk still has to be verifiable
-    /// from one command, like every other scenario here.
+    /// Test aid: start the level holding these things (`stick`,
+    /// `pickaxe`, `machete`, `packa`, `coconut`, comma separated). A
+    /// mechanism the level only reaches after a long walk still has to be
+    /// verifiable from one command, like every other scenario here.
     #[arg(long, value_name = "ITEM", value_parser = parse_item, value_delimiter = ',', hide = true)]
     give: Vec<ItemKind>,
     /// Test aid: start the level with this much life (0…100). The
@@ -133,13 +135,19 @@ fn parse_xy(s: &str) -> Result<(i32, i32), String> {
     ))
 }
 
-/// `--give` value parser: the tools the lion can be given, by the name
-/// the HUD shows them under.
+/// `--give` value parser: the things the lion can be given, by the name
+/// the HUD shows them under — the tools, and the fruit he throws.
 fn parse_item(s: &str) -> Result<ItemKind, String> {
-    [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick]
-        .into_iter()
-        .find(|k| k.label().eq_ignore_ascii_case(s))
-        .ok_or_else(|| format!("unknown tool {s}"))
+    [
+        ItemKind::Machete,
+        ItemKind::Packa,
+        ItemKind::Pickaxe,
+        ItemKind::Stick,
+        ItemKind::Coconut,
+    ]
+    .into_iter()
+    .find(|k| k.label().eq_ignore_ascii_case(s))
+    .ok_or_else(|| format!("unknown tool {s}"))
 }
 
 /// Where the lion starts: the `--spawn` override (scenario tests
@@ -205,6 +213,24 @@ struct Game {
     pry_timeline: Option<StateTimeline>,
     pry_ticks: i64,
     pry_push_ticks: i64,
+    /// The lion's authored throw (A_RZUT, `seq=throw`) with the two tick
+    /// counts read from its rows: how long it runs, and how far into it
+    /// its LAST row begins — the first row of the list whose art has no
+    /// fruit in his hand, which is the row the fruit is let go at. The
+    /// record names no release row; the picture does.
+    throw_timeline: Option<StateTimeline>,
+    throw_rows: i64,
+    throw_release_rows: i64,
+    /// The level's own record of the class it throws (`POCISK`): the
+    /// flight state, the launch its rows write, and the smoke it turns
+    /// into. None for a level that places nothing throwable.
+    throw_record: Option<ThrowRecord>,
+    /// The bodies in the air this moment, fruit or egg, each with the
+    /// record it flies under.
+    thrown: Vec<Thrown>,
+    /// One id per thrown body: `Creature::hit_by_lion` answers one hit
+    /// per id, so one fruit reaches each animal it meets exactly once.
+    throw_id: u32,
     /// The level's place for the pickaxe, read at load: the `KILOF_PL`
     /// box that raises the state, the `RECT` band at the top of the rock
     /// that ends it, and the step and the pass read out of the state's
@@ -307,6 +333,8 @@ struct Game {
     boulders: Vec<Boulder>,
     /// X press awaiting the next physics tick (use the held tool).
     use_latch: bool,
+    /// T press awaiting the next physics tick (let go with the fruit).
+    throw_latch: bool,
     /// Parsed `--script` scenario, when given.
     script: Option<Script>,
     /// Water-line track per swimmer sheet (see `water_track`).
@@ -393,6 +421,42 @@ impl Game {
         });
         self.pry_ticks = ticks;
         self.pry_push_ticks = push;
+        // The throw (A_RZUT, `seq=throw`): eight 300 ms rows at the same
+        // state-feed scale, and the tick its LAST row begins at. That row
+        // — and not the first row of the gesture — is where the fruit
+        // leaves the hand: frames 1..6 of the `throw` sheet still hold
+        // the coconut (the exact 12×13 sprite is in frames 3, 4 and 5),
+        // and the last two draw the arm finished with nothing in it.
+        self.throw_timeline =
+            find_timeline(&level.manifest.animations, "A_RZUT", "throw").cloned();
+        let (rows, release) = self
+            .throw_timeline
+            .as_ref()
+            .map_or((0, 0), throw_state_ticks);
+        self.throw_rows = rows;
+        self.throw_release_rows = release;
+        // The thrown body is the level's own `POCISK`, the same class as
+        // the fruit hanging on its trees: one script for the whole class,
+        // so the first placement that writes a flight answers for all.
+        self.throw_record = ThrowRecord::find(&level.manifest.objects, "POCISK");
+        if let (Some(tl), Some(r)) = (&self.throw_timeline, &self.throw_record) {
+            let o = &level.manifest.objects[r.src_index];
+            log::info!(
+                "the lion's throw: {} rows of the `throw` sheet ({} physics ticks), the fruit \
+                 let go {}/{} ticks in, flying the {} record at ({},{}) at ({:.0},{:.0}) px/s, \
+                 {:.2}s of smoke when it lands",
+                tl.timeline.len(),
+                rows,
+                release,
+                rows,
+                o.kind,
+                o.pos.x,
+                o.pos.y,
+                r.launch.0,
+                r.launch.1,
+                r.smoke_seconds,
+            );
+        }
         // The place for the pickaxe, from the level's own boxes: the
         // `KILOF_PL` that raises its state and the `RECT` that ends it.
         // What one pass of the climb is worth is read out of the state's
@@ -785,6 +849,12 @@ impl Game {
                     self.use_latch = true;
                 }
             }
+            // The throw key (`K_ALT` of his records): a press only. The
+            // state that answers it is one gesture with its own rows, so
+            // holding the key asks for one gesture, not a longer one.
+            KeyCode::KeyT if down && !event.repeat => {
+                self.throw_latch = true;
+            }
             KeyCode::Escape => event_loop.exit(),
             _ => {}
         }
@@ -842,8 +912,12 @@ impl Game {
             // `take_presses`). They are read here, not stored: the use key
             // once stayed latched, and one press of X then worked every
             // stone the lion walked up to.
-            let (jump_pressed, equip_pressed, use_pressed) =
-                take_presses(&mut self.jump_latch, &mut self.equip_latch, &mut self.use_latch);
+            let (jump_pressed, equip_pressed, use_pressed, throw_pressed) = take_presses(
+                &mut self.jump_latch,
+                &mut self.equip_latch,
+                &mut self.use_latch,
+                &mut self.throw_latch,
+            );
             let input = if let Some(sc) = &self.script {
                 sc.input_at(self.phys_steps)
             } else if self.args.auto_walk {
@@ -855,7 +929,7 @@ impl Game {
                     jump_held: self.phys_steps % 90 >= 60 && self.phys_steps % 90 < 100,
                     up: false,
                     down: false,
-                    equip_pressed: false, use_pressed: false,
+                    equip_pressed: false, use_pressed: false, throw_pressed: false,
                     use_held: false,
                 }
             } else {
@@ -868,6 +942,7 @@ impl Game {
                     down: self.down_held,
                     equip_pressed,
                     use_pressed,
+                    throw_pressed,
                     use_held: self.use_held,
                 }
             };
@@ -921,6 +996,10 @@ impl Game {
                         c.step(PHYS_DT, terrain, lion_pos, wh);
                     }
                 }
+                // …and what is in the air meets them: a thrown body is a
+                // body of the level's own `POCISK` class, flying its
+                // record's launch, reaching with the window its rows arm.
+                step_throws(&mut self.thrown, &mut self.creatures, level, terrain, (ww, wh));
                 tick_gadgets(&mut self.gadgets, level, lion);
                 for it in &mut self.items {
                     if it.collect(lion.x, lion.y) {
@@ -984,6 +1063,39 @@ impl Game {
                     // swings (see `Lion::fight_queued`).
                     lion.fight_press_spent();
                     log::info!("the buffered press answers with the next swing");
+                }
+                // The throw key: his own `A_RZUT`, which his script
+                // raises on `K_ALT` out of the standing states. What he
+                // throws is the fruit in the bag, whatever his hand holds
+                // — the record writes no tool condition and no
+                // ammunition rule, so the bag is where "he has nothing to
+                // throw" is answered. The fruit is NOT spent at the
+                // press: it is spent at the row its own picture lets go,
+                // so a throw cut short by a blow costs nothing.
+                if input.throw_pressed && self.throw_rows > 0 {
+                    start_throw(lion, &mut self.inventory, self.throw_rows);
+                }
+                if lion.throwing()
+                    && lion.throw_done() == self.throw_release_rows
+                    && let Some(record) = &self.throw_record
+                {
+                    if self.inventory.spend_fruit() {
+                        let (hx, hy) = throw_hand(lion);
+                        let id = self.throw_id;
+                        self.throw_id += 1;
+                        self.thrown.push(Thrown::new(record, (hx, hy), lion.facing, id));
+                        log::info!(
+                            "the fruit leaves his hand at ({hx:.0},{hy:.0}): tick {} of the \
+                             throw, the row its art has no fruit in it",
+                            self.throw_release_rows
+                        );
+                    } else {
+                        log::debug!(
+                            "the hand opens on nothing at ({:.0},{:.0}): the bag is empty",
+                            lion.x,
+                            lion.y
+                        );
+                    }
                 }
                 if let Some(target) = self.pry_target {
                     if lion.pry_done() >= self.pry_push_ticks
@@ -1076,6 +1188,7 @@ impl Game {
                     | Action::LookUp
                     | Action::LookDown
                     | Action::Pry
+                    | Action::Throw
                     | Action::Chisel
                     | Action::Dive
                     | Action::DiveOut
@@ -1113,6 +1226,14 @@ impl Game {
                 .pry_timeline
                 .as_ref()
                 .map(|t| (t, Tempo::Cycle(self.pry_ticks as f32 * PHYS_DT))),
+            // Letting go (A_RZUT): the authored row list, played once
+            // across exactly the ticks the physics were given for it — the
+            // same pairing as the stone gesture, and what makes the fruit
+            // leave the hand at the row the art opens it, not before.
+            Action::Throw => self
+                .throw_timeline
+                .as_ref()
+                .map(|t| (t, Tempo::Cycle(self.throw_rows as f32 * PHYS_DT))),
             // Cutting holds in the rock (A_KILOF): the authored row loop,
             // played once per pass — the same pass whose `m 9,-40` rows
             // moved him — so the chop and the pull end together.
@@ -1427,6 +1548,19 @@ impl Game {
                 None => (obj.anims.first().map_or(0, |a| a.frame as usize), false),
             };
             if let Some(spr) = object_sprite(level, obj, frame, mirrored) {
+                sprites.push(spr);
+            }
+        }
+
+        // What is in the air: the fruit the lion let go, flying the
+        // record its own class carries, and the smoke it turned into
+        // where it stopped. Drawn after the level and its animals so a
+        // body that crosses them is never hidden by them.
+        for t in &self.thrown {
+            let obj = &level.manifest.objects[t.src_index()];
+            let (anim, frame, mirrored) = t.frame_to_draw(obj);
+            let (x, y) = t.pos();
+            if let Some(spr) = actor_sprite(level, &obj.anims[anim].sheet, frame, mirrored, x, y) {
                 sprites.push(spr);
             }
         }
@@ -1797,6 +1931,134 @@ fn start_pry(
     }
     log::info!("the lion works on the boulder at ({bx:.0},{by:.0})");
     Some(wanted)
+}
+
+/// Where the fruit leaves the hand, measured off the last row of the
+/// `throw` sheet: that frame is 84×53 with its anchor 51,52 inside it,
+/// and the arm reaches the frame's right edge — 32 px forward of the
+/// anchor, 33 above it. ENGINE reading: the record gives no release
+/// point, the picture does; the ROW it belongs to is the record's own
+/// (see `throw_state_ticks`).
+const THROW_HAND: (f32, f32) = (32.0, -33.0);
+
+fn throw_hand(lion: &Lion) -> (f32, f32) {
+    let dir = if lion.facing == Facing::Right { 1.0 } else { -1.0 };
+    (lion.x + THROW_HAND.0 * dir, lion.y + THROW_HAND.1)
+}
+
+/// The length of the throw in physics ticks, and the tick its LAST row
+/// begins at. The .MOV rows are milliseconds at four times the state's
+/// own clock (the same reading every other state here uses), and the
+/// window plays the row list evenly across the ticks the lion's state
+/// lasts — so the release tick is asked of the very animator the draw
+/// path uses, and the physics and the picture cannot drift apart: the
+/// fruit is let go at the first tick that draws the last frame, and not
+/// one tick before it.
+fn throw_state_ticks(tl: &StateTimeline) -> (i64, i64) {
+    let row_ticks = |d: u32| (d as f32 / 4.0 / 1000.0 / PHYS_DT).round() as i64;
+    let rows: i64 = tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum();
+    let last = match tl.timeline.len() {
+        0..=1 => return (rows, 0),
+        n => n - 1,
+    };
+    if rows <= 0 {
+        return (0, 0);
+    }
+    let mut a = Animator::new();
+    a.set_timeline(tl, Tempo::Cycle(rows as f32 * PHYS_DT));
+    let release = (1..=rows)
+        .find(|_| a.advance_entry(PHYS_DT) == last)
+        .unwrap_or(rows);
+    (rows, release)
+}
+
+/// The throw asked for. He needs something to throw, and it is the fruit
+/// in the bag rather than the thing in his hand: his script raises
+/// `A_RZUT` on `A_RZUT(1)=K_ALT` with no tool condition and no
+/// ammunition line anywhere, so the bag is the only place "he has nothing
+/// in his hand" can be answered. The fruit itself is spent later, at the
+/// row the hand opens (see the tick loop), so a gesture cut short by a
+/// blow costs him nothing.
+fn start_throw(lion: &mut Lion, inventory: &mut Inventory, rows: i64) -> bool {
+    if inventory.count(ItemKind::Coconut) == 0 {
+        log::debug!("nothing to throw at ({:.0},{:.0}): the bag is empty", lion.x, lion.y);
+        return false;
+    }
+    if !lion.start_throw(rows) {
+        return false;
+    }
+    log::info!("the lion draws back the fruit he carries, {} rows of A_RZUT", rows);
+    true
+}
+
+/// One physics tick of everything in the air: the body flies under its
+/// own record's launch, reaches an animal once (the same one-hit-per-id
+/// law one machete blow uses, with the blow's force — it is his throw,
+/// and it must reach what his arm reaches), and is spent by the meeting:
+/// the reference's answer entry for `POCISK` ends by SPENDING the object.
+/// Anything the air gives up is taken out here, smoke included.
+fn step_throws(
+    thrown: &mut Vec<Thrown>,
+    creatures: &mut [Creature],
+    level: &LevelAssets,
+    terrain: &Terrain,
+    world: (f32, f32),
+) {
+    let objects = &level.manifest.objects;
+    for t in thrown.iter_mut() {
+        let obj = &objects[t.src_index()];
+        let what = kind_of(objects, t.src_index());
+        // The state that draws it runs on the physics clock, so the
+        // smoke of a body that stopped is over in the same time whether
+        // this run is live or recorded.
+        t.advance_playback(obj, PHYS_DT);
+        if t.flying() {
+            let here = thrown_box(level, t);
+            for c in creatures.iter_mut() {
+                if c.phase() == Phase::Dying || !boxes_hit(here, c.body_box()) {
+                    continue;
+                }
+                let before = c.hp();
+                if !c.hit_by_lion(t.id(), LION_CONTACT_DAMAGE) {
+                    continue;
+                }
+                log::info!(
+                    "the thrown {what} reaches the {} at ({:.0},{:.0}): life {} -> {}{}",
+                    kind_of(objects, c.src_index),
+                    c.x,
+                    c.y,
+                    before,
+                    c.hp(),
+                    if c.phase() == Phase::Dying { ", it dies" } else { "" }
+                );
+                t.spend();
+                break;
+            }
+        }
+        // The ground, the map's edge or the guard ends the flight; only
+        // the animal it met is already reported above.
+        let (was_flying, flown, x, y) = (t.flying(), t.flown(), t.pos().0, t.pos().1);
+        t.step(PHYS_DT, terrain, world);
+        if was_flying && !t.flying() {
+            log::info!(
+                "the thrown {what} comes down at ({x:.0},{y:.0}), {flown:.2} s into its flight"
+            );
+        }
+    }
+    thrown.retain(|t| t.alive());
+}
+
+/// The box a thrown body presents: the frame its own record draws, stood
+/// on the body's point (bottom-centre, as every body here is measured).
+/// The coconut's own picture is 12×13; what the record draws is what can
+/// be met, exactly as it is for the lion (`lion_body`).
+fn thrown_box(level: &LevelAssets, t: &Thrown) -> (f32, f32, f32, f32) {
+    let obj = &level.manifest.objects[t.src_index()];
+    let (anim, frame, _) = t.frame_to_draw(obj);
+    let (x, y) = t.pos();
+    let (w, h) = sheet_frame(level, &obj.anims[anim].sheet, frame)
+        .map_or((12.0, 13.0), |f| (f.w as f32, f.h as f32));
+    (x - w / 2.0, y - h, x + w / 2.0, y)
 }
 
 /// One physics tick of the cliff head: the boulders roll under their
@@ -3187,6 +3449,7 @@ fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>) -> &'stat
         Action::LookUp => "look_up",
         Action::LookDown => "look_dn",
         Action::Pry => "stone",
+        Action::Throw => "throw",
         Action::Chisel => "use",
         Action::Dive => "wet",
         Action::DiveOut => "dry",
@@ -3927,8 +4190,18 @@ fn hud_sprites(
 /// left set repeats its action at whatever the lion walks up to next — the
 /// use key once was, and a single X then worked every stone on the cliff
 /// without another press.
-fn take_presses(jump: &mut bool, equip: &mut bool, use_key: &mut bool) -> (bool, bool, bool) {
-    (std::mem::take(jump), std::mem::take(equip), std::mem::take(use_key))
+fn take_presses(
+    jump: &mut bool,
+    equip: &mut bool,
+    use_key: &mut bool,
+    throw_key: &mut bool,
+) -> (bool, bool, bool, bool) {
+    (
+        std::mem::take(jump),
+        std::mem::take(equip),
+        std::mem::take(use_key),
+        std::mem::take(throw_key),
+    )
 }
 
 /// Which way a lion frame is flipped: every sheet of his is drawn
@@ -4043,6 +4316,7 @@ fn main() -> std::process::ExitCode {
         falls: Vec::new(),
         boulders: Vec::new(),
         use_latch: false,
+        throw_latch: false,
         use_held: false,
         left_held: false,
         up_held: false,
@@ -4065,6 +4339,12 @@ fn main() -> std::process::ExitCode {
         pry_timeline: None,
         pry_ticks: 0,
         pry_push_ticks: 0,
+        throw_timeline: None,
+        throw_rows: 0,
+        throw_release_rows: 0,
+        throw_record: None,
+        thrown: Vec::new(),
+        throw_id: 1,
         pry_target: None,
         chisel_zone: None,
         chisel_timeline: None,
@@ -4126,18 +4406,72 @@ mod tests {
     use super::*;
     use std::path::Path;
 
+    /// The fruit is let go at the picture, not at the keypress: the tick
+    /// the game releases on is the tick the window starts drawing the
+    /// LAST frame of the `throw` sheet. Measured off the sheet, frames
+    /// 0..6 of the gesture still carry the 12×13 fruit in the hand (it
+    /// is the same sprite the level's trees hang), and the last two draw
+    /// the arm finished with nothing in it — so the row the art opens
+    /// the hand and the row the physics lets go are one row.
+    #[test]
+    fn the_fruit_is_let_go_as_the_last_picture_of_the_throw_begins() {
+        let m = zaria();
+        let tl = find_timeline(&m.animations, "A_RZUT", "throw")
+            .cloned()
+            .expect("A_RZUT rows");
+        let (rows, release) = throw_state_ticks(&tl);
+        assert_eq!(tl.timeline.len(), 8, "the authored gesture is eight rows");
+        assert!(tl.timeline.iter().all(|(_, d)| *d == 300), "eight rows of 300 ms");
+        assert_eq!(rows, 72, "…played at the state-feed scale this engine uses");
+        assert!(
+            (rows - 9..rows).contains(&release),
+            "the hand opens inside the last row — the empty arm — and not before it"
+        );
+
+        // Driven exactly as the draw path drives a state, frame 7 — the
+        // first empty hand — is on screen from precisely that tick and
+        // from no earlier one. The release is read off the same row
+        // clock on purpose: the two cannot drift apart.
+        let mut a = Animator::new();
+        a.set_timeline(&tl, Tempo::Cycle(rows as f32 * PHYS_DT));
+        let mut first_empty_hand = None;
+        for tick in 1..=rows {
+            if a.advance(PHYS_DT) == tl.timeline.len() - 1 && first_empty_hand.is_none() {
+                first_empty_hand = Some(tick);
+            }
+        }
+        assert_eq!(
+            first_empty_hand,
+            Some(release),
+            "the picture opens the hand at the tick the physics lets go"
+        );
+    }
+
     #[test]
     fn a_key_press_is_one_physics_tick_not_a_state() {
         // X is a press: one tick sees it and it is gone again. Latched, one
         // press would work every stone the lion walks up to, and the
         // level's three stations are meant to cost three presses.
-        let (mut jump, mut equip, mut use_key) = (false, false, false);
-        assert_eq!((false, false, false), take_presses(&mut jump, &mut equip, &mut use_key));
+        let (mut jump, mut equip, mut use_key, mut throw_key) = (false, false, false, false);
+        assert_eq!(
+            (false, false, false, false),
+            take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key)
+        );
         jump = true;
         use_key = true;
-        assert_eq!((true, false, true), take_presses(&mut jump, &mut equip, &mut use_key));
-        assert_eq!((false, false, false), take_presses(&mut jump, &mut equip, &mut use_key));
-        assert_eq!((false, false, false), take_presses(&mut jump, &mut equip, &mut use_key));
+        throw_key = true;
+        assert_eq!(
+            (true, false, true, true),
+            take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key)
+        );
+        assert_eq!(
+            (false, false, false, false),
+            take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key)
+        );
+        assert_eq!(
+            (false, false, false, false),
+            take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key)
+        );
     }
 
     #[test]

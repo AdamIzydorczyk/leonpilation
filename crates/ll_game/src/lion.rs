@@ -30,8 +30,8 @@ use crate::terrain::Terrain;
 pub const PHYS_DT: f32 = 1.0 / 120.0;
 
 const JUMP_VELOCITY: f32 = 520.0;
-const GRAVITY_RISE: f32 = 1200.0;
-const GRAVITY_FALL: f32 = 1800.0; // 1.5x rise
+pub(crate) const GRAVITY_RISE: f32 = 1200.0;
+pub(crate) const GRAVITY_FALL: f32 = 1800.0; // 1.5x rise
 const APEX_HANG: f32 = 0.5; // half gravity near the apex while held
 const APEX_THRESHOLD: f32 = JUMP_VELOCITY * 0.4;
 const MAX_FALL: f32 = 700.0; // 700 px/s * PHYS_DT = 5.8 px/tick, well under thin geometry
@@ -204,6 +204,10 @@ pub struct StepInput {
     /// A fresh "use the held tool" press this tick (the level's
     /// machinery answers it, not the lion's movement).
     pub use_pressed: bool,
+    /// A fresh "let go with what I am carrying" press this tick
+    /// (`K_ALT` of his records; the caller answers it with `A_RZUT`,
+    /// exactly as it answers `use_pressed` with the attack states).
+    pub throw_pressed: bool,
     /// The tool key currently down. The records raise their attack
     /// states at EVERY row of the running one on `K_FIRE`, and the
     /// reference build evaluates those conditions against the live
@@ -355,6 +359,14 @@ pub enum Action {
     /// works on something with the tool in hand. Feet planted, the
     /// gesture played once.
     Pry,
+    /// The authored throw (`A_RZUT`, `seq=throw`): eight 300 ms rows,
+    /// `F=0,0` (no push) under a `T=10,10` cap — he stands and lets go.
+    /// His own raiser is `A_RZUT(1)=K_ALT`, and the record never says at
+    /// which row the fruit leaves his hand: the picture answers that, and
+    /// the caller releases it at the LAST row, the first one whose art has
+    /// no fruit in it (see `start_throw`). The `_UP` variant
+    /// (`A_RZUT_UP`, `seq=i`) is the same ask on air and is not run yet.
+    Throw,
     /// The authored pickaxe climb (`A_KILOF`, `seq=use`): he cuts holds
     /// in the rock and the state's own rows pull him up them. Only the
     /// level's `KILOF_PL` box starts it; only its `RECT` band ends it.
@@ -485,6 +497,13 @@ pub struct Lion {
     /// puts the tool into the thing. See `start_pry`.
     pry_ticks: i64,
     pry_done: i64,
+    /// Ticks left of the throw (`A_RZUT`, `BY_TIME`), and the ticks of it
+    /// already played. The caller watches `throw_done` for the row the art
+    /// lets go at: the fruit is released at the row where his hand is
+    /// open and empty, never at the first row of the gesture. See
+    /// `start_throw`.
+    throw_ticks: i64,
+    throw_done: i64,
     /// The lion's life. The original starts a level at energy 100 —
     /// the value its own level-start verb stores for the lion
     /// (reference PR-550, ported ll_level.c 0x50380) — and the HUD's
@@ -987,7 +1006,7 @@ impl Lion {
         if self.chisel_ticks > 0 || !self.chisel_here() || z.pass_ticks <= 0 {
             return false;
         }
-        if self.diving() || self.pry_ticks > 0 || self.climbing {
+        if self.diving() || self.pry_ticks > 0 || self.throwing() || self.climbing {
             return false;
         }
         self.chisel_ticks = z.pass_ticks;
@@ -1019,7 +1038,12 @@ impl Lion {
         // falling ones — his fight states and the hit reaction do not
         // (the script simply never writes that raiser for them), so
         // attacking or reeling over the water stays dry.
-        if self.diving() || self.pry_ticks > 0 || self.climbing || self.fighting() || self.hurting()
+        if self.diving()
+            || self.pry_ticks > 0
+            || self.throwing()
+            || self.climbing
+            || self.fighting()
+            || self.hurting()
         {
             return false;
         }
@@ -1113,6 +1137,7 @@ impl Lion {
         self.fight_phase = 0;
         self.hit_ticks = 0;
         self.pry_ticks = 0;
+        self.throw_ticks = 0;
         self.chisel_ticks = 0;
         self.climbing = false;
         self.vx = 0.0;
@@ -1135,7 +1160,8 @@ impl Lion {
     /// the rows owns the timing. Only a lion standing still on the
     /// ground can begin one, and one gesture cannot be started twice.
     pub fn start_pry(&mut self, ticks: i64) -> bool {
-        if self.pry_ticks > 0 || !self.grounded() || self.climbing || ticks <= 0 {
+        if self.pry_ticks > 0 || self.throwing() || !self.grounded() || self.climbing || ticks <= 0
+        {
             return false;
         }
         self.pry_ticks = ticks;
@@ -1152,6 +1178,54 @@ impl Lion {
     /// being worked on at the row where the art does it.
     pub fn pry_done(&self) -> i64 {
         self.pry_done
+    }
+
+    // ---- throwing ------------------------------------------------------
+    //
+    // `A_RZUT` (`seq=throw`) is authored the way the stone gesture is:
+    // `control=BY_TIME|CHECK_ALL|FRAME_REV`, `F=0,0` (nothing pushes
+    // him), `T=10,10` (the body is not his to run with), eight 300 ms
+    // rows and no loop. What it does with the fruit is not in the
+    // record at all — the record only says `A_RZUT(1)=K_ALT` raises it —
+    // so the engine reads the release off the picture: the last row of
+    // the list is the first one whose art has no fruit in it, and that
+    // is the row the caller lets go on.
+
+    /// Let go with what he is carrying: the rows run with the feet
+    /// planted, and the caller watches `throw_done()` for the row that
+    /// opens the hand. Asked for on air it is refused — his script keeps
+    /// a separate record for that (`A_RZUT_UP`, `seq=i`), and its own
+    /// exits hand the ground pose straight to `A_FALL_DOWN` the moment
+    /// it is on air.
+    pub fn start_throw(&mut self, rows: i64) -> bool {
+        if self.throw_ticks > 0
+            || self.pry_ticks > 0
+            || self.hit_ticks > 0
+            || self.fighting()
+            || self.diving()
+            || self.diving_out()
+            || self.departing()
+            || self.chiselling()
+            || self.climbing
+            || !self.grounded()
+            || rows <= 0
+        {
+            return false;
+        }
+        self.throw_ticks = rows;
+        self.throw_done = 0;
+        true
+    }
+
+    /// Whether a throw is still being played.
+    pub fn throwing(&self) -> bool {
+        self.throw_ticks > 0
+    }
+
+    /// Rows of the throw already played, for the same reason as
+    /// `pry_done()`: the picture, not the caller, says which row lets go.
+    pub fn throw_done(&self) -> i64 {
+        self.throw_done
     }
 
     // ---- fighting and being hit -----------------------------------------
@@ -1185,6 +1259,7 @@ impl Lion {
             || self.diving()
             || self.diving_out()
             || self.pry_ticks > 0
+            || self.throwing()
             || self.climbing
             || self.chisel_ticks > 0
             || self.departure_ticks > 0
@@ -1445,6 +1520,11 @@ impl Lion {
         // else was running.
         self.fight_phase = 0;
         self.pry_ticks = 0;
+        // A throw cut before its last row never let go of anything: the
+        // caller's release watch needs a live gesture, and this one is
+        // over — no fruit is spent.
+        self.throw_ticks = 0;
+        self.throw_done = 0;
         self.hit_ticks = len_ticks.max(1);
         let away = if self.x - from_x > 0.5 {
             1.0
@@ -1554,6 +1634,8 @@ impl Lion {
             dive_paid: false,
             pry_ticks: 0,
             pry_done: 0,
+            throw_ticks: 0,
+            throw_done: 0,
             energy: ENERGY_AT_START,
             hurt_cd: 0.0,
             hit_ticks: 0,
@@ -1625,6 +1707,9 @@ impl Lion {
         self.hit_ticks = 0;
         self.hurt_cd = 0.0;
         self.fight_phase = 0;
+        // …and so does a throw: the fruit was not let go, and no fruit
+        // was spent, so nothing is left hanging in the world.
+        self.throw_ticks = 0;
         self.fight_blows.clear();
         self.fight_cycle = None;
         self.fight_armed = None;
@@ -1680,6 +1765,8 @@ impl Lion {
             }
         } else if self.pry_ticks > 0 {
             Action::Pry
+        } else if self.throw_ticks > 0 {
+            Action::Throw
         } else if self.climbing {
             Action::Climb
         } else if self.grounded() && self.up_intent && self.vx.abs() <= WALK_EPS {
@@ -2029,11 +2116,19 @@ impl Lion {
             down: false,
             equip_pressed: false,
             use_pressed: false,
+            throw_pressed: false,
             use_held: false,
         };
         let input = if self.pry_ticks > 0 && self.grounded() && !self.climbing {
             self.pry_ticks -= 1;
             self.pry_done += 1;
+            &planted
+        } else if self.throw_ticks > 0 && self.grounded() && !self.climbing {
+            // His arm is out and his feet are planted: the same
+            // neutrality as the stone gesture. Losing the ground ends it
+            // (`CHECK_ALL`), and the fruit was never let go.
+            self.throw_ticks -= 1;
+            self.throw_done += 1;
             &planted
         } else if self.hit_ticks > 0 || self.fighting() {
             // The hit throws the body and the attack plants the feet:
@@ -2049,6 +2144,11 @@ impl Lion {
             &planted
         } else {
             self.pry_ticks = 0;
+            self.throw_ticks = 0;
+            // A gesture that is over keeps no row count: the count is
+            // the caller's way of watching a live one, and a stale value
+            // must never look like a release row.
+            self.throw_done = 0;
             input
         };
 
@@ -2524,6 +2624,7 @@ mod tests {
             down: false,
             equip_pressed: false,
             use_pressed: false,
+            throw_pressed: false,
             use_held: false,
         };
         let mut lion = Lion::new(300.0, 599.0);
@@ -2939,6 +3040,7 @@ mod tests {
      equip_pressed: false,
      use_pressed: false,
      use_held: false,
+     throw_pressed: false,
  };
         for _ in 0..30 {
             lion.step(&input, &terrain, 2240.0);
@@ -2967,7 +3069,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false, use_held: false,
+                equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
             };
             lion.step(&input, &terrain, 2240.0);
             apex = apex.min(lion.y);
@@ -2998,7 +3100,7 @@ mod tests {
                 jump_held: i == 0, // released immediately: tap hop
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false, use_held: false,
+                equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
             };
             lion.step(&input, &terrain, 2240.0);
             apex = apex.min(lion.y);
@@ -3040,6 +3142,7 @@ mod tests {
      equip_pressed: false,
      use_pressed: false,
      use_held: false,
+     throw_pressed: false,
  };
                 lion.step(&input, &edge, 2240.0);
                 if press_at.is_some() {
@@ -3076,6 +3179,7 @@ mod tests {
      equip_pressed: false,
      use_pressed: false,
      use_held: false,
+     throw_pressed: false,
  };
             lion.step(&input, &terrain, 2240.0);
             pressed |= press;
@@ -3196,6 +3300,7 @@ mod tests {
                 equip_pressed: false,
                 use_pressed: false,
                 use_held: false,
+                throw_pressed: false,
             };
         for _ in 0..60 {
             lion.set_climb(Some(ladder_zone()));
@@ -3235,6 +3340,7 @@ mod tests {
                 equip_pressed: false,
                 use_pressed: false,
                 use_held: false,
+                throw_pressed: false,
             };
         for _ in 0..60 {
             lion.set_climb(Some(ladder_zone()));
@@ -3270,6 +3376,7 @@ mod tests {
                 equip_pressed: false,
                 use_pressed: false,
                 use_held: false,
+                throw_pressed: false,
             };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&up, &terrain, 2240.0);
@@ -3301,6 +3408,7 @@ mod tests {
                 equip_pressed: false,
                 use_pressed: false,
                 use_held: false,
+                throw_pressed: false,
             };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&up, &terrain, 2240.0);
@@ -3326,6 +3434,7 @@ mod tests {
                 equip_pressed: false,
                 use_pressed: false,
                 use_held: false,
+                throw_pressed: false,
             };
         for _ in 0..20 {
             lion.step(&up, &terrain, 2240.0);
@@ -3360,6 +3469,7 @@ mod tests {
             down: true,
             equip_pressed: false,
             use_pressed: false,
+            throw_pressed: false,
             use_held: false,
         };
         for _ in 0..20 {
@@ -3396,6 +3506,7 @@ mod tests {
                 equip_pressed: false,
                 use_pressed: false,
                 use_held: false,
+                throw_pressed: false,
             };
         lion.step(&space, &terrain, 2240.0);
         assert!(!lion.grounded(), "Space is the jump key");
@@ -3437,7 +3548,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false, use_held: false,
+                equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
             };
             lion.step(&jump, &terrain, 2240.0);
         }
@@ -3480,7 +3591,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false, use_held: false,
+                equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
             };
             lion.step(&jump, &terrain, 2240.0);
             if !lion.grounded() && lion.y > 672.0 {
@@ -3519,7 +3630,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false, use_held: false,
+                equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
             };
             lion.step(&step, &terrain, 2240.0);
         }
@@ -3559,7 +3670,7 @@ mod tests {
                 jump_held: true,
                 up: false,
                 down: false,
-                equip_pressed: false, use_pressed: false, use_held: false,
+                equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
             };
             lion.step(&step, &terrain, 2240.0);
         }
@@ -3587,6 +3698,7 @@ mod tests {
                 equip_pressed: false,
                 use_pressed: false,
                 use_held: false,
+                throw_pressed: false,
             };
         for _ in 0..3 {
             lion.set_climb(Some(ladder_zone()));
@@ -3604,6 +3716,7 @@ mod tests {
                 equip_pressed: false,
                 use_pressed: false,
                 use_held: false,
+                throw_pressed: false,
             };
         lion.set_climb(Some(ladder_zone()));
         lion.step(&space, &terrain, 2240.0);
@@ -4119,6 +4232,7 @@ mod tests {
             down: false,
             equip_pressed: false,
             use_pressed: false,
+            throw_pressed: false,
             use_held: false,
         };
         lion.step(&space, &terrain, 2240.0);
@@ -4478,6 +4592,87 @@ mod tests {
         assert_eq!((lion.x, lion.y), taken, "the two of them, gone");
         assert_eq!(lion.action(), Action::Departure);
         assert!(!lion.start_departure(93), "and it is not asked twice");
+    }
+
+    /// `A_RZUT` is a gesture with a row list of its own: it runs exactly
+    /// those rows, with the feet planted and the body nowhere nearer the
+    /// target than it was, and then his arm is back. The caller watches
+    /// `throw_done` for the row it lets go at, so the count is part of
+    /// the contract, not an implementation detail.
+    #[test]
+    fn the_throw_gesture_runs_the_rows_its_record_writes() {
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(400.0, 640.0);
+        settle(&mut lion, &terrain);
+        let (x0, y0) = (lion.x, lion.y);
+
+        assert!(lion.start_throw(72), "on the ground, asked once, it starts");
+        assert_eq!(lion.action(), Action::Throw);
+        let mut steps = 0;
+        while lion.throwing() && steps < 400 {
+            lion.step(&StepInput::default(), &terrain, 2240.0);
+            steps += 1;
+            assert_eq!(lion.throw_done(), steps, "the count is the rows it has played");
+            assert!(lion.grounded(), "the gesture never leaves the ground");
+        }
+        assert_eq!(steps, 72, "the rows the record writes are the rows it runs");
+        assert!(!lion.throwing());
+        assert_eq!(lion.action(), Action::Idle, "then his arm is back");
+        assert_eq!((lion.x, lion.y), (x0, y0), "he throws standing still");
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+        assert_eq!(lion.throw_done(), 0, "a finished gesture keeps no count");
+
+        // Asked again while it is running, it is not a longer gesture.
+        assert!(lion.start_throw(72));
+        assert!(!lion.start_throw(72), "one gesture at a time");
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+        assert!(lion.throwing());
+
+        // Off the ground his script keeps a different record (`A_RZUT_UP`)
+        // and the ground pose hands itself to `A_FALL_DOWN` on air, so
+        // the walk-and-throw ask is refused rather than answered wrong.
+        let mut air = Lion::new(400.0, 640.0);
+        settle(&mut air, &terrain);
+        let jump = StepInput {
+            dir: 1,
+            push: 1,
+            jump_pressed: true,
+            jump_held: true,
+            up: false,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+            throw_pressed: false,
+            use_held: false,
+        };
+        for _ in 0..20 {
+            air.step(&jump, &terrain, 2240.0);
+        }
+        assert!(!air.grounded(), "he is off the ground");
+        assert!(!air.start_throw(72), "and the throw is refused");
+    }
+
+    /// A blow is raised over every state (`AC_ENEMY_ATC` out of `A_RZUT`
+    /// in his own record): the gesture stops, and its release count goes
+    /// with it — the fruit was never let go, so it is still in the bag.
+    #[test]
+    fn a_blow_cancels_a_throw_before_the_hand_opens() {
+        let terrain = flat_terrain();
+        let mut lion = Lion::new(400.0, 640.0);
+        settle(&mut lion, &terrain);
+        assert!(lion.start_throw(72));
+        for _ in 0..30 {
+            lion.step(&StepInput::default(), &terrain, 2240.0);
+        }
+        assert_eq!(lion.throw_done(), 30, "the count is where the caller can see it");
+        assert!(lion.hit_from(500.0, LION_CONTACT_DAMAGE, 24));
+        assert!(!lion.throwing(), "the blow answers the gesture");
+        assert_eq!(lion.action(), Action::Hit);
+        assert_eq!(lion.throw_done(), 0, "so no later tick can let go of anything");
+
+        // The other states answer the same way: a throw is not asked for
+        // in the middle of another one, and does not start over a blow.
+        assert!(!lion.start_throw(72), "not while he is reeling");
     }
 
     #[test]
