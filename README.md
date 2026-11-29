@@ -1239,14 +1239,29 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # difference — sound is an output of the world here, never an input to
 # it, and every scenario in this file stays reproducible with or without
 # a sound card.
-# What answers with them so far is EXACTLY what this level authored, the
-# five placements above, and nothing else: its two tools play `przedm`
-# when they are picked up, its question-mark boxes play `surprise` as
-# they open (whether or not they had anything to hand over — the word is
-# on the opening), and its crown plays `korona` as it turns. The rest of
-# the list waits for the events that would use it, in this engine's own
-# log lines, and `metal`/`przedm`/`liszka` wait for the reading of the
-# name law that justifies them.
+# What answers with them so far is EXACTLY what this level authored — its
+# five placements, and the lion's own body. Nothing is invented between
+# the event and the file: the events are matched to rows BY THE ROW'S OWN
+# NAME, which is the level's naming law doing the work (a row is named for
+# the thing that makes it, and the lion's rows are named for him). Its two
+# tools play `przedm` when they are picked up, its question-mark boxes
+# play `surprise` as they open (whether or not they had anything to hand
+# over — the word is on the opening), and its crown plays `korona` as it
+# turns; and of the lion himself, the jump off the ground plays `jump`,
+# the water taking him plays `wpad` — the same word the authored `A_WPAD`
+# this state is made of — the way back out plays `lewzwody` (`lew` +
+# `wody`), and the blow that reaches him plays `au`, the only cry in the
+# list. The engine only ever asks for a row by its authored name; a level
+# whose list does not carry that word is silent for that event, so a
+# different level's list changes what is heard and nothing else.
+# WHY `lewzwody` MATTERS MORE THAN ITS NAME: of the 27 rows, 26 ask 16 400
+# Hz and exactly ONE asks lower — 13 400 — and that one is the lion in the
+# water. The level pitched his underwater voice DOWN, and it wrote it as a
+# number in its own list rather than as an effect: this is what the
+# asked-rate law above is for, and the log line below is what it sounds
+# like. `metal` (1.64 s, flat), `liszka`/`liszkat` and the standing
+# `wodospad` wait for the reading of the name law that justifies them, not
+# for a slot in the code.
 cargo run -p ll_game -q -- --spawn "260,200" --steps 500 --script "a3"
 RUST_LOG=info,ll_game::sound=debug  # and the level says, in its own words:
 #   [INFO ll_game::sound] sound: Default Audio Device at 44100 Hz — 27 samples
@@ -1255,7 +1270,7 @@ RUST_LOG=info,ll_game::sound=debug  # and the level says, in its own words:
 #   [DEBUG ll_game::sound] sound: przedm.wav plays for 1300 ms at the asked rate
 # 1300 ms is the law, measured: that file is 21 328 frames at its OWN 11 025
 # Hz — 1.93 s — and 21 328 / 16 400 is 1.30 s, which is what the level asked
-# for and what plays. (`korona.wav`: 15 298 frames at 16 000 → 956 s-of-file,
+# for and what plays. (`korona.wav`: 15 298 frames at 16 000 → 956 ms of file,
 # 933 ms played. `lewzwody.wav` is the one row asked DOWN: 16 298 at 16 000 →
 # 1.02 s, played at 13 400 → 1 216 ms.) The same run with `--mute` logs
 # "sound: --mute — the level runs silent" and ends on the SAME picture
@@ -1264,6 +1279,17 @@ RUST_LOG=info,ll_game::sound=debug  # and the level says, in its own words:
 # sound on, `--spawn "1500,190" --steps 600 --script "w4.9"` still ends at
 # bea0f98a20a0ea7f93fc77c4f309e42cad6c7b93fba565e2c024821135ed8664 — the
 # audio thread never reaches the simulation.
+cargo run -p ll_game -q -- --spawn "1150,660" --steps 400 --script "a1"
+RUST_LOG=info,ll_game::sound=debug  # the lion's own verbs, same one line each:
+#   [INFO ll_game::lion] the lion goes into the water at (1143,674) facing Left
+#   [DEBUG ll_game::sound] sound: wpad.wav plays for 1513 ms at the asked rate
+#   [DEBUG ll_game::sound] sound: lewzwody.wav plays for 1216 ms at the asked rate
+#   [INFO ll_game] the nosorog hits the lion for 10 at (1699,671): energy 90
+#   [DEBUG ll_game::sound] sound: au.wav plays for 394 ms at the asked rate
+#   [DEBUG ll_game::sound] sound: jump.wav plays for 642 ms at the asked rate
+# Nothing about the run changes: `--spawn "1150,660" --steps 400 --script
+# "a1"` with `--mute` and without it both write
+# 4d6b0ec7abe5408ef14dcf37581042e0af253fb5f2ee0c275cfed7b088ec4764.
 # THE LOOK OF THEM — what the original actually draws. Its power-ups are
 # PROPS with their own art, placed by the level that can offer them:
 # KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of

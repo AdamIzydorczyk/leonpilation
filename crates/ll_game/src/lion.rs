@@ -1853,6 +1853,16 @@ impl Lion {
         self.grounding.is_some()
     }
 
+    /// True while the body is in the arc of a jump it asked for — his own
+    /// verb, not any fall. The level's water already asks for this split
+    /// inside `step` (`Water::column_at`: a leap crosses the head of a
+    /// fall, a step does not), and the sound list asks for it too: ZARIA.01
+    /// writes a row named `jump` for exactly this and nothing else, so the
+    /// one who knows which leaving-the-ground he chose is the lion.
+    pub fn in_jump(&self) -> bool {
+        self.in_jump
+    }
+
     /// Stand on a temporary support — a gadget's animated surface
     /// (the catapult plant while its throw cycle plays). The caller
     /// re-applies it each tick while active, exactly like terrain

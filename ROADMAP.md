@@ -500,10 +500,17 @@ opening chain. Concrete gaps to close:
   simulation cannot tell (`--spawn "1500,190" --steps 600 --script
   "w4.9"` ends at the same hash with sound on). Playing today: exactly
   the five placements this level authored — `przedm` on both tool
-  pickups, `surprise` as each box opens, `korona` as the crown turns.
-  Still open, in this order: the lion's own verbs (the rows are named for
-  them — `miecz`, `jump`, `rzut`, `kilof`, `kokos`, `au`, `lewglaz`,
-  `lewzwody`, `wpad`), the animals by the `-at`/`-de` law (`pajakat`,
+  pickups, `surprise` as each box opens, `korona` as the crown turns —
+  and the lion's own body, matched to the bank BY THE ROW'S OWN NAME:
+  `jump` off the ground, `wpad` as the water takes him (the same word as
+  the authored `A_WPAD`), `lewzwody` as he comes out of it, `au` when a
+  blow reaches him. That last pair is the proof the asked-rate law is
+  real and not a knob: 26 of the 27 rows ask 16 400 Hz and exactly ONE
+  asks lower, 13 400, and that one is the lion in the water — the level
+  pitched his underwater voice down and wrote it as a number in its own
+  list. Still open, in this order: his HANDS — `miecz` at the strike,
+  `rzut` at the throw, `kokos` at the fruit, `kilof` and `lewglaz` at the
+  stone and the boulder — the animals by the `-at`/`-de` law (`pajakat`,
   `nosoat`, `sepat`…), the level's STANDING sounds — `wodospad` while its
   three authored columns stand, and the lake — which need a loop that is
   started and stopped by state, not an event — and the `.MOD` music,

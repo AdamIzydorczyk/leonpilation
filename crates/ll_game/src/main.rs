@@ -1121,7 +1121,32 @@ impl Game {
                 // And the level's place for the pickaxe, offered the same
                 // way: the box decides when the lion's own state answers.
                 lion.set_chisel(self.chisel_zone);
+                // His own verbs, and the level's water: read as edges of
+                // states the simulation already runs, so nothing here
+                // decides whether a verb happened. Captured before the
+                // step because the step is what changes them.
+                let was = (lion.in_jump(), lion.diving(), lion.diving_out());
                 lion.step(&input, terrain, ww);
+                // And answered with the level's OWN word for each, which
+                // is the row its sound list names: row 1 is `jump.wav`;
+                // row 4 is `wpad.wav` — "fall in", the same word the
+                // authored `A_WPAD` this state is made of; and row 25 is
+                // `lewzwody.wav` = `lew` + `wody`, the lion in the water,
+                // which is the state `A_WYJSCIE` (the way out) actually
+                // is. That last row is also the one row of the list asked
+                // for a LOWER rate than the rest (13 400 against 16 400):
+                // the sound of him in the water is pitched down, and the
+                // asked-rate law in `sound` is what makes that audible
+                // rather than a number in a manifest.
+                if !was.0 && lion.in_jump() {
+                    self.sound.play("jump.wav");
+                }
+                if !was.1 && lion.diving() {
+                    self.sound.play("wpad.wav");
+                }
+                if !was.2 && lion.diving_out() {
+                    self.sound.play("lewzwody.wav");
+                }
                 // Both water states end only at their own length
                 // (`AC_BREAK_NEXT`), and the last one hands to `A_DRAP` —
                 // the pose this engine already runs as the lion's ordinary
@@ -3499,6 +3524,10 @@ fn step_fight(
                 continue;
             }
             if lion.hit_from(c.x, dmg, hit_len) {
+                // Row 12 of the level's list is `au.wav` — the lion's own
+                // cry, and the only row in it that is a cry. It answers
+                // the hit, not the animal that dealt it.
+                sound.play("au.wav");
                 log::info!(
                     "the {} hits the lion for {dmg:.0} at ({:.0},{:.0}): energy {:.0}",
                     kind_of(objects, c.src_index),

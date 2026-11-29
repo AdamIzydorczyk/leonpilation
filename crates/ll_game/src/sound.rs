@@ -115,11 +115,17 @@ struct Sample {
     data: Buffer,
 }
 
-/// The level's samples, ready to play, addressed by the row index an
-/// authored `sample=` writes.
+/// The level's samples, ready to play. Two ways in: by the row index an
+/// authored `sample=` writes, and by the row's NAME — which is how the
+/// engine's own events reach the bank, because the rows are named for the
+/// thing that makes the sound (`jump.wav` is the jump, `lewglaz.wav` is
+/// the lion at the boulder). A level whose list does not carry a name is
+/// silent for that event: the bank is the level's, and nothing here
+/// invents a row to fall back on.
 #[derive(Default)]
 pub struct Sound {
     by_index: HashMap<u32, Arc<Sample>>,
+    by_name: HashMap<String, Arc<Sample>>,
     /// The mixer the device thread reads; `None` is the quiet level.
     mixer: Option<Arc<Mutex<Mixer>>>,
     /// Held so the stream is not dropped: dropping it stops the sound.
@@ -155,6 +161,10 @@ impl Sound {
         };
         let rate = config.sample_rate();
         let by_index = load(bundle, &manifest.sounds, rate);
+        let by_name = by_index
+            .values()
+            .map(|s| (s.name.clone(), Arc::clone(s)))
+            .collect();
         let mixer = Arc::new(Mutex::new(Mixer {
             voices: Vec::new(),
             channels: usize::from(config.channels()).max(1),
@@ -170,7 +180,7 @@ impl Sound {
                      level asked for",
                     by_index.len()
                 );
-                Self { by_index, mixer: Some(mixer), _stream: Some(stream), rate }
+                Self { by_index, by_name, mixer: Some(mixer), _stream: Some(stream), rate }
             }
             Err(e) => {
                 log::info!("sound: {name} would not open ({e}): the level runs silent");
@@ -183,11 +193,27 @@ impl Sound {
     /// `sample=` addresses. Nothing happens for an index the level does
     /// not have — the cook already warned about that one.
     pub fn play_index(&self, index: u32) {
+        match self.by_index.get(&index) {
+            Some(sample) => self.start(sample),
+            None => log::debug!("sound: this level has no sample {index}"),
+        }
+    }
+
+    /// Plays the row named `name` (`"jump.wav"`, `"au.wav"`, …) — the
+    /// LEVEL's own word for the event, which is how a thing this engine
+    /// notices reaches a sound: the rows are named for the thing that
+    /// makes them, so the event and the file meet by name and nothing is
+    /// invented in between. A level whose list does not carry that row
+    /// stays silent for it.
+    pub fn play(&self, name: &str) {
+        match self.by_name.get(name) {
+            Some(sample) => self.start(sample),
+            None => log::debug!("sound: {name} is not in this level's list"),
+        }
+    }
+
+    fn start(&self, sample: &Arc<Sample>) {
         let Some(mixer) = &self.mixer else { return };
-        let Some(sample) = self.by_index.get(&index) else {
-            log::debug!("sound: this level has no sample {index}");
-            return;
-        };
         log::debug!(
             "sound: {} plays for {} ms at the asked rate",
             sample.name,
