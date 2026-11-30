@@ -698,7 +698,10 @@ green titles with name of level like in orginal" — decoding ZARIA1.IS
 frame-for-frame is what settled which is which); `KONIEC` rides the
 bundle for the GAME's end, which this build does not reach. Cards and
 films present on the film's own audio clock through the level's mixer,
-any key takes them down, and measurement runs never see them. DONE
+any NEWLY DEPRESSED key takes them down (a held key auto-repeats and
+is not a press; the end film is seen for 2 s first — the user saw
+the grab but no film when a hand still on the attack key skipped it
+at its first frame), and measurement runs never see them. DONE
 too, and NOT a film: what a lost
 life looks like — the original's black-screen cutscene of his own
 `A_DEAD` rows on the `death` sheet, the balloon deflation centred,

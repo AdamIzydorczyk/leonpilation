@@ -1094,11 +1094,19 @@ impl Game {
         let PhysicalKey::Code(code) = event.physical_key else { return };
         let down = event.state == ElementState::Pressed;
         log::debug!("key {code:?} {}", if down { "down" } else { "up" });
+        // A held key is NOT a key press. X11-style auto-repeat sends a
+        // fresh Pressed event for every repeat of a key being held, and
+        // those repeats were skipping every cutscene the moment it
+        // appeared (the user, 2026-11-30: winning with a hand still on
+        // the attack key ended the flight film before its first frame —
+        // "saw the grab, no film"). Only a key that was not already
+        // down counts as the press that takes a screen down.
+        let fresh = down && !event.repeat;
         // A spent life is deflating (`A_DEAD(33)=|K_ANY`): the state's
         // own named way out is any key at all, and it belongs to the
         // deflation alone — the key that skips it is not also a jump.
         if self.lion.as_ref().is_some_and(|l| l.deflating()) {
-            if down && let Some(lion) = &mut self.lion {
+            if fresh && let Some(lion) = &mut self.lion {
                 lion.skip_deflation();
             }
             return;
@@ -1107,16 +1115,22 @@ impl Game {
         // with the world running underneath: any key takes it down,
         // as the original's chain lets you push through its screens.
         if self.title.is_some() {
-            if down {
+            if fresh {
                 self.finish_title("skipped");
             }
             return;
         }
         // A film is played or skipped, never watched through with the
         // world running underneath: any key ends the one that stands,
-        // as the original's chain lets you push through its films.
+        // as the original's chain lets you push through its films —
+        // except the level's ENDING film, which gets seen for at least
+        // a beat first: it starts seconds after a fight the player is
+        // still pressing keys through, and it is the level's last
+        // picture. This engine's number, not a record's.
         if self.film.is_some() {
-            if down {
+            if fresh && !(self.win_film
+                && self.film.as_ref().is_some_and(|f| f.held_secs() < END_FILM_SEEN))
+            {
                 self.finish_film("skipped");
             }
             return;
@@ -2675,6 +2689,12 @@ impl Game {
         self.phys_steps >= sim_target(self.args.steps.as_ref(), self.script.as_ref())
     }
 }
+
+/// The least time the level's ENDING film stays up before a key may
+/// end it. It begins seconds after a fight the player is still keyed
+/// up in, and it is the level's last picture, so it gets seen for a
+/// beat first. This engine's number, not a record's.
+const END_FILM_SEEN: f64 = 2.0;
 
 /// The beat the green title card is held before the level is handed
 /// the window — long enough to read the chapter's name. This

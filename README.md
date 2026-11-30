@@ -1822,7 +1822,15 @@ RUST_LOG=info  # and the level says of its tune, at load:
 # play time with the pinned reader and presents frames on the film'S
 # OWN clock — the codec has no fps, its holds are whole DMA blocks of
 # 1/70 s, so the film's audio (through the level's own mixer) is its
-# length; a key skips it. A win plays BOTH parts of the level's own
+# length; a key skips it — but only a key NEWLY DEPRESSED. A HELD key
+# auto-repeats (X11 re-sends Pressed for every repeat), and those
+# repeats were ending every cutscene at its first frame: winning with
+# a hand still on the attack key cut the flight film to one
+# presentation (the user, 2026-11-30: "saw the grab, no film"). A
+# held key is not a press; the level's ENDING film further asks to be
+# SEEN for 2 s (`END_FILM_SEEN`, this engine's number) before even a
+# fresh key may end it — it starts seconds after a fight the player is
+# still keyed up in. A win plays BOTH parts of the level's own
 # ending: `A_ODLOT` inside the world, the vulture taking him, then the
 # level's named film carrying the two of them over the jungle to the
 # credits, and only then does the game let go of the window — a live

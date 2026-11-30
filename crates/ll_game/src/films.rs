@@ -79,6 +79,13 @@ impl FilmPlayer {
         self.elapsed_blocks() >= self.blocks
     }
 
+    /// How long the player has had it in view, in seconds. The window
+    /// guard asks whether a film has been SEEN at all before a key
+    /// may end it.
+    pub fn held_secs(&self) -> f64 {
+        self.started.elapsed().as_secs_f64()
+    }
+
     fn elapsed_blocks(&self) -> u64 {
         (self.started.elapsed().as_secs_f64() * BLOCKS_PER_SECOND) as u64
     }
