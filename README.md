@@ -1445,26 +1445,28 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # states own the clock — `ask_at` turns the state's `smpauto` row into
 # seconds by the same sum of row durations `strike_rows` uses for its
 # reach, so the sound and the art are on the same frame.
-# WHERE AN ATTACK IS HEARD: EXACTLY WHERE ITS STATE WRITES IT, EVEN WHEN
-# THAT IS EARLY. An animal's sound is its state's own row, and the level
-# does not agree with itself about where that row sits: `[A_ATAK]` of
-# `SEP.MOV` and `LICHA3.MOV` write `smpauto` on the very row that arms
-# `ATC_ON` (rows 4 and 3), so their cry is on the bite, while
-# `PAJAKZ.MOV` and `NOS.MOV` write it on their FIRST row and arm the bite
-# at rows 6 and 3 — so the spider hisses through its whole wind-up and the
-# rhino grunts 0.3 s before anything can reach the lion. That is played as
-# written. This engine moved such early asks to its bite once (`27b16b9`,
-# for the audible reason that the spider's `A_ATAK` is twelve rows of
-# 400 ms and its bite is armed at its SEVENTH, so a hiss at the first row
-# starts half a second before the bite — the desync the physics had
-# already fixed in `its_bite_is_open_where_its_own_rows_arm_it`), and
-# asked to choose, the ear said follow the level: the move is gone and
-# `an_ask_written_before_its_bite_is_heard_where_the_level_wrote_it` keeps
-# the record. What was NOT moved is the BITE: it stays at the rows
-# `ATC_ON`…`ATC_OFF` arm (`strike_rows`), because what reaches the lion
-# and what he hears are different questions and only the first was ever
-# this engine's to shape. The lion has no state-driven ask yet, so his
-# blade is taken at the same point by the older route:
+# WHERE AN ATTACK IS HEARD: AT THE BLOW. An animal's sound is its
+# state's own row, and the level does not agree with itself about where
+# that row sits: `[A_ATAK]` of `SEP.MOV` and `LICHA3.MOV` write
+# `smpauto` on the very row that arms `ATC_ON` (rows 4 and 3), so their
+# cry is on the bite, while `PAJAKZ.MOV` and `NOS.MOV` write it on their
+# FIRST row and arm the bite at rows 6 and 3 — taken as written the
+# spider hisses through its whole wind-up and the rhino grunts 0.3 s
+# before anything can reach the lion. This engine moved such early asks
+# to the blow once (`27b16b9`), reverted to the record (`e34959a`), and
+# lost the argument to the game itself: asked again with the level
+# running, the ear called the wind-up hiss a desync (2026-11-30), and
+# playability outranks the record here. An animal's ATTACK is now asked
+# at the LATER of the row written and the row that opens its reach
+# (`ask_at_strike`), so the hiss rides the bite. HURT and death stay
+# exactly as written — they are reactions, and `NOS.MOV`'s `[A_DOSTAL]`
+# bellows on its first row because its first row IS the tick the blow
+# lands. The BITE also stays where `ATC_ON`…`ATC_OFF` arm it
+# (`strike_rows`) — which is precisely the point: now the word and the
+# blow share one tick, which is what
+# `an_ask_written_before_its_bite_is_caught_up_to_the_bite` pins. The
+# lion has no state-driven ask yet, so his blade is taken at the same
+# point by the older route:
 # `Lion::fight_hit_open` is the first tick of the `ATC_ON`…`ATC_OFF`
 # window his own records arm.
 # The sounds are short (`pajakat` is 0.24 s) and one state asks once, not

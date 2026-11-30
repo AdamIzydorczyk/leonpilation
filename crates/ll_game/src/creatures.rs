@@ -402,8 +402,9 @@ impl Creature {
                 .map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
             strike_window: atk_anim.and_then(|i| strike_rows(&obj.anims[i])),
             // What its own states say they sound like, at the second in
-            // the state their own row asks.
-            ask_attack: ask_at(atk_anim.map(|i| &obj.anims[i])),
+            // the state their own row asks — the ATTACK caught up to
+            // its own strike (`ask_at_strike`), the reactions as written.
+            ask_attack: atk_anim.and_then(|i| ask_at_strike(&obj.anims[i])),
             ask_hurt: ask_at(hit_anim.map(|i| &obj.anims[i])),
             ask_death: ask_at(dead_anim.map(|i| &obj.anims[i])),
             asked: None,
@@ -893,15 +894,17 @@ impl Creature {
         // and the lion's blade is taken at the same point
         // (`Lion::fight_hit_open`).
 
-        // What the animal SOUNDS like is its state's own word, and it is
-        // asked at the state's own row, on the clock that state's art
-        // plays at — not at the edge of the bite. The level writes both
-        // and they are not always the same row: `[A_ATAK]` of `SEP.MOV`
-        // and `LICHA3.MOV` put `smpauto` on the very row that arms
-        // `ATC_ON`, and `[A_ATAK]` of `PAJAKZ.MOV` and `NOS.MOV` write it
-        // on their first row, with the bite several rows later. Where an
-        // animal's noise belongs is what its record says; the row is read
-        // at the same fraction of the state as its art and its reach.
+        // What the animal SOUNDS like is its state's own word, asked at
+        // the state's own row, on the clock that state's art plays at —
+        // with ONE exception: an ATTACK word written before its own
+        // `ATC_ON` is caught up to that row (`ask_at_strike`), so the
+        // hiss rides the blow, not the wind-up. That is the ear's
+        // ruling of 2026-11-30 — `PAJAKZ.MOV`'s word on its first row
+        // with the bite armed at row 6 reads as a desync, and
+        // playability outranks the record. Hurt and death are
+        // reactions, and they are heard exactly where written:
+        // `NOS.MOV`'s bellows on the first row of `[A_DOSTAL]` IS the
+        // tick the blow lands.
         let state = match self.phase {
             Phase::Dying => 2,
             Phase::Hit => 1,
@@ -1086,24 +1089,39 @@ fn strike_rows(anim: &ObjectAnim) -> Option<(f32, f32)> {
 /// so the first is the one: a state that wrote two would be asking twice,
 /// and that is a lion's fight state, not an animal's.
 ///
-/// Asked at exactly that row, and NOT at the bite: the level does not
-/// agree with itself — `[A_ATAK]` of `SEP.MOV` and `LICHA3.MOV` write
-/// `smpauto` on the row that arms `ATC_ON`, while `PAJAKZ.MOV` and
-/// `NOS.MOV` write it on their FIRST row, with the bite armed at rows 6
-/// and 3 — so the spider hisses through its whole wind-up and the rhino
-/// grunts 0.3 s before anything can reach the lion. That is the level's
-/// timing and it is played as written: an earlier build moved such asks
-/// to the bite (`27b16b9`), and the ear chose the record over it. Only
-/// the BITE stays where its own rows arm it (`strike_rows`) — what is
-/// heard and what hits are different questions.
-/// A machine asks the same question of its own state's rows
-/// (`gadgets::Gadget::step`), which is why this is crate-visible.
+/// Asked at exactly that row — with one exception, an animal's ATTACK
+/// word: the level does not agree with itself, `[A_ATAK]` of `SEP.MOV`
+/// and `LICHA3.MOV` write `smpauto` on the row that arms `ATC_ON`,
+/// while `PAJAKZ.MOV` and `NOS.MOV` write it on their FIRST row, with
+/// the bite armed at rows 6 and 3. As written the hiss runs through the
+/// whole wind-up and the rhino grunts 0.3 s before anything can reach
+/// the lion — and asked again, the ear called that a desync, not the
+/// level's timing: an earlier build moved such asks to the bite
+/// (`27b16b9`), was reverted to the record (`e34959a`), and the record
+/// lost to the ear when the game was played (`2026-11-30`). An ATTACK
+/// is now heard by [`ask_at_strike`]. HURT and death are reactions —
+/// `[A_DOSTAL]` of `NOS.MOV` bellows from its first row, which IS the
+/// tick the blow lands — and a machine asks its own question of its
+/// own rows (`gadgets::Gadget::step`); both stay exactly as written,
+/// which is why this is crate-visible.
 pub(crate) fn ask_at(anim: Option<&ObjectAnim>) -> Option<(u32, f32)> {
     let anim = anim?;
     let (row, rows) = anim.sound.clone()?;
     let at = rows.first().copied().unwrap_or(0);
     let ms: f32 = anim.timeline.iter().take(at).map(|(_, d, _)| *d as f32).sum();
     Some((row, ms / 1000.0 / TIME_FEED_SCALE))
+}
+
+/// The word of an ATTACK, caught up to the moment its own animation
+/// strikes: asked at the LATER of the row the level wrote and the row
+/// that opens `ATC_ON`. A state that wrote its word at the bite
+/// (`SEP.MOV`, `LICHA3.MOV`) is untouched; one that wrote no `ATC_ON`
+/// asks as written — there is no authored strike to catch it. ENGINE
+/// LAW, and the user asked for it plainly: the attack sound belongs to
+/// the moment the attack animation attacks.
+pub(crate) fn ask_at_strike(anim: &ObjectAnim) -> Option<(u32, f32)> {
+    let (row, at) = ask_at(Some(anim))?;
+    Some((row, strike_rows(anim).map_or(at, |(from, _)| at.max(from))))
 }
 
 #[cfg(test)]
@@ -1729,14 +1747,16 @@ mod tests {
         );
     }
 
-    /// …and the case the ear was asked about: `PAJAKZ.MOV` writes
-    /// `smpauto` on its FIRST row and arms its bite at row 6, so taken as
-    /// written the hiss runs through the whole wind-up. Moved to the bite
-    /// once (27b16b9); the level's own row won. The BITE stays at row 6 —
-    /// what is heard and what hits are different questions, and only one
-    /// of them was ever this engine's to shape.
+    /// …and the case the ear was asked about, twice. `PAJAKZ.MOV` writes
+    /// `smpauto` on its FIRST row and arms its bite at row 6, so taken
+    /// as written the hiss runs through the whole wind-up. Asked whether
+    /// the record outranks the moment, the ear answered NO
+    /// (2026-11-30): the ATTACK word is asked at the LATER of the row
+    /// written and the row that opens the reach — heard exactly as the
+    /// spider strikes, riding its own animation. The BITE stays at row
+    /// 6 (`strike_rows`), and now the word rides it.
     #[test]
-    fn an_ask_written_before_its_bite_is_heard_where_the_level_wrote_it() {
+    fn an_ask_written_before_its_bite_is_caught_up_to_the_bite() {
         let mut spider = worm();
         spider.kind = "PAJAK".into();
         spider.anims[1].timeline = (0..12).map(|i| (i as usize, 400, true)).collect();
@@ -1762,17 +1782,11 @@ mod tests {
         assert_eq!(asked.len(), 1, "one attack, one ask");
         let (tick, row) = asked[0];
         assert_eq!(row, 15, "`pajakat`, the row its `[A_ATAK]` names");
-        let at = f64::from(tick) * f64::from(PHYS_DT);
-        assert!(
-            at < 0.15,
-            "at its first row, as written — not at the bite: tick {tick} is \
-             {at:.2} s in"
-        );
         let bite = bite_at.expect("the spider does bite, at its own rows");
-        assert!(
-            tick < bite,
-            "and the level's ask (tick {tick}) is a whole wind-up before its \
-             bite (tick {bite})"
+        assert_eq!(
+            tick, bite,
+            "the hiss is caught up to the strike: asked at tick {tick}, the \
+             very tick the bite opens at — not a whole wind-up early"
         );
     }
 
