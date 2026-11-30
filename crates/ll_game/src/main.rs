@@ -4207,27 +4207,36 @@ fn climb_pace_px_per_s(manifest: &Manifest, tl: &StateTimeline) -> Option<f32> {
 /// picture's motion, which is the very thing this measures against.
 const CLIMBABLE_PACE_LIMITS: std::ops::RangeInclusive<f32> = 20.0..=80.0;
 
-/// The pace a climb is actually offered at: what the prop's own art
-/// draws, and never below the speed the record itself wrote for a climb
-/// — the same 40 `lion::CLIMB_PACE_FALLBACK_PX_PER_S` answers with when
-/// nothing can be measured. This level's ladder pose draws only ~31
-/// px/s of its own, and the player called that too slow twice over —
-/// "ladders climbing is now to slow", and then, with the original
-/// checked and its animation confirmed correct, "increase ladder pace
-/// to 40" (2026-11-30). The number they asked for is the record's own
-/// number, `A_KILOF`'s `m 9,-40` — a speed the level's data already
-/// asks of a climb, not one written beside an animation.
+/// The floor a climb is OFFERED at, whatever its art measures.
 ///
-/// What gives way to reach it is distance per cycle, never the pose: a
-/// climb's rows keep the clock the record wrote and the body carries
-/// ~1.3x what the hands draw. The original used that licence harder —
-/// the reverse-engineering record measured its climb at ~100 source
-/// px/s on this same art, over 3x what these frames pull. A prop whose
-/// art already draws more keeps its own measure exactly: this level's
-/// rope stays at 59 px/s.
+/// Its base is the level's own number: `A_KILOF`'s `m 9,-40`, forty px a
+/// pull over a pass a second — the only climb in any shipped level that
+/// writes its own lift (`lion::CLIMB_PACE_FALLBACK_PX_PER_S`). On top of
+/// it sits five px the PLAYER asked for, on the ladder specifically
+/// (the user, 2026-11-30: "ladders climbing is now to slow", "increase
+/// ladder pace to 40"; then, 2026-12-01: "ladder climbing 5px faster").
+/// 45 is therefore not a speed written beside an animation either: it is
+/// the record's climb, and a player's five px over it.
+///
+/// Only a climb whose own art measures BELOW the floor is touched by it.
+/// This level's ladder pose draws 31 px/s, so it is offered at the floor;
+/// its rope pose draws 58.8 and keeps exactly that.
+const OFFERED_CLIMB_FLOOR_PX_PER_S: f32 = lion::CLIMB_PACE_FALLBACK_PX_PER_S + 5.0;
+
+/// The pace a climb is actually offered at: what the prop's own art
+/// draws, and never below the floor above. This level's ladder pose draws
+/// only ~31 px/s of its own, and the player called that too slow three
+/// times over; its rope draws 58.8 and is left exactly there.
+///
+/// What gives way to reach the floor is distance per cycle, never the
+/// pose: a climb's rows keep the clock the record wrote and the body
+/// carries 1.45x what the hands draw. The original used that licence
+/// harder — the reverse-engineering record measured its climb at ~100
+/// source px/s on this same art, over 3x what these frames pull. A prop
+/// whose art already draws more keeps its own measure exactly.
 fn offered_climb_pace(manifest: &Manifest, tl: &StateTimeline) -> f32 {
     let measured = climb_pace_px_per_s(manifest, tl);
-    measured.map_or(0.0, |p| p.max(lion::CLIMB_PACE_FALLBACK_PX_PER_S))
+    measured.map_or(0.0, |p| p.max(OFFERED_CLIMB_FLOOR_PX_PER_S))
 }
 
 /// A state's rows at the clock their ART plays at: the milliseconds each
@@ -8085,9 +8094,11 @@ mod tests {
     /// ladder pose measures 31 px/s and the player asked for 40 by name,
     /// with the original open in front of them: "ladders climbing is now
     /// to slow", then after checking the animation is fine as authored,
-    /// "increase ladder pace to 40" (2026-11-30). 40 is the speed the
-    /// level's own record asks of a climb — the pickaxe `m 9,-40` — so
-    /// the floor is the level's, not a number written beside it.
+    /// "increase ladder pace to 40" (2026-11-30) — the level's own
+    /// number, the pickaxe `m 9,-40` — and then five px more over it,
+    /// "ladder climbing 5px faster" (2026-12-01). So the floor is the
+    /// record's forty plus the player's five, and both halves of that
+    /// arithmetic are written where the constant is.
     ///
     /// The other half of the law: a prop whose art already pulls harder
     /// keeps its own measure untouched (this level's rope at 58.8), and
@@ -8100,8 +8111,8 @@ mod tests {
         let ladder = find_timeline(&m.animations, "A_WSP", "climb").expect("the ladder pose");
         let rope = find_timeline(&m.animations, "A_WSP_LIN", "climb_r").expect("the rope pose");
         assert!(
-            (offered_climb_pace(&m, ladder) - 40.0).abs() < 0.1,
-            "the ladder was asked for exactly 40 px/s, got {}",
+            (offered_climb_pace(&m, ladder) - 45.0).abs() < 0.1,
+            "the ladder was asked for the record's forty and the player's five, got {}",
             offered_climb_pace(&m, ladder)
         );
         assert!(

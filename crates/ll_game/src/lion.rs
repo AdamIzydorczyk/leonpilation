@@ -2835,11 +2835,17 @@ impl Lion {
                     && !(input.up && self.y <= z.top + STEP_TOL);
                 if in_x && in_y && (wants || self.climbing) {
                     if !self.climbing {
+                        // …and the pace it is taken at, because that is the
+                        // one number of a climb a player can feel and the
+                        // one this engine derives (from the prop's art and
+                        // the record's own climb), so a report of a climb
+                        // being too fast or slow has to be checkable.
                         log::info!(
-                            "lion gripping the {} at ({:.0},{:.0})",
+                            "lion gripping the {} at ({:.0},{:.0}) at {:.0} px/s",
                             if z.rope { "rope" } else { "ladder" },
                             self.x,
-                            self.y
+                            self.y,
+                            self.climb_px_per_s
                         );
                     }
                     self.climbing = true;

@@ -1323,6 +1323,26 @@ The pinned frame of the `w4.9` scenario moved with it, c6cb4d07… →
 the interface are pixel for pixel what they were. The other two pins are
 byte-exact.
 
+FIVE PX MORE UP THE LADDER (the user, 2026-12-01: "ladder climbing 5px
+faster"). The floor under an offered climbing pace was the level's own
+number — the pickaxe's `m 9,-40`, forty px a pull over a pass a second —
+and it is still that number with five on top: `OFFERED_CLIMB_FLOOR_PX_PER_S`
+= the record's forty (`lion::CLIMB_PACE_FALLBACK_PX_PER_S`, unchanged,
+still what a bundle with no climb art falls back to) + 5. Only a climb
+measuring below the floor moves, which is exactly the ask: this level's
+ladder art draws 30.9 px/s and is now offered at 45, its rope art draws
+58.8 and keeps 58.8. The rows' clock is untouched, as always — the extra
+distance is carried per cycle (1.45x what the hands draw, where the
+original carried ~3x), and the pose is never played faster. Live: the
+grip names the pace it took, "lion gripping the ladder at (195,640) at 45
+px/s" and "lion gripping the rope at (530,640) at 59 px/s" from the same
+`--climbs-down` scenario, and at 150 steps of held Up the lion is 56 px
+up the ladder's column in the picture, which is 1.25 s at 45.
+`a_climb_is_never_offered_slower_than_the_level_asks_of_one` pins 45 on
+the ladder and 58.8 on the rope; `a_climb_goes_at_the_pace_its_own_art_
+pulls_at` still measures the art at 30.9/58.8 and compares both against
+the record's own climb, not against the offered number.
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 

@@ -2735,14 +2735,17 @@ the level rather than like an engine guessing:
   up a ladder — its ladder art repeats its rungs every 16-17 px, so one
   cycle of that pose climbs exactly one rung — and 59 px/s up a rope;
   the record's own climbing pace sits between them (the pickaxe writes
-  `m 9,-40` on a pass of its rows, 40 px a second). That 40 is now also
-  the FLOOR under an offered pace (`offered_climb_pace`): a measured
-  pace below it is a climb a player cannot finish in time, and the
-  player asked for exactly this number by name (2026-11-30: "increase
-  ladder pace to 40") — the ladders of this level are climbed at the
-  speed its own record writes for one, and the rope, drawing more, is
-  left at its measure byte-exact. What gives way for the ladder is
-  travel per cycle (1.3x what its hands draw), never its clock: the
+  `m 9,-40` on a pass of its rows, 40 px a second). That 40 is the base
+  of the FLOOR under an offered pace (`offered_climb_pace`,
+  `OFFERED_CLIMB_FLOOR_PX_PER_S`): a measured pace below it is a climb a
+  player cannot finish in time, and the player asked for that number by
+  name (2026-11-30: "increase
+  ladder pace to 40") and then five over it ("ladder climbing 5px
+  faster", 2026-12-01) — the ladders of this level are climbed at forty,
+  the speed its own record writes for a climb, plus the five the player
+  asked for; the rope, drawing more, is left at its measure byte-exact.
+  What gives way for the ladder is travel per cycle (1.45x what its hands
+  draw), never its clock: the
   original used that licence harder, ~100 source px/s on this same art
   per the reverse-engineering record. A measured pace outside
   `CLIMBABLE_PACE_LIMITS` is not a climb a player can steer, and a
@@ -2759,7 +2762,10 @@ the level rather than like an engine guessing:
   "cut" animation the user reported (rows at 26 ms each do not read as
   a loop; the notes keep that floor, ~40 ms). Check it from one command
   with `--climbs-down`: held Up at (530,650) rises 59 px a second, at
-  (200,683) 40. Holding still hangs on and the climb pose FREEZES — the
+  (195,640) 45 — and the grip says which one it took: "lion gripping the
+  ladder at (195,640) at 45 px/s", because a pace is the one number of a
+  climb a player can feel. Holding still hangs on and the climb pose
+  FREEZES — the
   animation advances only while the grip actually moves. The jump key
   lets go of the rung and hops EVEN WITH a climb key held — `[A_WSP]`
   names `A_PRE_JUMP(1)=K_JUMP` as its own jump exit, and the same Up
