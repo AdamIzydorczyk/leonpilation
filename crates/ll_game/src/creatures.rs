@@ -30,7 +30,7 @@ use ll_cook::manifest::{
     NO_ART_FRAME, ObjectAnim, PlacedObject, StateTimeline, frame_at,
 };
 
-use crate::lion::{Animator, Facing, HIT_LOCK, STEP_TOL, Tempo, approach};
+use crate::lion::{Animator, Facing, STEP_TOL, Tempo, approach};
 use crate::terrain::Terrain;
 
 /// Same fall-speed cap as the lion: never tunnel through thin geometry.
@@ -245,13 +245,12 @@ pub struct Creature {
     /// Which attack (`Lion::fight_id`) last struck it: one swing lands
     /// at most one hit per creature.
     last_hit_fight: u32,
-    /// The animal's own grace after a blow lands, in seconds — the same
-    /// countdown the lion's body keeps (`lion::HIT_LOCK`, the original's
-    /// 30 × 50 ms), and the same visible answer: the body blinks while
-    /// it runs, and no second blow reaches it. ENGINE LAW, and the honest
-    /// half: the readable data arms that countdown for the lion's body
-    /// only; a hit that carries no visible sign at all is unplayable,
-    /// so both sides of a hit answer on one clock.
+    /// The animal's own grace after a blow lands, in seconds: exactly
+    /// the length of its `A_DOSTAL` reaction (`hit_len`), the same
+    /// window the lion's body keeps over its own reaction
+    /// (`Lion::hit_from`). While it runs no second blow reaches the
+    /// body and it is drawn as a blink — one window, the visible part
+    /// IS the invisible one (2026-11-30, the user).
     hit_cd: f32,
 
     grounding: Option<usize>,
@@ -602,10 +601,10 @@ impl Creature {
     /// asks to be taken out when that ends.
     pub fn hit_by_lion(&mut self, fight_id: u32, dmg: f32) -> bool {
         // A dying animal takes no more blows; a reeling one does — and
-        // neither does an animal still inside the countdown its last
-        // blow armed. The lion's body keeps the same grace after a hit
-        // (`Lion::hit_from`), on the original's own 30 × 50 ms clock
-        // (`lion::HIT_LOCK`): one law, both sides of a hit. The
+        // neither does an animal still inside the window its last blow
+        // armed, which is exactly its reaction's own rows. The lion's
+        // body keeps the same window over HIS reaction
+        // (`Lion::hit_from`): one law, both sides of a hit. The
         // per-swing id stays too — the strike's id, not a clock, is
         // what makes one swing land one hit.
         if self.phase == Phase::Dying
@@ -634,9 +633,10 @@ impl Creature {
             self.phase = Phase::Hit;
             self.phase_seconds = self.hit_len;
         }
-        // The blow itself arms the grace — the dying body arms it too,
-        // and takes no more blows on its own count anyway.
-        self.hit_cd = HIT_LOCK;
+        // The blow arms the immunity for exactly the reaction's own
+        // rows — the dying body arms it too and takes no more blows on
+        // its own count anyway.
+        self.hit_cd = self.hit_len;
         true
     }
 
@@ -689,18 +689,19 @@ impl Creature {
     }
 
     /// Whether this body is inside the window a landed blow armed: its
-    /// own `A_DOSTAL` while that plays, and its grace countdown after
-    /// it (`lion::HIT_LOCK`). The caller shows the whole window as a
-    /// blink — the same answer the lion's hurt window gets, so the
-    /// player can see which way a hit went and how long the next blow
-    /// is kept off.
+    /// own `A_DOSTAL`, for exactly the length its rows run. The caller
+    /// shows the whole window as a blink — the same answer the lion's
+    /// hurt window gets — so the player can see which way a hit went
+    /// and how long the next blow is kept off: the blink IS that
+    /// immunity.
     pub fn blinking(&self) -> bool {
         self.phase == Phase::Hit || self.hit_cd > 0.0
     }
 
-    /// Seconds left of the grace its last blow armed. The level's bite
-    /// loop asks, so an animal whose body is mid-blink answers nothing.
-    pub fn hit_grace(&self) -> f32 {
+    /// Seconds left of the window its last blow armed — its reaction's
+    /// own rows. The level's bite loop asks, so an animal whose body
+    /// is mid-blink answers nothing.
+    pub fn hurt_window(&self) -> f32 {
         self.hit_cd
     }
 
@@ -842,9 +843,9 @@ impl Creature {
         }
 
         self.cooldown = (self.cooldown - dt).max(0.0);
-        // The grace a landed blow armed falls on the wall clock, past
-        // the reaction's own rows: the blink and the immunity are one
-        // window (see `blinking`).
+        // The window a landed blow armed falls on the same wall clock
+        // the reaction's art plays at: the blink and the immunity are
+        // one window and end with the animation (see `blinking`).
         self.hit_cd = (self.hit_cd - dt).max(0.0);
         // Hit and dying are the creature's own authored states, run on
         // the same row clock their art plays at; they own the body for
@@ -1186,7 +1187,7 @@ pub(crate) fn ask_at_strike(anim: &ObjectAnim) -> Option<(u32, f32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lion::{HIT_LOCK, PHYS_DT, LION_CONTACT_DAMAGE};
+    use crate::lion::{PHYS_DT, LION_CONTACT_DAMAGE};
     use ll_cook::manifest::{ObjectPhysics, PointI32};
 
     fn worm() -> PlacedObject {
@@ -1905,13 +1906,13 @@ mod tests {
         assert_eq!(c.just_asked(), Some(11), "asked on the first row of being hit");
         assert_eq!(c.just_asked(), None, "once");
         // Its last life: the death state asks its own row, four in.
-        // A grace of the original's own clock (`lion::HIT_LOCK`, 30 ×
-        // 50 ms, the same one the lion's body keeps) stands between
-        // the blows: step it out, and the second swing reaches.
-        for _ in 0..(HIT_LOCK / PHYS_DT) as u32 + 2 {
+        // A window stands between the blows — exactly the reaction's
+        // own rows, blink and immunity together (the lion's law too,
+        // `Lion::hit_from`): step it out, and the second swing reaches.
+        while c.blinking() {
             c.step(PHYS_DT, &terrain, far, true, 700.0);
         }
-        assert!(c.hit_by_lion(2, 1_000.0), "the grace is over: it lands");
+        assert!(c.hit_by_lion(2, 1_000.0), "the window is over: it lands");
         assert_eq!(c.phase(), Phase::Dying);
         let mut asked = None;
         for tick in 0..60_u32 {
@@ -2028,17 +2029,17 @@ mod tests {
         // One swing, one hit: the same attack id cannot strike twice.
         c.hit_by_lion(7, LION_CONTACT_DAMAGE);
         assert_eq!(c.hp(), 15.0);
-        assert!(c.blinking(), "the body blinks through its whole grace");
-        // …and neither can the next swing, until the grace its first
-        // blow armed has run (the lion's own clock, `lion::HIT_LOCK`).
+        assert!(c.blinking(), "the body blinks through its whole window");
+        // …and neither can the next swing, until the window its first
+        // blow armed has run — the reaction's own rows, the lion's law.
         c.hit_by_lion(8, LION_CONTACT_DAMAGE);
-        assert_eq!(c.hp(), 15.0, "the second swing is kept off by the grace");
+        assert_eq!(c.hp(), 15.0, "the second swing is kept off by the window");
         let terrain = flat();
         let far = (c.x + 400.0, c.y);
-        for _ in 0..(HIT_LOCK / PHYS_DT) as u32 + 2 {
+        while c.blinking() {
             c.step(PHYS_DT, &terrain, far, true, 700.0);
         }
-        assert!(!c.blinking(), "the blink is the same window as the grace");
+        assert!(!c.blinking(), "the blink is the whole window, and ends with it");
         c.hit_by_lion(8, LION_CONTACT_DAMAGE);
         assert_eq!(c.phase(), Phase::Dying, "out of life: its `A_DEAD` plays");
         assert!(!c.dying_finished(), "and it plays to the end of its rows");
@@ -2058,12 +2059,12 @@ mod tests {
         let terrain = flat();
         let far = (c.x + 400.0, c.y);
         for id in 1..=3 {
-            // The next swing waits out the grace the last blow armed —
-            // the same clock both sides of a hit keep. The last blow
-            // is not stepped: its death rows are measured from their
-            // first tick.
+            // The next swing waits out the hurt window the last blow
+            // armed — the reaction's own rows, both sides of a hit.
+            // The last blow is not stepped: its death rows are
+            // measured from their first tick.
             if id > 1 {
-                for _ in 0..(HIT_LOCK / PHYS_DT) as u32 + 2 {
+                while c.blinking() {
                     c.step(PHYS_DT, &terrain, far, true, 700.0);
                 }
             }
@@ -2130,17 +2131,18 @@ mod tests {
 
         // Two blows and the bird is beaten — and its own record, which
         // writes `F 0,-70` rows into `[A_DEAD]`, takes it off the perch.
-        // The second swing first waits out the grace the first armed;
-        // the killing blow is not stepped, so the death art starts full.
+        // The second swing first waits out the hurt window the first
+        // armed; the killing blow is not stepped, so the death art
+        // starts full.
         for id in 1..=2 {
             if id > 1 {
-                for _ in 0..(HIT_LOCK / PHYS_DT) as u32 + 2 {
+                while c.blinking() {
                     c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, 700.0);
                 }
             }
             assert!(
                 c.hit_by_lion(id, LION_CONTACT_DAMAGE),
-                "the swing at {id} lands: its grace has run"
+                "the swing at {id} lands: its window has run"
             );
         }
         assert_eq!(c.phase(), Phase::Dying, "out of life: its `A_DEAD` plays");
@@ -2299,27 +2301,27 @@ mod tests {
         assert!(!ordinary.death_holds(), "the others die in the open: rows of their own");
 
         // The blow order a live fight runs: three swings, and the third
-        // is the one that ends it. Between them stands the grace each
-        // blow arms — the same 30 × 50 ms countdown the lion's body
-        // keeps (`lion::HIT_LOCK`), shown as the blink the player sees.
+        // is the one that ends it. Between them stands the window each
+        // blow arms — exactly the reaction's own rows, the same law
+        // the lion's body keeps, shown as the blink the player sees.
         let terrain = flat();
         assert!(last.hit_by_lion(1, LION_CONTACT_DAMAGE), "80 - 35 = 45");
         assert_eq!(last.hp(), 45.0);
         assert!(!last.hit_by_lion(1, LION_CONTACT_DAMAGE), "one swing, one hit");
         assert!(
             !last.hit_by_lion(2, LION_CONTACT_DAMAGE),
-            "and the next swing is kept off by the grace"
+            "and the next swing is kept off by the window"
         );
-        assert!(last.blinking(), "the struck body blinks while the grace runs");
-        let step_past_grace = |c: &mut Creature| {
-            for _ in 0..(HIT_LOCK / PHYS_DT) as u32 + 2 {
+        assert!(last.blinking(), "the struck body blinks while the window runs");
+        let step_past_window = |c: &mut Creature| {
+            while c.blinking() {
                 c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
             }
         };
-        step_past_grace(&mut last);
-        assert!(!last.blinking(), "the blink and the grace are one window");
+        step_past_window(&mut last);
+        assert!(!last.blinking(), "the blink IS the window, and ends with it");
         assert!(last.hit_by_lion(2, LION_CONTACT_DAMAGE));
-        step_past_grace(&mut last);
+        step_past_window(&mut last);
         assert!(last.hit_by_lion(3, LION_CONTACT_DAMAGE), "the last of its life");
         assert_eq!(last.phase(), Phase::Dying);
         for _ in 0..600 {

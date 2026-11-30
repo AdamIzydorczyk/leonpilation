@@ -72,19 +72,21 @@ pub const LION_CONTACT_DAMAGE: f32 = 35.0;
 const HIT_IMPULSE_X: f32 = 320.0;
 const HIT_IMPULSE_UP: f32 = 250.0;
 
-/// How long a body is immune after a hit lands, and how long it blinks
-/// (see `Lion::blinking`). This one is the original's own number: the
-/// lion's contact method arms `[obj+0x102] = 0x1e` = 30 and its gate
-/// drops any repeat hit while that countdown runs (the reference build's
-/// PR-89, whose PR follow-up corrected the arm from 14 to 30), and the
-/// countdown falls exactly one per engine iteration — the 50 ms row-clock
-/// iteration the reference runs the whole lion on. 30 × 50 ms = 1.5 s.
-/// The animals answer a landed blow on the SAME countdown
-/// (`Creature::hit_by_lion`): one law for both sides of a hit.
-pub const HIT_LOCK: f32 = 30.0 * 0.05;
+// The law of the window a hit arms — how long a body is immune after
+// a blow lands, and how long it blinks (`Lion::blinking`,
+// `Creature::blinking`): exactly the length of the hit reaction's OWN
+// rows, the same clock the `A_DOSTAL` art plays on, on both sides of
+// a hit (`hit_from`, `hit_by_lion`). ENGINE LAW (2026-11-30, the
+// user asked the immunity to be exactly the damage-taking animation,
+// and the blink is that one window). The shipped game counted a
+// separate gate there — the contact method's `[obj+0x102] = 0x1e` =
+// 30, one per 50 ms iteration, PR-89 with its follow-up correcting
+// the arm from 14 to 30 — but the readable data records no visual
+// for that countdown, and the user's eye over the original binds the
+// invisible window to the visible animation.
 
-/// Physics ticks in one iteration of that 50 ms engine clock — the
-/// blink's own period, half of it drawn and half of it not.
+/// Physics ticks in one iteration of the original's 50 ms engine clock —
+/// the blink's own period, half of it drawn and half of it not.
 pub const ENGINE_ITERATION: f32 = 0.05;
 
 /// The forward pull the fight states write, in this engine's px/s. `FC
@@ -1851,7 +1853,10 @@ impl Lion {
             return false;
         }
         self.energy = (self.energy - dmg).max(0.0);
-        self.hurt_cd = HIT_LOCK;
+        // The immunity is exactly the reaction's own rows: the same
+        // `len_ticks` the `A_DOSTAL` art is counted on, one window,
+        // shown as the blink (the file-header law above).
+        self.hurt_cd = len_ticks.max(1) as f32 * PHYS_DT;
         if self.chisel_ticks > 0 || self.diving() || self.diving_out() {
             return true; // hit, but the climb or the water keeps the body
         }
@@ -5071,22 +5076,23 @@ mod tests {
         }
         assert_eq!(lion.energy(), 90.0, "one blow takes one bite");
 
-        // The gate's length is the shipped number, not a feel: the lion's
-        // contact method arms `[obj+0x102] = 30` and that countdown
-        // falls one per 50 ms iteration of the original's clock. While it
-        // runs the body blinks, which is this engine's visible half of a
-        // window the readable data only arms.
+        // The window's length is the reaction's own rows, not a feel:
+        // this engine arms the immunity for exactly the `len_ticks` its
+        // `A_DOSTAL` art is counted on, and the blink spans that one
+        // window (2026-11-30, the user; the shipped game counted a
+        // separate 30-iteration gate there, but the readable data
+        // records no visual for it).
         let mut extra = 0;
         while !lion.hit_from(340.0, 10.0, 24) {
             assert!(lion.blinking(), "the blink is the same window");
             lion.step(&StepInput::default(), &terrain, 2240.0);
             extra += 1;
-            assert!(extra < 200, "the lock is 30 iterations, not longer");
+            assert!(extra < 200, "the window is the reaction's rows, not longer");
         }
         let held = (steps + extra) as f32 * PHYS_DT;
         assert!(
-            (held - 30.0 * 0.05).abs() < 0.02,
-            "it holds the authored 30 iterations: {held:.3}s"
+            (held - 24.0 * PHYS_DT).abs() < 2.0 * PHYS_DT,
+            "it holds exactly the reaction's 24 ticks: {held:.3}s"
         );
         assert_eq!(lion.energy(), 80.0, "and out of it the next bite lands");
     }

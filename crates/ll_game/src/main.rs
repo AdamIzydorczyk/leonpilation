@@ -3945,10 +3945,10 @@ impl FightVariant {
     }
 }
 
-/// Half of a hurt body's blink cycle, in physics steps: one iteration of
-/// the original's 50 ms engine clock — the very clock its hurt countdown
-/// is counted on (see `lion::HIT_LOCK`) — so the hit is visible for as
-/// long as it is real.
+/// Half of a hurt body's blink cycle, in physics steps: one iteration
+/// of the original's 50 ms engine clock, so the hit is visible for as
+/// long as it is real — the window itself is the hurt reaction's own
+/// rows (`Lion::hit_from`, `Creature::hit_by_lion`).
 const BLINK_TICKS: u64 = (lion::ENGINE_ITERATION / PHYS_DT) as u64;
 
 /// The blows one attack state writes, as inclusive spans of its own row
@@ -4410,13 +4410,13 @@ fn step_fight(
     // gave no attack state — every fish in this lake — has no rows to
     // carry a bite, so its body is the bite (`Creature::bites_on_
     // contact`), and what keeps it honest is the lion's own grace after
-    // a hit, not a second clock. An animal still inside ITS own grace —
-    // blinking from a blow that just landed — answers nothing either:
-    // the blink means nobody is home to bite.
+    // a hit, not a second clock. An animal still inside ITS own hurt
+    // window — blinking from a blow that just landed — answers nothing
+    // either: the blink means nobody is home to bite.
     if let Some(lion_box) = lion_body(level, lion, held) {
         for c in creatures.iter_mut() {
             if c.phase() != Phase::Alive
-                || c.hit_grace() > 0.0
+                || c.hurt_window() > 0.0
                 || c.attack_damage() <= 0.0
             {
                 continue;
@@ -6870,12 +6870,10 @@ mod tests {
         }
         let perch = c.y;
         for id in 1..=3 {
-            // Each swing waits out the grace the last blow armed; the
-            // killing blow is not stepped, so the fall starts whole.
-            if id > 1 {
-                for _ in 0..(lion::HIT_LOCK / PHYS_DT) as u32 + 2 {
-                    c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
-                }
+            // Each swing waits out the hurt window the last one armed
+            // — exactly the reaction's own rows, blink and all.
+            while c.blinking() {
+                c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
             }
             c.hit_by_lion(id, LION_CONTACT_DAMAGE);
         }

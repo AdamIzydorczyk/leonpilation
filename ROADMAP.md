@@ -239,15 +239,18 @@ opening chain. Concrete gaps to close:
   unasked swing plants him. Poses whose rows write no `FC`
   — the air poses, the packa — stand their ground, and `A_JUMP`/`A_JUMP_S`
   do write `FC` rows that this engine does not apply yet, its jump arc
-  being its own tuned law. After a hit the shipped receiver
-  countdown — `[obj+0x102]=30` at 50 ms an iteration, so 1.5 s — keeps
-  the next bite off him; the readable data records no visual for that
-  window, so the engine blinks the hurt body (`Lion::blinking`). One
-  law, both sides: a struck animal keeps the same 30 × 50 ms countdown
-  and blinks across its whole window — past its `A_DOSTAL` rows — and
-  inside that window it is immune and its bite is off, the blink
-  saying nobody is home (2026-11-30, the user; ENGINE LAW, the
-  readable data arms the countdown for the lion's body only).
+  being its own tuned law. After a hit, ONE window keeps the next
+  blow off the body and shows itself as a blink — drawn every other
+  50 ms iteration, and exactly as long as the hurt reaction's own
+  rows: the lion's `A_DOSTAL` for him (`Lion::blinking`), the
+  animal's for it. The shipped game counted a separate gate there
+  (`[obj+0x102]=30` at 50 ms an iteration) and recorded no visual
+  for it; the user's eye binds the invisible window to the visible
+  animation instead (2026-11-30: "invincibility frame connected with
+  blinking animation", "same length like the damage taking
+  animation"; ENGINE LAW, the shipped number stays noted in
+  `lion.rs`, unspent). Inside that window a struck animal is immune
+  and its bite is off, the blink saying nobody is home.
   An attack is aimed at what it attacks: `scope=` is the authored notice
   range and the reach that starts a swing is wider (the body box is as
   wide as the animal's own drawn frame, plus the same 40 px the lion's

@@ -888,23 +888,25 @@ cargo run -p ll_game -q -- --spawn "180,510" --give coconut --give coconut \
 # calibrated on the art the animals actually draw (a worm's attack rows go
 # five rearing-up frames and then the lunge). A touch during the wind-up
 # or the pull-back is an animal standing with its mouth open.
-# And after a hit lands, no second one reaches him for the shipped
-# number: the contact verb arms `[obj+0x102]=30` (PR-89, corrected to 30)
-# and that countdown falls one per 50 ms iteration of the engine clock,
-# so 30 × 50 ms = 1.5 s. What it LOOKS like is nowhere recorded, so the
-# engine shows it as a blink — a hurt body is drawn every other such
-# iteration, the lion and a struck animal alike (`Lion::blinking`,
-# `Creature::blinking`). And the SAME clock stands on the animal's side
-# too (2026-11-30, the user: "after getting hit, lion and enemies
-# should have some invincibility frame connected with blinking
-# animation" — `Creature::hit_by_lion` arms `lion::HIT_LOCK` with the
-# blow, and drops any swing that falls inside it). One law, both sides
-# of a hit; the readable data records it only for the lion's body, and
-# a hit whose grace carries no sign at all is unplayable. The blink is
-# the whole window, past the reaction's own rows: the reel is 0.45 s
-# (A_DOSTAL's rows at the 4× feed), the immunity 1.5 s, and the body
-# keeps blinking between them — which also says nobody is home to bite:
-# an animal inside its grace answers nothing, bite included.
+# And after a hit lands, no second one reaches the body for exactly
+# ONE window: the hurt reaction's OWN rows. The lion's immunity is the
+# `A_DOSTAL` length his fight kit carries (`hit_from` counts the same
+# `len_ticks` its art plays on), and a struck animal gets the same
+# law over its own reaction (`Creature::hit_by_lion`, its `A_DOSTAL`
+# rows at the 4× feed — 0.30…0.68 s by the animal). The visible part
+# IS the invisible one: the body blinks — drawn every other 50 ms
+# iteration of the original's engine clock — across that window and
+# only that window (`Lion::blinking`, `Creature::blinking`), and
+# inside it nobody is home to bite: a struck animal answers nothing,
+# bite included (2026-11-30, the user: "after getting hit, lion and
+# enemies should have some invincibility frame connected with
+# blinking animation", then "i-frames [should have] same length like
+# the damage taking animation"). The shipped game DID record a second
+# gate — the contact verb's `[obj+0x102]=30` at 50 ms an iteration,
+# 1.5 s, PR-89 corrected to 30 — but never a visual for it; the
+# readable data arms a number and shows nothing, so this engine binds
+# the invisible window to the animation the user's eye can see. The
+# original's number stays noted here and in `lion.rs`, unspent.
 cargo run -p ll_game -q -- --spawn "200,640" --give machete --frames 700 --script "x,i0.3,x,i0.3,x"
 #   → "machete attacks (Up): 1 blows, this one 36 ticks" (he is
 #     still falling at the first press), then "machete attacks (Ground):
