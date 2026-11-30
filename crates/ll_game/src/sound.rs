@@ -46,7 +46,7 @@ use std::sync::{Arc, Mutex};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use ll_cook::manifest::{Manifest, MusicTrack, SoundEvent};
-use ll_format::{modmusic, wav};
+use ll_format::{is, modmusic, wav};
 
 /// What every mixed sample is multiplied by. The bank's peaks sit at full
 /// scale, so two of them landing together would clip: this is the
@@ -491,6 +491,62 @@ impl Sound {
             standing: true,
             gain: 1.0,
         });
+    }
+
+    /// The audio of a cutscene film: the `.IS`'s own PCM — s16 LE at
+    /// [`ll_format::is::AUDIO_RATE`], mono or stereo as the file's own
+    /// totals say — resampled to the device once at ask time like every
+    /// other sound here, then played as one voice that ENDS with its
+    /// buffer. The film's clock is this audio (the codec holds frames
+    /// in units of its sample blocks), so the voice is the film's
+    /// length; `stop_film` is what a skip takes away.
+    pub fn play_film(&self, name: &str, pcm: &[u8], channels: usize) {
+        let Some(mixer) = &self.mixer else { return };
+        let channels = channels.max(1);
+        let flat: Vec<f32> = pcm
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
+            .collect();
+        let mut data: Vec<f32> = Vec::with_capacity(flat.len());
+        if channels == 1 {
+            data = resample(&flat, is::AUDIO_RATE, self.rate);
+        } else {
+            let (stereo, _) = flat.as_chunks::<2>();
+            let left: Vec<f32> = stereo.iter().map(|c| c[0]).collect();
+            let right: Vec<f32> = stereo.iter().map(|c| c[1]).collect();
+            let (l, r) = (
+                resample(&left, is::AUDIO_RATE, self.rate),
+                resample(&right, is::AUDIO_RATE, self.rate),
+            );
+            for i in 0..l.len().min(r.len()) {
+                data.push(l[i]);
+                data.push(r[i]);
+            }
+        }
+        let secs = data.len() / channels / self.rate.max(1) as usize;
+        log::info!("sound: the film {name} plays for {secs} s");
+        mixer.lock().unwrap_or_else(|p| p.into_inner()).voices.push(Voice {
+            name: format!("film:{name}"),
+            data: Arc::from(data.into_boxed_slice()),
+            at: 0,
+            channels,
+            loop_at: 0,
+            standing: false,
+            gain: 1.0,
+        });
+    }
+
+    /// Takes a film's audio away — the skip. As with the tune, whether
+    /// it played is not an error: the key states the STATE.
+    pub fn stop_film(&self, name: &str) {
+        let Some(mixer) = &self.mixer else { return };
+        mixer
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .voices
+            .retain(|v| v.name != format!("film:{name}"));
     }
 
     /// Takes the tune away — the M key. Whether it played is not an

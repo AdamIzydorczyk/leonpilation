@@ -1797,16 +1797,27 @@ RUST_LOG=info  # and the level says of its tune, at load:
 # any PCM), LOGO (stereo, 171 held presentations from 125 frame
 # decodes — the codec holds a frame across audio-only chunks), ZARIA1
 # (the Mode X path) and KONIEC, in `crates/ll_format/tests/is.rs`.
-# PLAYING them is the open half, and the cook side of it is DONE: a
-# level's bundle carries its title film — named exactly as the shipped
-# game names it, after the level's own descriptor (`ZARIA1.DES` ↔
-# `ZARIA1.IS`) — and the game's one end film (`KONIEC`, "the end"),
-# both VERBATIM under `films/`, the same carriage law as every sound
-# and the music module and the same reason: a film is a program the
-# game plays, not a baked asset (`pipeline::bake_films`, manifest v31,
-# roles `chapter`/`end`). What remains is the game blitting frames
-# against the audio clock — v0.2's title screens and end chain
-# (ROADMAP).
+# PLAYING them is DONE for the level's own frame: a launch that is a
+# real start of the game opens with its title film — the bundle
+# carries it named exactly as the shipped game names it, after the
+# level's own descriptor (`ZARIA1.DES` ↔ `ZARIA1.IS`), VERBATIM under
+# `films/` like every sound and the music module, the same reason: a
+# film is a program the game plays, not a baked asset
+# (`pipeline::bake_films`, manifest v31, roles `chapter`/`end`). The
+# player (`ll_game::films`) decodes at play time with the pinned
+# reader and presents frames on the film'S OWN clock — the codec has
+# no fps, its holds are whole DMA blocks of 1/70 s, so the film's
+# audio (through the level's own mixer) is its length; a key skips it,
+# and the level and its tune start as the film ends. A `--script` or
+# `--steps` measurement never sees a film — the pinned scenarios stay
+# exactly the pictures they were (`--films-always` walks the opening
+# for tests). `KONIEC` rides the bundle for the GAME's end, which
+# this build does not reach: beating ZARIA.01 ends with the level's
+# OWN last animation — `A_ODLOT`, the vulture and the lion flying
+# away — and the window lets go after a beat on its last frame
+# (2026-11-30, the user: the level is ended by the SEP animation,
+# not a film). The chain from there is v0.3's: that flight lands in
+# ZARIA.02, and a lost run frames through the menu (ROADMAP).
 # THE LOOK OF THEM — what the original actually draws. Its power-ups are
 # PROPS with their own art, placed by the level that can offer them:
 # KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of

@@ -679,22 +679,35 @@ window-verified end to end.
 ## v0.2 — frame around the game
 
 Title/menu (`LEO` screen), intro & rights screens (`LOGO.IS`,
-`INTRO_P.IS`, `PRAWA.IS`), chapter title films (`ZARIA1.IS` at level
-start), level select gated to implemented levels, high-score/lives
-framing as authored. The `.IS` reader is DONE ahead of the rest:
-`ll_format::is` decodes every shipped film byte-exactly against the
-original's own codec — container, band opcodes, palettes, and the
-clock, which is the audio's (DMA blocks of 1/70 s; no fps in the
-file). The cook carries them VERBATIM now (manifest v31, `films/`,
-roles chapter/end — the same law as the sounds and the module); what
-remains is the game playing them: decode at play, blit frames against
-the audio clock. The music half is DONE
+`INTRO_P.IS`, `PRAWA.IS`), level select gated to implemented levels,
+high-score/lives framing as authored. The `.IS` reader is DONE ahead
+of the rest: `ll_format::is` decodes every shipped film byte-exactly
+against the original's own codec — container, band opcodes, palettes,
+and the clock, which is the audio's (DMA blocks of 1/70 s; no fps in
+the file). The cook carries them VERBATIM (manifest v31, `films/`,
+roles chapter/end — the same law as the sounds and the module), and
+the GAME now plays the chapter title: `ll_game::films` decodes at
+play time, presents on the film's own audio clock through the level's
+mixer, and opens an interactive launch with it (any key skips;
+measurement runs never see films). DONE too, and NOT a film: a won
+level ends with its OWN last animation — `A_ODLOT`, the vulture
+taking the lion (2026-11-30, the user) — and `KONIEC` rides the
+bundle for the GAME's end, which this build does not reach. What
+remains here: the death framing (the lion deflating like a balloon —
+his own `A_DEAD` rows on the `death` sheet, already cooked, never
+yet played) and the boot screens before the menu. The music half is DONE
 too: the `.MOD` the level names is carried verbatim and rendered at
 load by `ll_format::modmusic`, its player verified bit-for-bit against
 the shipped game's own; the tune plays with the level, loops at its
 table's seam, and `M` hushes it.
 Accept: from process start, through intro/menu, into a
 level, with sound.
+
+The shape the user set for the chain on 2026-11-30, when the
+one-level build ends by the SEP flight: losing ALL lives brings up
+the MAIN MENU; finishing a level — after its SEP departure animation
+plays out — starts the NEXT level (ZARIA.02 for this one). Skipped
+until the menu and ZARIA.02 exist; until then the window lets go.
 
 ## v0.3 … v0.9 — the remaining 11 levels, grouped by world
 

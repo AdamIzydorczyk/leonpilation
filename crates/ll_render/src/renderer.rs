@@ -612,6 +612,33 @@ impl Renderer {
         TexId(self.textures.len() as u32 - 1)
     }
 
+    /// Rewrite an already-uploaded image's pixels at its own size. A film
+    /// presents hundreds of frames through the same rectangle: uploading
+    /// each one as new would keep hundreds of textures for a single
+    /// picture, so the cutscene player reuses one.
+    pub fn update_rgba(&mut self, tex: TexId, rgba: &[u8]) {
+        let entry = &self.textures[tex.0 as usize];
+        self.queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &entry._texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            rgba,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(entry.width * 4),
+                rows_per_image: None,
+            },
+            wgpu::Extent3d {
+                width: entry.width,
+                height: entry.height,
+                depth_or_array_layers: 1,
+            },
+        );
+    }
+
     pub fn create_render_target(&self, label: &str, width: u32, height: u32) -> RenderTarget {
         let texture = self.device.create_texture(&wgpu::TextureDescriptor {
             label: Some(label),

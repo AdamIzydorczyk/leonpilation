@@ -11,7 +11,8 @@ use std::time::Instant;
 
 use anyhow::Result;
 use clap::Parser;
-use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, Region, StateTimeline};
+use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, Region, StateTimeline, FILM_CHAPTER};
+use ll_format::is;
 use ll_render::{Camera, FrameUnavailable, Lens, Renderer, Sprite, SpriteMode, TexId, WindowBinding};
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
@@ -23,6 +24,7 @@ mod assets;
 mod creatures;
 mod gadgets;
 mod inputs;
+mod films;
 mod follow;
 mod items;
 mod lion;
@@ -125,6 +127,11 @@ struct Args {
     /// command like every other scenario here.
     #[arg(long, value_name = "ENERGY", default_value_t = 100.0, hide = true)]
     energy: f32,
+    /// Test aid: frame the game with its title film even for a
+    /// `--script`/`--steps` run, so the opening can be walked from
+    /// one command without a player at the keys.
+    #[arg(long, hide = true)]
+    films_always: bool,
     /// Test aid: how fast the water of a running fall runs down its
     /// column, px/s — game feel is judged in the window, so it is
     /// settable from the command line instead of by recompiling.
@@ -459,6 +466,17 @@ struct Game {
     /// once its `A_DEAD` has played, so this list is what keeps the
     /// picture there.
     left_behind: Vec<(usize, f32, f32, Facing)>,
+    /// A cutscene film standing in front of the window: its player,
+    /// and the ONE texture it re-presents frames into (with its size,
+    /// so a same-sized film reuses it). While this is Some the
+    /// simulation waits and the film is the whole frame (`frame_film`).
+    film: Option<films::FilmPlayer>,
+    film_tex: Option<(TexId, usize, usize)>,
+    /// The level's ending has fully played — the window may go.
+    run_ended: bool,
+    /// Seconds held on the departure's last frame (the two of them,
+    /// gone) before the game lets go of the window.
+    win_hold: f32,
 }
 
 impl Game {
@@ -969,11 +987,13 @@ impl Game {
         // leaves a quiet level the simulation cannot tell the difference
         // about.
         self.sound = sound::Sound::open(&self.args.assets, &level.manifest, self.args.mute);
-        // The level's tune starts with the level: its descriptor names
-        // it (`muzyka=zaria.mod`) and the shipped game plays it from the
-        // moment the level is up. `--mute` left `self.sound` with no
-        // tune to start, and the M key can bring it back after.
-        if self.music_on {
+        // The level's tune starts with the level — and the level
+        // starts when its title film is over: a launch that will
+        // open with the chapter film holds the tune back until that
+        // film ends (it comes up as the film does). `--mute` left
+        // `self.sound` with no tune to start, and the M key can
+        // bring it back after.
+        if self.music_on && !self.plays_films() {
             self.sound.play_music();
         }
         let (vw, vh) = self.view_size(size.width, size.height);
@@ -988,6 +1008,17 @@ impl Game {
         self.terrain = Some(terrain);
         self.cam = Some(cam);
         self.last = Instant::now();
+
+        // A player who starts this game for real sees this chapter's
+        // title first: an interactive launch opens with its film, and
+        // the level waits for it — the simulation never runs a tick
+        // while a film stands (see `frame`). A run carrying a
+        // `--script` or a `--steps` count is a measurement of the
+        // level, not a start of the game: those never play films,
+        // and every pinned scenario stays exactly the picture it was.
+        if self.plays_films() {
+            self.start_film(FILM_CHAPTER);
+        }
         Ok(())
     }
 
@@ -999,6 +1030,15 @@ impl Game {
         let PhysicalKey::Code(code) = event.physical_key else { return };
         let down = event.state == ElementState::Pressed;
         log::debug!("key {code:?} {}", if down { "down" } else { "up" });
+        // A film is played or skipped, never watched through with the
+        // world running underneath: any key ends the one that stands,
+        // as the original's chain lets you push through its films.
+        if self.film.is_some() {
+            if down {
+                self.finish_film("skipped");
+            }
+            return;
+        }
         match code {
             KeyCode::ArrowLeft | KeyCode::KeyA => self.left_held = down,
             KeyCode::ArrowRight | KeyCode::KeyD => self.right_held = down,
@@ -1109,11 +1149,33 @@ impl Game {
         let dt = self.last.elapsed().as_secs_f32().min(0.05);
         self.last = Instant::now();
 
+        // A film standing in front of the window IS the frame: no
+        // input reaches the world, no physics runs, the level is not
+        // drawn. Its own audio clock says which frame shows; updating
+        // `last` above keeps the first world frame after it honest
+        // about time, and nothing accumulated while the film spoke.
+        if self.film.is_some() {
+            self.frame_film();
+            return;
+        }
+
         // Field-by-field borrows: input flags and world state are disjoint.
         let dir = if self.args.auto_walk {
             1
         } else {
             (self.right_held as i32) - (self.left_held as i32)
+        };
+        // Read before the field borrows below, and ONCE: the step the
+        // run stops on must be the same number the loop stops at and
+        // `done()` reports (see `sim_target`). One exception, said
+        // once and read by both: a run whose level is ENDING must
+        // finish that ending — the departure is rows of the same
+        // fixed step, so a boundary landing mid-flight would freeze
+        // the level's own last picture (see `ending_level`).
+        let sim_stop = if self.ending_level() {
+            u64::MAX
+        } else {
+            sim_target(self.args.steps.as_ref(), self.script.as_ref())
         };
         let (Some(level), Some(lion), Some(cam)) =
             (&self.level, &mut self.lion, &mut self.cam)
@@ -1121,10 +1183,6 @@ impl Game {
             return;
         };
         let (ww, wh) = world_size(level);
-        // Read before the field borrows below, and ONCE: the step the
-        // run stops on must be the same number the loop stops at and
-        // `done()` reports (see `sim_target`).
-        let sim_stop = sim_target(self.args.steps.as_ref(), self.script.as_ref());
 
         // --- simulate on the fixed 120 Hz step (`physics-tuning` skill:
         // forces and collisions only ever run at the fixed dt; rendering
@@ -2180,9 +2238,176 @@ impl Game {
                 Err(e) => log::warn!("end-shot failed: {e}"),
             }
         }
+
+        // The level ends with its OWN ending: the departure cutscene
+        // — `A_ODLOT`, the vulture taking the lion and flying away
+        // (2026-11-30, the user: "level should be ended by animation
+        // with SEP"). Its rows have run their authored length; what
+        // stays is the last frame of the `end` sheet, the two of them
+        // gone. After a beat on that picture the game lets go of the
+        // window — this build has no next level and no menu to hand
+        // the run to, so the animation IS the end (ROADMAP: the
+        // end-of-run framing comes with those).
+        if self.lion.as_ref().is_some_and(|l| l.departed()) && !self.run_ended {
+            self.win_hold += dt;
+            if self.win_hold >= WIN_END_BEAT {
+                log::info!("the level's end has played: the game lets go of the window");
+                self.sound.stop_music();
+                self.run_ended = true;
+            }
+        }
+    }
+
+    /// Whether the run is standing on its level's ending: the
+    /// departure running, or done and not yet let go. Every mode
+    /// honours it — the level's own last animation plays out even
+    /// under a step target — and no pinned scenario reaches it,
+    /// because none of them beats the level's last animal.
+    fn ending_level(&self) -> bool {
+        !self.run_ended
+            && self
+                .lion
+                .as_ref()
+                .is_some_and(|l| l.departing() || l.departed())
+    }
+
+    /// Whether this launch may frame the game with films: only a
+    /// start of the game itself. A `--script` or `--steps` run is a
+    /// measurement of the level — its pinned pictures must not move
+    /// — unless the hidden `--films-always` asks for the chain.
+    fn plays_films(&self) -> bool {
+        self.args.films_always
+            || (self.args.script.is_none() && self.args.steps.is_none())
+    }
+
+    /// Start the bundle's film for a role, if it carries one: decode
+    /// it with the pinned reader, hand its audio to the level's mixer
+    /// as one voice that ends with the film, put its first
+    /// presentation in the window, and let the player's clock run.
+    /// The level's tune stands down while the film speaks.
+    fn start_film(&mut self, role: &str) {
+        let Some(file) = self
+            .level
+            .as_ref()
+            .and_then(|l| l.manifest.films.iter().find(|f| f.role == role))
+            .map(|f| f.file.clone())
+        else {
+            log::info!("no {role} film in the bundle: the game runs unframed");
+            return;
+        };
+        let path = self.args.assets.join(&file);
+        let Ok(bytes) = std::fs::read(&path) else {
+            log::warn!("the film {file} is not where the bundle says: playing nothing");
+            return;
+        };
+        let Ok(stream) = is::Stream::parse(&bytes) else {
+            log::warn!("the film {file} does not parse: playing nothing");
+            return;
+        };
+        let (width, height) = (stream.width, stream.height);
+        let Ok(movie) = stream.decode() else {
+            log::warn!("the film {file} does not decode: playing nothing");
+            return;
+        };
+        let name = file.rsplit('/').next().unwrap_or(&file).trim_end_matches(".is").to_owned();
+        let secs: f64 = movie
+            .frames
+            .iter()
+            .map(|p| u64::from(p.hold.max(1)) as f64 / 70.0)
+            .sum();
+        log::info!(
+            "the film {name} starts: {} presentations over {secs:.1} s of film",
+            movie.frames.len(),
+        );
+        self.sound.stop_music();
+        if !self.args.mute {
+            self.sound.play_film(&name, &movie.audio, movie.channels);
+        }
+        let player = films::FilmPlayer::new(&name, width, height, &movie);
+        let Some(first) = player.first_rgba() else {
+            log::warn!("the film {name} has no frames: playing nothing");
+            return;
+        };
+        let Some(renderer) = &mut self.renderer else {
+            return;
+        };
+        let tex = match self.film_tex {
+            Some((t, w, h)) if w == width && h == height => {
+                renderer.update_rgba(t, &first);
+                t
+            }
+            _ => renderer.upload_rgba(&name, width as u32, height as u32, &first),
+        };
+        self.film_tex = Some((tex, width, height));
+        self.film = Some(player);
+    }
+
+    /// The film's own frame: re-present as its clock turns, draw it
+    /// into the whole window, and end it when its audio is done. The
+    /// level underneath is untouched — a film borrows the window, not
+    /// the world. The end film is deliberately not triggered by any
+    /// win (2026-11-30, the user): beating ZARIA.01 is its departure
+    /// cutscene and nothing else, and KONIEC rides the bundle for the
+    /// GAME's own end, which this build does not reach.
+    fn frame_film(&mut self) {
+        if let Some(player) = &mut self.film
+            && let Some(rgba) = player.next_rgba()
+            && let (Some(renderer), Some((tex, _, _))) = (&mut self.renderer, self.film_tex)
+        {
+            renderer.update_rgba(tex, &rgba);
+        }
+        let over = self.film.as_ref().is_some_and(films::FilmPlayer::finished);
+        let (Some(window), Some(renderer), Some(surface), Some((tex, _, _)), Some((w, h))) = (
+            self.window.clone(),
+            &mut self.renderer,
+            &self.surface,
+            self.film_tex,
+            self.film.as_ref().map(films::FilmPlayer::size),
+        ) else {
+            return;
+        };
+        let size = window.inner_size();
+        let (sw, sh) = (size.width as f32, size.height as f32);
+        let [x, y, dw, dh] = films::fit(w as f32, h as f32, sw, sh);
+        let camera = Camera::new(0.0, 0.0, sw, sh);
+        let sprites = [Sprite {
+            tex,
+            src: [0, 0, w as u32, h as u32],
+            dst: [x, y, dw, dh],
+            mode: SpriteMode::Normal,
+        }];
+        match renderer.begin_frame(surface) {
+            Ok(frame) => {
+                renderer.draw_to_window(&frame, &camera, &sprites);
+                renderer.end_frame(frame);
+            }
+            Err(
+                FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped,
+            ) => {}
+        }
+        if over {
+            self.finish_film("ended");
+        }
+    }
+
+    /// A film is over — its audio ran out, or a key skipped it. The
+    /// level's tune comes back with the level.
+    fn finish_film(&mut self, how: &str) {
+        if let Some(player) = self.film.take() {
+            log::info!("the film {} {how}", player.name);
+            self.sound.stop_film(&player.name);
+        }
+        if self.music_on {
+            self.sound.play_music();
+        }
     }
 
     fn done(&self) -> bool {
+        // A level that is winning plays its own ending out: no
+        // frame count or step target cuts the departure short.
+        if self.ending_level() {
+            return false;
+        }
         if self.args.frames.is_some_and(|max| self.frame_count >= max) {
             return true;
         }
@@ -2192,6 +2417,11 @@ impl Game {
         self.phys_steps >= sim_target(self.args.steps.as_ref(), self.script.as_ref())
     }
 }
+
+/// The beat held on the departure's last frame — the two of them,
+/// gone — before the game lets go of the window. The picture gets to
+/// BE seen; this engine's number, not a record's.
+const WIN_END_BEAT: f32 = 2.0;
 
 /// The settle after a scripted scenario, in physics ticks.
 ///
@@ -5545,7 +5775,7 @@ impl ApplicationHandler for Game {
             }
             WindowEvent::RedrawRequested => {
                 self.frame();
-                if self.done() {
+                if self.done() || self.run_ended {
                     event_loop.exit();
                 } else if let Some(window) = &self.window {
                     // Wayland only sends the next RedrawRequested after we
@@ -5676,6 +5906,10 @@ fn main() -> std::process::ExitCode {
         inventory: Inventory::starting(),
         hidden_objects: Vec::new(),
         left_behind: Vec::new(),
+        film: None,
+        film_tex: None,
+        run_ended: false,
+        win_hold: 0.0,
     };
     for kind in &give {
         game.inventory.add(*kind);
