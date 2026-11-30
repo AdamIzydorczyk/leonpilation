@@ -2334,7 +2334,8 @@ step's start — `T` in the window; the gesture it raises has rows of its
 own, so holding the key asks for one gesture, not a longer one).
 Durations are seconds; defaults 1 s / 0.4 s (jump) / 0.2 s
 (equipment, use, throw). A `j` step inherits the previous step's direction, so
-run-up jumps land forward like a player's do. A scenario run exits
+run-up jumps land forward like a player's do, and its climb keys: `u2,j0.5`
+is Space pressed while Up is still held — the hop off a rung. A scenario run exits
 by itself (scenario + 2 s settle); parser errors abort startup.
 
 ## The sounds — every row the level names, and what asks for it
@@ -2536,9 +2537,18 @@ the level rather than like an engine guessing:
   up a ladder — its ladder art repeats its rungs every 16-17 px, so one
   cycle of that pose climbs exactly one rung — and 59 px/s up a rope;
   the record's own climbing pace sits between them (the pickaxe writes
-  `m 9,-40` on a pass of its rows, 40 px a second), which is the
-  cross-check. A measured pace outside `CLIMBABLE_PACE_LIMITS` is not a
-  climb a player can steer, and a level with no climb art at all falls
+  `m 9,-40` on a pass of its rows, 40 px a second). That 40 is now also
+  the FLOOR under an offered pace (`offered_climb_pace`): a measured
+  pace below it is a climb a player cannot finish in time, and the
+  player asked for exactly this number by name (2026-11-30: "increase
+  ladder pace to 40") — the ladders of this level are climbed at the
+  speed its own record writes for one, and the rope, drawing more, is
+  left at its measure byte-exact. What gives way for the ladder is
+  travel per cycle (1.3x what its hands draw), never its clock: the
+  original used that licence harder, ~100 source px/s on this same art
+  per the reverse-engineering record. A measured pace outside
+  `CLIMBABLE_PACE_LIMITS` is not a climb a player can steer, and a
+  level with no climb art at all falls
   back to that 40 px/s (`lion::CLIMB_PACE_FALLBACK_PX_PER_S`). There is
   no speed written beside the animation any more, and that is the point:
   one was — 150 px/s — and at a pose cycle of half a second the body
@@ -2546,11 +2556,21 @@ the level rather than like an engine guessing:
   climbed past his own hands (the user, 2026-11-30: "animation of
   clawling is to slow"). The pose itself plays its authored rows at the
   state-feed clock, untouched (`A_WSP` 2200 / `A_WSP_LIN` 1700 row-ms,
-  ÷4 = 0.55 s and 0.425 s a cycle). Check it from one command with
-  `--climbs-down`: held Up at (530,650) rises 59 px a second, at
-  (200,683) 31. Holding still hangs on and the climb pose FREEZES — the
-  animation advances only while the grip actually moves. Space hops
-  off; at either end a walk-off steps onto that floor (the authored
+  ÷4 = 0.55 s and 0.425 s a cycle) — and NO climb pose is ever played
+  faster to reach a pace: an experiment that did was exactly the
+  "cut" animation the user reported (rows at 26 ms each do not read as
+  a loop; the notes keep that floor, ~40 ms). Check it from one command
+  with `--climbs-down`: held Up at (530,650) rises 59 px a second, at
+  (200,683) 40. Holding still hangs on and the climb pose FREEZES — the
+  animation advances only while the grip actually moves. The jump key
+  lets go of the rung and hops EVEN WITH a climb key held — `[A_WSP]`
+  names `A_PRE_JUMP(1)=K_JUMP` as its own jump exit, and the same Up
+  re-grabbing the rung on the next tick is answered where the grip is
+  asked for: no grip while the hop he just left it for is still rising,
+  a re-grip when he comes back down inside the column (the user,
+  2026-11-30: "when lion catch ladder/rope i cant jump when is pressed
+  up or down button"). At either end a walk-off steps onto that floor
+  (the authored
   ends sit exactly on the floor/platform lines). Pushing UP at the
   top ends the climb with a CLIMB-OUT: a plain, brief straight rise
   over the edge with the pose held — NO animation (the authored

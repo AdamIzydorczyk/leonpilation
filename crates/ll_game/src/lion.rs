@@ -47,8 +47,9 @@ const JUMP_CUT: f32 = 0.45; // release while rising → tap hop
 /// forty px a pull, forty px a second. Measured off the frames of this
 /// level's ladder and rope art, their own cycles draw 17 px in 0.55 s and
 /// 25 px in 0.425 s — 31 px/s up a ladder, 59 up a rope — the same pace
-/// (`main::climb_pace_px_per_s` reads the art and uses THAT; this is
-/// only what a bundle with no climb art falls back to).
+/// (`main::offered_climb_pace` reads the art, and uses this as the
+/// floor under any measured pace; it is also what a bundle with no
+/// climb art at all falls back to).
 pub const CLIMB_PACE_FALLBACK_PX_PER_S: f32 = 40.0;
 
 /// The climb OUT at the top: a plain straight rise over the edge
@@ -4058,7 +4059,7 @@ mod tests {
     /// The climb's pace, handed over with the zone exactly as the game
     /// does it: the pull the pose's frames draw over the clock of those
     /// rows. What the pose draws is the level's art, not this module's
-    /// business — `main::climb_pace_px_per_s` reads it; the lion only
+    /// business — `main::offered_climb_pace` reads it; the lion only
     /// ever rises at the number he is given.
     const CLIMB_PACE: f32 = 80.0;
 

@@ -989,6 +989,33 @@ is a playability problem, and the honest fixes left are level-side
 (shorter climbs) or a pace band that is knowingly art-for-a-pixel
 over-travelled — not a faster pose.
 
+AND THEN THE USER PICKED THE OVER-TRAVELLING PACE THEMSELVES: "increase
+ladder pace to 40", which is the option that entry named — and the exact
+number is the record's own, `A_KILOF`'s `m 9,-40`, the same 40 that
+`CLIMB_PACE_FALLBACK_PX_PER_S` answers with when nothing can be
+measured. So `offered_climb_pace` puts that number under every MEASURED
+pace: this level's ladders climb at 40 px/s (verified live: 120 px over
+180 presented frames at (200,683)), its rope is left at its own 59
+byte-exact, and no pose's clock moved — the ladder's body carries 1.3x
+what its hands draw, against the original's ~3x. Test:
+`a_climb_is_never_offered_slower_than_the_level_asks_of_one`.
+
+SAME SITTING, ONE MORE: "when lion catch ladder/rope i cant jump when is
+pressed up or down button". The grip required the jump key to be pressed
+with the direction keys UP — and `u2,j0.5` is exactly the two-handed
+gesture of a hop off a rung, so the press was swallowed. `[A_WSP]` names
+`A_PRE_JUMP(1)=K_JUMP` as its own jump exit, so the record is on the
+player's side. Space now ejects whatever the climb keys do; what that
+guard half-right protected — the same held Up re-grabbing on the next
+tick — moved to where the grip is asked for: no grip while the hop is
+still RISING, a re-grip when he falls back inside the column with Up
+held. `a_jump_off_a_rung_works_with_the_climb_key_held` replaces
+`re_pressing_up_keeps_the_grip_a_space_press_hops_off` (a `jump_pressed`
+alongside Up cannot even occur in this game's mapping — Space is the
+only jump key). Verified with `--climbs-down --spawn "200,683" --script
+"u1,j0.4"`: at step 170 he is mid-hop a metre above where the plain
+climb stands, pose `A_PRE_JUMP`, ladder beside him.
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 
