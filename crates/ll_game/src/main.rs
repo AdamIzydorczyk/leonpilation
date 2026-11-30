@@ -2732,12 +2732,13 @@ fn step_throws(
                         c.hp(),
                         if c.phase() == Phase::Dying { ", it dies" } else { "" }
                     );
-                    // The fruit's own row, at the moment its flight is
-                    // stopped by a body.
-                    sound.play("kokos.wav");
                     // The animal's own answer — being hit, or dying — is
                     // asked by its own state (`Creature::just_asked`), not
-                    // from here.
+                    // from here. Nothing else speaks: the fruit's row was
+                    // this engine's reading for the impact, and the ear
+                    // refused it (2026-11-30) — a hit that answers with
+                    // the thing's own name reads as a wrong sound, and
+                    // the level writes no row for an impact.
                     t.spend();
                     break;
                 }
@@ -2759,13 +2760,14 @@ fn step_throws(
                      nothing, so this engine does"
                 );
             } else {
-                // The ground stopping the lion's own fruit: the fruit's row
-                // again. An animal's body is not a coconut, and the level
-                // has no row for what an egg sounds like, so it stays as
-                // silent as the level left it.
-                if t.thrower().is_none() {
-                    sound.play("kokos.wav");
-                }
+                // The ground stopping the lion's own fruit makes no
+                // sound: no state and no placement names a row for an
+                // impact, and the fruit's row played here was this
+                // engine's reading — the ear refused it (2026-11-30),
+                // since a thrown thing that sounds like its own name on
+                // every landing reads as the wrong sound. The level's
+                // silence is the answer; what was hit, if anything was,
+                // says so with its own state's word.
                 log::info!(
                     "the thrown {what} comes down at ({x:.0},{y:.0}), {flown:.2} s into its flight"
                 );

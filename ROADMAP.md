@@ -525,7 +525,9 @@ opening chain. Concrete gaps to close:
   state loops `GOTO_REL 3`, so the row is asked per pass, not per press),
   `lewglaz` at the work
   on a boulder (`lew` + `głaz` — a two-word row names the pair), `rzut`
-  at the fruit leaving his hand and `kokos` where its flight stops,
+  at the fruit leaving his hand (`kokos` was played where its flight
+  stopped — an ENGINE READING the ear refused 2026-11-30; the impact is
+  silent now and the fruit's row unplayed),
   `miecz` at the first tick of a blade's authored strike window
   (`ATC_ON`…`ATC_OFF`, so the sound is on the blow, not the press —
   ENGINE READING, one blade row for the two blades this level gives
@@ -596,15 +598,17 @@ opening chain. Concrete gaps to close:
   tick, which is a better answer than one ask per animation loop.
   THE LEVEL'S ROW, WHEREVER IT SITS: `PAJAKZ.MOV` and `NOS.MOV` write
   their attack word on the state's FIRST row, with the bite armed at rows
-  6 and 3, so the hiss runs through the wind-up and the grunt is 0.3 s
-  early. This engine moved such asks to the bite (`27b16b9`) and, asked to
-  choose, the ear said follow the level — the move is reverted and
-  `an_ask_written_before_its_bite_is_heard_where_the_level_wrote_it` keeps
-  it. The BITE itself is unchanged: it stays at the `ATC_ON`…`ATC_OFF`
-  rows its own record arms. Still unplayed: `kokos` is the one row of the
-  27 that neither a state nor a placement points at (an ENGINE READING —
-  it is played as the fruit's flight ending), and `metal` is
-  `[A_BORRING]`'s — asked by the Walkman below.
+  6 and 3. As written the hiss runs through the wind-up and the grunt is
+  0.3 s early; this engine moved such asks to the bite (`27b16b9`),
+  reverted to the record (`e34959a`), and the game itself settled it —
+  played, the wind-up hiss reads as a desync — so an ATTACK word is now
+  asked at the LATER of the row written and the row that opens the reach
+  (`ask_at_strike`, the user asked it 2026-11-30); hurt and death, being
+  reactions, stay exactly as written. The BITE is unchanged: it stays at
+  the `ATC_ON`…`ATC_OFF` rows its own record arms. Still unplayed:
+  `kokos` is the one row of the 27 that neither a state nor a placement
+  points at — it was played as the fruit's flight ending, an ENGINE
+  READING the ear refused, and the impact is the level's silence now.
 - A ROW CAN NAME ANOTHER SHEET. A script row written `s <stem> <frame>,
   <dur>` says what THAT row draws, and the frame counts frames of the
   sheet it names. Census of ZARIA.01's own 33 scripts (`cargo run -p

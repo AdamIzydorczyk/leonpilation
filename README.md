@@ -1335,7 +1335,13 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # is not a sound effect at all: it is the rest of his Walkman, which is the
 # next item here. What it does NOT
 # settle is `kokos.wav`: no state and no placement of this level points
-# at it, so where it is heard stays this engine's reading.
+# at it. The engine used it where a thrown fruit's flight stopped — the
+# ground, or a body — and the ear refused that reading (2026-11-30): an
+# impact answering with the thrown thing's own name is the wrong sound,
+# and the pickups the level DOES author answer with `przedm.wav`, the
+# row for objects, never with what they are. The fruit's row is unplayed
+# now: the impact is as silent as the level left it, and whatever was
+# hit says so with its own state's word, if its state says anything.
 # A STATE ALSO HOLDS A NUMBER FOR ITSELF: `time=N`, which one of its
 # `TARGET(ROW)=AC_TIME` lines acts on. ZARIA.01 writes `time=350` on
 # `[A_WAIT]` of both question-mark boxes — where 350 ms of open box is
