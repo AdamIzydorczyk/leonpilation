@@ -799,6 +799,25 @@ authored 320×200 screen, because at the playing zooms the authored
 size filled a third of the picture (the user, same conversation: "hud
 is to big in current resolution, should be scaled down") — same art,
 same corners, same order, half the share, at any zoom.
+And the camera that frames it is measured in SHARES OF THE PICTURE
+(2026-11-30, the user at the running picture: "camera seems not
+enought move in direction of moving what resulting bit too much space
+in the back and not enough in the direction of travel"). Its deadzone,
+its lead and its look shift were world px — a number about the zoom,
+not about the frame — and the lead was a tenth of the picture while the
+deadzone pushed him a whole zone the other way, so at his top speed the
+bigger half of the screen was the ground BEHIND him. All three are
+fractions of the picture now, and the lead is a third of it, which puts
+him running INTO the bigger half: ~37 % from the edge he came from,
+measured off the rendered frames (+108 px of view at one second of
+running right, −108 px running left; the 46 px look-pan unchanged,
+because the look was never the problem). A share is still a LEAD:
+`follow::standing_still_keeps_him_centred` keeps a level read while
+standing still framed about its middle, and the carrying-blow test's
+limit is written as a fraction of the lead so a bigger lead does not
+rewrite the test. What the change does NOT touch is the view's world
+clamp — the room ahead ends at the map, and `--world-view` still frames
+the whole level without moving at all.
 Accept: from process start, through intro/menu, into a
 level, with sound.
 

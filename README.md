@@ -2685,19 +2685,43 @@ cargo run -p ll_game -q -- --spawn "900,688" --steps 72 \
 - Numeric tuning (speeds, animation cycles, parallax percentages,
   camera feel) is clean tuned values — the legacy `speed=`/`.MOV`
   durations are kept in the manifest as reference, not chased 1:1.
-  Two camera laws are the player's, not tuned numbers. When he LOOKS
-  (the `A_LOOKUP`/`A_LOOKDOWN` states), the view shifts that way by
-  `follow::LOOK_LEAD_PX`, so the thing being looked at is on screen.
+  Three camera laws are the player's, not tuned numbers. THE PICTURE IS
+  FRAMED IN SHARES, NOT WORLD PX: the box he may move in without moving
+  the view (`follow::DEAD_ZONE_VIEW`), the lead he walks with
+  (`follow::LEAD_VIEW`) and the look shift (`follow::LOOK_VIEW`) are all
+  fractions of the PICTURE, because the picture's size in world px is the
+  zoom's and `+`/`-` are live keys — a camera written in world px
+  re-frames the run the moment the player touches one. Each share is
+  written as the share of the 640×360 view it was tuned on, so the px
+  value at the opening zoom stays readable in the source, and
+  `follow::standing_still_keeps_him_centred` holds the line that a lead
+  is a LEAD: nothing is asked of a body that is not travelling.
+  When he LOOKS (the `A_LOOKUP`/`A_LOOKDOWN` states), the view shifts
+  that way, so the thing being looked at is on screen.
   And the lead he WALKS with is asked of a followed speed, never of one
-  tick's sign: `follow::LEAD_FULL_V` is the speed the full `LEAD_PX` is
-  asked at (his own top speed), so half that speed leans the view half
+  tick's sign: `follow::LEAD_FULL_V` is the speed the FULL lead is asked
+  at (his own top speed), so half that speed leans the view half
   as far and a shove leans it a little. The `FC` rows of a carrying
   swing pulse his speed forward–stopped–forward several times a second,
   and a lead switched on that pulse moved the view 8 px in a frame, over
   and over — the view shaking on the beat of the machete. The test
   (`follow::a_carrying_blow_does_not_shake_the_view`) measures exactly
   that: the change in the view's step per frame, 8.1 px under the
-  switched rule, under 0.6 px now.
+  switched rule, 0.79 px now against a limit written as 1 % of the lead
+  itself, so a bigger lead does not rewrite the test.
+  And THE ROOM IS AHEAD OF HIM, NOT BEHIND (2026-11-30: "camera seems
+  not enought move in direction of moving what resulting bit too much
+  space in the back and not enough in the direction of travel"). The lead
+  was a tenth of the picture while the deadzone put him a whole zone the
+  OTHER side of the point the camera follows, so at his top speed he
+  stood ~57 % from the edge he came FROM — the bigger half of the
+  picture was the ground behind him. A third of the picture puts him at
+  ~37 %, running into the bigger half. The test
+  `follow::running_leaves_the_room_ahead_not_behind` pins that
+  position, `follow::the_room_ahead_survives_every_zoom` the same
+  asymmetry at 320-, 640- and 1280-wide views — what does NOT scale is
+  the smoothing's own few px of lag, a lag in TIME, which thins the
+  room at a tight zoom and can never reverse it.
   The view's own world clamp ends the shift — standing on the floor
   of the level, a look down moves NOTHING (the view already sits on
   the map's bottom edge: "ofc not look below map"), and from that
@@ -2710,6 +2734,14 @@ cargo run -p ll_game -q -- --spawn "360,385" --steps 200 \
 #   72-frame hold of an 8 Hz smoothing reaches. From the floor at
 #   (900,688) the same test with `u1.2` pans 46 px UP, and `d1.2`
 #   matches the flat frame at shift 0 (error 0.4/255) — the clamp.
+cargo run -p ll_game -q -- --spawn "700,600" --steps 120 --script "w1.0" --shot run-r.png
+cargo run -p ll_game -q -- --spawn "1000,600" --steps 120 --script "a1.0" --shot run-l.png
+#   one second of running, the same level and lion at both cameras,
+#   cross-correlated frame against frame: the view sits +108 px further
+#   RIGHT running right and 108 px further LEFT running left — the
+#   128 px the new lead adds at this view, less the second it takes the
+#   followed speed to reach it. The eye's version of the same number:
+#   he stands at 37 % from the left running right and 61 % running left.
 - Physics AND the row playback run on a fixed 120 Hz step (see "THE
   PICTURE IS A FUNCTION OF THE SIMULATION" below); only the FRAME loop
   runs on the window's clock, and the two are kept apart on purpose, so

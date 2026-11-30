@@ -2,26 +2,51 @@
 //! lead in the direction of travel, exponential smoothing
 //! (`1 - exp(-rate*dt)`, frame-rate independent), and clamping the *view*
 //! to the world rectangle (centering any axis smaller than the view).
+//!
+//! THE FRAMING LAW: the camera is measured in SHARES OF THE PICTURE, not
+//! in world px. The picture's size in world px is the zoom's
+//! (`main::view_size`) and the zoom is a live control (`+`/`-`), so a
+//! camera written in world px frames the same run differently the moment
+//! the player touches it, and the framing the eye asked for drifts. A
+//! share is what was judged and what must not drift. Every share below is
+//! written as the share of the starting view (640×360 world px at the 2×
+//! opening zoom) it was tuned on, so the px number at that zoom is
+//! readable in the source.
 
-pub const DEAD_ZONE_HALF_X: f32 = 100.0;
-pub const LEAD_PX: f32 = 64.0;
+/// The box inside which the target may move WITHOUT moving the view, as a
+/// share of the picture's width (its half-width on either side of the
+/// point the camera follows).
+pub const DEAD_ZONE_VIEW: f32 = 100.0 / 640.0;
+/// How far the view leans AHEAD of the point it follows, as a share of
+/// the picture's width — the room the target is running INTO.
+///
+/// The number is the user's eye at the running picture (2026-11-30:
+/// "camera seems not enought move in direction of moving what resulting
+/// bit too much space in the back and not enough in the direction of
+/// travel"). It was a tenth of the picture, and the deadzone put the
+/// target the full zone the OTHER side of the focus, so at his top speed
+/// he stood ~57 % from the left — the room behind him was the bigger
+/// half, which is exactly what was wrong. A third of the picture puts him
+/// at ~37 %, running into the bigger half — measured by
+/// `running_leaves_the_room_ahead_not_behind` below.
+pub const LEAD_VIEW: f32 = 0.30;
 pub const SMOOTH_RATE: f32 = 8.0;
-/// How far the view shifts when the target LOOKS somewhere (vertical):
-/// the look gesture asks what is up there / down there, so the answer
-/// has to be on screen. The same smoothing carries it, and the view
-/// clamp below keeps the shift from ever showing past the world —
-/// looking down at the floor of a level moves nothing, because the
-/// view already sits on its bottom edge.
-pub const LOOK_LEAD_PX: f32 = 70.0;
+/// How far the view shifts when the target LOOKS somewhere (vertical), as
+/// a share of the picture's HEIGHT — the look gesture asks what is up
+/// there / down there, so the answer has to be on screen. The same
+/// smoothing carries it, and the view clamp below keeps the shift from
+/// ever showing past the world — looking down at the floor of a level
+/// moves nothing, because the view already sits on its bottom edge.
+pub const LOOK_VIEW: f32 = 70.0 / 360.0;
 /// The speed the full lead is asked at. ENGINE LAW: the lead is not a
 /// switch on the sign of the velocity, it is proportional to a FOLLOWED
 /// speed — at the hero's own top speed (`lion::RUN_SPEED`) the view
-/// leans the whole `LEAD_PX`, at half that speed it leans half as far,
+/// leans the whole `LEAD_VIEW`, at half that speed it leans half as far,
 /// and a shove or a step leans it a little. A raw sign does neither:
 /// a blow that carries him writes its `FC` rows on some rows of the
 /// swing and not on the next, so the velocity pulses forward–still–
 /// forward several times a second, and a lead that flips between 0 and
-/// `LEAD_PX` with it is the view shaking on the beat of the swing.
+/// its full value with it is the view shaking on the beat of the swing.
 pub const LEAD_FULL_V: f32 = 100.0;
 /// How fast that followed speed tracks the real one, per second. Slower
 /// than the view itself on purpose: the direction is answered promptly
@@ -55,7 +80,7 @@ impl FollowCam {
     /// Follow one step. `dt` in seconds, `vel_x` the target's velocity,
     /// `look` the vertical look intent: +1 looking up, -1 looking
     /// down, 0 not looking. The view shifts that way by
-    /// `LOOK_LEAD_PX` — and the clamp below is what keeps a look at
+    /// `LOOK_VIEW` — and the clamp below is what keeps a look at
     /// the bottom of a level from sliding the view under it.
     #[allow(clippy::too_many_arguments)]
     pub fn update(
@@ -68,17 +93,22 @@ impl FollowCam {
         world_w: f32,
         world_h: f32,
     ) {
-        // Deadzone: move the focus only by the overflow beyond the box.
+        // Deadzone: move the focus only by the overflow beyond the box —
+        // a box that is a share of the picture, so a walk costs the same
+        // view at every zoom (`DEAD_ZONE_VIEW`).
+        let zone = self.view_w * DEAD_ZONE_VIEW;
         let to = tx - self.focus_x;
-        self.focus_x += (to.abs() - DEAD_ZONE_HALF_X).max(0.0) * to.signum();
+        self.focus_x += (to.abs() - zone).max(0.0) * to.signum();
 
         // The lead is asked of a FOLLOWED speed, never of this tick's
         // sign — see `LEAD_FULL_V`: a carrying swing's rows pulse the
         // body forward and still several times a second, and a lead that
-        // follows that pulse is the view shaking on the swing.
+        // follows that pulse is the view shaking on the swing. It is a
+        // share of the PICTURE, which is what the eye judges and what the
+        // zoom must not change (`LEAD_VIEW`).
         let beta = 1.0 - (-LEAD_FOLLOW_RATE * dt).exp();
         self.lead_vx += (vel_x - self.lead_vx) * beta;
-        let lead = (self.lead_vx / LEAD_FULL_V).clamp(-1.0, 1.0) * LEAD_PX;
+        let lead = (self.lead_vx / LEAD_FULL_V).clamp(-1.0, 1.0) * self.view_w * LEAD_VIEW;
         let want_center_x = self.focus_x + lead;
         let want_left = want_center_x - self.view_w * 0.5;
         // The vertical aim is the target's usual line — feet slightly
@@ -90,7 +120,7 @@ impl FollowCam {
         // and the last clamp is still the map.
         let mut want_top = ty - self.view_h * 0.6;
         clamp_axis(&mut want_top, self.view_h, world_h);
-        want_top -= (look.signum() as f32) * LOOK_LEAD_PX;
+        want_top -= (look.signum() as f32) * self.view_h * LOOK_VIEW;
 
         // Exponential smoothing — identical convergence at any frame rate.
         let alpha = 1.0 - (-SMOOTH_RATE * dt).exp();
@@ -144,7 +174,7 @@ mod tests {
             t += dt;
         }
         let screen_x = x - cam.left; // where the target sits on screen
-        (screen_x - 640.0 * 0.5 - 64.0).abs() // distance from the lead point
+        (screen_x - 640.0 * (0.5 + LEAD_VIEW)).abs() // distance from the lead point
     }
 
     #[test]
@@ -155,13 +185,76 @@ mod tests {
         // And the deadzone means small target moves don't move the camera.
     }
 
+    /// Where the target stands on screen, as a share of the picture,
+    /// after running that way at full speed until the view settles.
+    fn screen_share_at(view_w: f32, vel: f32) -> f32 {
+        let view_h = view_w * 0.5625;
+        let mut cam = FollowCam::new(3000.0, 300.0, view_w, view_h, 20000.0, 4000.0);
+        let (mut x, mut t) = (3000.0, 0.0f32);
+        while t < 4.0 {
+            x += vel * (1.0 / 60.0);
+            cam.update(1.0 / 60.0, x, 300.0, vel, 0, 20000.0, 4000.0);
+            t += 1.0 / 60.0;
+        }
+        (x - cam.left) / view_w
+    }
+
+    #[test]
+    fn running_leaves_the_room_ahead_not_behind() {
+        // The user's eye on the running picture (2026-11-30): "camera
+        // seems not enought move in direction of moving what resulting
+        // bit too much space in the back and not enough in the direction
+        // of travel". At his top speed he stands on the TRAILING side of
+        // the picture, and the room he runs INTO is the bigger half.
+        for vel in [100.0, 160.0] {
+            let right = screen_share_at(640.0, vel);
+            let left = screen_share_at(640.0, -vel);
+            assert!(right < 0.40 && left > 0.60, "at {vel} px/s: {right} / {left}");
+            assert!(right > 0.25, "the lead is never the whole picture: {right}");
+        }
+    }
+
+    #[test]
+    fn the_room_ahead_survives_every_zoom() {
+        // The lead and the deadzone are shares, so the composition is
+        // asked of the picture and not of the world: at every zoom the
+        // room ahead stays the bigger half. What does NOT scale is the
+        // smoothing's own lag — a few world px of it, because it is a
+        // lag in TIME — and at a tight zoom those px are a bigger share,
+        // which is why this asserts the asymmetry and not an exact
+        // position. The lag can thin the room ahead, never reverse it.
+        for view_w in [320.0, 640.0, 1280.0] {
+            let right = screen_share_at(view_w, 160.0);
+            let left = screen_share_at(view_w, -160.0);
+            let room_right = (1.0 - right) - right;
+            let room_left = left - (1.0 - left);
+            assert!(
+                room_right > 0.10 && room_left > 0.10,
+                "at a {view_w}-wide view: {right} / {left}"
+            );
+        }
+    }
+
+    #[test]
+    fn standing_still_keeps_him_centred() {
+        // A share of the picture is a lead, not an offset: nothing is
+        // asked of a body that is not travelling, so a level read while
+        // standing still is still framed about the middle.
+        let mut cam = FollowCam::new(3000.0, 300.0, 640.0, 360.0, 20000.0, 4000.0);
+        for _ in 0..240 {
+            cam.update(1.0 / 60.0, 3000.0, 300.0, 0.0, 0, 20000.0, 4000.0);
+        }
+        let share = (3000.0 - cam.left) / 640.0;
+        assert!((share - 0.5).abs() < 0.02, "standing at {share} of the picture");
+    }
+
     #[test]
     fn a_carrying_blow_does_not_shake_the_view() {
         // The shape of `[A_FIGHT]`'s `FC` rows: the body is carried on
         // some rows of the swing (the rows' own measure, ~56 px/s here)
         // and planted on the next, and a fresh blow starts from a stopped
         // body. Asked of the raw velocity sign, the lead jumps the whole
-        // `LEAD_PX` at every one of those edges — several times a second,
+        // `LEAD_VIEW` at every one of those edges — several times a second,
         // which is the view shaking on the beat of the swing.
         //
         // The measure is the SHAKE, not the travel: the view's step from
@@ -189,10 +282,14 @@ mod tests {
             prev_step = step;
             t += dt;
         }
+        // The bound is a SHARE OF THE FULL LEAD — 1 % of it in one
+        // frame — so this says the same thing however far the view leans
+        // (`running_leaves_the_room_ahead_not_behind` raised the lead).
+        let limit = 0.01 * 640.0 * LEAD_VIEW;
         assert!(
-            shake < 0.6,
+            shake < limit,
             "the view must not jump on the edges of a swing: {shake} px of change \
-             in one frame's step"
+             in one frame's step, limit {limit}"
         );
     }
 
@@ -232,8 +329,16 @@ mod tests {
             }
             before - cam.top
         };
-        assert!(mid(1) > LOOK_LEAD_PX - 1.0, "a look up lifts the view: {}", mid(1));
-        assert!(mid(-1) < -(LOOK_LEAD_PX - 1.0), "a look down drops it: {}", mid(-1));
+        assert!(
+            mid(1) > 360.0 * LOOK_VIEW - 1.0,
+            "a look up lifts the view: {}",
+            mid(1)
+        );
+        assert!(
+            mid(-1) < -(360.0 * LOOK_VIEW - 1.0),
+            "a look down drops it: {}",
+            mid(-1)
+        );
         assert_eq!(mid(0), 0.0, "and nothing moves unasked");
 
         // The floor of the level: let the view settle onto the bottom
