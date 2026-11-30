@@ -961,6 +961,34 @@ takes him and flies away" → "the film zaria1 starts" is 2.4 s apart, not
 4.5 s. Lesson kept: a guard bought for one bug still costs its seconds
 every time the chain plays.
 
+CLIMBING WAS ASKED ABOUT AGAIN the same sitting, twice over, and the
+engine ended where it started — worth recording so nobody re-walks it.
+First: "ladders climbing is now to slow", then precisely "ladder and
+rope should have same pace". Measured the two poses again: the rope pose
+draws 25 px a cycle and the ladder pose 17, so the level really does go
+up a rope at 59 px/s and a ladder at 31, and that gap is a property of
+the art, not of the engine. Two answers were built and tried. (1) Play
+the ladder pose ~1.9x faster so its own pull reaches 59 px/s: the climb
+matched and the ANIMATION broke — ten rows at 26 ms each is a loop the
+eye cannot hold, and that is what "with climbing animation is something
+wrong, it seems be cutted / looks like not all animation frames appear,
+like its not full loop" was. The row duration of a climb pose is a
+legibility limit, not a dial; that experiment left a named floor in the
+notes (a pose row under ~40 ms stops reading as a loop). (2) Keep both
+animations authored and let the ladder's body carry the further distance
+at one shared 59 px/s — defensible (the reverse-engineering record
+measured the ORIGINAL climb at ~100 source px/s on this same art, over
+3x what these frames pull), and it played, but the user checked the
+original and asked for the previous values back: "nvm i checked orginal,
+animation is ok", "back to values before i request last time to fix".
+So each climb still goes at the pace its own art draws, the poses play
+their authored rows, and the only thing this sitting added to the climb
+is the measurements and the floor. The question that stays open is the
+one the user keeps pointing at: a level whose two ways up feel different
+is a playability problem, and the honest fixes left are level-side
+(shorter climbs) or a pace band that is knowingly art-for-a-pixel
+over-travelled — not a faster pose.
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 
