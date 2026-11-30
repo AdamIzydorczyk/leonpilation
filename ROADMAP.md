@@ -387,8 +387,11 @@ opening chain. Concrete gaps to close:
   invisible he is also drawn that way, as his own outline and nothing
   else (`Powers::lion_mode` → `ll_render::SpriteMode::Outline`), because
   that is a render rule in the book and not a picture, and the armor is
-  worn with the level's own `GWIAZDKI` sparkles turned into a ring round
-  him (`Sparkles`) — the only art of that kind this level has. Open
+  worn as a lens — his silhouette is not drawn but becomes a window on
+  the world behind him, that world pulled along the shape's edge
+  (`ll_render::Renderer::draw_with_lens`, `lens.wgsl`), the effect the
+  user asked to see instead of any mark
+  (2026-11-30). Open
   there: flight; whether turned controls are marked on the screen at all
   (nothing readable says how the original shows them, and this engine
   changes no picture for them); what those effects look like on

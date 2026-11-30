@@ -6,6 +6,12 @@
 //! ordinary, or only the shape's edge). That is a property of the same
 //! instanced quad, not a second pass: no render target, no composite, and
 //! the draw order of everything else is untouched.
+//!
+//! One thing does want a composite: the armor lens ([`Renderer::draw_with_lens`],
+//! [`Lens`]). It draws the world into an offscreen scene first and then shows
+//! it back through one silhouette, bent along the shape's edge — a fullscreen
+//! second pass, its own pipeline and bindings, and nothing about the sprite
+//! batch above it changes.
 
 use std::collections::HashMap;
 use std::sync::mpsc;
@@ -21,6 +27,7 @@ use crate::error::RenderError;
 const OFFSCREEN_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 const SHADER: &str = include_str!("sprite.wgsl");
+const LENS_SHADER: &str = include_str!("lens.wgsl");
 
 /// Identifies an uploaded texture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -96,6 +103,42 @@ impl Sprite {
     }
 }
 
+/// The armor lens: one sprite's silhouette through which the already-drawn
+/// world is shown, pulled along the shape's edge. The mask sprite's own
+/// pixels are never drawn — its frame's ALPHA is the shape, and its
+/// rectangle is where the lens reaches.
+#[derive(Debug, Clone, Copy)]
+pub struct Lens {
+    /// The figure: source rectangle and world rectangle as any sprite
+    /// would place them (a negative width mirrors the lens with it).
+    pub mask: Sprite,
+    /// How far a background sample is pulled at the shape's edge, world
+    /// px. ENGINE knob: no level writes one.
+    pub strength: f32,
+    /// The band in from the edge that the pull reaches through, world px.
+    pub band: f32,
+}
+
+/// One drawing destination bundled — a swapchain image or a target — as
+/// the passes below need it: the view, its format, its pixel size.
+pub(crate) struct Output<'a> {
+    view: &'a wgpu::TextureView,
+    format: wgpu::TextureFormat,
+    width: u32,
+    height: u32,
+}
+
+impl<'a> Output<'a> {
+    pub(crate) fn new(
+        view: &'a wgpu::TextureView,
+        format: wgpu::TextureFormat,
+        width: u32,
+        height: u32,
+    ) -> Self {
+        Self { view, format, width, height }
+    }
+}
+
 /// An offscreen render target you can draw into and read back.
 pub struct RenderTarget {
     texture: wgpu::Texture,
@@ -117,8 +160,33 @@ struct SpriteInstance {
     attrs: [f32; 4],
 }
 
+/// WGSL `struct LensUniform` — where the lens figure stands and how hard
+/// it bends, in one 64-byte block.
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct LensUniform {
+    src: [f32; 4],
+    mask_pos: [f32; 2],
+    mask_size: [f32; 2],
+    tex_size: [f32; 2],
+    strength: f32,
+    band: f32,
+    _pad: [f32; 4],
+}
+
+/// Where a [`Lens`]'s mask rectangle stands in a target of the given
+/// pixel size, seen through `camera`: the world rectangle in target
+/// pixels. Signed widths are kept — the shape of a mirrored figure
+/// mirrors with it, because the mask uv runs backwards along with the
+/// rectangle it maps into.
+fn lens_rect_px(camera: &Camera, target: (f32, f32), dst: [f32; 4]) -> ([f32; 2], [f32; 2]) {
+    let (sx, sy) = (target.0 / camera.view_width, target.1 / camera.view_height);
+    ([(dst[0] - camera.left) * sx, (dst[1] - camera.top) * sy], [dst[2] * sx, dst[3] * sy])
+}
+
 struct TextureEntry {
     _texture: wgpu::Texture,
+    view: wgpu::TextureView,
     width: u32,
     height: u32,
     bind_group: wgpu::BindGroup,
@@ -137,6 +205,15 @@ pub struct Renderer {
     pipelines: HashMap<wgpu::TextureFormat, wgpu::RenderPipeline>,
     pipeline_layout: wgpu::PipelineLayout,
     bind_layout: wgpu::BindGroupLayout,
+    /// The lens composite: its own pipeline per format, bindings, and
+    /// uniform — one fullscreen pass, one figure, kept apart from the
+    /// batch so nothing in the batch pays for it.
+    lens_pipelines: HashMap<wgpu::TextureFormat, wgpu::RenderPipeline>,
+    lens_bind_layout: wgpu::BindGroupLayout,
+    lens_uniform_buffer: wgpu::Buffer,
+    /// The world of one frame while the armor lens runs: the scene it
+    /// bends. Rebuilt whenever the output changes size.
+    lens_scene: Option<RenderTarget>,
     sampler: wgpu::Sampler,
     quad_buffer: wgpu::Buffer,
     uniform_buffer: wgpu::Buffer,
@@ -218,6 +295,73 @@ impl Renderer {
             Self::create_pipeline(&device, &pipeline_layout, &shader, OFFSCREEN_FORMAT);
         let pipelines = HashMap::from([(OFFSCREEN_FORMAT, pipeline)]);
 
+        let lens_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("lens.wgsl"),
+            source: wgpu::ShaderSource::Wgsl(LENS_SHADER.into()),
+        });
+        let lens_bind_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("lens-bindings"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: wgpu::BufferSize::new(
+                            std::mem::size_of::<LensUniform>() as u64
+                        ),
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::NonFiltering),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 3,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+            ],
+        });
+        let lens_pipeline_layout =
+            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("lens-layout"),
+                bind_group_layouts: &[Some(&lens_bind_layout)],
+                immediate_size: 0,
+            });
+        let lens_pipeline = Self::create_lens_pipeline(
+            &device,
+            &lens_pipeline_layout,
+            &lens_shader,
+            OFFSCREEN_FORMAT,
+        );
+        let lens_pipelines = HashMap::from([(OFFSCREEN_FORMAT, lens_pipeline)]);
+        let lens_uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("lens-uniform"),
+            size: std::mem::size_of::<LensUniform>() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("nearest"),
             address_mode_u: wgpu::AddressMode::ClampToEdge,
@@ -247,6 +391,10 @@ impl Renderer {
             pipelines,
             pipeline_layout,
             bind_layout,
+            lens_pipelines,
+            lens_bind_layout,
+            lens_uniform_buffer,
+            lens_scene: None,
             sampler,
             quad_buffer,
             uniform_buffer,
@@ -331,6 +479,45 @@ impl Renderer {
         })
     }
 
+    /// The lens composite pipeline: a fullscreen triangle, no vertex
+    /// buffers, no blending — it re-writes every pixel it covers, the
+    /// world exactly itself outside the shape and bent inside it.
+    fn create_lens_pipeline(
+        device: &wgpu::Device,
+        layout: &wgpu::PipelineLayout,
+        shader: &wgpu::ShaderModule,
+        format: wgpu::TextureFormat,
+    ) -> wgpu::RenderPipeline {
+        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("lens-composite"),
+            layout: Some(layout),
+            vertex: wgpu::VertexState {
+                module: shader,
+                entry_point: Some("vs_full"),
+                compilation_options: Default::default(),
+                buffers: &[],
+            },
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                ..Default::default()
+            },
+            depth_stencil: None,
+            multisample: Default::default(),
+            fragment: Some(wgpu::FragmentState {
+                module: shader,
+                entry_point: Some("fs_lens"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: None,
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            multiview_mask: None,
+            cache: None,
+        })
+    }
+
     /// Warm the batch pipeline for an output format (e.g. the swapchain
     /// format of a window surface). Pipelines for each format coexist:
     /// window and offscreen draws interleave freely.
@@ -347,6 +534,25 @@ impl Renderer {
                     source: wgpu::ShaderSource::Wgsl(SHADER.into()),
                 });
             Self::create_pipeline(&self.device, &self.pipeline_layout, &shader, format)
+        })
+    }
+
+    fn lens_pipeline_for(&mut self, format: wgpu::TextureFormat) -> &wgpu::RenderPipeline {
+        self.lens_pipelines.entry(format).or_insert_with(|| {
+            let shader = self
+                .device
+                .create_shader_module(wgpu::ShaderModuleDescriptor {
+                    label: Some("lens.wgsl"),
+                    source: wgpu::ShaderSource::Wgsl(LENS_SHADER.into()),
+                });
+            let layout =
+                self.device
+                    .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                        label: Some("lens-layout"),
+                        bind_group_layouts: &[Some(&self.lens_bind_layout)],
+                        immediate_size: 0,
+                    });
+            Self::create_lens_pipeline(&self.device, &layout, &shader, format)
         })
     }
 
@@ -396,7 +602,13 @@ impl Renderer {
                 },
             ],
         });
-        self.textures.push(TextureEntry { _texture: texture, width, height, bind_group });
+        self.textures.push(TextureEntry {
+            _texture: texture,
+            view,
+            width,
+            height,
+            bind_group,
+        });
         TexId(self.textures.len() as u32 - 1)
     }
 
@@ -408,7 +620,11 @@ impl Renderer {
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
             format: OFFSCREEN_FORMAT,
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                | wgpu::TextureUsages::COPY_SRC
+                // So a target can also be what a later pass reads — the
+                // lens bends the scene it was just shown.
+                | wgpu::TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
         });
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
@@ -445,8 +661,134 @@ impl Renderer {
         camera: &Camera,
         sprites: &[Sprite],
     ) {
-        let order = Self::batch_order(sprites);
+        let batched = self.batched(sprites);
+        self.sprite_pass(view, format, camera, &batched);
+    }
 
+    /// Draw one frame through the armor lens: the world first as itself,
+    /// into a scene target kept here, then shown back through the figure —
+    /// its silhouette clear of itself, the world behind it visible, and
+    /// pulled along the shape's edge. Everything in `sprites` is the world
+    /// the lens bends (the mask sprite is NOT among them: it is the
+    /// shape, not a picture). The final `view` is fully rewritten.
+    pub fn draw_with_lens(
+        &mut self,
+        target: &RenderTarget,
+        camera: &Camera,
+        sprites: &[Sprite],
+        lens: &Lens,
+    ) {
+        self.draw_composited(
+            &Output {
+                view: &target.view,
+                format: target.texture.format(),
+                width: target.width,
+                height: target.height,
+            },
+            camera,
+            sprites,
+            lens,
+        );
+    }
+
+    pub(crate) fn draw_composited(
+        &mut self,
+        out: &Output<'_>,
+        camera: &Camera,
+        sprites: &[Sprite],
+        lens: &Lens,
+    ) {
+        let batched = self.batched(sprites);
+        let (width, height) = (out.width, out.height);
+        if self.lens_scene.as_ref().is_none_or(|t| t.width != width || t.height != height) {
+            self.lens_scene = Some(self.create_render_target("lens-scene", width, height));
+        }
+        let scene_view = self.lens_scene.as_ref().expect("just made").view.clone();
+        self.sprite_pass(&scene_view, OFFSCREEN_FORMAT, camera, &batched);
+        self.lens_pass(out, camera, lens, &scene_view);
+    }
+
+    /// The composite itself: one fullscreen triangle, the scene to bend,
+    /// and the figure's frame as the mask.
+    fn lens_pass(
+        &mut self,
+        out: &Output<'_>,
+        camera: &Camera,
+        lens: &Lens,
+        scene_view: &wgpu::TextureView,
+    ) {
+        let (tw, th) = (out.width as f32, out.height as f32);
+        let (mask_pos, mask_size) = lens_rect_px(camera, (tw, th), lens.mask.dst);
+        let entry = &self.textures[lens.mask.tex.0 as usize];
+        let [sx, sy, sw, sh] = lens.mask.src;
+        // The knobs are world px; the target speaks its own px.
+        let zoom = tw / camera.view_width;
+        let uniform = LensUniform {
+            src: [sx as f32, sy as f32, (sx + sw) as f32, (sy + sh) as f32],
+            mask_pos,
+            mask_size,
+            tex_size: [entry.width as f32, entry.height as f32],
+            strength: lens.strength * zoom,
+            band: lens.band * zoom,
+            _pad: [0.0; 4],
+        };
+        self.queue
+            .write_buffer(&self.lens_uniform_buffer, 0, bytemuck::bytes_of(&uniform));
+        let bind_group =
+            self.device
+                .create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("lens-frame"),
+                    layout: &self.lens_bind_layout,
+                    entries: &[
+                        wgpu::BindGroupEntry {
+                            binding: 0,
+                            resource: self.lens_uniform_buffer.as_entire_binding(),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 1,
+                            resource: wgpu::BindingResource::TextureView(scene_view),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 2,
+                            resource: wgpu::BindingResource::Sampler(&self.sampler),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 3,
+                            resource: wgpu::BindingResource::TextureView(&entry.view),
+                        },
+                    ],
+                });
+        let pipeline = self.lens_pipeline_for(out.format).clone();
+
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("lens") });
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("lens-pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: out.view,
+                    resolve_target: None,
+                    depth_slice: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            pass.set_pipeline(&pipeline);
+            pass.set_bind_group(0, &bind_group, &[]);
+            pass.draw(0..3, 0..1);
+        }
+        self.queue.submit(std::iter::once(encoder.finish()));
+    }
+
+    fn batched(&self, sprites: &[Sprite]) -> Vec<(TexId, SpriteInstance)> {
+        let order = Self::batch_order(sprites);
         let mut batched: Vec<(TexId, SpriteInstance)> = Vec::with_capacity(sprites.len());
         for &i in &order {
             let s = &sprites[i];
@@ -475,6 +817,18 @@ impl Renderer {
                 },
             ));
         }
+        batched
+    }
+
+    /// Run one batch: camera uniform, one clear, one draw call per
+    /// contiguous run of same-texture sprites.
+    fn sprite_pass(
+        &mut self,
+        view: &wgpu::TextureView,
+        format: wgpu::TextureFormat,
+        camera: &Camera,
+        batched: &[(TexId, SpriteInstance)],
+    ) {
         let instances: Vec<SpriteInstance> = batched.iter().map(|(_, inst)| *inst).collect();
 
         if !instances.is_empty() {
@@ -587,6 +941,66 @@ impl Renderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Where the lens rectangle lands in target pixels, at any zoom and
+    /// camera corner — and a mirrored figure (negative width) keeps its
+    /// sign: the mask uv has to run backwards with it, not flip.
+    #[test]
+    fn the_lens_rect_follows_the_camera_and_the_mirror() {
+        let cam = Camera::new(100.0, 50.0, 640.0, 360.0);
+        let (pos, size) = lens_rect_px(&cam, (1280.0, 720.0), [120.0, 60.0, -30.0, 50.0]);
+        assert_eq!(pos, [40.0, 20.0], "world (120,60) is target (40,20) at 2×");
+        assert_eq!(size, [-60.0, 100.0], "the mirror is kept");
+    }
+
+    /// The whole law of the lens, drawn for real: outside the shape the
+    /// picture is byte-for-byte the world; inside, the world SHOWS (the
+    /// figure is clear of itself); at the middle it shows undisturbed;
+    /// and at the edge it is pulled — the sample at the edge came from
+    /// deeper inside the shape, which is what reads as stretch along it.
+    #[test]
+    fn the_lens_shows_the_world_through_the_shape_and_bends_it_at_the_edge() {
+        let mut renderer =
+            pollster::block_on(Renderer::new()).expect("this test draws on a GPU");
+        let (w, h) = (64u32, 64u32);
+        // A world that names its own column and row, so a moved sample
+        // and its direction are both readable in the pixels.
+        let pattern: Vec<u8> = (0..h)
+            .flat_map(|y| (0..w).flat_map(move |x| [x as u8, y as u8, 0, 255]))
+            .collect();
+        let pat = renderer.upload_rgba("pattern", w, h, &pattern);
+        // The figure: a block of pure alpha — colours mean nothing to a
+        // lens, and a square keeps this law exact to the pixel.
+        let (mw, mh) = (20u32, 20u32);
+        let block: Vec<u8> = (0..mw * mh).flat_map(|_| [0u8, 0, 0, 255]).collect();
+        let mask = renderer.upload_rgba("block", mw, mh, &block);
+
+        let cam = Camera::new(0.0, 0.0, w as f32, h as f32);
+        let world = [Sprite::anchored(pat, [0, 0, w, h], [0, 0], 0.0, 0.0, false)];
+        let plain = renderer.create_render_target("plain", w, h);
+        let through = renderer.create_render_target("through", w, h);
+        renderer.draw(&plain, &cam, &world);
+        let lens = Lens {
+            mask: Sprite::anchored(mask, [0, 0, mw, mh], [0, 0], 22.0, 22.0, false),
+            strength: 6.0,
+            band: 8.0,
+        };
+        renderer.draw_with_lens(&through, &cam, &world, &lens);
+
+        let a = renderer.read_rgba(&plain).expect("the plain world");
+        let b = renderer.read_rgba(&through).expect("the world through the lens");
+        let at = |px: &[u8], x: u32, y: u32| {
+            (px[((y * w + x) * 4) as usize], px[((y * w + x) * 4 + 1) as usize])
+        };
+        for (x, y) in [(0, 0), (63, 0), (0, 63), (63, 63), (5, 32), (40, 4)] {
+            assert_eq!(at(&a, x, y), at(&b, x, y), "outside the shape at ({x},{y})");
+        }
+        assert_eq!(at(&b, 32, 32), (32, 32), "the middle shows the world itself");
+        assert_eq!(at(&b, 32, 31), (32, 31), "and keeps showing it, undisturbed");
+        // The block's top edge stands at y=22; one pixel in, the picture
+        // is the world from six pixels deeper — pulled in along the edge.
+        assert_eq!(at(&b, 32, 23), (32, 29), "the edge shows what was deeper in");
+    }
 
     fn sprite(tex: u32) -> Sprite {
         Sprite {

@@ -1823,32 +1823,41 @@ cargo run -p ll_game -q -- --under invisibility --spawn "700,645" \
 #     the lion now"; the picture that ends that run is pixel-for-pixel
 #     the picture of a run that never had the effect (0 of the frame's
 #     640×360 pixels differ).
-# THE ARMOR IS WORN WITH WHAT THE LEVEL ALREADY DRAWS FOR SHINING. Its
-# `GWIAZDKI` ("little stars") placements are how this level marks a
-# thing it places as takeable: four of them, two in the authored group
-# of each of its two tools — the tool and its sparkles were written as
-# ONE set, and the pickup verb (0x3db90) reaches `GRABOBJ` and
-# `GWIAZDKI` through it together — and their class's `A_RUN` is twenty
-# rows of 300 ms: a sparkle that breathes. The book insists the armor is
-# seen, this level places none of the original's power-up props, and its
-# own word for shining is that set, so `Sparkles` reads it and wears it:
-# an even ring outside his body, turning on the world's own step, every
-# marker drawn from its own placement's state rows, frames and anchors
-# with its centre on the ring — the anchor those pictures hang from
-# belongs to the tool they were authored over, not to a lion. ENGINE LAW
-# for the choice and for the two numbers that make it readable: the ring
-# stands 14 px outside his body box (`SPARKLE_RING_PX`) and turns once
-# per 240 steps (`SPARKLE_TURN_STEPS`); the pictures, their rows and
-# their pacing are the level's. A level that places no sparkles draws no
-# mark, and the effect is unaffected.
+# THE ARMOR IS WORN AS A LENS, NOT AS A MARK. The book says the armor is
+# "seen… mainly because of the graphic effect", this level places none of
+# the original's power-up props (`KMASKA`, `SMIGLO`), and this engine's
+# first answer — an even ring of the level's own `GWIAZDKI` sparkles
+# round the body — was refused: the mark must read as a lens, the
+# background behind him staying visible but distorted, stretched and
+# shifted along the body's edges (the user's ask, 2026-11-30). So while
+# the armor runs the
+# lion is NOT drawn among the world at all: his frame's ALPHA becomes a
+# silhouette through which the already-drawn world shows, and along the
+# shape's edge that world is pulled inward — sampled from deeper inside
+# the silhouette, so it reads stretched along the outline. Past the band
+# the middle of him shows the background EXACTLY itself, and outside the
+# silhouette the frame is byte-for-byte the ordinary picture. This is the
+# engine's first two-pass render: `ll_render::Renderer::draw_with_lens`
+# draws the world into an offscreen scene, then one fullscreen triangle
+# (`lens.wgsl`) re-writes the target through the figure. ENGINE KNOBS,
+# settled by eye against the user's screen and stated here because no
+# level writes them: the pull is 4 px and the band 12 px
+# (`ARMOR_BEND_PX`, `ARMOR_BAND_PX`); the user compared the same frame
+# at pulls of 2, 4, 8, 12 and 16 px and chose 4 — "4px seems looks
+# best". The figure still keeps everything else about him: the same
+# rows, the same frame, the same place, the same mirror.
 cargo run -p ll_game -q -- --under armor --spawn "700,645" \
-    --script "i0.4" --shot mark.png
-#   → 279 px of this level's own star art stand where the same run
-#     without the mark paints none of it: all within 90 px of him, at
-#     23..57 px from his centre (his body is 28 px tall in that
-#     picture) and spread the whole way round. The load says once what
-#     it found: "the level's sparkles: 4 GWIAZDKI placements on
-#     gwiazdki_zaria — what a power-up here is worn with".
+    --script "i0.4" --shot lens.png
+#   → compared pixel by pixel with the same run wearing nothing: every
+#     pixel outside his frame's alpha is identical (0 of them differ),
+#     and inside it 1035 px are — the shape of him itself (his body
+#     spans x 299..336, y 251..308 in that picture, and every differing
+#     pixel falls in exactly that box), the rock behind now showing
+#     where his body was, its edge rows pulled in along the outline.
+#     `ll_render`'s own test draws the same law on a world
+#     that names its own pixels: outside unchanged, the middle showing
+#     the world itself, and one pixel in from the edge showing the
+#     world from six px deeper.
 
 # THE CROWN (`KORONA`, one: (1510,620), hanging in the leaves above the
 # path at the foot of the rock). Its own record is the whole law: its

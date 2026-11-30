@@ -16,5 +16,5 @@ mod surface;
 
 pub use camera::{Camera, CameraUniform};
 pub use error::{FrameUnavailable, RenderError};
-pub use renderer::{RenderTarget, Renderer, Sprite, SpriteMode, TexId};
+pub use renderer::{Lens, RenderTarget, Renderer, Sprite, SpriteMode, TexId};
 pub use surface::{Frame, WindowBinding};

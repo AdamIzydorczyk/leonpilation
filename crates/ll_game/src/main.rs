@@ -12,7 +12,7 @@ use std::time::Instant;
 use anyhow::Result;
 use clap::Parser;
 use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, Region, StateTimeline};
-use ll_render::{Camera, FrameUnavailable, Renderer, Sprite, SpriteMode, TexId, WindowBinding};
+use ll_render::{Camera, FrameUnavailable, Lens, Renderer, Sprite, SpriteMode, TexId, WindowBinding};
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -418,9 +418,6 @@ struct Game {
     /// (None for static pictures and for creatures — those own their
     /// `Creature` state, whose animator covers playback).
     object_anims: Vec<Option<Animator>>,
-    /// The level's own sparkles, kept aside to mark a power-up with
-    /// (see `Sparkles`): `None` on a level that draws none.
-    sparkles: Option<Sparkles>,
     /// Living creatures (bounds + BY_X physics placements), in manifest
     /// order of `src_index`.
     creatures: Vec<Creature>,
@@ -767,9 +764,6 @@ impl Game {
                 })
             })
             .collect();
-        // …and the level's sparkles are read a second time as the mark
-        // a power-up can wear (see `Sparkles`).
-        self.sparkles = Sparkles::read(&level.manifest);
         self.creatures = level
             .manifest
             .objects
@@ -1564,8 +1558,8 @@ impl Game {
             self.phys_acc = 0.0;
         }
         // Everything below this line — the lion's rows, every animal's,
-        // the water of a fall, the sparkles, the camera — belongs to the
-        // world the loop above just ran, so it advances by exactly how
+        // the water of a fall, the armor's lens, the camera — belongs to
+        // the world the loop above just ran, so it advances by exactly how
         // far that loop got. This is NOT a detail: paced by the wall
         // clock of the frame loop, the same scenario animated at the
         // frame rate of the machine, so two runs of one `--steps`
@@ -2105,6 +2099,15 @@ impl Game {
             sprites.extend(ground_line_sprites(&self.ground_lines, dtex));
         }
 
+        // The figure himself — unless the armor is worn. Then he is not
+        // drawn at all: his silhouette becomes a lens, and the world
+        // behind him shows through it, pulled along the shape's edge.
+        // The mark of the armor IS the bending (the user asked it so,
+        // 2026-11-30); the ring of the level's own sparkles this engine
+        // borrowed as a mark before that goes, and the mask needs no
+        // visible body: the frame's alpha is the shape, outline mode or
+        // not.
+        let mut armor_lens = None;
         if !(blink_off && lion.blinking())
             && let Some(spr) = lion_sprite(
                 level,
@@ -2114,17 +2117,15 @@ impl Game {
                 self.powers.lion_mode(),
             )
         {
-            sprites.push(spr);
-        }
-
-        // And the mark of the armor, worn: the level's own sparkles,
-        // turning round him. Drawn after him so the marker is never
-        // hidden by the body it marks, and before the interface.
-        if self.powers.active(Effect::Invincibility)
-            && let Some(body) = lion_body(level, lion, self.inventory.selected())
-            && let Some(sp) = self.sparkles.as_mut()
-        {
-            sprites.extend(sparkle_sprites(sp, level, sim_dt, body, self.phys_steps));
+            if self.powers.active(Effect::Invincibility) {
+                armor_lens = Some(Lens {
+                    mask: spr,
+                    strength: ARMOR_BEND_PX,
+                    band: ARMOR_BAND_PX,
+                });
+            } else {
+                sprites.push(spr);
+            }
         }
 
         // HUD: the authored interface — energy head + lives digits
@@ -2141,7 +2142,12 @@ impl Game {
         };
         match renderer.begin_frame(surface) {
             Ok(frame) => {
-                renderer.draw_to_window(&frame, &camera, &sprites);
+                match &armor_lens {
+                    Some(lens) => {
+                        renderer.draw_to_window_with_lens(&frame, &camera, &sprites, lens)
+                    }
+                    None => renderer.draw_to_window(&frame, &camera, &sprites),
+                }
                 renderer.end_frame(frame);
             }
             Err(FrameUnavailable::Outdated | FrameUnavailable::Lost) => {
@@ -2162,7 +2168,10 @@ impl Game {
         {
             let (pw, ph) = (camera.view_width.max(1.0) as u32, camera.view_height.max(1.0) as u32);
             let target = renderer.create_render_target("end-shot", pw, ph);
-            renderer.draw(&target, &camera, &sprites);
+            match &armor_lens {
+                Some(lens) => renderer.draw_with_lens(&target, &camera, &sprites, lens),
+                None => renderer.draw(&target, &camera, &sprites),
+            }
             match renderer.read_rgba(&target) {
                 Ok(rgba) => {
                     let _ = image::save_buffer(&path, &rgba, pw, ph, image::ColorType::Rgba8);
@@ -4459,165 +4468,17 @@ fn start_powers(under: Option<Effect>) -> Powers {
     powers
 }
 
-/// What a level draws when it wants something it placed to shine: its
-/// `GWIAZDKI` ("little stars") placements. ZARIA.01 writes four — two
-/// in the authored group of each of its two tools, because the tool and
-/// its sparkles were placed as ONE set and the pickup verb (0x3db90)
-/// reaches `GRABOBJ` and `GWIAZDKI` together — and the class's `A_RUN`
-/// is twenty rows of 300 ms: a sparkle that breathes.
-///
-/// This engine borrows them as the mark of the predator's armor. THE
-/// ORIGINAL DOES NOT WEAR ANYTHING: its power-ups are props a level
-/// places (KARA.07's `KMASKA` mask — the book's "Predator's armor…
-/// mainly because of the graphic effect" — and KADMAR.07's `SMIGLO`
-/// prop), and this level's roster has neither, while the book insists
-/// the armor is seen. ENGINE LAW, then, and named in two parts: the
-/// pictures, their rows and their pacing are the level's own, and WHERE
-/// they stand — an even ring just outside his body, turning on the
-/// world's step — is this engine's, because the arrangement those
-/// sparkles were authored against is a 20 px tool and not a lion. A
-/// level that places no sparkles draws no marker; the effect is
-/// unaffected, and the level that owns the mask gets its own answer
-/// when that level is played.
-struct Sparkles {
-    /// The placements this level drew: one marker per authored sparkle,
-    /// and the class record whose art and rows the marker plays.
-    stars: Vec<usize>,
-    /// Their own rows, kept on the same clock the level's copies run.
-    anim: Animator,
-}
-
-impl Sparkles {
-    /// Read off the level's own roster. `None` is a level that draws no
-    /// sparkles anywhere, or draws them without rows to breathe with.
-    fn read(manifest: &Manifest) -> Option<Self> {
-        let stars: Vec<usize> = manifest
-            .objects
-            .iter()
-            .enumerate()
-            .filter(|(_, o)| {
-                o.kind.eq_ignore_ascii_case(SPARKLE_CLASS)
-                    && o.anims.first().is_some_and(|a| a.timeline.len() > 1)
-            })
-            .map(|(i, _)| i)
-            .collect();
-        if stars.is_empty() {
-            return None;
-        }
-        let rows = manifest.objects[stars[0]].anims.first()?;
-        let tl = StateTimeline {
-            state: rows.state.clone(),
-            sheet: rows.sheet.clone(),
-            timeline: rows.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
-            art: Vec::new(),
-            commands: Vec::new(),
-            moves: Vec::new(),
-            loops: Vec::new(),
-            transitions: Vec::new(),
-            atc: Vec::new(),
-            sound: rows.sound.clone(),
-            time: rows.time,
-            pull: Vec::new(),
-        };
-        let mut anim = Animator::new();
-        anim.set_timeline(&tl, Tempo::LegacyLoop);
-        log::info!(
-            "the level's sparkles: {} {} placements on {} — what a power-up here is worn with",
-            stars.len(),
-            SPARKLE_CLASS,
-            rows.sheet
-        );
-        Some(Self { stars, anim })
-    }
-}
-
-/// The class a level draws its sparkles with. `GWIAZDKI` is Polish for
-/// "little stars", and it is what the level's own pickup sets shine
-/// with (see `Sparkles`).
-const SPARKLE_CLASS: &str = "GWIAZDKI";
-
-/// How far outside the body box the ring stands, px. ENGINE LAW: no
-/// word in any level says. It is set so the sparkles sit clear of the
-/// lion's own outline — their art is 12 to 20 px wide, his body is
-/// ~30 px across — and still read as one set round him, which is what
-/// their authored use does around a pickup.
-const SPARKLE_RING_PX: f32 = 14.0;
-
-/// One turn of the ring, in the world's own steps. ENGINE LAW, and slow
-/// on purpose: the effect lasts ~7 s, so it is worn for a few turns and
-/// the lion inside it stays the thing the player is watching.
-const SPARKLE_TURN_STEPS: f32 = 240.0;
-
-/// Where the markers stand: `count` of them evenly round a circle just
-/// outside `body`, `turns` turns of the world's clock around. Pure and
-/// asked by a test, because "round him and never on him" is the whole
-/// rule of it.
-fn sparkle_ring(body: (f32, f32, f32, f32), count: usize, turns: f32) -> Vec<(f32, f32)> {
-    let (l, t, r, b) = body;
-    let (cx, cy) = ((l + r) * 0.5, (t + b) * 0.5);
-    let radius = ((r - l) * 0.5).max((b - t) * 0.5) + SPARKLE_RING_PX;
-    (0..count)
-        .map(|k| {
-            let a = (turns + k as f32 / count as f32) * std::f32::consts::TAU;
-            (cx + radius * a.cos(), cy + radius * a.sin())
-        })
-        .collect()
-}
-
-/// Draw them. Each marker is the level's own picture, read from the
-/// sparkle placement it came from — its state rows, its frames, its
-/// anchors — at the place the ring says.
-fn sparkle_sprites(
-    sp: &mut Sparkles,
-    level: &LevelAssets,
-    dt: f32,
-    body: (f32, f32, f32, f32),
-    steps: u64,
-) -> Vec<Sprite> {
-    let entry = sp.anim.advance_entry(dt);
-    let mut out = Vec::with_capacity(sp.stars.len());
-    for (k, centre) in sparkle_ring(
-        body,
-        sp.stars.len(),
-        steps as f32 / SPARKLE_TURN_STEPS,
-    )
-    .into_iter()
-    .enumerate()
-    {
-        let obj = &level.manifest.objects[sp.stars[k % sp.stars.len()]];
-        let rows = match obj.anims.first() {
-            Some(rows) => rows,
-            None => continue,
-        };
-        let entry = entry.min(rows.timeline.len().saturating_sub(1));
-        let Some((frame, _, mirrored)) = rows.timeline.get(entry).or(rows.timeline.first())
-        else {
-            continue;
-        };
-        // The ring point is where the sparkle's own CENTRE stands. The
-        // level hangs these pictures from an anchor that belongs to the
-        // thing they shine on — 14 px along it and 11 px down — and a
-        // ring drawn from that would sit on one side of him instead of
-        // round him. The picture itself, its frame and its breathing
-        // size are still exactly the level's.
-        let Some(f) = sheet_frame(level, &rows.sheet, *frame) else {
-            continue;
-        };
-        let at = (
-            centre.0
-                + if *mirrored {
-                    f.w as f32 * 0.5 - f.source_anchor.x as f32
-                } else {
-                    f.source_anchor.x as f32 - f.w as f32 * 0.5
-                },
-            centre.1 + f.source_anchor.y as f32 - f.h as f32 * 0.5,
-        );
-        if let Some(spr) = picture_at(level, obj, 0, *frame, *mirrored, at) {
-            out.push(spr);
-        }
-    }
-    out
-}
+/// How the armor bends the world: the lens pulls a background sample at
+/// a silhouette edge this far, and the pull reaches this far in from the
+/// edge, world px. ENGINE knobs — no level writes either, because no
+/// level draws this effect. The numbers are this engine's, settled by
+/// eye: the user compared the same frame at bends of 2, 4, 8, 12 and
+/// 16 px and chose 4 — "4px seems looks best" (2026-11-30). A wider
+/// band was kept so that even the small pull reads as a line along the
+/// whole outline rather than a one-pixel nick. The middle of a figure
+/// past the band always shows the world exactly itself.
+const ARMOR_BEND_PX: f32 = 4.0;
+const ARMOR_BAND_PX: f32 = 12.0;
 
 /// What an animal leaves behind when it is ended on the spot: the
 /// picture the level wrote inside it, placed where the animal fell and
@@ -5177,8 +5038,7 @@ fn object_state_sprite(
 /// The same picture `object_state_sprite` draws, at a place this engine
 /// gives it rather than the one the level wrote. The frame, its anchor
 /// and the state it is read from are still the placement's own — that
-/// is the point: the art stays the level's even where the place is not
-/// (see `Sparkles`).
+/// is the point: the art stays the level's even where the place is not.
 fn picture_at(
     level: &LevelAssets,
     obj: &PlacedObject,
@@ -5806,7 +5666,6 @@ fn main() -> std::process::ExitCode {
         prev_fight_id: 0,
         prev_hit_open: false,
         object_anims: Vec::new(),
-        sparkles: None,
         creatures: Vec::new(),
         waiting_creatures: Vec::new(),
         gadgets: Vec::new(),
@@ -6875,74 +6734,6 @@ mod tests {
         );
     }
 
-    /// What a power-up looks like on this level. ZARIA.01 draws its own
-    /// sparkles — four `GWIAZDKI` placements, two in the authored group
-    /// of each of its tools — and their class's `A_RUN` is a twinkle of
-    /// twenty rows. It is the only art of that kind in this level's
-    /// roster: the original's real power-up props (`KMASKA` in KARA.07,
-    /// `SMIGLO` in KADMAR.07) are not placed here, so the armor wears
-    /// these.
-    #[test]
-    fn the_armor_wears_the_sparkles_this_level_already_draws() {
-        let m = zaria();
-        let sp = Sparkles::read(&m).expect("ZARIA.01 draws sparkles at its two tools");
-        assert_eq!(sp.stars.len(), 4, "one marker per sparkle the level drew");
-        let mut sheets = Vec::new();
-        for i in &sp.stars {
-            let o = &m.objects[*i];
-            assert_eq!(o.kind, SPARKLE_CLASS, "the level's own sparkle class");
-            let rows = o.anims.first().expect("the class's own state");
-            assert_eq!(rows.state, "A_RUN", "their authored twinkle, not an invented one");
-            assert!(rows.timeline.len() >= 20, "…twenty rows of it: {}", rows.timeline.len());
-            assert!(
-                m.sheets.iter().any(|s| s.name == rows.sheet),
-                "and its art is in this level's bundle"
-            );
-            sheets.push(rows.sheet.clone());
-        }
-        assert!(
-            sheets.windows(2).all(|w| w[0] == w[1]),
-            "one set of art, the level's own: {sheets:?}"
-        );
-    }
-
-    #[test]
-    fn the_sparkle_ring_stands_round_him_and_never_on_him() {
-        let body = (100.0, 200.0, 160.0, 260.0);
-        let (cx, cy) = (130.0, 230.0);
-        let radius = 30.0 + SPARKLE_RING_PX;
-        let at = sparkle_ring(body, 4, 0.0);
-        assert_eq!(at.len(), 4, "one marker per sparkle the level drew");
-        for (x, y) in &at {
-            assert!(
-                *x < body.0 || *x > body.2 || *y < body.1 || *y > body.3,
-                "({x:.0},{y:.0}) stands outside his body, not over it"
-            );
-            assert!(
-                (((x - cx).powi(2) + (y - cy).powi(2)).sqrt() - radius).abs() < 1e-3,
-                "…and on one ring round him"
-            );
-        }
-        let mut angles: Vec<f32> = at.iter().map(|(x, y)| (y - cy).atan2(x - cx)).collect();
-        angles.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        for w in angles.windows(2) {
-            assert!(
-                (w[1] - w[0] - std::f32::consts::FRAC_PI_2).abs() < 1e-3,
-                "and evenly spread, not bunched on one side"
-            );
-        }
-        // It turns on the world's own step: part of a turn moves every
-        // marker, and none of them takes the place another had.
-        let turned = sparkle_ring(body, 4, 0.1);
-        for p in &turned {
-            for q in &at {
-                assert!(
-                    (p.0 - q.0).hypot(p.1 - q.1) > 1.0,
-                    "a tenth of a turn leaves no marker where it was"
-                );
-            }
-        }
-    }
 
     /// What a question-mark box holds is authored ON THE BOX: the four
     /// words the class's own property reader reads (`PowerUp`). ZARIA.01
