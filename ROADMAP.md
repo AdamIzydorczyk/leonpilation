@@ -1116,15 +1116,36 @@ way-out frame comes back. Open in the same reading: the animals'
 states still end their cycle at the end of the list; no animal on
 this level writes a `loops` pair, so this waits for ZARIA.02.
 
-OPEN, FROM THE USER (2026-11-30): "targeting for distance attack
-should be done on begining of animation, not same way like mlee
-attacks". A throw is aimed when the HAND OPENS today — `Creature::
-throw_aim` follows the lion through the wind-up, and the test
-`a_throwing_animal_aims_at_where_the_lion_got_to` says so out loud —
-while a bite keeps the aim its rows started with. The user's word
-overrides that: the aim is taken when the gesture STARTS, for thrown
-animals as for biters, which is where `aim_at` is already captured.
-The following law and its test go with it.
+THE AIM OF A THROW IS TAKEN WHEN THE GESTURE BEGINS: "targeting
+for distance attack should be done on begining of animation, not
+same way like mlee attacks" (2026-11-30). The engine had one law for
+a bite (the rows of a BITE hold the aim their first row took — a
+body cannot turn mid-swing) and the opposite for a throw: `step`
+re-took `aim_at` every tick while a throwing animal's gesture ran,
+so the egg was aimed at where the lion had GOT TO by the time the
+hand opened, and the test `a_throwing_animal_aims_at_where_the_lion_
+got_to` said so out loud. The user's word ends the split — the
+wind-up and the throw are one gesture, and a player who sees it
+starting is playing that one: the re-aim is gone, and the aim a
+gesture began with is the aim it is let go with. (The other half of
+the old reasoning survives: nothing aims where the target is GOING,
+so walking is still the answer — now twice, during the wind-up and
+during the flight.) Test rewritten with the law:
+`a_throwing_animal_aims_where_the_lion_was_when_the_gesture_began`.
+Live A/B on the sep (`--spawn "430,500" --steps 700 --script
+"w1.5"`): before — `aimed at (472,449)` (where he got to) and
+"the thrown pocisk reaches the lion at (491,482): energy 90"; after
+— `aimed at (432,442)` (where he STOOD), and "the thrown pocisk
+comes down at (458,505)" behind him while he is already at 521.
+A lion who stands is aimed at and met exactly as before (the
+README's `--script "i3"` recipe is unchanged, hit for 10).
+
+Also open from the user (2026-11-30), not started: CHECK THAT EVERY
+CREATURE HAS AN AGGRO MECHANISM — every placed kind notices the
+lion and answers him (spider, sep, rhino, lizard, fish): the
+`scope=` notice range, the reach that arms the gesture, and what
+each of them does when the lion is in it. Report the kinds that do
+not and why.
 
 Accept: from process start, through intro/menu, into a
 level, with sound.

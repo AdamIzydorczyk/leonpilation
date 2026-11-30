@@ -327,7 +327,7 @@ pub struct Creature {
     asked_state: u8,
     asked_done: bool,
     /// Where the aim of the attack that is running now points: the
-    /// middle of the lion, as of the row the hand opened on. The
+    /// middle of the lion, as of the row the attack BEGAN on. The
     /// animal's own answer to "what am I throwing at".
     aim_at: (f32, f32),
     animator: Animator,
@@ -567,14 +567,16 @@ impl Creature {
     }
 
     /// The point the throw this animal is making is aimed at: the middle
-    /// of the lion, as of the row the hand opened on — NOT where he was
-    /// when the gesture started, and NOT where he is going. The first
-    /// would land behind a lion who was walking when the animal decided
-    /// to throw; the second would land where he is going, and an animal
-    /// that aims where its target is going cannot be avoided by walking,
-    /// which is the only answer this game gives. The lion's answer is
-    /// the flight: an animal throws at where he STOOD, and he has the
-    /// whole of `THROW_SECONDS` to not be standing there.
+    /// of the lion, as of the row the attack BEGAN on. Not where he is
+    /// going — an animal that aims where its target is going cannot be
+    /// avoided by walking, which is the only answer this game gives —
+    /// and not where he got to while the gesture ran either: the wind-up
+    /// and the aim are one gesture, so what the player sees beginning is
+    /// what the animal will let go at (the user, 2026-11-30: "targeting
+    /// for distance attack should be done on begining of animation, not
+    /// same way like mlee attacks"). Walking is the answer twice over:
+    /// during the wind-up out of the line the animal took its aim along,
+    /// and during the whole of `THROW_SECONDS` out of where it lands.
     pub fn throw_aim(&self) -> (f32, f32) {
         self.aim_at
     }
@@ -923,16 +925,18 @@ impl Creature {
             && (!self.ammo || !terrain.line_crosses_ground(self.throwing_hand(), lion_aim(lion)));
         if self.attacking {
             self.attack_timer -= dt;
-            // An animal that is throwing keeps its eye on what it is
-            // throwing at until its hand opens. The rows of a BITE hold
-            // the aim they started with — a body cannot turn mid-swing,
-            // which is the law above — but a throw is let go at the END
-            // of the gesture, and what it is aimed at is what is
-            // standing there when it goes. The lion's chance is the
-            // flight, not the wind-up.
-            if self.throwing {
-                self.aim_at = lion_aim(lion);
-            }
+            // The aim a gesture was begun with is the aim it is let go
+            // with — a throw included. It was the law for a bite (the
+            // rows of a BITE hold the aim they started with: a body
+            // cannot turn mid-swing) and it is the law for a throw now,
+            // because a player who saw the wind-up begin is playing that
+            // gesture, not one whose target is chosen when the hand
+            // opens: the aim is taken when the attack STARTS, and the
+            // lion's chance is the flight (the user, 2026-11-30:
+            // "targeting for distance attack should be done on begining
+            // of animation, not same way like mlee attacks"). Nothing
+            // here re-aims: while the state runs `dir` is 0, so no other
+            // law turns this animal either.
             if self.attack_timer <= 0.0 {
                 self.attacking = false;
                 self.cooldown = ATTACK_COOLDOWN;
@@ -1548,12 +1552,14 @@ mod tests {
         assert!(at >= 0.0, "the same lion standing is the target");
     }
 
-    /// A throw is aimed when the hand opens, not when the gesture
-    /// starts: the lion that walked during the wind-up is the lion the
-    /// egg is aimed at. (A bite keeps the aim its rows started with —
-    /// see the aim law in `step`.)
+    /// The aim of a throw is taken when the attack BEGINS, not when the
+    /// hand opens: the lion who walked through the wind-up is NOT the
+    /// lion the egg is aimed at (the user, 2026-11-30: "targeting for
+    /// distance attack should be done on begining of animation, not
+    /// same way like mlee attacks"). What the player sees starting is
+    /// what gets let go, and the flight leaves him the rest of the time.
     #[test]
-    fn a_throwing_animal_aims_at_where_the_lion_got_to() {
+    fn a_throwing_animal_aims_where_the_lion_was_when_the_gesture_began() {
         let terrain = perch();
         let obj = bird();
         let mut c = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
@@ -1565,15 +1571,30 @@ mod tests {
                 break;
             }
         }
-        // The lion walks on while the gesture runs.
-        let from = c.throw_aim();
-        for _ in 0..40 {
-            moved += 4.0;
+        let aimed = c.throw_aim();
+        assert_eq!(aimed.1, 450.0 - LION_MID, "at his middle, not his feet");
+        // The lion walks on, a long way, while the gesture runs — and
+        // the gesture still lets go of what it carries, at the point it
+        // began with.
+        let mut threw = false;
+        for _ in 0..120 {
+            moved += 8.0;
             c.step(PHYS_DT, &terrain, (moved, 450.0), true, 760.0);
+            if c.throw_due() {
+                threw = true;
+                break;
+            }
         }
-        let to = c.throw_aim();
-        assert!(to.0 > from.0 + 100.0, "the aim followed him: {from:?} → {to:?}");
-        assert_eq!(to.1, 450.0 - LION_MID, "at his middle, not his feet");
+        assert!(threw, "the gesture still throws what it was carrying");
+        assert_eq!(
+            c.throw_aim(),
+            aimed,
+            "aimed where he STOOD when it began, not where he got to"
+        );
+        assert!(
+            moved > aimed.0 + 100.0,
+            "and by now he is far down the ledge: {moved} vs {aimed:?}"
+        );
     }
 
     /// A lion standing next to the animal is met by the animal: its

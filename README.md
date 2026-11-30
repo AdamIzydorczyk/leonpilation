@@ -809,20 +809,36 @@ cargo run -p ll_game -q -- --give coconut --spawn "1550,660" --steps 400 \
 #     world uses — rise under `GRAVITY_RISE`, fall under `GRAVITY_FALL` —
 #     so the arrival is exact rather than approximate;
 #   * and it is NOT aimed ahead of him. An animal throws at where the lion
-#     STOOD when its hand opened, which is what keeps the egg avoidable by
-#     the one answer this game gives: walking. A lion standing still is
-#     met for the animal's authored `damage=` — 10, the same number its
-#     bite carries — and a lion who keeps walking walks out of it.
+#     STOOD when its gesture BEGAN — the aim is taken as the attack
+#     starts, at the same moment a bite takes its aim, because the
+#     wind-up and the throw are one gesture and a player who sees it
+#     start is playing that one (the user, 2026-11-30: "targeting for
+#     distance attack should be done on begining of animation, not same
+#     way like mlee attacks"). That is what keeps the egg avoidable by
+#     the one answer this game gives, and makes walking work twice: out
+#     of the line during the wind-up, out of the landing during the
+#     flight. A lion who never moves is met for the animal's authored
+#     `damage=` — 10, the same number its bite carries — and a lion who
+#     keeps walking walks out of it.
 cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 #   → "the level's animals carry 2 thrown record(s): sep2 at (2120,200),
 #     sep at (300,450)", then "the sep at (300,517) throws what its own
 #     record carries: a pocisk leaves it at (318,476), aimed at (430,442),
 #     10 off the lion" and "the thrown pocisk reaches the lion at
-#     (435,454): energy 90". Walk away instead (`--script "a3.0,a2.0"`)
-#     and the same throw only comes down behind him: "the thrown pocisk
-#     comes down at (410,500), 0.67 s into its flight". Stand UNDER the
+#     (435,454): energy 90". Walk AWAY from it instead (`--spawn "430,500"
+#     --steps 700 --script "w1.5"`), and the aim it took at the start is
+#     the aim it keeps: "a pocisk leaves it at (318,477), aimed at
+#     (432,442)" while the lion is already at 521, and "the thrown pocisk
+#     comes down at (458,505)" — behind him, never reaching him. On the
+#     build before this reading the same steps logged `aimed at (472,449)`
+#     and "the thrown pocisk reaches the lion at (491,482): energy 90":
+#     walking during the wind-up bought nothing, only the flight did.
+#     (Walking LEFT is not that answer: `--script "a3.0,a2.0"` walks him
+#     into the animal, which walks at him, and the perch's own geometry
+#     stops him near x=430 — that recipe lands a hit, and did before this
+#     change too. Stand UNDER the
 #     perch (`--spawn "360,680" --script "d3.0,a3.0"`) and the bird never
-#     moves for you at all.
+#     moves for you at all.)
 # Meet it on ITS ledge, though (`--spawn "240,510" --steps 1500 --script
 # "i1.2"`, `-p ll_game` with `RUST_LOG=ll_game=debug`), and the same
 # animal answers twice, one gesture at a time: at 60 px it takes its own
