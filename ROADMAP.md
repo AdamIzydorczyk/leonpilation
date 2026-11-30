@@ -242,7 +242,12 @@ opening chain. Concrete gaps to close:
   being its own tuned law. After a hit the shipped receiver
   countdown — `[obj+0x102]=30` at 50 ms an iteration, so 1.5 s — keeps
   the next bite off him; the readable data records no visual for that
-  window, so the engine blinks the hurt body (`Lion::blinking`).
+  window, so the engine blinks the hurt body (`Lion::blinking`). One
+  law, both sides: a struck animal keeps the same 30 × 50 ms countdown
+  and blinks across its whole window — past its `A_DOSTAL` rows — and
+  inside that window it is immune and its bite is off, the blink
+  saying nobody is home (2026-11-30, the user; ENGINE LAW, the
+  readable data arms the countdown for the lion's body only).
   An attack is aimed at what it attacks: `scope=` is the authored notice
   range and the reach that starts a swing is wider (the body box is as
   wide as the animal's own drawn frame, plus the same 40 px the lion's

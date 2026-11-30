@@ -79,7 +79,9 @@ const HIT_IMPULSE_UP: f32 = 250.0;
 /// PR-89, whose PR follow-up corrected the arm from 14 to 30), and the
 /// countdown falls exactly one per engine iteration — the 50 ms row-clock
 /// iteration the reference runs the whole lion on. 30 × 50 ms = 1.5 s.
-const HIT_LOCK: f32 = 30.0 * 0.05;
+/// The animals answer a landed blow on the SAME countdown
+/// (`Creature::hit_by_lion`): one law for both sides of a hit.
+pub const HIT_LOCK: f32 = 30.0 * 0.05;
 
 /// Physics ticks in one iteration of that 50 ms engine clock — the
 /// blink's own period, half of it drawn and half of it not.

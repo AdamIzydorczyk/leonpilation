@@ -894,7 +894,17 @@ cargo run -p ll_game -q -- --spawn "180,510" --give coconut --give coconut \
 # so 30 × 50 ms = 1.5 s. What it LOOKS like is nowhere recorded, so the
 # engine shows it as a blink — a hurt body is drawn every other such
 # iteration, the lion and a struck animal alike (`Lion::blinking`,
-# `Creature::blinking`).
+# `Creature::blinking`). And the SAME clock stands on the animal's side
+# too (2026-11-30, the user: "after getting hit, lion and enemies
+# should have some invincibility frame connected with blinking
+# animation" — `Creature::hit_by_lion` arms `lion::HIT_LOCK` with the
+# blow, and drops any swing that falls inside it). One law, both sides
+# of a hit; the readable data records it only for the lion's body, and
+# a hit whose grace carries no sign at all is unplayable. The blink is
+# the whole window, past the reaction's own rows: the reel is 0.45 s
+# (A_DOSTAL's rows at the 4× feed), the immunity 1.5 s, and the body
+# keeps blinking between them — which also says nobody is home to bite:
+# an animal inside its grace answers nothing, bite included.
 cargo run -p ll_game -q -- --spawn "200,640" --give machete --frames 700 --script "x,i0.3,x,i0.3,x"
 #   → "machete attacks (Up): 1 blows, this one 36 ticks" (he is
 #     still falling at the first press), then "machete attacks (Ground):
