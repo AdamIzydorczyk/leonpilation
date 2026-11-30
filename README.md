@@ -1797,27 +1797,43 @@ RUST_LOG=info  # and the level says of its tune, at load:
 # any PCM), LOGO (stereo, 171 held presentations from 125 frame
 # decodes — the codec holds a frame across audio-only chunks), ZARIA1
 # (the Mode X path) and KONIEC, in `crates/ll_format/tests/is.rs`.
-# PLAYING them is DONE for the level's own frame: a launch that is a
-# real start of the game opens with its title film — the bundle
-# carries it named exactly as the shipped game names it, after the
-# level's own descriptor (`ZARIA1.DES` ↔ `ZARIA1.IS`), VERBATIM under
-# `films/` like every sound and the music module, the same reason: a
-# film is a program the game plays, not a baked asset
-# (`pipeline::bake_films`, manifest v31, roles `chapter`/`end`). The
-# player (`ll_game::films`) decodes at play time with the pinned
-# reader and presents frames on the film'S OWN clock — the codec has
-# no fps, its holds are whole DMA blocks of 1/70 s, so the film's
-# audio (through the level's own mixer) is its length; a key skips it,
-# and the level and its tune start as the film ends. A `--script` or
-# `--steps` measurement never sees a film — the pinned scenarios stay
-# exactly the pictures they were (`--films-always` walks the opening
-# for tests). `KONIEC` rides the bundle for the GAME's end, which
-# this build does not reach: beating ZARIA.01 ends with the level's
-# OWN last animation — `A_ODLOT`, the vulture and the lion flying
-# away — and the window lets go after a beat on its last frame
-# (2026-11-30, the user: the level is ended by the SEP animation,
-# not a film). The chain from there is v0.3's: that flight lands in
-# ZARIA.02, and a lost run frames through the menu (ROADMAP).
+# PLAYING them is DONE for the level's own frame, and WHERE they belong
+# is now what the frames themselves say (2026-11-30, the user at the
+# original: "on start of level appears animation that should be appears
+# at end, at begginig should be green titles with name of level like in
+# orginal"). `ZARIA1.IS` decodes start-to-end as the SEP carrying the
+# lion over the jungle — it is the level's ENDING film, not its opening;
+# what opens a level is its green title CARD, and that is authored too:
+# the level's own `ETAPY` block carries `<chapter stem>.PCX` (ZARIA.01
+# → `ZARIA1.PCX`, "ZARIA I pierwsze kroki"), cooked to a still PNG
+# under `title/` (`pipeline::bake_title`, manifest v32: roles
+# `level_end`/`game_end` and the `title` field). The card's palette IS
+# the game's screen palette — its greens match the reference's recovered
+# menu DAC two steps at a time — and index 0 is that screen's BLACK:
+# the file's own entry 0 reads pure blue, an authoring key that never
+# shows (the e2e pins the black and the greens). A real start of the
+# game shows the card full-screen as large as fits — the window's spare
+# shape is that same black — for a beat or until any key takes it down
+# (`show_title`/`frame_title`, `TITLE_BEAT` is this engine's number,
+# not a record's), and the level and its tune start as the card does.
+# The films ride VERBATIM under `films/` like every sound and the music
+# module, a film being a program the game plays, not a baked asset
+# (`pipeline::bake_films`). The player (`ll_game::films`) decodes at
+# play time with the pinned reader and presents frames on the film'S
+# OWN clock — the codec has no fps, its holds are whole DMA blocks of
+# 1/70 s, so the film's audio (through the level's own mixer) is its
+# length; a key skips it. A win plays BOTH parts of the level's own
+# ending: `A_ODLOT` inside the world, the vulture taking him, then the
+# level's named film carrying the two of them over the jungle to the
+# credits, and only then does the game let go of the window — a live
+# run traced it: "it takes him and flies away", "the film zaria1
+# starts: 243 presentations over 27.8 s", "the level's end has played".
+# A `--script` or `--steps` measurement never sees a card or a film —
+# the pinned scenarios stay exactly the pictures they were
+# (`--films-always` walks the chain for tests). `KONIEC` stays the
+# GAME's end (role `game_end`), which this one-level build does not
+# reach. The chain from there is v0.3's: that flight lands in ZARIA.02,
+# and a lost run frames through the menu (ROADMAP).
 # THE LOOK OF THEM — what the original actually draws. Its power-ups are
 # PROPS with their own art, placed by the level that can offer them:
 # KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of
@@ -2001,12 +2017,23 @@ cargo run -p ll_game -q -- --spawn "300,650" --steps 3000 --script "w6,w5,w6"
 # the `end` sheet, the two of them gone, is what the level keeps
 # showing. Nothing else in the level changes: walk into the first
 # vulture and it still dies in the open.
-cargo run -p ll_game -q -- --spawn "2200,250" --frames 520 --script "i0.3,a0.4,x,i2,x,i2,x,i2,x"
+#   The plain scenario is TIMING-CRITICAL: sep2's bites stun the lion,
+#   a stunned lion swallows the next press, and whether all three blows
+#   fit inside a frame budget depends on how fast this machine presents
+#   frames. `--under armor` makes the check what it is meant to be —
+#   the armor ("Predator's armor" power) keeps the blows off him and no
+#   press is lost. Ask for it the way the game means a win to end:
+cargo run -p ll_game -q -- --spawn "2200,250" --frames 900 \
+    --script "i0.3,a0.4,x,i2,x,i2,x,i2,x" --under armor --films-always
 #   → three presses take its authored 80 life down ("life 80 -> 45",
 #     "45 -> 10", "10 -> -25, it dies" — and the extra presses inside a
 #     swing report nothing, `hit_by_lion` says whether a blow was that
 #     hit), then "the lion has beaten the level's last sep2: it takes
-#     him and flies away"; with `RUST_LOG=…=debug` the trace walks
+#     him and flies away", the departure plays out INSIDE the world, and
+#     the level's OWN film follows it to the credits ("the film zaria1
+#     starts: 243 presentations over 27.8 s of film" … "the level's end
+#     has played: the game lets go of the window"); with
+#     `RUST_LOG=…=debug` the trace walks
 #     `action=Departure` through the grab and the flight while he stands
 #     at (2208,290) the whole time, because a body being carried does not
 #     walk — and every animal stops chasing a lion who has left

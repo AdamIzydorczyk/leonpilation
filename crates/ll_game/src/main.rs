@@ -11,7 +11,7 @@ use std::time::Instant;
 
 use anyhow::Result;
 use clap::Parser;
-use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, Region, StateTimeline, FILM_CHAPTER};
+use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, Region, StateTimeline, FILM_LEVEL_END};
 use ll_format::is;
 use ll_render::{Camera, FrameUnavailable, Lens, Renderer, Sprite, SpriteMode, TexId, WindowBinding};
 use winit::application::ApplicationHandler;
@@ -482,11 +482,33 @@ struct Game {
     /// simulation waits and the film is the whole frame (`frame_film`).
     film: Option<films::FilmPlayer>,
     film_tex: Option<(TexId, usize, usize)>,
+    /// The level's green title card standing in front of the window
+    /// before the level proper (see `show_title` and [`TitleShow`]):
+    /// the authored still and how long it has been held. While this
+    /// is Some the simulation waits and the card is the whole frame,
+    /// exactly as under a film.
+    title: Option<TitleShow>,
     /// The level's ending has fully played — the window may go.
     run_ended: bool,
     /// Seconds held on the departure's last frame (the two of them,
-    /// gone) before the game lets go of the window.
+    /// gone) before the level's own ending film is asked for.
     win_hold: f32,
+    /// The level's ending film has been asked for already: the win
+    /// chain says it once, whatever the film then did (played,
+    /// ended, or was not in the bundle at all).
+    win_film: bool,
+}
+
+/// The green title card in view: the cooked still as one texture,
+/// its authored size (the original's 320×200 — the shape the card
+/// keeps in any window), and the seconds it has held. A still has
+/// no audio to end it, so the card's beat is this engine's, and
+/// any key cuts it short like every authored cut does.
+struct TitleShow {
+    tex: TexId,
+    w: u32,
+    h: u32,
+    held: f32,
 }
 
 impl Game {
@@ -1029,9 +1051,9 @@ impl Game {
         // about.
         self.sound = sound::Sound::open(&self.args.assets, &level.manifest, self.args.mute);
         // The level's tune starts with the level — and the level
-        // starts when its title film is over: a launch that will
-        // open with the chapter film holds the tune back until that
-        // film ends (it comes up as the film does). `--mute` left
+        // starts when its title card comes down: a launch that will
+        // open with the card holds the tune back until the card is
+        // gone (it comes up as the card does). `--mute` left
         // `self.sound` with no tune to start, and the M key can
         // bring it back after.
         if self.music_on && !self.plays_films() {
@@ -1050,15 +1072,16 @@ impl Game {
         self.cam = Some(cam);
         self.last = Instant::now();
 
-        // A player who starts this game for real sees this chapter's
-        // title first: an interactive launch opens with its film, and
-        // the level waits for it — the simulation never runs a tick
-        // while a film stands (see `frame`). A run carrying a
+        // A player who starts this game for real sees the level's OWN
+        // green title card first — "ZARIA I pierwsze kroki", authored
+        // in the level's own block and cooked into the bundle — and
+        // the level waits for it: the simulation never runs a tick
+        // while the card stands (see `frame`). A run carrying a
         // `--script` or a `--steps` count is a measurement of the
-        // level, not a start of the game: those never play films,
+        // level, not a start of the game: those never frame themselves,
         // and every pinned scenario stays exactly the picture it was.
         if self.plays_films() {
-            self.start_film(FILM_CHAPTER);
+            self.show_title();
         }
         Ok(())
     }
@@ -1077,6 +1100,15 @@ impl Game {
         if self.lion.as_ref().is_some_and(|l| l.deflating()) {
             if down && let Some(lion) = &mut self.lion {
                 lion.skip_deflation();
+            }
+            return;
+        }
+        // The title card is read or skipped, never watched through
+        // with the world running underneath: any key takes it down,
+        // as the original's chain lets you push through its screens.
+        if self.title.is_some() {
+            if down {
+                self.finish_title("skipped");
             }
             return;
         }
@@ -1198,6 +1230,17 @@ impl Game {
     fn frame(&mut self) {
         let dt = self.last.elapsed().as_secs_f32().min(0.05);
         self.last = Instant::now();
+
+        // A title card standing in front of the window IS the frame,
+        // exactly as a film's: no input reaches the world, no physics
+        // runs, the level is not drawn. It is a still, so its own
+        // beat (and a key) is all that says when it ends; updating
+        // `last` above keeps the first world frame after it honest
+        // about time, and nothing accumulated while the card spoke.
+        if self.title.is_some() {
+            self.frame_title(dt);
+            return;
+        }
 
         // A film standing in front of the window IS the frame: no
         // input reaches the world, no physics runs, the level is not
@@ -2345,21 +2388,32 @@ impl Game {
             }
         }
 
-        // The level ends with its OWN ending: the departure cutscene
-        // — `A_ODLOT`, the vulture taking the lion and flying away
+        // The level ends with its OWN ending, in the original's two
+        // parts: first the departure cutscene inside the world —
+        // `A_ODLOT`, the vulture taking the lion and flying away
         // (2026-11-30, the user: "level should be ended by animation
-        // with SEP"). Its rows have run their authored length; what
-        // stays is the last frame of the `end` sheet, the two of them
-        // gone. After a beat on that picture the game lets go of the
-        // window — this build has no next level and no menu to hand
-        // the run to, so the animation IS the end (ROADMAP: the
-        // end-of-run framing comes with those).
+        // with SEP") — then the level's own film, its named `.IS`
+        // carrying the two of them over the jungle to the credits
+        // (same conversation: "the animation that should appears at
+        // end" — ZARIA1.IS was wrongly opening the level; its frames
+        // are the flight). Its rows have run their authored length;
+        // what stays is the last frame of the `end` sheet, the two
+        // of them gone. After a beat on that picture the film is
+        // asked for; when the film is down — or in a measurement
+        // run, which never frames itself, without one — the game
+        // lets go of the window (ROADMAP: the end-of-run framing
+        // comes with the menu and the next level).
         if self.lion.as_ref().is_some_and(|l| l.departed()) && !self.run_ended {
             self.win_hold += dt;
             if self.win_hold >= WIN_END_BEAT {
-                log::info!("the level's end has played: the game lets go of the window");
-                self.sound.stop_music();
-                self.run_ended = true;
+                if self.plays_films() && !self.win_film {
+                    self.win_film = true;
+                    self.start_film(FILM_LEVEL_END);
+                } else if !self.plays_films() || self.film.is_none() {
+                    log::info!("the level's end has played: the game lets go of the window");
+                    self.sound.stop_music();
+                    self.run_ended = true;
+                }
             }
         }
     }
@@ -2384,6 +2438,102 @@ impl Game {
     fn plays_films(&self) -> bool {
         self.args.films_always
             || (self.args.script.is_none() && self.args.steps.is_none())
+    }
+
+    /// Put the level's OWN green title card in front of the window:
+    /// the cooked still, as large as fits with its authored shape,
+    /// centred — the same fit the films keep. The level waits
+    /// (nothing steps while `title` stands, see `frame`); the card
+    /// comes down on its beat or on any key, and the level's tune
+    /// comes up with it gone, exactly as with a film.
+    fn show_title(&mut self) {
+        let Some(png) = self
+            .level
+            .as_ref()
+            .and_then(|l| l.manifest.title.as_ref())
+            .map(|t| t.png.clone())
+        else {
+            log::info!("no title card in the bundle: the game opens unframed");
+            return;
+        };
+        let path = self.args.assets.join(&png);
+        let img = match image::open(&path) {
+            Ok(img) => img.to_rgba8(),
+            Err(e) => {
+                log::warn!("the title card {png} does not open: {e}");
+                return;
+            }
+        };
+        let (w, h) = img.dimensions();
+        let Some(renderer) = &mut self.renderer else {
+            return;
+        };
+        let tex = renderer.upload_rgba("title", w, h, &img.into_raw());
+        log::info!("the level's title card stands: {png} at {w}x{h}");
+        self.title = Some(TitleShow { tex, w, h, held: 0.0 });
+    }
+
+    /// The title card's frame: the still drawn into the whole window
+    /// like a film's presentation, and ended when its beat has run —
+    /// the only clock a still can have is the wall's.
+    fn frame_title(&mut self, dt: f32) {
+        let Some(show) = self.title.as_mut() else { return };
+        show.held += dt;
+        let (tex, w, h) = (show.tex, show.w, show.h);
+        let over = show.held >= TITLE_BEAT;
+        let (Some(window), Some(renderer), Some(surface)) =
+            (self.window.clone(), &mut self.renderer, &self.surface)
+        else {
+            return;
+        };
+        let size = window.inner_size();
+        let (sw, sh) = (size.width as f32, size.height as f32);
+        let [x, y, dw, dh] = films::fit(w as f32, h as f32, sw, sh);
+        let camera = Camera::new(0.0, 0.0, sw, sh);
+        // BLACK first, the whole window: the card's own screen is a
+        // black one, and the band this window's shape leaves beside
+        // it belongs to that screen, not to the level underneath.
+        let card = Sprite {
+            tex,
+            src: [0, 0, w, h],
+            dst: [x, y, dw, dh],
+            mode: SpriteMode::Normal,
+        };
+        let sprites: Vec<Sprite> = match self.black_tex {
+            Some(black) => vec![
+                Sprite {
+                    tex: black,
+                    src: [0, 0, 1, 1],
+                    dst: [0.0, 0.0, sw, sh],
+                    mode: SpriteMode::Normal,
+                },
+                card,
+            ],
+            None => vec![card],
+        };
+        match renderer.begin_frame(surface) {
+            Ok(frame) => {
+                renderer.draw_to_window(&frame, &camera, &sprites);
+                renderer.end_frame(frame);
+            }
+            Err(
+                FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped,
+            ) => {}
+        }
+        if over {
+            self.finish_title("has been read");
+        }
+    }
+
+    /// The title card is down — its beat ran, or a key took it. The
+    /// level's tune starts with the level it was holding back.
+    fn finish_title(&mut self, how: &str) {
+        if self.title.take().is_some() {
+            log::info!("the level's title card {how}");
+            if self.music_on {
+                self.sound.play_music();
+            }
+        }
     }
 
     /// Start the bundle's film for a role, if it carries one: decode
@@ -2451,10 +2601,10 @@ impl Game {
     /// The film's own frame: re-present as its clock turns, draw it
     /// into the whole window, and end it when its audio is done. The
     /// level underneath is untouched — a film borrows the window, not
-    /// the world. The end film is deliberately not triggered by any
-    /// win (2026-11-30, the user): beating ZARIA.01 is its departure
-    /// cutscene and nothing else, and KONIEC rides the bundle for the
-    /// GAME's own end, which this build does not reach.
+    /// the world. Only a level's OWN named film is triggered, by that
+    /// level's win (its SEP flight to the credits); `KONIEC` rides the
+    /// bundle for the GAME's end, which this build does not reach
+    /// (2026-11-30, the user: no end-of-game film after this level).
     fn frame_film(&mut self) {
         if let Some(player) = &mut self.film
             && let Some(rgba) = player.next_rgba()
@@ -2497,13 +2647,15 @@ impl Game {
     }
 
     /// A film is over — its audio ran out, or a key skipped it. The
-    /// level's tune comes back with the level.
+    /// level's tune comes back with the level — except after the
+    /// level's OWN ending film: there the game is letting go, and a
+    /// frame of tune before the window closes is not a thing to hear.
     fn finish_film(&mut self, how: &str) {
         if let Some(player) = self.film.take() {
             log::info!("the film {} {how}", player.name);
             self.sound.stop_film(&player.name);
         }
-        if self.music_on {
+        if self.music_on && !self.win_film {
             self.sound.play_music();
         }
     }
@@ -2524,9 +2676,16 @@ impl Game {
     }
 }
 
+/// The beat the green title card is held before the level is handed
+/// the window — long enough to read the chapter's name. This
+/// engine's number, not a record's (nothing in the data says how
+/// long the original held its card); any key cuts it short, as it
+/// does every authored cut here.
+const TITLE_BEAT: f32 = 4.0;
+
 /// The beat held on the departure's last frame — the two of them,
-/// gone — before the game lets go of the window. The picture gets to
-/// BE seen; this engine's number, not a record's.
+/// gone — before the level's own ending film is asked for. The picture
+/// gets to BE seen; this engine's number, not a record's.
 const WIN_END_BEAT: f32 = 2.0;
 
 /// The settle after a scripted scenario, in physics ticks.
@@ -6091,8 +6250,10 @@ fn main() -> std::process::ExitCode {
         left_behind: Vec::new(),
         film: None,
         film_tex: None,
+        title: None,
         run_ended: false,
         win_hold: 0.0,
+        win_film: false,
     };
     for kind in &give {
         game.inventory.add(*kind);

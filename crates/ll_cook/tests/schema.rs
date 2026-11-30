@@ -4,7 +4,7 @@
 use ll_cook::manifest::{
     BakedLayer, Blockade, Film, Ground, HudItem, LevelInfo, Manifest, MusicTrack, ObjectAnim,
     ObjectPhysics, PlacedObject, PointI32, Region, SizeU32, SoundEvent, SoundFormat, SpriteFrame,
-    SpriteSheet, StateTimeline, FILM_CHAPTER, FORMAT_VERSION,
+    SpriteSheet, StateTimeline, TitleCard, FILM_LEVEL_END, FORMAT_VERSION,
 };
 
 fn sample() -> Manifest {
@@ -147,8 +147,12 @@ fn sample() -> Manifest {
         films: vec![Film {
             name: "zaria1".into(),
             file: "films/zaria1.is".into(),
-            role: FILM_CHAPTER.into(),
+            role: FILM_LEVEL_END.into(),
         }],
+        title: Some(TitleCard {
+            name: "zaria1".into(),
+            png: "title/title.png".into(),
+        }),
     }
 }
 

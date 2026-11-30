@@ -39,7 +39,13 @@ use serde::{Deserialize, Serialize};
 /// own name with an `.IS` tail (`ZARIA1.DES` ↔ `ZARIA1.IS`). Bytes
 /// verbatim into `films/`, same law as the samples and the module;
 /// the game decodes them with `ll_format::is` when it plays them.
-pub const FORMAT_VERSION: u32 = 31;
+/// 32: the film roles are corrected to what the decoded frames and the
+/// user's eye at the original say (2026-11-30) — a level's own `.IS` is
+/// its ENDING flight, not its opening (`level_end`), `KONIEC` is the
+/// GAME's end (`game_end`); and the green title card a level carries as
+/// `<stem>.PCX` is cooked to `manifest.title` so the game can open the
+/// level the way the original does — with the level's name, not a film.
+pub const FORMAT_VERSION: u32 = 32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -483,18 +489,39 @@ pub struct MusicTrack {
 }
 
 /// Where a `.IS` cutscene belongs. ENGINE LAW, not a record: nothing in
-/// the data says when a film is shown — the shipped game's own naming
-/// and the user's asked scope (2026-11-30) are what these two roles
-/// read. A chapter film plays once at the start of its level, and a
-/// level names its own by carrying its descriptor's name with an
-/// `.IS` tail; the end film plays once after the level's win, and the
-/// game has exactly one (KONIEC — "the end").
-pub const FILM_CHAPTER: &str = "chapter";
-pub const FILM_END: &str = "end";
+/// the data says when a film is shown — the shipped game's own naming,
+/// the decoded frames, and the user's asked scope (2026-11-30) are what
+/// these roles read. A level names its OWN film by carrying its
+/// descriptor's name with an `.IS` tail (ZARIA.01 → ZARIA1.IS), and its
+/// decoded frames are the level's ENDING: the SEP carrying the lion over
+/// the jungle. So that film plays once after the level is won, NOT at
+/// its start — a first pass read the name as "chapter opening" and put
+/// it at the start; the user's eye at the original (2026-11-30) settled
+/// it: "at begginig should be green titles … like in original", the
+/// flight belongs at the end. KONIEC ("the end") is the GAME's end, not
+/// any single level's; it rides the bundle for the run's end, which this
+/// build does not reach.
+pub const FILM_LEVEL_END: &str = "level_end";
+pub const FILM_GAME_END: &str = "game_end";
+
+/// The level's green title card, shown before play as the original shows
+/// it (the user, 2026-11-30: "at begginig should be green titles with
+/// name of level like in orginal"). This is NOT a film — it is a still
+/// image. The level's own `ETAPY` block carries it as `<chapter stem>.PCX`
+/// (ZARIA.01 → ZARIA1.PCX: "ZARIA I pierwsze kroki", green on blue, the
+/// original's 320×200 picture); the cook decodes it like any `.PCX` and
+/// the game holds it full-screen for a short beat, any key shortening
+/// it, then hands the window to the level.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TitleCard {
+    pub name: String,
+    pub png: String,
+}
 
 /// One cutscene film carried by the bundle: the `.IS` bytes verbatim
 /// (see the format changelog), decoded and played by the game
-/// (`ll_format::is`). The name is the shipped file's stem, lower-case.
+/// (`ll_format::is`). The name is the shipped file's stem, lower-case,
+/// and the role says when it plays (see the `FILM_*` roles).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Film {
     pub name: String,
@@ -782,11 +809,17 @@ pub struct Manifest {
     #[serde(default)]
     pub music: Option<MusicTrack>,
     /// The cutscene films the game frames this level with (see
-    /// [`Film`]): the boot chain first, in play order, then this
-    /// chapter's own film if its name was found. Verbatim bytes under
-    /// `films/`; a level whose tree carries no films carries no rows.
+    /// [`Film`]): the level's own ending flight (its descriptor's name
+    /// with an `.IS` tail) and the game's end (`KONIEC`), if the tree
+    /// carries them. Verbatim bytes under `films/`; a level whose tree
+    /// carries no films carries no rows.
     #[serde(default)]
     pub films: Vec<Film>,
+    /// The green title card shown before play (see [`TitleCard`]): the
+    /// still PNG cooked from the `<chapter stem>.PCX` the level's own
+    /// block carries. A level that carries none is `None`.
+    #[serde(default)]
+    pub title: Option<TitleCard>,
 }
 
 impl Manifest {
@@ -811,6 +844,7 @@ impl Manifest {
             sounds: Vec::new(),
             music: None,
             films: Vec::new(),
+            title: None,
         }
     }
 }

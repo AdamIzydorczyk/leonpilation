@@ -19,7 +19,7 @@ use crate::cook::{
 use crate::manifest::{
     self, BakedLayer, Blockade, Film, Ground, LevelInfo, Manifest, MusicTrack, ObjectAnim,
     ObjectPhysics, PlacedObject, PointI32, PowerUp, Region, SizeU32, SoundEvent, SoundFormat,
-    SpriteFrame, SpriteSheet, StateTimeline, FILM_CHAPTER, FILM_END,
+    SpriteFrame, SpriteSheet, StateTimeline, TitleCard, FILM_GAME_END, FILM_LEVEL_END,
 };
 use crate::objects;
 
@@ -205,8 +205,11 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     manifest.music = music;
     summary.sounds = manifest.sounds.len();
 
-    // The cutscene films that frame the level: its title at its start
-    // and the game's end after its win.
+    // The cutscenes that frame the level: its OWN green title card
+    // before play, and the films — a level's named film is that
+    // level's ending flight, `KONIEC` the game's end (never reached
+    // by this one-level build).
+    manifest.title = bake_title(&level_dir, opts, &etapy_cd, &etapy_hd, &chapter_stem)?;
     manifest.films = bake_films(&level_dir, opts, &chapter_stem)?;
     summary.films = manifest.films.len();
 
@@ -816,19 +819,22 @@ fn bake_music(
 /// be asked to play.
 ///
 /// WHICH films and WHEN is not a record: nothing in the data names or
-/// orders a film. It is the shipped game's own naming — the chapter
-/// film carries the chapter descriptor's own name with an `.IS` tail
-/// (`ZARIA1.DES` ↔ `ZARIA1.IS`) — and the user's asked scope of
-/// 2026-11-30: the title film at the level's start and the end film
-/// after its win (the game has one, `KONIEC`, "the end"). A film no
-/// tree carries is a warning, not a failure: the level still cooks,
+/// orders a film. It is the shipped game's own naming read honestly —
+/// the film carrying a level's own name (`ZARIA1.DES` ↔ `ZARIA1.IS`)
+/// is that level's ENDING, its decoded frames being the SEP carrying
+/// the lion away over the jungle — and the user's asked scope of
+/// 2026-11-30: a level ends with that flight (`KONIEC` ends the GAME,
+/// which this build does not reach). A first pass put the named film
+/// at the level's start; the user's eye at the original corrected it
+/// (the start is the green title card — see [`bake_title`]). A film
+/// no tree carries is a warning, not a failure: the level still cooks,
 /// and the game frames it with nothing.
 fn bake_films(
     level_dir: &Path,
     opts: &CookOptions<'_>,
     chapter: &str,
 ) -> Result<Vec<Film>, CookError> {
-    let wanted = [(FILM_CHAPTER, chapter.to_owned()), (FILM_END, "KONIEC".to_owned())];
+    let wanted = [(FILM_LEVEL_END, chapter.to_owned()), (FILM_GAME_END, "KONIEC".to_owned())];
     let films_dir = level_dir.join("films");
     let mut out = Vec::new();
     for (role, stem) in wanted {
@@ -868,6 +874,58 @@ fn bake_films(
         });
     }
     Ok(out)
+}
+
+/// The green title card the original shows before a level begins (the
+/// user, 2026-11-30: "at begginig should be green titles with name of
+/// level like in orginal"). It is authored, and it is a STILL, not a
+/// film: the level's own `ETAPY` block carries it as `<chapter stem>.PCX`
+/// — ZARIA.01 carries `ZARIA1.PCX`, "ZARIA I pierwsze kroki" in green
+/// on blue, 320×200, the original's whole picture. The cook decodes it
+/// like every other `.PCX` (8-bit indexed, its own embedded palette)
+/// and writes it to the bundle; the game holds it in front of the
+/// window for a short beat before the level speaks. A level that
+/// carries no title card is a warning, not a failure — the same law
+/// as the films: the level cooks, and the game opens it with nothing.
+fn bake_title(
+    level_dir: &Path,
+    opts: &CookOptions<'_>,
+    etapy_cd: &Container<'_>,
+    etapy_hd: &Container<'_>,
+    chapter: &str,
+) -> Result<Option<TitleCard>, CookError> {
+    let upper = format!("{chapter}.PCX");
+    let Ok(found) = find_record(etapy_cd, opts.level, &upper)
+        .or_else(|_| find_record(etapy_hd, opts.level, &upper))
+    else {
+        log::warn!(
+            "{} carries no title card {upper}: the game opens it with nothing",
+            opts.level
+        );
+        return Ok(None);
+    };
+    let bytes = payload(etapy_cd, &found).or_else(|_| payload(etapy_hd, &found))?;
+    let img = pcx::PcxImage::decode(bytes).map_err(fmt_err(&upper))?;
+    // The card is indexed into the game's OWN screen palette, and
+    // index 0 is that screen's black — the recovered menu DAC (the
+    // reference's `ll_menu_dac.h`: "idx 1 = near-black key", index 0
+    // captured as 0x000000) and the original's own title screen both
+    // say so (the user's screenshot of it, 2026-11-30: black behind
+    // the green name, no blue anywhere). The file's own entry 0 reads
+    // pure blue — an authoring key never shown, the blue stands for
+    // "the screen behind me". Everything from entry 1 up bakes
+    // straight through: the card's greens match that recovered DAC
+    // two steps at a time. So bake the key as the black it shows.
+    let mut own_pal: Vec<[u8; 3]> = img.palette.as_chunks::<3>().0.to_vec();
+    own_pal[0] = [0, 0, 0];
+    let rgba = bake_rgba(&img.indices, None, &own_pal);
+    let rel = "title/title.png";
+    write_png(&level_dir.join(rel), img.width, img.height, &rgba)?;
+    log::info!("the title card {upper}: {}x{} cooked to {rel}", img.width, img.height);
+    Ok(Some(TitleCard {
+        name: chapter.to_ascii_lowercase(),
+        png: rel.to_owned(),
+    }))
 }
 
 /// The level's own sound list, resolved to real samples, plus the music

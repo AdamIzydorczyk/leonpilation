@@ -684,20 +684,27 @@ high-score/lives framing as authored. The `.IS` reader is DONE ahead
 of the rest: `ll_format::is` decodes every shipped film byte-exactly
 against the original's own codec — container, band opcodes, palettes,
 and the clock, which is the audio's (DMA blocks of 1/70 s; no fps in
-the file). The cook carries them VERBATIM (manifest v31, `films/`,
-roles chapter/end — the same law as the sounds and the module), and
-the GAME now plays the chapter title: `ll_game::films` decodes at
-play time, presents on the film's own audio clock through the level's
-mixer, and opens an interactive launch with it (any key skips;
-measurement runs never see films). DONE too, and NOT a film: a won
-level ends with its OWN last animation — `A_ODLOT`, the vulture
-taking the lion (2026-11-30, the user) — and `KONIEC` rides the
-bundle for the GAME's end, which this build does not reach. What
-remains here: the boot screens before the menu. DONE too: what a lost
+the file). The cook carries them VERBATIM (manifest v32, `films/`,
+roles `level_end`/`game_end` — the same law as the sounds and the
+module), and the GAME frames a level with its own two cutscenes: an
+interactive launch OPENS with the authored green title card — the
+`<stem>.PCX` the level's own `ETAPY` block carries, cooked to a still
+(`manifest.title`; its index 0 is the game's screen black, its greens
+the recovered menu DAC's) — and a won level ends with its OWN last
+animation, `A_ODLOT` inside the world, THEN its named film carrying
+the SEP and the lion over the jungle to the credits (2026-11-30, the
+user: the flight "should be appears at end", "at begginig should be
+green titles with name of level like in orginal" — decoding ZARIA1.IS
+frame-for-frame is what settled which is which); `KONIEC` rides the
+bundle for the GAME's end, which this build does not reach. Cards and
+films present on the film's own audio clock through the level's mixer,
+any key takes them down, and measurement runs never see them. DONE
+too, and NOT a film: what a lost
 life looks like — the original's black-screen cutscene of his own
 `A_DEAD` rows on the `death` sheet, the balloon deflation centred,
 any key skips, the world and the next life go on when it ends
-(2026-11-30). The music half is DONE
+(2026-11-30). What remains here: the boot screens before the menu.
+The music half is DONE
 too: the `.MOD` the level names is carried verbatim and rendered at
 load by `ll_format::modmusic`, its player verified bit-for-bit against
 the shipped game's own; the tune plays with the level, loops at its

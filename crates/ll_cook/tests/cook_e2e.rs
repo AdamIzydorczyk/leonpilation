@@ -765,17 +765,20 @@ fn a_row_can_name_another_sheets_art() {
 /// as the shipped game names it, after the chapter descriptor — and
 /// the game's one end film, carried VERBATIM and in play order.
 #[test]
-fn the_level_carries_its_title_and_end_films_verbatim() {
+fn the_level_carries_its_title_card_and_end_films_verbatim() {
     let Some(m) = zaria() else {
         eprintln!("skip: data or reference tree absent");
         return;
     };
+    // A level's OWN named film is its ENDING (the SEP flight), and
+    // `KONIEC` the GAME's — never this level's — and the green title
+    // card is the still that opens the level, not a film.
     let roles: Vec<(&str, &str)> = m
         .films
         .iter()
         .map(|f| (f.name.as_str(), f.role.as_str()))
         .collect();
-    assert_eq!(roles, [("zaria1", "chapter"), ("koniec", "end")]);
+    assert_eq!(roles, [("zaria1", "level_end"), ("koniec", "game_end")]);
     let dir = std::env::temp_dir()
         .join("leo-cook-test-e2e-manifest")
         .join("zaria-01");
@@ -788,4 +791,25 @@ fn the_level_carries_its_title_and_end_films_verbatim() {
         let shipped = std::fs::read(source).unwrap();
         assert_eq!(carried, shipped, "{stem} must ride the bundle byte for byte");
     }
+    // The green title card: the level's own `ZARIA1.PCX` cooked to the
+    // authored 320×200 picture, present in the bundle and named in the
+    // manifest so the game can open the level with it.
+    let title = m.title.as_ref().expect("ZARIA.01 carries ZARIA1.PCX: the title card");
+    assert_eq!(title.name, "zaria1");
+    assert_eq!(title.png, "title/title.png");
+    let img = image::open(dir.join(&title.png)).expect("title card PNG cooked").into_rgba8();
+    assert_eq!((img.width(), img.height()), (320, 200), "the authored card's picture");
+    // And BLACK behind the green name, not the blue the file's entry 0
+    // claims: the user's eye at the original (2026-11-30) is the law —
+    // index 0 is the game's screen black, the greens are entries 1..22.
+    assert_eq!(
+        img.get_pixel(5, 5).0[..3],
+        [0, 0, 0],
+        "the card's background is black"
+    );
+    assert!(
+        img.pixels()
+            .any(|p| p.0[1] > 150 && p.0[0] < 60 && p.0[2] < 60),
+        "the level's name shows in the authored greens"
+    );
 }

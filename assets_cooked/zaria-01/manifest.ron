@@ -1,5 +1,5 @@
 (
-    format_version: 31,
+    format_version: 32,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -21951,12 +21951,16 @@
         (
             name: "zaria1",
             file: "films/zaria1.is",
-            role: "chapter",
+            role: "level_end",
         ),
         (
             name: "koniec",
             file: "films/koniec.is",
-            role: "end",
+            role: "game_end",
         ),
     ],
+    title: Some((
+        name: "zaria1",
+        png: "title/title.png",
+    )),
 )
