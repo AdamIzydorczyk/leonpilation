@@ -1,5 +1,5 @@
 (
-    format_version: 30,
+    format_version: 31,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -21947,4 +21947,16 @@
         name: "zaria.mod",
         file: "music/zaria.mod",
     )),
+    films: [
+        (
+            name: "zaria1",
+            file: "films/zaria1.is",
+            role: "chapter",
+        ),
+        (
+            name: "koniec",
+            file: "films/koniec.is",
+            role: "end",
+        ),
+    ],
 )

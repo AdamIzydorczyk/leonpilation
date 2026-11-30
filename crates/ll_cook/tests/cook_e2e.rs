@@ -760,3 +760,32 @@ fn a_row_can_name_another_sheets_art() {
         }
     }
 }
+
+/// The films the level is framed with: its own title — named exactly
+/// as the shipped game names it, after the chapter descriptor — and
+/// the game's one end film, carried VERBATIM and in play order.
+#[test]
+fn the_level_carries_its_title_and_end_films_verbatim() {
+    let Some(m) = zaria() else {
+        eprintln!("skip: data or reference tree absent");
+        return;
+    };
+    let roles: Vec<(&str, &str)> = m
+        .films
+        .iter()
+        .map(|f| (f.name.as_str(), f.role.as_str()))
+        .collect();
+    assert_eq!(roles, [("zaria1", "chapter"), ("koniec", "end")]);
+    let dir = std::env::temp_dir()
+        .join("leo-cook-test-e2e-manifest")
+        .join("zaria-01");
+    let reference = ref_tree().unwrap();
+    for (stem, source) in [
+        ("zaria1", reference.join("LEO/ZARIA1.IS")),
+        ("koniec", reference.join("LEO/KONIEC.IS")),
+    ] {
+        let carried = std::fs::read(dir.join(format!("films/{stem}.is"))).unwrap();
+        let shipped = std::fs::read(source).unwrap();
+        assert_eq!(carried, shipped, "{stem} must ride the bundle byte for byte");
+    }
+}

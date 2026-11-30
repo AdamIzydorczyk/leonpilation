@@ -685,8 +685,10 @@ framing as authored. The `.IS` reader is DONE ahead of the rest:
 `ll_format::is` decodes every shipped film byte-exactly against the
 original's own codec — container, band opcodes, palettes, and the
 clock, which is the audio's (DMA blocks of 1/70 s; no fps in the
-file). What remains is the cook converting a film to frames + PCM +
-per-frame holds and the game blitting them. The music half is DONE
+file). The cook carries them VERBATIM now (manifest v31, `films/`,
+roles chapter/end — the same law as the sounds and the module); what
+remains is the game playing them: decode at play, blit frames against
+the audio clock. The music half is DONE
 too: the `.MOD` the level names is carried verbatim and rendered at
 load by `ll_format::modmusic`, its player verified bit-for-bit against
 the shipped game's own; the tune plays with the level, loops at its

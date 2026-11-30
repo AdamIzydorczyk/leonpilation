@@ -33,7 +33,13 @@ use serde::{Deserialize, Serialize};
 /// copied verbatim into `music/`, and the game renders them at load
 /// with the module player in `ll_format::modmusic` — checked
 /// bit-for-bit against the shipped game's own player on ZARIA.MOD.
-pub const FORMAT_VERSION: u32 = 30;
+/// 31: the cutscene films ride the bundle too (`manifest.films`): the
+/// boot chain and the chapter's own film, named the way the shipped
+/// game names them — the chapter film carries the chapter descriptor's
+/// own name with an `.IS` tail (`ZARIA1.DES` ↔ `ZARIA1.IS`). Bytes
+/// verbatim into `films/`, same law as the samples and the module;
+/// the game decodes them with `ll_format::is` when it plays them.
+pub const FORMAT_VERSION: u32 = 31;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -476,6 +482,26 @@ pub struct MusicTrack {
     pub file: String,
 }
 
+/// Where a `.IS` cutscene belongs. ENGINE LAW, not a record: nothing in
+/// the data says when a film is shown — the shipped game's own naming
+/// and the user's asked scope (2026-11-30) are what these two roles
+/// read. A chapter film plays once at the start of its level, and a
+/// level names its own by carrying its descriptor's name with an
+/// `.IS` tail; the end film plays once after the level's win, and the
+/// game has exactly one (KONIEC — "the end").
+pub const FILM_CHAPTER: &str = "chapter";
+pub const FILM_END: &str = "end";
+
+/// One cutscene film carried by the bundle: the `.IS` bytes verbatim
+/// (see the format changelog), decoded and played by the game
+/// (`ll_format::is`). The name is the shipped file's stem, lower-case.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Film {
+    pub name: String,
+    pub file: String,
+    pub role: String,
+}
+
 /// One entry of the level's positional sound list.
 ///
 /// The list is the `sample.des` the level's descriptor names
@@ -755,6 +781,12 @@ pub struct Manifest {
     /// (see [`MusicTrack`]); the game renders them at load.
     #[serde(default)]
     pub music: Option<MusicTrack>,
+    /// The cutscene films the game frames this level with (see
+    /// [`Film`]): the boot chain first, in play order, then this
+    /// chapter's own film if its name was found. Verbatim bytes under
+    /// `films/`; a level whose tree carries no films carries no rows.
+    #[serde(default)]
+    pub films: Vec<Film>,
 }
 
 impl Manifest {
@@ -778,6 +810,7 @@ impl Manifest {
             hud: Vec::new(),
             sounds: Vec::new(),
             music: None,
+            films: Vec::new(),
         }
     }
 }

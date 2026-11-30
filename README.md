@@ -1797,9 +1797,16 @@ RUST_LOG=info  # and the level says of its tune, at load:
 # any PCM), LOGO (stereo, 171 held presentations from 125 frame
 # decodes — the codec holds a frame across audio-only chunks), ZARIA1
 # (the Mode X path) and KONIEC, in `crates/ll_format/tests/is.rs`.
-# PLAYING them is the open half: the cook converts a film, the game
-# blits frames against its audio clock — v0.2's intro and title
-# screens (ROADMAP).
+# PLAYING them is the open half, and the cook side of it is DONE: a
+# level's bundle carries its title film — named exactly as the shipped
+# game names it, after the level's own descriptor (`ZARIA1.DES` ↔
+# `ZARIA1.IS`) — and the game's one end film (`KONIEC`, "the end"),
+# both VERBATIM under `films/`, the same carriage law as every sound
+# and the music module and the same reason: a film is a program the
+# game plays, not a baked asset (`pipeline::bake_films`, manifest v31,
+# roles `chapter`/`end`). What remains is the game blitting frames
+# against the audio clock — v0.2's title screens and end chain
+# (ROADMAP).
 # THE LOOK OF THEM — what the original actually draws. Its power-ups are
 # PROPS with their own art, placed by the level that can offer them:
 # KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of

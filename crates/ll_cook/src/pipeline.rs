@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use ll_format::{blk, des, modmusic, mov, pal, pcx, pcm, plt, seq, wav};
+use ll_format::{blk, des, is, modmusic, mov, pal, pcx, pcm, plt, seq, wav};
 use ll_format::llrs::Container;
 
 use crate::cook::{
@@ -17,9 +17,9 @@ use crate::cook::{
     CookError,
 };
 use crate::manifest::{
-    self, BakedLayer, Blockade, Ground, LevelInfo, Manifest, MusicTrack, ObjectAnim,
+    self, BakedLayer, Blockade, Film, Ground, LevelInfo, Manifest, MusicTrack, ObjectAnim,
     ObjectPhysics, PlacedObject, PointI32, PowerUp, Region, SizeU32, SoundEvent, SoundFormat,
-    SpriteFrame, SpriteSheet, StateTimeline,
+    SpriteFrame, SpriteSheet, StateTimeline, FILM_CHAPTER, FILM_END,
 };
 use crate::objects;
 
@@ -45,6 +45,7 @@ pub struct CookSummary {
     pub walls: usize,
     pub hud: usize,
     pub sounds: usize,
+    pub films: usize,
 }
 
 /// How far below its own backdrop a level lets a body fall before it is
@@ -104,7 +105,7 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
         .transpose()
         .map_err(fmt_err("SOUND"))?;
 
-    let level_des = find_level_des(&des_c, opts.level)?;
+    let (chapter_stem, level_des) = find_level_des(&des_c, opts.level)?;
     let mut manifest = Manifest::new(opts.level);
 
     let palette = bake_palette(&etapy_hd, opts.level, &level_des)?;
@@ -204,6 +205,11 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     manifest.music = music;
     summary.sounds = manifest.sounds.len();
 
+    // The cutscene films that frame the level: its title at its start
+    // and the game's end after its win.
+    manifest.films = bake_films(&level_dir, opts, &chapter_stem)?;
+    summary.films = manifest.films.len();
+
     // The two halves of the same authored thing, checked against each
     // other: a placement's `sample=N` addresses the level's list BY
     // POSITION, so an N past the end of that list is a contradiction in
@@ -245,17 +251,25 @@ fn load_first(candidates: &[PathBuf]) -> Result<Vec<u8>, CookError> {
     })
 }
 
-/// Locate the DES whose `dir=` key matches the requested level.
-fn find_level_des(des_c: &Container<'_>, level: &str) -> Result<des::LevelDes, CookError> {
+/// Locate the DES whose `dir=` key matches the requested level, and
+/// return its record name's stem with it: the shipped game names a
+/// chapter's film exactly after its descriptor (`ZARIA1.DES` ↔
+/// `ZARIA1.IS`), and the film search needs that name.
+fn find_level_des(
+    des_c: &Container<'_>,
+    level: &str,
+) -> Result<(String, des::LevelDes), CookError> {
     for slot in des_c.slots().iter().filter(|s| s.id == 1) {
-        let is_des = slot.name.as_deref().is_some_and(|n| n.to_ascii_lowercase().ends_with(".des"));
+        let name = slot.name.clone().unwrap_or_default();
+        let is_des = name.to_ascii_lowercase().ends_with(".des");
         if !is_des {
             continue;
         }
         let text = decode_text(payload(des_c, slot)?);
         let Ok(parsed) = des::LevelDes::parse(&text) else { continue };
         if parsed.get("dir").is_some_and(|d| d.eq_ignore_ascii_case(level)) {
-            return Ok(parsed);
+            let stem = name[..name.len() - 4].to_owned();
+            return Ok((stem, parsed));
         }
     }
     Err(CookError::NotFound { what: format!("level descriptor for {level}") })
@@ -793,6 +807,67 @@ fn bake_music(
         name: stored.clone(),
         file: format!("music/{stored}"),
     }))
+}
+
+/// The cutscene films that frame this level, copied VERBATIM into the
+/// bundle — the same law as every sound and the music module: what
+/// plays a film is the game (`ll_format::is` + its own player), and
+/// the parse below only says out loud at bake time what the game will
+/// be asked to play.
+///
+/// WHICH films and WHEN is not a record: nothing in the data names or
+/// orders a film. It is the shipped game's own naming — the chapter
+/// film carries the chapter descriptor's own name with an `.IS` tail
+/// (`ZARIA1.DES` ↔ `ZARIA1.IS`) — and the user's asked scope of
+/// 2026-11-30: the title film at the level's start and the end film
+/// after its win (the game has one, `KONIEC`, "the end"). A film no
+/// tree carries is a warning, not a failure: the level still cooks,
+/// and the game frames it with nothing.
+fn bake_films(
+    level_dir: &Path,
+    opts: &CookOptions<'_>,
+    chapter: &str,
+) -> Result<Vec<Film>, CookError> {
+    let wanted = [(FILM_CHAPTER, chapter.to_owned()), (FILM_END, "KONIEC".to_owned())];
+    let films_dir = level_dir.join("films");
+    let mut out = Vec::new();
+    for (role, stem) in wanted {
+        let upper = format!("{}.IS", stem.to_ascii_uppercase());
+        let candidates = [
+            opts.data.join(&upper),
+            opts.reference.join("LEO").join(&upper),
+            opts.reference.join("LEO_HDD").join(&upper),
+        ];
+        let Some(path) = candidates.iter().find(|p| p.exists()) else {
+            log::warn!("{} carries no film {upper}: the game frames it with nothing", opts.level);
+            continue;
+        };
+        let bytes = read_file(path)?;
+        match is::Stream::parse(&bytes).and_then(|s| s.decode()) {
+            Ok(m) => {
+                let holds: u64 = m.frames.iter().map(|p| u64::from(p.hold)).sum();
+                log::info!(
+                    "{upper}: {} presented frames over {} s of audio clock, {} channels",
+                    m.frames.len(),
+                    holds as f64 / 70.0,
+                    m.channels,
+                );
+            }
+            Err(e) => log::warn!("{upper}: not a readable cutscene ({e})"),
+        }
+        std::fs::create_dir_all(&films_dir).map_err(|e| CookError::Io {
+            path: films_dir.display().to_string(),
+            source: e,
+        })?;
+        let stored = stem.to_ascii_lowercase();
+        write_bytes(&films_dir.join(format!("{stored}.is")), &bytes)?;
+        out.push(Film {
+            name: stored.clone(),
+            file: format!("films/{stored}.is"),
+            role: role.to_owned(),
+        });
+    }
+    Ok(out)
 }
 
 /// The level's own sound list, resolved to real samples, plus the music
