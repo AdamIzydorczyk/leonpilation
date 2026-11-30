@@ -5836,11 +5836,19 @@ fn lion_mirrored(sheet_name: &str, facing: Facing) -> bool {
 }
 
 /// The spent life as the original presents it: a black screen with the
-/// deflation at its centre — the animation and nothing else. The
-/// original's own screen is the measure of size: its `death` frames are
-/// 78 px tall in a 200 px screen, so the frame keeps that fraction of
-/// this window's height wherever the window is, and sits dead centre,
-/// exactly as the original's death scene does.
+/// deflation at its centre — the animation and nothing else.
+///
+/// TWO laws of the picture. SIZE: one UNIFORM scale for every frame,
+/// the original's screen as the measure (its frames are 63 px bodies in
+/// a 200 px screen — the same fraction here, whatever the window).
+/// Scaling each frame by its OWN box cannot work: the cooked frames are
+/// TRIMMED, his outline tighter as he deflates (h 63→59), and a
+/// per-frame scale makes him swell and shrink mid-cut — the bug this
+/// reads. PLACEMENT: through each frame's OWN anchor — the same foot
+/// line and body-centre the world draws him by — so his feet hold one
+/// baseline and his centre holds one vertical line as the body sinks
+/// between them. The whole animation box sits at the centre of the
+/// screen, exactly as the original's death scene does.
 fn death_screen_sprites(
     level: &assets::LevelAssets,
     black: Option<TexId>,
@@ -5866,12 +5874,21 @@ fn death_screen_sprites(
     let Some(f) = sheet.frames.get(frame_idx.min(sheet.frames.len() - 1)) else {
         return out;
     };
-    let scale = view_h * 78.0 / 200.0 / f.h.max(1) as f32;
-    let (w, h) = (f.w as f32 * scale, f.h as f32 * scale);
+    // One scale for every frame of the sheet — never `f.h`-relative.
+    let scale = view_h / 200.0;
+    // The tallest body of the animation, centred on the screen; its
+    // foot line is the baseline every frame stands on.
+    let tallest = sheet.frames.iter().map(|fr| fr.h).max().unwrap_or(1) as f32 * scale;
+    let feet = view_h / 2.0 + tallest / 2.0;
     out.push(Sprite {
         tex,
         src: [f.x, f.y, f.w, f.h],
-        dst: [(view_w - w) / 2.0, (view_h - h) / 2.0, w, h],
+        dst: [
+            view_w / 2.0 - f.anchor.x as f32 * scale,
+            feet - f.anchor.y as f32 * scale,
+            f.w as f32 * scale,
+            f.h as f32 * scale,
+        ],
         mode: SpriteMode::Normal,
     });
     out
