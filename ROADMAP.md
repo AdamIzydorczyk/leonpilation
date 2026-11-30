@@ -134,10 +134,13 @@ opening chain. Concrete gaps to close:
   now — the line is cooked (`LevelInfo::death_line`) and the pit costs the
   life through the same law as zero energy does (`lose_a_life`), where
   before a fall took nothing at all. So its water's cost
-  is ENGINE LAW, and it is deliberately small: a quarter of the level's
-  largest animal bite (`WATER_DIVE_DAMAGE`, 5), paid when its region or
-  one of its falls' columns takes him, once per plunge however long that
-  plunge runs — the water is never worth more than the jump it costs.
+  is ENGINE LAW, and the level supplies its own number: `WATER_DIVE_DAMAGE`
+  is 10 — what the spider, the sep and the rhino all write as `damage=`,
+  and one whole frame of the ten-frame `hud_energia` face. (It was 5, half
+  a frame, which the meter rounds to no frame at all; the user,
+  2026-11-30: "falling to water should give demage".) Paid when its region
+  or one of its falls' columns takes him, once per plunge however long that
+  plunge runs.
   Still open: the lake's own crossing — an arc from the rising shore
   ledge reaches the water before the mid-lake stone at 1115..1183 does,
   so what was a fall out of the world is now a dive; either the jump
@@ -1203,12 +1206,33 @@ is 11 px: it takes him at x=1680 instead of 1691, because the record
 leaves the animal 20 px of room in that direction; that is the wall
 this does not cross.
 
-Also open from the user (2026-11-30), not started: FALLING INTO THE
-WATER should cost the lion energy; the LIFE counter must be capped at
-9; the `BAL` balloons under the water should be hidden while the lake
-runs and come out when it is cut, the way the fish and the spider
-under the falls already do; and the `SURPRISE` box's rotation should
-speed up at the pace the activated checkpoint crown does.
+THE WATER COSTS TEN, NOT FIVE (the user, 2026-11-30: "falling to water
+should give demage"). The water already cost him something — 5 per
+plunge, once, at the level's region or one of its falls' columns — but
+`hud_energia` draws ten frames over the lion's 100 points, so the frame
+index is `round(drained * 9)`: at 5 that is `round(0.45)` = 0, and the
+meter never moved. The number is now the one this level already writes
+for being hurt — the spider, the sep and the rhino all carry
+`damage=10` — and 10 is exactly one whole frame of the face. The
+"once per plunge however long it runs" law and every trigger of it are
+untouched; only the size changed. Live: `--energy 60 --spawn "1440,283"
+--steps 200 --script "a1.2"` went 60 → 55 and now goes 60 → 50
+("…down the column to the pool at y=608: energy 50"); the other two
+heads say the same (`--spawn "1050,292" --script "w0.45"` in at
+(1077,295)); and the lake itself — `--energy 60 --spawn "1250,600"
+--steps 400 --script "i1"` → "the lion goes into the water at
+(1250,677) facing Right: energy 50", its authored exit then carries him
+out onto the bank at (984,686). Test: the existing
+`being_taken_into_the_water_costs_him_life_once_per_plunge` now pins the
+size too — `ENERGY_AT_START - 10.0`, one whole frame — next to the cost
+being paid exactly once per plunge.
+
+Also open from the user (2026-11-30), not started: the LIFE counter
+must be capped at 9; the `BAL` balloons under the water should be
+hidden while the lake runs and come out when it is cut, the way the
+fish and the spider under the falls already do; and the `SURPRISE`
+box's rotation should speed up at the pace the activated checkpoint
+crown does.
 
 Accept: from process start, through intro/menu, into a
 level, with sound.

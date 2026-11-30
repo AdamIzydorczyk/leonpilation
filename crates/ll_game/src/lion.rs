@@ -133,11 +133,14 @@ const FIGHT_BUFFER_TICKS: i64 = 40;
 /// nothing else, no `.MOV`/`.DES` record gives one, and the reference
 /// build spends the lion's energy in exactly three places: an animal's
 /// `damage=`, the balloon's `+32`, and the `-1` for falling below the
-/// level. So this is ENGINE LAW, and deliberately small: a quarter of the
-/// level's largest animal bite (`SEP`/`SEP2` at 20), so the water is
-/// never worth more than the jump it costs. `start_dive` pays it, once
-/// per plunge; the level's water is the only water there is.
-const WATER_DIVE_DAMAGE: f32 = 5.0;
+/// level. So this is ENGINE LAW, and the user set its size on 2026-11-30
+/// ("falling to water should give demage"): it was 5, half a frame of the
+/// `hud_energia` face, and in play it read as nothing at all. Ten is the
+/// number this level already uses for being hurt — the spider, the sep and
+/// the rhino all write `damage=10` — and it is one whole frame of the
+/// meter, so the water can be SEEN to have taken something. `start_dive`
+/// pays it, once per plunge; the level's water is the only water there is.
+const WATER_DIVE_DAMAGE: f32 = 10.0;
 
 pub const RUN_SPEED: f32 = 100.0; // 80 felt sluggish next to the tuned jump,
                                     // 150 far too fast in earlier windows
@@ -1390,10 +1393,11 @@ impl Lion {
         // region, or a waterfall's column, which is that same pool's
         // water reaching up the rock. The engine never makes water the
         // level did not write, so there is no taking that is free. The
-        // number is deliberately small: a quarter of the level's largest
-        // animal bite, so the water is never worth more than the jump it
-        // costs. `dive_paid` is the state's own record that this plunge
-        // has already spent it.
+        // size is the level's own number for being hurt — the spider, the
+        // sep and the rhino all write `damage=10`, and ten is one whole
+        // frame of the `hud_energia` face (the user, 2026-11-30:
+        // "falling to water should give demage"). `dive_paid` is the
+        // state's own record that this plunge has already spent it.
         let cost = if self.dive_paid {
             0.0
         } else {
@@ -3077,6 +3081,17 @@ mod tests {
         }
         assert!(dived, "the level's box took him");
         assert_eq!(paid, WATER_DIVE_DAMAGE, "one cost for one plunge");
+        // …and the size is the level's own number for being hurt — the
+        // spider, the sep and the rhino all write `damage=10`, and ten is
+        // exactly one frame of the ten-frame `hud_energia` face the HUD
+        // draws (5 was half a frame and rounded to no frame at all, which
+        // is why it read as nothing: the user, 2026-11-30, "falling to
+        // water should give demage").
+        assert_eq!(
+            lion.energy(),
+            ENERGY_AT_START - 10.0,
+            "one taking moves the meter one whole frame"
+        );
     }
 
     /// The same money at the top of a fall: the column takes him, the

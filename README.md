@@ -330,18 +330,25 @@ cargo run -p ll_game -q -- --spawn "1360,283" --script "a0.3,j0.2,a0.3,i0.5"
 # THE WATER COSTS HIM LIFE. Nothing in the readable data says so — the
 # level's `DRECT` box writes no number, and the reference build spends his
 # energy in three places only (an animal's `damage=`, the balloon's `+32`,
-# and the `-1` below the level) — so this number is ENGINE LAW. It is
-# deliberately small: a quarter of the level's largest animal bite
-# (`WATER_DIVE_DAMAGE`, 5), paid when the level's region or one of its
-# falls' columns takes him, and once per plunge however long that plunge
-# runs. The water is never worth more than the jump it costs.
+# and the `-1` below the level) — so this number is ENGINE LAW, and the
+# level supplies its own size: TEN, what the spider, the sep and the rhino
+# all write as `damage=`, and exactly one frame of the ten-frame
+# `hud_energia` face the HUD draws (`WATER_DIVE_DAMAGE`). It is paid when
+# the level's region or one of its falls' columns takes him, and once per
+# plunge however long that plunge runs. It used to be 5 — half a frame, and
+# the meter's frame index rounds that to NO frame at all, so in play the
+# water took nothing he could see (the user, 2026-11-30: "falling to water
+# should give demage").
 cargo run -p ll_game -q -- --energy 60 --spawn "1440,283" --steps 200 --script "a1.2"
 #   → "the lion goes into the water at (1325,283) facing Left, down the
-#     column to the pool at y=608: energy 55" — one cost at the crest, and
+#     column to the pool at y=608: energy 50" — one cost at the crest, and
 #     the same plunge carried down the column and out on the bank asks for
 #     nothing further. Each of the other two heads says the same (`--spawn
 #     "1050,292" --script "w0.45"` in at (1077,295), `--spawn "1150,296"
-#     --script "w0.45"` in at (1176,297)`).
+#     --script "w0.45"` in at (1176,297)`), and so does the lake itself:
+#     `--energy 60 --spawn "1250,600" --steps 400 --script "i1"` answers
+#     "the lion goes into the water at (1250,677) facing Right: energy 50"
+#     and then the authored exit carries him out onto the bank at (984,686).
 # THE LEVEL'S OWN WALLS (`blokady=zar.blk`, six records, read at load and
 # never added by the engine — see `level_walls`). The original asks them of
 # every mover's box every step, the lion's included, and its lion answers
