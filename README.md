@@ -2582,12 +2582,24 @@ the level rather than like an engine guessing:
   `climb_r`) for ropes — chosen by which kind is gripped.
 - Jump is the Space key ALONE. Up held on the ground away from a
   climbable plays the authored look-up gesture (`A_LOOKUP`, sheet
-  `look_up`) — a source-paced loop of rising, glancing, and coming
-  back while the key is held — and moves nothing.
+  `look_up`): the rows play ONCE at the state-feed clock (`look_tempo`:
+  the ÷4 every other authored state here runs at — ~0.4 s in), and the
+  GLANCE is then HELD while the key is held; he never cycles back
+  through level eyes. And moves nothing.
 - Down held on the ground is his authored crouch (`A_LOOKDOWN`, sheet
-  `look_dn`): squat to row 5, `WAIT !K_DOWN`, back down to 1 — looping
-  those rows IS the held crouch, and he stands as soon as the key is let
-  go. It is the stance his Down-held blow rises from (`A_LOOKDOWN(4)=
+  `look_dn`): the way-down rows play once on the same feed clock
+  (~0.3 s to settle) and the squat is HELD at its bottom — the
+  authored state says so in one row: `WAIT !K_DOWN` — and he stands
+  the moment the key is let go (the record's way-up rows belong to
+  that release, which in this engine leaves for Idle). A held gesture
+  that keeps replaying itself was the user's second report on these
+  states ("animation of looking up and looking down is looped",
+  2026-11-30, after "…are to slow in relation to lion movement"): a
+  repeating wait that returns to frames WITHOUT the thing it waits
+  with — the crouch back through standing, the glance back through
+  level eyes — the same fault already refused for the Walkman. So:
+  one pass, then the hold (`a_held_look_gesture_holds_its_look_instead_of_cycling_it`).
+  It is the stance his Down-held blow rises from (`A_LOOKDOWN(4)=
   K_FIRE,K_F1` starts `A_FIGHT_DOWN` from row 4 of these rows), and it
   moves nothing: a direction key with Down held walks, because the state
   has no walk in it. (The squat was INVISIBLE for a while: `lion_sheet_

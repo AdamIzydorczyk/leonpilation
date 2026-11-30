@@ -617,9 +617,9 @@ impl Game {
         self.rope_timeline =
             find_timeline(&level.manifest.animations, "A_WSP_LIN", "climb_r").cloned();
         self.lookup_timeline =
-            find_timeline(&level.manifest.animations, "A_LOOKUP", "look_up").cloned();
+            look_timeline(&level.manifest.animations, "A_LOOKUP", "look_up", None);
         self.lookdown_timeline =
-            find_timeline(&level.manifest.animations, "A_LOOKDOWN", "look_dn").cloned();
+            look_timeline(&level.manifest.animations, "A_LOOKDOWN", "look_dn", Some(4));
         // The Walkman, and the wait it comes out of. `[A_DRAP]` writes
         // `A_TO_BOR(1)=AC_TIME`: when its own clock runs out and nothing
         // else has asked him for anything, he sits down with a radio. That
@@ -2183,25 +2183,25 @@ impl Game {
                 .or(self.walk_timeline.as_ref())
                 .map(|t| (t, Tempo::LegacyHold)),
             // Looking up (Up held on the ground, no climbable near):
-            // the authored gesture — it rises, glances, comes back —
-            // looped at source pacing while the key is held.
+            // the authored gesture — it rises, glances, and HOLDS the
+            // glance while the key is held (`look_tempo`: one pass at
+            // the state-feed clock, then the last frame).
             Action::LookUp => self
                 .lookup_timeline
                 .as_ref()
                 .or(self.idle_timeline.as_ref())
-                .map(|t| (t, Tempo::LegacyLoop)),
+                .map(|t| (t, look_tempo(t))),
             // Crouching (Down held on the ground, no climbable near):
-            // his own `A_LOOKDOWN` rows, which are written as there-and-
-            // back — squat to row 5, `WAIT !K_DOWN`, back down to 1 — so
-            // looping them at source pacing IS the held crouch: he settles
-            // into it, breathes there, and stands as soon as the key is
-            // let go. The physics do not change: the state is `F=0,0
-            // G=0,200`, feet planted, no walk in it.
+            // his own `A_LOOKDOWN` rows — squat to row 5 and HOLD it:
+            // the record writes `WAIT !K_DOWN` right there, and the
+            // way-up rows belong to letting go, which leaves for Idle
+            // (`look_timeline`). The physics do not change: the state
+            // is `F=0,0 G=0,200`, feet planted, no walk in it.
             Action::LookDown => self
                 .lookdown_timeline
                 .as_ref()
                 .or(self.idle_timeline.as_ref())
-                .map(|t| (t, Tempo::LegacyLoop)),
+                .map(|t| (t, look_tempo(t))),
             // Hand-over-hand: the authored rows at the state-feed clock,
             // exactly as the record wrote them (A_WSP: 300, eight rows of
             // 200, 300 = 2200 row-ms; A_WSP_LIN: 300 then seven of 200 =
@@ -4109,6 +4109,51 @@ fn row_start_ticks(tl: &StateTimeline, row: usize) -> i64 {
 /// build a climb out of. `None` sends the climb to the record's own
 /// climbing pace (`lion::CLIMB_PACE_FALLBACK_PX_PER_S`), as a bundle
 /// with no climb art does.
+/// The two look gestures as the game loads them. The rows are the
+/// record's, in order, untouched — EXCEPT the crouch, whose list is a
+/// there-and-back (squat to its deepest row, then the way up again):
+/// the authored state writes `WAIT !K_DOWN` on that deepest row, which
+/// says what a held Down MEANS — stay at the bottom of the squat
+/// while the key is held — and the way-up rows belong to letting go,
+/// which in this engine leaves for Idle. So `wait_at = Some(f)` cuts
+/// the list at the first row drawing art frame `f` and ENDS it there:
+/// the held state's last frame is the crouch itself. Look-up passes
+/// `None` — its rows already end on the glance.
+fn look_timeline(
+    anims: &[StateTimeline],
+    state: &str,
+    art: &str,
+    wait_at: Option<usize>,
+) -> Option<StateTimeline> {
+    let mut tl = find_timeline(anims, state, art).cloned()?;
+    if let Some(frame) = wait_at
+        && let Some(end) = tl.timeline.iter().position(|(f, _)| *f == frame)
+    {
+        tl.timeline.truncate(end + 1);
+    }
+    Some(tl)
+}
+
+/// A look gesture plays its rows ONCE, at the state-feed clock
+/// (`ROW_MS_PER_S` — the 4x the record's row grammar is written at,
+/// the same clock the climb and the work states run at: full-source
+/// milliseconds put a glance at 1.7 s, 4x the walk the player was
+/// just steering, and that was the lag reported: "looking up, and
+/// looking down animations are to slow in relation to lion movement",
+/// 2026-11-30), and then HOLDS the last frame for as long as the key
+/// is held. `StateFeedFrom` with `from` on the last row is exactly
+/// that grammar: the rows before it are the way in, played once, and
+/// only that frame comes back. The endless cycle the player rejected
+/// ("animation of looking up and looking down is looped",
+/// 2026-11-30) did more than repeat: every round took the crouch back
+/// THROUGH STANDING and the glance back THROUGH LEVEL EYES — a
+/// repeating wait returning to frames without the very thing it waits
+/// with, the fault already refused for the Walkman. The authored word
+/// for the held crouch is one row long: `WAIT !K_DOWN`.
+fn look_tempo(tl: &StateTimeline) -> Tempo {
+    Tempo::StateFeedFrom(tl.timeline.len() - 1)
+}
+
 fn climb_pace_px_per_s(manifest: &Manifest, tl: &StateTimeline) -> Option<f32> {
     let sheet = manifest.sheets.iter().find(|s| s.name == tl.sheet)?;
     let rows = &tl.timeline[tail_loop_start(tl)..];
@@ -7881,6 +7926,82 @@ mod tests {
                  own climb ~3x over, and past 2x the lion is climbing past his \
                  hands",
                 offered_climb_pace(&m, tl)
+            );
+        }
+    }
+
+    /// The look gestures answer at the walk's rhythm, not at 4x it.
+    /// The record writes its rows at the 4x state-feed clock and every
+    /// state whose timing can be read against the record runs at it —
+    /// these two were left at full source milliseconds, 1.7 s a glance
+    /// and 1.9 s a crouch, while the walk the player was just steering
+    /// runs a cycle in half a second (the user, 2026-11-30: "looking
+    /// up, and looking down animations are to slow in relation to lion
+    /// movement"). The rows are not touched and nothing is re-drawn:
+    /// the same rows in the same order on the clock the record's own
+    /// row grammar names (`lion::ROW_MS_PER_S`).
+    /// A held look key is ONE gesture, held — and it answers at the
+    /// walk's rhythm. Both halves came from the same report and its
+    /// follow-up (2026-11-30): "looking up, and looking down
+    /// animations are to slow in relation to lion movement" — at full
+    /// source milliseconds the crouch settled in ~1 s against a 0.5 s
+    /// walk — and then "animation of looking up and looking down is
+    /// looped": the cycle did not just repeat, every round took the
+    /// crouch back THROUGH STANDING and the glance back THROUGH LEVEL
+    /// EYES, a repeating wait returning to frames without the very
+    /// thing it waits with. The authored word for the held crouch is
+    /// one row of its own: `WAIT !K_DOWN`.
+    #[test]
+    fn a_held_look_gesture_holds_its_look_instead_of_cycling_it() {
+        let m = zaria();
+        for (state, art, what, wait_at, hold_frame) in [
+            ("A_LOOKUP", "look_up", "looking up", None, 5),
+            ("A_LOOKDOWN", "look_dn", "crouching", Some(4), 4),
+        ] {
+            let tl = look_timeline(&m.animations, state, art, wait_at)
+                .expect("the level writes the gesture");
+            // The frame a held key rests on is the look itself — the
+            // crouch cut at its `WAIT` row, the glance already ending
+            // on its glance.
+            assert_eq!(
+                tl.timeline.last().map(|(f, _)| *f),
+                Some(hold_frame),
+                "{what} must HOLD the look, not cycle through the sheet"
+            );
+            // One way in, at the state-feed clock, no slower than the
+            // walk's cycle.
+            let settle: f32 = tl.timeline.iter().map(|(_, ms)| *ms as f32).sum::<f32>()
+                / 1_000.0
+                / lion::ROW_MS_PER_S;
+            assert!(
+                settle <= lion::Animator::WALK_CYCLE_SECONDS,
+                "{what} settles in {settle} s — the walk the player was just \
+                 steering cycles in {} and the gesture may not answer slower",
+                lion::Animator::WALK_CYCLE_SECONDS
+            );
+            // And once in, nothing comes back: two seconds of a held
+            // key shows the way-in rows exactly once, then the hold.
+            let mut an = lion::Animator::new();
+            an.set_timeline(&tl, look_tempo(&tl));
+            let rows: Vec<usize> = (0..240).map(|_| an.advance_entry(1.0 / 120.0)).collect();
+            let last = tl.timeline.len() - 1;
+            let first_hold = rows
+                .iter()
+                .position(|r| *r == last)
+                .expect("the way in reaches its hold");
+            assert_eq!(rows[0], 0, "{what} starts at the top of the way in");
+            assert!(
+                rows[first_hold..].iter().all(|r| *r == last),
+                "{what} cycled back out of its hold after {first_hold} ticks: \
+                 {:?}..{:?}",
+                &rows[first_hold..first_hold + 6],
+                &rows[rows.len() - 3..]
+            );
+            // …and the way in itself happened at most once — no frame
+            // of the way in comes back once the hold has begun.
+            assert!(
+                !rows[first_hold..].contains(&0),
+                "{what} returned to the top of its way in under a held key"
             );
         }
     }

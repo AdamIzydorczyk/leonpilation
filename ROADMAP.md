@@ -1016,6 +1016,34 @@ only jump key). Verified with `--climbs-down --spawn "200,683" --script
 "u1,j0.4"`: at step 170 he is mid-hop a metre above where the plain
 climb stands, pose `A_PRE_JUMP`, ladder beside him.
 
+LOOKING UP AND DOWN CAME IN AT 4x THE WRONG CLOCK, AND LOOPED: "looking
+up, and looking down animations are to slow in relation to lion
+movement" (2026-11-30). The record's row grammar writes EVERY `.MOV`
+row at 4x the state's own clock — `ROW_MS_PER_S`, the ÷4 the climb and
+the work states already run at — and the two look states alone were
+being played at full source milliseconds: 1.7 s a glance, 1.9 s to
+settle into a crouch and back, against a walk cycle of 0.5 s. Fixing
+the clock alone then drew the second report: "animation of looking up
+and looking down is looped". Right — a there-and-back row list CYCLED,
+so the held crouch kept standing up through the wait and the held
+glance kept coming back through level eyes: a repeating wait returning
+to frames without the very thing it waits with, the fault already
+refused for the Walkman. And the authored state says the same thing in
+one row: `WAIT !K_DOWN` sits on the bottom of the squat — STAY there
+while the key is held; the way-up rows belong to the release, which
+leaves for Idle. So `look_timeline` cuts the crouch at its WAIT row
+(look-up already ends on its glance) and `look_tempo` plays any look
+list ONCE at the feed clock and holds its last frame: way in ~0.3 s
+for the crouch, ~0.4 s for the glance — the walk's rhythm, which is
+what "in relation to lion movement" asks for — then nothing moves
+until the key lets go. Rows and their authored numbers untouched up to
+the cut; only the clock and the tail. Test:
+`a_held_look_gesture_holds_its_look_instead_of_cycling_it`. Live: at
+(400,683) with Down held from step 0, bending at 0.125 s, fully
+settled by 0.25, STILL down at 0.75 and 1.25 — and standing the
+moment `d0.5,i0.75` lets go; the look-up holds its glance at 0.5 s
+and 1.25 s alike.
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 
