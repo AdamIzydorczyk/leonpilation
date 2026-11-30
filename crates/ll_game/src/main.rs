@@ -7917,6 +7917,105 @@ mod tests {
         );
     }
 
+    /// The row each of this level's attacks lands on, measured by the
+    /// cooker off the animal's own art: the rhinoceros row 4 of its nine
+    /// — a row INSIDE the window its record arms, one after `ATC_ON`,
+    /// where its horn is down at ground level. The level's other three
+    /// attackers (spider, louse, bird) are pinned only to the weaker law:
+    /// the measured row never falls outside the authored window, so the
+    /// art can only ever narrow a blow, never invent one the record did
+    /// not arm. (The user, 2026-11-30: "the rhino's damage arrives
+    /// before its attack art".)
+    #[test]
+    fn every_attack_of_this_level_names_the_row_its_art_reaches_on() {
+        let m = zaria();
+        for kind in ["NOSOROG", "PAJAK", "LICHA", "SEP", "SEP2"] {
+            let obj = m
+                .objects
+                .iter()
+                .find(|o| o.kind == kind)
+                .unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
+            let atk = obj
+                .anims
+                .iter()
+                .find(|a| a.state == "A_ATAK")
+                .unwrap_or_else(|| panic!("and {kind} attacks with its own state"));
+            let (on, off) = *atk
+                .atc
+                .first()
+                .unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
+            let row = atk.contact.expect("{kind}'s art moves: it names a row");
+            assert!(
+                on <= row && row <= off,
+                "{kind}: the row its art reaches on ({row}) is inside the \
+                 window its record arms ({on}…{off})"
+            );
+            if kind == "NOSOROG" {
+                assert_eq!(
+                    row, 4,
+                    "the horn's tip is at ground level, in the lion's legs, \
+                     one row after the record arms the blow"
+                );
+            }
+        }
+    }
+
+    /// The rhinoceros's blow, on the level's own animal: its record arms
+    /// `ATC_ON` on row 3 of nine rows of 400 ms, and its art comes down
+    /// through rows 3…5 — the horn is at ground level, in the lion's
+    /// legs, at row 4. So the blow is out 0.40 s into its 0.90 s state,
+    /// not 0.30 s: a tenth of a second later, which is the difference
+    /// between the lion being hurt and then watching a horn arrive.
+    #[test]
+    fn the_rhino_s_blow_lands_where_its_horn_arrives() {
+        let m = zaria();
+        let world_h = m.level.world_size.h as f32;
+        let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+        let (i, rhino) = m
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, o)| o.kind == "NOSOROG")
+            .expect("ZARIA.01 places a rhinoceros");
+        let run = rhino
+            .anims
+            .iter()
+            .position(|a| a.state == "A_RUN")
+            .expect("and it walks");
+        let sheet = m
+            .sheets
+            .iter()
+            .find(|s| s.name == rhino.anims[run].sheet)
+            .expect("its walk sheet is baked");
+        let rest = &sheet.frames[creatures::rest_frame(rhino)];
+        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32))
+            .expect("the rhinoceros is placed");
+
+        // Stand the lion right in front of it: the reach that opens the
+        // gesture is the rhino's own, and it is already covering him.
+        let lion = (c.x + 30.0, c.y);
+        let mut began = None;
+        let mut bit = None;
+        for tick in 0..200 {
+            if c.attacking {
+                let began = *began.get_or_insert(tick);
+                if c.striking() && bit.is_none() {
+                    bit = Some(tick - began);
+                }
+            }
+            c.step(PHYS_DT, &terrain, lion, true, world_h);
+        }
+        let began = began.expect("it attacks what stands in its reach");
+        let bit = bit.expect("and its blow goes out inside its own window");
+        let into = (began + bit) as f32 * PHYS_DT;
+        assert!(
+            (into - 0.40).abs() < 0.02,
+            "the blow is out 0.40 s into the state — row 4, where the \
+             horn is down at the lion's legs — not the 0.30 s its \
+             ATC_ON row alone would say: {into:.3} s"
+        );
+    }
+
     #[test]
     fn the_crown_answers_the_meet_with_its_own_twist() {
         let m = zaria();

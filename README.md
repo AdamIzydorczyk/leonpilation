@@ -496,9 +496,18 @@ cargo run -p ll_game -q -- --spawn "1500,190" --steps 900 \
 # cooked as `StateTimeline.atc`, and an animal's the same way: `A_ATAK`
 # writes them too and they are cooked as `ObjectAnim.atc` (FORMAT_VERSION
 # 20), which is what puts each bite where its own art has the weapon out.
+# The window's OPENING is then held back to the row the animal's own art
+# reaches on — `ObjectAnim.contact`, measured at bake time off the packed
+# frames against the pose the animal stands in (FORMAT_VERSION 34). A
+# record's `ATC_ON` says when a blow MAY land; the art says where it
+# lands, and for the rhinoceros those are not the same row. The opening
+# can only ever be moved LATER, never earlier and never past `ATC_OFF`.
 # They are NOT one shape: the spider arms at `-7,400,ATC_ON` and lets go
 # at `-12,400,ATC_OFF`, the last rows of twelve; the louse arms rows
-# 4…8 of eight, the sep 5…10 of twelve, the rhino 4…8 of nine. A touch
+# 4…8 of eight, the sep 5…10 of twelve, the rhino 4…8 of nine. Opened on
+# the art, this level's four attacks are out from rows 7, 6, 6 and 5 (0.60,
+# 0.50, 0.50 and 0.40 s) — for three of them the record had it exactly
+# right, and the fourth was a row early. A touch
 # outside the window never hurts. Life and bite are the placement's own
 # `energy=`/`damage=` (worm 20/15, spider 50/10, sep 40 and 80/10, rhino
 # 60/10, fish 20); the lion's
@@ -508,7 +517,8 @@ cargo run -p ll_game -q -- --spawn "1500,190" --steps 900 \
 # head), `cyfryd` counts the lives.
 cargo run -p ll_game -q -- --spawn "1240,500" --sim 4 --shot spider.png
 #   → "actor 71 starts its attack at the lion 4 px to its right: 1.20 s
-#     of rows, its bite out at 0.60..1.20 (its own ATC_ON…ATC_OFF rows)"
+#     of rows, its bite out at 0.60..1.20 (its own ATC_ON…ATC_OFF rows,
+#     opened on the row its art reaches on)"
 #     — the spider on the ledge above the pool. The same command on the
 #     build before it read `0.48..0.96`: the shape this engine guessed
 #     opened the hit before the art had its fangs out and shut it while
@@ -798,7 +808,8 @@ cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 # animal answers twice, one gesture at a time: at 60 px it takes its own
 # `sep_attack` rows out with no egg in them — "actor 75 starts its
 # attack at the lion 60 px to its left: 1.20 s of rows, its bite out at
-# 0.40..1.00 (its own ATC_ON…ATC_OFF rows)" and then "the sep hits the
+# 0.50..1.00 (its own ATC_ON…ATC_OFF rows, opened on the row its art
+# reaches on)" and then "the sep hits the
 # lion for 10 at (300,517): energy 90" — and at 112 px, one step past
 # the reach of its body, the same rows end "…and the body it carries
 # goes with it".
@@ -1072,9 +1083,20 @@ cargo run -p ll_game -q -- --spawn "1750,600" --script "i4"
 #   → the rhino walks up, blocks the way and bites: "the nosorog hits the
 #     lion for 10 …: energy 90" (its authored `damage=`), and the lion is
 #     pushed clear of its body, never through it. With `RUST_LOG=…=debug`
-#     the same run says when: "actor 75 starts its attack at the lion 31 px
-#     to its left: 0.90 s of rows, its bite out at 0.36..0.72" — the hit
-#     lands inside that window, never on the state's first row
+#     the same run says when: "actor 77 starts its attack at the lion 50 px
+#     to its right: 0.90 s of rows, its bite out at 0.40..0.80 (its own
+#     ATC_ON…ATC_OFF rows, opened on the row its art reaches on)" — the hit
+#     lands inside that window, never on the state's first row. That opened
+#     edge is the animal's own art: `NOS.MOV`'s nine attack rows arm the
+#     blow on row 4 (`ATC_ON`) and let go on row 8, and the horn comes DOWN
+#     through those rows — its tip is at ground level, in the lion's legs,
+#     only at row 5. Measured at bake time (`ObjectAnim.contact: 4` in
+#     row numbers the game plays with), the blow is spent from 0.40 s and
+#     not 0.30 s, which is where the picture actually arrives (the user,
+#     2026-11-30: "the rhino's damage arrives before its attack art").
+#     Check the frames: `--steps 48` shows the horn still swinging down and
+#     the lion untouched, `--steps 54` shows it in his legs and the hit —
+#     a run on the build before this one had the hit at `--steps 42`.
 # AN ATTACK IS AIMED AT THE LION. The notice range this level authors
 # (`scope=40,150`) is smaller than the reach that starts a swing: an
 # animal's body box is as wide as its own drawn frame (the rhino's is
@@ -2238,8 +2260,9 @@ cargo run -p ll_game -q -- --spawn "2200,250" --frames 900 \
 #   inside that range — but a lion 400 px below is outside it, and a
 #   patrol with nothing to notice has no attack, only the walk.
 #   `--spawn "2200,250"` is inside the range, and the debug log then
-#   says "actor 73 starts its attack: 1.20 s of rows, its bite out at
-#   0.48..0.96".
+#   says "actor 73 starts its attack at the lion 78 px to its right: 1.20 s
+#   of rows, its bite out at 0.50..1.00 (its own ATC_ON…ATC_OFF rows,
+#   opened on the row its art reaches on)".
 
 # BACKDROP / PARALLAX: the depth drift is the level's own data. Its
 # LEVELDES block says `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and

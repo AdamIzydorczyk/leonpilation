@@ -181,7 +181,9 @@ opening chain. Concrete gaps to close:
   its 4th of nine, so no one shape fits them and the engine's old guess
   (0.4…0.8 of the state, `creatures::STRIKE_START`) hurt the lion before
   the animal's art had its weapon out. That shape now answers only for a
-  state that arms no pair at all. Life and bite are the placement's own
+  state that arms no pair at all, and an armed window is opened no earlier
+  than the row its own art reaches on (`ObjectAnim.contact`, added to the
+  bundle the same sitting for the rhino's horn). Life and bite are the placement's own
   `energy=` / `damage=` (worm 20/15, spider 50/10, sep 40 and 80/10,
   rhino 60/10), the lion's is
   22×16/10 = 35; a struck animal plays its authored `A_DOSTAL` and out
@@ -915,6 +917,30 @@ its ladders and ropes already let down — the state the catapult fling or a
 jump to a hanging rope reaches — because the route to the first rung was
 otherwise the whole opening (and that recipe, `w2.8,i0.2,j0.6,…`, no
 longer flings in a scripted run: noted, not chased here).
+
+THE RHINO'S BLOW ARRIVES WITH ITS HORN, the next item of the same
+sitting: "the rhino's damage arrives before its attack art". Measured
+first: its record arms the blow on row 3 of nine rows of 400 ms (`ATC_ON`
+… `ATC_OFF` = rows 3…7) and its art comes DOWN through rows 3, 4 and 5 —
+the horn's tip sits 22 px, then 18, then 23 px above his feet — so the
+tip is at ground level, in the lion's legs, only at row 4. The engine was
+spending the damage on the first tick of the armed window, 0.31 s into a
+0.90 s state: a tenth of a second before the picture reached him. So the
+window is now OPENED by the art: the cooker compares every row of an armed
+state with the pose the animal stands in (the ink of the packed frames,
+placed by its own foot anchor — the pose shift, not a pixel diff, so a
+palette never enters it) and carries the one row that reaches furthest as
+`ObjectAnim.contact` (FORMAT_VERSION 34); the game opens the strike window
+no earlier than that row, and the close stays exactly where the record
+wrote it, because a pull-back is still touching what it bit. The record
+says WHEN A BLOW MAY LAND; the art says WHERE IT LANDS. This level's four
+attackers measure rows 6 (spider, 0.60 s), 5 (louse, 0.50 s), 5 (sep,
+0.50 s) and 4 (rhino, 0.40 s): three of them the record had exactly right,
+and the honest general rule was worth the one it corrected. The egg's
+release row is NOT moved — the throw of the level's birds is an accepted,
+measured thing (`sep hits the lion … 0.67 s into its flight`) and it is
+asked of `ATC_ON`, as written. Lesson kept, again: measure the art before
+changing the law, and check the animals that were not complained about.
 
 Accept: from process start, through intro/menu, into a
 level, with sound.

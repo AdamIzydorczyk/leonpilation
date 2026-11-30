@@ -729,6 +729,7 @@ mod tests {
             mirrored: false,
             timeline: vec![(0, 1, false), (0, 1, false)],
             atc: Vec::new(),
+            contact: None,
             // The level's own word for what this state sounds like; these
             // fixtures are about the body, not the sound.
             sound: None,

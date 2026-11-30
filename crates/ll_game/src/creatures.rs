@@ -263,10 +263,13 @@ pub struct Creature {
     death_holds: bool,
     attack_len: f32,
     /// The seconds of its own `A_ATAK` when the blow is out, read from
-    /// the `ATC_ON`…`ATC_OFF` rows its record writes (`strike_rows`).
+    /// the `ATC_ON`…`ATC_OFF` rows its record writes (`strike_rows`) —
+    /// except that its OPENING is never earlier than the row the animal's
+    /// own art reaches on (`art_opens`): the row a record arms is often
+    /// the swing under way, and the next one is the swing landed.
     /// `None` only for a state that arms no window, where the shape of
     /// an attack below is what answers.
-    strike_window: Option<(f32, f32)>,
+    strike_at: Option<(f32, f32)>,
     /// Wall-clock lengths of the authored reaction and death states,
     /// at the object row-clock scale — the same clock their art plays
     /// at, so the state and the animation end together.
@@ -408,7 +411,11 @@ impl Creature {
                 .is_some_and(|i| obj.anims[i].gate.as_deref() == Some("K_NEVER")),
             attack_len: atk_anim
                 .map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
-            strike_window: atk_anim.and_then(|i| strike_rows(&obj.anims[i])),
+            strike_at: atk_anim.and_then(|i| {
+                strike_rows(&obj.anims[i]).map(|(from, to)| {
+                    (art_opens(&obj.anims[i]).unwrap_or(from).max(from), to)
+                })
+            }),
             // What its own states say they sound like, at the second in
             // the state their own row asks — the ATTACK caught up to
             // its own strike (`ask_at_strike`), the reactions as written.
@@ -641,9 +648,10 @@ impl Creature {
     }
 
     /// True once, on the tick its blow goes out (the first tick of its own
-    /// `ATC_ON`…`ATC_OFF` window — see `struck`). The caller need not be in
-    /// reach: a blow that reaches nothing still happened, and a row named
-    /// `…at` is the level's word for the attack, not for its result.
+    /// `ATC_ON`…`ATC_OFF` window as its art opens it — see `struck`). The
+    /// caller need not be in reach: a blow that reaches nothing still
+    /// happened, and a row named `…at` is the level's word for the attack,
+    /// not for its result.
     /// The row of the level's sound list this animal asked for on this
     /// tick, from the state it is in — taken once, like the blow.
     pub fn just_asked(&mut self) -> Option<u32> {
@@ -654,8 +662,9 @@ impl Creature {
     /// blow reaches. `attacking` only says its state is running: the
     /// wind-up and the pull-back are not where anything gets bitten.
     /// The bounds are its own record's — the `ATC_ON`…`ATC_OFF` rows its
-    /// `A_ATAK` writes (`strike_rows`) — and the shape of an attack
-    /// (`STRIKE_START`) only answers for a state that arms nothing.
+    /// `A_ATAK` writes (`strike_rows`) — with the opening held back to
+    /// the row its art reaches on (`art_opens`), and the shape of an
+    /// attack (`STRIKE_START`) only answers for a state that arms nothing.
     pub fn striking(&self) -> bool {
         if !self.attacking || self.attack_len <= 0.0 {
             return false;
@@ -665,9 +674,12 @@ impl Creature {
         into >= from && into <= to
     }
 
-    /// The seconds of its own attack state when the blow is out.
+    /// The seconds of its own attack state when the blow is out: the
+    /// window the record armed, with its opening never earlier than the
+    /// row the animal's art reaches on. The close stays where the record
+    /// wrote it — a pull-back is still touching what it bit.
     fn strike_bounds(&self) -> (f32, f32) {
-        self.strike_window.unwrap_or((
+        self.strike_at.unwrap_or((
             self.attack_len * STRIKE_START,
             self.attack_len * STRIKE_END,
         ))
@@ -934,8 +946,9 @@ impl Creature {
                 self.attack_len,
                 from,
                 to,
-                if self.strike_window.is_some() {
-                    "its own ATC_ON…ATC_OFF rows"
+                if self.strike_at.is_some() {
+                    "its own ATC_ON…ATC_OFF rows, opened on the row its \
+                     art reaches on"
                 } else {
                     "no rows armed: this engine's shape of a strike"
                 },
@@ -947,10 +960,10 @@ impl Creature {
             );
         }
 
-        // The edge into the strike window, recorded for the caller. An
-        // animal's attack is WHERE ITS BITE IS — the first tick of the
-        // `ATC_ON`…`ATC_OFF` window its own record arms — and not the
-        // wind-up that leads to it: this is the tick damage is spent on,
+        // WHERE an animal's attack IS its bite: the first tick of the
+        // `ATC_ON`…`ATC_OFF` window its own record arms, opened no
+        // earlier than the row its art reaches on — and not the wind-up
+        // that leads to it. This is the window damage is spent inside,
         // and the lion's blade is taken at the same point
         // (`Lion::fight_hit_open`).
 
@@ -1113,6 +1126,39 @@ pub(crate) fn anim_seconds(anim: &ObjectAnim) -> f32 {
     if total <= 0.0 { FALLBACK_STATE_SECONDS } else { total / TIME_FEED_SCALE }
 }
 
+/// The seconds of a state at which a given row of its own timeline starts
+/// to be drawn — the row clock `anim_seconds` and `advance_playback` run
+/// art at, so anything measured this way lands on the same tick the frame
+/// it describes appears.
+fn row_clock(anim: &ObjectAnim, row: usize) -> f32 {
+    anim.timeline
+        .iter()
+        .take(row)
+        .map(|(_, d, _)| *d as f32)
+        .sum::<f32>()
+        / 1000.0
+        / TIME_FEED_SCALE
+}
+
+/// The row of an armed state the same animal's own ART reaches on, in
+/// seconds of that state: the `contact:` the cooker measured off the
+/// packed frames — how far each row's pose sits from the pose the animal
+/// stands in. `None` when the state names no such row (its art never
+/// moves, or the bundle predates the measurement).
+///
+/// This is the eye's ruling of 2026-11-30, on the rhinoceros: its record
+/// arms the blow on row 3 of its nine attack rows and lets go on row 7,
+/// and its art comes DOWN through rows 3, 4 and 5 — the horn's tip is at
+/// ground level, in the lion's legs, only at row 4. A blow spent at the
+/// arming row reached the lion a tenth of a second before the animal had
+/// finished its swing ("the rhino's damage arrives before its attack
+/// art"). The record says WHEN A BLOW MAY LAND; the art says WHERE IT
+/// LANDS, and the two are the same row only when the art says so.
+fn art_opens(anim: &ObjectAnim) -> Option<f32> {
+    let row = anim.contact?;
+    (row < anim.timeline.len()).then(|| row_clock(anim, row))
+}
+
 /// The part of an animal's own attack state when its blow is OUT, in
 /// seconds: the rows between its `ATC_ON` and `ATC_OFF`, added up on
 /// the same row clock `anim_seconds` runs the state at, so the hit and
@@ -1126,18 +1172,8 @@ pub(crate) fn anim_seconds(anim: &ObjectAnim) -> f32 {
 /// before the spider had drawn its fangs out.
 fn strike_rows(anim: &ObjectAnim) -> Option<(f32, f32)> {
     let (from, to) = *anim.atc.first()?;
-    let ms = |rows: usize| -> f32 {
-        anim.timeline
-            .iter()
-            .take(rows)
-            .map(|(_, d, _)| *d as f32)
-            .sum()
-    };
-    let (start, end) = (ms(from), ms(to + 1));
-    (end > start).then_some((
-        start / 1000.0 / TIME_FEED_SCALE,
-        end / 1000.0 / TIME_FEED_SCALE,
-    ))
+    let (start, end) = (row_clock(anim, from), row_clock(anim, to + 1));
+    (end > start).then_some((start, end))
 }
 
 /// The sound a state asks for and WHEN: its `sample=` names a row of the
@@ -1205,6 +1241,7 @@ mod tests {
                     // Real authored walk rows: 4 px per frame, BY_X.
                     timeline: (0..4).map(|i| (i as usize, 4, true)).collect(),
                     atc: Vec::new(),
+                    contact: None,
                     // The level's own word for what this state sounds like; these
                     // fixtures are about the body, not the sound.
                     sound: None,
@@ -1229,6 +1266,7 @@ mod tests {
                     // Real authored combat rows: 300 ms per frame, time-fed.
                     timeline: vec![(0, 300, true), (1, 300, true)],
                     atc: Vec::new(),
+                    contact: None,
                     // The level's own word for what this state sounds like; these
                     // fixtures are about the body, not the sound.
                     sound: None,
@@ -1253,6 +1291,7 @@ mod tests {
                     // The real `LICHA.MOV` reaction: six rows of 200 ms.
                     timeline: (0..6).map(|i| (i as usize, 200, true)).collect(),
                     atc: Vec::new(),
+                    contact: None,
                     // The level's own word for what this state sounds like; these
                     // fixtures are about the body, not the sound.
                     sound: None,
@@ -1277,6 +1316,7 @@ mod tests {
                     // And its death: ten rows of 400 ms.
                     timeline: (0..10).map(|i| (i as usize, 400, true)).collect(),
                     atc: Vec::new(),
+                    contact: None,
                     // The level's own word for what this state sounds like; these
                     // fixtures are about the body, not the sound.
                     sound: None,
@@ -1771,7 +1811,7 @@ mod tests {
         spider.anims[1].atc = vec![(6, 11)];
         let mut c = Creature::from_placed(0, &spider, FRAME).expect("the spider is an actor");
         assert_eq!(
-            c.strike_window,
+            c.strike_at,
             Some((0.6, 1.2)),
             "rows 6…11 of twelve, in the seconds its own state runs them"
         );

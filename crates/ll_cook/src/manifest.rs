@@ -48,7 +48,7 @@ use serde::{Deserialize, Serialize};
 /// 33: `manifest.death_music` — the tune a LOST LIFE plays, which no
 /// level descriptor names and no state row asks (see
 /// [`Manifest::death_music`]).
-pub const FORMAT_VERSION: u32 = 33;
+pub const FORMAT_VERSION: u32 = 34;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -391,6 +391,23 @@ pub struct ObjectAnim {
     /// the game falls back to its own shape of an attack.
     #[serde(default)]
     pub atc: Vec<(usize, usize)>,
+    /// The row inside its own armed window where this state's ART is out
+    /// furthest — the row a blow belongs on. Measured at bake time off the
+    /// packed frames: each row's ink is placed by its own anchor (the foot
+    /// line, which every frame of a state shares by construction) and
+    /// compared with the pose the object rests in, its standing state's
+    /// rest frame; the row whose pose is furthest from that rest pose is
+    /// the one that reaches. `None` when the state arms no window, when
+    /// its art does not move at all, or when it draws a state that is not
+    /// the object's own art.
+    ///
+    /// This is not decoration: the window's FIRST row is a lowered head on
+    /// its way down and its deepest reach is the next one, so a blow spent
+    /// at the opening lands before the animal has finished its swing. The
+    /// row is carried rather than measured in the engine because the ink is
+    /// here at bake time and not at run time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contact: Option<usize>,
     /// The row loops this state writes for itself: `(the row that jumps,
     /// the row it jumps back to)`, in the same row numbers
     /// [`ObjectAnim::atc`] uses. A `GOTO n` names one of the state's own

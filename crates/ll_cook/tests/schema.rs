@@ -79,6 +79,10 @@ fn sample() -> Manifest {
                 mirrored: true,
                 timeline: vec![(1, 400, true), (2, 400, true)],
                 atc: Vec::new(),
+                // …and the row inside such a window where the state's own
+                // ART reaches: measured at bake time off the packed
+                // frames, so a fixture with no art has none to carry.
+                contact: None,
                 loops: Vec::new(),
                 // The throw word, with the row that wrote it: the fruit's
                 // `[A_RZUT]` is the only state that writes one, and a

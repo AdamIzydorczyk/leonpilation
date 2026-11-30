@@ -157,6 +157,12 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     let bake = BakeCtx::new(opts, &level_dir, &anim_cd, &anim_hd, &palette);
     let mut sheet_idx_by_stem: BTreeMap<String, usize> = BTreeMap::new();
     let mut sheets: Vec<SpriteSheet> = Vec::new();
+    // Per baked frame, the pose it draws (ink offsets from its own
+    // anchor): recorded while the sheet is packed, read below by the
+    // objects' pass. ONE map for the whole bake — a sheet baked for an
+    // earlier placement is reused by a later one, and its poses have to
+    // survive the trip.
+    let mut poses: BTreeMap<String, Vec<(i32, i32)>> = BTreeMap::new();
     let mut timelines: Vec<StateTimeline> = Vec::new();
     bake_animations(
         &bake,
@@ -164,6 +170,7 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
         &mut sheet_idx_by_stem,
         &mut sheets,
         &mut timelines,
+        &mut poses,
     )?;
     manifest.sheets = sheets;
     manifest.animations = timelines;
@@ -177,6 +184,7 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
         &level_des,
         &mut sheet_idx_by_stem,
         &mut manifest.sheets,
+        &mut poses,
     )?;
     summary.objects = manifest.objects.len();
 
@@ -451,6 +459,7 @@ fn bake_animations(
     sheets: &mut BTreeMap<String, usize>,
     sheet_list: &mut Vec<SpriteSheet>,
     timelines: &mut Vec<StateTimeline>,
+    poses: &mut BTreeMap<String, Vec<(i32, i32)>>,
 ) -> Result<(), CookError> {
     // `lew=Class,LeafBlock,Script.MOV,Script.DES` — the leaf table names
     // the hero's own art tables.
@@ -474,7 +483,7 @@ fn bake_animations(
         let sheet_idx = match sheets.get(&stem) {
             Some(i) => *i,
             None => {
-                let sheet = bake_sheet(ctx, &leaf, &stem, &stem)?;
+                let sheet = bake_sheet(ctx, &leaf, &stem, &stem, poses)?;
                 sheet_list.push(sheet);
                 let i = sheet_list.len() - 1;
                 sheets.insert(stem.clone(), i);
@@ -526,7 +535,7 @@ fn bake_animations(
                     let i = match sheets.get(&stem) {
                         Some(i) => *i,
                         None => {
-                            let sheet = bake_sheet(ctx, &leaf, &stem, &stem)?;
+                            let sheet = bake_sheet(ctx, &leaf, &stem, &stem, &mut BTreeMap::new())?;
                             sheet_list.push(sheet);
                             let i = sheet_list.len() - 1;
                             sheets.insert(stem, i);
@@ -1117,6 +1126,7 @@ fn bake_objects(
     level_des: &des::LevelDes,
     sheets: &mut BTreeMap<String, usize>,
     sheet_list: &mut Vec<SpriteSheet>,
+    poses: &mut BTreeMap<String, Vec<(i32, i32)>>,
 ) -> Result<Vec<PlacedObject>, CookError> {
     let mut placements = Vec::new();
     for (cell, text) in placement_list_texts(etapy_hd, ctx.opts.level, level_des) {
@@ -1215,7 +1225,7 @@ fn bake_objects(
             let sheet_name = format!("{}_{}", script.leaf, st.stem);
             let sheet_idx = match sheets.get(&sheet_name) {
                 Some(i) => *i,
-                None => match bake_sheet(ctx, &script.leaf, &st.stem, &sheet_name) {
+                None => match bake_sheet(ctx, &script.leaf, &st.stem, &sheet_name, poses) {
                     Ok(sheet) => {
                         let i = sheet_list.len();
                         sheet_list.push(sheet);
@@ -1253,7 +1263,17 @@ fn bake_objects(
                 gate: st.gate.clone(),
                 transitions: st.transitions.clone(),
                 physics: st.physics,
+                contact: None,
             });
+        }
+        // WHERE each armed state's blow belongs: the row inside its own
+        // `ATC_ON`…`ATC_OFF` window whose art is furthest out of the
+        // animal's rest pose. The window's first row is the swing under
+        // way, not the swing landed.
+        if let Some(rest) = poses.get(&rest_pose_key(&anims)).cloned() {
+            for a in anims.iter_mut() {
+                a.contact = contact_row(poses, &rest, a);
+            }
         }
         if anims.is_empty() {
             continue;
@@ -1804,7 +1824,18 @@ fn bake_hud(
 /// Render one SEQ blob into a horizontal strip PNG (one full source canvas
 /// per frame, so anchor and mirror math stay exact). Art is looked up in
 /// the CD tree first, then the HD tree.
-fn bake_sheet(ctx: &BakeCtx<'_>, leaf: &str, stem: &str, sheet_name: &str) -> Result<SpriteSheet, CookError> {
+/// Bake one `.SEQ` into a sheet PNG. `poses` collects, per baked frame,
+/// the ink of that frame as offsets from its own anchor — the pose the
+/// object draws there, which is what `contact_row` below compares. Only
+/// the object sheets need it; the lion's pass and the layer pass pass an
+/// empty map they never read.
+fn bake_sheet(
+    ctx: &BakeCtx<'_>,
+    leaf: &str,
+    stem: &str,
+    sheet_name: &str,
+    poses: &mut BTreeMap<String, Vec<(i32, i32)>>,
+) -> Result<SpriteSheet, CookError> {
     let name = format!("{stem}.seq");
     // Leaf-scoped first (the original's join), flat scan only as fallback.
     let found = find_leaf_record(ctx.anim_cd, ctx.opts.level, leaf, &name)
@@ -1891,6 +1922,15 @@ fn bake_sheet(ctx: &BakeCtx<'_>, leaf: &str, stem: &str, sheet_name: &str) -> Re
                 top as i32
             })
         };
+        let mut pose = Vec::new();
+        for y in 0..r.height {
+            for x in 0..r.width {
+                if r.mask[y * r.width + x] != 0 {
+                    pose.push((x as i32 - anchor_x, y as i32 - foot_row as i32));
+                }
+            }
+        }
+        poses.insert(format!("{sheet_name}:{}", placed.len()), pose);
         placed.push(SpriteFrame {
             x: x_off as u32,
             y: 0,
@@ -1916,6 +1956,71 @@ fn bake_sheet(ctx: &BakeCtx<'_>, leaf: &str, stem: &str, sheet_name: &str) -> Re
         size: SizeU32 { w: canvas_w as u32, h: height as u32 },
         frames: placed,
     })
+}
+
+/// The pose an actor stands in: the first real art frame of its standing
+/// state. The same reading the engine uses for what to draw an object
+/// that is doing nothing (`ll_game::creatures::rest_frame`): A_RUN when
+/// the script has one, the first state otherwise, authored `0,duration`
+/// pacing rows skipped.
+fn rest_pose_key(anims: &[ObjectAnim]) -> String {
+    let Some(a) = anims
+        .iter()
+        .find(|a| a.state == "A_RUN")
+        .or_else(|| anims.first())
+    else {
+        return String::new();
+    };
+    let frame = a
+        .timeline
+        .iter()
+        .find(|(f, _, _)| *f != manifest::NO_ART_FRAME)
+        .map_or(a.frame as usize, |(f, _, _)| *f);
+    format!("{}:{}", a.sheet, frame)
+}
+
+/// How far one pose sits from another: the share of the smaller of the two
+/// that the two do not cover together. Zero is the same pose; one is an
+/// arm's-length swing of the body; two would be no shared ink at all. This
+/// is a pose comparison, not a picture comparison — the palette and the
+/// sheet a frame came from do not enter it, so a state may be measured
+/// against a rest pose baked from a different sheet.
+fn pose_shift(a: &[(i32, i32)], b: &[(i32, i32)]) -> f64 {
+    if a.is_empty() || b.is_empty() {
+        return 0.0;
+    }
+    let owned: BTreeSet<(i32, i32)> = a.iter().copied().collect();
+    let shared = b.iter().filter(|p| owned.contains(p)).count();
+    (a.len() + b.len() - 2 * shared) as f64 / a.len().min(b.len()) as f64
+}
+
+/// The row of an armed state's own window where its ART is out furthest:
+/// the row a blow belongs on. Compared against the animal's standing pose,
+/// so a walk cycle's own bob does not read as a swing. None if the state
+/// arms no window, draws no art, or never moves its pose.
+fn contact_row(
+    poses: &BTreeMap<String, Vec<(i32, i32)>>,
+    rest: &[(i32, i32)],
+    anim: &ObjectAnim,
+) -> Option<usize> {
+    let (from, to) = *anim.atc.first()?;
+    if rest.is_empty() || anim.timeline.is_empty() {
+        return None;
+    }
+    let to = to.min(anim.timeline.len() - 1);
+    let mut best: Option<(usize, f64)> = None;
+    for row in from.min(to)..=to {
+        let frame = anim.timeline[row].0;
+        if frame == manifest::NO_ART_FRAME {
+            continue;
+        }
+        let pose = poses.get(&format!("{}:{}", anim.sheet, frame))?;
+        let shift = pose_shift(rest, pose);
+        if best.is_none_or(|(_, b)| shift > b) {
+            best = Some((row, shift));
+        }
+    }
+    best.filter(|(_, b)| *b > 0.0).map(|(row, _)| row)
 }
 
 #[cfg(test)]
@@ -2247,5 +2352,93 @@ mod tests {
             vec!["I -320,-250".into()],
         ];
         assert_eq!(object_launch(&rows, &plain, 1), Vec::new());
+    }
+
+    /// A test state: a named sheet, a timeline of frame indices, and the
+    /// one window it arms. Everything else an `ObjectAnim` carries is not
+    /// in play here.
+    fn pose_state(sheet: &str, frames: &[usize], atc: Vec<(usize, usize)>) -> ObjectAnim {
+        ObjectAnim {
+            state: "A_ATAK".into(),
+            sheet: sheet.into(),
+            frame: 0,
+            mirrored: false,
+            timeline: frames.iter().map(|f| (*f, 400, true)).collect(),
+            atc,
+            contact: None,
+            loops: Vec::new(),
+            launch: Vec::new(),
+            sound: None,
+            time: None,
+            by_x: false,
+            solid: None,
+            gate: None,
+            transitions: Vec::new(),
+            physics: None,
+        }
+    }
+
+    /// The row a blow belongs on is the row its ART reaches on, inside the
+    /// window the record armed — not the window's opening row, which is
+    /// the swing under way. Compared against the pose the animal stands
+    /// in, so a walk cycle's own bob never reads as a swing, and a state
+    /// that moves nothing stays armed from its opening row as it was.
+    #[test]
+    fn a_blow_belongs_to_the_row_its_art_reaches_on() {
+        let ink = |dx: i32| -> Vec<(i32, i32)> {
+            (0..20).map(|x| (x + dx, 0)).chain((0..20).map(|y| (0, y))).collect()
+        };
+        let mut poses: BTreeMap<String, Vec<(i32, i32)>> = BTreeMap::new();
+        for f in 0..9 {
+            let dx = match f {
+                3 => 1,
+                4 => 9,
+                5 => 2,
+                _ => 0,
+            };
+            poses.insert(format!("atk:{f}"), ink(dx));
+        }
+        poses.insert("rest:0".into(), ink(0));
+
+        let anim = pose_state("atk", &(0..9).collect::<Vec<_>>(), vec![(3, 7)]);
+        assert_eq!(
+            contact_row(&poses, &ink(0), &anim),
+            Some(4),
+            "the furthest pose inside 3..=7, one row after the window opens"
+        );
+
+        // A window the art never reaches out inside arms nothing: the
+        // engine keeps its own reading of that strike.
+        let still = pose_state("atk", &(0..9).collect::<Vec<_>>(), vec![(0, 2)]);
+        assert_eq!(contact_row(&poses, &ink(0), &still), None);
+
+        // No window, and no standing pose to compare against: the same.
+        let unarmed = pose_state("atk", &(0..9).collect::<Vec<_>>(), Vec::new());
+        assert_eq!(contact_row(&poses, &ink(0), &unarmed), None);
+        assert_eq!(contact_row(&poses, &[], &anim), None);
+    }
+
+    /// The pose an actor is measured FROM is the one it stands in: the
+    /// first real art row of A_RUN, authored pacing rows skipped, and the
+    /// first state of the script when it has no A_RUN at all.
+    #[test]
+    fn a_pose_is_measured_from_the_standing_pose_of_the_same_object() {
+        let mut run = pose_state("move", &[], Vec::new());
+        run.state = "A_RUN".into();
+        run.timeline = vec![(manifest::NO_ART_FRAME, 0, true), (2, 4, true)];
+        assert_eq!(rest_pose_key(&[run.clone()]), "move:2");
+
+        let other = pose_state("atk", &[0], Vec::new());
+        let one = std::slice::from_ref(&other);
+        assert_eq!(
+            rest_pose_key(&[one[0].clone(), run.clone()]),
+            "move:2",
+            "A_RUN, whatever order the script wrote its states in"
+        );
+        assert_eq!(
+            rest_pose_key(one),
+            "atk:0",
+            "and the first state it has, when there is no A_RUN"
+        );
     }
 }

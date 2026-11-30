@@ -1,5 +1,5 @@
 (
-    format_version: 33,
+    format_version: 34,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -19334,6 +19334,7 @@
                     atc: [
                         (3, 7),
                     ],
+                    contact: Some(5),
                     loops: [],
                     sound: Some((20, [
                         3,
@@ -19490,6 +19491,7 @@
                     atc: [
                         (3, 7),
                     ],
+                    contact: Some(5),
                     loops: [],
                     sound: Some((20, [
                         3,
@@ -19646,6 +19648,7 @@
                     atc: [
                         (3, 7),
                     ],
+                    contact: Some(5),
                     loops: [],
                     sound: Some((20, [
                         3,
@@ -19804,6 +19807,7 @@
                     atc: [
                         (6, 11),
                     ],
+                    contact: Some(6),
                     loops: [],
                     sound: Some((15, [
                         0,
@@ -19960,6 +19964,7 @@
                     atc: [
                         (6, 11),
                     ],
+                    contact: Some(6),
                     loops: [],
                     sound: Some((15, [
                         0,
@@ -20122,6 +20127,7 @@
                     atc: [
                         (4, 9),
                     ],
+                    contact: Some(5),
                     loops: [],
                     sound: Some((21, [
                         4,
@@ -20341,6 +20347,7 @@
                     atc: [
                         (4, 6),
                     ],
+                    contact: Some(6),
                     loops: [
                         (10, 3),
                     ],
@@ -20379,6 +20386,7 @@
                     atc: [
                         (4, 9),
                     ],
+                    contact: Some(5),
                     loops: [],
                     sound: Some((21, [
                         4,
@@ -20619,6 +20627,7 @@
                     atc: [
                         (1, 4),
                     ],
+                    contact: Some(2),
                     loops: [],
                     by_x: true,
                     solid: Some("SEMI_SOLID"),
@@ -20652,6 +20661,7 @@
                     atc: [
                         (3, 7),
                     ],
+                    contact: Some(4),
                     loops: [],
                     sound: Some((22, [
                         0,
