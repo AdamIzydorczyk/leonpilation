@@ -2,7 +2,8 @@
 //! loop, animates and moves the lion, follows it with a proper 2D camera.
 //!
 //! Debug keys: arrows/A/D walk; G toggles the ground-polyline overlay;
-//! R resets the lion; +/- change zoom; Esc quits.
+//! R resets the lion; +/- change zoom; M hushes or restores the level's
+//! tune; Esc quits.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -211,6 +212,11 @@ struct Game {
     /// device, or `--mute`, gets a quiet one, and nothing in the
     /// simulation is ever asked about it.
     sound: sound::Sound,
+    /// Whether the player wants the level's tune (the `M` key). An
+    /// intention, not a world state: a level with no module or a run
+    /// with `--mute` simply never starts anything, and the key still
+    /// records what the player wants for the levels that can.
+    music_on: bool,
     lion: Option<Lion>,
     terrain: Option<Terrain>,
     cam: Option<FollowCam>,
@@ -959,6 +965,13 @@ impl Game {
         // leaves a quiet level the simulation cannot tell the difference
         // about.
         self.sound = sound::Sound::open(&self.args.assets, &level.manifest, self.args.mute);
+        // The level's tune starts with the level: its descriptor names
+        // it (`muzyka=zaria.mod`) and the shipped game plays it from the
+        // moment the level is up. `--mute` left `self.sound` with no
+        // tune to start, and the M key can bring it back after.
+        if self.music_on {
+            self.sound.play_music();
+        }
         let (vw, vh) = self.view_size(size.width, size.height);
         let (ww, wh) = world_size(&level);
         let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh);
@@ -1049,6 +1062,21 @@ impl Game {
             // holding the key asks for one gesture, not a longer one.
             KeyCode::KeyT if down && !event.repeat => {
                 self.throw_latch = true;
+            }
+            // The music key: one press hushes the level's tune, the next
+            // brings it back at its own start. Nothing else moves — the
+            // tune is sound, and sound never touches the simulation.
+            KeyCode::KeyM if down && !event.repeat => {
+                self.music_on = !self.music_on;
+                if !self.sound.has_music() {
+                    log::info!("music: this level names no tune");
+                } else if self.music_on {
+                    self.sound.play_music();
+                    log::info!("music: the level's tune plays again");
+                } else {
+                    self.sound.stop_music();
+                    log::info!("music: the level's tune is hushed");
+                }
             }
             KeyCode::Escape => event_loop.exit(),
             _ => {}
@@ -5634,6 +5662,7 @@ fn main() -> std::process::ExitCode {
         surface: None,
         level: None,
         sound: sound::Sound::default(),
+        music_on: true,
         lion: None,
         terrain: None,
         cam: None,

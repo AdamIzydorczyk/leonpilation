@@ -45,8 +45,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use ll_cook::manifest::{Manifest, SoundEvent};
-use ll_format::wav;
+use ll_cook::manifest::{Manifest, MusicTrack, SoundEvent};
+use ll_format::{modmusic, wav};
 
 /// What every mixed sample is multiplied by. The bank's peaks sit at full
 /// scale, so two of them landing together would clip: this is the
@@ -93,8 +93,20 @@ struct Voice {
     /// found again by it when the level says the thing has stopped.
     name: String,
     data: Buffer,
+    /// 1 or 2. Every shipped sound is mono; only what the engine renders
+    /// itself — the level's music module — comes out stereo, because the
+    /// original's mix PANS its four voices L,R,R/L (`ll_format::modmusic`)
+    /// and throwing that away would be losing authored data.
+    channels: usize,
     /// Read position, in device frames.
     at: usize,
+    /// Where a STANDING voice starts again at its end. Zero is the raw
+    /// join every standing sound uses — the level authored a length,
+    /// not loop points. Only the music sets it: the module renderer
+    /// reports the frame its table comes back to, so a song with a
+    /// one-time intro repeats only its loop, exactly as the original
+    /// player does.
+    loop_at: usize,
     /// A standing sound is the level saying a thing RUNS — its waterfall
     /// while the water flows. It never ends on its own: it starts again at
     /// its first frame, and only `stand_off` takes it away.
@@ -102,15 +114,26 @@ struct Voice {
     /// What this voice is worth, 0.0..=1.0 on top of `MASTER`. A one-shot
     /// is 1.0 — it is heard or it is not. A standing voice is the distance
     /// law (`carry`), re-set by `stand` every physics tick, which is why
-    /// walking up to the falls is a rise and not a switch.
+    /// walking up to the falls is a rise and not a switch. The level's
+    /// music is 1.0: the module's own mixer already left it the headroom
+    /// the original's four-voice sum needs.
     gain: f32,
+}
+
+impl Voice {
+    /// How many device frames the buffer holds.
+    fn frames(&self) -> usize {
+        self.data.len() / self.channels.max(1)
+    }
 }
 
 /// The mixer state the device callback owns.
 struct Mixer {
     voices: Vec<Voice>,
-    /// Frames of the device's interleaved buffer: the level's samples are
-    /// mono, so one sample of the mix is copied to each of them.
+    /// Frames of the device's interleaved buffer. A mono voice's sample
+    /// reaches every one of them; a stereo voice (the level's music, and
+    /// only it) maps its two channels onto the first two, and a device
+    /// beyond stereo repeats the pair.
     channels: usize,
 }
 
@@ -123,12 +146,15 @@ impl Mixer {
     where
         T: cpal::Sample + cpal::FromSample<f32>,
     {
-        self.voices.retain(|v| v.standing || v.at < v.data.len());
+        self.voices.retain(|v| v.standing || v.at < v.frames());
         for frame in out.chunks_mut(self.channels.max(1)) {
-            // Summed in f32 and converted once: the mix is scaled once
-            // per frame, not once per channel, and a sum that reached
-            // full scale still converts instead of wrapping around it.
-            let mut sum = 0.0f32;
+            // One sum per side of the image. A mono voice's sample joins
+            // both, which is the level's sounds heard from one speaker
+            // cone; a stereo voice keeps its two apart, which is what
+            // the original's four-voice pan means. Sums are converted
+            // once per channel, not once per voice, and a sum that
+            // reached full scale still converts instead of wrapping.
+            let mut sums = [0.0f32; 2];
             for v in &mut self.voices {
                 // A voice's last frame is its last even when the callback
                 // outlives it, which is what a real callback does — the
@@ -140,16 +166,34 @@ impl Mixer {
                 // the level authored a LENGTH, not loop points, so the
                 // join is the raw one (ENGINE LAW) and a running
                 // waterfall is heard as running, not as one clip.
-                if v.at >= v.data.len() {
+                if v.at >= v.frames() {
                     if !v.standing || v.data.is_empty() {
                         continue;
                     }
-                    v.at = 0;
+                    v.at = v.loop_at.min(v.frames());
                 }
-                sum += v.data[v.at] * v.gain;
+                for (c, sum) in sums.iter_mut().enumerate() {
+                    // `at` counts DEVICE frames; a stereo buffer holds
+                    // `channels` samples of it per frame.
+                    let s = if v.channels == 2 {
+                        v.data[v.at * 2 + c]
+                    } else {
+                        v.data[v.at]
+                    };
+                    *sum += s * v.gain;
+                }
             }
-            let mixed = (sum * MASTER).clamp(-0.999_5, 0.999_5);
-            for channel in frame.iter_mut() {
+            let sides = frame.len();
+            for (c, channel) in frame.iter_mut().enumerate() {
+                // A one-channel device gets the mean of the two sides:
+                // the module's pan sends real content to BOTH, and
+                // taking only the left would quietly drop the right.
+                let side = if sides == 1 {
+                    (sums[0] + sums[1]) * 0.5
+                } else {
+                    sums[c % 2]
+                };
+                let mixed = (side * MASTER).clamp(-0.999_5, 0.999_5);
                 *channel = <T as cpal::Sample>::from_sample(mixed);
             }
             for v in &mut self.voices {
@@ -178,11 +222,31 @@ struct Sample {
 pub struct Sound {
     by_index: HashMap<u32, Arc<Sample>>,
     by_name: HashMap<String, Arc<Sample>>,
+    /// The level's rendered tune, ready to start and stop — `None` when
+    /// the level names no module, the bundle has no bytes, or the
+    /// renderer had nothing to say. One whole pass, stereo, resampled
+    /// to the device, plus the frame its own table loops at.
+    music: Option<Arc<Music>>,
     /// The mixer the device thread reads; `None` is the quiet level.
     mixer: Option<Arc<Mutex<Mixer>>>,
     /// Held so the stream is not dropped: dropping it stops the sound.
     _stream: Option<cpal::Stream>,
     rate: u32,
+}
+
+/// The level's tune, rendered once at load: `ll_format::modmusic` has
+/// verified its player bit-for-bit against the shipped game's own, so
+/// starting a tune is playing a sample this engine made, not running a
+/// tracker live.
+struct Music {
+    name: String,
+    data: Buffer,
+    /// Interleaved frames × 2 — the module renders stereo, and its
+    /// pan is authored.
+    channels: usize,
+    /// Where the tune comes back to, in device frames; 0 repeats the
+    /// whole pass.
+    loop_at: usize,
 }
 
 impl Sound {
@@ -217,6 +281,10 @@ impl Sound {
             .values()
             .map(|s| (s.name.clone(), Arc::clone(s)))
             .collect();
+        // The level's tune, rendered once here so the device thread only
+        // ever plays a sample. Not started: `play_music` starts it, with
+        // the level — and the M key stops and starts it again.
+        let music = load_music(bundle, manifest.music.as_ref(), rate);
         let mixer = Arc::new(Mutex::new(Mixer {
             voices: Vec::new(),
             channels: usize::from(config.channels()).max(1),
@@ -232,7 +300,14 @@ impl Sound {
                      level asked for",
                     by_index.len()
                 );
-                Self { by_index, by_name, mixer: Some(mixer), _stream: Some(stream), rate }
+                Self {
+                    by_index,
+                    by_name,
+                    music,
+                    mixer: Some(mixer),
+                    _stream: Some(stream),
+                    rate,
+                }
             }
             Err(e) => {
                 log::info!("sound: {name} would not open ({e}): the level runs silent");
@@ -246,7 +321,7 @@ impl Sound {
     /// not have — the cook already warned about that one.
     pub fn play_index(&self, index: u32) {
         match self.by_index.get(&index) {
-            Some(sample) => self.start(sample, false, 1.0),
+            Some(sample) => self.start(sample, false, 1.0, 0),
             None => log::debug!("sound: this level has no sample {index}"),
         }
     }
@@ -259,12 +334,12 @@ impl Sound {
     /// stays silent for it.
     pub fn play(&self, name: &str) {
         match self.by_name.get(name) {
-            Some(sample) => self.start(sample, false, 1.0),
+            Some(sample) => self.start(sample, false, 1.0, 0),
             None => log::debug!("sound: {name} is not in this level's list"),
         }
     }
 
-    fn start(&self, sample: &Arc<Sample>, standing: bool, gain: f32) {
+    fn start(&self, sample: &Arc<Sample>, standing: bool, gain: f32, loop_at: usize) {
         let Some(mixer) = &self.mixer else { return };
         let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
         if mixer.voices.iter().filter(|v| !v.standing).count() >= MAX_VOICES {
@@ -287,6 +362,8 @@ impl Sound {
             name: sample.name.clone(),
             data: Arc::clone(&sample.data),
             at: 0,
+            channels: 1,
+            loop_at,
             standing,
             gain,
         });
@@ -319,7 +396,7 @@ impl Sound {
             return;
         }
         if let Some(sample) = self.by_name.get(name) {
-            self.start(sample, true, level);
+            self.start(sample, true, level, 0);
         } else {
             log::debug!("sound: {name} is not in this level's list");
         }
@@ -335,6 +412,64 @@ impl Sound {
             .unwrap_or_else(|p| p.into_inner())
             .voices
             .retain(|v| !(v.standing && v.name == name));
+    }
+
+    /// Whether this level HAS a tune the M key can mean. A level that
+    /// names no module, or whose bytes do not parse, never does.
+    #[must_use]
+    pub fn has_music(&self) -> bool {
+        self.music.is_some()
+    }
+
+    /// Starts the level's tune and leaves it running, end to its loop
+    /// point and round again — this is the level saying the MUSIC runs,
+    /// the same standing law as its waterfall, with the loop where the
+    /// module's own table comes back rather than at frame 0.
+    ///
+    /// Asking again while it plays is one tune, not two: the module's
+    /// four voices summed twice would clamp.
+    pub fn play_music(&self) {
+        let Some(music) = &self.music else { return };
+        let Some(mixer) = &self.mixer else { return };
+        {
+            let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
+            if let Some(v) = mixer.voices.iter_mut().find(|v| v.standing && v.name == music.name) {
+                v.gain = 1.0;
+                return;
+            }
+        }
+        let secs = music.data.len() / music.channels;
+        let secs = match usize::try_from(self.rate) {
+            Ok(r) if r > 0 => secs / r,
+            _ => 0,
+        };
+        log::info!(
+            "sound: {} plays for {secs} s, looping at frame {}",
+            music.name,
+            music.loop_at
+        );
+        let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
+        mixer.voices.push(Voice {
+            name: music.name.clone(),
+            data: Arc::clone(&music.data),
+            at: 0,
+            channels: music.channels,
+            loop_at: music.loop_at,
+            standing: true,
+            gain: 1.0,
+        });
+    }
+
+    /// Takes the tune away — the M key. Whether it played is not an
+    /// error: the key states the STATE, like every other standing ask.
+    pub fn stop_music(&self) {
+        let Some(mixer) = &self.mixer else { return };
+        let Some(music) = &self.music else { return };
+        mixer
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .voices
+            .retain(|v| !(v.standing && v.name == music.name));
     }
 
     /// How long a loaded sample runs on this device: its frame count at
@@ -397,6 +532,73 @@ fn load(bundle: &Path, rows: &[SoundEvent], device_rate: u32) -> HashMap<u32, Ar
         out.insert(row.index, Arc::new(Sample { name: row.name.clone(), data }));
     }
     out
+}
+
+/// Reads and renders the level's tune. A level that names no module,
+/// whose bytes are missing, or whose bytes do not parse, gets `None`
+/// and a log line — the level runs without music, exactly as it runs
+/// without an unreadable sound row. The bytes are the shipped module,
+/// copied verbatim into the bundle by the cook; `ll_format::modmusic`
+/// renders it once, stereo and at its own rate, and everything after
+/// is the same resample every sound gets.
+fn load_music(bundle: &Path, track: Option<&MusicTrack>, device_rate: u32) -> Option<Arc<Music>> {
+    let track = track?;
+    let Ok(bytes) = std::fs::read(bundle.join(&track.file)) else {
+        log::warn!("sound: {} cannot be read", track.file);
+        return None;
+    };
+    let Ok(module) = modmusic::Module::parse(&bytes) else {
+        log::warn!("sound: {} is not a readable module", track.name);
+        return None;
+    };
+    let song = modmusic::render(&module);
+    let frames = song.samples.len() / 2;
+    if frames == 0 {
+        log::warn!("sound: {} renders to silence", track.name);
+        return None;
+    }
+    // The render is stereo at the module's own rate; its loop seam is
+    // a frame of THAT clock. The resample below moves both to the
+    // device's, the seam scaled like any other position.
+    let mono: Vec<Vec<f32>> = (0..2)
+        .map(|c| {
+            let one: Vec<f32> = song
+                .samples
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|f| f32::from(f[c]) / 32768.0)
+                .collect();
+            resample(&one, modmusic::RATE, device_rate)
+        })
+        .collect();
+    let device_frames = mono[0].len().min(mono[1].len());
+    if device_frames == 0 {
+        log::warn!("sound: {} renders to silence at {device_rate} Hz", track.name);
+        return None;
+    }
+    let ratio = f64::from(device_rate) / f64::from(modmusic::RATE);
+    let loop_at = ((f64::from(u32::try_from(song.loop_frame.min(frames - 1)).unwrap_or(u32::MAX))
+        * ratio) as usize)
+        .min(device_frames - 1);
+    let mut data = Vec::with_capacity(device_frames * 2);
+    for f in 0..device_frames {
+        data.push(mono[0][f]);
+        data.push(mono[1][f]);
+    }
+    log::info!(
+        "sound: {} ready — {} channels, {} pattern slots, {} s of music at {device_rate} Hz",
+        track.name,
+        module.channels,
+        module.patterns,
+        device_frames / usize::try_from(device_rate).unwrap_or(1),
+    );
+    Some(Arc::new(Music {
+        name: track.name.clone(),
+        data: Arc::from(data.into_boxed_slice()),
+        channels: 2,
+        loop_at,
+    }))
 }
 
 /// The resample: the samples relabelled to `asked` Hz, then taken to
@@ -478,10 +680,26 @@ mod tests {
     /// A one-shot voice and a standing one: the mixer's own shape, and the
     /// only difference between them is the flag.
     fn shot(data: Buffer) -> Voice {
-        Voice { name: "t.wav".to_string(), data, at: 0, standing: false, gain: 1.0 }
+        Voice {
+            name: "t.wav".to_string(),
+            data,
+            at: 0,
+            channels: 1,
+            loop_at: 0,
+            standing: false,
+            gain: 1.0,
+        }
     }
     fn standing(data: Buffer) -> Voice {
-        Voice { name: "t.wav".to_string(), data, at: 0, standing: true, gain: 1.0 }
+        Voice {
+            name: "t.wav".to_string(),
+            data,
+            at: 0,
+            channels: 1,
+            loop_at: 0,
+            standing: true,
+            gain: 1.0,
+        }
     }
 
     /// A sine at `hz` over `ms` milliseconds, sampled at `rate`.
@@ -730,7 +948,7 @@ mod tests {
         mixer.fill(&mut out);
         assert!(out.iter().all(|s| *s > 0.0), "the callback never runs out of it");
         assert_eq!(mixer.voices[0].at, 10 % 4, "the read position wrapped, and only the wraps");
-        mixer.voices.retain(|v| v.standing || v.at < v.data.len());
+        mixer.voices.retain(|v| v.standing || v.at < v.frames());
         assert_eq!(mixer.voices.len(), 1, "and it is never dropped for being at its end");
     }
 
@@ -770,6 +988,121 @@ mod tests {
         s.stand("wodospad.wav", 1.0);
         s.stand_off("wodospad.wav");
         assert!(s.mixer.is_none(), "no device, no voice, no change");
+    }
+
+    /// A stereo voice — only the music ever is one — keeps its sides
+    /// apart, because the module's L,R,R,L pan is authored; a mono
+    /// sound still reaches both ears, which is what it always did.
+    #[test]
+    fn a_stereo_voice_keeps_its_pan_and_a_mono_one_reaches_both_ears() {
+        let mut mixer = Mixer { voices: Vec::new(), channels: 2 };
+        let mut v = shot(Arc::from(vec![0.5f32; 2]));
+        v.channels = 2;
+        v.data = Arc::from(vec![0.5f32, 0.0, 0.5, 0.0]); // all left
+        mixer.voices.push(v);
+        mixer.voices.push(shot(Arc::from(vec![0.25f32; 2]))); // mono: both
+        let mut out = vec![0.0f32; 4];
+        mixer.fill(&mut out);
+        let eps = 1e-6;
+        assert!((out[0] - (0.75 * MASTER)).abs() < eps, "left is the panned plus the mono");
+        assert!((out[1] - (0.25 * MASTER)).abs() < eps, "right is the mono only");
+        assert!((out[2] - (0.75 * MASTER)).abs() < eps, "frame 2, same image");
+        assert!((out[3] - (0.25 * MASTER)).abs() < eps);
+    }
+
+    /// A one-channel device is not a dropped half: the mean of the
+    /// sides is what mono output means.
+    #[test]
+    fn a_mono_device_gets_the_mean_not_the_left_half() {
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        let mut v = shot(Arc::from(vec![0.5f32; 2]));
+        v.channels = 2;
+        v.data = Arc::from(vec![0.5f32, 0.1, 0.5, 0.1]);
+        mixer.voices.push(v);
+        let mut out = vec![0.0f32; 2];
+        mixer.fill(&mut out);
+        let mean = 0.3 * MASTER;
+        assert!(out.iter().all(|s| (s - mean).abs() < 1e-6), "both sides, averaged");
+    }
+
+    /// The tune's loop is where its OWN table comes back, not frame 0:
+    /// an intro plays once, the body round again.
+    #[test]
+    fn a_music_voice_loops_at_its_seam_not_at_the_start() {
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        // Samples that name their own frame, so the wrap is readable.
+        // `as` because 0..4 is exactly representable — there is nothing to lose.
+        let data: Vec<f32> = (0..4).map(|i| i as f32 / 10.0).collect();
+        let mut v = standing(Arc::from(data));
+        v.loop_at = 2;
+        mixer.voices.push(v);
+        let mut out = vec![0.0f32; 10];
+        mixer.fill(&mut out);
+        let want: Vec<f32> = [0u32, 1, 2, 3, 2, 3, 2, 3, 2, 3]
+            .iter()
+            .map(|i| *i as f32 / 10.0 * MASTER)
+            .collect();
+        for (got, want) in out.iter().zip(&want) {
+            assert!((got - want).abs() < 1e-6, "the intro (0,1) plays once");
+        }
+    }
+
+    /// The tune is started with the level and hushed and restored by
+    /// one key: asking again is one tune, and a level with no module
+    /// has nothing to hush.
+    #[test]
+    fn the_tune_starts_with_the_level_and_the_key_hushes_it() {
+        let mut s = stage(&[]);
+        assert!(!s.has_music(), "this level named no module");
+        s.play_music();
+        s.stop_music();
+        assert!(s.mixer.as_ref().unwrap().lock().unwrap().voices.is_empty());
+        s.music = Some(Arc::new(Music {
+            name: "zaria.mod".to_string(),
+            data: Arc::from(vec![0.25f32; 8]),
+            channels: 2,
+            loop_at: 2,
+        }));
+        assert!(s.has_music());
+        for _ in 0..3 {
+            s.play_music();
+        }
+        let live = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(live.voices.len(), 1, "asking three times is one tune");
+        assert!(live.voices[0].standing && live.voices[0].loop_at == 2, "and it loops at its seam");
+        drop(live);
+        s.play_music();
+        assert_eq!(s.mixer.as_ref().unwrap().lock().unwrap().voices.len(), 1);
+        s.stop_music();
+        s.stop_music();
+        let empty = s.mixer.as_ref().unwrap().lock().unwrap().voices.is_empty();
+        assert!(empty, "twice hushes it once");
+    }
+
+    /// The smallest module this engine's own reader accepts — one
+    /// position, one empty pattern, no samples — loaded through
+    /// `load_music`: it renders to the full silent pass at the device
+    /// rate, and unreadable bytes are a warning, never a broken level.
+    #[test]
+    fn a_tune_is_rendered_at_load_and_a_broken_one_is_only_a_warning() {
+        let dir = std::env::temp_dir().join("leo-sound-music-test");
+        std::fs::create_dir_all(&dir).unwrap();
+        // The repacks' own header layout, exactly as `ll_format` reads it.
+        let mut b = vec![0u8; 1084 + 1024];
+        b[950] = 1;
+        b[952] = 0;
+        b[1080..1084].copy_from_slice(b"M.K.");
+        std::fs::write(dir.join("t.mod"), &b).unwrap();
+        let track = MusicTrack { name: "t.mod".into(), file: "t.mod".into() };
+        let m = load_music(&dir, Some(&track), modmusic::RATE).expect("it renders");
+        // One position of 64 silent rows at default speed and tempo:
+        // every frame of the pass, at the device's own rate.
+        assert_eq!(m.data.len(), 64 * 6 * 882 * 2, "the whole pass, stereo, at the device rate");
+        assert!(m.data.iter().all(|s| *s == 0.0), "an empty song is silence, not noise");
+        assert_eq!(m.loop_at, 0, "and its loop is the whole pass");
+        assert!(load_music(&dir, None, modmusic::RATE).is_none(), "a level with no music has none");
+        let gone = MusicTrack { name: "x".into(), file: "gone.mod".into() };
+        assert!(load_music(&dir, Some(&gone), modmusic::RATE).is_none(), "unreadable bytes");
     }
 
 }

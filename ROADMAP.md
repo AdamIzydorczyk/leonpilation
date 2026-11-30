@@ -549,9 +549,14 @@ opening chain. Concrete gaps to close:
   the nearest flowing column, never evicted, silent from the first tick with
   `--dry-falls` and silent a thousand px away at the level's own start. The
   falloff (full at 150 px, gone past 450) is ENGINE LAW and named as such:
-  no volume and no reach is authored anywhere in the data. Still open, in
-  this order: the `.MOD` music, which nothing here decodes yet, and the
-  rows that name law left unexplained — `metal`, and the plain calls
+  no volume and no reach is authored anywhere in the data. THE `.MOD`
+  MUSIC LANDED since: the bundle carries the level's `muzyka=` module
+  verbatim (`music/zaria.mod`, FORMAT_VERSION 30) and
+  `ll_format::modmusic` renders it — its player checked BIT-FOR-BIT
+  against the shipped game's own — starting with the level, looping at
+  its own table's seam, `M` hushing it. Still open, in
+  this order: the rows that name law left unexplained — `metal`, and the
+  plain calls
   `nosor`, `liszka`, `sep`, `spider`. THOSE WERE THE LEVEL'S OWN WORDS,
   written where the name law could not see them: a script state's header
   carries `sample=N` and one of its rows writes `smpauto` to say which
@@ -646,8 +651,9 @@ opening chain. Concrete gaps to close:
    writes it for its water too, `1,200,smp_loop 13774`, and its falls
    already loop by this engine's standing law) — and the `VOL_MUSIC`
    numbers, 170→120→80→40 down the sit and 60→110→190 back up the stand:
-   the level ducking its own music for the radio, which lands with the
-   `.MOD`.
+   the level ducking its own music for the radio. The music plays now
+   (`music/zaria.mod`), so this ducking is a named, small, open piece:
+   the numbers are authored, the behaviour is not wired.
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.
@@ -657,8 +663,11 @@ window-verified end to end.
 Title/menu (`LEO` screen), intro & rights screens (`LOGO.IS`,
 `INTRO_P.IS`, `PRAWA.IS` — cook needs an `.IS` reader), level
 select gated to implemented levels, high-score/lives framing as
-authored, music: the `.MOD` modules the levels name (`zaria.mod`) are
-carried as names and cooked as nothing, and nothing here decodes them.
+authored. The music half of this is DONE ahead of the rest: the `.MOD`
+the level names is carried verbatim and rendered at load by
+`ll_format::modmusic`, its player verified bit-for-bit against the
+shipped game's own; the tune plays with the level, loops at its table's
+seam, and `M` hushes it.
 Accept: from process start, through intro/menu, into a
 level, with sound.
 

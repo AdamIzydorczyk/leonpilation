@@ -63,6 +63,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | B | backdrop off/on (test view): every background layer drops out and the ground draws as solid lines |
 | R | reset to spawn |
 | +/- | zoom (1×–6×) |
+| M | hush the level's tune / bring it back (the tune starts with the level) |
 | Esc | quit |
 
 Headless/CI check: `--frames N` exits after N presented frames — a
@@ -90,9 +91,12 @@ where the level ends up once its three boulders have been worked and seated.
 It is the same first tick the play reaches on its own — the supply is cut,
 the pool goes still, and what the level placed inside its water comes out of
 it — so that part of the level is a one-line scenario instead of an errand.
-`--mute` runs the level silent. By default the level's OWN samples play
+`--mute` runs the level silent — its samples and its tune both. By
+default the level's OWN samples play
 through the machine's output device at the rates the level asked for (see
-the sound notes below); a scenario replayed in a loop from the shell does
+the sound notes below), and its `.MOD` tune plays from the first frame
+with them, looping as its own table loops; `M` hushes the tune alone,
+live, and brings it back. A scenario replayed in a loop from the shell does
 not have to be heard four times to be checked, and a machine with no
 sound card gets this behaviour anyway. Nothing in the simulation is ever
 asked about it: the same scenario with sound on and with `--mute` runs to
@@ -1354,9 +1358,11 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # 384 kB), and keeps every row in `manifest.sounds[]` — index, name,
 # path, the asked `play_rate`, and the `fmt ` read off the file itself
 # (FORMAT_VERSION 25). The music the descriptor names (`muzyka=zaria.mod`)
-# is carried as a NAME and cooked as nothing: the `.MOD` modules are not
-# decoded here, and a chiptune stand-in would be this engine's music, not
-# the level's. PLAYING them is the open half (ROADMAP): the events this
+# is carried as BYTES, verbatim into `music/`, like every sound is
+# (FORMAT_VERSION 30): a `.MOD` is a program, not a baked asset, and a
+# chiptune stand-in would be this engine's music, not the level's.
+# `ll_format::modmusic` reads and renders it — see the module notes
+# below. PLAYING the event sounds is the other half: the events this
 # level already names in its own log lines — the sword, the jump, the
 # boulder's `metal`, the pickaxe, the crown, the box, the falls — are
 # what answers with these files, at the rate the level asked for.
@@ -1673,6 +1679,58 @@ cargo run -p ll_game -q -- --steps 700 --script "w6"
 # any of this existed, sound on or with `--mute`: `w4.9` from (1500,190)
 # at bea0f98a…, `a1` from (1150,660) at 4d6b0ec7…, `a3` from (260,200) at
 # cefa9acc…
+# THE TUNE. The level names it, the bundle carries it, the engine plays
+# it. `ZARIA1.DES`: `muzyka=zaria.mod`, and the SOUND record behind that
+# name is 177 836 bytes — exactly 1084 of header, 25 pattern slots of
+# 4×256, and the 151 152 bytes of samples it declares — so the record IS
+# a whole module, and the cook copies it VERBATIM to `music/zaria.mod`
+# (FORMAT_VERSION 30). `crates/ll_format/src/modmusic.rs` reads and
+# renders it, and it reads it the way the shipped files are built:
+# the repacks' header is SHUFFLED — the title, then the 31 sample
+# records from byte 20, then the song length at 950 and the pattern
+# table at 952, the `M.K.` tag at 1080; ZARIA.MOD is 4 channels,
+# 43 positions, 25 pattern slots, 18 non-empty samples. An instrument
+# whose declared volume is 0 plays FULL, sample loops clamp to the
+# declared length, and both of those are load-bearing for this file.
+# The player is the tracker's own law: the period tables,
+# `inc = 5270959/period` at 16.16, a 64-position sine vibrato, effect
+# memory, B/D at row end, ED note delays, the E subset, tempo as
+# 110 250/tempo per tick with the frame fraction carried; `EE` is the
+# infinite row loop — a row re-arms itself at every tick 0 until an
+# `EE0` or the row itself changes (ZARIA uses none of it, but the
+# engine must not misread a module that does).
+# THE MIX IS THE AMIGA'S: four voices PAN L,R,R,L with a quarter
+# cross-feed, master at half for head-room. That is authored, so it is
+# carried: the game's mixer gained a stereo voice for it, and a
+# one-channel device gets the MEAN of the two sides — nothing in the
+# data names a speaker count, and quietly dropping half of an authored
+# pan would be the louder invention (ENGINE LAW).
+# RENDER IS ONE PASS, and the pass says where it loops: it stops at the
+# first row it has ENTERED before, so what comes back is the loop the
+# table actually plays, and `loop_frame` marks where that loop begins —
+# a song that returns mid-table with `B` plays its intro exactly once,
+# because the original player loops the TABLE, not the file. A song that
+# holds a row forever with `EE` has no end to reach, so a render is
+# capped at ten minutes and what it returns is still what the original
+# would have played (ENGINE LAW: a bound so that `render` is a function
+# that returns).
+# THE WHOLE THING IS CHECKED BIT-FOR-BIT against the shipped game's OWN
+# player — the reverse-engineered engine's `ll_mod.c`: my render is
+# byte-identical through 175 s of the real ZARIA.MOD, and the pass
+# length, peak and FNV over the interleaved words are pinned in
+# `crates/ll_format/tests/zaria.rs`. ZARIA's pass is 8 016 498 frames,
+# 181.8 s, and its loop seam is frame 0 — its table walks forward and
+# wraps, its 29 `D` breaks only move FORWARD — and the game then loops
+# it the way it loops a standing sound: raw, at the seam.
+cargo run -p ll_game -q -- --spawn "260,200" --steps 500 --script "a3"
+RUST_LOG=info  # and the level says of its tune, at load:
+#   [INFO ll_game::sound] sound: zaria.mod ready — 4 channels, 25 pattern
+#                          slots, 181 s of music at 44100 Hz
+#   [INFO ll_game::sound] sound: zaria.mod plays for 181 s, looping at frame 0
+# `M` hushes it and brings it back at its start, and never anything
+# else. That run ends at cefa9acc… with the tune ON, exactly as it ends
+# with `--mute`: the tune is an output of the world like every other
+# sound, never an input to it.
 # THE LOOK OF THEM — what the original actually draws. Its power-ups are
 # PROPS with their own art, placed by the level that can offer them:
 # KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of
