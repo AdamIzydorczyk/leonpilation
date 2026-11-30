@@ -2209,6 +2209,85 @@ Durations are seconds; defaults 1 s / 0.4 s (jump) / 0.2 s
 run-up jumps land forward like a player's do. A scenario run exits
 by itself (scenario + 2 s settle); parser errors abort startup.
 
+## The sounds — every row the level names, and what asks for it
+
+`ZARIA1.DES` names the level's own sound list — `sample=sample.des` —
+and the level's `ETAPY` block carries that file: **27 rows of
+`name,rate`**, and ROW ORDER IS THE INDEX. The engine keeps that law:
+it never carries a table of its own, it asks for a row by INDEX (an
+authored `sample=` word on a state, a creature or a placement) or by the
+level's OWN WORD (a name from that list, at the edge of a state the
+simulation already runs). Every sample is played **at the rate the level
+asked for** (`16400`, and `13400` for the one row that asks lower) —
+the asked-rate law is part of the authored sound, not a detail.
+
+This is the whole list, and what makes each row heard in this game
+today. Lengths are at the asked rate.
+
+| row | the level's word | len | who asks, and when |
+|---|---|---|---|
+| 0 | `miecz.wav` | 0.07 s | the lion's weapon blow — asked at the row of `A_FIGHT*` where the arm reaches, one per blow, never one per press |
+| 1 | `jump.wav` | 0.48 s | the edge of the jump (`A_JUMP`, `A_JUMP_S`) |
+| 2 | `metal.wav` | 1.64 s | **standing**: the radio's song. The sit's own rows ask row 2 (`A_BORRING`, `sample=2` at its first `smpauto` row); the voice stands and loops while the radio is on, and the level's tune ducks under it — the authored `VOL_MUSIC` walk 170→120→80→40 down the sit, 60→110→190 back up the stand |
+| 3 | `katapult.wav` | 0.51 s | the catapult asks it at the seventh row of its own ten-row `A_RUN` — the whip of the throw. The fling itself does not play it |
+| 4 | `wpad.wav` | 1.13 s | the edge of going into the water (`A_WPAD`, "fall in") |
+| 5 | `sep.wav` | 0.84 s | the SEP in pain, asked by its own `A_DOSTAL` rows |
+| 6 | `drab.wav` | 1.20 s | the ladder's `A_DROP`, at its second row |
+| 7 | `rzut.wav` | 0.65 s | the fruit leaving the hand (`A_RZUT` row 4, `A_RZUT_UP` row 4) |
+| 8 | `kilof.wav` | 0.11 s | one pull of the pickaxe at the rock — at the state's `m`-word row, which IS the visible blow. Asked at the press it rang 0.8 s before the picture hit the wall |
+| 9 | `kokos.wav` | 0.52 s | **collecting the coconut** (2026-11-30, the user: "kokos.wav should be a sound of collecting coconut(pocisk)"). The 16 `POCISK` placements name no row at all, which is why the fruit was the only silent pickup; the level's row and the fruit's art are the SAME word — `kokos.wav` against `kokos.ani`, sheet `pocisk_kokos` — so this is read off the level, not invented. An authored `sample=` on a fruit placement would outrank it |
+| 10 | `przedm.wav` | 1.30 s | taking a TOOL off the map: both tool groups write `sample=10` on their member lines (`KIJ.GRP`, `KILOF.GRP`) — `przedmiot`, "object" |
+| 11 | `nosor.wav` | 0.74 s | the rhino in pain, asked by its own rows |
+| 12 | `au.wav` | 0.40 s | the lion's cry — answers the HIT (teeth or a thrown body), not the animal that dealt it, and never the fruit's row |
+| 13 | `liszka.wav` | 0.37 s | the lizard in pain |
+| 14 | `balon.wav` | 0.36 s | a balloon popped for energy: the class's own word (`balonik.ani`), authored on its `A_DEAD` too |
+| 15 | `pajakat.wav` | 0.23 s | the spider attacking, at its first row |
+| 16 | `pajakde.wav` | 0.37 s | the spider dying |
+| 17 | `spider.wav` | 0.37 s | **silent** — nothing in the shipped data names it and the spiders' rows are `pajakat`/`pajakde`. The bundle keeps it because the level wrote it |
+| 18 | `korona.wav` | 0.96 s | the crown's placement (`sample=18`), at the touch that marks the checkpoint |
+| 19 | `surprise.wav` | 0.34 s | a question-mark box opening — both its lines write `sample=19`, and it plays whether or not the box had a gift: the word is on the opening |
+| 20 | `liszkat.wav` | 0.24 s | the lizard attacking, at its third row |
+| 21 | `sepat.wav` | 0.69 s | the SEP attacking, at its fourth row |
+| 22 | `nosoat.wav` | 0.66 s | the rhino attacking, at its first row |
+| 23 | `nosode.wav` | 1.13 s | the rhino dying, at its fourth row |
+| 24 | `lewglaz.wav` | 0.48 s | the boulder: asked at the press that STARTS the work — `lew` + `głaz`, the lion and the boulder, the only row naming that pair |
+| 25 | `lewzwody.wav` | 1.02 s @13400 | the way out of the water (`A_WYJSCIE`, "the lion in the water"). The one row of the list that asks a LOWER rate: the sound of him in the water is pitched down |
+| 26 | `wodospad.wav` | 2.63 s | **standing**: the falls run. Asked every physics tick while a column flows, its level re-set by the distance law (`sound::carry`) — walking up to the water is a rise, not a switch |
+
+Around those rows:
+
+* **the level's tune** — `zaria.mod` for ZARIA.01 (`lew.mod` for
+  ZARIA.02), rendered once at load, looping at the frame the module's
+  own table comes back to. It starts with the level (after the title
+  card comes down), `M` stops it and starts it again, the radio stands
+  over it, and it is off while a chapter film owns the speakers;
+* **the films' own audio** — the `.MOV` tracks, played by `play_film`
+  for exactly as long as the film runs;
+* **the silences** — `--mute` or no output device and the level runs
+  silent (the same code paths, no voices at all); a state, creature or
+  placement the level said nothing about is silent, and that silence is
+  the level's, not a gap in the engine.
+
+Two laws carry most of the table, and they are why the game sounds like
+the level rather than like an engine guessing:
+
+* **a thing asks at the row its own art plays at** — creatures
+  (`Creature::just_asked`) and machines (`Gadget::just_asked`) report
+  the row their `smpauto` rows name, on the clock their art runs at.
+  Nothing in the engine decides *when* a hit, a drop or a throw sounds;
+* **standing sounds state the world, they do not edge it** — the caller
+  says "water is flowing at x" every tick and the mixer hears one voice
+  whose level drifts with the walk.
+
+What is NOT here yet: a sound for the lion's own death. His `A_DEAD`
+(the deflation on the black screen) carries **no `sample=` word in any
+shipped level** — ZARIA.01, ZARIA.02, SADES.06, RAN.01, LONA.05,
+TUNGA.11/2.12, KARA.07, ENA.03/ENA2 and JUNCTION all read the same —
+while every animal's `A_DEAD` does. So that row cannot be read off the
+animation and has to be chosen; the user asked for it on 2026-11-30
+("death animation have no sound, it should mute all other and play
+own"), and it stays open in ROADMAP until the row is named.
+
 ## Engine conventions (load-bearing, kept from the originals)
 
 - Sprite anchors are subtracted; negative `dst.w` mirrors a sprite across

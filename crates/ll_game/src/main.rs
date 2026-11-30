@@ -1546,16 +1546,15 @@ impl Game {
                         let held = self.inventory.add(it.kind);
                         if let Some(i) = it.src_index {
                             self.hidden_objects.push(i);
-                            // The sound of taking it is the one its own
-                            // placement authored: both tool groups write
-                            // `sample=10` on their member lines
-                            // (`KIJ.GRP`, `KILOF.GRP`), and row 10 of
-                            // this level's list is `przedm.wav` —
-                            // `przedmiot`, "object". A pickup whose
-                            // placement names no row stays as silent as
-                            // the level left it.
-                            if let Some(n) = level.manifest.objects[i].sound {
-                                self.sound.play_index(n);
+                            // What the pickup sounds like is the level's
+                            // answer for that object (`pickup_sound`):
+                            // the tools name a row on their own member
+                            // lines, the fruit names none and takes the
+                            // level's sample for the art it is drawn with.
+                            match pickup_sound(it.kind, level.manifest.objects[i].sound) {
+                                Pickup::Authored(n) => self.sound.play_index(n),
+                                Pickup::Named(name) => self.sound.play(name),
+                                Pickup::Silent => {}
                             }
                             // An authored group is ONE set: picking up
                             // the tool takes its GWIAZDKI sparkles too.
@@ -3237,6 +3236,36 @@ fn start_throw(lion: &mut Lion, inventory: &mut Inventory, rows: i64) -> bool {
     }
     log::info!("the lion draws back the fruit he carries, {} rows of A_RZUT", rows);
     true
+}
+
+/// What taking an item out of the level makes heard.
+///
+/// The level asks most of it itself: both tool groups write `sample=10`
+/// on their member lines (`KIJ.GRP`, `KILOF.GRP`) and row 10 of this
+/// level's list is `przedm.wav` — `przedmiot`, "object". The fruit asks
+/// for NOTHING: ZARIA.01's 16 `POCISK` placements carry no `sample=`
+/// word at all, which is why picking a coconut up was silent while a
+/// pickaxe was not. The level still names the sound for it — row 9 of
+/// its own list is `kokos.wav`, and that body's art is `kokos.ani`
+/// (`pocisk_kokos`): the sample and the sprite are the SAME word, so
+/// playing it is reading the level, not inventing a sound (the user,
+/// 2026-11-30: "kokos.wav should be a sound of collecting
+/// coconut(pocisk)"). An authored row always outranks that name.
+enum Pickup {
+    /// The row the object's own placement authored.
+    Authored(u32),
+    /// The level's sample under this name.
+    Named(&'static str),
+    /// As silent as the level left it.
+    Silent,
+}
+
+fn pickup_sound(kind: ItemKind, authored: Option<u32>) -> Pickup {
+    match authored {
+        Some(n) => Pickup::Authored(n),
+        None if matches!(kind, ItemKind::Coconut) => Pickup::Named("kokos.wav"),
+        None => Pickup::Silent,
+    }
 }
 
 /// One physics tick of everything in the air: the body flies under its
@@ -6564,6 +6593,70 @@ mod tests {
             Some(release),
             "the picture opens the hand at the tick the physics lets go"
         );
+    }
+
+    /// What the game plays on a pickup is read out of this level, and
+    /// the reading only holds while the level says what it says today.
+    /// The tools name a row on their own member lines (`KIJ.GRP`,
+    /// `KILOF.GRP` → `sample=10` = `przedm.wav`, "object"); the fruit's
+    /// 16 `POCISK` placements name NO row at all — that silence is what
+    /// the user asked to fix (2026-11-30: "kokos.wav should be a sound
+    /// of collecting coconut(pocisk)") — and the level's own row 9 is
+    /// `kokos.wav`, the same word the fruit's art is built from
+    /// (`kokos.ani`, sheet `pocisk_kokos`). Sample and sprite agree, so
+    /// the sound is the level's, not one this engine invented.
+    #[test]
+    fn the_fruits_sample_is_its_own_art_word_and_its_placements_name_no_row() {
+        let m = zaria();
+        let fruit: Vec<&_> = m.objects.iter().filter(|o| o.kind == "POCISK").collect();
+        assert!(
+            fruit.len() >= 16 && fruit.iter().all(|o| o.sound.is_none()),
+            "{} fruit placements, {} of them authoring a sound of their own",
+            fruit.len(),
+            fruit.iter().filter(|o| o.sound.is_some()).count()
+        );
+        let row = |n: u32| {
+            m.sounds
+                .iter()
+                .find(|s| s.index == n)
+                .map(|s| s.name.as_str())
+                .unwrap_or("<no such row>")
+        };
+        assert_eq!(row(9), "kokos.wav", "the fruit's own row");
+        assert_eq!(row(10), "przedm.wav", "the tools' authored row");
+        assert!(
+            m.objects
+                .iter()
+                .filter(|o| o.kind == "GRABOBJ")
+                .all(|o| o.sound == Some(10)),
+            "both tool placements still ask row 10 themselves"
+        );
+        assert!(
+            m.sheets
+                .iter()
+                .any(|s| s.name == "pocisk_kokos" && s.png.contains("kokos")),
+            "the fruit's art is named for the same word as that sample"
+        );
+    }
+
+    /// The rule itself: an authored row outranks everything; the fruit
+    /// with no row takes the level's `kokos.wav`; anything else stays as
+    /// silent as the level left it.
+    #[test]
+    fn a_pickup_asks_the_levels_own_sound_for_that_object() {
+        assert!(matches!(
+            pickup_sound(ItemKind::Pickaxe, Some(10)),
+            Pickup::Authored(10)
+        ));
+        assert!(matches!(
+            pickup_sound(ItemKind::Coconut, None),
+            Pickup::Named("kokos.wav")
+        ));
+        assert!(
+            matches!(pickup_sound(ItemKind::Coconut, Some(10)), Pickup::Authored(10)),
+            "a fruit placement that ever authors a row is heard, not the name"
+        );
+        assert!(matches!(pickup_sound(ItemKind::Stick, None), Pickup::Silent));
     }
 
     #[test]

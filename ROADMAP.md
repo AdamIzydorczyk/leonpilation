@@ -627,6 +627,28 @@ opening chain. Concrete gaps to close:
   `kokos` is the one row of the 27 that neither a state nor a placement
   points at — it was played as the fruit's flight ending, an ENGINE
   READING the ear refused, and the impact is the level's silence now.
+  IT IS PLAYED AGAIN, WHERE THE LEVEL'S OWN WORD SAYS IT BELONGS
+  (2026-11-30, the user: "kokos.wav should be a sound of collecting
+  coconut(pocisk)"): collecting the fruit asks row 9, because the fruit's
+  ART is the same word — its 16 `POCISK` placements are built from
+  `kokos.ani`, sheet `pocisk_kokos`, and the level's row is `kokos.wav`.
+  The 16 placements write no `sample=` of their own, which is the whole
+  reason the fruit was the only silent pickup in the game while both tool
+  groups (`sample=10` = `przedm.wav`, "object") were not; an authored row
+  on a fruit placement still outranks the name (`pickup_sound`, and its
+  test reads the shipped bundle: 16 fruit placements with no row, both
+  `GRABOBJ` with row 10, row 9 = `kokos.wav` against that sheet). The
+  impact of a thrown body stays silent, as the ear refused it. README
+  now carries THE WHOLE MAP — all 27 rows, what asks each and when, the
+  tune, the films' audio and the silences ("The sounds"). The one row
+  still missing is a sound for the lion's OWN death: his `A_DEAD` carries
+  no `sample=` in ANY shipped level — ZARIA.01, ZARIA.02, SADES.06,
+  RAN.01, LONA.05, TUNGA.11/2.12, KARA.07, ENA.03/ENA2, JUNCTION read
+  the same — while every animal's `A_DEAD` does, so that row cannot be
+  read off the animation and has to be chosen (the user asked for it the
+  same day: "death animation have no sound, it should mute all other and
+  play own"; auditioned `kokos` against `przedm` and the second is the
+  tools' row, so the search is open).
 - A ROW CAN NAME ANOTHER SHEET. A script row written `s <stem> <frame>,
   <dur>` says what THAT row draws, and the frame counts frames of the
   sheet it names. Census of ZARIA.01's own 33 scripts (`cargo run -p
