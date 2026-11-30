@@ -904,6 +904,19 @@ cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 # him sitting and its three are the ones that put him back up. A tool press,
 # a blow or letting go answers first, and so does being hit: his script
 # raises `A_DOSTAL` out of every state, and this is one of them.
+# THE CYCLE HOLDS A LISTENING POSE. A state's jump says where the rows it
+# wants again BEGIN; it cannot say where they END, and this list ends on a
+# row the cycle must not show: the jump back runs on to the END of the
+# row list, whose last row draws `borring` frame 4 — the radio back in
+# his bag. The headphones vanished once a second (the user, 2026-11-30:
+# "animation with walkmen is badly looped, lion hiding headphones in
+# loop"). A wait that repeats may not return to
+# a frame without the thing it waits WITH, so `loop_rows` closes THIS
+# state's cycle at its own far end and `Tempo::LegacyLoopBetween` repeats
+# exactly those rows — frames 5…12 of `borring`, the radio at his ear
+# throughout (`BORRING_RADIO_FRAME` is the first of them: frames 0…4 are
+# reaching into the bag). The reaching rows stay a way-in: they play once,
+# on the way into the wait, which is what they are.
 # THE SONG AND THE TUNE. Two of the level's own words say how the radio
 # and its music belong to each other: `smp_loop 0` on `[A_BORRING]`'s
 # first row — the song LOOPS, from its first sample — and the
@@ -937,6 +950,9 @@ RUST_LOG=debug  # a ledge, then standing for longer than `[A_DRAP]`'s pass:
 # (`--script "i15.5" --shot borring.png`) draws him bent over the radio: a
 # `borring` frame, where `seq=idle` alone would have drawn one of his
 # standing poses. That is the whole difference those five lines make.
+# And the loop itself, over a long sit (`--spawn "900,600" --frames 3600
+# --mute`, then `grep -oE "action=Boring frame=[0-9]+"`): frames 5…12 and
+# never 4. Before this it drew 4 once a cycle, every second.
 cargo run -p ll_game -q -- --spawn "180,510" --give coconut --give coconut \
     --give coconut --steps 4000 --script "i1.5,t0.3,t0.3,t0.3,i4"
 #   → "the thrown pocisk reaches the sep at (290,520): life 5 -> -30, it

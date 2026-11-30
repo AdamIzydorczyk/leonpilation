@@ -825,6 +825,18 @@ test's limit is written as a fraction of the lead so a wider lead does
 not rewrite the test. What the change does NOT touch is the view's world
 clamp — the room ahead ends at the map, and `--world-view` still frames
 the whole level without moving at all.
+THE WAY HE WAITS, answered at the running game (2026-11-30): his Walkman
+wait looped badly — "animation with walkmen is badly looped, lion hiding
+headphones in loop". `[A_BORRING]`'s rows jump back to where they repeat,
+and a jump cannot say where the cycle ENDS, so this one ran to the end of
+the row list, whose last row draws `borring` frame 4: the radio back in
+his bag, once a second, in the middle of a state that exists to play a
+radio. The law written is that a wait which repeats may not return to a
+frame without the thing it waits WITH (`main::loop_rows`,
+`Tempo::LegacyLoopBetween`): the cycle is closed at its own far end, on
+the frames that hold the radio at his ear, and the reaching rows that
+open the state stay a way-in played once.
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 

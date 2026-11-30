@@ -4027,16 +4027,41 @@ fn row_start_clock_ticks(tl: &StateTimeline, row: usize) -> i64 {
         as i64
 }
 
+/// The first frame of the Walkman wait's art (`A_BORRING`, `seq=borring`)
+/// that has the radio IN HIS HAND. Frames 0..4 are the way in — reaching
+/// into the bag, lifting the radio out — and frame 5 is the first one at
+/// his ear. Read off `borring.png` itself: frame 4's hand is empty.
+const BORRING_RADIO_FRAME: usize = 5;
+
 /// The rows a looping state repeats: the ones its own row named, and never
-/// the rows before them. `[A_BORRING]`'s `12,0` jumps back to its fourth
-/// row — that is the fiddling with the radio, and the reaching-for-it rows
-/// do not come back while the wait goes on. The same reading the animals'
-/// and objects' states get (`creatures.rs`).
+/// the rows before them. The same reading the animals' and objects' states
+/// get (`creatures.rs`).
+///
+/// `[A_BORRING]` is the one state whose jump this engine does not take
+/// literally. Its `12,0` returns to its fifth row, and the cycle that
+/// ends on that row plays the row after it too — a frame of him with the
+/// radio NOT yet in his hand — so the headphones vanished and came back
+/// once a second, which the user named at once (2026-11-30): the walkman
+/// animation "is badly looped, lion hiding headphones in loop". A wait
+/// that repeats may not return to a frame without the thing it waits
+/// WITH, so its cycle ends before the first such frame; the reaching art
+/// stays what it is, a way in, played once.
 fn loop_rows(tl: &StateTimeline) -> Tempo {
-    tl.loops
+    let authored = tl
+        .loops
         .iter()
         .find(|(_, to)| *to > 0 && *to < tl.timeline.len())
-        .map_or(Tempo::LegacyLoop, |(_, to)| Tempo::LegacyLoopFrom(*to))
+        .map(|(_, to)| *to);
+    let (Some(from), true) = (authored, tl.state == "A_BORRING") else {
+        return authored.map_or(Tempo::LegacyLoop, Tempo::LegacyLoopFrom);
+    };
+    let cycle_end = tl
+        .timeline
+        .iter()
+        .skip(from)
+        .position(|(frame, _)| *frame < BORRING_RADIO_FRAME)
+        .map_or(tl.timeline.len(), |at| from + at);
+    Tempo::LegacyLoopBetween(from, cycle_end.max(from + 1))
 }
 
 /// One authored state's whole row list in fixed-step ticks: the same
@@ -7220,6 +7245,59 @@ mod tests {
             "AC_BREAK_NEXT".to_string(),
         )];
         tl
+    }
+
+    /// The Walkman wait is the one state whose own cycle this engine does
+    /// not take literally: `[A_BORRING]`'s jump returns to its fifth row
+    /// and the cycle ends on the row after it, which draws him WITHOUT
+    /// the radio in his hand — the headphones vanished once a second (the
+    /// user, 2026-11-30: "lion hiding headphones in loop"). What is
+    /// pinned is the cycle actually played, read off the shipped record.
+    #[test]
+    fn the_walkman_wait_never_cycles_back_to_a_frame_without_the_radio() {
+        let m = zaria();
+        let tl = m
+            .animations
+            .iter()
+            .find(|a| a.state == "A_BORRING")
+            .expect("the level's Walkman wait");
+        let Tempo::LegacyLoopBetween(from, to) = loop_rows(tl) else {
+            panic!("the wait is a state that named its own cycle");
+        };
+        assert!(
+            tl.timeline[from..]
+                .iter()
+                .any(|(frame, _)| *frame < BORRING_RADIO_FRAME),
+            "the cycle the record wrote does reach a frame without the radio"
+        );
+        assert!(
+            to < tl.timeline.len()
+                && tl.timeline[from..to]
+                    .iter()
+                    .all(|(frame, _)| *frame >= BORRING_RADIO_FRAME),
+            "the cycle this engine plays does not: {:?}",
+            &tl.timeline[from..to]
+        );
+        // …and the picture agrees: playing the state's rows at the clock
+        // it plays them at, no frame of the repeating cycle is a reaching
+        // frame — those play once, on the way in.
+        let mut anim = Animator::new();
+        anim.set_timeline(tl, loop_rows(tl));
+        let mut reached = Vec::new();
+        for _ in 0..1_200 {
+            let frame = anim.advance(0.05);
+            if frame < BORRING_RADIO_FRAME {
+                reached.push(frame);
+            }
+        }
+        let way_in = tl.timeline[..from]
+            .iter()
+            .map(|(_, d)| f64::from(*d) / 1000.0)
+            .sum::<f64>();
+        assert!(
+            reached.len() <= (way_in / 0.05).ceil() as usize,
+            "the reaching frames play once, on the way in: {reached:?}"
+        );
     }
 
     /// The cooked level, read the way the game reads it: a crown's

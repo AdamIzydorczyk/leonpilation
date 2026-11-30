@@ -248,6 +248,14 @@ pub enum Tempo {
     /// standing and tumbling rows that opened the state. The rows before
     /// `from` play once, on the way in.
     LegacyLoopFrom(usize),
+    /// The same, with the cycle bounded at BOTH ends: rows `from..to`
+    /// repeat and nothing outside them ever comes back. A state's own
+    /// jump names where the rows it wants again BEGIN; it cannot say
+    /// where they END, and a state whose last row draws something the
+    /// cycle must not show needs that end written — see
+    /// `main::loop_rows`, which uses it for the one state on this level
+    /// whose authored cycle ends on a frame of him WITHOUT the radio.
+    LegacyLoopBetween(usize, usize),
     /// Uniform steps over a fixed cycle length, looping (walk: the one
     /// tempo that is tuned, not sourced).
     Cycle(f32),
@@ -286,28 +294,53 @@ impl Animator {
         self.entry
     }
 
-    /// Total cycle length in seconds for the current timeline+tempo.
+    /// Total cycle length in seconds for the current timeline+tempo: the
+    /// way-in plus ONE pass of the rows the state repeats. A cycle closed
+    /// at the far end never plays the rows past its end at all, so they
+    /// are not in the cycle.
     fn cycle_seconds(&self) -> f32 {
+        let sum = |rows: &[(usize, u32)]| rows.iter().map(|(_, d)| *d as f32).sum::<f32>() / 1000.0;
         match self.tempo {
             Tempo::LegacyLoop | Tempo::LegacyHold | Tempo::LegacyLoopFrom(_) => {
-                self.timeline.iter().map(|(_, d)| *d as f32).sum::<f32>() / 1000.0
+                sum(&self.timeline)
+            }
+            Tempo::LegacyLoopBetween(from, to) => {
+                let to = to.min(self.timeline.len()).max(from + 1);
+                sum(&self.timeline[..to])
             }
             Tempo::Cycle(t) => t,
         }
     }
 
-    /// The row a looping state restarts its cycle from, when it wrote one
-    /// (`Tempo::LegacyLoopFrom`), and the seconds of timeline BEFORE it —
-    /// the rows the state plays once, on the way in, and never again.
-    fn cycle_back(&self) -> Option<(usize, f32)> {
-        let Tempo::LegacyLoopFrom(from) = self.tempo else {
-            return None;
+    /// The window a looping state repeats — `[from, to)` — the seconds of
+    /// timeline BEFORE it (the rows the state plays once, on the way in,
+    /// and never again) and the seconds of the window itself. A state
+    /// that wrote a jump repeats what its own row named
+    /// (`Tempo::LegacyLoopFrom`); one whose cycle this engine had to
+    /// close at the far end repeats exactly what it was given
+    /// (`Tempo::LegacyLoopBetween`); anything else loops its whole row
+    /// list.
+    fn cycle_back(&self) -> Option<(usize, usize, f32, f32)> {
+        let row_seconds = |range: std::ops::Range<usize>| {
+            self.timeline
+                .get(range)
+                .unwrap_or(&[])
+                .iter()
+                .map(|(_, d)| *d as f32)
+                .sum::<f32>()
+                / 1000.0
         };
-        if from == 0 || from >= self.timeline.len() {
-            return None; // a jump to the first row IS the plain loop
+        let (from, to) = match self.tempo {
+            Tempo::LegacyLoop => (0, self.timeline.len()),
+            Tempo::LegacyLoopFrom(from) => (from, self.timeline.len()),
+            Tempo::LegacyLoopBetween(from, to) => (from, to.min(self.timeline.len()).max(from + 1)),
+            _ => return None,
+        };
+        if to <= 1 || from >= to {
+            return None;
         }
-        let prefix = self.timeline[..from].iter().map(|(_, d)| *d as f32).sum::<f32>() / 1000.0;
-        (prefix < self.cycle_seconds()).then_some((from, prefix))
+        let (prefix, span) = (row_seconds(0..from), row_seconds(from..to));
+        (prefix + span >= 1e-4 && prefix < self.cycle_seconds()).then_some((from, to, prefix, span))
     }
 
     /// Uniform per-entry step (Cycle), or None to use source durations.
@@ -343,8 +376,8 @@ impl Animator {
             // list once, on the way in, and from then on only the rows
             // it named — the standing frames of a death do not come back
             // after the parachute opened.
-            Some((_, prefix)) => {
-                let span = (total - prefix).max(1e-4);
+            Some((_, _, prefix, span)) => {
+                let span = span.max(1e-4);
                 if moved < total { moved } else { prefix + (moved - total) % span }
             }
             None if self.loops() => moved % total,
