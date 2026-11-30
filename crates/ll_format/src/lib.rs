@@ -18,6 +18,7 @@ pub mod byte;
 pub mod blk;
 pub mod des;
 pub mod llrs;
+pub mod modmusic;
 pub mod mov;
 pub mod pal;
 pub mod pcx;

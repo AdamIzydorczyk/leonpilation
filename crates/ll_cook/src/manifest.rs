@@ -28,7 +28,12 @@ use serde::{Deserialize, Serialize};
 /// `borring` over the last five rows of a state that opened on `idle`, and
 /// `[A_FALL_DOWN]` opens on `idle` before its falling art. Their frames
 /// were being checked, and so drawn, against the wrong sheet.
-pub const FORMAT_VERSION: u32 = 29;
+/// 30: the level's music becomes a real asset (`manifest.music` is a
+/// [`MusicTrack`], not just a name): the `muzyka=` module's bytes are
+/// copied verbatim into `music/`, and the game renders them at load
+/// with the module player in `ll_format::modmusic` — checked
+/// bit-for-bit against the shipped game's own player on ZARIA.MOD.
+pub const FORMAT_VERSION: u32 = 30;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -459,6 +464,18 @@ pub struct ObjectPhysics {
     pub gravity: [f32; 2],
 }
 
+/// The level's music: the `.MOD` its descriptor names via `muzyka=`
+/// (ZARIA.01: `zaria.mod`), copied VERBATIM into the bundle under the
+/// lowercase name. A module is not a sound row — it is a program the
+/// engine runs: the bytes are carried exactly as shipped and rendered
+/// at load by `ll_format::modmusic`, the module player this engine
+/// verified bit-for-bit against the shipped game's own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MusicTrack {
+    pub name: String,
+    pub file: String,
+}
+
 /// One entry of the level's positional sound list.
 ///
 /// The list is the `sample.des` the level's descriptor names
@@ -734,11 +751,10 @@ pub struct Manifest {
     #[serde(default)]
     pub sounds: Vec<SoundEvent>,
     /// The level's music track, `muzyka=` in its descriptor —
-    /// ZARIA.01 says `zaria.mod`. Carried as the authored name: the
-    /// `.MOD` tracker files (22 in the `SOUND` archive) are not decoded
-    /// by this engine yet, so there is nothing to play from it.
+    /// ZARIA.01 says `zaria.mod`. The bytes are in the bundle too
+    /// (see [`MusicTrack`]); the game renders them at load.
     #[serde(default)]
-    pub music: Option<String>,
+    pub music: Option<MusicTrack>,
 }
 
 impl Manifest {

@@ -2,9 +2,9 @@
 //! to read back exactly. No data files required.
 
 use ll_cook::manifest::{
-    BakedLayer, Blockade, Ground, HudItem, LevelInfo, Manifest, ObjectAnim, ObjectPhysics,
-    PlacedObject, PointI32, Region, SizeU32, SoundEvent, SoundFormat, SpriteFrame, SpriteSheet,
-    StateTimeline, FORMAT_VERSION,
+    BakedLayer, Blockade, Ground, HudItem, LevelInfo, Manifest, MusicTrack, ObjectAnim,
+    ObjectPhysics, PlacedObject, PointI32, Region, SizeU32, SoundEvent, SoundFormat, SpriteFrame,
+    SpriteSheet, StateTimeline, FORMAT_VERSION,
 };
 
 fn sample() -> Manifest {
@@ -140,7 +140,10 @@ fn sample() -> Manifest {
             frames: 1_486,
             duration_s: 0.067_392_29,
         }],
-        music: Some("zaria.mod".into()),
+        music: Some(MusicTrack {
+            name: "zaria.mod".into(),
+            file: "music/zaria.mod".into(),
+        }),
     }
 }
 

@@ -453,10 +453,15 @@ fn cook_zaria01_end_to_end() {
         assert_eq!(wave.format.bits, s.format.bits, "{} width", s.name);
         assert!(wave.to_f32_samples().is_some(), "{} decodes for the mixer", s.name);
     }
-    // The music is the track the descriptor names, carried as a NAME:
-    // the `.MOD` tracker files are not decoded by this engine, so there
-    // is deliberately no cooked audio for it.
-    assert_eq!(m.music.as_deref(), Some("zaria.mod"), "the level names its own track");
+    // The music is the track the descriptor names, and its bytes are in
+    // the bundle VERBATIM like every sound's — a `.MOD` is a program,
+    // and the game's module player (`ll_format::modmusic`) runs it.
+    let music = m.music.as_ref().expect("the level names its own track");
+    assert_eq!(music.name, "zaria.mod");
+    assert_eq!(music.file, "music/zaria.mod");
+    let bytes = std::fs::read(dir.join(&music.file)).expect("the module is baked");
+    let parsed = ll_format::modmusic::Module::parse(&bytes).expect("the baked module parses");
+    assert_eq!((parsed.channels, parsed.positions.len(), parsed.patterns), (4, 43, 25));
     assert!(
         !m.sounds.iter().any(|s| s.name.ends_with(".mod")),
         "no .MOD is cooked as a sound effect"

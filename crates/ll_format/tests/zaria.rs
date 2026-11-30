@@ -378,3 +378,40 @@ fn hd_animacje_holds_the_lion_mov_script() {
     assert!(!walk.frames.is_empty());
     assert!(m.states.contains_key("A_JUMP"));
 }
+
+/// The level's `muzyka=zaria.mod` is a real module, and this engine's
+/// own player plays it EXACTLY as the shipped one does: the FNV below
+/// is the number `LL_RECOMPILE/tools/mod_selftest.c` — the reverse-
+/// engineered engine's module player, whose own RE is byte-exact on
+/// TUNGA — prints over the first 175 s of the same render (checked
+/// A/B on 2026-11-30). The frames count is one whole pass of the
+/// position table, which is the loop: the renderer stops exactly where
+/// the song re-enters a row it has already started.
+#[test]
+fn zaria_module_plays_bit_for_bit_like_the_shipped_player() {
+    let c = load_container("SOUND");
+    let rec = c.find("ZARIA.MOD").unwrap();
+    let m = ll_format::modmusic::Module::parse(c.payload(rec).unwrap()).unwrap();
+    assert_eq!((m.channels, m.positions.len(), m.patterns), (4, 43, 25));
+    assert_eq!(m.samples.iter().filter(|s| !s.data.is_empty()).count(), 18);
+
+    let song = ll_format::modmusic::render(&m);
+    let out = song.samples;
+    assert_eq!(out.len() / 2, 8_016_498, "one pass of the table, to the frame");
+    // ZARIA.MOD's table walks its 43 positions and wraps — its 29 `D`
+    // breaks only move FORWARD between positions — so the whole pass
+    // is the loop. (A song that returns mid-table with `B` gets its
+    // intro kept out of the loop; pinned in the unit tests.)
+    assert_eq!(song.loop_frame, 0, "the tune has no intro to skip on a repeat");
+
+    // FNV-1a-64 over the interleaved sample words — the oracle's own,
+    // including the exact seed its code carries (decimal, one digit
+    // short of the textbook basis — that is what its numbers were made
+    // with, and matching that number is the whole point here).
+    let mut hash = 1_469_598_103_934_665_603u64;
+    for w in out.iter().take(175 * 44_100 * 2).map(|s| *s as u16) {
+        hash ^= u64::from(w);
+        hash = hash.wrapping_mul(0x100_0000_01b3);
+    }
+    assert_eq!(hash, 0x3217_dd91_8229_6463);
+}

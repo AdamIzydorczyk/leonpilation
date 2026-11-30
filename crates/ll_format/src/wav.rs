@@ -190,6 +190,62 @@ impl<'a> Wave<'a> {
             _ => None,
         }
     }
+
+    /// Decodes 16-bit signed PCM of ANY channel count to interleaved
+    /// `-1.0..=1.0` — the form a rendered music track is written in.
+    /// The sounds the level authored stay mono and go through
+    /// [`Self::to_f32_samples`]; this is for what this engine itself
+    /// writes, where stereo is the point (the MOD mix pans L,R,R,L).
+    ///
+    /// # Errors
+    ///
+    /// Not an error branch: `None` for any width or kind other than
+    /// 16-bit integer PCM.
+    #[must_use]
+    pub fn to_f32_interleaved(&self) -> Option<Vec<f32>> {
+        if self.format.sample_kind() != SampleKind::Int || self.format.bits != 16 {
+            return None;
+        }
+        Some(
+            self.data
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32_768.0)
+                .collect(),
+        )
+    }
+}
+
+/// Writes 16-bit signed PCM as a plain RIFF/WAVE: the shortest grammar
+/// this module's own parser reads, with no optional chunks. This is the
+/// only shape this engine ever writes — sound it plays comes from the
+/// shipped files verbatim, and only what the cooker renders (a music
+/// track) is written here.
+#[must_use]
+pub fn encode(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
+    let channels = usize::from(channels.max(1));
+    let data_len = samples.len() * 2;
+    let block_align = (channels * 2) as u16;
+    let mut out = Vec::with_capacity(44 + data_len);
+    let put32 = |out: &mut Vec<u8>, v: u32| out.extend_from_slice(&v.to_le_bytes());
+    let put16 = |out: &mut Vec<u8>, v: u16| out.extend_from_slice(&v.to_le_bytes());
+    out.extend_from_slice(b"RIFF");
+    put32(&mut out, 36 + data_len as u32);
+    out.extend_from_slice(b"WAVEfmt ");
+    put32(&mut out, 16);
+    put16(&mut out, PCM_INT);
+    put16(&mut out, channels as u16);
+    put32(&mut out, rate);
+    put32(&mut out, rate * u32::from(block_align));
+    put16(&mut out, block_align);
+    put16(&mut out, 16);
+    out.extend_from_slice(b"data");
+    put32(&mut out, data_len as u32);
+    for s in samples {
+        out.extend_from_slice(&s.to_le_bytes());
+    }
+    out
 }
 
 fn parse_fmt(body: &[u8], at: usize) -> Result<AudioFormat> {

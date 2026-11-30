@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use ll_format::{blk, des, mov, pal, pcx, pcm, plt, seq, wav};
+use ll_format::{blk, des, modmusic, mov, pal, pcx, pcm, plt, seq, wav};
 use ll_format::llrs::Container;
 
 use crate::cook::{
@@ -17,9 +17,9 @@ use crate::cook::{
     CookError,
 };
 use crate::manifest::{
-    self, BakedLayer, Blockade, Ground, LevelInfo, Manifest, ObjectAnim, ObjectPhysics,
-    PlacedObject, PointI32, PowerUp, Region, SizeU32, SoundEvent, SoundFormat, SpriteFrame,
-    SpriteSheet, StateTimeline,
+    self, BakedLayer, Blockade, Ground, LevelInfo, Manifest, MusicTrack, ObjectAnim,
+    ObjectPhysics, PlacedObject, PointI32, PowerUp, Region, SizeU32, SoundEvent, SoundFormat,
+    SpriteFrame, SpriteSheet, StateTimeline,
 };
 use crate::objects;
 
@@ -752,6 +752,49 @@ fn bake_walls(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) 
         .collect())
 }
 
+/// The module the level's `muzyka=` names, copied VERBATIM into the
+/// bundle — the same law every shipped sound obeys: what plays it is
+/// the game, and a `.MOD` is a program, not a baked asset. What the
+/// game's module player (`ll_format::modmusic`) will make of it is not
+/// decided here; the bytes are carried exactly as the archive holds
+/// them, and the parse below only says so out loud at bake time.
+fn bake_music(
+    level_dir: &Path,
+    sound_c: Option<&Container<'_>>,
+    level: &str,
+    name: &str,
+) -> Result<Option<MusicTrack>, CookError> {
+    let Some(sounds) = sound_c else {
+        log::warn!("{level} names music {name} but no SOUND archive was given: no music");
+        return Ok(None);
+    };
+    let Some(slot) = sounds.find(name) else {
+        log::warn!("{level} names music {name}; the SOUND archive has no such record");
+        return Ok(None);
+    };
+    let bytes = payload(sounds, slot)?;
+    match modmusic::Module::parse(bytes) {
+        Ok(m) => log::info!(
+            "{level} music: {name} — {} channels, {} positions, {} pattern slots",
+            m.channels,
+            m.positions.len(),
+            m.patterns
+        ),
+        Err(e) => log::warn!("{level} music: {name} is not a readable module ({e})"),
+    }
+    let music_dir = level_dir.join("music");
+    std::fs::create_dir_all(&music_dir).map_err(|e| CookError::Io {
+        path: music_dir.display().to_string(),
+        source: e,
+    })?;
+    let stored = name.to_lowercase();
+    write_bytes(&music_dir.join(&stored), bytes)?;
+    Ok(Some(MusicTrack {
+        name: stored.clone(),
+        file: format!("music/{stored}"),
+    }))
+}
+
 /// The level's own sound list, resolved to real samples, plus the music
 /// track its descriptor names.
 ///
@@ -774,8 +817,11 @@ fn bake_sounds(
     etapy_hd: &Container<'_>,
     level: &str,
     level_des: &des::LevelDes,
-) -> Result<(Vec<SoundEvent>, Option<String>), CookError> {
-    let music = level_des.get("muzyka").map(str::to_owned);
+) -> Result<(Vec<SoundEvent>, Option<MusicTrack>), CookError> {
+    let music = match level_des.get("muzyka") {
+        Some(name) => bake_music(level_dir, sound_c, level, name)?,
+        None => None,
+    };
     let Some(list_name) = level_des.get("sample") else {
         return Ok((Vec::new(), music));
     };
