@@ -7,7 +7,7 @@ use wgpu::{CurrentSurfaceTexture, Surface, SurfaceConfiguration, SurfaceTarget};
 
 use crate::camera::Camera;
 use crate::error::{FrameUnavailable, RenderError};
-use crate::renderer::{Lens, Output, Renderer, Sprite};
+use crate::renderer::{CLEAR_WINDOW, DrawRect, Lens, Output, Renderer, Sprite};
 
 /// A configured surface bound to a window.
 pub struct WindowBinding<'a> {
@@ -86,10 +86,13 @@ impl Renderer {
         }
     }
 
-    /// Draw one frame to an acquired swapchain image.
+    /// Draw one frame to an acquired swapchain image, confined to a
+    /// rectangle of it (`aspect_fit`): the picture keeps ITS shape,
+    /// and the surface's spare margin is cleared to black.
     pub fn draw_to_window(
         &mut self,
         frame: &Frame,
+        rect: &DrawRect,
         camera: &Camera,
         sprites: &[Sprite],
     ) {
@@ -98,14 +101,15 @@ impl Renderer {
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
         let format = frame.surface_texture.texture.format();
-        self.draw_to_view(&view, format, camera, sprites);
+        self.draw_to_view_at(&view, format, camera, sprites, Some(rect), CLEAR_WINDOW);
     }
 
     /// Draw one frame through the armor lens (see [`Renderer::draw_with_lens`])
-    /// to an acquired swapchain image.
+    /// to an acquired swapchain image, confined to a rectangle of it.
     pub fn draw_to_window_with_lens(
         &mut self,
         frame: &Frame,
+        rect: &DrawRect,
         camera: &Camera,
         sprites: &[Sprite],
         lens: &Lens,
@@ -116,7 +120,7 @@ impl Renderer {
             .create_view(&wgpu::TextureViewDescriptor::default());
         let tex = &frame.surface_texture.texture;
         let out = Output::new(&view, tex.format(), tex.width(), tex.height());
-        self.draw_composited(&out, camera, sprites, lens);
+        self.draw_composited(&out, camera, sprites, lens, Some(rect), CLEAR_WINDOW);
     }
 
     /// Present the drawn frame.

@@ -13,7 +13,10 @@ use anyhow::Result;
 use clap::Parser;
 use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, Region, StateTimeline, FILM_LEVEL_END};
 use ll_format::is;
-use ll_render::{Camera, FrameUnavailable, Lens, Renderer, Sprite, SpriteMode, TexId, WindowBinding};
+use ll_render::{
+    Camera, DrawRect, FrameUnavailable, Lens, Renderer, Sprite, SpriteMode, TexId, WindowBinding,
+    aspect_fit,
+};
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -169,6 +172,28 @@ struct Args {
     /// output device gets anyway.
     #[arg(long)]
     mute: bool,
+    /// Test aid: ask the window for this size instead of 1280×720. The
+    /// game's picture is 16:9 whatever shape the window has, so a
+    /// window of another shape (a fullscreen on a 16:10 panel, the
+    /// case the user reported) has to be reachable from one command to
+    /// be checked. With `--shot` the saved frame is then the WHOLE
+    /// window — the picture and the black margin beside it — because
+    /// that margin is what such a check is about.
+    #[arg(long, value_name = "W,H", value_parser = parse_wh, hide = true)]
+    window: Option<(u32, u32)>,
+}
+
+/// `--window W,H` value parser.
+fn parse_wh(s: &str) -> Result<(u32, u32), String> {
+    let (w, h) = s.split_once(',').ok_or_else(|| "expected W,H".to_owned())?;
+    let (w, h) = (
+        w.trim().parse::<u32>().map_err(|_| "bad W")?,
+        h.trim().parse::<u32>().map_err(|_| "bad H")?,
+    );
+    if w < 64 || h < 64 {
+        return Err("the window is at least 64x64".to_owned());
+    }
+    Ok((w, h))
 }
 
 /// `--spawn X,Y` value parser.
@@ -513,12 +538,16 @@ struct TitleShow {
 
 impl Game {
     fn init(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
+        // The default frame is 1280×720 — exactly the picture's shape,
+        // so normally no margin is ever drawn. `--window` asks for
+        // another shape, which is how the letterbox is checked.
+        let (win_w, win_h) = self.args.window.unwrap_or((1280, 720));
         let window = std::sync::Arc::new(
             event_loop
                 .create_window(
                     WindowAttributes::default()
                         .with_title("Lew Leon — ZARIA.01 (WIP)")
-                        .with_inner_size(winit::dpi::PhysicalSize::new(1280, 720)),
+                        .with_inner_size(winit::dpi::PhysicalSize::new(win_w, win_h)),
                 )
                 .map_err(|e| anyhow::anyhow!("window: {e}"))?,
         );
@@ -1059,7 +1088,7 @@ impl Game {
         if self.music_on && !self.plays_films() {
             self.sound.play_music();
         }
-        let (vw, vh) = self.view_size(size.width, size.height);
+        let (vw, vh) = view_size(self.zoom, size.width, size.height);
         let (ww, wh) = world_size(&level);
         let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh);
 
@@ -1084,10 +1113,6 @@ impl Game {
             self.show_title();
         }
         Ok(())
-    }
-
-    fn view_size(&self, win_w: u32, win_h: u32) -> (f32, f32) {
-        (win_w as f32 / self.zoom, win_h as f32 / self.zoom)
     }
 
     fn on_key(&mut self, event: &KeyEvent, event_loop: &ActiveEventLoop) {
@@ -1176,6 +1201,21 @@ impl Game {
                 self.resize_view();
             }
             KeyCode::KeyR if down => self.reset_lion(),
+            // Fullscreen (F11). What changes here is the WINDOW's shape
+            // and nothing else: the picture keeps ITS 16:9 shape and
+            // takes black margin on a panel of another one, so
+            // fullscreen cannot stretch the game (2026-11-30, the user:
+            // "full screen not works propertly it change proportion of
+            // screen, by default it should be static").
+            KeyCode::F11 if down && !event.repeat => {
+                if let Some(window) = self.window.as_ref() {
+                    let go = window.fullscreen().is_none();
+                    window.set_fullscreen(
+                        go.then_some(winit::window::Fullscreen::Borderless(None)),
+                    );
+                    log::info!("fullscreen: {}", if go { "on" } else { "off" });
+                }
+            }
             // The equipment cycle is an edge action: one switch per
             // press, so held-key auto-repeat must not blur it. Tab
             // is the primary key; E/Q are there in case the window
@@ -1228,7 +1268,7 @@ impl Game {
             return;
         };
         let size = window.inner_size();
-        let (vw, vh) = self.view_size(size.width, size.height);
+        let (vw, vh) = view_size(self.zoom, size.width, size.height);
         let (ww, wh) = world_size(level);
         if let Some(cam) = self.cam.as_mut() {
             cam.set_view_size(vw, vh, ww, wh);
@@ -2363,11 +2403,13 @@ impl Game {
         };
         match renderer.begin_frame(surface) {
             Ok(frame) => {
+                let size = self.window.as_ref().unwrap().inner_size();
+                let rect = draw_rect(size.width, size.height);
                 match &armor_lens {
                     Some(lens) => {
-                        renderer.draw_to_window_with_lens(&frame, &camera, &sprites, lens)
+                        renderer.draw_to_window_with_lens(&frame, &rect, &camera, &sprites, lens)
                     }
-                    None => renderer.draw_to_window(&frame, &camera, &sprites),
+                    None => renderer.draw_to_window(&frame, &rect, &camera, &sprites),
                 }
                 renderer.end_frame(frame);
             }
@@ -2383,15 +2425,35 @@ impl Game {
 
         // Last frame of a `--frames`/`--script` run with --shot:
         // save what the simulation ended looking like (visible check
-        // of time-relative states, e.g. a mid-throw frame).
+        // of time-relative states, e.g. a mid-throw frame). A run that
+        // asked for a window of another shape (`--window`) saves the
+        // WHOLE window instead: on such a surface the margin beside the
+        // picture is part of what the player sees, and it is the thing
+        // that check is about.
         if self.done()
             && let (Some(path), Some(renderer)) = (self.args.shot.clone(), &mut self.renderer)
         {
-            let (pw, ph) = (camera.view_width.max(1.0) as u32, camera.view_height.max(1.0) as u32);
+            let whole_window = self.args.window.is_some();
+            let (pw, ph) = if whole_window {
+                let s = self.window.as_ref().unwrap().inner_size();
+                (s.width.max(1), s.height.max(1))
+            } else {
+                (camera.view_width.max(1.0) as u32, camera.view_height.max(1.0) as u32)
+            };
             let target = renderer.create_render_target("end-shot", pw, ph);
-            match &armor_lens {
-                Some(lens) => renderer.draw_with_lens(&target, &camera, &sprites, lens),
-                None => renderer.draw(&target, &camera, &sprites),
+            if whole_window {
+                let rect = draw_rect(pw, ph);
+                match &armor_lens {
+                    Some(lens) => renderer.draw_window_into_with_lens(
+                        &target, &rect, &camera, &sprites, lens,
+                    ),
+                    None => renderer.draw_window_into(&target, &rect, &camera, &sprites),
+                }
+            } else {
+                match &armor_lens {
+                    Some(lens) => renderer.draw_with_lens(&target, &camera, &sprites, lens),
+                    None => renderer.draw(&target, &camera, &sprites),
+                }
             }
             match renderer.read_rgba(&target) {
                 Ok(rgba) => {
@@ -2501,12 +2563,13 @@ impl Game {
             return;
         };
         let size = window.inner_size();
-        let (sw, sh) = (size.width as f32, size.height as f32);
+        let rect = draw_rect(size.width, size.height);
+        let (sw, sh) = view_size(self.zoom, size.width, size.height);
         let [x, y, dw, dh] = films::fit(w as f32, h as f32, sw, sh);
         let camera = Camera::new(0.0, 0.0, sw, sh);
-        // BLACK first, the whole window: the card's own screen is a
-        // black one, and the band this window's shape leaves beside
-        // it belongs to that screen, not to the level underneath.
+        // BLACK first, the whole picture: the card's own screen is a
+        // black one, and the band this picture's shape leaves beside
+        // the card belongs to that screen, not to the level underneath.
         let card = Sprite {
             tex,
             src: [0, 0, w, h],
@@ -2527,7 +2590,7 @@ impl Game {
         };
         match renderer.begin_frame(surface) {
             Ok(frame) => {
-                renderer.draw_to_window(&frame, &camera, &sprites);
+                renderer.draw_to_window(&frame, &rect, &camera, &sprites);
                 renderer.end_frame(frame);
             }
             Err(
@@ -2637,7 +2700,8 @@ impl Game {
             return;
         };
         let size = window.inner_size();
-        let (sw, sh) = (size.width as f32, size.height as f32);
+        let rect = draw_rect(size.width, size.height);
+        let (sw, sh) = view_size(self.zoom, size.width, size.height);
         let [x, y, dw, dh] = films::fit(w as f32, h as f32, sw, sh);
         let camera = Camera::new(0.0, 0.0, sw, sh);
         let sprites = [Sprite {
@@ -2648,7 +2712,7 @@ impl Game {
         }];
         match renderer.begin_frame(surface) {
             Ok(frame) => {
-                renderer.draw_to_window(&frame, &camera, &sprites);
+                renderer.draw_to_window(&frame, &rect, &camera, &sprites);
                 renderer.end_frame(frame);
             }
             Err(
@@ -3943,6 +4007,39 @@ impl FightVariant {
             FightVariant::Up => 2,
         }
     }
+}
+
+/// The picture's shape: 16:9, static — the game's, never the
+/// window's. The default window (1280×720) is exactly this shape, so
+/// normally there are no bars at all; a window of another shape — a
+/// fullscreen on a 16:10 panel, a dragged side — gets black margins,
+/// never a stretched game.
+const VIEW_ASPECT_W: u32 = 16;
+const VIEW_ASPECT_H: u32 = 9;
+
+/// The shape of THE PICTURE inside a given window: 16:9, always, and
+/// centered — whatever shape the window has (2026-11-30, the user:
+/// "game by default should be in 16:9 proportion"; fullscreen used to
+/// change the screen's proportions). The world, the title card, the
+/// death cut and the films are all drawn into this rectangle; the
+/// window's spare margin is cleared to black and nothing is ever
+/// stretched. A 16:9 window — the default, 1280×720 — gets all of it.
+fn draw_rect(surface_w: u32, surface_h: u32) -> DrawRect {
+    aspect_fit(surface_w, surface_h, VIEW_ASPECT_W, VIEW_ASPECT_H)
+}
+
+/// What a window of this size shows, in world px: the PICTURE's
+/// pixels — the 16:9 rectangle the frame draws into — over the zoom.
+/// A window of another shape has the same picture and wider margins,
+/// never a wider view: the camera and the letterbox always agree,
+/// which is what keeps the game's proportions static (the user,
+/// 2026-11-30: fullscreen "changes the proportion of the screen").
+fn view_size(zoom: f32, win_w: u32, win_h: u32) -> (f32, f32) {
+    let r = draw_rect(win_w, win_h);
+    (
+        r.width as f32 / zoom,
+        r.height as f32 / zoom,
+    )
 }
 
 /// Half of a hurt body's blink cycle, in physics steps: one iteration
@@ -5872,12 +5969,15 @@ fn sheet_frame<'a>(
 /// that tool's frame.
 ///
 /// Like the original, the interface belongs to the SCREEN, not to
-/// the world: it is authored for the 320x200 picture the game
-/// shows, so it scales with the current view (`view/320` per art
-/// px) and hangs at its authored distance from the view's bottom
-/// corners — identical proportion and layout at any window size or
-/// zoom. The head and the digits are live: the `energia` sheet IS the
-/// energy meter (its ten frames are the lion's face fading to a bald
+/// the world: it is authored for the picture the game shows, so it
+/// scales with that picture and hangs at its authored distance from
+/// the picture's bottom corners — identical proportion and layout at
+/// any window size or zoom. The screen it is measured against is HALF
+/// the authored 320x200 one (see `HUD_HALF` in the body): at the
+/// playing zooms the authored size filled a third of the picture, and
+/// the user asked for it scaled down (2026-11-30). The head and the
+/// digits are live: the `energia` sheet IS the energy meter (its ten
+/// frames are the lion's face fading to a bald
 /// head), and `cyfryd` counts the lives the level started with and the
 /// ones his energy has since cost (reference PR-550: the level-start
 /// verb lands energy 100 and 5 lives).
@@ -5890,12 +5990,22 @@ fn hud_sprites(
 ) -> Vec<Sprite> {
     const SCREEN_W: f32 = 320.0;
     const SCREEN_H: f32 = 200.0;
+    // The belt is authored for the original's full 320-px screen, but
+    // this game's view shows 320 world px at 6× zoom only — at the
+    // playing zooms the belt at 1:1 with that screen fills a third of
+    // the picture. The user, 2026-11-30: "hud is too big in current
+    // resolution, should be scaled down" — so the screen the belt is
+    // measured against is HALF the authored one: the panel and the
+    // head keep their authored shape and proportions, at half their
+    // authored share of the picture, the same at every window size
+    // and zoom.
+    const HUD_HALF: f32 = 0.5;
     let mut out = Vec::new();
 
     // Art px -> world px for the CURRENT view; positions are kept
     // at their authored distance from the bottom edge and the near
     // side (the view may show less than the full 200 rows).
-    let s = cam.view_w / SCREEN_W;
+    let s = cam.view_w / SCREEN_W * HUD_HALF;
     let place = |x: i32, y: i32| -> (f32, f32) {
         let sx = if (x as f32) < SCREEN_W / 2.0 {
             cam.left + x as f32 * s
@@ -8282,6 +8392,44 @@ mod tests {
             "--steps wins, and it is the step the run stops ON"
         );
         assert_eq!(sim_target(None, None), u64::MAX, "playing has no end");
+    }
+
+    /// The picture's shape is the game's, not the window's. Whatever
+    /// shape a window or a fullscreen has, the view it shows is the
+    /// same 16:9 world area at the same scale — a taller or wider
+    /// window buys black margin, never more (or stretched) world
+    /// (2026-11-30, the user: fullscreen "changes the proportion of
+    /// the screen", "game by default should be in 16:9 proportion").
+    #[test]
+    fn every_window_shape_shows_the_same_16_9_picture() {
+        const ZOOM: f32 = 2.0;
+        let (base_w, base_h) = view_size(ZOOM, 1280, 720);
+        assert!(
+            (base_w / base_h - 16.0 / 9.0).abs() < 0.01,
+            "the default window shows a 16:9 view: {base_w}x{base_h}"
+        );
+        for (w, h) in [(1920, 1080), (1920, 1200), (1366, 768), (1000, 1000)] {
+            let (vw, vh) = view_size(ZOOM, w, h);
+            assert!(
+                (vw / vh - 16.0 / 9.0).abs() < 0.02,
+                "{w}x{h} gave a stretched view: {vw}x{vh}"
+            );
+            if w <= 1280 {
+                assert!(
+                    vw <= base_w + 0.01,
+                    "{w}x{h} shows MORE world than the default window: {vw} > {base_w}"
+                );
+            }
+            // A window WIDER than 16:9 shows exactly what a 16:9 window
+            // of the same height shows, at the same scale: the spare
+            // width is margin, not view.
+            let fit_w = ((h as f32 * 16.0 / 9.0) as u32).min(w);
+            let (same_h, same_v) = view_size(ZOOM, fit_w, h);
+            assert!(
+                (vw - same_h).abs() < 1.0 && (vh - same_v).abs() < 1.0,
+                "{w}x{h}: the extra width changed the view: {vw}x{vh} vs {same_h}x{same_v}"
+            );
+        }
     }
 
     /// Which row of the strip's repeat a column tiling shows at height

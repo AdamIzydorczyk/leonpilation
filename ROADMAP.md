@@ -720,6 +720,24 @@ too: the `.MOD` the level names is carried verbatim and rendered at
 load by `ll_format::modmusic`, its player verified bit-for-bit against
 the shipped game's own; the tune plays with the level, loops at its
 table's seam, and `M` hushes it.
+The SHAPE of the picture is DONE
+too, and it is the game's shape, not the window's: every frame goes
+into the largest 16:9 rectangle the surface holds (`aspect_fit` → a
+`DrawRect`, the pass run there by viewport + scissor), its margin
+cleared black, the camera's view divided by that rectangle instead of
+the window, and the cards, the deflation and the films framed the same
+way — so no window shape stretches anything and a fullscreen on a
+non-16:9 panel gets black bars, never a wider view (2026-11-30, the
+user: fullscreen "change[s] proportion of screen", "by default it
+should be static"; "game by defaul should be in 16:9 proportion").
+winit 0.30 offers no aspect-ratio constraint, so the letterbox is the
+only enforceable law; `F11` frames the game fullscreen to see it, and
+`--window W,H --shot` writes the whole window, bars and all. The
+interface is framed with it: the belt measures itself against HALF the
+authored 320×200 screen, because at the playing zooms the authored
+size filled a third of the picture (the user, same conversation: "hud
+is to big in current resolution, should be scaled down") — same art,
+same corners, same order, half the share, at any zoom.
 Accept: from process start, through intro/menu, into a
 level, with sound.
 

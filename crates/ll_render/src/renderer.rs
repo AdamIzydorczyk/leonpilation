@@ -119,6 +119,52 @@ pub struct Lens {
     pub band: f32,
 }
 
+/// A rectangle inside a drawing destination, in its px. The game draws
+/// its picture into one of these — never the whole surface — so the
+/// picture keeps ITS shape whatever shape the window has: the pass
+/// runs in this rectangle (viewport + scissor) and the surface's
+/// spare margin keeps only the clear colour, which for a window is
+/// black (see [`aspect_fit`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DrawRect {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// The largest `width:height` picture that fits in a surface, centered
+/// in it: the letterbox. A surface of exactly that shape IS the whole
+/// surface, bars and all; any other shape gets the margins, never a
+/// stretched picture.
+pub fn aspect_fit(surface_w: u32, surface_h: u32, width: u32, height: u32) -> DrawRect {
+    let (w, h) = (u64::from(surface_w.max(1)), u64::from(surface_h.max(1)));
+    let (ar_w, ar_h) = (u64::from(width.max(1)), u64::from(height.max(1)));
+    let (dw, dh) = if w * ar_h >= h * ar_w {
+        (h * ar_w / ar_h, h)
+    } else {
+        (w, w * ar_h / ar_w)
+    };
+    DrawRect {
+        x: ((w - dw) / 2) as u32,
+        y: ((h - dh) / 2) as u32,
+        // Never an empty rectangle: a window that has no size yet
+        // (a first frame before its first resize) still gets one
+        // pixel to draw into, and the view maths above never divides
+        // through a zero.
+        width: dw.max(1) as u32,
+        height: dh.max(1) as u32,
+    }
+}
+
+/// What an offscreen target starts as: nothing, so a composed image
+/// keeps its alpha (the cooked art and the readbacks depend on it).
+const CLEAR_OFFSCREEN: wgpu::Color = wgpu::Color::TRANSPARENT;
+
+/// What a window starts as: black. A `--shot` of a letterboxed window
+/// reads the whole surface, so the margins are part of the picture.
+pub(crate) const CLEAR_WINDOW: wgpu::Color = wgpu::Color::BLACK;
+
 /// One drawing destination bundled — a swapchain image or a target — as
 /// the passes below need it: the view, its format, its pixel size.
 pub(crate) struct Output<'a> {
@@ -174,14 +220,33 @@ struct LensUniform {
     _pad: [f32; 4],
 }
 
-/// Where a [`Lens`]'s mask rectangle stands in a target of the given
-/// pixel size, seen through `camera`: the world rectangle in target
-/// pixels. Signed widths are kept — the shape of a mirrored figure
-/// mirrors with it, because the mask uv runs backwards along with the
-/// rectangle it maps into.
-fn lens_rect_px(camera: &Camera, target: (f32, f32), dst: [f32; 4]) -> ([f32; 2], [f32; 2]) {
-    let (sx, sy) = (target.0 / camera.view_width, target.1 / camera.view_height);
-    ([(dst[0] - camera.left) * sx, (dst[1] - camera.top) * sy], [dst[2] * sx, dst[3] * sy])
+/// Where THE PICTURE stands inside a destination: its origin in the
+/// destination's px, and the picture's px per world px. Without a
+/// rectangle the picture is the whole destination; with one
+/// ([`aspect_fit`]) it is that rectangle, and the world's px are the
+/// rectangle's px over the view — never the whole surface's, which is
+/// what would stretch the game on a window of another shape.
+fn picture_map(out: &Output<'_>, rect: Option<&DrawRect>) -> (f32, f32, f32, f32) {
+    let (x, y, w, h) =
+        rect.map_or((0, 0, out.width, out.height), |r| (r.x, r.y, r.width, r.height));
+    (x as f32, y as f32, w.max(1) as f32, h.max(1) as f32)
+}
+
+/// Where a [`Lens`]'s mask rectangle stands in a destination: the world
+/// rectangle in its pixels, seen through `camera`. Signed widths are
+/// kept — the shape of a mirrored figure mirrors with it, because the
+/// mask uv runs backwards along with the rectangle it maps into.
+fn lens_rect_px(
+    camera: &Camera,
+    picture: (f32, f32, f32, f32),
+    dst: [f32; 4],
+) -> ([f32; 2], [f32; 2]) {
+    let (ox, oy, pw, ph) = picture;
+    let (sx, sy) = (pw / camera.view_width, ph / camera.view_height);
+    (
+        [ox + (dst[0] - camera.left) * sx, oy + (dst[1] - camera.top) * sy],
+        [dst[2] * sx, dst[3] * sy],
+    )
 }
 
 struct TextureEntry {
@@ -664,6 +729,47 @@ impl Renderer {
         self.draw_to_view(&target.view, target.texture.format(), camera, sprites);
     }
 
+    /// Draw one frame into a rectangle of an offscreen target the way a
+    /// WINDOW does: the whole target is cleared to black first, so the
+    /// margin outside the rectangle is part of the picture. That is the
+    /// only difference from [`Renderer::draw`], and it is what makes a
+    /// letterboxed window verifiable from a readback.
+    pub fn draw_window_into(
+        &mut self,
+        target: &RenderTarget,
+        rect: &DrawRect,
+        camera: &Camera,
+        sprites: &[Sprite],
+    ) {
+        self.draw_to_view_at(
+            &target.view,
+            target.texture.format(),
+            camera,
+            sprites,
+            Some(rect),
+            CLEAR_WINDOW,
+        );
+    }
+
+    /// The armor lens through the same window frame (see
+    /// [`Renderer::draw_window_into`]).
+    pub fn draw_window_into_with_lens(
+        &mut self,
+        target: &RenderTarget,
+        rect: &DrawRect,
+        camera: &Camera,
+        sprites: &[Sprite],
+        lens: &Lens,
+    ) {
+        let out = Output::new(
+            &target.view,
+            target.texture.format(),
+            target.width,
+            target.height,
+        );
+        self.draw_composited(&out, camera, sprites, lens, Some(rect), CLEAR_WINDOW);
+    }
+
     /// Batch sprites by texture WITHOUT losing the game's draw order:
     /// each texture's batch runs where that sheet first appears in the
     /// list, so "later = on top" holds across batches too, not just
@@ -688,8 +794,39 @@ impl Renderer {
         camera: &Camera,
         sprites: &[Sprite],
     ) {
-        let batched = self.batched(sprites);
-        self.sprite_pass(view, format, camera, &batched);
+        self.sprite_pass(
+            view,
+            format,
+            camera,
+            &self.batched(sprites),
+            None,
+            CLEAR_OFFSCREEN,
+        );
+    }
+
+    /// The same, run inside `rect` when one is given: the pass'
+    /// viewport and scissor are that rectangle, so the picture lands
+    /// there at its own shape and the rest of the view is only what
+    /// `clear` left behind. This is how a window draws: the game's
+    /// picture keeps ITS shape, and the window's spare margin is
+    /// black (`CLEAR_WINDOW`).
+    pub(crate) fn draw_to_view_at(
+        &mut self,
+        view: &wgpu::TextureView,
+        format: wgpu::TextureFormat,
+        camera: &Camera,
+        sprites: &[Sprite],
+        rect: Option<&DrawRect>,
+        clear: wgpu::Color,
+    ) {
+        self.sprite_pass(
+            view,
+            format,
+            camera,
+            &self.batched(sprites),
+            rect,
+            clear,
+        );
     }
 
     /// Draw one frame through the armor lens: the world first as itself,
@@ -715,6 +852,8 @@ impl Renderer {
             camera,
             sprites,
             lens,
+            None,
+            CLEAR_OFFSCREEN,
         );
     }
 
@@ -724,15 +863,28 @@ impl Renderer {
         camera: &Camera,
         sprites: &[Sprite],
         lens: &Lens,
+        rect: Option<&DrawRect>,
+        clear: wgpu::Color,
     ) {
         let batched = self.batched(sprites);
+        // The scene target is the size of the destination, and the world
+        // pass runs in the same rectangle inside it: the composite then
+        // samples it by absolute pixel, so the two line up exactly and
+        // the bars stay bars.
         let (width, height) = (out.width, out.height);
         if self.lens_scene.as_ref().is_none_or(|t| t.width != width || t.height != height) {
             self.lens_scene = Some(self.create_render_target("lens-scene", width, height));
         }
         let scene_view = self.lens_scene.as_ref().expect("just made").view.clone();
-        self.sprite_pass(&scene_view, OFFSCREEN_FORMAT, camera, &batched);
-        self.lens_pass(out, camera, lens, &scene_view);
+        self.sprite_pass(
+            &scene_view,
+            OFFSCREEN_FORMAT,
+            camera,
+            &batched,
+            rect,
+            CLEAR_OFFSCREEN,
+        );
+        self.lens_pass(out, camera, lens, &scene_view, rect, clear);
     }
 
     /// The composite itself: one fullscreen triangle, the scene to bend,
@@ -743,13 +895,15 @@ impl Renderer {
         camera: &Camera,
         lens: &Lens,
         scene_view: &wgpu::TextureView,
+        rect: Option<&DrawRect>,
+        clear: wgpu::Color,
     ) {
-        let (tw, th) = (out.width as f32, out.height as f32);
-        let (mask_pos, mask_size) = lens_rect_px(camera, (tw, th), lens.mask.dst);
+        let picture = picture_map(out, rect);
+        let (mask_pos, mask_size) = lens_rect_px(camera, picture, lens.mask.dst);
         let entry = &self.textures[lens.mask.tex.0 as usize];
         let [sx, sy, sw, sh] = lens.mask.src;
-        // The knobs are world px; the target speaks its own px.
-        let zoom = tw / camera.view_width;
+        // The knobs are world px; the picture speaks its own px.
+        let zoom = picture.2 / camera.view_width;
         let uniform = LensUniform {
             src: [sx as f32, sy as f32, (sx + sw) as f32, (sy + sh) as f32],
             mask_pos,
@@ -798,7 +952,7 @@ impl Renderer {
                     resolve_target: None,
                     depth_slice: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                        load: wgpu::LoadOp::Clear(clear),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -809,6 +963,17 @@ impl Renderer {
             });
             pass.set_pipeline(&pipeline);
             pass.set_bind_group(0, &bind_group, &[]);
+            if let Some(r) = rect {
+                pass.set_scissor_rect(r.x, r.y, r.width, r.height);
+                pass.set_viewport(
+                    r.x as f32,
+                    r.y as f32,
+                    r.width as f32,
+                    r.height as f32,
+                    0.0,
+                    1.0,
+                );
+            }
             pass.draw(0..3, 0..1);
         }
         self.queue.submit(std::iter::once(encoder.finish()));
@@ -855,6 +1020,8 @@ impl Renderer {
         format: wgpu::TextureFormat,
         camera: &Camera,
         batched: &[(TexId, SpriteInstance)],
+        rect: Option<&DrawRect>,
+        clear: wgpu::Color,
     ) {
         let instances: Vec<SpriteInstance> = batched.iter().map(|(_, inst)| *inst).collect();
 
@@ -874,7 +1041,7 @@ impl Renderer {
                     resolve_target: None,
                     depth_slice: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                        load: wgpu::LoadOp::Clear(clear),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -883,6 +1050,17 @@ impl Renderer {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
+            if let Some(r) = rect {
+                pass.set_scissor_rect(r.x, r.y, r.width, r.height);
+                pass.set_viewport(
+                    r.x as f32,
+                    r.y as f32,
+                    r.width as f32,
+                    r.height as f32,
+                    0.0,
+                    1.0,
+                );
+            }
             if !instances.is_empty() {
                 let instance_buffer =
                     self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -969,15 +1147,128 @@ impl Renderer {
 mod tests {
     use super::*;
 
+    /// The picture's shape is the game's, not the window's: a pass
+    /// confined to a `DrawRect` draws ONLY inside it — the picture
+    /// keeps its shape at its own scale, and the margin keeps the
+    /// clear colour. This is the viewport/scissor path a window
+    /// draws through, checked against a target and a readback.
+    #[test]
+    fn a_letterboxed_pass_draws_only_inside_its_rectangle() {
+        let Ok(mut renderer) = pollster::block_on(Renderer::new()) else {
+            eprintln!("skip: no GPU adapter");
+            return;
+        };
+        const W: u32 = 64;
+        const H: u32 = 48;
+        let target = renderer.create_render_target("letterbox-test", W, H);
+        let tex = renderer.upload_rgba("white-px", 1, 1, &[255, 255, 255, 255]);
+        let rect = aspect_fit(W, H, 16, 9);
+        assert_eq!((rect.width, rect.height), (64, 36));
+        assert_eq!((rect.x, rect.y), (0, 6));
+
+        // A camera for the PICTURE, exactly as the game builds one:
+        // the view is the rectangle's shape, so a sprite covering the
+        // view must fill the rectangle and stop dead at its edges.
+        let (vw, vh) = (rect.width as f32, rect.height as f32);
+        let camera = Camera::new(0.0, 0.0, vw, vh);
+        let fill = Sprite {
+            tex,
+            src: [0, 0, 1, 1],
+            dst: [0.0, 0.0, vw, vh],
+            mode: SpriteMode::Normal,
+        };
+        renderer.draw_to_view_at(
+            &target.view,
+            target.texture.format(),
+            &camera,
+            &[fill],
+            Some(&rect),
+            CLEAR_OFFSCREEN,
+        );
+
+        let rgba = renderer.read_rgba(&target).unwrap();
+        let solid = |x: u32, y: u32| {
+            let i = ((y * W + x) as usize) * 4;
+            rgba[i] == 255 && rgba[i + 3] == 255
+        };
+        assert!(solid(1, rect.y + 1), "inside the rect: the picture");
+        assert!(
+            solid(W / 2, rect.y + rect.height / 2),
+            "the middle of it too"
+        );
+        assert!(!solid(W / 2, 1), "above the rect: only the clear colour");
+        assert!(!solid(W / 2, H - 2), "and below it");
+    }
+
+    /// The fit itself: the largest centered rectangle of the picture's
+    /// shape, never a stretched one.
+    #[test]
+    fn a_16_9_surface_gets_the_whole_of_it() {
+        let r = aspect_fit(1280, 720, 16, 9);
+        assert_eq!((r.x, r.y, r.width, r.height), (0, 0, 1280, 720));
+    }
+
+    #[test]
+    fn a_taller_window_gets_black_bars_top_and_bottom() {
+        let r = aspect_fit(1000, 1000, 16, 9);
+        assert_eq!((r.width, r.height), (1000, 562));
+        assert_eq!((r.x, r.y), (0, 219));
+    }
+
+    #[test]
+    fn a_wider_window_gets_black_bars_left_and_right() {
+        let r = aspect_fit(1920, 900, 16, 9);
+        assert_eq!((r.width, r.height), (1600, 900));
+        assert_eq!((r.x, r.y), (160, 0));
+    }
+
+    #[test]
+    fn no_surface_shape_stretches_the_picture() {
+        for (w, h) in [(1920, 1080), (1920, 1200), (1366, 768), (800, 600), (640, 480)] {
+            let r = aspect_fit(w, h, 16, 9);
+            assert!(r.width <= w && r.height <= h, "{w}x{h} -> {r:?}");
+            let given = f64::from(r.width) / f64::from(r.height);
+            assert!((given - 16.0 / 9.0).abs() < 0.01, "{w}x{h} -> {r:?}");
+        }
+    }
+
     /// Where the lens rectangle lands in target pixels, at any zoom and
     /// camera corner — and a mirrored figure (negative width) keeps its
     /// sign: the mask uv has to run backwards with it, not flip.
     #[test]
     fn the_lens_rect_follows_the_camera_and_the_mirror() {
         let cam = Camera::new(100.0, 50.0, 640.0, 360.0);
-        let (pos, size) = lens_rect_px(&cam, (1280.0, 720.0), [120.0, 60.0, -30.0, 50.0]);
+        let (pos, size) = lens_rect_px(&cam, (0.0, 0.0, 1280.0, 720.0), [120.0, 60.0, -30.0, 50.0]);
         assert_eq!(pos, [40.0, 20.0], "world (120,60) is target (40,20) at 2×");
         assert_eq!(size, [-60.0, 100.0], "the mirror is kept");
+    }
+
+    /// A letterboxed window moves the lens with the PICTURE, not with
+    /// the surface: the figure stands inside the rectangle at the
+    /// rectangle's scale, so the hole in the world lines up with the
+    /// world that was drawn there instead of drifting to a corner.
+    #[test]
+    fn the_lens_stands_in_the_letterboxed_picture_not_the_surface() {
+        let cam = Camera::new(100.0, 50.0, 800.0, 450.0);
+        let r = aspect_fit(1920, 1200, 16, 9);
+        assert_eq!((r.x, r.y, r.width, r.height), (0, 60, 1920, 1080));
+        let (pos, size) = lens_rect_px(&cam, picture_map_of(&r), [500.0, 300.0, 40.0, 60.0]);
+        // (500-100)/800 of the picture's width, inside the rect.
+        let near = |got: f32, want: f32| (got - want).abs() < 0.001;
+        assert!(
+            near(pos[0], 960.0) && near(pos[1], 660.0),
+            "the figure sits inside the bars: {pos:?}"
+        );
+        assert!(
+            near(size[0], 96.0) && near(size[1], 144.0),
+            "at the picture's scale (2.4×): {size:?}"
+        );
+    }
+
+    /// The lens' view of a rectangle, as `lens_pass` builds it from an
+    /// `Output` — spelled out here so the test does not need a GPU.
+    fn picture_map_of(r: &DrawRect) -> (f32, f32, f32, f32) {
+        (r.x as f32, r.y as f32, r.width as f32, r.height as f32)
     }
 
     /// The whole law of the lens, drawn for real: outside the shape the

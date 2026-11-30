@@ -16,7 +16,7 @@ formats and layer conventions; no architecture was copied from it.
 |---|---|
 | `crates/ll_format` | Hand-written, bounds-checked parsers for the legacy container formats (LLRS, PCX, PCM, SEQ, PAL, PLT, MOV, DES, MOD, IS) with `thiserror` diagnostics. |
 | `crates/ll_cook` | Offline conversion pipeline + `ll-cook` CLI: dumps legacy data (`dump`, `cat`) and bakes a level bundle (`cook`) into PNGs + a RON manifest. |
-| `crates/ll_render` | wgpu 30 renderer: orthographic camera, one instanced-quad pipeline, texture-batched sprites, two sprite draw modes (a frame's own pixels, or its edge only), offscreen render targets with pixel readback, and a window-surface lifecycle generic over any window provider. |
+| `crates/ll_render` | wgpu 30 renderer: orthographic camera, one instanced-quad pipeline, texture-batched sprites, two sprite draw modes (a frame's own pixels, or its edge only), offscreen render targets with pixel readback, a window-surface lifecycle generic over any window provider, and the letterbox law (`aspect_fit` → a `DrawRect` a pass runs inside, so a picture keeps ITS shape whatever shape the surface has). |
 | `crates/ll_game` | The ZARIA.01 vertical slice: winit event loop, asset loading, lion input + timeline animation, follow camera, creatures/gadgets/collectibles with a corner HUD, debug overlays. |
 
 ## Asset pipeline (cook once, ship PNG+RON)
@@ -63,6 +63,7 @@ cargo run -p ll_game            # assets_cooked/zaria-01, 1280×720
 | B | backdrop off/on (test view): every background layer drops out and the ground draws as solid lines |
 | R | reset to spawn |
 | +/- | zoom (1×–6×) |
+| F11 | fullscreen — the window's shape changes, the PICTURE's does not: it keeps its 16:9 and takes black margin (see "The picture's shape") |
 | M | hush the level's tune / bring it back (the tune starts with the level) |
 | Esc | quit |
 
@@ -107,6 +108,53 @@ scenery placed as objects (`PICT`/`ANIBACK`/`ANITAB` — including the
 out, the ground draws as SOLID lines, and what is left is exactly the
 interactive level: palms and their crowns, water, ladders, ropes, the
 catapult, fruit, tools, creatures and the lion. `B` toggles it live.
+
+## The picture's shape — 16:9, static (2026-11-30)
+
+The user: *"full screen not works propertly it change proportion of screen,
+by default it should be static"* and *"game by defaul should be in 16:9
+proportion"*. So the picture's shape is the GAME'S, never the window's:
+
+* every frame is drawn into the largest 16:9 rectangle that fits the
+  surface, centered in it — `ll_render::aspect_fit` → a `DrawRect`, and the
+  render pass runs inside that rectangle (viewport + scissor). The spare
+  margin of the surface is cleared to black and nothing is ever stretched;
+  a window that IS 16:9 gets all of it and no bars at all;
+* the camera agrees with that rectangle instead of the window
+  (`view_size` divides the RECTANGLE's px by the zoom), so a 16:10
+  fullscreen shows the same world at the same scale with black margin,
+  not more world;
+* the title card, the deflation on a lost life and the chapter films go
+  through the same rectangle, so no part of the game can be stretched by
+  the shape of a monitor;
+* winit 0.30 has no aspect-ratio constraint on a window, so the
+  letterbox is the only way to hold the shape — the window is still free
+  to be any shape. `F11` frames the game fullscreen to check it.
+
+`--window W,H` asks the window for another shape, and with `--shot` then
+saves the WHOLE window, bars included, since the margin is what such a
+check is about:
+
+```sh
+cargo run -p ll_game -q -- --window 1000,1000 --spawn "1150,660" \
+    --steps 400 --script "a1" --mute --shot /tmp/opencode/box.png
+#   → a 1000×1000 frame whose picture is 1000×562, centered: black
+#     margins of 219 px above and below, the level inside it at its right
+#     proportions, and the armor lens standing where the lion stands
+#     inside that picture (checked against the same run wearing nothing:
+#     the changed pixels are exactly his silhouette, 75×117 of them, at
+#     the picture's 2× scale — `the_lens_stands_in_the_letterboxed_picture_not_the_surface`).
+```
+
+**The interface scales with the picture, at half its authored share.** The
+belt is authored for the original's whole 320×200 screen, which at the
+playing zooms filled a third of the picture. The user, same conversation:
+*"hud is to big in current resolution, should be scaled down"*. So
+`hud_sprites` measures the belt against HALF that screen
+(`HUD_HALF = 0.5`): the head, the lives digits and the corner slot keep
+their authored shape, order and distance from the picture's corners, at
+half the share of the picture — the same at any window size and any zoom,
+and at zoom 2 they are exactly the size the original drew them.
 
 ## Live test scenarios
 
@@ -1597,9 +1645,9 @@ RUST_LOG=info,ll_game::sound=debug  # and the level says, in its own words:
 # 1.02 s, played at 13 400 → 1 216 ms.) The same run with `--mute` logs
 # "sound: --mute — the level runs silent" and ends on the SAME picture
 # (both halves of `--spawn "260,200" --steps 500 --script "a3"` write
-# cefa9accc1225c9b205076e7b123aa79f91f115aee11cb3fea588cf9e5f86ad7); with
+# a693cea36a737f3077ee1029240ccecde2a7b3f521cb14392d7080afbd956b7d); with
 # sound on, `--spawn "1500,190" --steps 600 --script "w4.9"` still ends at
-# bea0f98a20a0ea7f93fc77c4f309e42cad6c7b93fba565e2c024821135ed8664 — the
+# c6cb4d07d757a54a6431f3e36204308bddb3c06b31dc9976779006f5977b5668 — the
 # audio thread never reaches the simulation.
 cargo run -p ll_game -q -- --spawn "1150,660" --steps 400 --script "a1"
 RUST_LOG=info,ll_game::sound=debug  # the lion's own verbs, same one line each:
@@ -1611,7 +1659,7 @@ RUST_LOG=info,ll_game::sound=debug  # the lion's own verbs, same one line each:
 #   [DEBUG ll_game::sound] sound: jump.wav plays for 642 ms at the asked rate
 # Nothing about the run changes: `--spawn "1150,660" --steps 400 --script
 # "a1"` with `--mute` and without it both write
-# 4d6b0ec7abe5408ef14dcf37581042e0af253fb5f2ee0c275cfed7b088ec4764.
+# 13ea3c38cf5a90b4237ce8815d8bf70ca3352cf2811e77ac013c41731d8c9d89.
 cargo run -p ll_game -q -- --give stick --spawn "1455,225" --steps 500 \
     --script "e,e,a0.2,i0.3,x,i3"
 RUST_LOG=info,ll_game::sound=debug  # his hands: the work on a boulder,
@@ -1729,8 +1777,13 @@ cargo run -p ll_game -q -- --steps 700 --script "w6"
 #     slope (`sound::carry`: full at 150 px, gone past 450).
 # Every one of those scenarios ends on the same picture it ended on before
 # any of this existed, sound on or with `--mute`: `w4.9` from (1500,190)
-# at bea0f98a…, `a1` from (1150,660) at 4d6b0ec7…, `a3` from (260,200) at
-# cefa9acc…
+# at c6cb4d07…, `a1` from (1150,660) at 13ea3c38…, `a3` from (260,200) at
+# a693cea3…. Those three values moved once, on 2026-11-30, and only once:
+# the frame they end on is now the 16:9 picture, whose shape is the game's
+# and never the window's (see "The picture's shape"). A window the WM
+# hands back at 1280×721 — which is what this desktop does — now shows
+# exactly the 640×360 world px a 1280×720 one shows, where before the odd
+# pixel made the view 360.5 rows deep; the pin is steadier than it was.
 # THE TUNE. The level names it, the bundle carries it, the engine plays
 # it. `ZARIA1.DES`: `muzyka=zaria.mod`, and the SOUND record behind that
 # name is 177 836 bytes — exactly 1084 of header, 25 pattern slots of
@@ -1780,7 +1833,7 @@ RUST_LOG=info  # and the level says of its tune, at load:
 #                          slots, 181 s of music at 44100 Hz
 #   [INFO ll_game::sound] sound: zaria.mod plays for 181 s, looping at frame 0
 # `M` hushes it and brings it back at its start, and never anything
-# else. That run ends at cefa9acc… with the tune ON, exactly as it ends
+# else. That run ends at a693cea3… with the tune ON, exactly as it ends
 # with `--mute`: the tune is an output of the world like every other
 # sound, never an input to it.
 # THE CUTSCENE CODEC. A chapter's film carries the chapter's own name:
