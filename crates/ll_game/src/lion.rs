@@ -260,11 +260,12 @@ pub enum Tempo {
     LegacyLoopFrom(usize),
     /// The same, with the cycle bounded at BOTH ends: rows `from..to`
     /// repeat and nothing outside them ever comes back. A state's own
-    /// jump names where the rows it wants again BEGIN; it cannot say
-    /// where they END, and a state whose last row draws something the
-    /// cycle must not show needs that end written — see
-    /// `main::loop_rows`, which uses it for the one state on this level
-    /// whose authored cycle ends on a frame of him WITHOUT the radio.
+    /// jump names where the rows it wants again BEGIN — and the row that
+    /// carries the jump is where they END. The rows after it are the way
+    /// OUT, what the state would play if the loop were not taken, and a
+    /// cycle that ran on to the end of the list played them: see
+    /// `main::loop_rows` and the Walkman wait, whose reverse pass back to
+    /// the bag made the radio seem to be put away once a cycle.
     LegacyLoopBetween(usize, usize),
     /// The row list at the state-feed clock: each row for the
     /// milliseconds the record writes, DIVIDED by [`ROW_MS_PER_S`] —

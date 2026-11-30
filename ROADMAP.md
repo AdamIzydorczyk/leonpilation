@@ -1085,6 +1085,37 @@ outside a blink is identical (frame 420: 1665.7 both). Test:
 the level's own NOSOROG, whose `[A_RUN]` writes `SEMI_SOLID`, moved
 out of the meeting or left exactly in it.
 
+THE JUMP ENDS ITS OWN CYCLE (again the Walkman): "animation of
+using walkman is still badly looped, lion trying hide walkman
+during loop" (2026-11-30). The first cut at this only trimmed the
+state's LAST row, because that row draws `borring` frame 4 — the
+radio back in the bag — and the cycle had been running to the end of
+the list. The real reading is the reference build's own cursor law
+(`ported/ll_play.c`, PR-323): "`goto N` / `GOTO_REL n` rewrite the
+ROW CURSOR at the row's close… the jump does not suppress THAT, only
+the step of the row that carries the word". So a cycle is the rows
+from the jump's target up to and including the row that carries it,
+and the rows after that row are the way OUT — never reached while
+the jump keeps firing. `[A_BORRING]` marks its jump with a 0 ms
+row (`12,0`) at row 8, and five rows follow it: the reverse pass
+8,7,6,5,4, the radio from his mouth back into his hands. Cycling to
+the end of the list played them every cycle, and that is the radio
+"being hidden". `loop_rows` now returns `LegacyLoopBetween(target,
+marked + 1)`; where the marked row IS the last row that is exactly
+`LegacyLoopFrom`, which is what every other state on this level
+still gets, so nothing else moves. Read off the art to be sure of
+what the cycle is: frames 9…12 of `borring` have the HEADPHONES ON
+HIS HEAD (the dance), 5…8 are him taking the set out and putting it
+on — the way in, played once. Live: the walkman recipe's
+`action=Boring` samples were `7 10 8 5 12 6 10 7 9 12` (the radio
+back in his hands every cycle) and are `7` once then `10 9 12 11
+10 12 9 12`. Test: `the_walkman_wait_cycles_only_the_rows_its_own_
+jump_asks` — the span, the frames inside it, the reverse pass kept
+out, and the Animator asked directly: once the wait is entered, no
+way-out frame comes back. Open in the same reading: the animals'
+states still end their cycle at the end of the list; no animal on
+this level writes a `loops` pair, so this waits for ZARIA.02.
+
 OPEN, FROM THE USER (2026-11-30): "targeting for distance attack
 should be done on begining of animation, not same way like mlee
 attacks". A throw is aimed when the HAND OPENS today — `Creature::

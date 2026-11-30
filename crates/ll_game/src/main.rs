@@ -4236,41 +4236,42 @@ fn row_start_clock_ticks(tl: &StateTimeline, row: usize) -> i64 {
         as i64
 }
 
-/// The first frame of the Walkman wait's art (`A_BORRING`, `seq=borring`)
-/// that has the radio IN HIS HAND. Frames 0..4 are the way in — reaching
-/// into the bag, lifting the radio out — and frame 5 is the first one at
-/// his ear. Read off `borring.png` itself: frame 4's hand is empty.
-const BORRING_RADIO_FRAME: usize = 5;
-
-/// The rows a looping state repeats: the ones its own row named, and never
-/// the rows before them. The same reading the animals' and objects' states
-/// get (`creatures.rs`).
+/// The rows a looping state repeats: the ones its own row named — from the
+/// row its jump returns to, up to and including the row that carries the
+/// jump — and never the rows before them or after it. The same reading the
+/// animals' and objects' states get (`creatures.rs`), with the end drawn by
+/// the jump itself instead of by the end of the list.
 ///
-/// `[A_BORRING]` is the one state whose jump this engine does not take
-/// literally. Its `12,0` returns to its fifth row, and the cycle that
-/// ends on that row plays the row after it too — a frame of him with the
-/// radio NOT yet in his hand — so the headphones vanished and came back
-/// once a second, which the user named at once (2026-11-30): the walkman
-/// animation "is badly looped, lion hiding headphones in loop". A wait
-/// that repeats may not return to a frame without the thing it waits
-/// WITH, so its cycle ends before the first such frame; the reaching art
-/// stays what it is, a way in, played once.
+/// The end matters on this level's one free-running wait. `[A_BORRING]`
+/// writes `12,0` — frame 12 for no time at all, a marker — returning to its
+/// fifth row, and the five rows that follow the marker are the reverse pass
+/// back to the bag: frames 8,7,6,5,4 of `borring`, the radio from his mouth
+/// back into his hands. A cycle that runs on to the end of the list plays
+/// those, so the radio went back into his hands and out of sight once every
+/// cycle — which the user named twice (2026-11-30): the walkman animation
+/// "is badly looped, lion hiding headphones in loop", and after the first
+/// cut "still badly looped, lion trying hide walkman during loop". What the
+/// jump asks again is the dance he does with the headphones ON (frames
+/// 9…12); the reverse pass is the way OUT, the rows the state would play if
+/// the loop were not taken. The level writes it the same way everywhere:
+/// `[A_FG_PACKA]` returns at its row 15 to row 7 and only then has
+/// 5,4,3,2,1, and `[A_KILOF]` returns at row 11 to row 2 and only then has
+/// the thirteen rows of letting go.
 fn loop_rows(tl: &StateTimeline) -> Tempo {
     let authored = tl
         .loops
         .iter()
-        .find(|(_, to)| *to > 0 && *to < tl.timeline.len())
-        .map(|(_, to)| *to);
-    let (Some(from), true) = (authored, tl.state == "A_BORRING") else {
-        return authored.map_or(Tempo::LegacyLoop, Tempo::LegacyLoopFrom);
+        .find(|(at, to)| *at < tl.timeline.len() && *to > 0 && *to < tl.timeline.len())
+        .copied();
+    let Some((at, from)) = authored else {
+        return Tempo::LegacyLoop;
     };
-    let cycle_end = tl
-        .timeline
-        .iter()
-        .skip(from)
-        .position(|(frame, _)| *frame < BORRING_RADIO_FRAME)
-        .map_or(tl.timeline.len(), |at| from + at);
-    Tempo::LegacyLoopBetween(from, cycle_end.max(from + 1))
+    if at + 1 >= tl.timeline.len() {
+        // Nothing follows the jump: the cycle is the tail of the list,
+        // which is exactly what `LegacyLoopFrom` says.
+        return Tempo::LegacyLoopFrom(from);
+    }
+    Tempo::LegacyLoopBetween(from, (at + 1).max(from + 1))
 }
 
 /// One authored state's whole row list in fixed-step ticks: the same
@@ -7654,57 +7655,59 @@ mod tests {
         tl
     }
 
-    /// The Walkman wait is the one state whose own cycle this engine does
-    /// not take literally: `[A_BORRING]`'s jump returns to its fifth row
-    /// and the cycle ends on the row after it, which draws him WITHOUT
-    /// the radio in his hand — the headphones vanished once a second (the
-    /// user, 2026-11-30: "lion hiding headphones in loop"). What is
-    /// pinned is the cycle actually played, read off the shipped record.
+    /// A state's own jump says which rows it wants again, and it says both
+    /// ends of them: `[A_BORRING]` returns from its `12,0` marker to its
+    /// fifth row, so the cycle is the dance he does with the headphones ON
+    /// — never the five rows that follow the marker, the reverse pass back
+    /// to the bag. Running them was the radio going back into his hands
+    /// and out of sight once a cycle (the user, twice, 2026-11-30: "lion
+    /// hiding headphones in loop", then "still badly looped, lion trying
+    /// hide walkman during loop"). Pinned from the shipped record and from
+    /// the picture the cycle actually draws.
     #[test]
-    fn the_walkman_wait_never_cycles_back_to_a_frame_without_the_radio() {
+    fn the_walkman_wait_cycles_only_the_rows_its_own_jump_asks() {
         let m = zaria();
         let tl = m
             .animations
             .iter()
             .find(|a| a.state == "A_BORRING")
             .expect("the level's Walkman wait");
-        let Tempo::LegacyLoopBetween(from, to) = loop_rows(tl) else {
+        let (at, to) = tl.loops[0];
+        let Tempo::LegacyLoopBetween(from, end) = loop_rows(tl) else {
             panic!("the wait is a state that named its own cycle");
         };
-        assert!(
-            tl.timeline[from..]
-                .iter()
-                .any(|(frame, _)| *frame < BORRING_RADIO_FRAME),
-            "the cycle the record wrote does reach a frame without the radio"
+        assert_eq!(
+            (from, end),
+            (to, at + 1),
+            "the cycle is the jump's own span, not the rest of the list"
         );
-        assert!(
-            to < tl.timeline.len()
-                && tl.timeline[from..to]
-                    .iter()
-                    .all(|(frame, _)| *frame >= BORRING_RADIO_FRAME),
-            "the cycle this engine plays does not: {:?}",
-            &tl.timeline[from..to]
+        let cycle: Vec<usize> = tl.timeline[from..end].iter().map(|(f, _)| *f).collect();
+        assert_eq!(cycle, vec![9, 10, 11, 12, 12], "the dance, at its own rows");
+        let way_out: Vec<usize> = tl.timeline[end..].iter().map(|(f, _)| *f).collect();
+        assert_eq!(
+            way_out,
+            vec![8, 7, 6, 5, 4],
+            "the reverse pass back to the bag stays outside the cycle"
         );
-        // …and the picture agrees: playing the state's rows at the clock
-        // it plays them at, no frame of the repeating cycle is a reaching
-        // frame — those play once, on the way in.
-        let mut anim = Animator::new();
-        anim.set_timeline(tl, loop_rows(tl));
-        let mut reached = Vec::new();
-        for _ in 0..1_200 {
-            let frame = anim.advance(0.05);
-            if frame < BORRING_RADIO_FRAME {
-                reached.push(frame);
-            }
-        }
+        // …and the picture agrees: play the state at the clock it plays
+        // them at, and once the wait is entered no frame of the way out
+        // comes back — the radio stays off his hands and off his mind.
         let way_in = tl.timeline[..from]
             .iter()
             .map(|(_, d)| f64::from(*d) / 1000.0)
             .sum::<f64>();
-        assert!(
-            reached.len() <= (way_in / 0.05).ceil() as usize,
-            "the reaching frames play once, on the way in: {reached:?}"
-        );
+        let mut anim = Animator::new();
+        anim.set_timeline(tl, loop_rows(tl));
+        let mut shown = Vec::new();
+        let mut clock = 0.0;
+        for _ in 0..1_200 {
+            let frame = anim.advance(0.05);
+            clock += 0.05;
+            if clock > way_in + 0.05 && way_out.contains(&frame) {
+                shown.push(frame);
+            }
+        }
+        assert!(shown.is_empty(), "the way-out frames came back: {shown:?}");
     }
 
     /// The second half of a spent life's cut travels, at a real pace, and

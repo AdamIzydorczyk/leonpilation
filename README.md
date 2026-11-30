@@ -953,19 +953,37 @@ cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 # him sitting and its three are the ones that put him back up. A tool press,
 # a blow or letting go answers first, and so does being hit: his script
 # raises `A_DOSTAL` out of every state, and this is one of them.
-# THE CYCLE HOLDS A LISTENING POSE. A state's jump says where the rows it
-# wants again BEGIN; it cannot say where they END, and this list ends on a
-# row the cycle must not show: the jump back runs on to the END of the
-# row list, whose last row draws `borring` frame 4 — the radio back in
-# his bag. The headphones vanished once a second (the user, 2026-11-30:
-# "animation with walkmen is badly looped, lion hiding headphones in
-# loop"). A wait that repeats may not return to
-# a frame without the thing it waits WITH, so `loop_rows` closes THIS
-# state's cycle at its own far end and `Tempo::LegacyLoopBetween` repeats
-# exactly those rows — frames 5…12 of `borring`, the radio at his ear
-# throughout (`BORRING_RADIO_FRAME` is the first of them: frames 0…4 are
-# reaching into the bag). The reaching rows stay a way-in: they play once,
-# on the way into the wait, which is what they are.
+# THE JUMP SAYS WHERE THE CYCLE ENDS. A state's row gives the rows it
+# wants again both of their ends: from the row its jump returns TO, up to
+# and including the row that CARRIES the jump. That is the reference
+# build's own cursor law (`ported/ll_play.c` PR-323: "`goto N` /
+# `GOTO_REL n` rewrite the ROW CURSOR at the row's close… the jump does
+# not suppress THAT, only the step of the row that carries the word") —
+# the marked row plays, then the cursor is elsewhere, and the rows after
+# it are not reached while the jump keeps firing. `[A_BORRING]` is what
+# that is worth: its `12,0` — frame 12 for no time, a marker — returns
+# to its fifth row, and the five rows after the marker are the reverse
+# pass back to the bag, `borring` frames 8,7,6,5,4 with the radio from
+# his mouth back into his hands. Cycling to the end of the list plays
+# those, so the radio went back into his hands and out of sight once
+# every cycle — the user named it twice (2026-11-30: "animation with
+# walkmen is badly looped, lion hiding headphones in loop", and after
+# the first cut, which only trimmed the last row, "still badly looped,
+# lion trying hide walkman during loop"). What the jump asks again is
+# the dance in frames 9…12, which he does with the HEADPHONES ON (read
+# off `borring.png`: 9…12 have them on his head, and 5…8 are him
+# holding the set and putting it on). The reverse pass is the way OUT —
+# the rows the state would play if the loop were not taken — and the
+# reaching rows stay a way in, played once. The level writes the shape
+# the same way everywhere: `[A_FG_PACKA]` returns at its row 15 to row 7
+# and only then has 5,4,3,2,1; `[A_KILOF]` returns at row 11 to row 2
+# and only then has the thirteen rows of letting go. `loop_rows` now
+# takes the jump literally (`Tempo::LegacyLoopBetween(target, marked +
+# 1)`); a state whose jump sits on its last row is the same thing as
+# `LegacyLoopFrom`, which is what every other state here still gets.
+# Not yet read the same way: the animals' states (`creatures.rs`), whose
+# jump this engine ends at the end of the list. No animal on THIS level
+# writes a `loops` pair at all, so nothing changes until ZARIA.02.
 # THE SONG AND THE TUNE. Two of the level's own words say how the radio
 # and its music belong to each other: `smp_loop 0` on `[A_BORRING]`'s
 # first row — the song LOOPS, from its first sample — and the
@@ -989,6 +1007,16 @@ RUST_LOG=debug  # a ledge, then standing for longer than `[A_DRAP]`'s pass:
 #   [DEBUG ll_game] sound: the radio stands, looping, and the level's tune is off
 #   [DEBUG ll_game::lion] the radio is put away because he asked
 #   [DEBUG ll_game] sound: the radio is away and the level's tune plays again
+# And what the wait DRAWS while it stands, sampled through it (`-p ll_game`
+# with `RUST_LOG=ll_game=debug`, the `frame N: lion … frame=F` line, every
+# 60 steps = 0.5 s): the `action=Boring` samples are `frame=7` once, on the
+# way in, then `10 9 12 11 10 12 9 12` — frames 9…12 only, the dance with
+# the headphones on. Before this reading the same recipe sampled
+# `7 10 8 5 12 6 10 7 9 12`: the radio back in his hands (8,7,6,5) came
+# round again every cycle, which is the "lion trying hide walkman" the user
+# saw. `--steps 1350 / 1420 / 1490` of that run, cropped at the lion, show
+# it in the picture: three samples of the same pose, headphones on, radio
+# out of the loop.
 # Where it lands, from the row lists themselves: `[A_DRAP]`'s pass is 14.5
 # s of standing before the sit is armed; `[A_TO_BOR]`'s rows are 3 200 ms,
 # which is 384 steps of this engine's clock; the wait begins there, and
