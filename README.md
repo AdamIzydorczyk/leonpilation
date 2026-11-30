@@ -1178,7 +1178,9 @@ cargo run -p ll_game -q -- --spawn "1750,600" --script "i4"
 # (`scope=40,150`) is smaller than the reach that starts a swing: an
 # animal's body box is as wide as its own drawn frame (the rhino's is
 # 96 px) and the reach adds the 40 px the lion's own blow uses, so the
-# rhino bites at 80 px and notices at 40 — and until now the animal
+# rhino bites at 80 px and, until 2026-11-30, noticed at 40 (a rhino's
+# sideways notice has a floor now — the entry below this one's pictures)
+# — and until then the animal
 # played its `A_ATAK` rows facing wherever its patrol happened to be
 # going: art turned away from the lion whose energy it was taking.
 # ENGINE LAW: the first row of the attack state turns the animal to face
@@ -1201,6 +1203,35 @@ cargo run -p ll_game -q -- --no-bg --spawn "1900,600" --steps 340 \
 #     pixels that differ are the animal's own art: a 58x41 block at
 #     rows 285-342, cols 267-307, every one of its colours from the
 #     `nosorog_*` sheets. The lion stands behind it and is identical.
+# A RHINO IS MEANT TO BE SEEN COMING (the user, 2026-11-30: "rihno aggro
+# should be bit increased"). Its record is the only one on this level with a
+# notice box that is tall and thin — `scope=40,150`: 150 px up and down, 40
+# px along the path. Forty px is INSIDE its own strike (its drawn body is 96
+# px wide and the reach adds the 40 px the lion's blow uses, so the horn
+# comes out at 80 px), so read literally the animal first notices a lion it
+# is already hitting. And the `accel=(180,0)` its `A_RUN` writes — the
+# hardest-starting locomotion of any animal here, where the spiders and
+# lizards write 100 and the seps 110, every one of them capped at the same
+# 40 px/s — was never asked for anything: a lion walking at 180 px/s spends
+# those 40 px in a fifth of a second, while the rhino's horn comes out 1.2 s
+# into its nine 400 ms attack rows. ENGINE LAW: a NOSOROG's sideways notice
+# is floored at its own record's OTHER number, 150 px
+# (`creatures::RHINO_NOTICE_PX`) — not an invented range but the one the
+# record already claims, and inside the range the level uses sideways (the
+# spiders 100, the SEP2 on the terrace 200). A floor, not a replacement: a
+# record asking for more keeps more, and the `bounds=1680,1950` it was given
+# are untouched, so it still never leaves its own strip.
+cargo run -p ll_game -q -- --mute --spawn "1800,660" --steps 900 --script "i6"
+#   with `RUST_LOG=ll_game=debug`, the animal standing at (1700,600): the
+#   first "actor 77 starts its attack at the lion 80 px to its right" comes
+#   inside the first half-second instead of a second later, and because it
+#   keeps up with a lion its own body is shoving down the strip, a fourth
+#   blow lands — "the nosorog hits the lion for 10 at (2025,682)" — one the
+#   build before it never got around to in the same 900 steps. Met from the
+#   other side (`--spawn "1500,660" --steps 600 --script "w1.2"`) it takes
+#   the lion at x=1680 rather than 1691, the near edge of its strip: the
+#   record's `bounds=` leave it 20 px of room toward a lion coming from the
+#   left, and that is the wall this does not cross.
 # AN ANIMAL'S RECORD CAN CARRY ITS OWN PICTURE. The rhino's entry does not
 # end at `energy=60`: one more line follows, `PICT,panc.seq,20,29`, written
 # INSIDE that record. My parser read any `.seq` line as a placement, so those

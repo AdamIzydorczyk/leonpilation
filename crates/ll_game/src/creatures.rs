@@ -114,6 +114,26 @@ pub(crate) const TIME_FEED_SCALE: f32 = 4.0;
 const STRIKE_START: f32 = 0.4;
 const STRIKE_END: f32 = 0.8;
 
+/// How far sideways the rhinoceros at least notices the lion, px.
+/// ENGINE LAW, and the record is what needs it: `NOSOROG` is the only
+/// animal on this level with a `scope=` that is tall and thin —
+/// `[40, 150]`: forty px along the path, a hundred and fifty up and
+/// down. Read literally it can only ever see a lion that is already on
+/// top of it, because the box it strikes with is 40 px wide
+/// (`ATTACK_BOX`) — so the `accel: (180, 0)` its `A_RUN` carries, the
+/// hardest-starting locomotion of any animal here (the spiders and the
+/// lizards start at 100, the seps at 110, and every one of them caps at
+/// the same 40 px/s), is never asked to do anything: a lion walking at
+/// 180 px/s covers those forty px in a fifth of a second, while the
+/// rhino's own horn comes out 1.2 s into its attack (rows 3…7 of nine
+/// 400 ms rows). A rhino that first notices the lion when the lion is
+/// inside its own reach is a prop with legs. The floor is the record's
+/// OWN second number — it already claims to notice 150 px up and down —
+/// and 150 is inside the range the level's other placements use
+/// sideways (the spiders 100, the SEP2 on the terrace 200), and inside
+/// the 270 px `bounds=` strip it was given.
+pub const RHINO_NOTICE_PX: f32 = 150.0;
+
 /// A creature that sinks this far past the world floor fell into a pit:
 /// return it to its authored post.
 const PIT_RESPAWN_MARGIN: f32 = 200.0;
@@ -366,6 +386,14 @@ impl Creature {
         let dead_anim = obj.anims.iter().position(|a| a.state == "A_DEAD");
         let scope_x = obj.scope.first().copied().unwrap_or(0) as f32;
         let scope_y = obj.scope.get(1).map_or(scope_x, |v| *v as f32);
+        // The rhinoceros is the one animal whose authored notice box is
+        // too thin sideways to play at all: it is floored at its own
+        // record's other number (see `RHINO_NOTICE_PX`).
+        let scope_x = if obj.kind.eq_ignore_ascii_case("NOSOROG") {
+            scope_x.max(RHINO_NOTICE_PX)
+        } else {
+            scope_x
+        };
         let spawn = if swimmer {
             (obj.pos.x as f32, obj.pos.y as f32)
         } else {
@@ -1731,6 +1759,76 @@ mod tests {
             c.step(PHYS_DT, &terrain, lion, true, 700.0);
         }
         assert!(c.x > before, "chases toward the lion ({before} -> {})", c.x);
+    }
+
+    /// The rhinoceros' authored notice box is `[40, 150]`: a hundred and
+    /// fifty px up and down, forty px along the path — and forty px is
+    /// inside the box it strikes with (`ATTACK_BOX`), so read literally
+    /// it first notices a lion that is already hitting it. The
+    /// `accel: (180, 0)` its `A_RUN` carries, the hardest start of any
+    /// animal on the level, is never asked to do anything: a lion
+    /// walking at 180 px/s spends that forty px in a fifth of a second,
+    /// while the rhino's own horn comes out 1.2 s into its attack (rows
+    /// 3…7 of nine 400 ms rows). The engine floors the sideways half of
+    /// the box at the record's OWN other number — see `RHINO_NOTICE_PX`
+    /// — because a rhino is meant to be seen coming.
+    #[test]
+    fn a_rhino_notices_a_lion_the_other_end_of_its_strip_away() {
+        let mut nos = worm();
+        nos.kind = "NOSOROG".into();
+        // The authored `scope=`, unchanged. The strip is wider here
+        // than `NOS.MOV` writes only because `flat()`'s ground is.
+        nos.bounds = Some([100, 400]);
+        nos.scope = vec![40, 150];
+        let terrain = flat();
+        let mut c = Creature::from_placed(0, &nos, FRAME).expect("the rhino is an actor");
+        let from = c.x;
+        let lion = (from + 110.0, 680.0);
+        for _ in 0..120 {
+            c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        }
+        assert!(
+            c.x > from + 20.0,
+            "a lion 110 px along the ledge is met, not waited for: {from} → {}",
+            c.x
+        );
+        assert_eq!(c.facing, Facing::Right, "and it turned to face him");
+
+        // The floor is the rhino's, not a general widening: the same
+        // box written for a lizard, started the same way, at the same
+        // lion, does not set out along the ledge.
+        let mut obj = worm();
+        obj.bounds = Some([100, 400]);
+        obj.scope = vec![40, 150];
+        let mut lizard = Creature::from_placed(0, &obj, FRAME).expect("the lizard is an actor");
+        let stood = lizard.x;
+        for _ in 0..120 {
+            lizard.step(PHYS_DT, &terrain, (stood + 110.0, 680.0), true, 700.0);
+        }
+        assert!(
+            lizard.x < c.x - 20.0,
+            "a lizard keeps its own forty: {stood} → {} while the rhino \
+             reached {}",
+            lizard.x,
+            c.x
+        );
+
+        // And it is a floor, not a ceiling: a record that already asks
+        // for more keeps the more.
+        let wide = PlacedObject {
+            scope: vec![300, 150],
+            ..nos.clone()
+        };
+        let mut wide = Creature::from_placed(0, &wide, FRAME).expect("the rhino is an actor");
+        let stood = wide.x;
+        for _ in 0..120 {
+            wide.step(PHYS_DT, &terrain, (stood + 250.0, 680.0), true, 700.0);
+        }
+        assert!(
+            wide.x > stood + 20.0,
+            "an authored range wider than the floor is kept: {stood} → {}",
+            wide.x
+        );
     }
 
     #[test]

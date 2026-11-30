@@ -1140,12 +1140,75 @@ comes down at (458,505)" behind him while he is already at 521.
 A lion who stands is aimed at and met exactly as before (the
 README's `--script "i3"` recipe is unchanged, hit for 10).
 
-Also open from the user (2026-11-30), not started: CHECK THAT EVERY
-CREATURE HAS AN AGGRO MECHANISM — every placed kind notices the
-lion and answers him (spider, sep, rhino, lizard, fish): the
-`scope=` notice range, the reach that arms the gesture, and what
-each of them does when the lion is in it. Report the kinds that do
-not and why.
+CENSUS OF AGGRO, ZARIA.01 (the user, 2026-11-30: "check that every
+creature have aggro mechanism, and start distance attack bullet"). Done
+by driving each placement against a lion STANDING at a known distance
+(`--script "i6"`, `RUST_LOG=ll_game=debug`) and reading what the animal
+does about it. Every kind answers the lion; two of them answer only at
+contact, and that is what their own records describe:
+
+- `SEP` (300,450), `scope=40`, carries a `POCISK`: its own body reach
+  gets the bite, what is past the reach and inside `THROW_RANGE` with
+  clear ground between gets the egg. Both halves seen live.
+- `SEP2` (2120,200), `scope=200` — the widest authored notice on the
+  level: bites AND throws, 10 each. Seen live from its terrace.
+- `PAJAK` (1250,450 and 1460,120), `scope=100`: notices and walks at
+  him from 100 px, bites at its reach. The (1250,450) one is not in
+  the world at all while the supply runs — it stands under the falls
+  and is one of the `waiting_creatures` that come out when the lake
+  is cut ("the water is gone: 3 creatures come out of it"), which the
+  user confirms is the intent: "spider below waterfall appears when
+  water stop falling". Both states seen live.
+- `LICHA` (120/250/2050, 650), `scope=20`: its notice is SHORTER than
+  its own strike (its reach measures ~50 px), so it never chases — it
+  walks its authored strip and answers what walks into it. A lion
+  standing 90 px away is left alone; a lion that comes to 50 px is hit
+  for its authored 15. Nothing is missing here: the record gives these
+  lizards no pursuit. They are territory, not hunters.
+- `NOSOROG` (1700,600), `scope=[40,150]`: strikes at 80 px because its
+  drawn body is 96 px wide, and its notice said 40 px — inside its own
+  strike. THE one real gap; fixed in the entry below.
+- `RYBA` (1090,680 and 1270,680): no `scope=`, no `A_ATAK` rows, no
+  `bounds=`. Its answer is its body — contact for its authored 20,
+  seen live with the lake drained ("the ryba hits the lion for 20 at
+  (1090,680)"), and while the water runs it is a `waiting_creature`
+  and is not in the world. There is no aggro to give it: no attack
+  state in the record is there to be started.
+
+RHINO AGGRO, RAISED (the user, 2026-11-30: "rihno aggro should be bit
+increased"): the census' one finding. `NOSOROG` is the only animal on
+this level whose `scope=` is tall and thin — `[40, 150]`, 150 px up
+and down and 40 px along the path — and 40 px is inside the box it
+strikes with, so read literally it first notices a lion it is already
+hitting; the `accel: (180, 0)` its `A_RUN` writes, the hardest start
+of any animal here (spiders and lizards 100, seps 110, every one of
+them capped at 40 px/s), is never asked for anything, because a lion
+walking at 180 px/s spends 40 px in a fifth of a second while the
+horn comes out 1.2 s into its nine 400 ms rows. The engine floors a
+rhino's sideways notice at its own record's OTHER number, 150 px
+(`creatures::RHINO_NOTICE_PX`): not an invented range, the one it
+already claims, and inside the range the level uses sideways (the
+spiders 100, the SEP2 200). A `.max`, not a replacement — a record
+that asks for more keeps more — and the authored `bounds=1680,1950`
+and the vertical half of the box are untouched, so it still never
+leaves its strip. Test: `a_rhino_notices_a_lion_the_other_end_of_
+its_strip_away` (the rhino sets out along the ledge at 110 px; the
+same box written for a lizard, at the same lion, does not; a record
+asking for 300 keeps 300). Live A/B, the lion standing at (1800,660)
+where the strip gives the animal 250 px to walk: the first attack
+line comes half a second earlier and a FOURTH blow lands in the same
+900 steps — "the nosorog hits the lion for 10 at (2025,682)" — one
+the build before never got around to. Met from the left the difference
+is 11 px: it takes him at x=1680 instead of 1691, because the record
+leaves the animal 20 px of room in that direction; that is the wall
+this does not cross.
+
+Also open from the user (2026-11-30), not started: FALLING INTO THE
+WATER should cost the lion energy; the LIFE counter must be capped at
+9; the `BAL` balloons under the water should be hidden while the lake
+runs and come out when it is cut, the way the fish and the spider
+under the falls already do; and the `SURPRISE` box's rotation should
+speed up at the pace the activated checkpoint crown does.
 
 Accept: from process start, through intro/menu, into a
 level, with sound.
