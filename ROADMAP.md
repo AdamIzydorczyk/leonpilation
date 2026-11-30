@@ -640,15 +640,46 @@ opening chain. Concrete gaps to close:
   `GRABOBJ` with row 10, row 9 = `kokos.wav` against that sheet). The
   impact of a thrown body stays silent, as the ear refused it. README
   now carries THE WHOLE MAP — all 27 rows, what asks each and when, the
-  tune, the films' audio and the silences ("The sounds"). The one row
-  still missing is a sound for the lion's OWN death: his `A_DEAD` carries
-  no `sample=` in ANY shipped level — ZARIA.01, ZARIA.02, SADES.06,
-  RAN.01, LONA.05, TUNGA.11/2.12, KARA.07, ENA.03/ENA2, JUNCTION read
-  the same — while every animal's `A_DEAD` does, so that row cannot be
-  read off the animation and has to be chosen (the user asked for it the
-  same day: "death animation have no sound, it should mute all other and
-  play own"; auditioned `kokos` against `przedm` and the second is the
-  tools' row, so the search is open).
+  tune, the films' audio and the silences ("The sounds"). The row that was
+  still missing turned out not to be a row at all: the lion's `A_DEAD`
+  carries no `sample=` in ANY shipped level — ZARIA.01, ZARIA.02,
+  SADES.06, RAN.01, LONA.05, TUNGA.11/2.12, KARA.07, ENA.03/ENA2,
+  JUNCTION read the same — while every animal's `A_DEAD` does (the user
+  asked for it the same day: "death animation have no sound, it should
+  mute all other and play own"; auditioned `kokos` against `przedm` and
+  the second is the tools' row, so the search was open). Reading the
+  whole `data/SOUND` archive closed it: **291 records, 269 effects and 22
+  modules**; every effect is named by at least one level's `sample=` list
+  and no level names a file the archive does not hold — but of the 22
+  tunes, 11 are named by `muzyka=` and 11 by NOTHING. Those 11 are the
+  engine's own: one end tune per chapter (`SADESDEA`, `TUNGADEA`,
+  `KARADE`, `LONADE`, `KADMDEAD`, `K2DEAD`, `ENA2ED`), plus `MAPKA` (the
+  map), `LOOSER` (the loser screen), `RAN1`, and `DEATD.MOD` — the only
+  one with no chapter in its name, whose own 20-byte header title is the
+  author's word `deatd`. ZARIA has no end tune of its own, in neither of
+  its levels, so that ONE tune answers a lost life in ZARIA.01 and in
+  ZARIA.02, which is what the user hears and said ("that sound is shared
+  for zaria 1 and zaria 2 death", then "it is death music"). Built as
+  MUSIC, not a row: the cook carries it as `music/death.mod`, by ROLE,
+  because nothing in the level data asks for it by name (`death_tune`,
+  `FORMAT_VERSION` 32 → 33); the game renders it at load like the level's
+  own tune; the mixer gains a `solo`, so a deflation OWNS the speakers
+  and every other ask is silence while it runs, and the level's tune and
+  its water come back only when the cut ends and the game states them
+  again. The cut is then HELD to the tune's length — the state's own rows
+  at the pace their rows were written at, then its own tail loop
+  (`loops: (30,27)`) repeated, never stretched — because a cut that stops
+  in the middle of its own music reads as a picture that was cut off (the
+  user, same day: "bit longer couse it seems be cutted, and music is
+  longer than animation"): 151 rows over 15.1 s here, still skippable on
+  any key, and it always starts from `death_rows`, the record's own list,
+  so a second death costs the same cut and not a longer one. The two
+  debug tools that found this are in the tree: `ll_cook --example
+  mod_titles` (the 20-byte titles the shipped author wrote in each
+  module's header — the only reading of those 11 unclaimed tunes that is
+  not a guess) and `--example render_mod` (one rendered through this
+  project's own module player so it can be HEARD before anything is
+  decided about it).
 - A ROW CAN NAME ANOTHER SHEET. A script row written `s <stem> <frame>,
   <dur>` says what THAT row draws, and the frame counts frames of the
   sheet it names. Census of ZARIA.01's own 33 scripts (`cargo run -p

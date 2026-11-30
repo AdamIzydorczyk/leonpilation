@@ -135,6 +135,20 @@ struct Mixer {
     /// only it) maps its two channels onto the first two, and a device
     /// beyond stereo repeats the pair.
     channels: usize,
+    /// WHO owns the speakers alone, when one thing owns them: the name of
+    /// that thing's voice, or `None` for the level itself. Set when a
+    /// deflation starts ([`Sound::play_death_music`]), cleared when it
+    /// ends ([`Sound::stop_death_music`]).
+    solo: Option<String>,
+}
+
+/// Whether a voice named `name` may go on the speakers now. While one
+/// thing owns them alone, every other ask is silence: the level keeps
+/// stating its states — water flowing, a tune running — and the answer
+/// to a statement that is not the owner's is silence, not an error,
+/// exactly as with a row the level's list does not have.
+fn owns(mixer: &Mixer, name: &str) -> bool {
+    mixer.solo.as_ref().is_none_or(|owner| owner == name)
 }
 
 impl Mixer {
@@ -227,6 +241,12 @@ pub struct Sound {
     /// renderer had nothing to say. One whole pass, stereo, resampled
     /// to the device, plus the frame its own table loops at.
     music: Option<Arc<Music>>,
+    /// The tune a LOST LIFE plays, rendered the same way and held the
+    /// same way — started only by [`Sound::play_death_music`], which is
+    /// asked at the first tick of a deflation and answered by the
+    /// game's OWN tune, not a row of the level's list
+    /// (see `ll_cook::manifest::Manifest::death_music`).
+    death: Option<Arc<Music>>,
     /// The mixer the device thread reads; `None` is the quiet level.
     mixer: Option<Arc<Mutex<Mixer>>>,
     /// Held so the stream is not dropped: dropping it stops the sound.
@@ -285,9 +305,14 @@ impl Sound {
         // ever plays a sample. Not started: `play_music` starts it, with
         // the level — and the M key stops and starts it again.
         let music = load_music(bundle, manifest.music.as_ref(), rate);
+        // And the tune a lost life plays, rendered the same way and held
+        // for the same reason. Nothing in the level asks for it: it is
+        // asked at a deflation, by `play_death_music`.
+        let death = load_music(bundle, manifest.death_music.as_ref(), rate);
         let mixer = Arc::new(Mutex::new(Mixer {
             voices: Vec::new(),
             channels: usize::from(config.channels()).max(1),
+            solo: None,
         }));
         match start(&device, &config, &mixer) {
             Ok(stream) => {
@@ -304,6 +329,7 @@ impl Sound {
                     by_index,
                     by_name,
                     music,
+                    death,
                     mixer: Some(mixer),
                     _stream: Some(stream),
                     rate,
@@ -374,6 +400,15 @@ impl Sound {
 
     fn start(&self, sample: &Arc<Sample>, standing: bool, gain: f32, loop_at: usize) {
         let Some(mixer) = &self.mixer else { return };
+        {
+            // One thing owns the speakers at a time: while a deflation's
+            // tune owns them, every other ask is silence, and the level
+            // is full of asks that do not stop coming (see `owns`).
+            let guard = mixer.lock().unwrap_or_else(|p| p.into_inner());
+            if !owns(&guard, &sample.name) {
+                return;
+            }
+        }
         let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
         if mixer.voices.iter().filter(|v| !v.standing).count() >= MAX_VOICES {
             // The level's standing sounds are never among the ones dropped
@@ -462,8 +497,76 @@ impl Sound {
     /// Asking again while it plays is one tune, not two: the module's
     /// four voices summed twice would clamp.
     pub fn play_music(&self) {
-        let Some(music) = &self.music else { return };
+        if let Some(music) = &self.music {
+            self.start_music(music, "the level");
+        }
+    }
+
+    /// The tune a LOST LIFE plays, and the reason the mixer has a
+    /// `stand_off` law: a deflation OWNS the speakers. The level's tune
+    /// and every standing voice of the world — the waterfall, a
+    /// walkman still running — are taken away when it starts, and the
+    /// game re-states what should be running when it ends (its tune if
+    /// the player has it on, the water from the state every tick).
+    /// Nothing new is asked during the deflation, because the level is
+    /// waiting through it: its animals and script hold their places and
+    /// ask for nothing.
+    ///
+    /// This tune is not a row of the level's list and no state names it:
+    /// see `ll_cook::manifest::Manifest::death_music`. A bundle with no
+    /// such tune — an older cook, or `--mute` — leaves the deflation as
+    /// silent as it was.
+    pub fn play_death_music(&self) {
+        let Some(death) = &self.death else { return };
+        if let Some(mixer) = &self.mixer {
+            let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
+            // The speakers are handed over: what already stands — the
+            // level's tune, the nearest waterfall — stops being read, and
+            // the gate below is what keeps it from coming back while the
+            // deflation runs.
+            mixer.solo = Some(death.name.clone());
+            mixer.voices.retain(|v| !v.standing);
+        }
+        self.start_music(death, "a spent life");
+    }
+
+    /// How long the tune a lost life plays runs on this device, in
+    /// seconds — `None` when the bundle carries no such tune. The game
+    /// asks so that its cut does not end in the middle of its own music
+    /// (see `stretch_deflation`).
+    #[must_use]
+    pub fn death_seconds(&self) -> Option<f32> {
+        let music = self.death.as_ref()?;
+        if self.rate == 0 {
+            return None;
+        }
+        let frames = music.data.len() / music.channels.max(1);
+        Some(frames as f32 / self.rate as f32)
+    }
+
+    /// Takes the deflation's tune away and hands the speakers back to
+    /// the level. Nothing is restored here: what runs again is the
+    /// game's statement to make, not the mixer's.
+    pub fn stop_death_music(&self) {
         let Some(mixer) = &self.mixer else { return };
+        let Some(death) = &self.death else { return };
+        let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
+        mixer.solo = None;
+        mixer.voices.retain(|v| v.name != death.name);
+    }
+
+    /// Puts a tune on the speakers for `who` — one whole pass, back to
+    /// its own loop point, and one voice if it is already there. A tune
+    /// that is not the owner of the speakers is not put on them at all
+    /// (see `owns`).
+    fn start_music(&self, music: &Arc<Music>, who: &str) {
+        let Some(mixer) = &self.mixer else { return };
+        {
+            let guard = mixer.lock().unwrap_or_else(|p| p.into_inner());
+            if !owns(&guard, &music.name) {
+                return;
+            }
+        }
         {
             let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
             if let Some(v) = mixer.voices.iter_mut().find(|v| v.standing && v.name == music.name) {
@@ -477,7 +580,7 @@ impl Sound {
             _ => 0,
         };
         log::info!(
-            "sound: {} plays for {secs} s, looping at frame {}",
+            "sound: {} plays for {secs} s for {who}, looping at frame {}",
             music.name,
             music.loop_at
         );
@@ -861,7 +964,7 @@ mod tests {
 
     #[test]
     fn a_voice_is_read_once_per_device_frame_and_dropped_on_the_next_callback() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
         mixer.voices.push(shot(Arc::from(tone(1_000, 50.0, 1_000))));
         let mut out = vec![0.0f32; 1_000];
         mixer.fill(&mut out);
@@ -885,7 +988,7 @@ mod tests {
         // The case the first version of `fill` got wrong: a real callback
         // is a block of frames, and sounds end in the middle of one. The
         // audio thread panicked on the frame past the end.
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
         mixer.voices.push(shot(Arc::from(vec![0.5f32; 4])));
         let mut out = vec![0.0f32; 10];
         mixer.fill(&mut out);
@@ -899,7 +1002,7 @@ mod tests {
 
     #[test]
     fn mono_reaches_every_channel_of_a_stereo_device_at_one_gain() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 2 };
+        let mut mixer = Mixer { voices: Vec::new(), channels: 2, solo: None };
         mixer.voices.push(shot(Arc::from(vec![0.5f32; 8])));
         let mut out = vec![0.0f32; 10];
         mixer.fill(&mut out);
@@ -915,7 +1018,7 @@ mod tests {
 
     #[test]
     fn voices_add_up_and_never_wrap_past_the_device() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
         let loud: Buffer = Arc::from(vec![1.0f32; 8]);
         for _ in 0..4 {
             mixer.voices.push(shot(Arc::clone(&loud)));
@@ -934,7 +1037,7 @@ mod tests {
     /// still no wrap.
     #[test]
     fn the_same_mix_reaches_a_16_bit_device_in_its_own_scale() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
         mixer.voices.push(shot(Arc::from(vec![0.5f32; 4])));
         let mut out = vec![0i16; 4];
         mixer.fill(&mut out);
@@ -985,7 +1088,11 @@ mod tests {
         let bank = bank(names);
         Sound {
             by_name: bank.by_name,
-            mixer: Some(Arc::new(Mutex::new(Mixer { voices: Vec::new(), channels: 1 }))),
+            mixer: Some(Arc::new(Mutex::new(Mixer {
+                voices: Vec::new(),
+                channels: 1,
+                solo: None,
+            }))),
             ..Sound::default()
         }
     }
@@ -1031,7 +1138,7 @@ mod tests {
     /// is heard as running rather than as one clip.
     #[test]
     fn a_standing_voice_starts_again_rather_than_ending() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
         mixer.voices.push(standing(Arc::from(vec![0.5f32; 4])));
         let mut out = vec![0.0f32; 10];
         mixer.fill(&mut out);
@@ -1084,7 +1191,7 @@ mod tests {
     /// sound still reaches both ears, which is what it always did.
     #[test]
     fn a_stereo_voice_keeps_its_pan_and_a_mono_one_reaches_both_ears() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 2 };
+        let mut mixer = Mixer { voices: Vec::new(), channels: 2, solo: None };
         let mut v = shot(Arc::from(vec![0.5f32; 2]));
         v.channels = 2;
         v.data = Arc::from(vec![0.5f32, 0.0, 0.5, 0.0]); // all left
@@ -1103,7 +1210,7 @@ mod tests {
     /// sides is what mono output means.
     #[test]
     fn a_mono_device_gets_the_mean_not_the_left_half() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
         let mut v = shot(Arc::from(vec![0.5f32; 2]));
         v.channels = 2;
         v.data = Arc::from(vec![0.5f32, 0.1, 0.5, 0.1]);
@@ -1118,7 +1225,7 @@ mod tests {
     /// an intro plays once, the body round again.
     #[test]
     fn a_music_voice_loops_at_its_seam_not_at_the_start() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1 };
+        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
         // Samples that name their own frame, so the wrap is readable.
         // `as` because 0..4 is exactly representable — there is nothing to lose.
         let data: Vec<f32> = (0..4).map(|i| i as f32 / 10.0).collect();
@@ -1212,6 +1319,64 @@ mod tests {
         s.stop_music();
         let empty = s.mixer.as_ref().unwrap().lock().unwrap().voices.is_empty();
         assert!(empty, "twice hushes it once");
+    }
+
+    /// A spent life OWNS the speakers (the user, 2026-11-30: the
+    /// deflation "should mute all other and play own"). Its tune takes
+    /// the level's tune and the world's standing water off the mix, and
+    /// while it runs every other ask is silence — the level keeps
+    /// stating its states, because it does not know a cut is running,
+    /// and the answer to a statement that is not the owner's is silence,
+    /// not an error. Taking the tune away hands the speakers back and
+    /// the level is heard again the moment it states itself.
+    #[test]
+    fn a_lost_life_owns_the_speakers() {
+        let mut s = stage(&["wodospad.wav"]);
+        s.music = Some(Arc::new(Music {
+            name: "zaria.mod".to_string(),
+            data: Arc::from(vec![0.25f32; 8]),
+            channels: 2,
+            loop_at: 2,
+        }));
+        s.death = Some(Arc::new(Music {
+            name: "death.mod".to_string(),
+            data: Arc::from(vec![0.5f32; 8]),
+            channels: 2,
+            loop_at: 0,
+        }));
+        s.play_music();
+        s.stand("wodospad.wav", 1.0);
+        let level = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(level.voices.len(), 2, "the level and its water, as usual");
+        drop(level);
+        s.play_death_music();
+        let alone = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(alone.voices.len(), 1, "the deflation plays alone");
+        assert_eq!(alone.voices[0].name, "death.mod");
+        drop(alone);
+        for _ in 0..3 {
+            s.play_music();
+            s.stand("wodospad.wav", 1.0);
+            s.play("wodospad.wav");
+        }
+        let still = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(still.voices.len(), 1, "and the level's asks change nothing");
+        drop(still);
+        s.stop_death_music();
+        assert!(s.mixer.as_ref().unwrap().lock().unwrap().voices.is_empty(), "the cut's tune goes");
+        s.play_music();
+        s.stand("wodospad.wav", 1.0);
+        let back = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(back.voices.len(), 2, "the level is heard again");
+        drop(back);
+        // A bundle with no such tune — `--mute`, or a cook before this
+        // one — leaves the level exactly as it was, cut and all.
+        let quiet = stage(&["wodospad.wav"]);
+        quiet.stand("wodospad.wav", 1.0);
+        quiet.play_death_music();
+        quiet.stop_death_music();
+        let untouched = quiet.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(untouched.voices.len(), 1, "the water was never touched");
     }
 
     /// The smallest module this engine's own reader accepts — one

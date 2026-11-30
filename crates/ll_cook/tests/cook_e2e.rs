@@ -813,3 +813,36 @@ fn the_level_carries_its_title_card_and_end_films_verbatim() {
         "the level's name shows in the authored greens"
     );
 }
+
+/// The tune a LOST LIFE plays, which is in no level's list of sounds and
+/// no state's rows: the lion's `A_DEAD` names no `sample=` in any shipped
+/// level, while every animal's `A_DEAD` does. What carries it is the
+/// archive's own gap — one end tune per chapter that no level names — and
+/// ZARIA has none of its own, in neither of its levels, so the bundle
+/// carries the archive's chapter-less tune, whose header title is the
+/// author's word `deatd`, under the role the game asks it by.
+#[test]
+fn the_bundle_carries_the_tune_a_lost_life_plays() {
+    let Some(m) = zaria() else {
+        eprintln!("skip: data or reference tree absent");
+        return;
+    };
+    let death = m.death_music.as_ref().expect("the bundle has no tune for a lost life");
+    assert_eq!(death.file, "music/death.mod", "carried by its role, not its archive name");
+    assert_ne!(
+        death.file,
+        m.music.as_ref().expect("ZARIA.01 names zaria.mod").file,
+        "and it is not the level's own tune"
+    );
+    let dir = std::env::temp_dir()
+        .join("leo-cook-test-e2e-manifest")
+        .join("zaria-01");
+    let bytes = std::fs::read(dir.join(&death.file)).unwrap();
+    let module = ll_format::modmusic::Module::parse(&bytes).expect("the death tune is a module");
+    assert_eq!(module.title.trim(), "deatd", "the shipped author's own word for it");
+    // ZARIA has no end tune of its own, which is why the SAME tune
+    // answers both its levels — the user heard exactly this in the
+    // original (2026-11-30: it "is shared for zaria 1 and zaria 2
+    // death"). The chapter table that decides it is tested in
+    // `pipeline::tests::a_lost_life_plays_its_chapter_s_own_tune_or_the_common_one`.
+}

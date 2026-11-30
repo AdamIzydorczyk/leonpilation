@@ -2070,12 +2070,20 @@ cargo run -p ll_game -q -- --spawn "1500,600" --energy 15 --frames 600 --script 
 # black scene does — and in front of it no key, no weight and no animal
 # moves him. The state's own record says its ways out —
 # `A_DEAD(33)=AC_TIME` is its length (the ÷4 row clock like every
-# authored state here, ~3.3 s), `|K_ANY` a skip, which any key honors
-# (2026-11-30, the user: "Air is escaping from the lion side like from
-# a balloon"). A measured run budgets the cut: the step and script clocks
-# keep moving while it plays, so a scenario that crosses itself again
-# after a death must give the deflation its seconds. Before this the pit
-# took NOTHING, so the level's
+# authored state here, ~3.3 s of its 31 rows), `|K_ANY` a skip, which any
+# key honors (2026-11-30, the user: "Air is escaping from the lion side
+# like from a balloon"). A lost life is heard with a tune of its own
+# (`music/death.mod`, 14.8 s — see "The sounds" for how the archive names
+# it), and a cut that stops in the middle of its own music reads as a
+# picture that was cut off, so the deflation is held to that tune's
+# length by REPEATING the state's own tail loop: 151 rows over ~15.1 s,
+# every row still its authored 400 units, the balloon letting down at the
+# pace its rows ask for and then settling until the tune ends
+# (`stretch_deflation`; the user again, same day: "bit longer couse it
+# seems be cutted, and music is longer than animation"). A measured run
+# budgets the cut: the step and script clocks keep moving while it plays,
+# so a scenario that crosses itself again after a death must give the
+# deflation its seconds. Before this the pit took NOTHING, so the level's
 # one lethal feature was a lift and the lives moved only at zero energy.
 # The reference is blunt about the law and tested it on THIS level: five
 # falls and the interface reads `4,3,2,1,0`, then the run ends (PR-531).
@@ -2090,6 +2098,19 @@ cargo run -p ll_game -q -- --spawn "300,650" --steps 3000 --script "w6,w5,w6"
 #     and water hold their places while it plays (as the original's does)
 #     — but a measured run still spends its real seconds on it, so a
 #     scenario that crosses the pit again budgets one cut per crossing.
+RUST_LOG=info cargo run -p ll_game -q -- --spawn "1000,1150" --steps 2400
+#   → the level's tune starts WITH the level; the first fall answers
+#     "the lion is down out of the level: 4 lives left" and
+#     "sound: death.mod plays for 14 s for a spent life" — and NOTHING
+#     else is on the speakers while the cut runs: the level's tune and the
+#     standing water are taken off the mix and every other ask is silence
+#     (the user, 2026-11-30: it "should mute all other and play own").
+#     When the cut ends, "sound: zaria.mod plays for 181 s for the level"
+#     — the level's tune returns only because the player has it on; `M`
+#     off before a death and nothing but the water comes back — and the
+#     next life is spent to the SAME tune over the SAME 151 rows, because
+#     the holding always starts from the state's own rows, never from an
+#     already-held cut (`death_rows`).
 
 # THE END OF THE LEVEL — the data itself splits the level's two
 # vultures. `SEP` at (300,450) dies the way an animal does: 13 rows of
@@ -2263,6 +2284,31 @@ Around those rows:
   over it, and it is off while a chapter film owns the speakers;
 * **the films' own audio** — the `.MOV` tracks, played by `play_film`
   for exactly as long as the film runs;
+* **the tune a lost life plays** — not a row of the level's list, and no
+  descriptor names it: the archive's OWN gap does. Seven chapters carry an
+  end tune that no level names (`SADESDEA`, `TUNGADEA`, `KARADE`,
+  `LONADE`, `KADMDEAD`, `K2DEAD`, `ENA2ED`), and the one tune with no
+  chapter in its name is `DEATD.MOD`, whose own 20-byte header title is
+  the author's word `deatd`. ZARIA has none of its own, in neither of its
+  levels, so the SAME tune answers a deflation in ZARIA.01 and in
+  ZARIA.02 — which is what the user heard in the original
+  (2026-11-30: that sound "is shared for zaria 1 and zaria 2 death"; of
+  the search for it, "it is death music"). The cook carries it as
+  `music/death.mod`, by its ROLE, because nothing in the level data asks
+  for it by name (`ll_cook::pipeline::death_tune`, format 33); the game
+  renders it at load like the level's own tune and starts it at the first
+  tick of a deflation. It OWNS the speakers while it runs — the mixer's
+  `solo` takes the level's tune and the standing water away and answers
+  every other ask with silence — and when the cut ends the level is
+  handed back: the tune again if the player has it on, the water from the
+  state that asks for it every tick. A cut that ends in the middle of its
+  own music reads as a picture that was cut off (the user, same day:
+  "bit longer couse it seems be cutted, and music is longer than
+  animation"), so the deflation is HELD to the tune's length — its own
+  rows at the pace they were written at, then its own tail loop
+  (`loops: (30,27)`, the settled balloon still settling) repeated until
+  the tune ends: 151 rows over 15.1 s here, and `|K_ANY` still skips it
+  (`stretch_deflation`);
 * **the silences** — `--mute` or no output device and the level runs
   silent (the same code paths, no voices at all); a state, creature or
   placement the level said nothing about is silent, and that silence is
@@ -2278,15 +2324,6 @@ the level rather than like an engine guessing:
 * **standing sounds state the world, they do not edge it** — the caller
   says "water is flowing at x" every tick and the mixer hears one voice
   whose level drifts with the walk.
-
-What is NOT here yet: a sound for the lion's own death. His `A_DEAD`
-(the deflation on the black screen) carries **no `sample=` word in any
-shipped level** — ZARIA.01, ZARIA.02, SADES.06, RAN.01, LONA.05,
-TUNGA.11/2.12, KARA.07, ENA.03/ENA2 and JUNCTION all read the same —
-while every animal's `A_DEAD` does. So that row cannot be read off the
-animation and has to be chosen; the user asked for it on 2026-11-30
-("death animation have no sound, it should mute all other and play
-own"), and it stays open in ROADMAP until the row is named.
 
 ## Engine conventions (load-bearing, kept from the originals)
 

@@ -144,6 +144,12 @@ fn sample() -> Manifest {
             name: "zaria.mod".into(),
             file: "music/zaria.mod".into(),
         }),
+        // The tune a lost life plays, which no level descriptor names —
+        // the round trip must prove the game reads that field too.
+        death_music: Some(MusicTrack {
+            name: "death.mod".into(),
+            file: "music/death.mod".into(),
+        }),
         films: vec![Film {
             name: "zaria1".into(),
             file: "films/zaria1.is".into(),

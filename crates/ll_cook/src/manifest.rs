@@ -45,7 +45,10 @@ use serde::{Deserialize, Serialize};
 /// GAME's end (`game_end`); and the green title card a level carries as
 /// `<stem>.PCX` is cooked to `manifest.title` so the game can open the
 /// level the way the original does — with the level's name, not a film.
-pub const FORMAT_VERSION: u32 = 32;
+/// 33: `manifest.death_music` — the tune a LOST LIFE plays, which no
+/// level descriptor names and no state row asks (see
+/// [`Manifest::death_music`]).
+pub const FORMAT_VERSION: u32 = 33;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -808,6 +811,21 @@ pub struct Manifest {
     /// (see [`MusicTrack`]); the game renders them at load.
     #[serde(default)]
     pub music: Option<MusicTrack>,
+    /// The tune a LOST LIFE plays. No level descriptor names it and no
+    /// state row asks it — the lion's `A_DEAD` writes no `sample=` in any
+    /// shipped level, while every animal's `A_DEAD` does — but the SOUND
+    /// archive carries one tune per chapter that NO level names
+    /// (`SADESDEA`, `TUNGADEA`, `KARADE`, `LONADE`, `KADMDEAD`,
+    /// `K2DEAD`, `ENA2ED`) plus one with no chapter in its name,
+    /// `DEATD.MOD`, whose own header title is `deatd`. ZARIA has no tune
+    /// of its own, in neither of its levels, so the SAME tune answers a
+    /// deflation in ZARIA.01 and in ZARIA.02 — which is what the user
+    /// hears, and said (2026-11-30: "that sound is shared for zaria 1
+    /// and zaria 2 death"; "it is death music"). Cooked verbatim to
+    /// `music/death.mod`, by role rather than by archive name for just
+    /// this reason: nothing in the level data asks for it by name.
+    #[serde(default)]
+    pub death_music: Option<MusicTrack>,
     /// The cutscene films the game frames this level with (see
     /// [`Film`]): the level's own ending flight (its descriptor's name
     /// with an `.IS` tail) and the game's end (`KONIEC`), if the tree
@@ -843,6 +861,7 @@ impl Manifest {
             hud: Vec::new(),
             sounds: Vec::new(),
             music: None,
+            death_music: None,
             films: Vec::new(),
             title: None,
         }

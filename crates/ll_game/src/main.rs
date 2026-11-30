@@ -261,6 +261,12 @@ struct Game {
     /// with `--mute` simply never starts anything, and the key still
     /// records what the player wants for the levels that can.
     music_on: bool,
+    /// Whether the deflation's OWN tune is on the speakers. A world
+    /// state, not an intention like `music_on`: it is the edge between
+    /// one frame of a deflation and the next that starts and stops that
+    /// tune, and remembering the edge is what makes it exactly one ask
+    /// (see [`sound::Sound::play_death_music`]).
+    death_music: bool,
     lion: Option<Lion>,
     terrain: Option<Terrain>,
     cam: Option<FollowCam>,
@@ -442,10 +448,14 @@ struct Game {
     departure_end: Option<StateTimeline>,
     departure_ticks: i64,
     departure_seconds: f32,
-    /// A spent life's deflation (`A_DEAD`, the `death` sheet): its
-    /// rows, and their length up to the state's own exit — the tick
-    /// cost of a life, paid at the checkpoint before the run goes on
-    /// (see `lose_a_life` and `Lion::start_deflating`).
+    /// A spent life's deflation (`A_DEAD`, the `death` sheet): its rows
+    /// as the level wrote them, the same rows this cut plays, and their
+    /// length — the tick cost of a life, paid at the checkpoint before
+    /// the run goes on (see `lose_a_life` and `Lion::start_deflating`).
+    /// The rows are kept apart because the cut may be held to the length
+    /// of the tune it is heard with (`stretch_deflation`), and that
+    /// starts from the record, never from an already-held cut.
+    death_rows: Option<StateTimeline>,
     death_timeline: Option<StateTimeline>,
     death_ticks: i64,
     death_seconds: f32,
@@ -795,13 +805,18 @@ impl Game {
         self.departure_ticks =
             self.departure_timeline.as_ref().map_or(0, state_ticks);
         self.departure_seconds = self.departure_ticks as f32 * PHYS_DT;
-        // What a life costs, in rows: the deflation played once, plus
-        // the looped rows up to the state's OWN exit — `A_DEAD(33)` on
-        // a 31-row state is its tail loop once more (`loops: (30,27)`),
+        // What a life costs, in rows: the deflation played once, plus the
+        // looped rows up to the state's OWN exit — `A_DEAD(33)` on a
+        // 31-row state is its tail loop once more (`loops: (30,27)`),
         // read from the transitions rather than invented. The state's
-        // other exit, `|K_ANY`, is the skip key, not a clock.
-        self.death_timeline =
-            find_timeline(&level.manifest.animations, "A_DEAD", "death").cloned();
+        // other exit, `|K_ANY`, is the skip key, not a clock. What a lost
+        // life is HEARD with is a tune of its own (see
+        // `ll_cook::manifest::Manifest::death_music`), so the cut is
+        // stretched to that tune's length when the life is spent —
+        // `stretch_deflation`, and the frame that starts the tune is the
+        // frame that asks for it.
+        self.death_rows = find_timeline(&level.manifest.animations, "A_DEAD", "death").cloned();
+        self.death_timeline = self.death_rows.clone();
         self.death_ticks = self.death_timeline.as_ref().map_or(0, |t| {
             let all: u32 = t.timeline.iter().map(|(_, d)| *d).sum();
             let exit = t
@@ -1796,6 +1811,55 @@ impl Game {
         if steps == 8 {
             // After a long hitch, drop time rather than spiral into it.
             self.phys_acc = 0.0;
+        }
+        // THE EDGES OF A SPENT LIFE OWN THE SPEAKERS (the user,
+        // 2026-11-30: the deflation "should mute all other and play
+        // own"). The tune a lost life plays starts the frame a life is
+        // spent and is taken away the frame the deflation ends — by its
+        // own rows or by the key that skips it — and while it runs
+        // nothing else is asked: the step loop above takes its
+        // deflating branch and asks for no water, no animal and no tune,
+        // and `play_death_music` takes away the standing voices that
+        // were already running. What plays afterwards is what the game
+        // states from the world's state on every frame anyway — the
+        // level's tune if the player has it on, the water of the nearest
+        // fall — so nothing here is restored, only stopped.
+        let deflating = lion.deflating();
+        if deflating != self.death_music {
+            self.death_music = deflating;
+            if deflating {
+                // The cut is heard with a tune of its own, so its rows
+                // are given as much of their own loop as that tune needs
+                // — the picture and the music end together, and every row
+                // keeps the duration it was written with. Without a tune
+                // the cut is the state's rows and nothing changes.
+                if let Some(rows) = self.death_rows.clone() {
+                    let tuned = stretch_deflation(&rows, self.sound.death_seconds().unwrap_or(0.0));
+                    if tuned.timeline.len() > rows.timeline.len() {
+                        let rows_count = tuned.timeline.len();
+                        self.death_ticks = state_ticks(&tuned);
+                        self.death_seconds = self.death_ticks as f32 * PHYS_DT;
+                        self.death_timeline = Some(tuned);
+                        lion.start_deflating(self.death_ticks);
+                        log::debug!(
+                            "the deflation is held to its own tune: {} rows over {:.1} s",
+                            rows_count,
+                            self.death_seconds
+                        );
+                    }
+                }
+                self.sound.play_death_music();
+            } else {
+                log::debug!(
+                    "the deflation is over: {} rows in {:.1} s",
+                    self.death_timeline.as_ref().map_or(0, |t| t.timeline.len()),
+                    self.death_seconds
+                );
+                self.sound.stop_death_music();
+                if self.music_on {
+                    self.sound.play_music();
+                }
+            }
         }
         // Everything below this line — the lion's rows, every animal's,
         // the water of a fall, the armor's lens, the camera — belongs to
@@ -3980,6 +4044,50 @@ fn loop_rows(tl: &StateTimeline) -> Tempo {
 /// together.
 fn state_ticks(tl: &StateTimeline) -> i64 {
     row_ticks(tl.timeline.iter().map(|(_, d)| *d).sum())
+}
+
+/// The deflation given enough of its own rows to cover the tune it is
+/// heard with: the state's rows as the record wrote them, then its OWN
+/// tail loop (`loops: (30,27)` — four rows of the settled balloon still
+/// settling) repeated as many times more as the tune needs. Repeated,
+/// never stretched: every row keeps the duration it was written with, so
+/// the balloon lets down at the pace its rows ask for and the cut ends
+/// when its music does, instead of being seen to stop in the middle of
+/// it (the user, 2026-11-30: the cut "seems be cutted, and music is
+/// longer than animation"). A level with no such tune, or a state with no
+/// tail loop of its own, is left exactly as the record wrote it. The
+/// holding is capped at one minute of rows: a longer cue belongs to a
+/// screen this engine does not have yet.
+#[must_use]
+fn stretch_deflation(tl: &StateTimeline, tune_seconds: f32) -> StateTimeline {
+    const HELD_MS: u32 = 60_000;
+    let mut stretched = tl.clone();
+    let tail_at = tl
+        .loops
+        .iter()
+        .find(|(_, to)| *to < tl.timeline.len())
+        .map_or(0, |(_, to)| tl.timeline.len() - to);
+    if tail_at == 0 {
+        return stretched;
+    }
+    let tail: Vec<(usize, u32)> = tl
+        .timeline
+        .iter()
+        .skip(tl.timeline.len() - tail_at)
+        .copied()
+        .collect();
+    let tail_ms: u32 = tail.iter().map(|(_, d)| *d).sum();
+    if tail_ms == 0 {
+        return stretched;
+    }
+    // Row-ms at the ÷4 state clock: what `state_ticks` turns into ticks.
+    let written: u32 = tl.timeline.iter().map(|(_, d)| *d).sum();
+    let want_ms = (tune_seconds * 4_000.0) as u64;
+    let extra = want_ms.saturating_sub(u64::from(written)).div_ceil(u64::from(tail_ms));
+    for _ in 0..extra.min(u64::from(HELD_MS / tail_ms)) {
+        stretched.timeline.extend_from_slice(&tail);
+    }
+    stretched
 }
 
 /// One of the tool wind-ups (`A_KAMIEN_PR` / `A_KILOF_PR`): the state's
@@ -6427,6 +6535,7 @@ fn main() -> std::process::ExitCode {
         level: None,
         sound: sound::Sound::default(),
         music_on: true,
+        death_music: false,
         lion: None,
         terrain: None,
         cam: None,
@@ -6499,6 +6608,7 @@ fn main() -> std::process::ExitCode {
         exit_timeline: None,
         departure_timeline: None,
         departure_end: None,
+        death_rows: None,
         death_timeline: None,
         death_ticks: 0,
         death_seconds: 0.0,
@@ -7036,6 +7146,43 @@ mod tests {
                 (5 * row, 6 * row, 120.0 * lion::FC_PX_PER_UNIT),
             ]
         );
+    }
+
+    /// A cut that ends in the middle of its own music reads as a picture
+    /// that was cut off (the user, 2026-11-30: the deflation "seems be
+    /// cutted, and music is longer than animation"). It is held to the
+    /// tune's length by REPEATING the state's own tail loop, never by
+    /// stretching the rows: every row keeps the 400 ms it was written
+    /// with, so the balloon lets down at the pace its rows ask for and
+    /// then goes on settling until the tune ends. A level with no such
+    /// tune, or a state with no loop of its own, keeps exactly the rows
+    /// it wrote.
+    #[test]
+    fn the_deflation_is_held_to_the_length_of_its_own_tune() {
+        let rows = attack_rows(31, &[], &[(30, 27)]);
+        assert_eq!(
+            stretch_deflation(&rows, 0.0).timeline,
+            rows.timeline,
+            "no tune, and the cut is the record's own rows"
+        );
+        let held = stretch_deflation(&rows, 14.8);
+        assert!(held.timeline.len() > rows.timeline.len(), "the cut outlasts its own rows");
+        assert_eq!(&held.timeline[..31], &rows.timeline[..], "its own rows come first");
+        let tail = &rows.timeline[27..];
+        let extra = &held.timeline[31..];
+        assert_eq!(extra.len() % tail.len(), 0, "whole turns of its own loop, never part of one");
+        assert!(extra.chunks(tail.len()).all(|c| c == tail), "and each turn is the record's rows");
+        assert!(held.timeline.iter().all(|(_, d)| *d == 400), "no row is stretched");
+        let seconds = state_ticks(&held) as f32 * PHYS_DT;
+        assert!(
+            seconds >= 14.8 && seconds - 14.8 < 0.4,
+            "the cut ends with the tune, within one turn of its loop: {seconds} s"
+        );
+        // A minute of held rows is the most this carries: a longer cue
+        // belongs to a screen this engine does not have yet.
+        assert_eq!(stretch_deflation(&rows, 600.0).timeline.len(), 31 + 4 * (60_000 / 1_600));
+        // A state with no loop of its own has no more of itself to hold.
+        assert_eq!(stretch_deflation(&attack_rows(9, &[], &[]), 14.8).timeline.len(), 9);
     }
 
     /// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),

@@ -205,6 +205,10 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     manifest.music = music;
     summary.sounds = manifest.sounds.len();
 
+    // The tune a lost life plays, which no descriptor names: the
+    // archive's own chapter-shaped gaps decide it (see `death_tune`).
+    manifest.death_music = bake_death_music(&level_dir, sound_c.as_ref(), opts.level)?;
+
     // The cutscenes that frame the level: its OWN green title card
     // before play, and the films — a level's named film is that
     // level's ending flight, `KONIEC` the game's end (never reached
@@ -781,6 +785,21 @@ fn bake_music(
     level: &str,
     name: &str,
 ) -> Result<Option<MusicTrack>, CookError> {
+    let stored = name.to_lowercase();
+    bake_music_as(level_dir, sound_c, level, name, &stored)
+}
+
+/// The same copy, under a name the GAME asks by rather than the
+/// archive's own — which is what the death tune needs (see
+/// [`death_tune`]): no descriptor names it, so the bundle carries it by
+/// its role.
+fn bake_music_as(
+    level_dir: &Path,
+    sound_c: Option<&Container<'_>>,
+    level: &str,
+    name: &str,
+    stored: &str,
+) -> Result<Option<MusicTrack>, CookError> {
     let Some(sounds) = sound_c else {
         log::warn!("{level} names music {name} but no SOUND archive was given: no music");
         return Ok(None);
@@ -804,12 +823,63 @@ fn bake_music(
         path: music_dir.display().to_string(),
         source: e,
     })?;
-    let stored = name.to_lowercase();
-    write_bytes(&music_dir.join(&stored), bytes)?;
+    write_bytes(&music_dir.join(stored), bytes)?;
     Ok(Some(MusicTrack {
-        name: stored.clone(),
+        name: stored.to_string(),
         file: format!("music/{stored}"),
     }))
+}
+
+/// The tune a chapter plays when a life is lost. NOTHING in the level
+/// data names it: no `.DES` key carries it, and the lion's `A_DEAD`
+/// writes no `sample=` in ANY shipped level — while every animal's
+/// `A_DEAD` does. What identifies it is the archive's own naming. Along
+/// side the tunes levels DO name with `muzyka=` sit ones NO level names,
+/// and they are one per chapter: `SADESDEA`, `TUNGADEA`, `KARADE`,
+/// `LONADE`, `KADMDEAD`, `K2DEAD`, `ENA2ED`. Their abbreviations are the
+/// authors' own (KADMAR.07 → `KADM`, KADMAR2 → `K2`), so this reads as a
+/// table of what the shipped archive holds rather than a rule derived
+/// from a level name. ZARIA has no tune of its kind — neither of its two
+/// levels — and the archive's one chapter-less tune, whose own header
+/// title is `deatd`, is `DEATD.MOD`: the SAME tune answers a lost life
+/// in ZARIA.01 and in ZARIA.02, which is exactly what the user heard
+/// (2026-11-30: "that sound is shared for zaria 1 and zaria 2 death",
+/// and, of the search for it, "it is death music").
+///
+/// The map and the loser screens ride the same mechanism (`MAPKA.MOD`,
+/// `LOOSER.MOD`); this build shows neither — there is no map screen and
+/// no end of the run — so only the death tune is carried.
+fn death_tune(level: &str) -> Option<&'static str> {
+    /// Chapter prefix → the tune that chapter names for itself.
+    const OWNED: &[(&str, &str)] = &[
+        ("SADES", "SADESDEA.MOD"),
+        ("TUNGA", "TUNGADEA.MOD"),
+        ("KARA", "KARADE.MOD"),
+        ("LONA", "LONADE.MOD"),
+        ("KADMAR2", "K2DEAD.MOD"),
+        ("KADMAR", "KADMDEAD.MOD"),
+        ("ENA2", "ENA2ED.MOD"),
+    ];
+    // Longest prefix first: KADMAR2 is not KADMAR.
+    let chapter = level.split('.').next().unwrap_or(level).to_ascii_uppercase();
+    Some(
+        OWNED
+            .iter()
+            .find(|(prefix, _)| chapter.starts_with(prefix))
+            .map_or("DEATD.MOD", |(_, tune)| *tune),
+    )
+}
+
+/// The death tune of this level, copied verbatim into `music/death.mod`.
+fn bake_death_music(
+    level_dir: &Path,
+    sound_c: Option<&Container<'_>>,
+    level: &str,
+) -> Result<Option<MusicTrack>, CookError> {
+    let Some(tune) = death_tune(level) else {
+        return Ok(None);
+    };
+    bake_music_as(level_dir, sound_c, level, tune, "death.mod")
 }
 
 /// The cutscene films that frame this level, copied VERBATIM into the
@@ -1851,6 +1921,35 @@ fn bake_sheet(ctx: &BakeCtx<'_>, leaf: &str, stem: &str, sheet_name: &str) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Which tune a lost life plays is the archive's naming, not a rule
+    /// invented here: seven chapters carry a tune of their own that no
+    /// level names, and the rest — both ZARIA levels, ENA.03, RAN.01,
+    /// TUNGA.11, JUNCTION — take the one tune with no chapter in its
+    /// name, whose own header title is `deatd`. That is what makes the
+    /// SAME tune answer a deflation in ZARIA.01 and in ZARIA.02, which is
+    /// what the user hears (2026-11-30). The longest prefix is matched
+    /// first because KADMAR2 is a different chapter from KADMAR.
+    #[test]
+    fn a_lost_life_plays_its_chapter_s_own_tune_or_the_common_one() {
+        for (level, tune) in [
+            ("ZARIA.01", "DEATD.MOD"),
+            ("ZARIA.02", "DEATD.MOD"),
+            ("KADMAR.07", "KADMDEAD.MOD"),
+            ("KADMAR2", "K2DEAD.MOD"),
+            ("SADES.06", "SADESDEA.MOD"),
+            ("ENA2", "ENA2ED.MOD"),
+            ("ENA.03", "DEATD.MOD"),
+            ("LONA.05", "LONADE.MOD"),
+            ("TUNGA.11", "TUNGADEA.MOD"),
+            ("TUNGA2.12", "TUNGADEA.MOD"),
+            ("KARA.07", "KARADE.MOD"),
+            ("RAN.01", "DEATD.MOD"),
+            ("JUNCTION", "DEATD.MOD"),
+        ] {
+            assert_eq!(death_tune(level), Some(tune), "{level}");
+        }
+    }
 
     /// The level's `speed=` line is the backdrop's own parallax data,
     /// one `x,y` percent per `tlo` entry; ZARIA.01's says the far plan

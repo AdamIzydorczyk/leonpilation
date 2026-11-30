@@ -1,5 +1,5 @@
 (
-    format_version: 32,
+    format_version: 33,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -21946,6 +21946,10 @@
     music: Some((
         name: "zaria.mod",
         file: "music/zaria.mod",
+    )),
+    death_music: Some((
+        name: "death.mod",
+        file: "music/death.mod",
     )),
     films: [
         (
