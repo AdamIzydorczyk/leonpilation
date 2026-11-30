@@ -1064,6 +1064,37 @@ the lion drains him once per contact, not once per blink. Test:
 hits the lion` lines (energy 90, 80) inside ONE `starts its attack`;
 after — one hit per gesture, the second only from a new one.
 
+THE BLINK KEEPS THE BODIES OFF HIM, NOT ONLY THE BITES: "during
+i-frame phisical efect should also dont touch not only give no
+demage" (2026-11-30). `step_fight` asked `solid_word` of every
+animal's CURRENT state and separated the pair with the reference
+build's own `body_push`, and it did that whether or not the lion was
+in his reaction: a body that cannot hurt him was still dragging him
+sideways while his own picture flickered. The loop is now
+`push_lion_off_bodies`, and its first line is `lion.blinking()` —
+the window `hit_from` armed, the same `A_DOSTAL` rows as the grace,
+one clock for "no damage" and "no shove". (Naming found on the way:
+the loop's local was called `gives_way` while `solid_word` answers
+whether the state IS a hard body — `SEMI_SOLID` is `false`, `SOLID`
+`true`. The value was used correctly; the name said the opposite, so
+it is `is_solid` now.) Small on paper, since a semi-solid body pays
+only a fifth of the penetration: the same walk into the rhino reads
+`frame 60: lion x=1619.2` before and 1614.6 after, while every sample
+outside a blink is identical (frame 420: 1665.7 both). Test:
+`a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him` —
+the level's own NOSOROG, whose `[A_RUN]` writes `SEMI_SOLID`, moved
+out of the meeting or left exactly in it.
+
+OPEN, FROM THE USER (2026-11-30): "targeting for distance attack
+should be done on begining of animation, not same way like mlee
+attacks". A throw is aimed when the HAND OPENS today — `Creature::
+throw_aim` follows the lion through the wind-up, and the test
+`a_throwing_animal_aims_at_where_the_lion_got_to` says so out loud —
+while a bite keeps the aim its rows started with. The user's word
+overrides that: the aim is taken when the gesture STARTS, for thrown
+animals as for biters, which is where `aim_at` is already captured.
+The following law and its test go with it.
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 

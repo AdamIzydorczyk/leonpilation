@@ -5076,53 +5076,10 @@ fn step_fight(
         lose_a_life(lives, lion, *checkpoint, "out of energy", death_ticks);
     }
 
-    // Bodies in the lion's way. WHICH objects are bodies is authored,
-    // state by state (`solid_word`); what a meeting does is the
-    // reference build's own shape push (`body_push`).
-    for c in creatures.iter_mut() {
-        if c.phase() == Phase::Dying {
-            continue;
-        }
-        let Some(gives_way) = objects
-            .get(c.src_index)
-            .and_then(|o| o.anims.get(c.active_anim()))
-            .and_then(|a| solid_word(a.solid.as_deref()))
-        else {
-            continue;
-        };
-        let body = c.body_box();
-        if lion.y <= body.1 {
-            continue;
-        }
-        let here = match lion_body(level, lion, held) {
-            Some(b) => b,
-            None => break,
-        };
-        // Out through the side he is on, once the meeting is a sideways
-        // one: the boxes must really overlap on BOTH axes, and the axis
-        // to separate along is the shallower overlap. A meeting whose
-        // shallower side is the vertical one is from above or below, and
-        // a body that gives way never holds anyone up — so it moves
-        // nobody.
-        let (over_x, over_y) = (
-            (here.2 - body.0).min(body.2 - here.0),
-            (here.3 - body.1).min(body.3 - here.1),
-        );
-        if over_x <= 0.0 || over_y <= 0.0 || over_x >= over_y {
-            continue;
-        }
-        let r = if lion.x < c.x { -1.0 } else { 1.0 } * body_push(gives_way, over_x);
-        if r == 0.0 {
-            continue;
-        }
-        lion.x += r;
-        // Only a body that does not give way stops him dead; a
-        // semi-solid one does not (the original counts a velocity
-        // impulse there and stops nothing).
-        if gives_way && (lion.vx > 0.0 && r < 0.0 || lion.vx < 0.0 && r > 0.0) {
-            lion.vx = 0.0;
-        }
-    }
+        // Bodies in the lion's way: what a meeting does is said in
+        // `push_lion_off_bodies`, and his box is the one the bites
+        // above already needed.
+        push_lion_off_bodies(lion, creatures, objects, &|l| lion_body(level, l, held));
     }
 
     // Balloons. The reference build's shipped pickup path (PR-536) is
@@ -5360,6 +5317,82 @@ fn step_fight(
     if !gone.is_empty() {
         creatures.retain(|c| !c.dying_finished() && !c.left_the_level(wh));
         hidden.extend(gone);
+    }
+}
+
+/// Where a lion's own picture's box is: the level asks `lion_body`, a
+/// test answers with a plain box. It is asked again for every body in
+/// his way, because an earlier push has already moved him and the next
+/// meeting is measured from where he got to.
+type LionBox<'a> = &'a dyn Fn(&Lion) -> Option<(f32, f32, f32, f32)>;
+
+/// The animals' bodies against the lion's. WHICH states are bodies is
+/// authored, state by state (`solid_word`); what a meeting does is the
+/// reference build's own shape push (`body_push`). Out through the
+/// side he is on, and only once the meeting is really a sideways one:
+/// the boxes must overlap on BOTH axes, and the axis to separate along
+/// is the shallower overlap. A meeting whose shallower side is the
+/// vertical one is from above or below, and these bodies never hold
+/// anyone up, so it moves nobody; only a body that does NOT give way
+/// stops him dead (the original counts a velocity impulse there and
+/// stops nothing).
+///
+/// And the blink's countdown keeps those bodies off him too, not just
+/// the bites: a body that is not there to hurt him is not there to
+/// shove him sideways either. The engine already says the blink means
+/// nobody is home to be bitten; being dragged along by the animal that
+/// just hit him while his own picture was visibly flickering is what
+/// the player refused ("during i-frame phisical efect should also dont
+/// touch not only give no demage", the user, 2026-11-30). The window
+/// IS the reaction's rows — the same one `hit_from` armed — and the
+/// moment it ends, bodies meet him again.
+fn push_lion_off_bodies(
+    lion: &mut Lion,
+    creatures: &mut [Creature],
+    objects: &[PlacedObject],
+    body_of: LionBox<'_>,
+) {
+    if lion.blinking() {
+        return;
+    }
+    for c in creatures.iter_mut() {
+        if c.phase() == Phase::Dying {
+            continue;
+        }
+        // `solid_word` answers whether the state IS a hard body:
+        // `Some(true)` for SOLID (neither side gives way), `Some(false)`
+        // for SEMI_SOLID (it gives way), `None` for a state that is not
+        // a body at all.
+        let Some(is_solid) = objects
+            .get(c.src_index)
+            .and_then(|o| o.anims.get(c.active_anim()))
+            .and_then(|a| solid_word(a.solid.as_deref()))
+        else {
+            continue;
+        };
+        let body = c.body_box();
+        if lion.y <= body.1 {
+            continue;
+        }
+        let here = match body_of(lion) {
+            Some(b) => b,
+            None => break,
+        };
+        let (over_x, over_y) = (
+            (here.2 - body.0).min(body.2 - here.0),
+            (here.3 - body.1).min(body.3 - here.1),
+        );
+        if over_x <= 0.0 || over_y <= 0.0 || over_x >= over_y {
+            continue;
+        }
+        let r = if lion.x < c.x { -1.0 } else { 1.0 } * body_push(is_solid, over_x);
+        if r == 0.0 {
+            continue;
+        }
+        lion.x += r;
+        if is_solid && (lion.vx > 0.0 && r < 0.0 || lion.vx < 0.0 && r > 0.0) {
+            lion.vx = 0.0;
+        }
     }
 }
 
@@ -8221,6 +8254,83 @@ mod tests {
              horn is down at the lion's legs — not the 0.30 s its \
              ATC_ON row alone would say: {into:.3} s"
         );
+    }
+
+    /// The blink is not only "no damage": while it runs the animals'
+    /// bodies do not shove him either ("during i-frame phisical efect
+    /// should also dont touch not only give no demage", the user,
+    /// 2026-11-30). Asked on the level's own rhinoceros, whose states
+    /// the record says ARE bodies (`SEMI_SOLID`): the same meeting that
+    /// moves a lion who can be hurt leaves the one whose reaction is
+    /// running exactly where he stands.
+    #[test]
+    fn a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him() {
+        let m = zaria();
+        let world_h = m.level.world_size.h as f32;
+        let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+        let (i, rhino) = m
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, o)| o.kind == "NOSOROG")
+            .expect("ZARIA.01 places a rhinoceros");
+        let run = rhino
+            .anims
+            .iter()
+            .position(|a| a.state == "A_RUN")
+            .expect("and it walks");
+        let sheet = m
+            .sheets
+            .iter()
+            .find(|s| s.name == rhino.anims[run].sheet)
+            .expect("its walk sheet is baked");
+        let rest = &sheet.frames[creatures::rest_frame(rhino)];
+        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32))
+            .expect("the rhinoceros is placed");
+        for _ in 0..120 {
+            c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), true, world_h);
+        }
+        assert_eq!(c.phase(), Phase::Alive, "it stands there, alive");
+        let is_body = rhino
+            .anims
+            .get(c.active_anim())
+            .and_then(|a| solid_word(a.solid.as_deref()));
+        assert_eq!(
+            is_body,
+            Some(false),
+            "and the state it shows is a body that gives way, exactly as its \
+             record writes (`SEMI_SOLID` on `[A_RUN]`)"
+        );
+
+        // Stand him inside that body: 14 px of side overlap, his feet
+        // on its floor line. The boxes overlap on both axes and the
+        // shallower side is x — the one meeting that pushes at all.
+        let body = c.body_box();
+        let (x, y) = (body.2 - 4.0, body.3);
+        let his_box = |l: &Lion| Some((l.x - 10.0, l.y - 30.0, l.x + 10.0, l.y));
+
+        // A lion who can be hurt is moved out of it, away from the
+        // animal he is pressed against.
+        let mut free = Lion::new(x, y);
+        assert!(!free.blinking(), "nothing is running yet");
+        push_lion_off_bodies(&mut free, std::slice::from_mut(&mut c), &m.objects, &his_box);
+        let moved = free.x - x;
+        assert!(
+            moved.abs() > 0.0 && moved.signum() == (x - c.x).signum(),
+            "a body that gives way still moves a lion who can be hurt: {x} → {}",
+            free.x,
+        );
+
+        // The same meeting, the same step, with his reaction's rows
+        // running: he stays exactly where the blow left him.
+        let mut blind = Lion::new(x, y);
+        assert!(blind.hit_from(c.x, 10.0, 4), "the first blow lands");
+        assert!(blind.blinking(), "and its rows ARE the window");
+        // The blow's own knockback is not what is asked of here: put
+        // him back inside the body and ask only the meeting.
+        blind.x = x;
+        push_lion_off_bodies(&mut blind, std::slice::from_mut(&mut c), &m.objects, &his_box);
+        assert_eq!(blind.x, x, "the blink keeps the bodies off him, not just the bites");
     }
 
     #[test]

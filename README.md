@@ -414,6 +414,26 @@ cargo run -p ll_game -q -- --give stick --spawn "1455,225" --steps 500 --script 
 #     does meet still keeps its ground: walking into the rhino he is pushed
 #     back out every tick and cannot pass through it, and its charge still
 #     knocks him back (see the fight scenarios below).
+# THE BLINK KEEPS THE BODIES OFF HIM TOO. The reaction's rows mean
+# nobody is home to be bitten — and a body that is not there to hurt
+# him is not there to shove him sideways either ("during i-frame
+# phisical efect should also dont touch not only give no demage", the
+# user, 2026-11-30). While `Lion::blinking()` runs, `push_lion_off_-
+# bodies` answers for every animal: nobody is moved, and no velocity is
+# taken. The window is exactly the one `hit_from` armed — the same
+# `A_DOSTAL` rows as the grace — so the moment the flicker ends the
+# rhino he was standing against pushes again. It is a small thing on
+# paper (a `SEMI_SOLID` body pays a fifth of the penetration) and a
+# different game in the hand: with the key still down he comes back
+# out of a hit at the animal instead of being dragged off it. Same
+# walk into the same rhino (`--spawn "1600,660" --steps 900 --script
+# "w6"`): frame 60 read `lion x=1619.2` while the blink ran and now
+# reads 1614.6 — a nudge he no longer takes — while every sample
+# outside a blink is byte-identical (frame 420: 1665.7 both). Test:
+# `a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him`, on
+# the level's own rhinoceros: the same meeting that moves a lion who
+# can be hurt leaves the one whose rows are running exactly where he
+# stands.
 # THE PICKAXE AND THE ONE ROCK IT CLIMBS (see `lion::ChiselZone`): the
 # level authors exactly one place for it — `KILOF_PL,1760,590;1832,620`
 # on the east bank, drawn over the platform `1755,626;1814,619`, and a
