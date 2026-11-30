@@ -652,8 +652,12 @@ opening chain. Concrete gaps to close:
    already loop by this engine's standing law) — and the `VOL_MUSIC`
    numbers, 170→120→80→40 down the sit and 60→110→190 back up the stand:
    the level ducking its own music for the radio. The music plays now
-   (`music/zaria.mod`), so this ducking is a named, small, open piece:
-   the numbers are authored, the behaviour is not wired.
+   (`music/zaria.mod`), and the radio's law is wired in its plain form
+   (2026-11-30, the user asked it): while the sit runs the tune is OFF
+   and `metal.wav` STANDS, looping by the state's own `smp_loop 0`;
+   putting the radio away ends the song and brings the tune back. What
+   stays unread is the RAMP — those numbers are ducking, not off, and
+   reading them would be a volume curve the game never shows.
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.

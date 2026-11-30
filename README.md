@@ -804,7 +804,10 @@ cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 # `smpauto` mean what it says: `[A_BORRING sample=2]` names row 2 of this
 # level's list — `metal.wav`, the radio — from its SECOND row, so the ask
 # lands 400 ms into the wait, on the frame that asks, once per wait
-# (`row_start_clock_ticks`). The drawing follows the same row: rows 0…5 of
+# (`row_start_clock_ticks`) — and what starts there STANDS: the state's
+# first row writes `smp_loop 0`, so the song runs round again from its
+# first sample under the whole wait (`Sound::stand_index`), one voice
+# however many ticks re-ask it. The drawing follows the same row: rows 0…5 of
 # `[A_TO_BOR]` come from `idle`, rows 6…10 from `borring`, and
 # `StateTimeline::row_art` answers it (`Lion::anim_row`).
 # ENGINE READING: the wait ends when the player asks, with any key.
@@ -815,18 +818,29 @@ cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 # him sitting and its three are the ones that put him back up. A tool press,
 # a blow or letting go answers first, and so does being hit: his script
 # raises `A_DOSTAL` out of every state, and this is one of them.
-# Still the level's own, and unread here: the `VOL_MUSIC` numbers (170→
-# 120→80→40 down the sit, 60→110→190 back up the stand), which is the level
-# ducking ITS OWN music for the radio and belongs with the `.MOD` nothing
-# here decodes yet; `smp_loop 0` on `[A_BORRING]`'s first row; and
-# `[A_FALL_DOWN]`'s one `s idle` row, which is carried and checked but no
-# state of this engine draws yet — the fall is drawn from its own
+# THE SONG AND THE TUNE. Two of the level's own words say how the radio
+# and its music belong to each other: `smp_loop 0` on `[A_BORRING]`'s
+# first row — the song LOOPS, from its first sample — and the
+# `VOL_MUSIC` numbers, 170→120→80→40 down the sit and 60→110→190 back up
+# the stand: the level DUCKS ITS OWN TUNE for its radio. This engine
+# reads their direction and says it plain, because the user asked it
+# plain (2026-11-30): while the radio plays, `metal.wav` stands and the
+# `.MOD` is OFF; the sit's rows already loop (`12,0` back to their
+# fourth), so picture and song run the same loop until the player asks;
+# putting the radio away takes the song with it, and the tune comes back
+# — only if the player has it on, since `M` owns that switch. The shape
+# of the `VOL_MUSIC` ramp (the exact numbers, ducking rather than off)
+# stays unread; its direction is the law here. Also still unread:
+# `[A_FALL_DOWN]`'s one `s idle` row, which is carried and checked but
+# no state of this engine draws yet — the fall is drawn from its own
 # `seq=fall_dn`.
 cargo run -p ll_game -q -- --spawn "260,200" --steps 3400 --script "i20.0,j0.3"
 RUST_LOG=debug  # a ledge, then standing for longer than `[A_DRAP]`'s pass:
 #   [INFO ll_game::lion] the lion sits down and takes out his radio
-#   [DEBUG ll_game::sound] sound: metal.wav plays for 2201 ms at the asked rate
+#   [DEBUG ll_game::sound] sound: metal.wav plays for 2201 ms at the asked rate, standing
+#   [DEBUG ll_game] sound: the radio stands, looping, and the level's tune is off
 #   [DEBUG ll_game::lion] the radio is put away because he asked
+#   [DEBUG ll_game] sound: the radio is away and the level's tune plays again
 # Where it lands, from the row lists themselves: `[A_DRAP]`'s pass is 14.5
 # s of standing before the sit is armed; `[A_TO_BOR]`'s rows are 3 200 ms,
 # which is 384 steps of this engine's clock; the wait begins there, and

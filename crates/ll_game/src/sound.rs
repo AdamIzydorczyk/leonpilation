@@ -326,6 +326,39 @@ impl Sound {
         }
     }
 
+    /// Starts a row of the level's list by index as a STANDING sound:
+    /// it runs on, round again from its first frame, for as long as the
+    /// thing that asked it is running. A state that writes `smp_loop 0`
+    /// on its rows says exactly this — ZARIA.01 writes it for its
+    /// Walkman (`[A_BORRING]`, `metal.wav` looping under the sit).
+    /// Re-asking every tick is one voice, not a crowd — the same
+    /// standing law as `stand`.
+    pub fn stand_index(&self, index: u32, level: f32) {
+        let Some(sample) = self.by_index.get(&index) else {
+            log::debug!("sound: this level has no sample {index}");
+            return;
+        };
+        let level = level.clamp(0.0, 1.0);
+        if let Some(mixer) = &self.mixer {
+            // The standing law, same as `stand`: re-asking is a gain
+            // update on the one voice, never a second one.
+            let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
+            if let Some(v) = mixer.voices.iter_mut().find(|v| v.standing && v.name == sample.name) {
+                v.gain = level;
+                return;
+            }
+        }
+        if level > 0.0 {
+            self.start(sample, true, level, 0);
+        }
+    }
+
+    /// The name a row of the level's list answers to — so what was
+    /// started by index can be taken away by name.
+    pub fn name_of(&self, index: u32) -> Option<&str> {
+        self.by_index.get(&index).map(|s| s.name.as_str())
+    }
+
     /// Plays the row named `name` (`"jump.wav"`, `"au.wav"`, …) — the
     /// LEVEL's own word for the event, which is how a thing this engine
     /// notices reaches a sound: the rows are named for the thing that
@@ -1045,6 +1078,52 @@ mod tests {
         for (got, want) in out.iter().zip(&want) {
             assert!((got - want).abs() < 1e-6, "the intro (0,1) plays once");
         }
+    }
+
+    /// The radio's song STANDS and the tune stands down for it: asked
+    /// by its row index, `metal.wav` loops from its first frame — the
+    /// state's own `smp_loop 0` word — and fifty ticks of asking are
+    /// one voice. The level's `.MOD` is off for the whole sit and
+    /// comes back when the radio does, which is the plain form of the
+    /// level's own `VOL_MUSIC` walk and the user's ruling (2026-11-30).
+    #[test]
+    fn the_radio_song_stands_and_the_tune_stands_down_for_it() {
+        let mut s = stage(&["metal.wav"]);
+        // The walkman asks by the INDEX its row carries — row 2 of the
+        // level's list, exactly as `[A_BORRING sample=2]` writes.
+        let row = s.by_name.get("metal.wav").cloned().expect("the row is there");
+        s.by_index.insert(2, row);
+        s.music = Some(Arc::new(Music {
+            name: "zaria.mod".to_string(),
+            data: Arc::from(vec![0.25f32; 8]),
+            channels: 2,
+            loop_at: 0,
+        }));
+        s.play_music(); // the tune rides the level, until the sit asks
+        s.stop_music(); // the radio's ask takes it off
+        for _ in 0..50 {
+            s.stand_index(2, 1.0); // every tick of the wait
+        }
+        {
+            let live = s.mixer.as_ref().unwrap().lock().unwrap();
+            assert_eq!(live.voices.len(), 1, "fifty asks of a standing row are one voice");
+            let v = &live.voices[0];
+            assert!(v.standing, "the song stands for the wait");
+            assert_eq!(
+                (v.name.as_str(), v.loop_at),
+                ("metal.wav", 0),
+                "`smp_loop 0` — round again from its first frame"
+            );
+        }
+        // Put away: the song goes with the radio, the tune comes back.
+        let name = s.name_of(2).expect("the row answers to its name").to_string();
+        s.stand_off(&name);
+        let away = s.mixer.as_ref().unwrap().lock().unwrap().voices.is_empty();
+        assert!(away, "one word, one voice, one way out");
+        s.play_music();
+        let live = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(live.voices.len(), 1, "the level's tune plays again");
+        assert!(live.voices[0].standing && live.voices[0].name == "zaria.mod");
     }
 
     /// The tune is started with the level and hushed and restored by

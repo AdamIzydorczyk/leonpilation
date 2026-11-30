@@ -272,6 +272,13 @@ struct Game {
     /// asks exactly once (`walkman_asked`).
     walkman_ask: Option<(u32, i64)>,
     walkman_asked: bool,
+    /// The row `[A_BORRING]` asked as its SONG. Its first row writes
+    /// `smp_loop 0` — the radio's tune LOOPS, from its first sample —
+    /// so the ask stands, and the level's own music is OFF while it
+    /// does: the level says as much itself (`VOL_MUSIC` walks 170→40
+    /// down the sit and 60→190 back up the stand), and the user asked
+    /// it plain (2026-11-30). `None` between waits.
+    walkman_song: Option<u32>,
     /// How long he has stood still doing nothing, and the length of one
     /// pass of `[A_DRAP]`'s own rows — the wait `AC_TIME` ends. The level
     /// states the number (31 rows of standing and breathing at their own
@@ -1588,9 +1595,29 @@ impl Game {
         // `metal.wav`. It is asked at the tick that row begins, on the
         // clock the state's art plays at, so the sound starts on the frame
         // that asks for it — the same pairing the animals' and machines'
-        // rows get (see `creatures::ask_at`, `Gadget::just_asked`). Once
-        // per wait — the row is written once.
+        // rows get (see `creatures::ask_at`, `Gadget::just_asked`). The
+        // ask is ONE ask; what it starts STANDS: the state's first row
+        // writes `smp_loop 0`, so the song loops under the whole wait
+        // (`Sound::stand_index`), and no other voice of it joins it.
+        // While it runs the level's own tune is OFF — the level ducks
+        // that tune for its radio in the numbers themselves (`VOL_MUSIC`
+        // 170→120→80→40 down the sit, 60→110→190 back up the stand) and
+        // the user asked the plain form of it (2026-11-30). The sit's
+        // animation loops by its own rows (`12,0` back to its fourth),
+        // so song and picture run the same loop until the player asks.
         if !lion.walkman_playing() {
+            if let Some(n) = self.walkman_song.take() {
+                // The radio is put away: its song goes with it, and the
+                // tune comes back up — that is the level's `VOL_MUSIC`
+                // walk, and it only comes back if the player has it on.
+                if let Some(name) = self.sound.name_of(n) {
+                    self.sound.stand_off(name);
+                }
+                if self.music_on {
+                    self.sound.play_music();
+                }
+                log::debug!("sound: the radio is away and the level's tune plays again");
+            }
             self.walkman_ask = None;
             self.walkman_asked = false;
         } else {
@@ -1605,7 +1632,14 @@ impl Game {
             {
                 self.walkman_ask = None;
                 self.walkman_asked = true;
-                self.sound.play_index(n);
+                self.walkman_song = Some(n);
+                self.sound.stop_music();
+                self.sound.stand_index(n, 1.0);
+                log::debug!("sound: the radio stands, looping, and the level's tune is off");
+            }
+            if let Some(n) = self.walkman_song {
+                // Standing law: ask it every tick, hear one voice.
+                self.sound.stand_index(n, 1.0);
             }
         }
         // A fresh attack replays from row 0 even when it is the pose he
@@ -5701,6 +5735,7 @@ fn main() -> std::process::ExitCode {
         walkman_end_ticks: 0,
         walkman_ask: None,
         walkman_asked: false,
+        walkman_song: None,
         standing_for: 0.0,
         standing_cycle: 0.0,
         pry_timeline: None,
