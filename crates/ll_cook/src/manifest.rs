@@ -275,10 +275,39 @@ pub struct StateTimeline {
     /// game's own reading of the number, 350 ms of open box, is what the
     /// box does on screen — and `time=350` again on `[A_DRAP]`, the
     /// lion's rest, where the same number would sit him down inside his
-    /// own first standing row. Carried, not interpreted; the game's
-    /// `WALKMAN_AFTER_STANDING` is why that one is not used.
+    /// own first standing row. Carried, not interpreted; the wait his
+    /// `A_TO_BOR(1)=AC_TIME` states is one pass of `[A_DRAP]`'s own rows,
+    /// which the game reads from the row list (`main.rs::row_clock_seconds`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time: Option<u32>,
+}
+
+impl StateTimeline {
+    /// The art one of this state's ROWS asks for: which sheet to draw and
+    /// which frame of it. A row's `f,d` is that row's own art, and an
+    /// `s <stem>` line names the art of the ONE row it is written on —
+    /// `[A_FALL_DOWN]` opens on `s idle 1,300` and its very next row is
+    /// `seq=fall_dn` again, which is why the line is not read as "from
+    /// here on, always". A row that names nothing draws the state's own
+    /// `sheet`. A pacing row (`0,d`, [`NO_ART_FRAME`]) draws nothing: it
+    /// holds the picture of the last row that did, exactly as [`frame_at`]
+    /// resolves it for a placed object's timeline. A row number past the
+    /// end of the list is not this state's art at all.
+    pub fn row_art(&self, row: usize) -> Option<(&str, usize)> {
+        let named = |row: usize| {
+            self.art
+                .iter()
+                .find(|(at, _)| *at == row)
+                .map_or(self.sheet.as_str(), |(_, name)| name.as_str())
+        };
+        for back in (0..=row).rev() {
+            let (frame, _) = *self.timeline.get(back)?;
+            if frame != NO_ART_FRAME {
+                return Some((named(back), frame));
+            }
+        }
+        None
+    }
 }
 
 /// Frame index for an authored `0,duration` pacing row: it advances no

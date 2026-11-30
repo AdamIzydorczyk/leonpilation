@@ -620,6 +620,31 @@ fn a_row_can_name_another_sheet_s_art() {
             && sit.timeline[6..].iter().all(|(f, _)| *f < borring.frames.len()),
         "every switched row and every switched frame stays inside its own art"
     );
+    // And what each row actually DRAWS — the reason the word is carried.
+    // This is the state the game sits him down with (`A_TO_BOR`), so the
+    // reading of a row is not a detail: the first six rows are his standing
+    // art, and the last five are the radio, each from the sheet its own
+    // line names.
+    let drawn = |a: &ll_cook::manifest::StateTimeline| -> Vec<(String, usize)> {
+        (0..a.timeline.len())
+            .map(|row| {
+                a.row_art(row)
+                    .unwrap_or_else(|| panic!("{} row {row} is the state's own art", a.state))
+            })
+            .map(|(sheet, frame)| (sheet.to_string(), frame))
+            .collect()
+    };
+    assert_eq!(
+        drawn(sit),
+        (0..sit.timeline.len())
+            .map(|row| (
+                if row < 6 { "idle" } else { "borring" }.to_string(),
+                sit.timeline[row].0
+            ))
+            .collect::<Vec<_>>(),
+        "the rows before the switch draw `seq=idle` and the rows that name \
+         another sheet draw that one, at the frame each row writes"
+    );
 
     let fall = state("A_FALL_DOWN");
     assert_eq!(
@@ -628,6 +653,21 @@ fn a_row_can_name_another_sheet_s_art() {
         "the fall OPENS on his standing art (`s idle 1,300,GEN K_GEN1`) and its \
          own rows are `fall_dn` again — which is why the line is read as its \
          row's, not as 'from here on, always'"
+    );
+    assert_eq!(
+        drawn(fall),
+        vec![
+            ("idle".to_string(), 0),
+            ("fall_dn".to_string(), 6),
+            ("fall_dn".to_string(), 7),
+        ],
+        "and `row_art` keeps that scope: one row of standing art, then the \
+         sheet the state's own `seq=` names — the art the state exists to draw"
+    );
+    assert_eq!(
+        sit.row_art(sit.timeline.len()),
+        None,
+        "past the last row is not this state's art at all"
     );
 
     for a in m.animations.iter().filter(|a| !a.art.is_empty()) {

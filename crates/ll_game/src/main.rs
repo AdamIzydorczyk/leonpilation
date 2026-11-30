@@ -248,6 +248,30 @@ struct Game {
     rope_timeline: Option<StateTimeline>,
     lookup_timeline: Option<StateTimeline>,
     lookdown_timeline: Option<StateTimeline>,
+    /// The lion's Walkman, which only `[A_DRAP(1)]=AC_TIME` raises:
+    /// `[A_TO_BOR]` sits him down, `[A_BORRING]` is the wait (the level's
+    /// own word for it, and the sheet his art comes from), `[A_BOR_END]`
+    /// puts it away. All three are `F=0,0 G=0,0` states whose rows are
+    /// nothing but art, so their lengths ARE their rows at the clock that
+    /// art plays at — and the wait has no length at all: see the `Boring`
+    /// arm of `Lion::action`.
+    walkman_sit: Option<StateTimeline>,
+    walkman_play: Option<StateTimeline>,
+    walkman_end: Option<StateTimeline>,
+    walkman_sit_ticks: i64,
+    walkman_end_ticks: i64,
+    /// `[A_BORRING sample=2]` with `smpauto` on its second row: the row
+    /// of this level's list it asks (`metal.wav`) and the tick of the
+    /// state to ask it at. `None` once it has been asked — and one wait
+    /// asks exactly once (`walkman_asked`).
+    walkman_ask: Option<(u32, i64)>,
+    walkman_asked: bool,
+    /// How long he has stood still doing nothing, and the length of one
+    /// pass of `[A_DRAP]`'s own rows — the wait `AC_TIME` ends. The level
+    /// states the number (31 rows of standing and breathing at their own
+    /// pacing); this engine only reads it.
+    standing_for: f32,
+    standing_cycle: f32,
     /// The lion's authored stone gesture (A_KAMIEN, `seq=stone`) and
     /// the two tick counts read from its rows: how long it runs, and
     /// how far into it the art has the tool biting into the stone —
@@ -475,6 +499,23 @@ impl Game {
             find_timeline(&level.manifest.animations, "A_LOOKUP", "look_up").cloned();
         self.lookdown_timeline =
             find_timeline(&level.manifest.animations, "A_LOOKDOWN", "look_dn").cloned();
+        // The Walkman, and the wait it comes out of. `[A_DRAP]` writes
+        // `A_TO_BOR(1)=AC_TIME`: when its own clock runs out and nothing
+        // else has asked him for anything, he sits down with a radio. That
+        // clock IS its row list — 31 rows of standing and breathing, which
+        // the idle art cycles whole — so the wait the level states is one
+        // pass of them, 13.6 s at their own pacing. `[A_TO_BOR]` and
+        // `[A_BOR_END]` are art and nothing else (`F=0,0 G=0,0` on every
+        // row), so their states run exactly as long as their rows play.
+        self.walkman_sit =
+            find_timeline(&level.manifest.animations, "A_TO_BOR", "idle").cloned();
+        self.walkman_play =
+            find_timeline(&level.manifest.animations, "A_BORRING", "borring").cloned();
+        self.walkman_end =
+            find_timeline(&level.manifest.animations, "A_BOR_END", "borring").cloned();
+        self.walkman_sit_ticks = self.walkman_sit.as_ref().map_or(0, row_clock_ticks);
+        self.walkman_end_ticks = self.walkman_end.as_ref().map_or(0, row_clock_ticks);
+        self.standing_cycle = self.idle_timeline.as_ref().map_or(0.0, row_clock_seconds);
         // The stone gesture, at the same state-feed scale the climb
         // poses use (the .MOV rows are written 4× the state's own
         // clock): the whole gesture, and the row where the art has the
@@ -1499,6 +1540,46 @@ impl Game {
 
         // --- animation follows the physical state
         let action = lion.action();
+        // ENGINE LAW, with the level's own number in it: `[A_DRAP]` raises
+        // `A_TO_BOR` on `AC_TIME` — the standing state's clock running out
+        // — and that clock is its rows, so the wait is one pass of
+        // `[A_DRAP]`'s own 31 rows (`self.standing_cycle`). Nothing else
+        // counts: `[A_DRAP]` is the STANDING state, and walking, climbing,
+        // fighting or looking about is some other state's rows.
+        if action == Action::Idle {
+            self.standing_for += sim_dt;
+            if self.standing_cycle > 0.0 && self.standing_for >= self.standing_cycle {
+                self.standing_for = 0.0;
+                lion.start_walkman(self.walkman_sit_ticks, self.walkman_end_ticks);
+            }
+        } else {
+            self.standing_for = 0.0;
+        }
+        // …and the radio itself: `[A_BORRING sample=2]` writes `smpauto`
+        // on its SECOND row, which is row 2 of this level's list,
+        // `metal.wav`. It is asked at the tick that row begins, on the
+        // clock the state's art plays at, so the sound starts on the frame
+        // that asks for it — the same pairing the animals' and machines'
+        // rows get (see `creatures::ask_at`, `Gadget::just_asked`). Once
+        // per wait — the row is written once.
+        if !lion.walkman_playing() {
+            self.walkman_ask = None;
+            self.walkman_asked = false;
+        } else {
+            if !self.walkman_asked && self.walkman_ask.is_none() {
+                self.walkman_ask = self.walkman_play.as_ref().and_then(|tl| {
+                    let (n, rows) = tl.sound.clone()?;
+                    Some((n, row_start_clock_ticks(tl, *rows.first()?)))
+                });
+            }
+            if let Some((n, at)) = self.walkman_ask
+                && lion.walkman_elapsed() >= at
+            {
+                self.walkman_ask = None;
+                self.walkman_asked = true;
+                self.sound.play_index(n);
+            }
+        }
         // A fresh attack replays from row 0 even when it is the pose he
         // is already holding: two presses of X are two attacks, and his
         // own state — not the animator's clock — says when one ends.
@@ -1528,6 +1609,9 @@ impl Game {
                     | Action::Pry
                     | Action::Throw
                     | Action::Chisel
+                    | Action::Walkman
+                    | Action::Boring
+                    | Action::BoringEnd
                     | Action::Dive
                     | Action::DiveOut
                     | Action::Fight
@@ -1589,6 +1673,20 @@ impl Game {
                 .chisel_timeline
                 .as_ref()
                 .map(|t| (t, Tempo::Cycle(self.chisel_seconds))),
+            // Sitting down with the radio (`A_TO_BOR`): its rows, once, at
+            // the pacing they write — the state is nothing but its art, so
+            // the two clocks are one and it ends where its rows end. Its
+            // last five rows name the `borring` sheet, not `idle`;
+            // `lion_sheet` draws the row he is on (`StateTimeline::art`).
+            Action::Walkman => self.walkman_sit.as_ref().map(|t| (t, Tempo::LegacyHold)),
+            // The wait (`A_BORRING`): its rows, repeating the rows its own
+            // jump names and never the ones before them, at their own
+            // pacing — he fiddles with the radio until he asks to go, which
+            // is the only end the state has (`Lion::start_walkman`).
+            Action::Boring => self.walkman_play.as_ref().map(|t| (t, loop_rows(t))),
+            // Putting it away (`A_BOR_END`): three rows back down, once,
+            // and the standing state again.
+            Action::BoringEnd => self.walkman_end.as_ref().map(|t| (t, Tempo::LegacyHold)),
             // In the water (A_WPAD / A_WYJSCIE): each state played once
             // across exactly the ticks its rows gave it, the same way the
             // stone gesture is played, so the art and the physics end
@@ -3106,6 +3204,44 @@ fn row_start_ticks(tl: &StateTimeline, row: usize) -> i64 {
     row_ticks(tl.timeline.iter().take(row).map(|(_, d)| *d).sum())
 }
 
+/// A state's rows at the clock their ART plays at: the milliseconds each
+/// row writes, summed, in seconds. `Tempo::LegacyHold` and `LegacyLoop`
+/// play a row list at exactly these durations, so for a state whose rows
+/// are nothing but art — `[A_TO_BOR]` and `[A_BOR_END]`, `F=0,0 G=0,0` on
+/// every row, with no force, target or command in any of them — this is
+/// also how long the STATE runs. Art and state one clock, and that is what
+/// lets the state's `smpauto` row land on the frame that asks for it.
+/// The work states are the other case: their lengths the level's physics
+/// decide, and their rows are read at the ÷4 state-feed scale
+/// (`row_ticks`).
+fn row_clock_seconds(tl: &StateTimeline) -> f32 {
+    tl.timeline.iter().map(|(_, d)| *d as f32).sum::<f32>() / 1000.0
+}
+
+/// The same in fixed-step ticks.
+fn row_clock_ticks(tl: &StateTimeline) -> i64 {
+    (row_clock_seconds(tl) / PHYS_DT).round() as i64
+}
+
+/// The tick one of a state's rows BEGINS at, at that same art clock —
+/// where a `smpauto` row asks.
+fn row_start_clock_ticks(tl: &StateTimeline, row: usize) -> i64 {
+    (tl.timeline.iter().take(row).map(|(_, d)| *d as f32).sum::<f32>() / 1000.0 / PHYS_DT).round()
+        as i64
+}
+
+/// The rows a looping state repeats: the ones its own row named, and never
+/// the rows before them. `[A_BORRING]`'s `12,0` jumps back to its fourth
+/// row — that is the fiddling with the radio, and the reaching-for-it rows
+/// do not come back while the wait goes on. The same reading the animals'
+/// and objects' states get (`creatures.rs`).
+fn loop_rows(tl: &StateTimeline) -> Tempo {
+    tl.loops
+        .iter()
+        .find(|(_, to)| *to > 0 && *to < tl.timeline.len())
+        .map_or(Tempo::LegacyLoop, |(_, to)| Tempo::LegacyLoopFrom(*to))
+}
+
 /// One authored state's whole row list in fixed-step ticks: the same
 /// ÷4 clock its animation plays at, so the state and its art end
 /// together.
@@ -4551,6 +4687,13 @@ fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>) -> &'stat
         Action::DiveOut => "dry",
         Action::Departure => "end",
         Action::Hit => "hit",
+        // The Walkman. `[A_TO_BOR]`'s own word is `seq=idle` — he is
+        // still standing when its rows begin — and `[A_BORRING]`/
+        // `[A_BOR_END]` both say `seq=borring`, the sheet the wait lives
+        // in. The sit's LAST five rows are the exception: they name
+        // `borring` themselves, and `lion_sheet` draws the row he is on.
+        Action::Walkman => "idle",
+        Action::Boring | Action::BoringEnd => "borring",
         Action::FightEnd => "fight",
         Action::Fight if packa => "fight2",
         Action::Fight => "fight",
@@ -4561,18 +4704,34 @@ fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>) -> &'stat
     }
 }
 
+/// The lion's state whose ROWS are its art rather than its own `seq=`. On
+/// this level exactly one: `[A_TO_BOR]`, which sits him down over the
+/// `idle` sheet and takes the radio out over `borring` (census: `cargo run
+/// -p ll_cook --example art_switches` — no other state of his writes such
+/// a row, and no object script of this level writes one either).
+fn row_art_state(level: &LevelAssets, action: Action) -> Option<&StateTimeline> {
+    match action {
+        Action::Walkman => find_timeline(&level.manifest.animations, "A_TO_BOR", "idle"),
+        _ => None,
+    }
+}
+
 fn lion_sheet<'a>(
     level: &'a LevelAssets,
     lion: &Lion,
     held: Option<ItemKind>,
 ) -> Option<&'a ll_cook::manifest::SpriteSheet> {
+    let find = |name: &str| level.manifest.sheets.iter().find(|s| s.name == name);
+    // A state whose rows name their own art draws the ROW he is on: that
+    // row list IS its picture, and its `seq=` only says where it starts.
+    if let Some(tl) = row_art_state(level, lion.action())
+        && let Some((name, _)) = tl.row_art(lion.anim_row())
+        && let Some(sheet) = find(name)
+    {
+        return Some(sheet);
+    }
     let name = lion_sheet_name(lion.action(), lion.climbing_rope(), held);
-    level
-        .manifest
-        .sheets
-        .iter()
-        .find(|s| s.name == name)
-        .or_else(|| level.manifest.sheets.iter().find(|s| s.name == "walk"))
+    find(name).or_else(|| find("walk"))
 }
 
 /// The lion's body as the world meets it: the frame his state draws,
@@ -5506,6 +5665,15 @@ fn main() -> std::process::ExitCode {
         rope_timeline: None,
         lookup_timeline: None,
         lookdown_timeline: None,
+        walkman_sit: None,
+        walkman_play: None,
+        walkman_end: None,
+        walkman_sit_ticks: 0,
+        walkman_end_ticks: 0,
+        walkman_ask: None,
+        walkman_asked: false,
+        standing_for: 0.0,
+        standing_cycle: 0.0,
         pry_timeline: None,
         pry_ticks: 0,
         pry_push_ticks: 0,

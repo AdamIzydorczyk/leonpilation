@@ -782,12 +782,57 @@ cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 # cannot be right: `[A_FALL_DOWN]` writes two plain rows after its switch,
 # and under that reading the state's own `seq=fall_dn`, the art the whole
 # state exists to draw, would never be used.
-# Neither of these two states is drawn yet. `[A_TO_BOR]` is the Walkman's
-# first state, asked by `[A_DRAP]`'s own `time=`/`AC_TIME` hand-off (the
-# sound census below), and the `VOL_MUSIC` those five lines walk down
-# 170→120→80→40 — with `[A_BOR_END]` walking it back up 60→110→190 as he
-# takes the headphones off — is the level ducking ITS OWN music for the
-# radio, which belongs with the `.MOD` nothing here decodes yet.
+# One of them is drawn now, and it is the reason the word was carried.
+# THE WALKMAN IS WHAT THOSE ROWS ARE FOR. `[A_DRAP]` — his standing state,
+# `seq=idle` — writes `A_TO_BOR(1)=AC_TIME`: when its own clock runs out
+# and nothing has asked him for anything, he sits down and takes out a
+# radio. That clock IS `[A_DRAP]`'s row list: 31 rows, which the idle art
+# cycles whole, so the wait the level states is one pass of them — 14.5 s
+# at their own pacing — and nothing else counts toward it, because standing
+# is `[A_DRAP]` and walking, climbing, fighting or looking about are other
+# states' rows (`main.rs::row_clock_seconds`). `time=350` on the same
+# header is not it: at the row clock that would sit him down inside his own
+# first standing row.
+# ENGINE LAW: these three states run at the clock their ART plays at
+# (`Tempo::LegacyHold`, and `LegacyLoopFrom` for the wait's own loop),
+# because their rows are nothing but art — `F=0,0 G=0,0` on every one of
+# them, no force, no target, no command. One clock is also what makes
+# `smpauto` mean what it says: `[A_BORRING sample=2]` names row 2 of this
+# level's list — `metal.wav`, the radio — from its SECOND row, so the ask
+# lands 400 ms into the wait, on the frame that asks, once per wait
+# (`row_start_clock_ticks`). The drawing follows the same row: rows 0…5 of
+# `[A_TO_BOR]` come from `idle`, rows 6…10 from `borring`, and
+# `StateTimeline::row_art` answers it (`Lion::anim_row`).
+# ENGINE READING: the wait ends when the player asks, with any key.
+# `[A_BORRING]`'s rows loop (`12,0` back to its fourth) and name no length
+# at all; its only key-written line is `|K_ANY`, and the one reading that
+# cannot trap a player in an endless pose is "any key stands him up" — into
+# `[A_BOR_END]` rather than out of the pose, since the frames he is on have
+# him sitting and its three are the ones that put him back up. A tool press,
+# a blow or letting go answers first, and so does being hit: his script
+# raises `A_DOSTAL` out of every state, and this is one of them.
+# Still the level's own, and unread here: the `VOL_MUSIC` numbers (170→
+# 120→80→40 down the sit, 60→110→190 back up the stand), which is the level
+# ducking ITS OWN music for the radio and belongs with the `.MOD` nothing
+# here decodes yet; `smp_loop 0` on `[A_BORRING]`'s first row; and
+# `[A_FALL_DOWN]`'s one `s idle` row, which is carried and checked but no
+# state of this engine draws yet — the fall is drawn from its own
+# `seq=fall_dn`.
+cargo run -p ll_game -q -- --spawn "260,200" --steps 3400 --script "i20.0,j0.3"
+RUST_LOG=debug  # a ledge, then standing for longer than `[A_DRAP]`'s pass:
+#   [INFO ll_game::lion] the lion sits down and takes out his radio
+#   [DEBUG ll_game::sound] sound: metal.wav plays for 2201 ms at the asked rate
+#   [DEBUG ll_game::lion] the radio is put away because he asked
+# Where it lands, from the row lists themselves: `[A_DRAP]`'s pass is 14.5
+# s of standing before the sit is armed; `[A_TO_BOR]`'s rows are 3 200 ms,
+# which is 384 steps of this engine's clock; the wait begins there, and
+# `metal.wav` is asked 48 steps later — the 400 ms of `[A_BORRING]`'s first
+# row. The `j0.3` written at 20 s is the key that stands him up, and
+# `[A_BOR_END]`'s three rows — 800 ms, 96 steps — are between that and his
+# feet being free again. Stopping the run partway through it instead
+# (`--script "i15.5" --shot borring.png`) draws him bent over the radio: a
+# `borring` frame, where `seq=idle` alone would have drawn one of his
+# standing poses. That is the whole difference those five lines make.
 cargo run -p ll_game -q -- --spawn "180,510" --give coconut --give coconut \
     --give coconut --steps 4000 --script "i1.5,t0.3,t0.3,t0.3,i4"
 #   → "the thrown pocisk reaches the sep at (290,520): life 5 -> -30, it
@@ -1283,9 +1328,10 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # readable from the data: it is not frames, not one of the row clock's
 # milliseconds, and 350 ms would sit the lion down inside his own first
 # standing row. The number is carried (`ObjectAnim::time`,
-# `StateTimeline::time`) and NOT used for the lion; the game's own wait
-# is the engine's own (`WALKMAN_AFTER_STANDING` in the game), the next
-# item here.
+# `StateTimeline::time`) and NOT used for the lion: the wait that state
+# states is one pass of its OWN row list — 31 rows, 14.5 s at their own
+# pacing — which the game reads from the rows at load
+# (`main.rs::row_clock_seconds`). The Walkman itself is drawn below.
 # THE SECOND NUMBER IS THE RATE TO PLAY AT, and it is not the rate the
 # file was recorded at. ZARIA.01 asks 16 400 Hz for 26 of its sounds and
 # 13 400 Hz for one — `lewzwody.wav`, the lion in the water — while the

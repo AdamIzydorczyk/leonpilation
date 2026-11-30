@@ -222,6 +222,7 @@ pub struct Animator {
     timeline: Vec<(usize, u32)>,
     tempo: Tempo,
     clock: f32,
+    entry: usize,
 }
 
 /// How a timeline's per-entry durations (milliseconds in the source
@@ -254,13 +255,14 @@ impl Animator {
     pub const WALK_CYCLE_SECONDS: f32 = 0.5;
 
     pub fn new() -> Self {
-        Self { timeline: Vec::new(), tempo: Tempo::LegacyLoop, clock: 0.0 }
+        Self { timeline: Vec::new(), tempo: Tempo::LegacyLoop, clock: 0.0, entry: 0 }
     }
 
     pub fn set_timeline(&mut self, timeline: &StateTimeline, tempo: Tempo) {
         if self.timeline != timeline.timeline {
             self.timeline = timeline.timeline.clone();
             self.clock = 0.0;
+            self.entry = 0;
         }
         self.tempo = tempo;
     }
@@ -269,6 +271,15 @@ impl Animator {
     /// jump while still holding the previous one's last frame).
     pub fn restart(&mut self) {
         self.clock = 0.0;
+        self.entry = 0;
+    }
+
+    /// Which ROW of the timeline the last `advance` landed on. A state
+    /// whose rows name their own art (`StateTimeline::art`) draws from
+    /// this: its row list IS its picture, and a frame count cannot say
+    /// which row is on screen.
+    pub fn row(&self) -> usize {
+        self.entry
     }
 
     /// Total cycle length in seconds for the current timeline+tempo.
@@ -318,6 +329,7 @@ impl Animator {
     /// bare frame index cannot carry.
     pub fn advance_entry(&mut self, dt: f32) -> usize {
         if self.timeline.is_empty() {
+            self.entry = 0;
             return 0;
         }
         let total = self.cycle_seconds().max(1e-4);
@@ -345,6 +357,7 @@ impl Animator {
                 break;
             }
         }
+        self.entry = entry;
         entry
     }
 
@@ -399,6 +412,29 @@ pub enum Action {
     /// 0,300` — he lifts the tool, holds it there while the key is
     /// held, and lowers it.
     Wind,
+    /// The Walkman: `[A_TO_BOR]`, sitting down with the radio. `[A_DRAP]`
+    /// raises it on `AC_TIME` — his own standing state's clock running out
+    /// (see `start_walkman`) — and the sitting is nothing but its rows:
+    /// six of `idle` walking backwards settle him, and over its last five
+    /// he takes the radio out, those rows naming the `borring` sheet frame
+    /// by frame (`StateTimeline::art`) while `VOL_MUSIC` walks 170→40.
+    /// `seq=idle` is the state's own word; the art of its last five rows
+    /// is not, and that is the one case on this level where the two
+    /// differ (`art_switches`).
+    Walkman,
+    /// `[A_BORRING]` — the level's own word for the wait, and the sheet
+    /// his art comes from now. `sample=2` names `metal.wav`, the radio
+    /// itself, and `smpauto` on its second row says WHERE in the state to
+    /// ask it. Its rows loop (`12,0` back to row 4) and write no end.
+    /// ENGINE READING (README): the wait holds until the player asks to
+    /// go — a key of any kind, which is what the state's own `|K_ANY`
+    /// raises, and the only reading that cannot trap the player in a pose
+    /// the level gave no length to.
+    Boring,
+    /// `[A_BOR_END]`: putting it away. Three `borring` rows back down
+    /// (frames 3, 2, 1) with `VOL_MUSIC` climbing 60→190, and its own
+    /// `AC_BREAK_NEXT` straight back to `[A_DRAP]` — standing.
+    BoringEnd,
     /// The authored stone gesture (`A_KAMIEN`, `seq=stone`): the lion
     /// works on something with the tool in hand. Feet planted, the
     /// gesture played once.
@@ -675,6 +711,28 @@ pub struct Lion {
     /// him off, the level is over, and this body is not asked anything
     /// any more.
     departed: bool,
+    /// The Walkman that is running, if one is: which of its three states
+    /// and how far into it. `[A_DRAP]`'s own clock arms it and nothing
+    /// else does — see `start_walkman`.
+    walkman: Option<Walkman>,
+    /// Rows of `[A_BOR_END]`, kept so the wait can be interrupted into
+    /// the stand-up rather than out of the pose: his art has him sitting,
+    /// and the only art that stands him back up is that state's.
+    walkman_end_rows: i64,
+}
+
+/// Which of the Walkman's three states is running. The two that end by
+/// themselves carry the rows they have left; the wait carries the ticks it
+/// has been running instead, because its rows are a loop with no end in
+/// them and its `smpauto` row is asked at a tick of that count.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Walkman {
+    /// `[A_TO_BOR]`, sitting down: rows of it left to run.
+    Sitting(i64),
+    /// `[A_BORRING]`, the radio playing: ticks since it began.
+    Playing(i64),
+    /// `[A_BOR_END]`, putting it away: rows of it left to run.
+    Ending(i64),
 }
 
 /// Which of the lion's authored attack poses a fight runs as.
@@ -1269,6 +1327,8 @@ impl Lion {
         self.throw_ticks = 0;
         self.chisel_ticks = 0;
         self.chisel_chop = false;
+        // The ending outranks the radio too: the level is over.
+        self.walkman = None;
         self.climbing = false;
         self.vx = 0.0;
         self.vy = 0.0;
@@ -1285,6 +1345,77 @@ impl Lion {
         self.departed
     }
 
+    // ---- the Walkman ---------------------------------------------------
+    //
+    // His script has a standing state (`A_DRAP`, `seq=idle`) and it says
+    // what to do when nothing else has asked him for anything for as long
+    // as that state's rows run: `[A_DRAP(1)]=AC_TIME` raises `[A_TO_BOR]`,
+    // which sits him down and takes a radio out — the rows of its last
+    // five name the `borring` sheet one frame at a time, the only such
+    // rows on this level (`StateTimeline::art`) — and hands to
+    // `[A_BORRING]`, whose `sample=2` is `metal.wav` and whose `smpauto`
+    // sits on its second row. `[A_BOR_END]` puts it away and goes back to
+    // `[A_DRAP]`. `smp_loop 0` on `[A_BORRING]`'s first row and the
+    // `VOL_MUSIC` numbers are carried in the level's own records and read
+    // by nothing here yet.
+    //
+    // ENGINE LAW, and it is the playability law: the wait ends when the
+    // player asks. `[A_BORRING]`'s rows loop (`12,0` back to its fourth)
+    // and write no length; the only key word in the state is `|K_ANY`,
+    // which this engine reads as any key it has. Sitting down and standing
+    // up keep their authored lengths — they are the art of the thing.
+
+    /// Sit down and take out the radio: `sit_rows` and `end_rows` are the
+    /// rows of `[A_TO_BOR]` and `[A_BOR_END]` at the clock the caller
+    /// plays their art at, so the states end exactly where their rows end.
+    /// Only a lion standing still on the ground, doing nothing, is asked
+    /// — which is exactly the state `[A_DRAP]` is in when its clock runs
+    /// out, and the only one its `AC_TIME` is written for.
+    pub fn start_walkman(&mut self, sit_rows: i64, end_rows: i64) -> bool {
+        if self.walkman.is_some()
+            || self.departure_ticks > 0
+            || self.departed
+            || self.dive_ticks > 0
+            || self.diving_out()
+            || self.chisel_ticks > 0
+            || self.hit_ticks > 0
+            || self.fight_phase != 0
+            || self.pry_ticks > 0
+            || self.throwing()
+            || self.climbing
+            || self.wind_tool.is_some()
+            || !self.grounded()
+            || self.vx.abs() > WALK_EPS
+            || sit_rows <= 0
+            || end_rows <= 0
+        {
+            return false;
+        }
+        self.walkman = Some(Walkman::Sitting(sit_rows));
+        self.walkman_end_rows = end_rows;
+        // `F=0,0` on every row of all three states: nothing pushes him,
+        // and he was standing still when the state was armed.
+        self.vx = 0.0;
+        log::info!("the lion sits down and takes out his radio");
+        true
+    }
+
+    /// Whether the WAIT (`[A_BORRING]`) is what is running: the only one
+    /// of the three that asks for a sound.
+    pub fn walkman_playing(&self) -> bool {
+        matches!(self.walkman, Some(Walkman::Playing(_)))
+    }
+
+    /// Ticks the wait has been running. The caller asks the state's
+    /// `smpauto` row at a tick of this count — the same clock the state's
+    /// art plays at, so the radio starts on the row that asks for it.
+    pub fn walkman_elapsed(&self) -> i64 {
+        match self.walkman {
+            Some(Walkman::Playing(t)) => t,
+            _ => 0,
+        }
+    }
+
     /// Start the tool gesture: `ticks` is how long the authored state
     /// runs (its row list at its own pacing), so the caller that read
     /// the rows owns the timing. Only a lion standing still on the
@@ -1296,6 +1427,10 @@ impl Lion {
         }
         self.pry_ticks = ticks;
         self.pry_done = 0;
+        // A tool in his hand answers before the radio does: the press is
+        // the player asking for a thing to be done, and a pose he can
+        // cancel with it does not get to finish first.
+        self.walkman = None;
         true
     }
 
@@ -1344,6 +1479,9 @@ impl Lion {
         }
         self.throw_ticks = rows;
         self.throw_done = 0;
+        // Letting go with anything ends the radio: same reading as the
+        // tool above, the press is the player's word.
+        self.walkman = None;
         true
     }
 
@@ -1414,6 +1552,10 @@ impl Lion {
         }
         self.fight_press_tick = NEVER;
         self.fight_phase = 1;
+        // A blow answers before the radio does, exactly as the tool
+        // gesture does: the press is the player asking for a thing to be
+        // done, and a pose he can cancel with it does not finish first.
+        self.walkman = None;
         self.fight_chain = spec.chain_on_press;
         self.fight_chain_hold = spec.chain_on_hold;
         self.fight_variant = spec.variant;
@@ -1660,6 +1802,9 @@ impl Lion {
         // over — no fruit is spent.
         self.throw_ticks = 0;
         self.throw_done = 0;
+        // …and the radio is put away by the same blow: his script raises
+        // this reaction out of every state, and the Walkman is one of them.
+        self.walkman = None;
         self.hit_ticks = len_ticks.max(1);
         let away = if self.x - from_x > 0.5 {
             1.0
@@ -1795,6 +1940,8 @@ impl Lion {
             fight_blow_runs: 0,
             departure_ticks: 0,
             departed: false,
+            walkman: None,
+            walkman_end_rows: 0,
         }
     }
 
@@ -1847,6 +1994,9 @@ impl Lion {
         // …and so does a throw: the fruit was not let go, and no fruit
         // was spent, so nothing is left hanging in the world.
         self.throw_ticks = 0;
+        // …and so does the radio: he was sitting when he sat down, and
+        // the spawn puts him back on his feet.
+        self.walkman = None;
         // A pose cut short by falling out of the world does not come
         // back with him either — neither does the tool held out.
         self.wind_tool = None;
@@ -1927,6 +2077,12 @@ impl Lion {
             Action::Climb
         } else if self.wind_tool.is_some() {
             Action::Wind
+        } else if let Some(phase) = self.walkman {
+            match phase {
+                Walkman::Sitting(_) => Action::Walkman,
+                Walkman::Playing(_) => Action::Boring,
+                Walkman::Ending(_) => Action::BoringEnd,
+            }
         } else if self.grounded() && self.up_intent && self.vx.abs() <= WALK_EPS {
             Action::LookUp
         } else if self.grounded() && self.down_intent && self.vx.abs() <= WALK_EPS {
@@ -1942,6 +2098,13 @@ impl Lion {
 
     pub fn animator(&mut self) -> &mut Animator {
         &mut self.animator
+    }
+
+    /// Which row of the state's own row list is on screen right now. For
+    /// the one state whose rows name another sheet — `[A_TO_BOR]`, sitting
+    /// down with the radio — this IS the picture (`StateTimeline::row_art`).
+    pub fn anim_row(&self) -> usize {
+        self.animator.row()
     }
 
     /// A face stopped him this tick. Said ONCE per face and not once per
@@ -2131,6 +2294,47 @@ impl Lion {
                 self.chisel_ticks = z.pass_ticks;
                 self.chisel_chop = true;
             }
+            return;
+        }
+
+        // The Walkman. All three of its states run `F=0,0 G=0,0`, like the
+        // water and the rock: the platformer's laws are not running and
+        // the motion is entirely in the rows, so nothing here moves him.
+        // Two things end the wait, and both are the player's — a key of
+        // any kind stands him up (the reading of the state's own `|K_ANY`,
+        // and the only one that cannot trap him in a pose the level gave
+        // no length to), and being hit hands him to `A_DOSTAL`, the
+        // reaction every one of his states raises. Canceling into the
+        // stand-up rather than out of the pose is his art's doing: the
+        // frames he is on have him sitting, and the only ones that put him
+        // back up are `[A_BOR_END]`'s.
+        if let Some(phase) = self.walkman {
+            let asked_to_go = input.push != 0
+                || input.up
+                || input.down
+                || input.jump_pressed
+                || input.use_pressed
+                || input.use_held
+                || input.throw_pressed
+                || input.equip_pressed;
+            self.walkman = if self.hit_ticks > 0 || !self.grounded() {
+                None
+            } else {
+                match phase {
+                    Walkman::Sitting(_) if asked_to_go => {
+                        Some(Walkman::Ending(self.walkman_end_rows))
+                    }
+                    Walkman::Sitting(1) => Some(Walkman::Playing(0)),
+                    Walkman::Sitting(t) => Some(Walkman::Sitting(t - 1)),
+                    Walkman::Playing(_) if asked_to_go => {
+                        log::debug!("the radio is put away because he asked");
+                        Some(Walkman::Ending(self.walkman_end_rows))
+                    }
+                    Walkman::Playing(t) => Some(Walkman::Playing(t + 1)),
+                    Walkman::Ending(1) => None,
+                    Walkman::Ending(t) => Some(Walkman::Ending(t - 1)),
+                }
+            };
             return;
         }
 
@@ -2829,6 +3033,59 @@ mod tests {
         lion.step(&stand(0), &Terrain::from_polylines(&[], 700.0), 2000.0);
         lion.step(&stand(0), &Terrain::from_polylines(&[], 700.0), 2000.0);
         assert!(!lion.prying(), "off the ground, the gesture is over");
+    }
+
+    /// The Walkman is his own three states in his own order: `[A_TO_BOR]`
+    /// sits him down, `[A_BORRING]` is the wait, `[A_BOR_END]` stands him
+    /// up. The two states around the wait run exactly the rows the caller
+    /// read from them; the wait has no length in the level's records, so
+    /// the player's key is the way out — and the stand-up, not the walk,
+    /// is what follows a key, because the frames he is on have him sitting.
+    #[test]
+    fn the_walkman_sits_him_down_holds_until_asked_and_stands_him_up() {
+        let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+        let still = StepInput::default();
+        let walking = StepInput { dir: 1, push: 1, ..StepInput::default() };
+        let mut lion = Lion::new(300.0, 599.0);
+        for _ in 0..4 {
+            lion.step(&still, &ground, 2000.0);
+        }
+        assert!(matches!(lion.action(), Action::Idle), "standing is the state this comes out of");
+        assert!(!lion.start_walkman(0, 5), "a sitting state with no rows is no state");
+        assert!(lion.start_walkman(4, 3), "a lion on his feet, doing nothing, may begin it");
+        assert!(matches!(lion.action(), Action::Walkman), "the sitting, not the walk");
+        for _ in 0..3 {
+            lion.step(&still, &ground, 2000.0);
+        }
+        assert!(matches!(lion.action(), Action::Walkman), "three rows of it, and one to go");
+        lion.step(&still, &ground, 2000.0);
+        assert!(matches!(lion.action(), Action::Boring), "the wait, when the sitting is done");
+        assert_eq!(lion.walkman_elapsed(), 0, "the wait starts at its first row");
+        for _ in 0..50 {
+            lion.step(&still, &ground, 2000.0);
+        }
+        assert!(matches!(lion.action(), Action::Boring), "its rows are a loop with no end written");
+        assert_eq!(
+            lion.walkman_elapsed(),
+            50,
+            "and the caller asks its row at a tick of that count"
+        );
+        let x = lion.x;
+        lion.step(&walking, &ground, 2000.0);
+        assert!(
+            matches!(lion.action(), Action::BoringEnd),
+            "a key stands him up: the pose he was in does not"
+        );
+        for _ in 0..2 {
+            lion.step(&walking, &ground, 2000.0);
+        }
+        assert!(matches!(lion.action(), Action::BoringEnd), "three rows of stand-up, his own");
+        lion.step(&walking, &ground, 2000.0);
+        for _ in 0..10 {
+            lion.step(&walking, &ground, 2000.0);
+        }
+        assert!(!matches!(lion.action(), Action::Walkman | Action::Boring | Action::BoringEnd));
+        assert!(lion.x > x, "and then he goes: the wait did not keep him parked");
     }
 
     /// The tool key at nothing is not nothing: the level's script answers

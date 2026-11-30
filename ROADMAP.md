@@ -599,7 +599,7 @@ opening chain. Concrete gaps to close:
   rows its own record arms. Still unplayed: `kokos` is the one row of the
   27 that neither a state nor a placement points at (an ENGINE READING —
   it is played as the fruit's flight ending), and `metal` is
-  `[A_BORRING]`'s, which the Walkman item is about.
+  `[A_BORRING]`'s — asked by the Walkman below.
 - A ROW CAN NAME ANOTHER SHEET. A script row written `s <stem> <frame>,
   <dur>` says what THAT row draws, and the frame counts frames of the
   sheet it names. Census of ZARIA.01's own 33 scripts (`cargo run -p
@@ -616,21 +616,38 @@ opening chain. Concrete gaps to close:
   ENGINE READING, the scope, named at the field: the line is its row's,
   and the state keeps its `seq=` — the wider "from here on, always"
   reading would leave `[A_FALL_DOWN]`'s own `seq=fall_dn`, the art that
-  state exists to draw, unused. NOT DRAWN YET, which is the point of the
-  next item: `[A_TO_BOR]` is the Walkman's first state, and while its
-  five rows go up it walks `VOL_MUSIC` 170→120→80→40, with `[A_BOR_END]`
-  walking it back 60→110→190 as he takes the headphones off — the level
-  ducking its own music for the radio, which lands with the `.MOD`.
-  THEN THE LION'S WALKMAN, which is what its own states say he does:
-  `[A_DRAP]` arms `A_TO_BOR(1)=AC_TIME` on its `time=350` countdown,
-  `[A_TO_BOR]` sits down and takes the radio up, `[A_BORRING]` asks
-  `metal.wav` from its second row and writes `smp_loop 0` on its first —
-  the row loops UNDER him, which is the level's word for a standing sound
-  (it writes it for its water too, `1,200,smp_loop 13774`, and its falls
-  already loop by this engine's standing law) — and `A_BOR_END(1)=
-  AC_BREAK_NEXT` puts it away. The wait is this engine's (15 s standing,
-  `WALKMAN_AFTER_STANDING`): 350 of an unreadable unit would sit him down
-  inside his own first standing row.
+  state exists to draw, unused. Its first consumer is the lion's own
+  Walkman, below: `[A_TO_BOR]`'s rows are drawn from `idle` and then from
+  `borring` through `StateTimeline::row_art`, which the renderer asks at
+  the row the animation is on (`Lion::anim_row`). `[A_FALL_DOWN]`'s one
+  `s idle` row is carried, checked and not drawn — this engine draws the
+  fall from its own `seq=fall_dn`.
+ - THE LION'S WALKMAN, which is what those states say he does. `[A_DRAP]`
+   arms `A_TO_BOR(1)=AC_TIME` when its own clock runs out — and that clock
+   is `[A_DRAP]`'s row list, 31 rows the idle art cycles whole, so the
+   wait is one pass of them (14.5 s of standing, read at load with
+   `row_clock_seconds`) and not a number this engine picked: `time=350` on
+   that header would sit him down inside his own first standing row.
+   `[A_TO_BOR]` sits him down over those rows and takes the radio up,
+   `[A_BORRING]` asks `metal.wav` — row 2 of the level's list, from its
+   SECOND row, asked once at the tick that row begins, on the clock its art
+   plays at (`row_start_clock_ticks`, the same pairing the animals' and
+   machines' rows get) — and `[A_BOR_END]` puts it away. All three are
+   `F=0,0 G=0,0` states whose rows are nothing but art, so their lengths
+   ARE their rows at the art's own clock: no state feed, no ÷4, one clock
+   for picture and sound. ENGINE READING: the wait ends when the player
+   asks, with any key — `[A_BORRING]`'s rows loop (`12,0` back to its
+   fourth) and name no length, and its only key-written line is `|K_ANY`;
+   the way out runs through `[A_BOR_END]` rather than out of the pose,
+   because the frames he is on have him sitting. A tool press, a blow,
+   letting go or a hit answer first, as his script raises them from every
+   state. Still unread: `smp_loop 0` on `[A_BORRING]`'s first row — the
+   row loops UNDER him, which is the level's word for a standing sound (it
+   writes it for its water too, `1,200,smp_loop 13774`, and its falls
+   already loop by this engine's standing law) — and the `VOL_MUSIC`
+   numbers, 170→120→80→40 down the sit and 60→110→190 back up the stand:
+   the level ducking its own music for the radio, which lands with the
+   `.MOD`.
 
 Accept: a scripted walk-through of the whole ZARIA.01 to its exit,
 window-verified end to end.
