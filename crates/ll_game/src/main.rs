@@ -549,9 +549,6 @@ struct Game {
     title: Option<TitleShow>,
     /// The level's ending has fully played — the window may go.
     run_ended: bool,
-    /// Seconds held on the departure's last frame (the two of them,
-    /// gone) before the level's own ending film is asked for.
-    win_hold: f32,
     /// The level's ending film has been asked for already: the win
     /// chain says it once, whatever the film then did (played,
     /// ended, or was not in the bundle at all).
@@ -2643,24 +2640,27 @@ impl Game {
         // carrying the two of them over the jungle to the credits
         // (same conversation: "the animation that should appears at
         // end" — ZARIA1.IS was wrongly opening the level; its frames
-        // are the flight). Its rows have run their authored length;
-        // what stays is the last frame of the `end` sheet, the two
-        // of them gone. After a beat on that picture the film is
-        // asked for; when the film is down — or in a measurement
+        // are the flight). The two parts are ONE ending: the film is
+        // asked for the tick its rows are done, with NO beat held on
+        // the last one. That beat was a second protection against a
+        // skip the first frame of a film cannot survive, and it is
+        // paid for twice over — the film already asks to be SEEN for
+        // `END_FILM_SEEN`, and a held key stopped being a press
+        // (2026-11-30, after "saw the grab, no film"); what a still
+        // in the middle of a flap reads as, held for two seconds, is
+        // a stall: "the lag between the level's catch animation and
+        // the end film". When the film is down — or in a measurement
         // run, which never frames itself, without one — the game
         // lets go of the window (ROADMAP: the end-of-run framing
         // comes with the menu and the next level).
         if self.lion.as_ref().is_some_and(|l| l.departed()) && !self.run_ended {
-            self.win_hold += dt;
-            if self.win_hold >= WIN_END_BEAT {
-                if self.plays_films() && !self.win_film {
-                    self.win_film = true;
-                    self.start_film(FILM_LEVEL_END);
-                } else if !self.plays_films() || self.film.is_none() {
-                    log::info!("the level's end has played: the game lets go of the window");
-                    self.sound.stop_music();
-                    self.run_ended = true;
-                }
+            if self.plays_films() && !self.win_film {
+                self.win_film = true;
+                self.start_film(FILM_LEVEL_END);
+            } else if !self.plays_films() || self.film.is_none() {
+                log::info!("the level's end has played: the game lets go of the window");
+                self.sound.stop_music();
+                self.run_ended = true;
             }
         }
     }
@@ -2945,11 +2945,6 @@ const END_FILM_SEEN: f64 = 2.0;
 /// long the original held its card); any key cuts it short, as it
 /// does every authored cut here.
 const TITLE_BEAT: f32 = 4.0;
-
-/// The beat held on the departure's last frame — the two of them,
-/// gone — before the level's own ending film is asked for. The picture
-/// gets to BE seen; this engine's number, not a record's.
-const WIN_END_BEAT: f32 = 2.0;
 
 /// The settle after a scripted scenario, in physics ticks.
 ///
@@ -6902,7 +6897,6 @@ fn main() -> std::process::ExitCode {
         film_tex: None,
         title: None,
         run_ended: false,
-        win_hold: 0.0,
         win_film: false,
     };
     for kind in &give {

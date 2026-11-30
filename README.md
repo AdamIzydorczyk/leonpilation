@@ -1972,6 +1972,19 @@ RUST_LOG=info  # and the level says of its tune, at load:
 # credits, and only then does the game let go of the window — a live
 # run traced it: "it takes him and flies away", "the film zaria1
 # starts: 243 presentations over 27.8 s", "the level's end has played".
+# THE ENDING IS ONE CUT, NOT TWO WITH A GAP: the film is asked for the
+# tick the flight's rows are done — its 32 rows of 300 ms at the ÷4 state
+# clock, 2.4 s of picture, and then the film, no held still between them
+# (the user, 2026-11-30: "the lag between the level's catch animation and
+# the end film"). There used to be a 2 s beat on the flight's last frame,
+# a second guard for a film that could not survive being skipped at its
+# first frame; it is paid for twice now — the film is SEEN for
+# `END_FILM_SEEN` on its own, and a held key stopped being a press — and
+# a still held in the middle of a wing-beat is exactly the stall the eye
+# counted. The still the engine would have held is the flight's own last
+# row (`departure_end`, `Tempo::LegacyHold`): it stays as the picture for
+# the tick or two a film takes to open, and for a run that never frames
+# a film at all.
 # A `--script` or `--steps` measurement never sees a card or a film —
 # the pinned scenarios stay exactly the pictures they were
 # (`--films-always` walks the chain for tests). `KONIEC` stays the

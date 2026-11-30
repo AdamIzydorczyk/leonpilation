@@ -942,6 +942,25 @@ measured thing (`sep hits the lion … 0.67 s into its flight`) and it is
 asked of `ATC_ON`, as written. Lesson kept, again: measure the art before
 changing the law, and check the animals that were not complained about.
 
+THE ENDING FILM FOLLOWS ITS OWN ANIMATION AT ONCE, the next report of
+the same sitting: "the lag between the level's catch animation and the
+end film". Measured, the win chain was 2.4 s of flight (`A_ODLOT`: 32
+rows of 300 ms at the ÷4 state clock — the last rows ping-pong 28, 27,
+26, 27, 26, a wing-beat, not a rest) and then a **2 s beat held on its
+last frame** before the film was asked for (`WIN_END_BEAT`). That beat
+was a second guard for the same failure the film already survives: the
+first frame of a film could not outlive a skip, so the film is SEEN for
+`END_FILM_SEEN` on its own and a HELD key stopped being a press — and
+between those two, a still held in the middle of a wing-beat is nothing
+but a stall. The pause is gone: the film is asked for the tick the
+departure's rows are done, and the level's ending is one cut — 2.4 s of
+flight, then the film, nothing in between. The held last row
+(`departure_end`, `Tempo::LegacyHold`) stays as what is drawn while the
+film opens and for runs that frame no film at all. Measured again: "it
+takes him and flies away" → "the film zaria1 starts" is 2.4 s apart, not
+4.5 s. Lesson kept: a guard bought for one bug still costs its seconds
+every time the chain plays.
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 
