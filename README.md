@@ -2106,6 +2106,28 @@ cargo run -p ll_game -q -- --spawn "1500,600" --energy 15 --frames 600 --script 
 # What it does AT the zero — its level loop's exit into its own
 # game-over routine — is not implemented here: at zero the count stops and
 # says so in the log, because the frame to hand the run back to is v0.2's.
+# THE SECOND HALF OF THE CUT TRAVELS. Held on one vertical line the
+# deflation reads as a stamp, and its second half is not a standing body:
+# frames 20…30 of `death` are streaks — his head at the RIGHT edge of the
+# box, his fur streamed off to the left — drawn to go somewhere (the user,
+# 2026-11-30: "on dead animation screen second part of animation shouldnt
+# be centred, lion without air should go right"). The puffing half keeps
+# the centre the original framed it by; the deflated half is carried right
+# at `DEFLATION_CARRY_ROW_VIEW` for every ROW of its own animation. Not
+# at a share of the LENGTH of the cut — that length belongs to the tune it
+# is heard with, and a travel measured against it crawls ("animation is
+# ok, but it runing slower than animation indicate"); and not from the
+# moment the life was spent either, which put a jump on the screen and
+# then eased to a standstill ("now it doing some jump right and walking in
+# place"). The carry starts AT the first deflated row —
+# `DEFLATION_STREAK_FRAME`, where the cooked box stops being a body
+# (42 px tall) and becomes a streak (13 px) — and its limit
+# `DEFLATION_CARRY_VIEW` is reached with the longest cut this level has,
+# so nothing about a spent life rests in one place. Measured off the
+# frames themselves (`--spawn "1000,1150" --frames N --shot`, N = 200,
+# 400, 800): his centre holds 320 px while he inflates and reaches 595 px
+# through the deflated half, and the same row of the animation puts him in
+# the same place at any cut length.
 cargo run -p ll_game -q -- --spawn "300,650" --steps 3000 --script "w6,w5,w6"
 #   → "the lion is down out of the level: 4 lives left", then the same
 #     at "3", "2", "1": the pit west of the lake, four times, and each

@@ -2464,8 +2464,21 @@ impl Game {
         // script keep their seconds — only the picture is the death's.
         let death_cut = action == Action::Death;
         if death_cut {
+            // The cut's own rows and the row it is on: his picture is
+            // framed by the ANIMATION's clock — one fixed row at a time —
+            // and never by the seconds the tune gave the cut, which say
+            // nothing about how fast a blown lion travels.
+            let (rows, row) =
+                self.death_timeline
+                    .as_ref()
+                    .map_or((&[] as &[(usize, u32)], 0), |t| {
+                        (
+                            &t.timeline[..],
+                            lion.animator().row().min(t.timeline.len().saturating_sub(1)),
+                        )
+                    });
             sprites =
-                death_screen_sprites(level, self.black_tex, frame_idx, cam.view_w, cam.view_h);
+                death_screen_sprites(level, self.black_tex, rows, row, cam.view_w, cam.view_h);
         }
         let camera = if death_cut {
             Camera::new(0.0, 0.0, cam.view_w, cam.view_h)
@@ -6397,10 +6410,67 @@ fn lion_mirrored(sheet_name: &str, facing: Facing) -> bool {
     (facing == Facing::Left) != (sheet_name == "dry")
 }
 
+/// The first frame of the `death` sheet that is no longer a BODY but a
+/// streak of one: the cooked frame boxes fall from 42 px tall (frame 19)
+/// to 13 px (frame 20) and stay under 20 for the rest of the sheet.
+/// Everything from here on in the cut is the lion with the air out of
+/// him, and that half is what the user refused to leave in one place
+/// (2026-11-30): "second part of animation shouldnt be centred, lion
+/// without air should go right".
+const DEFLATION_STREAK_FRAME: usize = 20;
+
+/// How far one row of the animation carries him, as a share of the
+/// picture's width per ROW — the same unit the camera is framed in
+/// (`follow::LEAD_VIEW`), because this cut is a picture and a picture has
+/// no px of its own. The rows have a fixed pace at this engine's
+/// state-feed clock (100 ms each) and a longer cut is only ever MORE
+/// REPEATS of those same rows at that same pace, so per row the picture
+/// travels at the pace its own frames run at, for as long as they run.
+/// Measuring the travel against the LENGTH of the cut is what the user
+/// caught (2026-11-30): it "runing slower than animation indicate" — the
+/// tune made the cut four times longer and one stretch of picture got
+/// spread over it. Per row it is also smooth: a row moves him a pixel and
+/// a half at the framed view, never a hop; and it starts AT the first
+/// deflated row, which is when the air goes out — carrying him from the
+/// moment the life was spent, two seconds before the first streak frame,
+/// put a jump on the screen instead of a travel.
+///
+/// The record asks for no movement at all (`A_DEAD` writes no `m`/`FC`
+/// word on any row, its body is `F=0,0 G=0,0`), but the record has
+/// nothing to say about the cut's picture either, and the art says the
+/// opposite of standing still: every streak frame puts his head at the
+/// RIGHT edge of the box and streams his fur off to the left, which is
+/// drawn to travel. Held on one vertical line it reads as a stamp.
+const DEFLATION_CARRY_ROW_VIEW: f32 = 0.0045;
+
+/// How far right that carry may take him, as a share of the picture's
+/// width. Set with the row share: the longest cut this level has — the
+/// deflation held to its own tune — reaches it at its LAST row and spends
+/// its whole deflated half travelling, so nothing about the cut ever rests
+/// in one place (that is what the user read as "walking in place"), and
+/// where he is going is past the edge of the frame, which is where a lion
+/// blown clear of the picture goes. A shorter cut, the one heard without
+/// the tune, never gets that far: it travels all the way through and stops
+/// with him still in the picture.
+const DEFLATION_CARRY_VIEW: f32 = 0.6;
+
+/// How far a row of the cut has carried him: counted from the first row
+/// of the deflated half, never from the start of the cut and never from
+/// its length.
+fn deflation_carry(rows: &[(usize, u32)], row: usize) -> f32 {
+    let Some(first) = rows
+        .iter()
+        .position(|(frame, _)| *frame >= DEFLATION_STREAK_FRAME)
+    else {
+        return 0.0;
+    };
+    (DEFLATION_CARRY_ROW_VIEW * row.saturating_sub(first) as f32).min(DEFLATION_CARRY_VIEW)
+}
+
 /// The spent life as the original presents it: a black screen with the
 /// deflation at its centre — the animation and nothing else.
 ///
-/// TWO laws of the picture. SIZE: one UNIFORM scale for every frame,
+/// THREE laws of the picture. SIZE: one UNIFORM scale for every frame,
 /// the original's screen as the measure (its frames are 63 px bodies in
 /// a 200 px screen — the same fraction here, whatever the window).
 /// Scaling each frame by its OWN box cannot work: the cooked frames are
@@ -6410,11 +6480,17 @@ fn lion_mirrored(sheet_name: &str, facing: Facing) -> bool {
 /// line and body-centre the world draws him by — so his feet hold one
 /// baseline and his centre holds one vertical line as the body sinks
 /// between them. The whole animation box sits at the centre of the
-/// screen, exactly as the original's death scene does.
+/// screen, exactly as the original's death scene does. CARRY: that
+/// vertical line belongs to the puffing-up half only. From the first
+/// streak frame the body is carried right at the animation's own pace
+/// ([`DEFLATION_CARRY_ROW_VIEW`]) to a limit ([`DEFLATION_CARRY_VIEW`]) —
+/// the second half of this animation is a lion with no air in him
+/// travelling, not standing ([`DEFLATION_STREAK_FRAME`]).
 fn death_screen_sprites(
     level: &assets::LevelAssets,
     black: Option<TexId>,
-    frame_idx: usize,
+    rows: &[(usize, u32)],
+    row: usize,
     view_w: f32,
     view_h: f32,
 ) -> Vec<Sprite> {
@@ -6433,27 +6509,49 @@ fn death_screen_sprites(
     ) else {
         return out;
     };
+    let Some(&(frame_idx, _)) = rows.get(row).or(rows.last()) else {
+        return out;
+    };
     let Some(f) = sheet.frames.get(frame_idx.min(sheet.frames.len() - 1)) else {
         return out;
     };
+    let dst = death_cut_placement(f, sheet, rows, row, view_w, view_h);
+    out.push(Sprite {
+        tex,
+        src: [f.x, f.y, f.w, f.h],
+        dst,
+        mode: SpriteMode::Normal,
+    });
+    out
+}
+
+/// Where one frame of the cut stands in the picture's own coordinates:
+/// the same size and placement law `death_screen_sprites` states, kept
+/// apart from the sprite so the framing of a spent life can be read and
+/// tested without a texture behind it.
+fn death_cut_placement(
+    f: &ll_cook::manifest::SpriteFrame,
+    sheet: &ll_cook::manifest::SpriteSheet,
+    rows: &[(usize, u32)],
+    row: usize,
+    view_w: f32,
+    view_h: f32,
+) -> [f32; 4] {
     // One scale for every frame of the sheet — never `f.h`-relative.
     let scale = view_h / 200.0;
     // The tallest body of the animation, centred on the screen; its
     // foot line is the baseline every frame stands on.
     let tallest = sheet.frames.iter().map(|fr| fr.h).max().unwrap_or(1) as f32 * scale;
     let feet = view_h / 2.0 + tallest / 2.0;
-    out.push(Sprite {
-        tex,
-        src: [f.x, f.y, f.w, f.h],
-        dst: [
-            view_w / 2.0 - f.anchor.x as f32 * scale,
-            feet - f.anchor.y as f32 * scale,
-            f.w as f32 * scale,
-            f.h as f32 * scale,
-        ],
-        mode: SpriteMode::Normal,
-    });
-    out
+    // The deflated half of the cut travels; the puffing half holds the
+    // centre, exactly as the original framed it.
+    let carried = deflation_carry(rows, row) * view_w;
+    [
+        view_w / 2.0 - f.anchor.x as f32 * scale + carried,
+        feet - f.anchor.y as f32 * scale,
+        f.w as f32 * scale,
+        f.h as f32 * scale,
+    ]
 }
 
 /// The lion himself. `mode` is how his pixels reach the screen: the
@@ -7297,6 +7395,120 @@ mod tests {
         assert!(
             reached.len() <= (way_in / 0.05).ceil() as usize,
             "the reaching frames play once, on the way in: {reached:?}"
+        );
+    }
+
+    /// The second half of a spent life's cut travels, at the pace its
+    /// OWN animation reads at, and it starts when the air goes out. The
+    /// user, at the black screen (2026-11-30): "second part of animation
+    /// shouldnt be centred, lion without air should go right"; then, at a
+    /// travel spread over the length of the cut — "animation is ok, but it
+    /// runing slower than animation indicate"; then, at a carry that began
+    /// at the moment the life was spent and eased to a stop — "now it
+    /// doing some jump right and walking in place". So: the puffing half
+    /// keeps the centre line the original framed it by, the carry starts AT
+    /// the first deflated row, and every row of the animation
+    /// (`DEFLATION_CARRY_ROW_VIEW`) carries him the same share of the
+    /// picture whatever length the tune gave the cut.
+    #[test]
+    fn the_deflated_half_of_a_lost_life_s_cut_travels_at_its_own_pace() {
+        let m = zaria();
+        let sheet = m
+            .sheets
+            .iter()
+            .find(|s| s.name == "death")
+            .expect("the deflation's sheet");
+        let tl = m
+            .animations
+            .iter()
+            .find(|a| a.state == "A_DEAD")
+            .expect("the deflation's rows");
+        let (w, h) = (640.0, 360.0);
+        let rows = &tl.timeline[..];
+        // Where the row a cut is on stands — his own centre line in the
+        // picture.
+        let centre = |rows: &[(usize, u32)], row: usize| {
+            let (frame, _) = rows[row];
+            let f = &sheet.frames[frame];
+            let d = death_cut_placement(f, sheet, rows, row, w, h);
+            d[0] + f.anchor.x as f32 * (h / 200.0)
+        };
+        let first = rows
+            .iter()
+            .position(|(frame, _)| *frame >= DEFLATION_STREAK_FRAME)
+            .expect("the deflation has its deflated half");
+        // The puffing half: one centre line, the original's framing.
+        for row in 0..first {
+            assert!(
+                (centre(rows, row) - w / 2.0).abs() < 1e-3,
+                "the puffing half holds the centre of the picture: row {row}"
+            );
+        }
+        // NO JUMP: the carry starts at the row the air goes out at, not at
+        // the moment the life was spent.
+        assert!(
+            (centre(rows, first) - w / 2.0).abs() < 1e-3,
+            "the first deflated row is still the centre of the picture"
+        );
+        // And it travels: every row of the animation carries him a fixed
+        // share of the picture, monotonically, to a limit. Measured on ONE
+        // frame, so what is compared is the carry and not the frame's own
+        // anchor.
+        let one = |row: usize| {
+            let f = &sheet.frames[DEFLATION_STREAK_FRAME];
+            death_cut_placement(f, sheet, rows, row, w, h)[0]
+        };
+        let carried = |row: usize| one(row) - one(first);
+        let step_asked = DEFLATION_CARRY_ROW_VIEW * w;
+        for row in first + 1..rows.len() {
+            let step = carried(row) - carried(row - 1);
+            assert!(
+                (step - step_asked).abs() < 1e-4,
+                "row {row} carries him exactly its own row's share: {step}"
+            );
+        }
+        assert!(
+            carried(rows.len() - 1) <= DEFLATION_CARRY_VIEW * w + 1e-3,
+            "the carry stays inside the cut"
+        );
+        // THE LAW the second complaint asked for: the speed belongs to the
+        // animation's rows, never to the length of the cut. A cut held to
+        // its tune is longer by REPEATING those rows at their own pace, and
+        // the same row of the animation must put him in the same place.
+        let stretched: Vec<(usize, u32)> = rows
+            .iter()
+            .chain(rows[rows.len() - 4..].iter().cycle().take(120))
+            .copied()
+            .collect();
+        for row in first..rows.len() {
+            assert_eq!(
+                centre(&stretched, row),
+                centre(rows, row),
+                "a longer cut never slows the picture down: row {row}"
+            );
+        }
+        // NO WALKING IN PLACE: held to its tune the cut runs long, and it
+        // must still be carrying him at its LAST row — the limit is reached
+        // with the cut, not halfway through it.
+        let last = stretched.len() - 1;
+        let one = |row: usize| {
+            let f = &sheet.frames[DEFLATION_STREAK_FRAME];
+            death_cut_placement(f, sheet, &stretched, row, w, h)[0]
+        };
+        assert!(
+            (one(last) - one(last - 1) - step_asked).abs() < 1e-4,
+            "the last row of the longest cut still carries him: {}",
+            one(last) - one(last - 1)
+        );
+        // And the pace is a real one, at the clock THIS engine plays these
+        // rows at (the state-feed ÷4, not the milliseconds the record
+        // writes): every row moves him a visible step, and the whole
+        // deflated half crosses most of the picture.
+        let row_seconds = (rows[first].1 / 4) as f32 / 1000.0;
+        assert!(
+            step_asked / row_seconds >= 2.0,
+            "a row of the animation must move him, not creep: {} px/s",
+            step_asked / row_seconds
         );
     }
 

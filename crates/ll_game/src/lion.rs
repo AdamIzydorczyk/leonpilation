@@ -2275,7 +2275,9 @@ impl Lion {
             // The deflation, at the same law as the departure: the
             // rows run, the body does nothing, and the record's own
             // exit (`AC_TIME` at the row the caller counted) is the
-            // tick the next life is asked to run.
+            // tick the next life is asked to run. His picture during
+            // it is the black cut, not the world — what moves there is
+            // the cut's own framing (`main::death_screen_sprites`).
             self.death_ticks -= 1;
             self.vx = 0.0;
             self.vy = 0.0;

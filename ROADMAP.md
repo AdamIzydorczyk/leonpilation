@@ -836,6 +836,20 @@ frame without the thing it waits WITH (`main::loop_rows`,
 `Tempo::LegacyLoopBetween`): the cycle is closed at its own far end, on
 the frames that hold the radio at his ear, and the reaching rows that
 open the state stay a way-in played once.
+AND THE WAY A LIFE IS SPENT, same sitting: the black deflation cut kept
+its lion on one vertical line for its whole length, though the second
+half of that animation is a streaked body blown sideways — "second part
+of animation shouldnt be centred, lion without air should go right". The
+puffing half keeps the centre line the original framed it by; from the
+first streak frame the body travels right, at the pace its OWN rows run
+at and never at a share of the length of the cut, because that length
+belongs to the tune the cut is heard with and a travel measured against
+it "runing slower than animation indicate" (the same user, minutes
+later). Carrying him from the moment the life was spent instead put a
+jump on the screen and eased to a standstill — "walking in place" — so
+the carry begins AT the first deflated row and every row of the
+animation carries the same share of the picture, whatever length the
+tune gave the cut.
 
 Accept: from process start, through intro/menu, into a
 level, with sound.
