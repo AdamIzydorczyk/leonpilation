@@ -2782,12 +2782,23 @@ impl Lion {
             let in_y = self.y > z.top - 6.0 && self.y - 56.0 < z.bottom + 6.0;
             let at_top = self.y <= z.top + 0.5;
             let at_bottom = self.y >= z.bottom - 0.5;
-            if input.jump_pressed && self.climbing && !(input.up || input.down) {
-                // A pure jump press (Space) while gripping hops off the
-                // rung. Up/Down doubles as the jump key, so re-pressing
-                // it mid-climb keeps the grip — tapping Up climbs.
+            if input.jump_pressed && self.climbing {
+                // Space lets go of the rung and he jumps, WHATEVER the
+                // direction keys are doing. A player holding Up on a
+                // ladder presses Space with the other hand and means it:
+                // the record says the same, `[A_WSP]` row 1 raising
+                // `A_PRE_JUMP(1)=K_JUMP` — the climb state's own jump exit.
+                // Excluding Up/Down here used to swallow that press, which
+                // is what "when lion catch ladder/rope i cant jump when is
+                // pressed up or down button" reported (2026-11-30). What
+                // the exclusion was really protecting against — Up held
+                // re-grabbing the same rung on the very next tick — is
+                // answered where the grip is asked for, below.
                 self.climbing = false;
                 self.vy = -JUMP_VELOCITY * 0.7;
+                self.grounding = None;
+                self.jump_cut = false;
+                self.in_jump = true;
                 self.last_press_tick = NEVER;
             } else if self.climbing && at_top && input.up {
                 // Reaching the TOP while still pushing up ends the
@@ -2803,13 +2814,18 @@ impl Lion {
                 // the ladder ends sit exactly on its floor line.
                 self.climbing = false;
             } else {
-                // Grab intent — with one exception: near the TOP of an
+                // Grab intent — with two exceptions. Near the TOP of an
                 // extended ladder, Up never (re)grabs: the climb-out
-                // already got the lion there, and this keeps its fall
-                // from re-gripping itself into a bounce. Down still
-                // grabs, and Up below the top zone climbs normally.
+                // already got him there, and this keeps its fall from
+                // re-gripping itself into a bounce. And the grip does not
+                // take him back while a hop he just left it for is still
+                // RISING: his Up key is still down the whole way up, and
+                // without this he is back on the rung the tick after he
+                // let go, which reads as a jump that never happened.
+                let rising_off = self.in_jump && self.vy < 0.0;
                 let wants = (input.up || input.down)
                     && self.lift_ticks == 0
+                    && !rising_off
                     && !(input.up && self.y <= z.top + STEP_TOL);
                 if in_x && in_y && (wants || self.climbing) {
                     if !self.climbing {
@@ -4098,6 +4114,81 @@ mod tests {
         );
     }
 
+    /// Space is a jump OFF a rung even while the climb key is held down.
+    /// A player holding Up on a ladder presses Space with the other hand
+    /// and means it, and the record agrees: `[A_WSP]` names
+    /// `A_PRE_JUMP(1)=K_JUMP`, the climb state's own jump exit. The engine
+    /// used to require the direction keys to be UP, which swallowed the
+    /// press entirely (the user, 2026-11-30: "when lion catch ladder/rope
+    /// i cant jump when is pressed up or down button"). What that guard
+    /// really had to stop — the same Up re-grabbing the rung on the very
+    /// next tick — is now answered where the grip is asked for: no grip
+    /// while the hop he just left it for is still rising. Coming down
+    /// inside the column with Up still held, he takes the rung again.
+    #[test]
+    fn a_jump_off_a_rung_works_with_the_climb_key_held() {
+        for climb_key_held in [true, false] {
+            let mut lion = Lion::new(210.0, 680.0);
+            let terrain = flat_terrain();
+            settle(&mut lion, &terrain);
+            let grip =
+                StepInput {
+                    dir: 0,
+                    push: 0,
+                    jump_pressed: false,
+                    jump_held: false,
+                    up: true,
+                    down: false,
+                    equip_pressed: false,
+                    use_pressed: false,
+                    use_held: false,
+                    throw_pressed: false,
+                };
+            for _ in 0..30 {
+                lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+                lion.step(&grip, &terrain, 2240.0);
+            }
+            assert!(lion.climbing, "the grip is what a climb key does");
+            let held_y = lion.y;
+            // The press, with the climb key still down (the reported case)
+            // and with it released (the case that worked before).
+            let press =
+                StepInput {
+                    jump_pressed: true,
+                    jump_held: true,
+                    up: climb_key_held,
+                    ..grip
+                };
+            lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+            lion.step(&press, &terrain, 2240.0);
+            assert!(
+                !lion.climbing && lion.vy < 0.0,
+                "the press must leave the rung and rise, with Up held = {climb_key_held}: \
+                 climbing={} vy={}",
+                lion.climbing,
+                lion.vy
+            );
+            let launched = lion.vy;
+            // Rising, the rung does not take him back: he is off it.
+            for _ in 0..12 {
+                lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+                lion.step(&grip, &terrain, 2240.0);
+            }
+            assert!(
+                !lion.climbing && lion.y < held_y - 10.0,
+                "a hop off a rung is a hop, not a shiver on the same rung: \
+                 y={} from {} climbing={}",
+                lion.y,
+                held_y,
+                lion.climbing
+            );
+            assert!(
+                launched.abs() > JUMP_VELOCITY * 0.5,
+                "the hop is a jump off the rung, not a climb: vy={launched}"
+            );
+        }
+    }
+
     #[test]
     fn the_top_of_a_climb_ends_with_a_climb_out_onto_the_platform() {
         // Ladders/ropes top out exactly on the platform they belong to;
@@ -4467,47 +4558,18 @@ mod tests {
         assert!(lion.x > 838.0 && lion.x < 900.0, "x={}", lion.x);
     }
 
-    #[test]
-    fn re_pressing_up_keeps_the_grip_a_space_press_hops_off() {
-        let mut lion = Lion::new(210.0, 680.0);
-        let terrain = flat_terrain();
-        settle(&mut lion, &terrain);
-        let up_press =
-            StepInput {
-                dir: 0,
-                push: 0,
-                jump_pressed: true,
-                jump_held: true,
-                up: true,
-                down: false,
-                equip_pressed: false,
-                use_pressed: false,
-                use_held: false,
-                throw_pressed: false,
-            };
-        for _ in 0..3 {
-            lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
-            lion.step(&up_press, &terrain, 2240.0); // a press alongside Up never ejects
-        }
-        assert_eq!(lion.action(), Action::Climb, "tapping Up to climb keeps the grip");
-        let space =
-            StepInput {
-                dir: 0,
-                push: 0,
-                jump_pressed: true,
-                jump_held: true,
-                up: false,
-                down: false,
-                equip_pressed: false,
-                use_pressed: false,
-                use_held: false,
-                throw_pressed: false,
-            };
-        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
-        lion.step(&space, &terrain, 2240.0);
-        assert_ne!(lion.action(), Action::Climb, "Space hops off the rung");
-        assert!(lion.vy < 0.0);
-    }
+    // (Retired here was `re_pressing_up_keeps_the_grip_a_space_press_hops_off`:
+    // it pinned a `jump_pressed` alongside `up: true` never ejecting, because
+    // "Up doubles as the jump key". That state cannot occur in this game's
+    // mapping — Space is the ONLY jump key (see `main`'s keyboard map) — and
+    // a jump press WITH a climb key held is exactly the gesture of a player
+    // reaching for a hop off a rung. The record names the gesture too:
+    // `[A_WSP]` carries `A_PRE_JUMP(1)=K_JUMP` as its own jump exit. The
+    // player reported the swallow it caused (2026-11-30: "when lion catch
+    // ladder/rope i cant jump when is pressed up or down button");
+    // `a_jump_off_a_rung_works_with_the_climb_key_held` now pins both
+    // halves instead — Up alone keeps the grip, the jump key takes him off
+    // the rung whatever the climb keys are doing.)
 
     // --- the fight ------------------------------------------------------
     //

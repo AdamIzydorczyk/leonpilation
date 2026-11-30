@@ -10,7 +10,10 @@
 //! W<s>  walk right AND press the tool at the step's start
 //! A<s>  walk left  AND press the tool at the step's start
 //! j<s>  jump: press once, hold the key <s> (a short <s> taps a
-//!       low hop; the step itself lasts <s> too)
+//!       low hop; the step itself lasts <s> too). A jump carries the
+//!       previous step's running direction and its climb keys: `u2,j0.5`
+//!       is Space pressed while Up is still held, which is how a player
+//!       hops off a ladder.
 //! e<s>  cycle equipment: one press at the step's start
 //! x<s>  hold the tool key <s>: one press at the step's start, the
 //!       key kept down through the step (an attack chain keeps
@@ -126,10 +129,20 @@ impl Script {
         }
         // A jump inherits the running direction of the previous step:
         // jumps are taken while moving, like a player does (and a
-        // scenario can then land onto things by walking into them).
+        // scenario can then land onto things by walking into them). The
+        // climb keys carry the same way — holding Up on a ladder and
+        // pressing Space is one gesture a player makes with both hands,
+        // and a scenario that cannot say it cannot test what happens
+        // (2026-11-30, the user: "when lion catch ladder/rope i cant
+        // jump when is pressed up or down button").
         for i in 1..segments.len() {
-            if segments[i].jump && segments[i].dir == 0 {
-                segments[i].dir = segments[i - 1].dir;
+            if segments[i].jump {
+                if segments[i].dir == 0 {
+                    segments[i].dir = segments[i - 1].dir;
+                }
+                let (up, down) = (segments[i - 1].up, segments[i - 1].down);
+                segments[i].up |= up;
+                segments[i].down |= down;
             }
         }
         if segments.is_empty() {
