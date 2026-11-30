@@ -108,6 +108,13 @@ scenery placed as objects (`PICT`/`ANIBACK`/`ANITAB` — including the
 out, the ground draws as SOLID lines, and what is left is exactly the
 interactive level: palms and their crowns, water, ladders, ropes, the
 catapult, fruit, tools, creatures and the lion. `B` toggles it live.
+`--world-view` frames the WHOLE level at once, at the level's own
+proportions, instead of following the lion — a run parameter, never the
+default, and why it exists is told in "The picture's shape".
+`--window W,H` opens the game in a window of another shape (fullscreen
+is `F11`, live); the picture is the same at every shape, so this switch
+exists to let that be checked — and with `--shot` it writes the whole
+window, margin included.
 
 ## The picture's shape — 16:9, static (2026-11-30)
 
@@ -120,30 +127,51 @@ proportion"*. So the picture's shape is the GAME'S, never the window's:
   render pass runs inside that rectangle (viewport + scissor). The spare
   margin of the surface is cleared to black and nothing is ever stretched;
   a window that IS 16:9 gets all of it and no bars at all;
-* the camera agrees with that rectangle instead of the window
-  (`view_size` divides the RECTANGLE's px by the zoom), so a 16:10
-  fullscreen shows the same world at the same scale with black margin,
-  not more world;
-* the title card, the deflation on a lost life and the chapter films go
-  through the same rectangle, so no part of the game can be stretched by
-  the shape of a monitor;
+* **what the player sees depends on the zoom and on nothing else.** The
+  view is the REFERENCE picture's px (`VIEW_REF`, 1280×720) over the zoom;
+  the window's size decides only how big those world px are painted inside
+  the letterbox. A fullscreen on a 1920×1200 panel frames the picture at
+  1920×1080 and draws the very same 640×360 world px at 3× — never more
+  of the level. (The first cut of this law divided the RECTANGLE's px by
+  the zoom, and a fullscreen then showed the whole level "at once", which
+  is the wrong thing: "when i press f11 i see whole level, inproper
+  rendered".) `--window` and a dragged side therefore never move the
+  camera; `--shot` writes the same 640×360 picture at any window size;
+* the title card, the black-screen deflation of a lost life and the
+  chapter films go through the same rectangle, so no part of the game can
+  be stretched by the shape of a monitor;
 * winit 0.30 has no aspect-ratio constraint on a window, so the
   letterbox is the only way to hold the shape — the window is still free
   to be any shape. `F11` frames the game fullscreen to check it.
 
-`--window W,H` asks the window for another shape, and with `--shot` then
-saves the WHOLE window, bars included, since the margin is what such a
-check is about:
+**…and the whole level at once is an option, not the default.** Same
+conversation: *"i think that opening whole world at once should also be
+option, but as parametr on run not by defaul"*, and that frame must keep
+the level's shape — *"whole level in its proportion not wtch changed to
+16:9"*. `--world-view` frames the level itself: the camera shows the
+level's whole rectangle and cannot move past it, and that rectangle is
+fitted into the surface AT THE LEVEL'S PROPORTIONS (ZARIA.01 is 2240×700,
+3.2:1), centered, with the margin taking the difference. Nothing is
+stretched and no 16:9 box is imposed on the level; on a normal 16:9 or
+16:10 panel the level fills the width and black bands sit above and below
+it. The HUD rides the level's rectangle, so it stays in its corners.
+`+`/`-` idle in this mode: the frame IS the level.
 
 ```sh
+cargo run -p ll_game -q -- --world-view --window 1920,1080 --steps 200 \
+    --script "i1" --mute --shot world.png
+#   → the whole level across the 1919 px the WM kept, 599 rows deep and
+#     centered: every station of the level at once at its own 3.2:1
+#     shape, the belt at the corners of THAT frame.
 cargo run -p ll_game -q -- --window 1000,1000 --spawn "1150,660" \
     --steps 400 --script "a1" --mute --shot /tmp/opencode/box.png
 #   → a 1000×1000 frame whose picture is 1000×562, centered: black
 #     margins of 219 px above and below, the level inside it at its right
-#     proportions, and the armor lens standing where the lion stands
-#     inside that picture (checked against the same run wearing nothing:
-#     the changed pixels are exactly his silhouette, 75×117 of them, at
-#     the picture's 2× scale — `the_lens_stands_in_the_letterboxed_picture_not_the_surface`).
+#     proportions, the same world area the default window shows, and the
+#     armor lens standing where the lion stands inside that picture
+#     (checked against the same run wearing nothing: the changed pixels
+#     are exactly his silhouette, at the picture's own scale —
+#     `the_lens_stands_in_the_letterboxed_picture_not_the_surface`).
 ```
 
 **The interface scales with the picture, at half its authored share.** The

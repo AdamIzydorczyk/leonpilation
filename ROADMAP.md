@@ -724,16 +724,24 @@ The SHAPE of the picture is DONE
 too, and it is the game's shape, not the window's: every frame goes
 into the largest 16:9 rectangle the surface holds (`aspect_fit` → a
 `DrawRect`, the pass run there by viewport + scissor), its margin
-cleared black, the camera's view divided by that rectangle instead of
-the window, and the cards, the deflation and the films framed the same
-way — so no window shape stretches anything and a fullscreen on a
-non-16:9 panel gets black bars, never a wider view (2026-11-30, the
-user: fullscreen "change[s] proportion of screen", "by default it
-should be static"; "game by defaul should be in 16:9 proportion").
-winit 0.30 offers no aspect-ratio constraint, so the letterbox is the
-only enforceable law; `F11` frames the game fullscreen to see it, and
-`--window W,H --shot` writes the whole window, bars and all. The
-interface is framed with it: the belt measures itself against HALF the
+cleared black, and what the camera frames is the REFERENCE picture
+(1280×720) over the zoom — the window's size decides only how big
+those world px are painted, never how much of the level is visible
+(2026-11-30, the user: fullscreen "change[s] proportion of screen",
+"by default it should be static"; then, of a fullscreen that showed
+all of it: "when i press f11 i see whole level, inproper rendered").
+So a fullscreen on a 16:10 panel gets the same 640×360 world px at
+3× and black bars, and `--shot` writes the same picture at any
+window shape. winit 0.30 offers no aspect-ratio constraint, so the
+letterbox is the only enforceable law; `F11` frames the game
+fullscreen to see it, and `--window W,H --shot` writes the whole
+window, bars and all. SEEING THE WHOLE LEVEL AT ONCE survived as an
+OPTION rather than an accident — `--world-view` frames the level's
+own 2240×700 rectangle, at the level's proportions and centered,
+never pulled to 16:9 (the user asked for it as "a parametr on run
+not by defaul", "whole level in its proportion not wtch changed to
+16:9"). The interface is framed with it: the belt measures itself
+against HALF the
 authored 320×200 screen, because at the playing zooms the authored
 size filled a third of the picture (the user, same conversation: "hud
 is to big in current resolution, should be scaled down") — same art,
