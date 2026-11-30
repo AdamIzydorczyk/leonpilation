@@ -807,15 +807,22 @@ its lead and its look shift were world px — a number about the zoom,
 not about the frame — and the lead was a tenth of the picture while the
 deadzone pushed him a whole zone the other way, so at his top speed the
 bigger half of the screen was the ground BEHIND him. All three are
-fractions of the picture now, and the lead is a third of it, which puts
-him running INTO the bigger half: ~37 % from the edge he came from,
-measured off the rendered frames (+108 px of view at one second of
-running right, −108 px running left; the 46 px look-pan unchanged,
-because the look was never the problem). A share is still a LEAD:
-`follow::standing_still_keeps_him_centred` keeps a level read while
-standing still framed about its middle, and the carrying-blow test's
-limit is written as a fraction of the lead so a bigger lead does not
-rewrite the test. What the change does NOT touch is the view's world
+fractions of the picture now, and the lead a quarter of it, which puts
+him running INTO the bigger half: 43 % from the edge he came from, 57 %
+of the picture ahead of him, measured off the rendered frames. The
+answer came in two steps, because the first one over-corrected: at a
+lead of a THIRD of the picture the same user read "now camera movement
+seem be to agresive" — a lead is also a MOVEMENT, asked every time he
+starts, stops or turns. So the framing law has a speed half now: the
+view is never asked to cross more than half the picture in a second
+(its worst one-frame step on a start or a turn: 3.3 px before, 10.3 px
+at the first widened lead, 4.4 px now), and the room arrives 2.2 s into
+a run and 0.8 s after a turn instead of in a swipe. The 46 px look-pan
+is unchanged, because the look was never the problem. A share is still a
+LEAD: `follow::standing_still_keeps_him_centred` keeps a level read
+while standing still framed about its middle, and the carrying-blow
+test's limit is written as a fraction of the lead so a wider lead does
+not rewrite the test. What the change does NOT touch is the view's world
 clamp — the room ahead ends at the map, and `--world-view` still frames
 the whole level without moving at all.
 Accept: from process start, through intro/menu, into a

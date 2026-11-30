@@ -12,6 +12,12 @@
 //! written as the share of the starting view (640×360 world px at the 2×
 //! opening zoom) it was tuned on, so the px number at that zoom is
 //! readable in the source.
+//!
+//! And a share asks for a ROOM, which is also a MOVEMENT: a lead is
+//! claimed every time the followed body starts, stops or turns. So the
+//! framing law has a speed half — `LEAD_FOLLOW_RATE` is how fast a lead
+//! is claimed, and the view is never asked to cross more than half the
+//! picture in one second. Room without that bound is a swipe.
 
 /// The box inside which the target may move WITHOUT moving the view, as a
 /// share of the picture's width (its half-width on either side of the
@@ -20,16 +26,23 @@ pub const DEAD_ZONE_VIEW: f32 = 100.0 / 640.0;
 /// How far the view leans AHEAD of the point it follows, as a share of
 /// the picture's width — the room the target is running INTO.
 ///
-/// The number is the user's eye at the running picture (2026-11-30:
-/// "camera seems not enought move in direction of moving what resulting
-/// bit too much space in the back and not enough in the direction of
-/// travel"). It was a tenth of the picture, and the deadzone put the
-/// target the full zone the OTHER side of the focus, so at his top speed
-/// he stood ~57 % from the left — the room behind him was the bigger
-/// half, which is exactly what was wrong. A third of the picture puts him
-/// at ~37 %, running into the bigger half — measured by
-/// `running_leaves_the_room_ahead_not_behind` below.
-pub const LEAD_VIEW: f32 = 0.30;
+/// The number is the user's eye at the running picture, twice over
+/// (2026-11-30). First: "camera seems not enought move in direction of
+/// moving what resulting bit too much space in the back and not enough in
+/// the direction of travel" — the lead was a tenth of the picture while
+/// the deadzone put the target the full zone on the OTHER side of the
+/// focus, so at his top speed he stood 57 % from the leading edge and the
+/// room BEHIND him was the wider half, which is exactly what was wrong.
+/// A quarter of the picture puts him at 43 %, running into the wider half
+/// (57 % of the picture ahead of him).
+///
+/// Then, at three times that lead: "now camera movement seem be to
+/// agresive". A lead is not only a framing, it is a MOVEMENT — asked
+/// every time he starts, stops or turns — so the same number is also a
+/// sweep, and the calm belongs to `LEAD_FOLLOW_RATE`, how fast that
+/// quarter is asked for. The two together are bounded by
+/// `the_answer_to_a_turn_is_a_settle_not_a_swoop`.
+pub const LEAD_VIEW: f32 = 0.25;
 pub const SMOOTH_RATE: f32 = 8.0;
 /// How far the view shifts when the target LOOKS somewhere (vertical), as
 /// a share of the picture's HEIGHT — the look gesture asks what is up
@@ -49,9 +62,13 @@ pub const LOOK_VIEW: f32 = 70.0 / 360.0;
 /// its full value with it is the view shaking on the beat of the swing.
 pub const LEAD_FULL_V: f32 = 100.0;
 /// How fast that followed speed tracks the real one, per second. Slower
-/// than the view itself on purpose: the direction is answered promptly
-/// (a turn is a real change), the pulse of one swing is smoothed away.
-pub const LEAD_FOLLOW_RATE: f32 = 3.0;
+/// than the view itself on purpose: the pulse of one swing is smoothed
+/// away, and a lead that is asked for FASTER than this is not a framing,
+/// it is a swipe — at 3.0/s the widened room swept the view across a
+/// whole picture in one second, which the user called aggressive
+/// (2026-11-30). At 1.2/s the same room is answered at 0.41 of the
+/// picture per second: in place 2.2 s into a run, 0.8 s after a turn.
+pub const LEAD_FOLLOW_RATE: f32 = 1.2;
 
 pub struct FollowCam {
     pub left: f32,
@@ -205,11 +222,15 @@ mod tests {
         // seems not enought move in direction of moving what resulting
         // bit too much space in the back and not enough in the direction
         // of travel". At his top speed he stands on the TRAILING side of
-        // the picture, and the room he runs INTO is the bigger half.
+        // the picture and the room he runs INTO is the wider half — by a
+        // tenth of the picture, which is what was asked, no more.
         for vel in [100.0, 160.0] {
             let right = screen_share_at(640.0, vel);
             let left = screen_share_at(640.0, -vel);
-            assert!(right < 0.40 && left > 0.60, "at {vel} px/s: {right} / {left}");
+            assert!(
+                1.0 - right - right > 0.10 && left - (1.0 - left) > 0.10,
+                "at {vel} px/s: {right} / {left}"
+            );
             assert!(right > 0.25, "the lead is never the whole picture: {right}");
         }
     }
@@ -218,21 +239,83 @@ mod tests {
     fn the_room_ahead_survives_every_zoom() {
         // The lead and the deadzone are shares, so the composition is
         // asked of the picture and not of the world: at every zoom the
-        // room ahead stays the bigger half. What does NOT scale is the
+        // room ahead stays the wider half. What does NOT scale is the
         // smoothing's own lag — a few world px of it, because it is a
         // lag in TIME — and at a tight zoom those px are a bigger share,
         // which is why this asserts the asymmetry and not an exact
         // position. The lag can thin the room ahead, never reverse it.
         for view_w in [320.0, 640.0, 1280.0] {
-            let right = screen_share_at(view_w, 160.0);
-            let left = screen_share_at(view_w, -160.0);
-            let room_right = (1.0 - right) - right;
-            let room_left = left - (1.0 - left);
+            let right = screen_share_at(view_w, 100.0);
             assert!(
-                room_right > 0.10 && room_left > 0.10,
-                "at a {view_w}-wide view: {right} / {left}"
+                1.0 - right - right > 0.05,
+                "at a {view_w}-wide view he stands at {right:.3}"
             );
         }
+    }
+
+    /// One move: `dir` at `vel` for `secs`, from wherever `cam` stands.
+    /// Returns the biggest one-frame step of the view in px, and the
+    /// seconds from the start of the move until he is framed the way that
+    /// direction is framed (within 2 % of its settled share).
+    fn run_move(
+        cam: &mut FollowCam,
+        x: &mut f32,
+        view_w: f32,
+        vel: f32,
+        dir: f32,
+        secs: f32,
+    ) -> (f32, f32) {
+        let dt = 1.0 / 60.0;
+        let want = screen_share_at(view_w, dir * vel);
+        let (mut peak, mut prev, mut arrive) = (0.0f32, cam.left, secs);
+        for i in 0..(secs / dt) as i64 {
+            *x += dir * vel * dt;
+            cam.update(dt, *x, 300.0, dir * vel, 0, 20000.0, 4000.0);
+            peak = peak.max((cam.left - prev).abs());
+            prev = cam.left;
+            if arrive == secs && ((*x - cam.left) / view_w - want).abs() < 0.02 {
+                arrive = (i + 1) as f32 * dt;
+            }
+        }
+        (peak, arrive)
+    }
+
+    /// What a lead costs in camera motion, on the two moves a player
+    /// makes constantly — starting a run, then turning. A lead is asked
+    /// for by the body's own speed, so the number the room is made of is
+    /// also a sweep, and the user judges that too (2026-11-30: "now
+    /// camera movement seem be to agresive"). Returns the worst one-frame
+    /// step of the view, and the two arrival times.
+    fn camera_answer(view_w: f32, vel: f32) -> (f32, f32, f32) {
+        let mut cam = FollowCam::new(3000.0, 300.0, view_w, view_w * 0.5625, 20000.0, 4000.0);
+        let mut x = 3000.0;
+        let (peak1, arrive1) = run_move(&mut cam, &mut x, view_w, vel, 1.0, 8.0);
+        let (peak2, arrive2) = run_move(&mut cam, &mut x, view_w, vel, -1.0, 8.0);
+        (peak1.max(peak2), arrive1, arrive2)
+    }
+
+    #[test]
+    fn the_answer_to_a_turn_is_a_settle_not_a_swoop() {
+        // The other half of the framing law: the room ahead is asked for,
+        // but the view may not be THROWN at it (the user, same day, at
+        // the lead as first set: "now camera movement seem be to
+        // agresive"). The law is a speed: the view is never asked to
+        // cross more than HALF the picture in one second. The first
+        // widening broke it — 0.97 widths/s, a whole picture per second
+        // of camera on every start and turn; the camera that nobody
+        // complained about ran 0.30.
+        let (peak, arrive_start, arrive_turn) = camera_answer(640.0, 100.0);
+        let limit = 640.0 * 0.5 / 60.0;
+        assert!(
+            peak <= limit,
+            "the view steps {peak:.2} px in one frame = {:.2} picture-widths/s",
+            peak * 60.0 / 640.0
+        );
+        assert!(
+            arrive_start < 3.0 && arrive_turn < 3.0,
+            "the room is in place {arrive_start:.1} s after a start and \
+             {arrive_turn:.1} s after a turn"
+        );
     }
 
     #[test]

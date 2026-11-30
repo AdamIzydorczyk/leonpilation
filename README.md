@@ -2707,21 +2707,35 @@ cargo run -p ll_game -q -- --spawn "900,688" --steps 72 \
   and over — the view shaking on the beat of the machete. The test
   (`follow::a_carrying_blow_does_not_shake_the_view`) measures exactly
   that: the change in the view's step per frame, 8.1 px under the
-  switched rule, 0.79 px now against a limit written as 1 % of the lead
-  itself, so a bigger lead does not rewrite the test.
-  And THE ROOM IS AHEAD OF HIM, NOT BEHIND (2026-11-30: "camera seems
-  not enought move in direction of moving what resulting bit too much
-  space in the back and not enough in the direction of travel"). The lead
-  was a tenth of the picture while the deadzone put him a whole zone the
-  OTHER side of the point the camera follows, so at his top speed he
-  stood ~57 % from the edge he came FROM — the bigger half of the
-  picture was the ground behind him. A third of the picture puts him at
-  ~37 %, running into the bigger half. The test
-  `follow::running_leaves_the_room_ahead_not_behind` pins that
-  position, `follow::the_room_ahead_survives_every_zoom` the same
-  asymmetry at 320-, 640- and 1280-wide views — what does NOT scale is
-  the smoothing's own few px of lag, a lag in TIME, which thins the
-  room at a tight zoom and can never reverse it.
+  switched rule, 0.32 px now against a limit written as 1 % of the lead
+  itself, so a wider lead does not rewrite the test.
+  And THE ROOM IS AHEAD OF HIM, NOT BEHIND — and asked for CALMLY. Both
+  are the user's eye on the same running picture, one day apart
+  (2026-11-30). First: "camera seems not enought move in direction of
+  moving what resulting bit too much space in the back and not enough in
+  the direction of travel". The lead was a tenth of the picture while the
+  deadzone put him a whole zone the OTHER side of the point the camera
+  follows, so at his top speed he stood 57 % from the edge he came FROM —
+  the wider half of the picture was the ground behind him. A quarter of
+  the picture puts him at 43 %, running into the wider half (57 % of the
+  picture ahead of him). Then, at three times that lead: "now camera
+  movement seem be to agresive" — because a lead is not only a framing,
+  it is a MOVEMENT, asked for every time he starts, stops or turns. So
+  the same paragraph carries a SPEED law now: `follow::LEAD_FOLLOW_RATE`
+  is how fast the lead is asked for, and the view is never asked to cross
+  more than HALF the picture in one second
+  (`follow::the_answer_to_a_turn_is_a_settle_not_a_swoop`). Measured at a
+  640-wide view, worst one-frame step on a start or a turn: 10.3 px =
+  0.97 pictures/s at the first widened lead — what was called aggressive;
+  4.4 px = 0.41 pictures/s now; the camera that was never complained
+  about ran 3.3 px = 0.30. The room still arrives: 2.2 s into a run,
+  0.8 s after a turn — not instantly, and instant is what the eye called
+  aggressive. `follow::running_leaves_the_room_ahead_not_behind` pins the
+  framing at his top speed and at half of it, and
+  `follow::the_room_ahead_survives_every_zoom` the same asymmetry at 320-,
+  640- and 1280-wide views — what does NOT scale is the smoothing's own
+  few px of lag, a lag in TIME, which thins the room at a tight zoom and
+  can never reverse it.
   The view's own world clamp ends the shift — standing on the floor
   of the level, a look down moves NOTHING (the view already sits on
   the map's bottom edge: "ofc not look below map"), and from that
@@ -2736,12 +2750,13 @@ cargo run -p ll_game -q -- --spawn "360,385" --steps 200 \
 #   matches the flat frame at shift 0 (error 0.4/255) — the clamp.
 cargo run -p ll_game -q -- --spawn "700,600" --steps 120 --script "w1.0" --shot run-r.png
 cargo run -p ll_game -q -- --spawn "1000,600" --steps 120 --script "a1.0" --shot run-l.png
-#   one second of running, the same level and lion at both cameras,
-#   cross-correlated frame against frame: the view sits +108 px further
-#   RIGHT running right and 108 px further LEFT running left — the
-#   128 px the new lead adds at this view, less the second it takes the
-#   followed speed to reach it. The eye's version of the same number:
-#   he stands at 37 % from the left running right and 61 % running left.
+#   one second of running, the same level and lion, cross-correlated frame
+#   against frame against the camera from BEFORE this law: the view sits
+#   44 px further RIGHT running right and 42 px further LEFT running left,
+#   and it is still travelling when the second ends — the rest of the room
+#   arrives over the next second, which is the point of the speed law.
+#   Held to the end of a run it is there: 43 % from the edge he came
+#   from, 57 % of the picture ahead of him.
 - Physics AND the row playback run on a fixed 120 Hz step (see "THE
   PICTURE IS A FUNCTION OF THE SIMULATION" below); only the FRAME loop
   runs on the window's clock, and the two are kept apart on purpose, so
