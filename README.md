@@ -1941,17 +1941,38 @@ cargo run -p ll_game -q -- --spawn "1500,600" --energy 15 --frames 600 --script 
 # the player can see and keeps falling, which is what makes a pit read as
 # a pit, and only then is the life spent: the next one starts at the last
 # spot he marked with his energy back at the level's number, because that
-# is what a new life is. Before this the pit took NOTHING, so the level's
+# is what a new life is — and what it looks like when one is spent is
+# the lion's OWN authored animation, shown the way the original shows
+# it (the user, 2026-11-30): the screen goes BLACK and he deflates like
+# a balloon at its CENTRE — a cutscene, not something watched inside the
+# level (`death_screen_sprites` scales the frames to the same fraction
+# of the screen they held on the original's). That is his `A_DEAD` on
+# the `death` sheet (31 rows, 400 units each, its tail looped to the
+# state's own exit row). The cut PAUSES the level — animals, water and
+# props hold their places while it plays, exactly as the original's
+# black scene does — and in front of it no key, no weight and no animal
+# moves him. The state's own record says its ways out —
+# `A_DEAD(33)=AC_TIME` is its length (the ÷4 row clock like every
+# authored state here, ~3.3 s), `|K_ANY` a skip, which any key honors
+# (2026-11-30, the user: "Air is escaping from the lion side like from
+# a balloon"). A measured run budgets the cut: the step and script clocks
+# keep moving while it plays, so a scenario that crosses itself again
+# after a death must give the deflation its seconds. Before this the pit
+# took NOTHING, so the level's
 # one lethal feature was a lift and the lives moved only at zero energy.
 # The reference is blunt about the law and tested it on THIS level: five
 # falls and the interface reads `4,3,2,1,0`, then the run ends (PR-531).
 # What it does AT the zero — its level loop's exit into its own
 # game-over routine — is not implemented here: at zero the count stops and
 # says so in the log, because the frame to hand the run back to is v0.2's.
-cargo run -p ll_game -q -- --spawn "300,650" --steps 700 --script "w6"
-#   → "the lion is down out of the level: 4 lives left", then the same at
-#     "3 lives left": the pit west of the lake, twice, and each time he is
-#     back at (300,650) with his energy whole.
+cargo run -p ll_game -q -- --spawn "300,650" --steps 3000 --script "w6,w5,w6"
+#   → "the lion is down out of the level: 4 lives left", then the same
+#     at "3", "2", "1": the pit west of the lake, four times, and each
+#     time the black deflation cutscene, then the world comes back with
+#     him at (300,650), energy whole. The cut PAUSES the level — animals
+#     and water hold their places while it plays (as the original's does)
+#     — but a measured run still spends its real seconds on it, so a
+#     scenario that crosses the pit again budgets one cut per crossing.
 
 # THE END OF THE LEVEL — the data itself splits the level's two
 # vultures. `SEP` at (300,450) dies the way an animal does: 13 rows of

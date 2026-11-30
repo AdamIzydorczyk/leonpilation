@@ -693,9 +693,11 @@ measurement runs never see films). DONE too, and NOT a film: a won
 level ends with its OWN last animation — `A_ODLOT`, the vulture
 taking the lion (2026-11-30, the user) — and `KONIEC` rides the
 bundle for the GAME's end, which this build does not reach. What
-remains here: the death framing (the lion deflating like a balloon —
-his own `A_DEAD` rows on the `death` sheet, already cooked, never
-yet played) and the boot screens before the menu. The music half is DONE
+remains here: the boot screens before the menu. DONE too: what a lost
+life looks like — the original's black-screen cutscene of his own
+`A_DEAD` rows on the `death` sheet, the balloon deflation centred,
+any key skips, the world and the next life go on when it ends
+(2026-11-30). The music half is DONE
 too: the `.MOD` the level names is carried verbatim and rendered at
 load by `ll_format::modmusic`, its player verified bit-for-bit against
 the shipped game's own; the tune plays with the level, loops at its

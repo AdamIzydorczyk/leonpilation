@@ -376,6 +376,13 @@ impl Default for Animator {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
     Idle,
+    /// A life spent: the deflation (`A_DEAD`, `seq=death`). The state
+    /// is asked for by nothing the lion does — it is what losing a life
+    /// LOOKS like now (see `start_deflating`) — and its rows answer no
+    /// key and no world until they have run: `A_DEAD(33)=AC_TIME` is
+    /// the state's own end, its `|K_ANY` a skip the caller may honour
+    /// sooner. Nothing of the platformer runs through it.
+    Death,
     Walk,
     Air,
     Climb,
@@ -705,6 +712,14 @@ pub struct Lion {
     /// the chain is on its loop rows — the number the caller logs,
     /// because "blow 3 of 2" is exactly the story.
     fight_blow_runs: u32,
+    /// The rows of a lost life left to run: the deflation
+    /// (`A_DEAD`), started by `start_deflating` when a life is spent
+    /// and nothing else. The user asked for it by its look (2026-11-30):
+    /// "Air is escaping from the lion side like from a balloon" — and
+    /// that animation IS the authored state: the `death` sheet's 31 rows
+    /// of him puffed out and going flat. It plays where the next life
+    /// begins (the checkpoint), before the run goes on.
+    death_ticks: i64,
     /// The rows of the departure (`A_ODLOT`) left to run: the level's
     /// ending, started by `start_departure` and nothing else.
     departure_ticks: i64,
@@ -1343,6 +1358,48 @@ impl Lion {
         true
     }
 
+    /// Start a spent life's deflation: `ticks` is the length of the
+    /// authored `A_DEAD` rows up to the state's own exit (the caller
+    /// read them), which is what a life costs BEFORE the next one is
+    /// asked to run. The lion arrives at it the way he arrives at the
+    /// departure: whatever he was doing simply stops being what he
+    /// does. His own script says the state answers no part of the
+    /// platformer — `A_DEAD` raises no state of its own and ends on
+    /// its own clock.
+    pub fn start_deflating(&mut self, ticks: i64) {
+        if ticks <= 0 || self.departure_ticks > 0 || self.departed {
+            // No rows: the life is simply spent. And the level's own
+            // ending outranks a lost life — a zero-energy win is won,
+            // and the departure holds the body (its rows say `lock`).
+            return;
+        }
+        self.death_ticks = ticks;
+        self.fight_phase = 0;
+        self.hit_ticks = 0;
+        self.pry_ticks = 0;
+        self.throw_ticks = 0;
+        self.chisel_ticks = 0;
+        self.chisel_chop = false;
+        self.dive_ticks = 0;
+        self.walkman = None;
+        self.climbing = false;
+        self.wind_tool = None;
+        self.vx = 0.0;
+        self.vy = 0.0;
+    }
+
+    /// Whether a spent life is still deflating.
+    pub fn deflating(&self) -> bool {
+        self.death_ticks > 0
+    }
+
+    /// `A_DEAD(33)=|K_ANY` — the state's own named way out is any key
+    /// at all. A skip ends the deflation; the next life is asked to
+    /// run right away.
+    pub fn skip_deflation(&mut self) {
+        self.death_ticks = 0;
+    }
+
     /// Whether the departure is running right now.
     pub fn departing(&self) -> bool {
         self.departure_ticks > 0
@@ -1946,6 +2003,7 @@ impl Lion {
             fight_armed: None,
             fight_blow: 0,
             fight_blow_runs: 0,
+            death_ticks: 0,
             departure_ticks: 0,
             departed: false,
             walkman: None,
@@ -2059,7 +2117,9 @@ impl Lion {
     }
 
     pub fn action(&self) -> Action {
-        if self.departure_ticks > 0 || self.departed {
+        if self.death_ticks > 0 {
+            Action::Death
+        } else if self.departure_ticks > 0 || self.departed {
             Action::Departure
         } else if self.dive_ticks > 0 {
             Action::Dive
@@ -2169,6 +2229,16 @@ impl Lion {
             if self.departure_ticks == 0 {
                 self.departed = true;
             }
+            return;
+        }
+        if self.death_ticks > 0 {
+            // The deflation, at the same law as the departure: the
+            // rows run, the body does nothing, and the record's own
+            // exit (`AC_TIME` at the row the caller counted) is the
+            // tick the next life is asked to run.
+            self.death_ticks -= 1;
+            self.vx = 0.0;
+            self.vy = 0.0;
             return;
         }
         if self.departed {
@@ -5211,6 +5281,57 @@ mod tests {
         assert_eq!((lion.x, lion.y), taken, "the two of them, gone");
         assert_eq!(lion.action(), Action::Departure);
         assert!(!lion.start_departure(93), "and it is not asked twice");
+    }
+
+    /// What a life costs, as the user asked to see it (2026-11-30):
+    /// "Air is escaping from the lion side like from a balloon". That
+    /// is the authored `A_DEAD`: its rows run, the platformer answers
+    /// none of them, and the state's own length — the caller's count
+    /// up to `AC_TIME` — is the only way out, with a key (the record's
+    /// `|K_ANY`) cutting it short.
+    #[test]
+    fn a_lost_life_deflates_him_before_the_next_one_runs() {
+        let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2000, 600)]], 700.0);
+        let still = StepInput::default();
+        let mut lion = Lion::new(400.0, 599.0);
+        let run = StepInput { dir: 1, push: 1, jump_held: true, ..still };
+        for _ in 0..30 {
+            lion.step(&run, &ground, 2000.0);
+        }
+        assert!(lion.grounded() && lion.vx > 0.0, "running when the life is spent");
+
+        lion.start_deflating(60);
+        assert!(lion.deflating());
+        assert_eq!(lion.action(), Action::Death, "the picture is the deflation");
+        let flat = (lion.x, lion.y);
+        for _ in 0..59 {
+            lion.step(&run, &ground, 2000.0);
+            assert_eq!((lion.x, lion.y), flat, "no key and no weight runs here");
+            assert_eq!(lion.action(), Action::Death);
+        }
+        lion.step(&run, &ground, 2000.0);
+        assert!(!lion.deflating(), "the state's own length is one way out");
+
+        // And the next life runs again.
+        for _ in 0..10 {
+            lion.step(&run, &ground, 2000.0);
+        }
+        assert_ne!((lion.x, lion.y), flat, "he is asked to move again");
+        assert_ne!(lion.action(), Action::Death);
+    }
+
+    /// `A_DEAD(33)=|K_ANY`: the state names any key as its way out.
+    #[test]
+    fn a_key_skips_the_deflation() {
+        let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2000, 600)]], 700.0);
+        let still = StepInput::default();
+        let mut lion = Lion::new(400.0, 599.0);
+        lion.start_deflating(600);
+        assert!(lion.deflating());
+        lion.skip_deflation();
+        assert!(!lion.deflating(), "the key is the record's own exit");
+        lion.step(&still, &ground, 2000.0);
+        assert_ne!(lion.action(), Action::Death, "and the next life answers right away");
     }
 
     /// `A_RZUT` is a gesture with a row list of its own: it runs exactly

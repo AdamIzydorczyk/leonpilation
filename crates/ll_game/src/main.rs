@@ -405,6 +405,13 @@ struct Game {
     departure_end: Option<StateTimeline>,
     departure_ticks: i64,
     departure_seconds: f32,
+    /// A spent life's deflation (`A_DEAD`, the `death` sheet): its
+    /// rows, and their length up to the state's own exit — the tick
+    /// cost of a life, paid at the checkpoint before the run goes on
+    /// (see `lose_a_life` and `Lion::start_deflating`).
+    death_timeline: Option<StateTimeline>,
+    death_ticks: i64,
+    death_seconds: f32,
     /// Wall-clock length of each water state, for playback at the row
     /// count the physics ran.
     dive_seconds: f32,
@@ -448,6 +455,9 @@ struct Game {
     /// Water-line track per swimmer sheet (see `water_track`).
     water_tracks: BTreeMap<String, Vec<i32>>,
     debug_tex: Option<TexId>,
+    /// A whole-screen black for the life's cutscene (the deflation,
+    /// as the original plays it: black background, animation centred).
+    black_tex: Option<TexId>,
     /// Collectibles on the map and what the lion has picked up (see
     /// the `items` module): every one is an authored placement, drawn
     /// by the object pipeline until it is taken.
@@ -498,6 +508,7 @@ impl Game {
         let size = window.inner_size();
         renderer.configure(&mut surface, size.width, size.height);
         self.debug_tex = Some(renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]));
+        self.black_tex = Some(renderer.upload_rgba("black-px", 1, 1, &[0, 0, 0, 255]));
 
         self.script = self
             .args
@@ -721,6 +732,36 @@ impl Game {
         self.departure_ticks =
             self.departure_timeline.as_ref().map_or(0, state_ticks);
         self.departure_seconds = self.departure_ticks as f32 * PHYS_DT;
+        // What a life costs, in rows: the deflation played once, plus
+        // the looped rows up to the state's OWN exit — `A_DEAD(33)` on
+        // a 31-row state is its tail loop once more (`loops: (30,27)`),
+        // read from the transitions rather than invented. The state's
+        // other exit, `|K_ANY`, is the skip key, not a clock.
+        self.death_timeline =
+            find_timeline(&level.manifest.animations, "A_DEAD", "death").cloned();
+        self.death_ticks = self.death_timeline.as_ref().map_or(0, |t| {
+            let all: u32 = t.timeline.iter().map(|(_, d)| *d).sum();
+            let exit = t
+                .transitions
+                .iter()
+                .find(|(st, _, cond)| st == &t.state && cond == "AC_TIME")
+                .and_then(|(_, row, _)| row.as_deref()?.parse::<usize>().ok())
+                .unwrap_or(t.timeline.len());
+            let loop_start = t
+                .loops
+                .iter()
+                .find(|(_, to)| *to < t.timeline.len())
+                .map_or(0, |(_, to)| *to);
+            let extra: u32 = t
+                .timeline
+                .iter()
+                .skip(loop_start)
+                .take(exit.saturating_sub(t.timeline.len()))
+                .map(|(_, d)| *d)
+                .sum();
+            row_ticks(all + extra)
+        });
+        self.death_seconds = self.death_ticks as f32 * PHYS_DT;
         // What stays on screen when those rows have run out: the last of
         // them, held. The state ends at `A_DEAD`, which is where the
         // shipped script stops asking about him; this engine has no
@@ -1030,6 +1071,15 @@ impl Game {
         let PhysicalKey::Code(code) = event.physical_key else { return };
         let down = event.state == ElementState::Pressed;
         log::debug!("key {code:?} {}", if down { "down" } else { "up" });
+        // A spent life is deflating (`A_DEAD(33)=|K_ANY`): the state's
+        // own named way out is any key at all, and it belongs to the
+        // deflation alone — the key that skips it is not also a jump.
+        if self.lion.as_ref().is_some_and(|l| l.deflating()) {
+            if down && let Some(lion) = &mut self.lion {
+                lion.skip_deflation();
+            }
+            return;
+        }
         // A film is played or skipped, never watched through with the
         // world running underneath: any key ends the one that stands,
         // as the original's chain lets you push through its films.
@@ -1191,6 +1241,22 @@ impl Game {
         let before_steps = self.phys_steps;
         let mut steps = 0;
         while self.phys_acc >= PHYS_DT && steps < 8 && before_steps + steps < sim_stop {
+            // The level WAITS for a spent life, exactly as the
+            // original's black death scene waits: animals, water and
+            // every prop hold their places while he deflates — only
+            // his state's own countdown steps (its early return is
+            // the whole step). The step counter still moves: the cut
+            // costs a measured run its real seconds, which is what
+            // the README's scenario notes say to budget for.
+            if lion.deflating() {
+                if let Some(terrain) = &mut self.terrain {
+                    lion.step(&StepInput::default(), terrain, ww);
+                }
+                self.phys_steps += 1;
+                self.phys_acc -= PHYS_DT;
+                steps += 1;
+                continue;
+            }
             // `--steps` stops the simulation on a step, not on a frame:
             // with `--script` that is what makes a scenario's picture
             // reproducible, and the frame drawn below is the one it
@@ -1568,6 +1634,7 @@ impl Game {
                 &mut self.lives,
                 &mut self.checkpoint,
                 self.departure_ticks,
+                self.death_ticks,
                 &self.sound,
                 level,
             );
@@ -1605,7 +1672,13 @@ impl Game {
                 // took nothing, so the level's one lethal feature was a
                 // lift, and the lives the interface counts never moved.
                 let (cx, cy) = self.checkpoint;
-                lose_a_life(&mut self.lives, lion, (cx, cy), "down out of the level");
+                lose_a_life(
+                    &mut self.lives,
+                    lion,
+                    (cx, cy),
+                    "down out of the level",
+                    self.death_ticks,
+                );
             }
             self.phys_steps += 1;
             self.phys_acc -= PHYS_DT;
@@ -1743,6 +1816,7 @@ impl Game {
                     | Action::FightEnd
                     | Action::Hit
                     | Action::Departure
+                    | Action::Death
             )
                 && self.prev_action != Some(action)
         {
@@ -1822,6 +1896,14 @@ impl Game {
             // its rows gave it, like every other authored one-shot here.
             // Its own record says the body is carried (`lock` on every
             // row, `G=0,0`), so it does not move while they run.
+            Action::Death => {
+                // Deflating: played once across exactly the ticks the
+                // state was given — the same pairing the departure and
+                // the tool gestures use, art and state clock in
+                // lockstep (the ÷4 row clock, not literal ms).
+                let t = self.death_timeline.as_ref();
+                t.map(|t| (t, Tempo::Cycle(self.death_seconds)))
+            }
             Action::Departure => {
                 // While its rows run: played once across exactly the
                 // ticks they gave. After them: its last row, held.
@@ -1935,10 +2017,15 @@ impl Game {
 
         // --- advance object + creature playback on the same clock the
         // world just ran on (`sim_dt`), exactly like the lion's own
-        // animator above.
-        for c in &mut self.creatures {
-            if let Some(obj) = level.manifest.objects.get(c.src_index) {
-                c.advance_playback(obj, sim_dt);
+        // animator above. A spent life holds all of them: the cutscene
+        // pauses the level, and its animals stand where the lion left
+        // them. (His OWN animator is NOT held here — the deflation is
+        // the one picture that runs.)
+        if !lion.deflating() {
+            for c in &mut self.creatures {
+                if let Some(obj) = level.manifest.objects.get(c.src_index) {
+                    c.advance_playback(obj, sim_dt);
+                }
             }
         }
 
@@ -2190,9 +2277,28 @@ impl Game {
         // bottom-left, the item slot bottom-right — every pixel and
         // position from this level's `belka.des` belt (see
         // `hud_sprites`).
-        sprites.extend(hud_sprites(&self.inventory, level, cam, lion.energy(), self.lives));
+        if action != Action::Death {
+            sprites.extend(hud_sprites(&self.inventory, level, cam, lion.energy(), self.lives));
+        }
 
-        let camera = Camera::new(cam.left, cam.top, cam.view_w, cam.view_h);
+        // THE PICTURE OF A SPENT LIFE — as the original game shows it
+        // (the user, 2026-11-30): not inside the world at all. The
+        // screen goes black and the deflation plays at the CENTRE of
+        // it, at the fraction of the picture its frames held on the
+        // original's screen (see `death_screen_sprites`). The world
+        // and its clock run on behind the black — the deflation is
+        // physics ticks like any other state, and animals, water and
+        // script keep their seconds — only the picture is the death's.
+        let death_cut = action == Action::Death;
+        if death_cut {
+            sprites =
+                death_screen_sprites(level, self.black_tex, frame_idx, cam.view_w, cam.view_h);
+        }
+        let camera = if death_cut {
+            Camera::new(0.0, 0.0, cam.view_w, cam.view_h)
+        } else {
+            Camera::new(cam.left, cam.top, cam.view_w, cam.view_h)
+        };
 
         // --- present
         let (Some(renderer), Some(surface)) = (&mut self.renderer, &self.surface) else {
@@ -2629,7 +2735,13 @@ fn death_line(level: &LevelAssets) -> f32 {
 /// the count simply stops, which is the honest half and says so in the log.
 /// Both ways out of a life are this one law: running out of energy, and
 /// falling past the level's line. A pit is not free in this level.
-fn lose_a_life(lives: &mut u32, lion: &mut Lion, at: (f32, f32), cause: &str) {
+fn lose_a_life(
+    lives: &mut u32,
+    lion: &mut Lion,
+    at: (f32, f32),
+    cause: &str,
+    deflate_ticks: i64,
+) {
     if *lives == 0 {
         log::warn!(
             "the lion is {cause} with no lives left: the count stops here, \
@@ -2641,6 +2753,12 @@ fn lose_a_life(lives: &mut u32, lion: &mut Lion, at: (f32, f32), cause: &str) {
     }
     lion.respawn(at.0, at.1);
     lion.restore_energy();
+    // The life is paid for with the authored animation the user asked
+    // for by its look (2026-11-30): the lion deflating "like a
+    // balloon" — his own `A_DEAD` rows on the `death` sheet, run at
+    // the checkpoint before the next life is asked to do anything.
+    // Any key skips them (`|K_ANY` is in the state's own record).
+    lion.start_deflating(deflate_ticks);
 }
 
 /// Advance the scripted set pieces and test the lion against them:
@@ -4006,6 +4124,7 @@ fn step_fight(
     lives: &mut u32,
     checkpoint: &mut (f32, f32),
     departure_ticks: i64,
+    death_ticks: i64,
     sound: &sound::Sound,
     level: &LevelAssets,
 ) {
@@ -4164,7 +4283,7 @@ fn step_fight(
     // crown, that crown's spot after — the same law the pit is answered
     // with (see `lose_a_life`).
     if lion.out_of_energy() {
-        lose_a_life(lives, lion, *checkpoint, "out of energy");
+        lose_a_life(lives, lion, *checkpoint, "out of energy", death_ticks);
     }
 
     // Bodies in the lion's way. WHICH objects are bodies is authored,
@@ -4850,6 +4969,7 @@ fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>) -> &'stat
         Action::Dive => "wet",
         Action::DiveOut => "dry",
         Action::Departure => "end",
+        Action::Death => "death",
         Action::Hit => "hit",
         // The Walkman. `[A_TO_BOR]`'s own word is `seq=idle` — he is
         // still standing when its rows begin — and `[A_BORRING]`/
@@ -5715,6 +5835,48 @@ fn lion_mirrored(sheet_name: &str, facing: Facing) -> bool {
     (facing == Facing::Left) != (sheet_name == "dry")
 }
 
+/// The spent life as the original presents it: a black screen with the
+/// deflation at its centre — the animation and nothing else. The
+/// original's own screen is the measure of size: its `death` frames are
+/// 78 px tall in a 200 px screen, so the frame keeps that fraction of
+/// this window's height wherever the window is, and sits dead centre,
+/// exactly as the original's death scene does.
+fn death_screen_sprites(
+    level: &assets::LevelAssets,
+    black: Option<TexId>,
+    frame_idx: usize,
+    view_w: f32,
+    view_h: f32,
+) -> Vec<Sprite> {
+    let mut out = Vec::new();
+    if let Some(t) = black {
+        out.push(Sprite {
+            tex: t,
+            src: [0, 0, 1, 1],
+            dst: [0.0, 0.0, view_w, view_h],
+            mode: SpriteMode::Normal,
+        });
+    }
+    let (Some(tex), Some(sheet)) = (
+        level.sheets.get("death").copied(),
+        level.manifest.sheets.iter().find(|s| s.name == "death"),
+    ) else {
+        return out;
+    };
+    let Some(f) = sheet.frames.get(frame_idx.min(sheet.frames.len() - 1)) else {
+        return out;
+    };
+    let scale = view_h * 78.0 / 200.0 / f.h.max(1) as f32;
+    let (w, h) = (f.w as f32 * scale, f.h as f32 * scale);
+    out.push(Sprite {
+        tex,
+        src: [f.x, f.y, f.w, f.h],
+        dst: [(view_w - w) / 2.0, (view_h - h) / 2.0, w, h],
+        mode: SpriteMode::Normal,
+    });
+    out
+}
+
 /// The lion himself. `mode` is how his pixels reach the screen: the
 /// invisible lion is the same frame drawn as its outline and nothing
 /// else, which is how the game's book describes that effect ("Leon is
@@ -5887,6 +6049,9 @@ fn main() -> std::process::ExitCode {
         exit_timeline: None,
         departure_timeline: None,
         departure_end: None,
+        death_timeline: None,
+        death_ticks: 0,
+        death_seconds: 0.0,
         departure_ticks: 0,
         departure_seconds: 0.0,
         dive_seconds: 0.0,
@@ -5902,6 +6067,7 @@ fn main() -> std::process::ExitCode {
         script: None,
         water_tracks: BTreeMap::new(),
         debug_tex: None,
+        black_tex: None,
         items: Vec::new(),
         inventory: Inventory::starting(),
         hidden_objects: Vec::new(),
