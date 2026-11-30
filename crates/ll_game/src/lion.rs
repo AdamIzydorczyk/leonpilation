@@ -256,10 +256,28 @@ pub enum Tempo {
     /// `main::loop_rows`, which uses it for the one state on this level
     /// whose authored cycle ends on a frame of him WITHOUT the radio.
     LegacyLoopBetween(usize, usize),
+    /// The row list at the state-feed clock: each row for the
+    /// milliseconds the record writes, DIVIDED by [`ROW_MS_PER_S`] —
+    /// the ÷4 every other authored state here runs at. Kept apart from
+    /// `LegacyLoopFrom` because that one plays the milliseconds exactly
+    /// as they read, and a state whose rows this engine has RE-TIMED
+    /// among themselves (`main::keep_time_with_the_tune`) needs the clock
+    /// they are now timed against, not the ones the record wrote.
+    /// `from` is the row its tail begins at: the rows before it are the
+    /// way in, played once.
+    StateFeedFrom(usize),
     /// Uniform steps over a fixed cycle length, looping (walk: the one
     /// tempo that is tuned, not sourced).
     Cycle(f32),
 }
+
+/// The row-ms the shipped records are written at, as a multiple of the
+/// clock the states themselves run at: the `.MOV` rows are 4× the
+/// state's own, so a row written `400` holds a quarter of a second of
+/// this engine's time. One place for that number, because the clock and
+/// the rows have to agree about it — `main::row_ticks` turns row-ms into
+/// fixed-step ticks and `Tempo::StateFeedFrom` turns them into seconds.
+pub const ROW_MS_PER_S: f32 = 4.0;
 
 impl Animator {
     /// Tuned walk tempo: one full cycle in ~0.5 s regardless of frame
@@ -294,14 +312,32 @@ impl Animator {
         self.entry
     }
 
+    /// Seconds ONE row of the current timeline runs for. A `Legacy*`
+    /// tempo plays the milliseconds the record wrote exactly as they
+    /// read; `StateFeedFrom` plays them at the state-feed clock
+    /// ([`ROW_MS_PER_S`]), which is how every authored state whose length
+    /// the level's physics decides is played here; `Cycle` ignores rows
+    /// for uniform steps (`uniform_step`).
+    fn row_seconds(&self, ms: u32) -> f32 {
+        match self.tempo {
+            Tempo::StateFeedFrom(_) => ms as f32 / 1_000.0 / ROW_MS_PER_S,
+            _ => ms as f32 / 1_000.0,
+        }
+    }
+
     /// Total cycle length in seconds for the current timeline+tempo: the
     /// way-in plus ONE pass of the rows the state repeats. A cycle closed
     /// at the far end never plays the rows past its end at all, so they
     /// are not in the cycle.
     fn cycle_seconds(&self) -> f32 {
-        let sum = |rows: &[(usize, u32)]| rows.iter().map(|(_, d)| *d as f32).sum::<f32>() / 1000.0;
+        let sum = |rows: &[(usize, u32)]| {
+            rows.iter()
+                .map(|(_, d)| self.row_seconds(*d))
+                .sum::<f32>()
+        };
         match self.tempo {
-            Tempo::LegacyLoop | Tempo::LegacyHold | Tempo::LegacyLoopFrom(_) => {
+            Tempo::LegacyLoop | Tempo::LegacyHold | Tempo::LegacyLoopFrom(_)
+            | Tempo::StateFeedFrom(_) => {
                 sum(&self.timeline)
             }
             Tempo::LegacyLoopBetween(from, to) => {
@@ -321,25 +357,24 @@ impl Animator {
     /// (`Tempo::LegacyLoopBetween`); anything else loops its whole row
     /// list.
     fn cycle_back(&self) -> Option<(usize, usize, f32, f32)> {
-        let row_seconds = |range: std::ops::Range<usize>| {
+        let span_seconds = |range: std::ops::Range<usize>| {
             self.timeline
                 .get(range)
                 .unwrap_or(&[])
                 .iter()
-                .map(|(_, d)| *d as f32)
+                .map(|(_, d)| self.row_seconds(*d))
                 .sum::<f32>()
-                / 1000.0
         };
         let (from, to) = match self.tempo {
             Tempo::LegacyLoop => (0, self.timeline.len()),
-            Tempo::LegacyLoopFrom(from) => (from, self.timeline.len()),
+            Tempo::LegacyLoopFrom(from) | Tempo::StateFeedFrom(from) => (from, self.timeline.len()),
             Tempo::LegacyLoopBetween(from, to) => (from, to.min(self.timeline.len()).max(from + 1)),
             _ => return None,
         };
         if to <= 1 || from >= to {
             return None;
         }
-        let (prefix, span) = (row_seconds(0..from), row_seconds(from..to));
+        let (prefix, span) = (span_seconds(0..from), span_seconds(from..to));
         (prefix + span >= 1e-4 && prefix < self.cycle_seconds()).then_some((from, to, prefix, span))
     }
 
@@ -388,7 +423,7 @@ impl Animator {
         let mut acc = 0.0;
         let mut entry = 0;
         for (i, (_, d)) in self.timeline.iter().enumerate() {
-            acc += step.unwrap_or(*d as f32 / 1000.0);
+            acc += step.unwrap_or_else(|| self.row_seconds(*d));
             entry = i;
             if self.clock < acc || i == last {
                 break;
@@ -757,6 +792,11 @@ pub struct Lion {
     /// of him puffed out and going flat. It plays where the next life
     /// begins (the checkpoint), before the run goes on.
     death_ticks: i64,
+    /// Fixed steps the deflation has run: the cut's own clock, spent one
+    /// row at a time. Its PICTURE is framed by that clock and never by
+    /// the length of the cut, which belongs to the tune it is heard with
+    /// (`main::DEFLATION_CARRY_VIEW_PER_S`).
+    death_runs: i64,
     /// The rows of the departure (`A_ODLOT`) left to run: the level's
     /// ending, started by `start_departure` and nothing else.
     departure_ticks: i64,
@@ -1411,6 +1451,7 @@ impl Lion {
             return;
         }
         self.death_ticks = ticks;
+        self.death_runs = 0;
         self.fight_phase = 0;
         self.hit_ticks = 0;
         self.pry_ticks = 0;
@@ -1435,6 +1476,17 @@ impl Lion {
     /// run right away.
     pub fn skip_deflation(&mut self) {
         self.death_ticks = 0;
+        self.death_runs = 0;
+    }
+
+    /// Seconds the deflation has been running: the fixed steps it has
+    /// taken, which IS the clock its rows are played on. The cut's
+    /// PICTURE is framed by this and never by the length of the cut,
+    /// which belongs to the tune it is heard with
+    /// (`main::deflation_carry`).
+    #[must_use]
+    pub fn deflation_seconds(&self) -> f32 {
+        self.death_runs as f32 * PHYS_DT
     }
 
     /// Whether the departure is running right now.
@@ -2044,6 +2096,7 @@ impl Lion {
             fight_blow: 0,
             fight_blow_runs: 0,
             death_ticks: 0,
+            death_runs: 0,
             departure_ticks: 0,
             departed: false,
             walkman: None,
@@ -2279,6 +2332,7 @@ impl Lion {
             // it is the black cut, not the world — what moves there is
             // the cut's own framing (`main::death_screen_sprites`).
             self.death_ticks -= 1;
+            self.death_runs += 1;
             self.vx = 0.0;
             self.vy = 0.0;
             return;

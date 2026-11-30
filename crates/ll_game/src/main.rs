@@ -457,6 +457,15 @@ struct Game {
     /// starts from the record, never from an already-held cut.
     death_rows: Option<StateTimeline>,
     death_timeline: Option<StateTimeline>,
+    /// The frames of this level's deflation where his back is UP
+    /// (`back_up_frames`): the pose the tune's tone is asked to stand on,
+    /// read off the sheet once per level, and empty for a level that
+    /// draws no deflation.
+    death_arch: Vec<usize>,
+    /// The row of this level's deflation its own `GOTO_REL` cycles back
+    /// to (`tail_loop_start`): the picture plays the puffing rows once,
+    /// on the way in, and after that only the rows the record named.
+    death_loop: usize,
     death_ticks: i64,
     death_seconds: f32,
     /// Wall-clock length of each water state, for playback at the row
@@ -635,7 +644,8 @@ impl Game {
         // frame 7 is the stone gone and the lion going over backwards.
         self.pry_timeline = find_timeline(&level.manifest.animations, "A_KAMIEN", "stone").cloned();
         let (ticks, push) = self.pry_timeline.as_ref().map_or((0, 0), |tl| {
-            let row_ticks = |d: u32| (d as f32 / 4.0 / 1000.0 / PHYS_DT).round() as i64;
+            let row_ticks =
+                |d: u32| (d as f32 / lion::ROW_MS_PER_S / 1000.0 / PHYS_DT).round() as i64;
             let push: i64 = tl.timeline[..PRY_PUSH_ROW].iter().map(|(_, d)| row_ticks(*d)).sum();
             (tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum(), push)
         });
@@ -817,6 +827,21 @@ impl Game {
         // frame that asks for it.
         self.death_rows = find_timeline(&level.manifest.animations, "A_DEAD", "death").cloned();
         self.death_timeline = self.death_rows.clone();
+        // Which poses of that animation the tune is asked to land on —
+        // read off the sheet its rows draw, not guessed here.
+        self.death_arch = level
+            .manifest
+            .sheets
+            .iter()
+            .find(|s| s.name == "death")
+            .map_or_else(Vec::new, back_up_frames);
+        // The row its own `GOTO_REL` cycles back to: the cut's picture is
+        // played once through the puffing half and then cycles those rows
+        // and only those, however many copies the tune asks for.
+        self.death_loop = self
+            .death_rows
+            .as_ref()
+            .map_or(0, tail_loop_start);
         self.death_ticks = self.death_timeline.as_ref().map_or(0, |t| {
             let all: u32 = t.timeline.iter().map(|(_, d)| *d).sum();
             let exit = t
@@ -825,11 +850,7 @@ impl Game {
                 .find(|(st, _, cond)| st == &t.state && cond == "AC_TIME")
                 .and_then(|(_, row, _)| row.as_deref()?.parse::<usize>().ok())
                 .unwrap_or(t.timeline.len());
-            let loop_start = t
-                .loops
-                .iter()
-                .find(|(_, to)| *to < t.timeline.len())
-                .map_or(0, |(_, to)| *to);
+            let loop_start = tail_loop_start(t);
             let extra: u32 = t
                 .timeline
                 .iter()
@@ -1834,7 +1855,12 @@ impl Game {
                 // keeps the duration it was written with. Without a tune
                 // the cut is the state's rows and nothing changes.
                 if let Some(rows) = self.death_rows.clone() {
-                    let tuned = stretch_deflation(&rows, self.sound.death_seconds().unwrap_or(0.0));
+                    let tuned = stretch_deflation(
+                        &rows,
+                        self.sound.death_seconds().unwrap_or(0.0),
+                        self.sound.death_beat(),
+                        &self.death_arch,
+                    );
                     if tuned.timeline.len() > rows.timeline.len() {
                         let rows_count = tuned.timeline.len();
                         self.death_ticks = state_ticks(&tuned);
@@ -2070,12 +2096,17 @@ impl Game {
             // Its own record says the body is carried (`lock` on every
             // row, `G=0,0`), so it does not move while they run.
             Action::Death => {
-                // Deflating: played once across exactly the ticks the
-                // state was given — the same pairing the departure and
-                // the tool gestures use, art and state clock in
-                // lockstep (the ÷4 row clock, not literal ms).
+                // Deflating: every row for the length its own record
+                // wrote, at the ÷4 row clock like every other authored
+                // state here — EXCEPT the deflated half of it, whose rows
+                // were re-timed onto the beat of the tune the cut is
+                // heard with (`keep_time_with_the_tune`), which is why
+                // this state is not stepped uniformly the way the
+                // departure and the tool gestures are. The rows its own
+                // `GOTO_REL -3` names are the cycle; the puffing half
+                // before them is the way in, played once.
                 let t = self.death_timeline.as_ref();
-                t.map(|t| (t, Tempo::Cycle(self.death_seconds)))
+                t.map(|t| (t, Tempo::StateFeedFrom(self.death_loop)))
             }
             Action::Departure => {
                 // While its rows run: played once across exactly the
@@ -2464,21 +2495,32 @@ impl Game {
         // script keep their seconds — only the picture is the death's.
         let death_cut = action == Action::Death;
         if death_cut {
-            // The cut's own rows and the row it is on: his picture is
-            // framed by the ANIMATION's clock — one fixed row at a time —
-            // and never by the seconds the tune gave the cut, which say
-            // nothing about how fast a blown lion travels.
-            let (rows, row) =
+            // The cut's own rows and the row it is on, and the seconds
+            // it has been running: his picture is framed by the
+            // ANIMATION's clock — those rows at the pace they are played
+            // at, which is the tune's own for the deflated half
+            // (`keep_time_with_the_tune`) — and never by the length the
+            // tune gave the cut, which says nothing about how fast a
+            // blown lion travels.
+            let (rows, row, elapsed) =
                 self.death_timeline
                     .as_ref()
-                    .map_or((&[] as &[(usize, u32)], 0), |t| {
+                    .map_or((&[] as &[(usize, u32)], 0, 0.0), |t| {
                         (
                             &t.timeline[..],
                             lion.animator().row().min(t.timeline.len().saturating_sub(1)),
+                            lion.deflation_seconds() - way_in_seconds(&t.timeline[..]),
                         )
                     });
-            sprites =
-                death_screen_sprites(level, self.black_tex, rows, row, cam.view_w, cam.view_h);
+            sprites = death_screen_sprites(
+                level,
+                self.black_tex,
+                rows,
+                row,
+                elapsed,
+                cam.view_w,
+                cam.view_h,
+            );
         }
         let camera = if death_cut {
             Camera::new(0.0, 0.0, cam.view_w, cam.view_h)
@@ -3279,7 +3321,7 @@ fn throw_hand(lion: &Lion) -> (f32, f32) {
 /// fruit is let go at the first tick that draws the last frame, and not
 /// one tick before it.
 fn throw_state_ticks(tl: &StateTimeline) -> (i64, i64) {
-    let row_ticks = |d: u32| (d as f32 / 4.0 / 1000.0 / PHYS_DT).round() as i64;
+    let row_ticks = |d: u32| (d as f32 / lion::ROW_MS_PER_S / 1000.0 / PHYS_DT).round() as i64;
     let rows: i64 = tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum();
     let last = match tl.timeline.len() {
         0..=1 => return (rows, 0),
@@ -4003,7 +4045,7 @@ fn find_timeline<'a>(
 /// already uses for the authored climb and stone states (the `.MOV` rows
 /// are written 4× the state's own clock).
 fn row_ticks(ms: u32) -> i64 {
-    (ms as f32 / 4.0 / 1000.0 / PHYS_DT).round() as i64
+    (ms as f32 / lion::ROW_MS_PER_S / 1000.0 / PHYS_DT).round() as i64
 }
 
 /// The tick at which one row of an authored state's row list begins —
@@ -4084,34 +4126,58 @@ fn state_ticks(tl: &StateTimeline) -> i64 {
     row_ticks(tl.timeline.iter().map(|(_, d)| *d).sum())
 }
 
+/// The row a state's own tail loop begins at, in its own row list: the
+/// `GOTO` / `GOTO_REL` word its script wrote names that row (`loops`),
+/// and the rows before it are the way in, played once. `0` is a state
+/// that wrote no such word — one that repeats its whole row list.
+///
+/// A row list this engine has LENGTHENED still answers correctly: the
+/// rows the loop names keep the numbers they had, because extra copies
+/// are only ever appended after them.
+#[must_use]
+fn tail_loop_start(tl: &StateTimeline) -> usize {
+    tl.loops
+        .iter()
+        .find(|(_, to)| *to < tl.timeline.len())
+        .map_or(0, |(_, to)| *to)
+}
+
 /// The deflation given enough of its own rows to cover the tune it is
 /// heard with: the state's rows as the record wrote them, then its OWN
 /// tail loop (`loops: (30,27)` — four rows of the settled balloon still
 /// settling) repeated as many times more as the tune needs. Repeated,
-/// never stretched: every row keeps the duration it was written with, so
-/// the balloon lets down at the pace its rows ask for and the cut ends
-/// when its music does, instead of being seen to stop in the middle of
-/// it (the user, 2026-11-30: the cut "seems be cutted, and music is
-/// longer than animation"). A level with no such tune, or a state with no
-/// tail loop of its own, is left exactly as the record wrote it. The
-/// holding is capped at one minute of rows: a longer cue belongs to a
-/// screen this engine does not have yet.
+/// never stretched: the balloon lets down at a pace its rows can hold and
+/// the cut ends when its music does, instead of being seen to stop in the
+/// middle of it (the user, 2026-11-30: the cut "seems be cutted, and
+/// music is longer than animation"). A level with no such tune, or a
+/// state with no tail loop of its own, is left exactly as the record
+/// wrote it. The holding is capped at one minute of rows: a longer cue
+/// belongs to a screen this engine does not have yet.
+///
+/// And, when the tune keeps a beat, the deflated half of it put ON that
+/// beat — see [`keep_time_with_the_tune`].
 #[must_use]
-fn stretch_deflation(tl: &StateTimeline, tune_seconds: f32) -> StateTimeline {
+fn stretch_deflation(
+    tl: &StateTimeline,
+    tune_seconds: f32,
+    beat: Option<sound::Beat>,
+    arch: &[usize],
+) -> StateTimeline {
     const HELD_MS: u32 = 60_000;
     let mut stretched = tl.clone();
-    let tail_at = tl
-        .loops
-        .iter()
-        .find(|(_, to)| *to < tl.timeline.len())
-        .map_or(0, |(_, to)| tl.timeline.len() - to);
-    if tail_at == 0 {
+    let loop_at = tail_loop_start(tl);
+    if loop_at == 0 {
         return stretched;
     }
-    let tail: Vec<(usize, u32)> = tl
+    // The beat is spent BEFORE the tail is copied, so every repeat of the
+    // loop carries the durations the tune asked for.
+    if let Some(beat) = beat {
+        keep_time_with_the_tune(&mut stretched, &beat, arch);
+    }
+    let tail: Vec<(usize, u32)> = stretched
         .timeline
         .iter()
-        .skip(tl.timeline.len() - tail_at)
+        .skip(loop_at)
         .copied()
         .collect();
     let tail_ms: u32 = tail.iter().map(|(_, d)| *d).sum();
@@ -4119,13 +4185,104 @@ fn stretch_deflation(tl: &StateTimeline, tune_seconds: f32) -> StateTimeline {
         return stretched;
     }
     // Row-ms at the ÷4 state clock: what `state_ticks` turns into ticks.
-    let written: u32 = tl.timeline.iter().map(|(_, d)| *d).sum();
-    let want_ms = (tune_seconds * 4_000.0) as u64;
+    let written: u32 = stretched.timeline.iter().map(|(_, d)| *d).sum();
+    let want_ms = (f64::from(tune_seconds) * 1_000.0 * f64::from(lion::ROW_MS_PER_S)) as u64;
     let extra = want_ms.saturating_sub(u64::from(written)).div_ceil(u64::from(tail_ms));
     for _ in 0..extra.min(u64::from(HELD_MS / tail_ms)) {
         stretched.timeline.extend_from_slice(&tail);
     }
     stretched
+}
+
+/// Row-ms per second of this engine's time: the unit every row duration
+/// here is written in.
+fn row_ms_per_second() -> f32 {
+    1_000.0 * lion::ROW_MS_PER_S
+}
+
+/// The deflated half of a spent life, put ON the beat of the tune it is
+/// heard with.
+///
+/// The settled loop of this animation is two poses and nothing else: his
+/// back up, then his body stretched forward. The tune a lost life plays
+/// strikes twice around that loop, and the user asked for the two to
+/// stand on the two tones (2026-11-30: "tempo of animation is improper
+/// vs sound, there are 2 tones first should be where 'back' are up,
+/// second when move forward"). So every row of the deflated half is held
+/// for HALF the gap between its tones: the row where his back rises
+/// begins on a tone, the row where he is stretched forward begins on the
+/// next one, and the loop keeps that grid for as long as the tune runs.
+///
+/// The rows that PUFF him up are not touched — "it only touch second
+/// part of animation, first is properly sync" — so the grid cannot be
+/// met by moving the start of the deflated half: it is met by HOLDING
+/// its first row, at most one tone's worth, until the next tone. That
+/// row is the only one of the cut that is not its own, and it is held at
+/// the point where the animation has nowhere else to be.
+fn keep_time_with_the_tune(tl: &mut StateTimeline, beat: &sound::Beat, arch: &[usize]) {
+    let per_second = row_ms_per_second();
+    let tone = f64::from(beat.every) * f64::from(per_second);
+    let phase = f64::from(beat.first) * f64::from(per_second);
+    let step = (tone / 2.0).round() as u32;
+    let Some(first) = tl
+        .timeline
+        .iter()
+        .position(|(frame, _)| *frame >= DEFLATION_STREAK_FRAME)
+    else {
+        return;
+    };
+    // The row whose pose is asked to land on a tone: the first of the
+    // deflated rows that draws his back UP (`back_up_frames`). Without
+    // it there is nothing to stand on the beat, and the rows are left at
+    // the pace their record wrote.
+    let Some(target) = (first + 1..tl.timeline.len()).find(|&i| arch.contains(&tl.timeline[i].0))
+    else {
+        return;
+    };
+    // Where that row WOULD begin: the way-in rows at their own pace, the
+    // deflated ones at the tune's.
+    let way_in: u32 = tl.timeline[..=first].iter().map(|(_, d)| *d).sum();
+    let begins = f64::from(way_in) + f64::from(step) * f64::from((target - first - 1) as u32);
+    let tones_past = ((begins - phase) / tone).ceil();
+    let catch_ms = (phase + tones_past * tone - begins).max(0.0).round() as u32;
+    for (_, duration) in tl.timeline.iter_mut().skip(first + 1) {
+        *duration = step;
+    }
+    if let Some((_, duration)) = tl.timeline.get_mut(first) {
+        *duration += catch_ms;
+    }
+}
+
+/// The frames of the deflation where his BACK IS UP. Read off the sheet:
+/// the settled frames of that animation are flat streaks — a body let
+/// down to 10..15 px of him — and the ones where the arch rises are a
+/// third taller than those, which is the pose the tune's tone is asked
+/// to land on. The measure is the middle of the settled frames' own
+/// heights, not a number picked here: the last specks of the animation
+/// are smaller than the streaks, and the tallest of all is the body that
+/// opened it.
+#[must_use]
+fn back_up_frames(sheet: &ll_cook::manifest::SpriteSheet) -> Vec<usize> {
+    let flat: Vec<u32> = sheet
+        .frames
+        .iter()
+        .skip(DEFLATION_STREAK_FRAME)
+        .map(|f| f.h)
+        .collect();
+    if flat.len() < 4 {
+        return Vec::new();
+    }
+    let mut sorted = flat.clone();
+    sorted.sort_unstable();
+    let settled = sorted[sorted.len() / 2];
+    sheet
+        .frames
+        .iter()
+        .enumerate()
+        .skip(DEFLATION_STREAK_FRAME)
+        .filter(|(_, f)| f.h * 10 >= settled * 13)
+        .map(|(i, _)| i)
+        .collect()
 }
 
 /// One of the tool wind-ups (`A_KAMIEN_PR` / `A_KILOF_PR`): the state's
@@ -6419,21 +6576,14 @@ fn lion_mirrored(sheet_name: &str, facing: Facing) -> bool {
 /// without air should go right".
 const DEFLATION_STREAK_FRAME: usize = 20;
 
-/// How far one row of the animation carries him, as a share of the
-/// picture's width per ROW — the same unit the camera is framed in
-/// (`follow::LEAD_VIEW`), because this cut is a picture and a picture has
-/// no px of its own. The rows have a fixed pace at this engine's
-/// state-feed clock (100 ms each) and a longer cut is only ever MORE
-/// REPEATS of those same rows at that same pace, so per row the picture
-/// travels at the pace its own frames run at, for as long as they run.
-/// Measuring the travel against the LENGTH of the cut is what the user
-/// caught (2026-11-30): it "runing slower than animation indicate" — the
-/// tune made the cut four times longer and one stretch of picture got
-/// spread over it. Per row it is also smooth: a row moves him a pixel and
-/// a half at the framed view, never a hop; and it starts AT the first
-/// deflated row, which is when the air goes out — carrying him from the
-/// moment the life was spent, two seconds before the first streak frame,
-/// put a jump on the screen instead of a travel.
+/// How fast the deflated half of the cut carries him, as a share of the
+/// PICTURE's width per SECOND of its own animation — the same unit the
+/// camera is framed in (`follow::LEAD_VIEW`), because this cut is a
+/// picture and a picture has no px of its own. Per second and not per
+/// row: the rows of the deflated half are held for half of the tune's
+/// tone (`keep_time_with_the_tune`), so their count says nothing about
+/// time, and a travel measured against it would crawl at the pace of the
+/// tune instead of the pace of a blown lion.
 ///
 /// The record asks for no movement at all (`A_DEAD` writes no `m`/`FC`
 /// word on any row, its body is `F=0,0 G=0,0`), but the record has
@@ -6441,30 +6591,39 @@ const DEFLATION_STREAK_FRAME: usize = 20;
 /// opposite of standing still: every streak frame puts his head at the
 /// RIGHT edge of the box and streams his fur off to the left, which is
 /// drawn to travel. Held on one vertical line it reads as a stamp.
-const DEFLATION_CARRY_ROW_VIEW: f32 = 0.0045;
+const DEFLATION_CARRY_VIEW_PER_S: f32 = 0.045;
 
 /// How far right that carry may take him, as a share of the picture's
-/// width. Set with the row share: the longest cut this level has — the
-/// deflation held to its own tune — reaches it at its LAST row and spends
-/// its whole deflated half travelling, so nothing about the cut ever rests
-/// in one place (that is what the user read as "walking in place"), and
-/// where he is going is past the edge of the frame, which is where a lion
-/// blown clear of the picture goes. A shorter cut, the one heard without
-/// the tune, never gets that far: it travels all the way through and stops
-/// with him still in the picture.
+/// width. It is reached with the longest cut this level has — the
+/// deflation held to the length of its tune — so nothing about a spent
+/// life rests in one place, and where he is going is past the edge of
+/// the frame, which is where a lion blown clear of the picture goes. The
+/// limit is not the cut: a shorter cut, the one heard without the tune,
+/// never gets that far and stops with him still in the picture.
 const DEFLATION_CARRY_VIEW: f32 = 0.6;
 
-/// How far a row of the cut has carried him: counted from the first row
-/// of the deflated half, never from the start of the cut and never from
-/// its length.
-fn deflation_carry(rows: &[(usize, u32)], row: usize) -> f32 {
-    let Some(first) = rows
-        .iter()
-        .position(|(frame, _)| *frame >= DEFLATION_STREAK_FRAME)
-    else {
-        return 0.0;
-    };
-    (DEFLATION_CARRY_ROW_VIEW * row.saturating_sub(first) as f32).min(DEFLATION_CARRY_VIEW)
+/// How far a moment of the cut has carried him, as a share of the
+/// picture: `elapsed` is the seconds since the DEFLATED half began — his
+/// animation's own clock, the rows at the pace they are played at — and
+/// never since the life was spent, which put a jump on the screen two
+/// seconds before the first streak frame ("now it doing some jump right
+/// and walking in place", the user, 2026-11-30).
+fn deflation_carry(elapsed: f32) -> f32 {
+    (DEFLATION_CARRY_VIEW_PER_S * elapsed.max(0.0)).min(DEFLATION_CARRY_VIEW)
+}
+
+/// The seconds a cut spends before its deflated half begins: its own
+/// rows, at the clock they are played at. The picture is framed by that,
+/// not by a count of rows — the rows of the deflated half are longer
+/// than the rows that opened the state, on purpose
+/// (`keep_time_with_the_tune`).
+fn way_in_seconds(rows: &[(usize, u32)]) -> f32 {
+    rows.iter()
+        .take_while(|(frame, _)| *frame < DEFLATION_STREAK_FRAME)
+        .map(|(_, d)| *d as f32)
+        .sum::<f32>()
+        / 1_000.0
+        / lion::ROW_MS_PER_S
 }
 
 /// The spent life as the original presents it: a black screen with the
@@ -6483,14 +6642,15 @@ fn deflation_carry(rows: &[(usize, u32)], row: usize) -> f32 {
 /// screen, exactly as the original's death scene does. CARRY: that
 /// vertical line belongs to the puffing-up half only. From the first
 /// streak frame the body is carried right at the animation's own pace
-/// ([`DEFLATION_CARRY_ROW_VIEW`]) to a limit ([`DEFLATION_CARRY_VIEW`]) —
-/// the second half of this animation is a lion with no air in him
+/// ([`DEFLATION_CARRY_VIEW_PER_S`]) to a limit ([`DEFLATION_CARRY_VIEW`])
+/// — the second half of this animation is a lion with no air in him
 /// travelling, not standing ([`DEFLATION_STREAK_FRAME`]).
 fn death_screen_sprites(
     level: &assets::LevelAssets,
     black: Option<TexId>,
     rows: &[(usize, u32)],
     row: usize,
+    elapsed: f32,
     view_w: f32,
     view_h: f32,
 ) -> Vec<Sprite> {
@@ -6515,7 +6675,7 @@ fn death_screen_sprites(
     let Some(f) = sheet.frames.get(frame_idx.min(sheet.frames.len() - 1)) else {
         return out;
     };
-    let dst = death_cut_placement(f, sheet, rows, row, view_w, view_h);
+    let dst = death_cut_placement(f, sheet, elapsed, view_w, view_h);
     out.push(Sprite {
         tex,
         src: [f.x, f.y, f.w, f.h],
@@ -6532,8 +6692,7 @@ fn death_screen_sprites(
 fn death_cut_placement(
     f: &ll_cook::manifest::SpriteFrame,
     sheet: &ll_cook::manifest::SpriteSheet,
-    rows: &[(usize, u32)],
-    row: usize,
+    elapsed: f32,
     view_w: f32,
     view_h: f32,
 ) -> [f32; 4] {
@@ -6544,8 +6703,9 @@ fn death_cut_placement(
     let tallest = sheet.frames.iter().map(|fr| fr.h).max().unwrap_or(1) as f32 * scale;
     let feet = view_h / 2.0 + tallest / 2.0;
     // The deflated half of the cut travels; the puffing half holds the
-    // centre, exactly as the original framed it.
-    let carried = deflation_carry(rows, row) * view_w;
+    // centre, exactly as the original framed it — `elapsed` is negative
+    // until the air is out of him, and a negative carry is no carry.
+    let carried = deflation_carry(elapsed) * view_w;
     [
         view_w / 2.0 - f.anchor.x as f32 * scale + carried,
         feet - f.anchor.y as f32 * scale,
@@ -6733,6 +6893,8 @@ fn main() -> std::process::ExitCode {
         departure_end: None,
         death_rows: None,
         death_timeline: None,
+        death_arch: Vec::new(),
+        death_loop: 0,
         death_ticks: 0,
         death_seconds: 0.0,
         departure_ticks: 0,
@@ -7284,11 +7446,11 @@ mod tests {
     fn the_deflation_is_held_to_the_length_of_its_own_tune() {
         let rows = attack_rows(31, &[], &[(30, 27)]);
         assert_eq!(
-            stretch_deflation(&rows, 0.0).timeline,
+            stretch_deflation(&rows, 0.0, None, &[]).timeline,
             rows.timeline,
             "no tune, and the cut is the record's own rows"
         );
-        let held = stretch_deflation(&rows, 14.8);
+        let held = stretch_deflation(&rows, 14.8, None, &[]);
         assert!(held.timeline.len() > rows.timeline.len(), "the cut outlasts its own rows");
         assert_eq!(&held.timeline[..31], &rows.timeline[..], "its own rows come first");
         let tail = &rows.timeline[27..];
@@ -7303,9 +7465,10 @@ mod tests {
         );
         // A minute of held rows is the most this carries: a longer cue
         // belongs to a screen this engine does not have yet.
-        assert_eq!(stretch_deflation(&rows, 600.0).timeline.len(), 31 + 4 * (60_000 / 1_600));
+        let capped = stretch_deflation(&rows, 600.0, None, &[]).timeline.len();
+        assert_eq!(capped, 31 + 4 * (60_000 / 1_600));
         // A state with no loop of its own has no more of itself to hold.
-        assert_eq!(stretch_deflation(&attack_rows(9, &[], &[]), 14.8).timeline.len(), 9);
+        assert_eq!(stretch_deflation(&attack_rows(9, &[], &[]), 14.8, None, &[]).timeline.len(), 9);
     }
 
     /// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),
@@ -7398,18 +7561,18 @@ mod tests {
         );
     }
 
-    /// The second half of a spent life's cut travels, at the pace its
-    /// OWN animation reads at, and it starts when the air goes out. The
-    /// user, at the black screen (2026-11-30): "second part of animation
-    /// shouldnt be centred, lion without air should go right"; then, at a
-    /// travel spread over the length of the cut — "animation is ok, but it
-    /// runing slower than animation indicate"; then, at a carry that began
-    /// at the moment the life was spent and eased to a stop — "now it
-    /// doing some jump right and walking in place". So: the puffing half
-    /// keeps the centre line the original framed it by, the carry starts AT
-    /// the first deflated row, and every row of the animation
-    /// (`DEFLATION_CARRY_ROW_VIEW`) carries him the same share of the
-    /// picture whatever length the tune gave the cut.
+    /// The second half of a spent life's cut travels, at a real pace, and
+    /// it starts when the air goes out. The user, at the black screen
+    /// (2026-11-30): "second part of animation shouldnt be centred, lion
+    /// without air should go right"; then, at a travel spread over the
+    /// length of the cut — "animation is ok, but it runing slower than
+    /// animation indicate"; then, at a carry that began at the moment the
+    /// life was spent and eased to a stop — "now it doing some jump right
+    /// and walking in place". So: the puffing half keeps the centre line
+    /// the original framed it by, the carry starts AT the first deflated
+    /// row, and it goes at a picture-share per SECOND of the animation
+    /// (`DEFLATION_CARRY_VIEW_PER_S`) whatever length the tune gave the
+    /// cut and whatever pace its rows are held at.
     #[test]
     fn the_deflated_half_of_a_lost_life_s_cut_travels_at_its_own_pace() {
         let m = zaria();
@@ -7425,90 +7588,198 @@ mod tests {
             .expect("the deflation's rows");
         let (w, h) = (640.0, 360.0);
         let rows = &tl.timeline[..];
+        // The cut's own clock: the seconds since the air went out, its
+        // rows at the pace they are played at — the same arithmetic the
+        // game's picture is framed by.
+        let clock = |rows: &[(usize, u32)], row: usize| {
+            let written: f32 = rows[..row].iter().map(|(_, d)| *d as f32).sum();
+            written / row_ms_per_second() - way_in_seconds(rows)
+        };
         // Where the row a cut is on stands — his own centre line in the
         // picture.
         let centre = |rows: &[(usize, u32)], row: usize| {
             let (frame, _) = rows[row];
             let f = &sheet.frames[frame];
-            let d = death_cut_placement(f, sheet, rows, row, w, h);
+            let d = death_cut_placement(f, sheet, clock(rows, row), w, h);
             d[0] + f.anchor.x as f32 * (h / 200.0)
         };
         let first = rows
             .iter()
             .position(|(frame, _)| *frame >= DEFLATION_STREAK_FRAME)
             .expect("the deflation has its deflated half");
-        // The puffing half: one centre line, the original's framing.
-        for row in 0..first {
+        // The puffing half: one centre line, the original's framing, and
+        // NO JUMP — the row the air goes out at is still centred.
+        for row in 0..=first {
             assert!(
                 (centre(rows, row) - w / 2.0).abs() < 1e-3,
                 "the puffing half holds the centre of the picture: row {row}"
             );
         }
-        // NO JUMP: the carry starts at the row the air goes out at, not at
-        // the moment the life was spent.
-        assert!(
-            (centre(rows, first) - w / 2.0).abs() < 1e-3,
-            "the first deflated row is still the centre of the picture"
-        );
-        // And it travels: every row of the animation carries him a fixed
-        // share of the picture, monotonically, to a limit. Measured on ONE
-        // frame, so what is compared is the carry and not the frame's own
-        // anchor.
-        let one = |row: usize| {
+        // And it travels: every second of the animation carries him the
+        // same share of the picture, monotonically, to a limit. Measured
+        // on ONE frame, so what is compared is the carry and not the
+        // frame's own anchor.
+        let one = |rows: &[(usize, u32)], row: usize| {
             let f = &sheet.frames[DEFLATION_STREAK_FRAME];
-            death_cut_placement(f, sheet, rows, row, w, h)[0]
+            death_cut_placement(f, sheet, clock(rows, row), w, h)[0]
         };
-        let carried = |row: usize| one(row) - one(first);
-        let step_asked = DEFLATION_CARRY_ROW_VIEW * w;
+        let carried = |rows: &[(usize, u32)], row: usize| one(rows, row) - one(rows, first);
         for row in first + 1..rows.len() {
-            let step = carried(row) - carried(row - 1);
+            let seconds = clock(rows, row) - clock(rows, row - 1);
+            let step = carried(rows, row) - carried(rows, row - 1);
             assert!(
-                (step - step_asked).abs() < 1e-4,
-                "row {row} carries him exactly its own row's share: {step}"
+                (step - DEFLATION_CARRY_VIEW_PER_S * w * seconds).abs() < 1e-3,
+                "row {row} carries him for its own seconds: {step}"
             );
         }
         assert!(
-            carried(rows.len() - 1) <= DEFLATION_CARRY_VIEW * w + 1e-3,
+            carried(rows, rows.len() - 1) <= DEFLATION_CARRY_VIEW * w + 1e-3,
             "the carry stays inside the cut"
         );
         // THE LAW the second complaint asked for: the speed belongs to the
-        // animation's rows, never to the length of the cut. A cut held to
-        // its tune is longer by REPEATING those rows at their own pace, and
-        // the same row of the animation must put him in the same place.
-        let stretched: Vec<(usize, u32)> = rows
+        // animation's clock, never to the number of its rows. The same
+        // picture crossed at TWICE the row length must travel at the same
+        // speed — which is exactly the other direction of what the tune's
+        // beat does to these rows (`keep_time_with_the_tune` holds them to
+        // half a tone).
+        let slow: Vec<(usize, u32)> = tl
+            .timeline
             .iter()
-            .chain(rows[rows.len() - 4..].iter().cycle().take(120))
-            .copied()
+            .enumerate()
+            .map(|(i, (frame, d))| (*frame, if i >= first { d * 2 } else { *d }))
             .collect();
-        for row in first..rows.len() {
-            assert_eq!(
-                centre(&stretched, row),
-                centre(rows, row),
-                "a longer cut never slows the picture down: row {row}"
+        for half in 0..=(rows.len() - 1 - first) / 2 {
+            assert!(
+                (carried(&slow, first + half) - carried(rows, first + half * 2)).abs() < 1.0,
+                "longer rows never speed the picture up: row {half}"
             );
         }
         // NO WALKING IN PLACE: held to its tune the cut runs long, and it
-        // must still be carrying him at its LAST row — the limit is reached
-        // with the cut, not halfway through it.
-        let last = stretched.len() - 1;
-        let one = |row: usize| {
-            let f = &sheet.frames[DEFLATION_STREAK_FRAME];
-            death_cut_placement(f, sheet, &stretched, row, w, h)[0]
-        };
+        // must still be carrying him at its LAST row — the limit is
+        // reached with the cut, not halfway through it.
+        let held = stretch_deflation(tl, 14.8, None, &[]);
+        let held_rows = &held.timeline[..];
+        let last = held_rows.len() - 1;
+        let last_step = clock(held_rows, last) - clock(held_rows, last - 1);
         assert!(
-            (one(last) - one(last - 1) - step_asked).abs() < 1e-4,
-            "the last row of the longest cut still carries him: {}",
-            one(last) - one(last - 1)
+            (one(held_rows, last) - one(held_rows, last - 1)
+                - DEFLATION_CARRY_VIEW_PER_S * w * last_step)
+                .abs()
+                < 1e-3,
+            "the last row of the longest cut still carries him"
         );
-        // And the pace is a real one, at the clock THIS engine plays these
-        // rows at (the state-feed ÷4, not the milliseconds the record
-        // writes): every row moves him a visible step, and the whole
-        // deflated half crosses most of the picture.
-        let row_seconds = (rows[first].1 / 4) as f32 / 1000.0;
+        // And the pace is a real one: a lion blown across the picture,
+        // crossing most of it over the deflated half of the cut, at a
+        // share of the picture per second you can see with the eye.
+        let crossed = carried(held_rows, last) / w;
+        let ran = clock(held_rows, last);
         assert!(
-            step_asked / row_seconds >= 2.0,
-            "a row of the animation must move him, not creep: {} px/s",
-            step_asked / row_seconds
+            crossed > 0.5,
+            "the deflated half crosses the picture: {crossed}"
+        );
+        assert!(
+            crossed / ran > 0.03,
+            "a share of the picture a second is a walk, not a crawl: {}",
+            crossed / ran
+        );
+    }
+
+    /// The second half of a spent life stands on the two tones of the tune
+    /// it is heard with. The user, at that cut (2026-11-30): "after
+    /// waching tempo of animation is inproper vs sound, there are 2 tones
+    /// first should be where 'back' are up, second when move forward" —
+    /// and, on the half that was already right, "it only touch second part
+    /// of animation, first is properly sync". So the rows that puff him up
+    /// keep the milliseconds the record wrote, and every row of the
+    /// deflated half is held for HALF the gap between the tune's tones,
+    /// with at most one tone's worth held at the moment the air goes out so
+    /// that the first arch of his back falls ON a tone. The cycle then
+    /// keeps that grid for as long as the tune runs: four rows is two
+    /// tones, so the arch and the stretch forward land on the two tones,
+    /// every time round.
+    #[test]
+    fn the_second_half_of_a_lost_life_stands_on_its_tune_s_tones() {
+        let m = zaria();
+        let sheet = m
+            .sheets
+            .iter()
+            .find(|s| s.name == "death")
+            .expect("the deflation's sheet");
+        let tl = m
+            .animations
+            .iter()
+            .find(|a| a.state == "A_DEAD")
+            .expect("the deflation's rows");
+        let arch = back_up_frames(sheet);
+        assert!(
+            arch.iter().all(|f| *f >= DEFLATION_STREAK_FRAME) && !arch.is_empty(),
+            "the poses the tones are asked to land on: {arch:?}"
+        );
+        // The tune's own grid, as `sound` reads it off the shipped module
+        // (720 ms between its tones, its first at 1.17 s of the tune).
+        let beat = sound::Beat {
+            every: 0.72,
+            first: 1.17 % 0.72,
+        };
+        let held = stretch_deflation(tl, 14.8, Some(beat), &arch);
+        let first = tl
+            .timeline
+            .iter()
+            .position(|(frame, _)| *frame >= DEFLATION_STREAK_FRAME)
+            .expect("the deflation has its deflated half");
+        // The puffing half is NOT touched — the half the user called
+        // properly synced is its record's rows, row for row.
+        assert_eq!(
+            held.timeline[..first],
+            tl.timeline[..first],
+            "the way in keeps the milliseconds the record wrote"
+        );
+        // The deflated half: every row half a tone.
+        let tone_ms = (f64::from(beat.every) * f64::from(row_ms_per_second())) as i64;
+        let step_ms = tone_ms / 2;
+        for (row, (_, d)) in held.timeline.iter().enumerate().skip(first + 1) {
+            assert_eq!(
+                i64::from(*d),
+                step_ms,
+                "row {row} is held for half the gap between its tones"
+            );
+        }
+        // And it is the WHOLE deflated half, repeated copies included —
+        // the cycle does not fall off the grid as the tune goes on.
+        let starts_at = |row: usize| -> i64 {
+            held.timeline[..row]
+                .iter()
+                .map(|(_, d)| i64::from(*d))
+                .sum()
+        };
+        // How far a row's start sits from the nearest tone, in ms.
+        let phase_ms = (f64::from(beat.first) * f64::from(row_ms_per_second())) as i64;
+        let off_the_tones = |row: usize| -> i64 {
+            let d = (starts_at(row) - phase_ms).rem_euclid(tone_ms);
+            d.min(tone_ms - d)
+        };
+        let arch_rows: Vec<usize> = held
+            .timeline
+            .iter()
+            .enumerate()
+            .filter(|(_, (frame, _))| arch.contains(frame))
+            .map(|(row, _)| row)
+            .collect();
+        assert!(arch_rows.len() >= 3, "the cut shows its arch many times");
+        for row in arch_rows {
+            assert!(
+                off_the_tones(row) <= 5,
+                "row {row} draws his back up ON a tone: {} ms off",
+                off_the_tones(row)
+            );
+        }
+        // The cut still covers its tune, and it never runs past the cap
+        // one minute of rows allows.
+        let total_ms: i64 = held.timeline.iter().map(|(_, d)| i64::from(*d)).sum();
+        let want_ms = 14.8 * f64::from(row_ms_per_second());
+        assert!(
+            total_ms as f64 >= want_ms && total_ms as f64 - want_ms < 2.0 * tone_ms as f64,
+            "the cut ends with its tune: {total_ms} vs {want_ms}"
         );
     }
 

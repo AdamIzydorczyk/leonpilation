@@ -254,6 +254,26 @@ pub struct Sound {
     rate: u32,
 }
 
+/// The beat a tune keeps, as seconds on the tune's own clock — which is
+/// the clock a cut heard with it starts at, since the game opens the tune
+/// at the cut's first tick.
+///
+/// A cut that is HELD to a tune has to be seen to keep time with it, and
+/// the only tempo a tune tells in is its tones. The user heard exactly
+/// that in the tune a lost life is heard with, and asked for it by name
+/// (2026-11-30): "tempo of animation is improper vs sound, there are 2
+/// tones first should be where 'back' are up, second when move forward".
+/// `every` is the gap between those tones and `first` where the grid
+/// begins; `main::stretch_deflation` spends them on the animation.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Beat {
+    /// Seconds from one tone to the next.
+    pub every: f32,
+    /// Seconds from the tune's first frame to its first tone — the phase
+    /// the grid sits at, always inside `every`.
+    pub first: f32,
+}
+
 /// The level's tune, rendered once at load: `ll_format::modmusic` has
 /// verified its player bit-for-bit against the shipped game's own, so
 /// starting a tune is playing a sample this engine made, not running a
@@ -267,6 +287,10 @@ struct Music {
     /// Where the tune comes back to, in device frames; 0 repeats the
     /// whole pass.
     loop_at: usize,
+    /// The beat the rendered tune keeps, if it keeps a steady one — see
+    /// [`Beat`] and [`tone_grid`]. `None` is a tune with no such beat,
+    /// and an animation heard with it is left at its own rows.
+    beat: Option<Beat>,
 }
 
 impl Sound {
@@ -544,6 +568,17 @@ impl Sound {
         Some(frames as f32 / self.rate as f32)
     }
 
+    /// The beat the tune a lost life plays keeps — the tones it writes,
+    /// as seconds from where the cut starts it (`None` when the bundle
+    /// carries no such tune, or when the tune keeps no steady beat). The
+    /// game asks so that the second half of the deflation is SEEN to keep
+    /// time with the tune it is held to, rather than running at a pace of
+    /// its own next to it (see `stretch_deflation`).
+    #[must_use]
+    pub fn death_beat(&self) -> Option<Beat> {
+        self.death.as_ref()?.beat
+    }
+
     /// Takes the deflation's tune away and hands the speakers back to
     /// the level. Nothing is restored here: what runs again is the
     /// game's statement to make, not the mixer's.
@@ -785,12 +820,97 @@ fn load_music(bundle: &Path, track: Option<&MusicTrack>, device_rate: u32) -> Op
         module.patterns,
         device_frames / usize::try_from(device_rate).unwrap_or(1),
     );
+    // The beat is taken from the tune as the module's own player made
+    // it, at the module's own rate: its seconds are the same at any
+    // device rate, and this is the audio the cut is heard with.
+    let beat = tone_grid(&mono[0], modmusic::RATE);
+    if let Some(b) = beat {
+        log::debug!(
+            "sound: {} keeps a beat — a tone every {:.3} s, its first at {:.3} s",
+            track.name,
+            b.every,
+            b.first
+        );
+    }
     Some(Arc::new(Music {
         name: track.name.clone(),
         data: Arc::from(data.into_boxed_slice()),
         channels: 2,
         loop_at,
+        beat,
     }))
+}
+
+/// The beat a rendered tune keeps, or `None` when it keeps no steady
+/// one. Loudness is measured in 10 ms windows; a TONE is where a window
+/// stands at a fifth of the tune's own loudest and jumps to more than
+/// double the window before it — the way a struck note arrives, against
+/// the level a held one sits at; the beat is the gap those tones keep,
+/// and the phase is where in that gap they land.
+///
+/// This reads the rendered audio and not the module's pattern rows,
+/// because what is asked is what the ears hear: a tracker's tempo, its
+/// `Fxx` lines and its sample lengths are all spent by the time the
+/// samples exist, and reading the rows again would be a second player to
+/// keep honest. A tune whose tones are too few to tell a spacing by, or
+/// whose spacing is not the same from tone to tone, answers `None` — and
+/// the animation heard with it is left at the rows its record wrote,
+/// which is what it was before a tune was ever asked about.
+fn tone_grid(samples: &[f32], rate: u32) -> Option<Beat> {
+    if samples.is_empty() || rate < 100 {
+        return None;
+    }
+    let win = (rate / 100) as usize;
+    let env: Vec<f64> = samples
+        .chunks(win)
+        .filter_map(|w| {
+            if w.len() < win {
+                return None;
+            }
+            let sum: f64 = w.iter().map(|s| f64::from(*s) * f64::from(*s)).sum();
+            Some((sum / f64::from(w.len() as u32)).sqrt())
+        })
+        .collect();
+    let loud = env.iter().fold(0.0f64, |m, v| m.max(*v));
+    if loud <= 0.0 {
+        return None;
+    }
+    let starts: Vec<usize> = (1..env.len())
+        .filter(|&i| env[i] >= loud * 0.2 && env[i] > env[i - 1] * 2.0)
+        .collect();
+    if starts.len() < 6 {
+        return None;
+    }
+    let mut gaps: Vec<usize> = starts.windows(2).map(|w| w[1] - w[0]).collect();
+    gaps.sort_unstable();
+    let grid = gaps[gaps.len() / 2];
+    // A beat is a spacing the tune keeps, not one a single pair of tones
+    // happens to show: most of the gaps must agree with it.
+    let kept = gaps
+        .iter()
+        .filter(|g| {
+            let g = i64::try_from(**g).unwrap_or(i64::MAX);
+            g.abs_diff(i64::try_from(grid).unwrap_or(i64::MAX)) <= grid as u64 / 5
+        })
+        .count();
+    if kept * 10 < gaps.len() * 7 || !(10..=300).contains(&grid) {
+        return None;
+    }
+    // Where the grid sits: of the offsets a tone could fall at, the one
+    // that lands on the loudest of them is where the tune's first tone
+    // is. A grid without its place would say how often the tune strikes
+    // and not WHEN.
+    let (phase, _) = (0..grid)
+        .map(|off| {
+            let score: f64 = (off..env.len()).step_by(grid).map(|i| env[i]).sum();
+            (off, score)
+        })
+        .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))?;
+    let seconds = |w: usize| f64::from(u32::try_from(w).unwrap_or(u32::MAX)) * 0.01;
+    Some(Beat {
+        every: seconds(grid) as f32,
+        first: seconds(phase) as f32,
+    })
 }
 
 /// The resample: the samples relabelled to `asked` Hz, then taken to
@@ -911,6 +1031,52 @@ mod tests {
     fn measured_hz(v: &[f32], rate: u32) -> f64 {
         let crossings = f64::from(u32::try_from(v.windows(2).filter(|w| (w[0] < 0.0) != (w[1] < 0.0)).count()).unwrap());
         crossings * f64::from(rate) / (2.0 * f64::from(u32::try_from(v.len()).unwrap()))
+    }
+
+    /// The tune a lost life is heard with keeps a beat, and it is read
+    /// off the shipped module — the user heard its tones and asked for
+    /// the animation to stand on them (2026-11-30): "there are 2 tones
+    /// first should be where 'back' are up, second when move forward".
+    /// What is pinned is the gap between those tones as the tune is
+    /// actually rendered, not as its pattern rows are numbered.
+    #[test]
+    fn the_tune_of_a_lost_life_keeps_a_beat_that_is_read_off_it() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
+        let bytes = std::fs::read(dir.join("music/death.mod")).expect("the shipped death tune");
+        let module = modmusic::Module::parse(&bytes).expect("a readable module");
+        let song = modmusic::render(&module);
+        let one: Vec<f32> = song
+            .samples
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|f| f32::from(f[0]) / 32768.0)
+            .collect();
+        let beat = tone_grid(&one, modmusic::RATE).expect("the tune keeps a beat");
+        assert!(
+            (beat.every - 0.72).abs() < 0.02,
+            "its tones are 720 ms apart: {beat:?}"
+        );
+        assert!(
+            beat.first >= 0.0 && beat.first < beat.every,
+            "and the grid is placed, not just spaced: {beat:?}"
+        );
+    }
+
+    /// Tones that are NOT evenly spaced are not a beat, and the answer
+    /// the game gets is the one that leaves the animation at its own rows.
+    #[test]
+    fn tones_without_a_spacing_are_not_a_beat() {
+        let rate = 8_000u32;
+        let mut tune = Vec::new();
+        for gap in [400u32, 400, 1_900, 400, 400] {
+            tune.extend_from_slice(&tone(rate, 220.0, 90));
+            tune.extend_from_slice(&vec![0.0f32; usize::try_from(rate * gap / 1_000).unwrap()]);
+        }
+        assert!(
+            tone_grid(&tune, rate).is_none(),
+            "irregular tones are not a tempo"
+        );
     }
 
     /// The asked rate is a PITCH and a LENGTH at once — the second
@@ -1261,6 +1427,7 @@ mod tests {
             data: Arc::from(vec![0.25f32; 8]),
             channels: 2,
             loop_at: 0,
+            beat: None,
         }));
         s.play_music(); // the tune rides the level, until the sit asks
         s.stop_music(); // the radio's ask takes it off
@@ -1304,6 +1471,7 @@ mod tests {
             data: Arc::from(vec![0.25f32; 8]),
             channels: 2,
             loop_at: 2,
+            beat: None,
         }));
         assert!(s.has_music());
         for _ in 0..3 {
@@ -1337,12 +1505,14 @@ mod tests {
             data: Arc::from(vec![0.25f32; 8]),
             channels: 2,
             loop_at: 2,
+            beat: None,
         }));
         s.death = Some(Arc::new(Music {
             name: "death.mod".to_string(),
             data: Arc::from(vec![0.5f32; 8]),
             channels: 2,
             loop_at: 0,
+            beat: None,
         }));
         s.play_music();
         s.stand("wodospad.wav", 1.0);

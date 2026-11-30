@@ -2092,11 +2092,11 @@ cargo run -p ll_game -q -- --spawn "1500,600" --energy 15 --frames 600 --script 
 # (`music/death.mod`, 14.8 s — see "The sounds" for how the archive names
 # it), and a cut that stops in the middle of its own music reads as a
 # picture that was cut off, so the deflation is held to that tune's
-# length by REPEATING the state's own tail loop: 151 rows over ~15.1 s,
-# every row still its authored 400 units, the balloon letting down at the
-# pace its rows ask for and then settling until the tune ends
-# (`stretch_deflation`; the user again, same day: "bit longer couse it
-# seems be cutted, and music is longer than animation"). A measured run
+# length by REPEATING the state's own tail loop until the tune ends —
+# 55 rows over ~14.9 s here — the rows that puff him up still their
+# authored 400 units, the deflated half held to the tune's own beat
+# below (`stretch_deflation`; the user again, same day: "bit longer couse
+# it seems be cutted, and music is longer than animation"). A measured run
 # budgets the cut: the step and script clocks keep moving while it plays,
 # so a scenario that crosses itself again after a death must give the
 # deflation its seconds. Before this the pit took NOTHING, so the level's
@@ -2113,21 +2113,53 @@ cargo run -p ll_game -q -- --spawn "1500,600" --energy 15 --frames 600 --script 
 # 2026-11-30: "on dead animation screen second part of animation shouldnt
 # be centred, lion without air should go right"). The puffing half keeps
 # the centre the original framed it by; the deflated half is carried right
-# at `DEFLATION_CARRY_ROW_VIEW` for every ROW of its own animation. Not
-# at a share of the LENGTH of the cut — that length belongs to the tune it
-# is heard with, and a travel measured against it crawls ("animation is
-# ok, but it runing slower than animation indicate"); and not from the
-# moment the life was spent either, which put a jump on the screen and
-# then eased to a standstill ("now it doing some jump right and walking in
-# place"). The carry starts AT the first deflated row —
+# at `DEFLATION_CARRY_VIEW_PER_S` — a share of the PICTURE per SECOND of
+# its own animation, measured in the same unit the camera is framed in.
+# Not at a share of the LENGTH of the cut — that length belongs to the
+# tune it is heard with, and a travel measured against it crawls
+# ("animation is ok, but it runing slower than animation indicate"); not
+# from the moment the life was spent either, which put a jump on the
+# screen and then eased to a standstill ("now it doing some jump right
+# and walking in place"); and not per ROW of the animation, because a row
+# of the deflated half is no longer one length — the tune's beat holds it
+# (below), and a travel counted in rows would speed up and slow down with
+# it. The carry starts AT the first deflated row —
 # `DEFLATION_STREAK_FRAME`, where the cooked box stops being a body
 # (42 px tall) and becomes a streak (13 px) — and its limit
 # `DEFLATION_CARRY_VIEW` is reached with the longest cut this level has,
 # so nothing about a spent life rests in one place. Measured off the
-# frames themselves (`--spawn "1000,1150" --frames N --shot`, N = 200,
-# 400, 800): his centre holds 320 px while he inflates and reaches 595 px
-# through the deflated half, and the same row of the animation puts him in
-# the same place at any cut length.
+# frames themselves (`--spawn "1000,1150" --frames N --shot`, N = 200…
+# 900): his centre holds 329 px as the air goes out and walks 356, 398,
+# 470, 561, 620 through the deflated half, out past the right edge of a
+# 640 px picture, at one speed whatever pace its rows are held at.
+# THE DEFLATED HALF KEEPS THE TUNE'S TWO TONES. A cut held to a tune has
+# to be SEEN to keep time with it, and the tune a lost life plays strikes
+# a plain grid: `sound::tone_grid` reads the rendered audio in 10 ms
+# loudness windows and asks at what delay the tune most resembles itself —
+# for `death.mod` that is 720 ms, its first tone at 100 ms — and the
+# animation is put on that grid. Its settled loop is two poses and nothing
+# else: his back up (`back_up_frames` finds them off the sheet, frames
+# 24, 28, 32, each a third taller than the streaks around them), then his
+# body stretched forward. So every row of the deflated half is held for
+# HALF a tone: the arch begins on a tone and the stretch forward begins on
+# the next one, and four rows being two tones, the cycle holds that grid
+# for as long as the tune runs (`keep_time_with_the_tune`; the user,
+# 2026-11-30: "after waching tempo of animation is inproper vs sound,
+# there are 2 tones first should be where 'back' are up, second when move
+# forward"). The rows that puff him up are NOT touched — "it only touch
+# second part of animation, first is properly sync" — so the grid cannot
+# be met by moving the start of the deflated half: it is met by holding
+# its FIRST row, at most one tone's worth, until the next tone falls.
+# That row is the only one of the cut that is not its own, and it is held
+# exactly where the animation has nowhere else to be: the air is out, and
+# what follows is on the tune. Read off the rendered picture the same way
+# (`--frames N --shot`, N in steps of 15, measuring the drawn body's own
+# height): his back is up at frames 245 and 335 — 90 frames apart, 1.5 s,
+# two tones, within the 15-frame step of the measurement — and the
+# widest, stretched-forward pose falls 45 frames after each of them, one
+# tone. A tune that keeps no steady grid answers `None` and the cut
+# runs at the rows its record wrote, which is what it did before a tune
+# was ever asked about; `--mute`, and the same.
 cargo run -p ll_game -q -- --spawn "300,650" --steps 3000 --script "w6,w5,w6"
 #   → "the lion is down out of the level: 4 lives left", then the same
 #     at "3", "2", "1": the pit west of the lake, four times, and each
@@ -2146,7 +2178,7 @@ RUST_LOG=info cargo run -p ll_game -q -- --spawn "1000,1150" --steps 2400
 #     When the cut ends, "sound: zaria.mod plays for 181 s for the level"
 #     — the level's tune returns only because the player has it on; `M`
 #     off before a death and nothing but the water comes back — and the
-#     next life is spent to the SAME tune over the SAME 151 rows, because
+#     next life is spent to the SAME tune over the SAME 55 rows, because
 #     the holding always starts from the state's own rows, never from an
 #     already-held cut (`death_rows`).
 
@@ -2345,8 +2377,9 @@ Around those rows:
   animation"), so the deflation is HELD to the tune's length — its own
   rows at the pace they were written at, then its own tail loop
   (`loops: (30,27)`, the settled balloon still settling) repeated until
-  the tune ends: 151 rows over 15.1 s here, and `|K_ANY` still skips it
-  (`stretch_deflation`);
+  the tune ends: 55 rows over 14.9 s here, its deflated half re-timed
+  onto the tones of that tune, and `|K_ANY` still skips it
+  (`stretch_deflation`, `keep_time_with_the_tune`);
 * **the silences** — `--mute` or no output device and the level runs
   silent (the same code paths, no voices at all); a state, creature or
   placement the level said nothing about is silent, and that silence is

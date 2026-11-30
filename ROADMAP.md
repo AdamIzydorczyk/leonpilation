@@ -847,9 +847,31 @@ belongs to the tune the cut is heard with and a travel measured against
 it "runing slower than animation indicate" (the same user, minutes
 later). Carrying him from the moment the life was spent instead put a
 jump on the screen and eased to a standstill — "walking in place" — so
-the carry begins AT the first deflated row and every row of the
-animation carries the same share of the picture, whatever length the
-tune gave the cut.
+the carry begins AT the first deflated row and every SECOND of the
+animation carries the same share of the picture
+(`DEFLATION_CARRY_VIEW_PER_S`), whatever length the tune gave the cut.
+AND ITS TEMPO, same sitting again: "after waching tempo of animation is
+inproper vs sound, there are 2 tones first should be where 'back' are up,
+second when move forward". The tune a life is spent to does keep a grid,
+and it is read off the RENDERED audio rather than off the module's
+pattern rows — 10 ms loudness windows, and the delay at which the tune
+most resembles itself IS the gap its tones share: 720 ms for
+`death.mod`, its first tone at 100 ms (`sound::tone_grid`,
+`Sound::death_beat`). The settled loop of the deflation is two poses, so
+the deflated half is held at HALF that gap: his back up begins on a tone
+and his body stretched forward begins on the next one, and four rows
+being two tones the cycle keeps the grid for the whole tune
+(`keep_time_with_the_tune`, `back_up_frames` reading the arches off the
+sheet's own frame heights). The rows that puff him up are not touched —
+"it only touch second part of animation, first is properly sync" — so the
+grid is met by holding the first deflated row, at most one tone's worth,
+until the next tone falls; and because those rows are no longer one
+length, the carry stopped being counted in rows. A state played this way
+rides a new tempo, `Tempo::StateFeedFrom`: the record's row-ms at the ÷4
+state-feed clock (`lion::ROW_MS_PER_S`, now named in one place), cycling
+the rows its own `GOTO_REL` names. A tune with no steady grid, or a
+level played with `--mute`, answers `None` and the cut keeps the rows its
+record wrote.
 
 Accept: from process start, through intro/menu, into a
 level, with sound.
