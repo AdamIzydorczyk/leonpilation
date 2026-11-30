@@ -6608,6 +6608,25 @@ fn water_track(frames: &[ll_cook::manifest::SpriteFrame]) -> Vec<i32> {
     track
 }
 
+/// A little more height than the art draws (the user, 2026-12-01:
+/// "fishes should jumb bit higher"). The extra is taken ONLY off the
+/// frame's own rise above the water line — `ring` rows of fish above
+/// the ring, so stretching `ring` stretches the leap and nothing else:
+/// the frame that has the fish sitting at the surface (this level:
+/// `ring` 9) moves 2 px and is unchanged to the eye, the apex frame
+/// (94) moves 23. The authored curve, its phases and its row clock are
+/// untouched — the same licence the climb takes on travel per cycle,
+/// and the one the physics does NOT take: the fish's body stays exactly
+/// where the placement and its own numbers put it, this is the picture.
+const SWIMMER_LEAP_STRETCH: f32 = 0.25;
+
+/// The lift one swimmer frame asks for, in world px above the line its
+/// ring is pinned to. A frame drawn below the line (a negative ring)
+/// lifts nothing.
+fn swimmer_lift_px(ring: i32) -> f32 {
+    ring.max(0) as f32 * SWIMMER_LEAP_STRETCH
+}
+
 /// Render of a swimmer: pin the frame's (possibly interpolated)
 /// water-line row to the pond line at the placed spot — the whole
 /// loop then reads as one continuous piece of water: fish leaping
@@ -6627,7 +6646,7 @@ fn swimmer_sprite(
         [f.x, f.y, f.w, f.h],
         [f.source_anchor.x, ring],
         x,
-        water_y,
+        water_y - swimmer_lift_px(ring),
         mirrored,
     ))
 }
@@ -9549,6 +9568,49 @@ mod tests {
         assert_eq!(water_track(&frames), vec![20, 20, 20], "no interpolation past the ends");
         let dry = vec![wf(None, 13), wf(None, 20)];
         assert_eq!(water_track(&dry), vec![12, 19], "no rings at all: foot lines");
+    }
+
+    /// The taller leap the player asked for (2026-12-01: "fishes should
+    /// jumb bit higher") is a stretch of the art's OWN rise, not a new
+    /// animation: the lift is a fraction of the frame's ring row, so the
+    /// top of each of the level's two leaps gains over twenty px while the
+    /// frames that hold the fish at the surface — most of its loop — are
+    /// not moved at all.
+    #[test]
+    fn the_fish_leap_is_stretched_and_the_frames_at_the_surface_are_not() {
+        let m = zaria();
+        let mut sheets = 0;
+        for obj in m.objects.iter().filter(|o| creatures::is_swimmer(o)) {
+            for anim in &obj.anims {
+                let Some(sheet) = m.sheets.iter().find(|s| s.name == anim.sheet) else {
+                    continue;
+                };
+                let track = water_track(&sheet.frames);
+                let rest = *track.iter().min().expect("a swimmer sits at the surface");
+                let apex = *track.iter().max().expect("a swimmer leaps");
+                assert!(
+                    swimmer_lift_px(rest) <= 2.5,
+                    "{}: the fish at its own surface (ring {rest}) must not move",
+                    sheet.name
+                );
+                assert!(
+                    (swimmer_lift_px(apex) - apex as f32 * SWIMMER_LEAP_STRETCH).abs() < 0.01,
+                    "{}: the top of its leap (ring {apex}) is stretched by the constant",
+                    sheet.name
+                );
+                assert!(
+                    swimmer_lift_px(apex) >= 20.0,
+                    "{}: a {} px leap must visibly gain height, not {:.1}",
+                    sheet.name,
+                    apex,
+                    swimmer_lift_px(apex)
+                );
+                sheets += 1;
+            }
+        }
+        assert!(sheets >= 2, "both of the level's fish are checked");
+        assert_eq!(swimmer_lift_px(0), 0.0, "a frame with no rise above the line lifts nothing");
+        assert_eq!(swimmer_lift_px(-4), 0.0, "and one drawn below it lifts nothing");
     }
 
     // A box like the stowed ladder's art at (180, 510).

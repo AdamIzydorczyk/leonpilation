@@ -1378,6 +1378,17 @@ cargo run -p ll_game -q -- --dry-falls --spawn "1090,620" --energy 60 \
 #     "the ryba hits the lion for 20 at (1090,680): energy 40" — and no
 #     `A_DOSTAL`: the plunge runs its rows and the level's own exit puts
 #     him out on the bank at (984,686)
+# THEIR LEAP IS DRAWN 25% TALLER than the frames pack it (see the swimmer
+# law under "Renderer quirks": `swimmer_lift_px`), and the measurement is
+# the top green pixel of the fish over the lake in a `--world-view` still,
+# where world px and image px are the same thing. Same scenario
+# (`--dry-falls --spawn "900,600" --script "i6"`) at the same steps, on
+# this build and the one before it: step 440 the fish's top is y 595 →
+# 574 (+21, its apex frame's ring is 84), step 400 620 → 605 (+15),
+# step 480 620 → 605 (+15); and where the loop holds the fish AT the
+# surface the picture does not move at all — steps 240, 280, 320 all read
+# y 680 on both builds. The green-pixel COUNT is identical at every step
+# (55, 74, 33, 7): the same frames, drawn higher, not new art.
 # BALLOONS (`BAL`, six on ZARIA.01): the reference's shipped pickup path
 # (PR-536) — the pickup is skipped outright at full energy, it gives +32
 # and never past 100, and its authored `A_DEAD` (`bal_dym`) is the pop.
@@ -2735,7 +2746,19 @@ the level rather than like an engine guessing:
   anchor) keeps such a loop in one piece; the ring row does. The
   dive frames are drawn WITHOUT any ring: their water line is
   interpolated between the neighbouring ringed frames, so the fish
-  visibly sinks back into the pond instead of teleporting. Their loop
+  visibly sinks back into the pond instead of teleporting. Their leap is
+  drawn a little TALLER than the art packs it (`SWIMMER_LEAP_STRETCH`,
+  25%): the lift is taken off the frame's own rise above that line —
+  `ring` rows of fish above its ring — so stretching the ring stretches
+  the leap and nothing else, and the frames that hold the fish at the
+  surface (this level: `ring` 9, most of the loop) move 2 px, while the
+  apex frames (`ring` 94 / 83) rise 23 / 21 more (the user, 2026-12-01:
+  "fishes should jumb bit higher"). The row clock, the phases and the
+  physics are untouched: the body stays exactly where the placement and
+  its own `F`/`T`/`G` numbers put it, and the picture is what is
+  stretched — the same licence the climb takes on travel per cycle. Test:
+  `the_fish_leap_is_stretched_and_the_frames_at_the_surface_are_not`.
+  Their loop
   rides the same engine row clock as every other authored object
   script, and every shipped loop's trailing `0,duration` rest row is
   kept as a `NO_ART_FRAME` hold (draw nothing new, hold the picture):

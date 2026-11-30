@@ -1389,6 +1389,30 @@ pickaxe` and `a_tool_held_out_at_nothing_is_hit_like_anything_else` are
 new, `a_worm_takes_two_blow_and_then_its_own_death` pins the death art
 shown whole with its window still running.
 
+THE FISH LEAP A BIT HIGHER (the user, 2026-12-01: "fishes should jumb
+bit higher"). A swimmer's leap lives entirely in its packed frames: the
+cook bakes each frame's surface ring (`water_line`), the game pins that
+row to the placed spot (`water_track`, `swimmer_sprite`), and the fish's
+height above the water is whatever the frame drew above it — 94 px for
+the first fish's apex, 83 for the second's. So the height the player
+asked for is taken as a stretch of that rise and nothing else:
+`SWIMMER_LEAP_STRETCH` = 0.25, applied in `swimmer_sprite` as a lift of
+`ring × 0.25` above the pin. A stretch of the frame's own rise is a
+stretch of the leap: the frames that hold the fish at the surface
+(`ring` 9, most of the loop) move 2 px and read unchanged, the apex
+frames rise 23 and 21 more, and the arc keeps its authored curve,
+phases and row clock. Nothing else moves — the fish's body stays exactly
+where its placement and its own `F`/`T`/`G` numbers put it, the bite is
+the same contact it was. Measured at the lake in a `--world-view` still,
+where image px are world px: the top green pixel of the fish at step 440
+moves y 595 → 574, at 400 and 480 620 → 605, and at 240, 280, 320 — the
+loop holding the fish at the surface — 680 on both builds. The
+green-pixel count is identical at every step (55, 74, 33), which is what
+says no new art was drawn, only the same frames higher.
+`the_fish_leap_is_stretched_and_the_frames_at_the_surface_are_not` reads
+the level's own two swimmer sheets and pins both ends of that rule:
+nothing at the surface, a fifth of the rise at the top.
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 
