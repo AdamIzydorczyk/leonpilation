@@ -1159,7 +1159,7 @@ contact, and that is what their own records describe:
   him from 100 px, bites at its reach. The (1250,450) one is not in
   the world at all while the supply runs — it stands under the falls
   and is one of the `waiting_creatures` that come out when the lake
-  is cut ("the water is gone: 3 creatures come out of it"), which the
+  is cut ("the water is gone: 3 creatures and 2 balloons come out of it"), which the
   user confirms is the intent: "spider below waterfall appears when
   water stop falling". Both states seen live.
 - `LICHA` (120/250/2050, 650), `scope=20`: its notice is SHORTER than
@@ -1246,11 +1246,41 @@ test `the_lives_the_interface_counts_stop_at_nine` — the counter fills to
 nine, a tenth offer returns false, and spending one opens the offer again
 (the cap is on the counter, not on the reward).
 
-Also open from the user (2026-11-30), not started: the `BAL` balloons
-under the water should be hidden while the lake runs and come out when
-it is cut, the way the fish and the spider under the falls already do;
-and the `SURPRISE` box's rotation should speed up at the pace the
-activated checkpoint crown does.
+THE BALLOONS UNDER THE LAKE WAIT FOR THE SUPPLY TOO (the user,
+2026-11-30: "baloon below water should appears after water dissapears
+same way like fishes and spider"). The level places six `BAL`; two of
+them hang in its own water — (1270,460) in the column of the middle
+fall, (990,608) at the near edge of the lake — and the engine had made
+that waiting a rule about CREATURES: the split at load asked
+`Supply::lives_in_the_water` of the placements in `creatures` only, so
+the fish and the under-falls spider waited out of sight while two
+balloons hung in running water, and were popped there. Now the same
+predicate asks the same question of anything the level placed there:
+`split_in_the_water` is one generic split (placement in, hidden list
+out), the load-time creature loop and the balloon loop both call it, and
+`lake_answers_creatures` became `lake_answers_what_it_held` and lets go
+of both — creatures first, balloons in manifest order, their placements
+un-hidden. `level_falls` came out of `init` with it, so a test can ask
+the real level the same question (`the_balloons_under_the_lake_wait_for_
+the_supply_with_the_rest_of_its_water`: two wait, four hang, and after
+the release all six are out and nothing is hidden). Live: the census
+line now says "the level's balloons: 4 hanging, 2 waiting under its
+water", and the cut says "the water is gone: 3 creatures and 2 balloons
+come out of it". Two README recipes moved with it: the balloon at
+(1270,460) is in a fall's column, so it is only there to pop once the
+supply is cut — the recipes carry `--dry-falls` now, and with the falls
+running that spot has nothing to pop, which is the point. The pinned
+frame for the `a1` scenario (`--spawn "1150,660" --steps 400 --script
+"a1"`) moved with it, from 13ea3c38… to 0c463c00…: that walk used to end
+with "the balloon at (990,608) pops: energy 100", the +32 healing the
+dive's 10 straight off the meter, and the frame is the same walk with the
+meter left at 90 — a picture-diff puts the removed balloon's own art at
+screen rows 240..300 cols 192..270 (the red of `balonik` over the lake's
+teal) and the `hud_energia` face at rows 320..358 cols 0..32. The other
+two pins are byte-exact.
+
+Also open from the user (2026-11-30), not started: the `SURPRISE` box's
+rotation should speed up at the pace the activated checkpoint crown does.
 
 Accept: from process start, through intro/menu, into a
 level, with sound.

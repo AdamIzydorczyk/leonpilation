@@ -420,6 +420,12 @@ struct Game {
     /// reference build's shipped pickup path (PR-536): +32 clamped to
     /// 100, skipped at full energy — with the authored `bal_dym` pop.
     balloons: Vec<Balloon>,
+    /// The balloons the level placed in its own water, held back while
+    /// that water runs — the same law as `waiting_creatures`, and the
+    /// reason it exists (the user, 2026-11-30: "baloon below water
+    /// should appears after water dissapears same way like fishes and
+    /// spider"). They join `balloons` when the supply is cut.
+    waiting_balloons: Vec<Balloon>,
     /// The question-mark boxes (`SURPRISE`): authored pickups on the
     /// same pick verb as the fruit; see `SurpriseBox`.
     surprises: Vec<SurpriseBox>,
@@ -1050,34 +1056,7 @@ impl Game {
         // head, the splash at its foot. They are gathered by the header
         // that placed them, and their column is where its art is drawn,
         // so the boulder that lies across it is the one that closes it.
-        let placed = &level.manifest.objects;
-        let heads: BTreeSet<(i32, i32)> = placed
-            .iter()
-            .filter(|o| Waterfall::is_member(o))
-            .filter_map(|o| o.group.map(|g| (g.x, g.y)))
-            .collect();
-        self.falls = heads
-            .iter()
-            .filter_map(|(hx, hy)| {
-                let members: Vec<usize> = placed
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, o)| o.group.is_some_and(|g| (g.x, g.y) == (*hx, *hy)))
-                    .map(|(i, _)| i)
-                    .collect();
-                Waterfall::from_members(&members, placed, |i| {
-                    let o = placed.get(i)?;
-                    let anim = o.anims.first()?;
-                    let f = sheet_frame(&level, &anim.sheet, anim.frame as usize)?;
-                    Some((
-                        o.pos.x as f32 - f.source_anchor.x as f32,
-                        o.pos.y as f32 - f.source_anchor.y as f32,
-                        f.w as f32,
-                        f.h as f32,
-                    ))
-                })
-            })
-            .collect();
+        self.falls = level_falls(&level.manifest);
         // `--dry-falls`: the level as it stands after the three boulders
         // have been worked and seated. Nothing else is arranged by hand
         // — the supply is cut by the same first tick that cuts it in
@@ -1093,22 +1072,40 @@ impl Game {
         // the foot of its falls wait, unseen, until the supply is cut
         // (`Supply::lives_in_the_water`).
         if let Some(water) = &self.water {
-            let (mut dry, mut wet) = (Vec::new(), Vec::new());
-            for c in std::mem::take(&mut self.creatures) {
-                let in_water = level
-                    .manifest
-                    .objects
-                    .get(c.src_index)
-                    .is_some_and(|o| water.lives_in_the_water(&o.pos, &self.falls));
-                if in_water {
-                    self.hidden_objects.push(c.src_index);
-                    wet.push(c);
-                } else {
-                    dry.push(c);
-                }
-            }
+            let (dry, wet) = split_in_the_water(
+                std::mem::take(&mut self.creatures),
+                |c: &Creature| c.src_index,
+                &level.manifest.objects,
+                water,
+                &self.falls,
+                &mut self.hidden_objects,
+            );
             self.creatures = dry;
             self.waiting_creatures = wet;
+        }
+        // …and the balloons the level placed in that same water wait for
+        // the supply to be cut exactly the same way (the user,
+        // 2026-11-30: "baloon below water should appears after water
+        // dissapears same way like fishes and spider"). One law, one
+        // predicate, one release: see `split_in_the_water`.
+        if let Some(water) = &self.water {
+            let (dry, wet) = split_in_the_water(
+                std::mem::take(&mut self.balloons),
+                |b: &Balloon| b.src_index,
+                &level.manifest.objects,
+                water,
+                &self.falls,
+                &mut self.hidden_objects,
+            );
+            self.balloons = dry;
+            self.waiting_balloons = wet;
+            if !self.waiting_balloons.is_empty() {
+                log::info!(
+                    "the level's balloons: {} hanging, {} waiting under its water",
+                    self.balloons.len(),
+                    self.waiting_balloons.len()
+                );
+            }
         }
         log::info!(
             "creatures alive: {}, waiting in the water: {}, gadgets armed: {}, lake: {}, waterfalls: {}, boulders on the cliff: {}",
@@ -1755,9 +1752,11 @@ impl Game {
                     wh,
                 ) && self.water.as_ref().is_some_and(|w| !w.flowing())
                 {
-                    lake_answers_creatures(
+                    lake_answers_what_it_held(
                         &mut self.creatures,
                         &mut self.waiting_creatures,
+                        &mut self.balloons,
+                        &mut self.waiting_balloons,
                         &mut self.hidden_objects,
                     );
                 }
@@ -3705,22 +3704,67 @@ fn level_walls(level: &LevelAssets) -> Vec<Wall> {
 /// placed under the water come out — the two fish of the head and the
 /// spider at the foot of its falls — and are drawn and walk about from
 /// then on. Held in manifest order, like every other live list here.
-fn lake_answers_creatures(
+/// The supply is cut, and everything the level placed in its own water
+/// comes back out of it: the fish of its pool and the spider at the foot
+/// of its falls, and the balloons that hung under the lake (the user,
+/// 2026-11-30: "baloon below water should appears after water dissapears
+/// same way like fishes and spider"). One release for one law — see
+/// `split_in_the_water`, which is what held them back at load. Both lists
+/// go back in manifest order and their placements stop being hidden.
+fn lake_answers_what_it_held(
     creatures: &mut Vec<Creature>,
     waiting: &mut Vec<Creature>,
+    balloons: &mut Vec<Balloon>,
+    waiting_balloons: &mut Vec<Balloon>,
     hidden: &mut Vec<usize>,
 ) {
-    if waiting.is_empty() {
+    if waiting.is_empty() && waiting_balloons.is_empty() {
         return;
     }
-    let released: Vec<usize> = waiting.iter().map(|c| c.src_index).collect();
+    let let_go: Vec<usize> = waiting.iter().map(|c| c.src_index).collect();
     creatures.append(waiting);
     creatures.sort_by_key(|c| c.src_index);
-    hidden.retain(|i| !released.contains(i));
+    let free: Vec<usize> = waiting_balloons.iter().map(|b| b.src_index).collect();
+    balloons.append(waiting_balloons);
+    balloons.sort_by_key(|b| b.src_index);
+    hidden.retain(|i| !let_go.contains(i) && !free.contains(i));
     log::info!(
-        "the water is gone: {} creatures come out of it",
-        released.len()
+        "the water is gone: {} creatures and {} balloons come out of it",
+        let_go.len(),
+        free.len()
     );
+}
+
+/// Splits things the level PLACED at a position into what stands and what
+/// its own water hides while the supply runs. `Supply::lives_in_the_water`
+/// is the one predicate for that — the level's region, or the column of
+/// one of its falls — and it is the same question for a creature the level
+/// set on a rock under a fall and for a balloon hanging in the middle of
+/// its lake. The hidden placements go to `hidden`, which is how the object
+/// pipeline stops drawing them; `src_index` says which placement each one
+/// is.
+fn split_in_the_water<T>(
+    placed: Vec<T>,
+    src_index: impl Fn(&T) -> usize,
+    objects: &[PlacedObject],
+    water: &Supply,
+    falls: &[Waterfall],
+    hidden: &mut Vec<usize>,
+) -> (Vec<T>, Vec<T>) {
+    let (mut dry, mut wet) = (Vec::new(), Vec::new());
+    for p in placed {
+        let i = src_index(&p);
+        let in_water = objects
+            .get(i)
+            .is_some_and(|o| water.lives_in_the_water(&o.pos, falls));
+        if in_water {
+            hidden.push(i);
+            wet.push(p);
+        } else {
+            dry.push(p);
+        }
+    }
+    (dry, wet)
 }
 
 fn tick_gadgets(
@@ -5957,6 +6001,48 @@ fn water_this_tick(
     Some(w)
 }
 
+/// The level's waterfalls, gathered the way the level placed them: every
+/// `ZWODOSPD,…,wodospad.grp` header's members are one authored set — the
+/// column, the flow over its head, the splash at its foot — and their
+/// column is where that set's art is drawn, so the boulder that lies
+/// across it is the one that closes it. `init` builds the level's falls
+/// with this; the test asks the same question of the same manifest.
+fn level_falls(manifest: &Manifest) -> Vec<Waterfall> {
+    let placed = &manifest.objects;
+    let heads: BTreeSet<(i32, i32)> = placed
+        .iter()
+        .filter(|o| Waterfall::is_member(o))
+        .filter_map(|o| o.group.map(|g| (g.x, g.y)))
+        .collect();
+    heads
+        .iter()
+        .filter_map(|(hx, hy)| {
+            let members: Vec<usize> = placed
+                .iter()
+                .enumerate()
+                .filter(|(_, o)| o.group.is_some_and(|g| (g.x, g.y) == (*hx, *hy)))
+                .map(|(i, _)| i)
+                .collect();
+            Waterfall::from_members(&members, placed, |i| {
+                let o = placed.get(i)?;
+                let anim = o.anims.first()?;
+                let sheet = manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
+                // The same clamp `sheet_frame` applies: a frame index past
+                // the end of the sheet draws its last frame.
+                let f = sheet
+                    .frames
+                    .get(anim.frame as usize)
+                    .or_else(|| sheet.frames.last())?;                Some((
+                    o.pos.x as f32 - f.source_anchor.x as f32,
+                    o.pos.y as f32 - f.source_anchor.y as f32,
+                    f.w as f32,
+                    f.h as f32,
+                ))
+            })
+        })
+        .collect()
+}
+
 fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option<Water> {
     let region = regions.iter().find(|r| r.kind == "DRECT")?;
     let dive = find_timeline(anims, "A_WPAD", "wet")?;
@@ -7005,6 +7091,7 @@ fn main() -> std::process::ExitCode {
         hit_timeline: None,
         lives: START_LIVES,
         balloons: Vec::new(),
+        waiting_balloons: Vec::new(),
         surprises: Vec::new(),
         draw: Draw::new(power, seed),
         powers: start_powers(under),
@@ -8586,6 +8673,67 @@ mod tests {
             obj.anims[reached.showing(obj)].state,
             "A_TWIST",
             "reached, it is turning — and stays turning"
+        );
+    }
+
+    /// The balloons the level placed in its own water wait for the supply
+    /// to be cut — the same law, the same predicate, the same release as
+    /// the fish of its pool and the spider at the foot of its falls (the
+    /// user, 2026-11-30: "baloon below water should appears after water
+    /// dissapears same way like fishes and spider"). Two of this level's
+    /// six hang there: the near edge of the lake at (990,608) and the
+    /// column of its middle fall at (1270,460).
+    #[test]
+    fn the_balloons_under_the_lake_wait_for_the_supply_with_the_rest_of_its_water() {
+        let m = zaria();
+        // The lake and its falls, built the way `init` builds them.
+        let water = m
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, o)| Supply::is_water(o))
+            .and_then(|(i, o)| {
+                let sheet = m.sheets.iter().find(|s| s.name == o.anims[0].sheet)?;
+                let f = sheet.frames.first()?;
+                Supply::from_placed(i, o, (f.w, f.h))
+            })
+            .expect("the level places its own supply");
+        let falls = level_falls(&m);
+        assert_eq!(falls.len(), 3, "the level's three falls are its water's heads");
+        let mut hidden = Vec::new();
+        let (dry, wet) = split_in_the_water(
+            level_balloons(&m.objects),
+            |b: &Balloon| b.src_index,
+            &m.objects,
+            &water,
+            &falls,
+            &mut hidden,
+        );
+        let waiting: Vec<(i32, i32)> = wet.iter().map(|b| (b.x as i32, b.y as i32)).collect();
+        assert_eq!(waiting, vec![(1270, 460), (990, 608)], "in the water, they wait");
+        assert_eq!(dry.len(), 4, "the four that hang in the air hang there");
+        assert_eq!(
+            hidden.len(),
+            waiting.len(),
+            "and the object pipeline is told to stop drawing them"
+        );
+        // The supply is cut: the water lets go of what it held, in the
+        // level's own order, and their placements draw again.
+        let mut balloons = dry;
+        let mut waiting = wet;
+        lake_answers_what_it_held(
+            &mut Vec::new(),
+            &mut Vec::new(),
+            &mut balloons,
+            &mut waiting,
+            &mut hidden,
+        );
+        assert_eq!(balloons.len(), 6, "all six are hanging again");
+        assert!(waiting.is_empty(), "nothing is left waiting");
+        assert!(hidden.is_empty(), "and nothing is left hidden");
+        assert!(
+            balloons.windows(2).all(|w| w[0].src_index < w[1].src_index),
+            "in the level's own order"
         );
     }
 

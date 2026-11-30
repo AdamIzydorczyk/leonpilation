@@ -287,9 +287,10 @@ cargo run -p ll_game -q -- --spawn "85,640" --script "i0.3,j0.62,i0.6,e,i0.2,e" 
 # stone rolls along the level's own rock to the x its placement names and
 # stands up in the notch at its fall's head; that fall's column, crest
 # and splash stop together. Close all three and the lake's supply is cut —
-# the water becomes the still pool, the bank opens, and the creatures the
-# level placed in that water (two RYBA in the pool, PAJAK at the foot
-# of its falls) come out of it.
+# the water becomes the still pool, the bank opens, and what the level
+# placed in that water comes out of it: the creatures (two RYBA in the
+# pool, PAJAK at the foot of its falls) and the two balloons that hang in
+# it — (1270,460) in a fall's column and (990,608) at the lake's near edge.
 cargo run -p ll_game -q -- --spawn "1560,140" --script "e,e,a0.6,x,i8" \
     --give stick --shot fall-cut.png
 #   → "the lion works on the boulder at (1460,181)" → "boulder at (1460,181) pried loose"
@@ -1321,10 +1322,10 @@ cargo run -p ll_game -q -- --give machete --spawn "1560,680" --steps 240 \
 # lake's supply is cut (see the falls above), which `--dry-falls` starts.
 cargo run -p ll_game -q -- --dry-falls --spawn "1090,620" --energy 60 \
     --steps 700 --script "i2"
-#   → "the water is gone: 3 creatures come out of it", then "the ryba
-#     hits the lion for 20 at (1090,680): energy 40" — and no `A_DOSTAL`:
-#     the plunge runs its rows and the level's own exit puts him out on
-#     the bank at (984,686)
+#   → "the water is gone: 3 creatures and 2 balloons come out of it", then
+#     "the ryba hits the lion for 20 at (1090,680): energy 40" — and no
+#     `A_DOSTAL`: the plunge runs its rows and the level's own exit puts
+#     him out on the bank at (984,686)
 # BALLOONS (`BAL`, six on ZARIA.01): the reference's shipped pickup path
 # (PR-536) — the pickup is skipped outright at full energy, it gives +32
 # and never past 100, and its authored `A_DEAD` (`bal_dym`) is the pop.
@@ -1334,10 +1335,21 @@ cargo run -p ll_game -q -- --dry-falls --spawn "1090,620" --energy 60 \
 # showing (`shown_state_sprite`, `Balloon::showing`) — reading the same
 # rows out of the placement's first state drew frame 0..5 of the balloon
 # itself, so the pop looked like the balloon shaking.
-cargo run -p ll_game -q -- --spawn "1262,420" --energy 60 --script "i0.5,w0.3,j0.6,w0.2,j0.6"
-#   → "the balloon at (1270,460) pops: energy 92" — and the same run
-#     without `--energy` pops nothing at all, as the original does
-cargo run -p ll_game -q -- --spawn "1262,420" --energy 60 --steps 95 \
+# TWO OF THE SIX HANG IN THE LEVEL'S OWN WATER — (1270,460) in the column
+# of its middle fall, (990,608) at the near edge of its lake — and they
+# wait there with everything else the level put in that water until the
+# supply is cut: one predicate and one release for the fish, the spider and
+# the balloons (`Supply::lives_in_the_water`, `split_in_the_water`,
+# `lake_answers_what_it_held`; the user, 2026-11-30: "baloon below water
+# should appears after water dissapears same way like fishes and spider").
+# With the falls running there is nothing at (1270,460) to pop, so these
+# recipes start with the supply cut (`--dry-falls`, see the falls above).
+cargo run -p ll_game -q -- --dry-falls --spawn "1262,420" --energy 60 \
+    --steps 700 --script "i0.5,w0.3,j0.6,w0.2,j0.6"
+#   → "the water is gone: 3 creatures and 2 balloons come out of it", then
+#     "the balloon at (1270,460) pops: energy 92" — and the same run without
+#     `--energy` pops nothing at all, as the original does
+cargo run -p ll_game -q -- --dry-falls --spawn "1262,420" --energy 60 --steps 95 \
     --script "i0.5,w0.3,j0.6" --shot pop.png
 #   → the burst mid-flight above his head, on `bal_dym`'s own rows; the
 #     same step, three runs, draws the same scenario (`--steps`)
@@ -1864,7 +1876,12 @@ RUST_LOG=info,ll_game::sound=debug  # the lion's own verbs, same one line each:
 #   [DEBUG ll_game::sound] sound: jump.wav plays for 642 ms at the asked rate
 # Nothing about the run changes: `--spawn "1150,660" --steps 400 --script
 # "a1"` with `--mute` and without it both write
-# 13ea3c38cf5a90b4237ce8815d8bf70ca3352cf2811e77ac013c41731d8c9d89.
+# 0c463c00ee3378073a65f8abeb29c3530a8193b8a338400c43423dbe7b9baefc. (That
+# value moved once, on 2026-11-30, and the reason is the law above: the
+# walk used to end with "the balloon at (990,608) pops: energy 100", which
+# healed the dive's 10 straight back off the meter — and the balloon hung
+# in running water to do it. Now it waits under the water with the rest of
+# what the level put there, the dive is not healed, and the face shows 90.)
 cargo run -p ll_game -q -- --give stick --spawn "1455,225" --steps 500 \
     --script "e,e,a0.2,i0.3,x,i3"
 RUST_LOG=info,ll_game::sound=debug  # his hands: the work on a boulder,
@@ -1982,13 +1999,21 @@ cargo run -p ll_game -q -- --steps 700 --script "w6"
 #     slope (`sound::carry`: full at 150 px, gone past 450).
 # Every one of those scenarios ends on the same picture it ended on before
 # any of this existed, sound on or with `--mute`: `w4.9` from (1500,190)
-# at c6cb4d07…, `a1` from (1150,660) at 13ea3c38…, `a3` from (260,200) at
-# a693cea3…. Those three values moved once, on 2026-11-30, and only once:
-# the frame they end on is now the 16:9 picture, whose shape is the game's
-# and never the window's (see "The picture's shape"). A window the WM
-# hands back at 1280×721 — which is what this desktop does — now shows
-# exactly the 640×360 world px a 1280×720 one shows, where before the odd
-# pixel made the view 360.5 rows deep; the pin is steadier than it was.
+# at c6cb4d07…, `a1` from (1150,660) at 0c463c00…, `a3` from (260,200) at
+# a693cea3…. Two of the three have never moved. `a1` moved twice, both
+# times on 2026-11-30, and each time because the frame it ends on was not
+# the honest one: first the frame itself, which is now the 16:9 picture,
+# whose shape is the game's and never the window's (see "The picture's
+# shape") — a window the WM hands back at 1280×721, which is what this
+# desktop does, now shows exactly the 640×360 world px a 1280×720 one
+# shows, where before the odd pixel made the view 360.5 rows deep, so the
+# pin was less steady than it is — then the balloon: that walk used to end
+# with "the balloon at (990,608) pops: energy 100", the +32 of a balloon
+# hanging in the level's own RUNNING water healing the dive's 10 straight
+# off the meter. It waits under that water now, with the fish and the
+# spider, the meter stays at 90, and the face in the corner says so. (The
+# water's cost going 5 → 10 the same day moved no picture here for the
+# same reason: the pop topped him to full either way.)
 # THE TUNE. The level names it, the bundle carries it, the engine plays
 # it. `ZARIA1.DES`: `muzyka=zaria.mod`, and the SOUND record behind that
 # name is 177 836 bytes — exactly 1084 of header, 25 pattern slots of
@@ -2860,7 +2885,12 @@ cargo run -p ll_game -q -- --spawn "900,688" --steps 72 \
   draws none of its three. And what the level placed inside
   its water is not there while that water runs — the two `RYBA` in the
   pool and the `PAJAK` at the foot of the falls wait
-  (`Supply::lives_in_the_water`) and come out when the supply is cut.
+  (`Supply::lives_in_the_water`) and come out when the supply is cut, and
+  so do the two `BAL` balloons that hang in that same water — (1270,460)
+  in a fall's column and (990,608) at the near edge of the lake (the user,
+  2026-11-30: "baloon below water should appears after water dissapears
+  same way like fishes and spider": one predicate and one release for all
+  of it, `split_in_the_water` and `lake_answers_what_it_held`).
   That last part is the engine's reading too: no creature script of this
   level waits on a switch.
 - Going into the water is the lion's own script, not the level's: seven of
