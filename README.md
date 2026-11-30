@@ -14,7 +14,7 @@ formats and layer conventions; no architecture was copied from it.
 
 | Crate | Role |
 |---|---|
-| `crates/ll_format` | Hand-written, bounds-checked parsers for the legacy container formats (LLRS, PCX, PCM, SEQ, PAL, PLT, MOV, DES) with `thiserror` diagnostics. |
+| `crates/ll_format` | Hand-written, bounds-checked parsers for the legacy container formats (LLRS, PCX, PCM, SEQ, PAL, PLT, MOV, DES, MOD, IS) with `thiserror` diagnostics. |
 | `crates/ll_cook` | Offline conversion pipeline + `ll-cook` CLI: dumps legacy data (`dump`, `cat`) and bakes a level bundle (`cook`) into PNGs + a RON manifest. |
 | `crates/ll_render` | wgpu 30 renderer: orthographic camera, one instanced-quad pipeline, texture-batched sprites, two sprite draw modes (a frame's own pixels, or its edge only), offscreen render targets with pixel readback, and a window-surface lifecycle generic over any window provider. |
 | `crates/ll_game` | The ZARIA.01 vertical slice: winit event loop, asset loading, lion input + timeline animation, follow camera, creatures/gadgets/collectibles with a corner HUD, debug overlays. |
@@ -1731,6 +1731,35 @@ RUST_LOG=info  # and the level says of its tune, at load:
 # else. That run ends at cefa9acc… with the tune ON, exactly as it ends
 # with `--mute`: the tune is an output of the world like every other
 # sound, never an input to it.
+# THE CUTSCENE CODEC. A chapter's film carries the chapter's own name:
+# `ZARIA1.DES` is the chapter descriptor and `ZARIA1.IS` is its film —
+# the same naming the boot chain uses (LOGO, INTRO_P, PRAWA, KONIEC).
+# The reader is `crates/ll_format/src/is.rs`: header at 0x59/0x5B/0x5D,
+# chunks from 0x5F (`u8 kind, u32 len, u16 tail`), and ONE opcode
+# stream inside them — bands (SOLID/LUT1/LUT2/LUT4/RAW/SKIP/EOB over
+# four segment cursors — Mode X planar at 320×200, linear at 640×480)
+# interleaved with control (ESC = the movie's audio, PAL = a full
+# 6-bit palette, RPT8/RPT16 = the clock, END = a tail follows).
+# THERE IS NO FPS IN THE FILE: the clock is the AUDIO — PCM s16 LE at
+# 22 050 Hz fed in DMA blocks of 315 samples, 1/70 s each, and the DMA
+# interrupt counts a repeat down before fetching the next chunk (the
+# header byte 0x5D is its initial value, not a frame rate). So each
+# chunk is one frame held `repeat × 1/70 s`, and the pairing
+# `region bytes = repeat × 630` (mono) or `× 1260` (stereo) holds
+# chunk-for-chunk across every shipped file; the channel count follows
+# from the totals, never from a flag (measured: INTRO_P, PRAWA and
+# ZARIA1 mono; LOGO and KONIEC stereo). ZARIA1 is the proof of the
+# arithmetic: 243 chunks, 1 944 holds = 27.77 s, and 1 219 680 bytes
+# of mono audio run 27.66 s — a film ends when its audio does.
+# THE DECODE IS PINNED FRAME-FOR-FRAME against the reverse-engineered
+# reference decoder (`is_decode.py`, FNV-1a over every presented frame
+# plus the palette in force): PRAWA (silent — the clock works without
+# any PCM), LOGO (stereo, 171 held presentations from 125 frame
+# decodes — the codec holds a frame across audio-only chunks), ZARIA1
+# (the Mode X path) and KONIEC, in `crates/ll_format/tests/is.rs`.
+# PLAYING them is the open half: the cook converts a film, the game
+# blits frames against its audio clock — v0.2's intro and title
+# screens (ROADMAP).
 # THE LOOK OF THEM — what the original actually draws. Its power-ups are
 # PROPS with their own art, placed by the level that can offer them:
 # KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of

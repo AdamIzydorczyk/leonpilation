@@ -661,13 +661,18 @@ window-verified end to end.
 ## v0.2 — frame around the game
 
 Title/menu (`LEO` screen), intro & rights screens (`LOGO.IS`,
-`INTRO_P.IS`, `PRAWA.IS` — cook needs an `.IS` reader), level
-select gated to implemented levels, high-score/lives framing as
-authored. The music half of this is DONE ahead of the rest: the `.MOD`
-the level names is carried verbatim and rendered at load by
-`ll_format::modmusic`, its player verified bit-for-bit against the
-shipped game's own; the tune plays with the level, loops at its table's
-seam, and `M` hushes it.
+`INTRO_P.IS`, `PRAWA.IS`), chapter title films (`ZARIA1.IS` at level
+start), level select gated to implemented levels, high-score/lives
+framing as authored. The `.IS` reader is DONE ahead of the rest:
+`ll_format::is` decodes every shipped film byte-exactly against the
+original's own codec — container, band opcodes, palettes, and the
+clock, which is the audio's (DMA blocks of 1/70 s; no fps in the
+file). What remains is the cook converting a film to frames + PCM +
+per-frame holds and the game blitting them. The music half is DONE
+too: the `.MOD` the level names is carried verbatim and rendered at
+load by `ll_format::modmusic`, its player verified bit-for-bit against
+the shipped game's own; the tune plays with the level, loops at its
+table's seam, and `M` hushes it.
 Accept: from process start, through intro/menu, into a
 level, with sound.
 
