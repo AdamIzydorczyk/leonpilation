@@ -1227,12 +1227,30 @@ out onto the bank at (984,686). Test: the existing
 size too — `ENERGY_AT_START - 10.0`, one whole frame — next to the cost
 being paid exactly once per plunge.
 
-Also open from the user (2026-11-30), not started: the LIFE counter
-must be capped at 9; the `BAL` balloons under the water should be
-hidden while the lake runs and come out when it is cut, the way the
-fish and the spider under the falls already do; and the `SURPRISE`
-box's rotation should speed up at the pace the activated checkpoint
-crown does.
+THE LIFE COUNTER IS CAPPED AT NINE (the user, 2026-11-30: "verify that
+counter of lifes is caped at 9, if not fix it"). It was not capped:
+`grant` did `*lives += 1` for the box's `Effect::ExtraLife` with no
+ceiling, and the interface asks for `lives.to_string()` out of
+`hud_cyfryd`, the authored `cyfryd` digit strip, as ONE value — the belt's
+fruit count is a separate field drawn two glyphs wide (`hud_cyfry_m`,
+`{fruit:02}`), the life count is not. ZARIA.01 cannot reach the ceiling
+today: its two `SURPRISE` placements write `power.count=1,1` (`--easy`
+doubles them to `2,2`) and the level starts the lion at 5, so the most its
+boxes add is four — nine exactly. Live under `--easy --power life`, the
+near box pays twice ("an extra life — energy 100, 6 lives", then "…7
+lives") and goes. The cap is for the levels that place more charges, and
+at nine the offer is refused the way a balloon at full energy is refused:
+`draw.give` moves on down the level's own roster, so the box gives
+something else instead of wasting itself. `MAX_LIVES` is the ceiling;
+test `the_lives_the_interface_counts_stop_at_nine` — the counter fills to
+nine, a tenth offer returns false, and spending one opens the offer again
+(the cap is on the counter, not on the reward).
+
+Also open from the user (2026-11-30), not started: the `BAL` balloons
+under the water should be hidden while the lake runs and come out when
+it is cut, the way the fish and the spider under the falls already do;
+and the `SURPRISE` box's rotation should speed up at the pace the
+activated checkpoint crown does.
 
 Accept: from process start, through intro/menu, into a
 level, with sound.

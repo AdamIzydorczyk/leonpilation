@@ -1448,6 +1448,25 @@ cargo run -p ll_game -q -- --spawn "700,645" --steps 1200 \
 #     100, 6 lives". Drop `--power` and add `--seed 8`: the same run
 #     draws it at random; with `--energy 50 --seed 7` that box draws
 #     health instead — "…opens: health — energy 82, 5 lives".
+# THE LIFE COUNTER IS ONE DIGIT WIDE. `hud_cyfryd` is the authored
+# `cyfryd` strip asked for a single value — the belt's fruit count is a
+# different field drawn two glyphs wide (`hud_cyfry_m`, `{fruit:02}`) — and
+# the reward that adds a life had no ceiling on it, so a level placing
+# enough charges would have had the interface draw a second glyph (the
+# user, 2026-11-30: "verify that counter of lifes is caped at 9, if not
+# fix it"). ENGINE LAW: nine is the most it holds (`MAX_LIVES`), and a box
+# offering a tenth life refuses it exactly as it refuses a balloon at full
+# energy — `draw.give` moves down the level's own roster and the box hands
+# over something else instead of wasting itself. ZARIA.01 cannot reach the
+# ceiling: its two boxes write `power.count=1,1` (`--easy` doubles them to
+# `2,2`), so the most this level can add is four, landing on nine exactly.
+cargo run -p ll_game -q -- --easy --power life --spawn "700,645" --steps 2000 \
+    --script "j0.6,i0.4,j0.6,i0.4,j0.6,i0.4"
+#   (`-p ll_game` with `RUST_LOG=ll_game=info`) → the near box pays twice:
+#     "an extra life — energy 100, 6 lives", then "…7 lives" — and then
+#     "the question-mark box at (680,450) is out of picks and goes". What
+#     cannot be reached here is what the test pins:
+#     `the_lives_the_interface_counts_stop_at_nine`.
 cargo run -p ll_game -q -- --under armor --spawn "1660,590" \
     --steps 900 --script "w1.5"
 #   → "the lion's armor ends the nosorog at (1699,663): it reached him",

@@ -4380,6 +4380,17 @@ fn load_wind_ups(anims: &[StateTimeline]) -> BTreeMap<ItemKind, WindUp> {
 /// counts down.
 const START_LIVES: u32 = 5;
 
+/// The most the interface can count. `hud_cyfryd` is the authored
+/// `cyfryd` digit strip — ten frames, the ten digits — and the number
+/// it is asked to draw is this one value, so it is a single glyph: the
+/// same strip counts the fruit in the belt two glyphs wide
+/// (`hud_cyfry_m`, `format!("{fruit:02}")`), and the life count is not
+/// that field. So a reward stops at nine (the user, 2026-11-30: "verify
+/// that counter of lifes is caped at 9, if not fix it"): at nine an
+/// extra life is refused exactly as a balloon at full energy is refused,
+/// and the box that offered it goes on to hand over something else.
+const MAX_LIVES: u32 = 9;
+
 /// The lion's attacks, read from his own state records at level load:
 /// both weapons he carries — the machete (`A_FIGHT` family, `seq=fight`)
 /// and the packa (`A_FG_PACKA` family, `seq=fight2`) — each in the
@@ -5592,8 +5603,14 @@ fn grant(effect: Effect, lion: &mut Lion, powers: &mut Powers, lives: &mut u32) 
         // balloon law, the same +32 and the same cap, on the same verb.
         Effect::Health => lion.heal(BALLOON_ENERGY),
         // "Additional live": one more of the lives the interface counts,
-        // which is what a spent energy takes away again.
+        // which is what a spent energy takes away again — until the
+        // counter is full. At nine it is the balloon's refusal, not a
+        // reward (see `MAX_LIVES`), and the box goes on to give what it
+        // can give.
         Effect::ExtraLife => {
+            if *lives >= MAX_LIVES {
+                return false;
+            }
             *lives += 1;
             true
         }
@@ -8691,6 +8708,39 @@ mod tests {
             powers.active(Effect::InvertedControls),
             "the inversion is on him as well, and it changes nothing else"
         );
+    }
+
+    /// The life counter is one authored digit — `hud_cyfryd`, the
+    /// `cyfryd` strip asked for one value — so a reward stops at nine.
+    /// At nine it is refused exactly as a balloon at full energy is
+    /// refused, which sends the box on to what it CAN give rather than
+    /// wasting the box (the user, 2026-11-30: "verify that counter of
+    /// lifes is caped at 9, if not fix it").
+    #[test]
+    fn the_lives_the_interface_counts_stop_at_nine() {
+        let mut lives = START_LIVES;
+        let mut powers = Powers::default();
+        let mut lion = Lion::new(300.0, 500.0);
+        for count in START_LIVES..MAX_LIVES {
+            assert!(
+                grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
+                "a life is his to take while the digit can show it: {count}"
+            );
+        }
+        assert_eq!(lives, MAX_LIVES, "the counter fills its one digit");
+        assert!(
+            !grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
+            "at nine the offer is refused, not wasted"
+        );
+        assert_eq!(lives, MAX_LIVES, "it never reaches a second glyph");
+        // The cap is on the counter, not on the reward: one spent and
+        // the box's offer is good again.
+        lives -= 1;
+        assert!(
+            grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
+            "at eight a life is his to take again"
+        );
+        assert_eq!(lives, MAX_LIVES, "and it fills the digit back up");
     }
 
     /// The whole of the inversion is one answer, given once, to the
