@@ -894,31 +894,7 @@ impl Game {
             .manifest
             .objects
             .iter()
-            .map(|o| {
-                if creatures::is_actor(o) || machinery_of(o).is_some() || machine_owns(o) {
-                    return None; // their own state machines drive them
-                }
-                let anim = o.anims.first()?;
-                (!anim.timeline.is_empty()).then(|| {
-                    let tl = StateTimeline {
-                        state: anim.state.clone(),
-                        sheet: anim.sheet.clone(),
-                        timeline: anim.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
-                        art: Vec::new(),
-                        commands: Vec::new(),
-                        moves: Vec::new(),
-                        loops: Vec::new(),
-                        transitions: Vec::new(),
-                        atc: Vec::new(),
-                        sound: anim.sound.clone(),
-                        time: anim.time,
-                        pull: Vec::new(),
-                    };
-                    let mut a = Animator::new();
-                    a.set_timeline(&tl, Tempo::LegacyLoop);
-                    a
-                })
-            })
+            .map(object_animator)
             .collect();
         self.creatures = level
             .manifest
@@ -5571,6 +5547,61 @@ impl SurpriseBox {
     }
 }
 
+/// The level's question-mark boxes (`SURPRISE`). Their `A_IDLE` rows are
+/// the turning of the box; what a box holds and spends is `SurpriseBox`.
+fn is_surprise_box(obj: &PlacedObject) -> bool {
+    obj.kind.eq_ignore_ascii_case("SURPRISE")
+}
+
+/// The animator a placement draws itself with while nothing else owns it
+/// — an animal, a machine or a piece of the level's machinery has its own
+/// state machine (`creatures::is_actor`, `machine_owns`, `machinery_of`).
+/// Its first state is its rest state and its row list is its picture.
+///
+/// ONE EXCEPTION, and it is a shared clock. A question-mark box TURNS:
+/// its `A_IDLE` is 31 rows of 200 at the row clock — row for row what
+/// the level's crown writes for the turn it makes once the lion reaches
+/// it (`A_TWIST`, `Crown`) — and a crown's turn is run at the state-feed
+/// clock (`crown_twist_seconds`, `creatures::anim_seconds`) while a prop's
+/// rest loop plays the milliseconds exactly as written. Read that way the
+/// box turned four times slower than the crown whose picture it is (the
+/// user, 2026-11-30: "increasing rotation of question mark suprise box,
+/// to pace like activated checkpoint crown"). One turn clock for both: the
+/// box cycles its own rows in exactly the seconds the crown's twist comes
+/// to, and neither number is invented — both are sums of the rows the
+/// level wrote.
+fn object_animator(obj: &PlacedObject) -> Option<Animator> {
+    if creatures::is_actor(obj) || machinery_of(obj).is_some() || machine_owns(obj) {
+        return None; // their own state machines drive them
+    }
+    let anim = obj.anims.first()?;
+    if anim.timeline.is_empty() {
+        return None;
+    }
+    let tl = StateTimeline {
+        state: anim.state.clone(),
+        sheet: anim.sheet.clone(),
+        timeline: anim.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
+        art: Vec::new(),
+        commands: Vec::new(),
+        moves: Vec::new(),
+        loops: Vec::new(),
+        transitions: Vec::new(),
+        atc: Vec::new(),
+        sound: anim.sound.clone(),
+        time: anim.time,
+        pull: Vec::new(),
+    };
+    let tempo = if is_surprise_box(obj) {
+        Tempo::Cycle(creatures::anim_seconds(anim))
+    } else {
+        Tempo::LegacyLoop
+    };
+    let mut a = Animator::new();
+    a.set_timeline(&tl, tempo);
+    Some(a)
+}
+
 /// How long a box's pop holds it, read off the level's own record: the
 /// `time=` word written on the box's `A_WAIT` state (ZARIA.01's two
 /// boxes both write 350 ms). A box whose state says no time pops for no
@@ -5612,7 +5643,7 @@ fn level_surprises(objects: &[PlacedObject], easy: bool) -> Vec<SurpriseBox> {
     objects
         .iter()
         .enumerate()
-        .filter(|(_, o)| o.kind.eq_ignore_ascii_case("SURPRISE"))
+        .filter(|(_, o)| is_surprise_box(o))
         .map(|(i, o)| {
             let authored = o.power.as_ref().map_or(0, |p| p.count.max(0) as u32);
             SurpriseBox {
@@ -8773,6 +8804,84 @@ mod tests {
             / 1000.0
             / creatures::TIME_FEED_SCALE;
         assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
+    }
+
+    /// The level wrote its question-mark box and its crown the SAME turn:
+    /// 31 rows of 200 apiece, the box's `A_IDLE`, the crown's `A_TWIST`.
+    /// The engine ran the crown's rows at the state-feed clock
+    /// (`crown_twist_seconds`) and a prop's rest loop at the milliseconds
+    /// exactly as written, so the box turned four times slower than the
+    /// crown whose turning it is (the user, 2026-11-30: "increasing
+    /// rotation of question mark suprise box, to pace like activated
+    /// checkpoint crown"). One clock for both, and the test asks the two
+    /// where they stand after the same half second: the same row of their
+    /// own turn — and the box on the old clock is nowhere near it.
+    #[test]
+    fn the_question_mark_box_turns_at_the_crown_turn_clock() {
+        let m = zaria();
+        let boxed = m
+            .objects
+            .iter()
+            .find(|o| is_surprise_box(o))
+            .expect("the level places its question-mark boxes");
+        let (ci, crowned) = m
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, o)| is_crown(o))
+            .expect("the level places its crown");
+        // The level's own words first: both turn the same picture, so
+        // asking them to turn at the same pace asks nothing invented.
+        let box_rows = &boxed.anims.iter().find(|a| a.state == "A_IDLE").unwrap();
+        let crown_rows = &crowned.anims.iter().find(|a| a.state == "A_TWIST").unwrap();
+        assert_eq!(
+            box_rows.timeline.len(),
+            crown_rows.timeline.len(),
+            "the same number of rows of turn"
+        );
+        assert!(
+            box_rows
+                .timeline
+                .iter()
+                .zip(&crown_rows.timeline)
+                .all(|(a, b)| a.1 == b.1),
+            "each row of one as long as the same row of the other"
+        );
+        // The box as the game builds it now, the crown as `step_crowns`
+        // builds it, and the box as this file built it before: the
+        // milliseconds as written.
+        let mut box_turns = object_animator(boxed).expect("a box turns on its own");
+        let box_tl = object_state_timeline(boxed, "A_IDLE").expect("a box writes its turn");
+        let mut box_slow = Animator::new();
+        box_slow.set_timeline(&box_tl, Tempo::LegacyLoop);
+        let mut crown_turns = Animator::new();
+        let crown_tl = object_state_timeline(crowned, "A_TWIST").expect("a crown writes its turn");
+        crown_turns.set_timeline(&crown_tl, Tempo::Cycle(crown_twist_seconds(&m.objects, ci)));
+        assert_eq!(box_turns.row(), 0, "all three begin at their first row");
+        for _ in 0..60 {
+            box_turns.advance(PHYS_DT);
+            box_slow.advance(PHYS_DT);
+            crown_turns.advance(PHYS_DT);
+        }
+        let rows = box_rows.timeline.len();
+        assert!(
+            box_turns.row() > 0 && box_turns.row() < rows,
+            "the box is mid-turn, not held at one end: row {} of {rows}",
+            box_turns.row()
+        );
+        assert_eq!(
+            box_turns.row(),
+            crown_turns.row(),
+            "the same row of the same turn in the same time: box {}, crown {}",
+            box_turns.row(),
+            crown_turns.row()
+        );
+        assert!(
+            box_slow.row() * 4 < box_turns.row(),
+            "the clock this file used before is the slow one: row {} against {}",
+            box_slow.row(),
+            box_turns.row()
+        );
     }
 
     /// What this level's question-mark boxes may hand over is what its

@@ -1279,8 +1279,49 @@ screen rows 240..300 cols 192..270 (the red of `balonik` over the lake's
 teal) and the `hud_energia` face at rows 320..358 cols 0..32. The other
 two pins are byte-exact.
 
-Also open from the user (2026-11-30), not started: the `SURPRISE` box's
-rotation should speed up at the pace the activated checkpoint crown does.
+THE QUESTION-MARK BOX TURNS AT THE CROWN'S CLOCK (the user, 2026-11-30:
+"increasing rotation of question mark suprise box, to pace like activated
+checkpoint crown"). The level wrote its two boxes and its crown the same
+turn: `SURPRISE`'s `A_IDLE` and `KORONA`'s `A_TWIST` are both 31 rows of
+200, row for row identical. The engine read those two row lists as
+different things — a reached crown's turn is built with
+`Tempo::Cycle(crown_twist_seconds)`, and `crown_twist_seconds` is
+`creatures::anim_seconds`, the rows' own length divided by
+`TIME_FEED_SCALE`, the ÷4 every other authored state here rides — while a
+placement with no state machine of its own got `Tempo::LegacyLoop`, the
+milliseconds exactly as written. Same picture, 1.55 s against 6.2 s. A
+rest loop is now asked what it is, and one that IS the crown's turn rides
+the crown's clock: `object_animator`, the animator builder `init` runs
+over every placement (the loop that used to be spelled out inline), picks
+`Tempo::Cycle(creatures::anim_seconds(anim))` for `SURPRISE` and leaves
+every other prop at its source tempo. `is_surprise_box` is the one answer
+for the class, and `level_surprises` asks it instead of matching the kind
+word inline.
+
+Checked where the box is the only thing moving: `--world-view --no-bg`
+frames the level at its own 1:1 scale and `--steps`/`--script` put the
+world's clock where asked, so one frame every 15 steps for one second is
+eight samples of the same box. New build: 8 different rows of its turn.
+Old build, the same eight samples: 5, each row held twice. And the two
+builds' pictures of the SAME step differ exactly there — 459 px inside
+two 20×22 areas, at world (684..704, 454..476) and (1724..1744,
+254..276), which is the two boxes' marks and nothing else in the whole
+2240×700 frame.
+
+Test: `the_question_mark_box_turns_at_the_crown_turn_clock`, against the
+real manifest. It first pins the thing the law leans on — that the two
+records ARE one turn, the same row count and row for row the same
+durations — then asks the box's animator, the crown's turn as
+`step_crowns` builds it, and the box as this file built it before, where
+they stand after the same 60 steps: the box and the crown on the same row
+of their turn, the old clock a quarter of the way there.
+
+The pinned frame of the `w4.9` scenario moved with it, c6cb4d07… →
+45408674…, and the diff says why: that walk's last frame has the box at
+(1720,250) in it, and 239 px inside one 20×22 area at cols 544..564 rows
+238..260 — that box's mark — is all that differs; the level, the lion and
+the interface are pixel for pixel what they were. The other two pins are
+byte-exact.
 
 Accept: from process start, through intro/menu, into a
 level, with sound.

@@ -1517,6 +1517,32 @@ cargo run -p ll_game -q -- --under inverted --spawn "700,645" \
 # honours for every other class's pacing rows). When the last charge is
 # spent the box goes, which is what the original's `-1` in the box's own
 # energy field does to any object.
+# THE BOX TURNS, AND IT TURNS AT THE CROWN'S CLOCK (the user, 2026-11-30:
+# "increasing rotation of question mark suprise box, to pace like activated
+# checkpoint crown"). `A_IDLE` is 31 rows of 200 — row for row, count for
+# count and duration for duration, the same turn the level's crown writes
+# for `A_TWIST` (see the crown below: one turn per 1.55 s). The engine ran
+# the crown's rows at the state-feed clock (`crown_twist_seconds`,
+# `creatures::anim_seconds`) and a prop's rest loop at the milliseconds
+# exactly as written, so the box turned once per 6.2 s: the same picture,
+# four times slower than the thing whose turning it is. One turn clock for
+# both now (`object_animator` → `Tempo::Cycle(anim_seconds)`): 31 rows of
+# 50 ms, the same 1.55 s, and both numbers are sums of the rows the level
+# wrote, not a speed someone chose. Checked where the box is the only thing
+# moving — `--world-view --no-bg`, the level at its own 1:1 scale, one
+# frame every 15 steps for a second of the world's clock — the mark passes
+# through 8 different rows of its turn in those 8 samples; on the old clock
+# the same 8 samples show 5, each row held twice. The turn is a state of
+# the placement, so it stops while the box is spent on a pick: the `A_WAIT`
+# hold above still draws its one held row, and the turn goes on afterwards.
+cargo run -p ll_game -q -- --no-bg --world-view --spawn "680,600" \
+    --script "i1" --steps 120 --shot box-turn.png
+#   → the "?" of the box at (680,450) drawn mid-turn: one second of the
+#     world's clock is row 20 of its 31, a row the milliseconds-as-written
+#     clock only reaches three seconds later
+# THE CROWN AND THE BOX SHARE NOTHING ELSE: the crown's turn starts at the
+# touch and never ends (`Crown::turned`), the box's is its rest state and
+# runs from the first frame of the level; what they share is the clock.
 cargo run -p ll_game -q -- --easy --spawn "700,645" --steps 6000 \
     --script "i0.3,j0.55,a0.15,i0.4,j0.55,i1.0,a2.0,i0.8,\
 i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
@@ -1864,7 +1890,7 @@ RUST_LOG=info,ll_game::sound=debug  # and the level says, in its own words:
 # (both halves of `--spawn "260,200" --steps 500 --script "a3"` write
 # a693cea36a737f3077ee1029240ccecde2a7b3f521cb14392d7080afbd956b7d); with
 # sound on, `--spawn "1500,190" --steps 600 --script "w4.9"` still ends at
-# c6cb4d07d757a54a6431f3e36204308bddb3c06b31dc9976779006f5977b5668 — the
+# 4540867407946da84208f441ad3e1083ef5ab0c86c0123aebe3b6aca09be2edb — the
 # audio thread never reaches the simulation.
 cargo run -p ll_game -q -- --spawn "1150,660" --steps 400 --script "a1"
 RUST_LOG=info,ll_game::sound=debug  # the lion's own verbs, same one line each:
@@ -1999,21 +2025,28 @@ cargo run -p ll_game -q -- --steps 700 --script "w6"
 #     slope (`sound::carry`: full at 150 px, gone past 450).
 # Every one of those scenarios ends on the same picture it ended on before
 # any of this existed, sound on or with `--mute`: `w4.9` from (1500,190)
-# at c6cb4d07…, `a1` from (1150,660) at 0c463c00…, `a3` from (260,200) at
-# a693cea3…. Two of the three have never moved. `a1` moved twice, both
-# times on 2026-11-30, and each time because the frame it ends on was not
-# the honest one: first the frame itself, which is now the 16:9 picture,
-# whose shape is the game's and never the window's (see "The picture's
-# shape") — a window the WM hands back at 1280×721, which is what this
-# desktop does, now shows exactly the 640×360 world px a 1280×720 one
-# shows, where before the odd pixel made the view 360.5 rows deep, so the
-# pin was less steady than it is — then the balloon: that walk used to end
-# with "the balloon at (990,608) pops: energy 100", the +32 of a balloon
-# hanging in the level's own RUNNING water healing the dive's 10 straight
-# off the meter. It waits under that water now, with the fish and the
-# spider, the meter stays at 90, and the face in the corner says so. (The
-# water's cost going 5 → 10 the same day moved no picture here for the
-# same reason: the pop topped him to full either way.)
+# at 45408674…, `a1` from (1150,660) at 0c463c00…, `a3` from (260,200) at
+# a693cea3…. Two of the three have never moved, and each time one of them
+# did it was because the frame it ends on was not the honest one. `a1`
+# moved twice, both on 2026-11-30: first the frame itself, which is now
+# the 16:9 picture, whose shape is the game's and never the window's (see
+# "The picture's shape") — a window the WM hands back at 1280×721, which is
+# what this desktop does, now shows exactly the 640×360 world px a
+# 1280×720 one shows, where before the odd pixel made the view 360.5 rows
+# deep, so the pin was less steady than it is — then the balloon: that walk
+# used to end with "the balloon at (990,608) pops: energy 100", the +32 of
+# a balloon hanging in the level's own RUNNING water healing the dive's 10
+# straight off the meter. It waits under that water now, with the fish and
+# the spider, the meter stays at 90, and the face in the corner says so.
+# (The water's cost going 5 → 10 the same day moved no picture here for the
+# same reason: the pop topped him to full either way.) `w4.9` moved once,
+# the same day, and the reason is the question-mark box at (1720,250): that
+# walk's last frame has that box in it, and the row of its turn it stands
+# on at step 600 is another row once the box turns at the crown's clock
+# (see the boxes, above). A picture-diff of the two frames is 239 px inside
+# one 20×22 area at cols 544..564, rows 238..260 — the mark of the "?" and
+# nothing else; the level, the lion and the interface are pixel for pixel
+# what they were.
 # THE TUNE. The level names it, the bundle carries it, the engine plays
 # it. `ZARIA1.DES`: `muzyka=zaria.mod`, and the SOUND record behind that
 # name is 177 836 bytes — exactly 1084 of header, 25 pattern slots of
@@ -2229,7 +2262,9 @@ cargo run -p ll_game -q -- --under armor --spawn "700,645" \
 # time-fed object state rides (`TIME_FEED_SCALE`) — and it writes NO gate
 # and NO transition of its own, so the state has no way out: reached, the
 # crown turns, and keeps turning, one turn per 1.55 s, for as long as the
-# level runs. Its `A_DEAD` names NO frame at all, so the crown is never
+# level runs — and it is that 1.55 s the level's question-mark boxes ride
+# now, because their `A_IDLE` writes the identical 31 rows of 200 (see the
+# boxes above). Its `A_DEAD` names NO frame at all, so the crown is never
 # taken either. (This was read wrong here before: the engine treated the
 # rows as a countdown, put the placement back on its one-frame `A_IDLE`
 # when they finished, and never re-armed it — one turn and a still crown,
@@ -2620,6 +2655,10 @@ the level rather than like an engine guessing:
   Playing BY_X on a millisecond clock buzzes (a worm cycle in 36 ms ≈
   14× the lion's tempo — the pacing bug this law prevents).
   Idle/ambient loops play at source tempo; only walk tempo is tuned.
+   ONE rest loop is not: the question-mark box's `A_IDLE` is a turn, and
+   its 31 rows of 200 are row for row what the level's crown writes for
+   its `A_TWIST`, so the box rides the crown's clock — 50 ms a row, one
+   turn per 1.55 s (`object_animator`, `Tempo::Cycle`).
 - Layer order: `plan1` (back, parallax ~40%) → `plan2` (~70%) →
   `plan3` / gameplay (100%). Within the gameplay pass, backdrop kinds
   (`PICT`, `ANIBACK`, `ANITAB`, `WODA`, and the decorative `PALMA`
