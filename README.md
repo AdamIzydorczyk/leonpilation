@@ -92,6 +92,11 @@ where the level ends up once its three boulders have been worked and seated.
 It is the same first tick the play reaches on its own — the supply is cut,
 the pool goes still, and what the level placed inside its water comes out of
 it — so that part of the level is a one-line scenario instead of an errand.
+`--climbs-down` starts the level with its ladders and ropes already let down,
+which is the state the level's own trigger reaches — the fling onto the
+opening ladder, a jump to a hanging rope. Climbing is the one mechanism of
+this level whose route to the first rung runs through the catapult, and a
+mechanism has to be checkable from one command like every other part of it.
 `--mute` runs the level silent — its samples and its tune both. By
 default the level's OWN samples play
 through the machine's output device at the rates the level asked for (see
@@ -2485,9 +2490,29 @@ the level rather than like an engine guessing:
 - Climbing: a PARKED ladder/rope (its `K_NEVER` gate) offers its
   extended art box as a `ClimbZone` (`climb_zone` → `Lion::set_climb`,
   same ±18 px offer window as the trigger slack). Up/down inside it
-  swaps the platformer laws for a constant-speed hand-over-hand
-  slide (`CLIMB_SPEED`, no gravity, body drawn onto the rung
-  column); holding still hangs on and the climb pose FREEZES — the
+  swaps the platformer laws for a steady hand-over-hand climb (no
+  gravity, body drawn onto the rung column) at a pace MEASURED OFF THE
+  POSE THAT DRAWS IT — `climb_pace_px_per_s`: a climbing hand keeps its
+  grip while the body rises to it, so what one cycle of the pose climbs
+  is exactly how much lower the gripping hand sits above his feet in the
+  frames that follow, summed around the cycle and divided by those same
+  rows' seconds at the ÷4 state-feed clock. This level measures 31 px/s
+  up a ladder — its ladder art repeats its rungs every 16-17 px, so one
+  cycle of that pose climbs exactly one rung — and 59 px/s up a rope;
+  the record's own climbing pace sits between them (the pickaxe writes
+  `m 9,-40` on a pass of its rows, 40 px a second), which is the
+  cross-check. A measured pace outside `CLIMBABLE_PACE_LIMITS` is not a
+  climb a player can steer, and a level with no climb art at all falls
+  back to that 40 px/s (`lion::CLIMB_PACE_FALLBACK_PX_PER_S`). There is
+  no speed written beside the animation any more, and that is the point:
+  one was — 150 px/s — and at a pose cycle of half a second the body
+  rose nearly four times as fast as the frames pulled, so the lion
+  climbed past his own hands (the user, 2026-11-30: "animation of
+  clawling is to slow"). The pose itself plays its authored rows at the
+  state-feed clock, untouched (`A_WSP` 2200 / `A_WSP_LIN` 1700 row-ms,
+  ÷4 = 0.55 s and 0.425 s a cycle). Check it from one command with
+  `--climbs-down`: held Up at (530,650) rises 59 px a second, at
+  (200,683) 31. Holding still hangs on and the climb pose FREEZES — the
   animation advances only while the grip actually moves. Space hops
   off; at either end a walk-off steps onto that floor (the authored
   ends sit exactly on the floor/platform lines). Pushing UP at the

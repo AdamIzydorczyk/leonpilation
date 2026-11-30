@@ -148,6 +148,14 @@ struct Args {
     /// it, so that part of the level is a scenario and not an errand.
     #[arg(long, hide = true)]
     dry_falls: bool,
+    /// Test aid: start the level with its ladders and ropes already let
+    /// down — the state the level's own trigger reaches (the fling onto
+    /// the opening ladder, a jump to a hanging rope). Climbing a rung has
+    /// to be checkable from one command like every other part of this
+    /// level, and on ZARIA.01 the route to the first rung runs through
+    /// the catapult.
+    #[arg(long, hide = true)]
+    climbs_down: bool,
     /// The game's difficulty word, set. The original doubles every
     /// question-mark box's authored `count=` when it is set
     /// (`0x3e64e: mov eax,ds:0xa9ab4; test eax,eax; 0x3e657: add
@@ -954,6 +962,25 @@ impl Game {
             );
         }
         self.gadgets = level_gadgets(&level.manifest.objects);
+        // `--climbs-down`: the level's ladders and ropes, already let down
+        // to the state their own trigger parks them in. Nothing else is
+        // arranged by hand — the grip window, the pose and the climb are
+        // the level's from the first tick.
+        if self.args.climbs_down {
+            let mut let_down = 0;
+            for g in self.gadgets.iter_mut() {
+                let obj = match level.manifest.objects.get(g.src_index) {
+                    Some(o) => o,
+                    None => continue,
+                };
+                let climbable = obj.kind.eq_ignore_ascii_case("LINA")
+                    || obj.kind.eq_ignore_ascii_case("DRABINKA");
+                if climbable && g.park(obj) {
+                    let_down += 1;
+                }
+            }
+            log::info!("--climbs-down: {let_down} ladder/rope let down at start");
+        }
         // The level's walking surface, built first: the boulders of the
         // cliff head are placed ON it (their authored position is where
         // they are dropped from) and it is the route they roll along.
@@ -1450,7 +1477,24 @@ impl Game {
             let input = steer_input(&self.powers, input);
             if let Some(terrain) = &mut self.terrain {
                 let from_x = lion.x;
-                lion.set_climb(climb_zone(&self.gadgets, level, lion));
+                // The climbable is offered WITH the clock of the pose that
+                // draws it: the climb then rises one pull per cycle of
+                // those rows, so a hand keeps the grip it took
+                // (`Lion::set_climb`, `lion::CLIMB_PULL_PX`).
+                let zone = climb_zone(&self.gadgets, level, lion);
+                // The climbable is offered WITH the pace its own art draws:
+                // the body may only rise as fast as the pose pulls itself
+                // up, so a hand keeps the grip it took
+                // (`climb_pace_px_per_s` → `Lion::set_climb`).
+                let pose = if zone.is_some_and(|z| z.rope) {
+                    &self.rope_timeline
+                } else {
+                    &self.ladder_timeline
+                };
+                let pace = pose
+                    .as_ref()
+                    .and_then(|tl| climb_pace_px_per_s(&level.manifest, tl));
+                lion.set_climb(zone, pace.unwrap_or(0.0));
                 // The level's water, offered like a climbable is: the
                 // lion's own states decide when he goes into it. Every
                 // fall that still runs is part of that water this tick.
@@ -2157,15 +2201,20 @@ impl Game {
                 .as_ref()
                 .or(self.idle_timeline.as_ref())
                 .map(|t| (t, Tempo::LegacyLoop)),
-            // Hand-over-hand loops, authored row lengths at the state
-            // feed scale (A_WSP 2200 / A_WSP_LIN 1700 row-ms, ÷4).
+            // Hand-over-hand: the authored rows at the state-feed clock,
+            // exactly as the record wrote them (A_WSP: 300, eight rows of
+            // 200, 300 = 2200 row-ms; A_WSP_LIN: 300 then seven of 200 =
+            // 1700; at ÷4 that is 0.55 s and 0.425 s a cycle). The
+            // climb's PACE comes out of this clock and these frames
+            // (`climb_pace_px_per_s` → `Lion::set_climb`), so the arms
+            // and the travel cannot drift apart again.
             Action::Climb => if lion.climbing_rope() {
                 &self.rope_timeline
             } else {
                 &self.ladder_timeline
             }
             .as_ref()
-            .map(|t| (t, Tempo::Cycle(if lion.climbing_rope() { 0.425 } else { 0.55 }))),
+            .map(|t| (t, Tempo::StateFeedFrom(0))),
         };
         if let Some((tl, tempo)) = timeline {
             lion.animator().set_timeline(tl, tempo);
@@ -4036,6 +4085,60 @@ fn row_ticks(ms: u32) -> i64 {
 fn row_start_ticks(tl: &StateTimeline, row: usize) -> i64 {
     row_ticks(tl.timeline.iter().take(row).map(|(_, d)| *d).sum())
 }
+
+/// The pace a climb may go at, read off the art that draws it: the pull
+/// one cycle of the pose shows, over the clock those very rows run at.
+///
+/// A climbing hand keeps its grip while the body rises to it, so what a
+/// row's successor climbs is exactly how much LOWER the gripping hand sits
+/// above his feet in that successor: the top of a frame's art IS that hand
+/// (`ll_cook` crops a frame to its ink and stands it on his feet), and the
+/// drops around the whole cycle are that cycle's climb. Divide it by the
+/// cycle's own seconds — the record's row-ms at the ÷4 state-feed clock,
+/// the clock `Action::Climb` plays those rows at — and the picture pulls
+/// itself up at the pace it draws. Nothing is invented: the reported
+/// trouble was a body rising at 150 px/s on art that draws a third of
+/// that, which reads as a lion climbing past his own hands (the user,
+/// 2026-11-30: "animation of clawling is to slow").
+///
+/// The answer is also required to be a pace a player can steer — inside
+/// the band of this level's other ways up (`CLIMBABLE_PACE_LIMITS`) —
+/// because art that measures outside it is art this engine should not
+/// build a climb out of. `None` sends the climb to the record's own
+/// climbing pace (`lion::CLIMB_PACE_FALLBACK_PX_PER_S`), as a bundle
+/// with no climb art does.
+fn climb_pace_px_per_s(manifest: &Manifest, tl: &StateTimeline) -> Option<f32> {
+    let sheet = manifest.sheets.iter().find(|s| s.name == tl.sheet)?;
+    let rows = &tl.timeline[tail_loop_start(tl)..];
+    let last = rows.last()?;
+    if rows.len() < 2 {
+        return None;
+    }
+    // The gripping hand's height above his feet, one frame of the cycle
+    // at a time, the last row followed back round to the first.
+    let hand_above_feet = |frame: usize| sheet.frames.get(frame).map(|f| f.anchor.y as f32);
+    let mut pull = 0.0f32;
+    let mut seconds = 0.0f64;
+    let mut prev = hand_above_feet(last.0)?;
+    for (frame, ms) in rows {
+        let now = hand_above_feet(*frame)?;
+        pull += (prev - now).max(0.0);
+        prev = now;
+        seconds += f64::from(*ms);
+    }
+    seconds /= 1_000.0 * f64::from(lion::ROW_MS_PER_S);
+    let pace = (pull > 0.0 && seconds > 0.0).then(|| (f64::from(pull) / seconds) as f32);
+    pace.filter(|p| CLIMBABLE_PACE_LIMITS.contains(p))
+}
+
+/// The band a measured climbing pace has to fall in to be a climb: the
+/// level's own pickaxe climb of the rock (40 px/s, its `m 9,-40` at a
+/// pass a second) is in the middle of it, and both edges are a long way
+/// from anything this level's art measures (31 px/s up its ladders, 42
+/// up its ropes). Below the floor a climb is an errand the player cannot
+/// finish; above the ceiling the arms stop being the picture's motion,
+/// which is the very thing this measures against.
+const CLIMBABLE_PACE_LIMITS: std::ops::RangeInclusive<f32> = 20.0..=80.0;
 
 /// A state's rows at the clock their ART plays at: the milliseconds each
 /// row writes, summed, in seconds. `Tempo::LegacyHold` and `LegacyLoop`
@@ -7677,6 +7780,44 @@ mod tests {
             p.chop, 96,
             "the ninth row of ten: the `m 9,-40` row, at the uniform steps the art cycles at"
         );
+    }
+
+    /// A climb goes at the pace its own art pulls at, and this level's
+    /// two climbs measure it: `A_WSP`'s ten rows sit the gripping hand
+    /// 17 px LOWER above his feet across one cycle of its 2200 row-ms
+    /// (0.55 s), and `A_WSP_LIN`'s eight rows 25 px across its 1700
+    /// (0.425 s) — 31 px/s up a ladder, 59 px/s up a rope. Which is what
+    /// the two props are actually worth: the ladder art repeats its rungs
+    /// every 16-17 px, so one cycle of that pose climbs exactly one rung.
+    ///
+    /// The record says the same kind of thing read the other way: the one
+    /// climb that writes its own lift, `A_KILOF`, carries `m 9,-40` on a
+    /// pass of 120 ticks — 40 px a second, which
+    /// `the_pickaxe_pull_reads_its_blow_from_its_own_rows` pins — between
+    /// the two the art measures. Before this, a number written beside the
+    /// animation sent the body up at 150 px/s on art that draws a third
+    /// to a half of that, and the lion climbed past his own hands (the
+    /// user, 2026-11-30: "animation of clawling is to slow").
+    #[test]
+    fn a_climb_goes_at_the_pace_its_own_art_pulls_at() {
+        let m = zaria();
+        for (state, art, want) in [
+            ("A_WSP", "climb", 30.9f32),
+            ("A_WSP_LIN", "climb_r", 58.8),
+        ] {
+            let tl = find_timeline(&m.animations, state, art).expect("the climb's rows");
+            let pace = climb_pace_px_per_s(&m, tl).expect("and its frames draw a pull");
+            assert!(
+                (pace - want).abs() < 0.5,
+                "{state} measures {pace} px/s, expected {want}"
+            );
+            let record = lion::CLIMB_PACE_FALLBACK_PX_PER_S;
+            assert!(
+                pace / record > 0.5 && pace / record < 2.0,
+                "{state} at {pace} px/s is the record's own climbing pace \
+                 ({record} px/s), not a multiple of it"
+            );
+        }
     }
 
     /// The level's own bird, on the level's own ground: beaten on its

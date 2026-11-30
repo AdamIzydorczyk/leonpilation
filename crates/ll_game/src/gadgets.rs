@@ -109,6 +109,27 @@ impl Gadget {
         self.held
     }
 
+    /// Let this machine down to the state that simply STAYS — the one its
+    /// record parks behind (`K_NEVER`), which is exactly the state its
+    /// own trigger reaches in play: a ladder or rope extended to the
+    /// ground, ready to be gripped. Asked for by `--climbs-down` and
+    /// nothing else, because a mechanism the level only reaches after a
+    /// long route still has to be verifiable from one command, like every
+    /// other part of it. `false` is a machine with no such state.
+    pub fn park(&mut self, obj: &PlacedObject) -> bool {
+        let Some(at) = obj
+            .anims
+            .iter()
+            .position(|a| a.gate.as_deref() == Some("K_NEVER"))
+        else {
+            return false;
+        };
+        self.state = at;
+        self.held = true;
+        self.clock = 0.0;
+        true
+    }
+
     /// Which of the placement's authored states this machine is in —
     /// the one its `clock` is playing, and the one whose SHEET its
     /// frames belong to. The level's machines change state as they

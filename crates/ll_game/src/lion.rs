@@ -38,9 +38,18 @@ const APEX_THRESHOLD: f32 = JUMP_VELOCITY * 0.4;
 const MAX_FALL: f32 = 700.0; // 700 px/s * PHYS_DT = 5.8 px/tick, well under thin geometry
 const JUMP_CUT: f32 = 0.45; // release while rising → tap hop
 
-/// Hand-over-hand speed on a ladder/rope (px/s). A steady, controllable
-/// climb — not the ballistic jump arc — that the climb animation feeds.
-pub const CLIMB_SPEED: f32 = 150.0;
+/// The pace of a climb when the level gives the game nothing to measure
+/// with: no climb rows, or rows whose art draws no pull at all.
+///
+/// It is the record's own number. `A_KILOF` — the pickaxe up the rock,
+/// the only climb in any shipped level that writes its own lift — carries
+/// `m 9,-40` on the row of its pull, and its rows run a pass per second:
+/// forty px a pull, forty px a second. Measured off the frames of this
+/// level's ladder and rope art, their own cycles draw 17 px in 0.55 s and
+/// 25 px in 0.425 s — 31 px/s up a ladder, 59 up a rope — the same pace
+/// (`main::climb_pace_px_per_s` reads the art and uses THAT; this is
+/// only what a bundle with no climb art falls back to).
+pub const CLIMB_PACE_FALLBACK_PX_PER_S: f32 = 40.0;
 
 /// The climb OUT at the top: a plain straight rise over the edge
 /// (~13 px at constant speed) with the pose held — no exit animation
@@ -260,9 +269,9 @@ pub enum Tempo {
     /// milliseconds the record writes, DIVIDED by [`ROW_MS_PER_S`] —
     /// the ÷4 every other authored state here runs at. Kept apart from
     /// `LegacyLoopFrom` because that one plays the milliseconds exactly
-    /// as they read, and a state whose rows this engine has RE-TIMED
-    /// among themselves (`main::keep_time_with_the_tune`) needs the clock
-    /// they are now timed against, not the ones the record wrote.
+    /// as they read, and a state whose rows this engine runs at the
+    /// feed scale — the work states, the climb — needs the clock they
+    /// are timed against, not the ones the record wrote.
     /// `from` is the row its tail begins at: the rows before it are the
     /// way in, played once.
     StateFeedFrom(usize),
@@ -601,6 +610,11 @@ pub struct Lion {
     climbing: bool,
     /// Which pose family the current climb uses (ladder vs rope).
     climbing_rope: bool,
+    /// The climb's pace in px/s, handed over with the zone
+    /// (`set_climb`): the pull the pose's own frames draw, over the
+    /// clock those same rows run at. The climb has no pace of its own —
+    /// a hand must keep the grip it took.
+    climb_px_per_s: f32,
     /// A pickaxe place the level offered this tick (see `ChiselZone`),
     /// set by the caller before each `step`; None otherwise.
     chisel: Option<ChiselZone>,
@@ -1167,9 +1181,25 @@ pub struct ChiselZone {
 }
 
 impl Lion {
-    /// Offer (or withdraw) a climbable for the next tick.
-    pub fn set_climb(&mut self, zone: Option<ClimbZone>) {
+    /// Offer (or withdraw) a climbable for the next tick, together with
+    /// the pace of the pose that draws it — the pull its own frames show,
+    /// over the clock those rows run at (`px_per_s`; 0 = this level has
+    /// no climb art to measure, and the climb falls back to the record's
+    /// own climbing pace).
+    ///
+    /// The pace belongs to the caller because the pose belongs to the
+    /// caller: the game picks `A_WSP` or `A_WSP_LIN` by which kind is
+    /// gripped, and the body may only rise as far as those frames pull
+    /// themselves up (the user, 2026-11-30: "animation of clawling is to
+    /// slow" — at 150 px/s he passed his own hands twice over).
+    pub fn set_climb(&mut self, zone: Option<ClimbZone>, px_per_s: f32) {
         self.climb = zone;
+        self.climb_px_per_s = if px_per_s > 0.0 { px_per_s } else { CLIMB_PACE_FALLBACK_PX_PER_S };
+    }
+
+    /// The climb's rise per physics tick.
+    fn climb_px_per_tick(&self) -> f32 {
+        self.climb_px_per_s * PHYS_DT
     }
 
     /// Which climb pose the current climb draws (rope vs ladder).
@@ -2055,6 +2085,7 @@ impl Lion {
             climb: None,
             climbing: false,
             climbing_rope: false,
+            climb_px_per_s: CLIMB_PACE_FALLBACK_PX_PER_S,
             wind_tool: None,
             climbing_moving: false,
             chisel: None,
@@ -2737,9 +2768,10 @@ impl Lion {
 
         // Ladder / rope climbing: the caller offers the rung column of
         // an extended gadget via `set_climb`. Grab it with up/down and
-        // the ordinary laws swap for a steady hand-over-hand slide at
-        // CLIMB_SPEED, body gripped to the column, no gravity — hold
-        // still and you hang on. Let go, walk off, or reach either end
+        // the ordinary laws swap for a steady hand-over-hand slide — one
+        // pull per cycle of the pose that draws it, body gripped to the
+        // column, no gravity — and holding still means hanging on. Let
+        // go, walk off, or reach either end
         // and the platformer step resumes (the ladder ends sit ON the
         // floor/platform lines, so release there means standing).
         if let Some(z) = self.climb {
@@ -2805,7 +2837,7 @@ impl Lion {
                         0.0
                     };
                     let y_before = self.y;
-                    self.y = (self.y + dir * CLIMB_SPEED * PHYS_DT).clamp(z.top, z.bottom);
+                    self.y = (self.y + dir * self.climb_px_per_tick()).clamp(z.top, z.bottom);
                     self.climbing_moving = (self.y - y_before).abs() > 0.001;
                     self.prev_jump_held = input.jump_held;
                     return;
@@ -4007,12 +4039,19 @@ mod tests {
     }
 
     // A ladder column over the flat floor: rungs x 190..232, y 510..680.
+    /// The climb's pace, handed over with the zone exactly as the game
+    /// does it: the pull the pose's frames draw over the clock of those
+    /// rows. What the pose draws is the level's art, not this module's
+    /// business — `main::climb_pace_px_per_s` reads it; the lion only
+    /// ever rises at the number he is given.
+    const CLIMB_PACE: f32 = 80.0;
+
     fn ladder_zone() -> ClimbZone {
         ClimbZone { left: 190.0, right: 232.0, top: 510.0, bottom: 680.0, rope: false }
     }
 
     #[test]
-    fn climbing_up_a_ladder_moves_at_climb_speed_not_a_jump() {
+    fn a_climb_rises_at_the_pace_its_pose_is_given() {
         let mut lion = Lion::new(210.0, 680.0);
         let terrain = flat_terrain();
         settle(&mut lion, &terrain);
@@ -4030,14 +4069,33 @@ mod tests {
                 throw_pressed: false,
             };
         for _ in 0..60 {
-            lion.set_climb(Some(ladder_zone()));
+            lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
             lion.step(&up, &terrain, 2240.0);
         }
-        // 0.5 s hand-over-hand: ~75 px up, on the rungs, never a jump arc.
-        assert!((lion.y - (680.0 - 75.0)).abs() < 6.0, "y={}", lion.y);
+        // 0.5 s of the grip at the pace he was given: 40 px, hand over
+        // hand, on the rungs — never a jump arc, and never the 75 px this
+        // climb moved while its speed and its animation were two unrelated
+        // numbers, which put the lion past his own hands twice over.
+        assert!(
+            (lion.y - (680.0 - CLIMB_PACE * 0.5)).abs() < 3.0,
+            "y={}",
+            lion.y
+        );
         assert_eq!(lion.action(), Action::Climb);
         assert_eq!(lion.x, 211.0, "gripped to the rung column centre");
         assert!(!lion.grounded());
+        // Half a second MORE of the same grip is half a pull more: the
+        // rise is the pace over the time, so a pose cannot be outrun and
+        // a climb cannot be stalled by a frame boundary.
+        for _ in 0..60 {
+            lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+            lion.step(&up, &terrain, 2240.0);
+        }
+        assert!(
+            (lion.y - (680.0 - CLIMB_PACE)).abs() < 4.0,
+            "a whole second of the grip is one whole pace: y={}",
+            lion.y
+        );
     }
 
     #[test]
@@ -4070,7 +4128,7 @@ mod tests {
                 throw_pressed: false,
             };
         for _ in 0..60 {
-            lion.set_climb(Some(ladder_zone()));
+            lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
             lion.step(&up, &terrain, 2240.0);
         }
         assert!(!lion.climbing, "the climb ended at the top");
@@ -4079,7 +4137,7 @@ mod tests {
         assert_ne!(lion.action(), Action::Climb);
         // Key stays held: no re-grip, no bounce — the lion simply stands.
         for _ in 0..120 {
-            lion.set_climb(Some(ladder_zone()));
+            lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
             lion.step(&up, &terrain, 2240.0);
         }
         assert!(!lion.climbing);
@@ -4105,11 +4163,11 @@ mod tests {
                 use_held: false,
                 throw_pressed: false,
             };
-        lion.set_climb(Some(ladder_zone()));
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
         lion.step(&up, &terrain, 2240.0);
         assert!(lion.climbing_moving(), "hand-over-hand while pushing up");
         for _ in 0..5 {
-            lion.set_climb(Some(ladder_zone()));
+            lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
             lion.step(&StepInput::default(), &terrain, 2240.0);
         }
         assert!(lion.climbing, "still gripping the ladder");
@@ -4137,7 +4195,7 @@ mod tests {
                 use_held: false,
                 throw_pressed: false,
             };
-        lion.set_climb(Some(ladder_zone()));
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
         lion.step(&up, &terrain, 2240.0);
         assert_eq!(lion.action(), Action::Climb);
     }
@@ -4428,7 +4486,7 @@ mod tests {
                 throw_pressed: false,
             };
         for _ in 0..3 {
-            lion.set_climb(Some(ladder_zone()));
+            lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
             lion.step(&up_press, &terrain, 2240.0); // a press alongside Up never ejects
         }
         assert_eq!(lion.action(), Action::Climb, "tapping Up to climb keeps the grip");
@@ -4445,7 +4503,7 @@ mod tests {
                 use_held: false,
                 throw_pressed: false,
             };
-        lion.set_climb(Some(ladder_zone()));
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
         lion.step(&space, &terrain, 2240.0);
         assert_ne!(lion.action(), Action::Climb, "Space hops off the rung");
         assert!(lion.vy < 0.0);

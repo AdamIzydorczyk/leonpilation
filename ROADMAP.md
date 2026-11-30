@@ -893,6 +893,29 @@ the cut's length; `sound::Beat`, `tone_grid` and `Sound::death_beat`
 went away with the feature they served. Lesson kept: the user's eye over the record, and one pace
 through a cut beats any beat it lands on.
 
+THE CLIMB'S PACE, measured the same sitting: "animation of clawling is to
+slow". It was not the animation. The climb had a speed written beside it
+(`CLIMB_SPEED = 150` px/s) while its pose ran its authored rows at half a
+second a cycle, so the body rose nearly four times faster than the frames
+pulled themselves up — a lion climbing past his own hands. The pace is now
+read off the art that draws it (`climb_pace_px_per_s`): a gripping hand
+keeps its place while the body rises to it, so a cycle's climb is exactly
+how much lower that hand sits above his feet in the frames that follow,
+summed around the cycle over those same rows' seconds. That measures 31
+px/s up this level's ladders and 59 px/s up its ropes, and it agrees with
+the props it is drawn against — the ladder art repeats its rungs every
+16-17 px, so one cycle of that pose climbs exactly one rung — and with
+the record's own climbing pace, the pickaxe's `m 9,-40` at a pass of its
+rows: 40 px a second, between the two. The pose's clock was left alone:
+`A_WSP`/`A_WSP_LIN` play their own row-ms at the ÷4 state-feed clock
+(`Tempo::StateFeedFrom`), as every other authored state here does, so
+there is no cycle constant that can drift away from the travel either.
+To check any of it from one command, `--climbs-down` starts the level with
+its ladders and ropes already let down — the state the catapult fling or a
+jump to a hanging rope reaches — because the route to the first rung was
+otherwise the whole opening (and that recipe, `w2.8,i0.2,j0.6,…`, no
+longer flings in a scripted run: noted, not chased here).
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 
