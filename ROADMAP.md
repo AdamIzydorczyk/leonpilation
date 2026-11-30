@@ -872,6 +872,26 @@ state-feed clock (`lion::ROW_MS_PER_S`, now named in one place), cycling
 the rows its own `GOTO_REL` names. A tune with no steady grid, or a
 level played with `--mute`, answers `None` and the cut keeps the rows its
 record wrote.
+AND THE SAME DAY, THAT TEMPO WAS UNDONE: "second part of animation
+after lost life is still to slow, mayby change strategy and try to sync
+it with first part". The tone grid was met exactly as asked and the
+picture still read as slow motion, because a tone every 720 ms and a
+loop of four rows is a row every 360 ms against the 100 ms the first
+half runs at — the cut switched into slow motion half way through, and
+that is what the eye was objecting to, not any missed tone. So the
+deflated half runs at the PACE OF THE PUFFING HALF, every row of a held
+cut at the length its record wrote, and the tune's length is covered by
+MORE COPIES of the state's own loop rather than by longer rows: the
+measured cut is now 151 rows over 15.1 s instead of 55 over 14.9 s, and
+his centre walks 316 → 369 → 422 → 465 → 556 → 622 px across it. What
+survives of the tone work is what the picture needed regardless: the
+row list is longer than the state's own, so the cut's framing and the
+carry are both clocked by the animation's own row clock
+(`Tempo::StateFeedFrom`, `lion::ROW_MS_PER_S`,
+`DEFLATION_CARRY_VIEW_PER_S`) and never by a row count or a share of
+the cut's length; `sound::Beat`, `tone_grid` and `Sound::death_beat`
+went away with the feature they served. Lesson kept: the user's eye over the record, and one pace
+through a cut beats any beat it lands on.
 
 Accept: from process start, through intro/menu, into a
 level, with sound.
