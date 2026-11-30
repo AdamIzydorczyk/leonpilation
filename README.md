@@ -1438,10 +1438,12 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # taking him plays `wpad` — the same word the authored `A_WPAD` this state
 # is made of — the way back out plays `lewzwody` (`lew` + `wody`), and the
 # blow that reaches him plays `au`, the only cry in the list; and of his
-# hands, every pull of the pickaxe at the rock plays `kilof`, the work on
+# hands, every pull of the pickaxe at the rock plays `kilof` at the blow
+# of its own `m`-word row, the work on
 # a boulder
 # plays `lewglaz`, the fruit leaving his hand plays `rzut` and that
-# flight's end plays `kokos`, a blade's strike plays `miecz`, and a
+# flight's end plays nothing the level authored, a blade's strike plays
+# `miecz`, and a
 # balloon plays `balon` as it pops; and the level's WATER
 # stands: while any of its three authored columns runs, the row named
 # `wodospad` — "waterfall", the same word as the class `ZWODOSPD` the
@@ -1493,8 +1495,14 @@ i0.3,j0.55,a0.15,i0.4,j0.55" --power armor
 # one row per tick of the window. The same ask-when-the-row-comes law answers
 # a state that LOOPS: `A_KILOF`'s rows end in `GOTO_REL 3` and
 # every pass of them is one pull at the rock — the level's own log says
-# "-40 px a pull over 1.00 s" — so `kilof.wav`, 0.1 s of one chip, is asked
-# at the first tick of every pass (`Lion::just_chopped`). Played at the key
+# "-40 px a pull over 1.00 s, the blow at 0.80 s into each pull" — so
+# `kilof.wav`, 0.1 s of one chip, is asked at the BLOW of every pass
+# (`Lion::just_chopped`): the row its `m` word commands the lift is the row
+# the art draws fully extended into the rock, and its animation cycles the
+# retained rows at uniform steps, so that row IS the visible blow — 96 ticks
+# into its 120. Asked at the pass's first tick, the chip rang a whole 0.8 s
+# before the picture hit the wall, and the ear called it a desync
+# (2026-11-30). Played at the key
 # press alone, a seven-pull climb sounded like one tap; played per pass it
 # is what the state says it is: seven pulls. What is NOT repeated is the
 # press: the press is one sound, and it is the row, not the key, that

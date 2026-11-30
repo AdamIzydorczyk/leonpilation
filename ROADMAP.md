@@ -522,7 +522,9 @@ opening chain. Concrete gaps to close:
   pitched his underwater voice down and wrote it as a number in its own
   list. And his HANDS, same law, every row named by the level for the
   thing it is: `kilof` at every pull of the pickaxe at the rock (its
-  state loops `GOTO_REL 3`, so the row is asked per pass, not per press),
+  state loops `GOTO_REL 3`, so the row is asked per pass, not per press,
+  and at the pass's `m`-word row — the authored blow, 96 of its 120
+  ticks — not the pass opening, which the ear refused 2026-11-30),
   `lewglaz` at the work
   on a boulder (`lew` + `głaz` — a two-word row names the pair), `rzut`
   at the fruit leaving his hand (`kokos` was played where its flight

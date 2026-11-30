@@ -605,6 +605,7 @@ impl Game {
         self.chisel_zone = match &pass {
             Some(p) => level_chisel(&level.manifest.regions).map(|mut z| {
                 z.pass_ticks = p.ticks;
+                z.chop_ticks = p.chop;
                 z.step = p.step;
                 z
             }),
@@ -613,14 +614,16 @@ impl Game {
         self.chisel_seconds = pass.as_ref().map_or(0.0, |p| p.ticks as f32 * PHYS_DT);
         if let Some(z) = &self.chisel_zone {
             log::info!(
-                "the level's place for the pickaxe: box ({:.0},{:.0};{:.0},{:.0}) up to y={:.0}, {} px a pull over {:.2} s",
+                "the level's place for the pickaxe: box ({:.0},{:.0};{:.0},{:.0}) up to y={:.0}, \
+                 {} px a pull over {:.2} s, the blow at {:.2} s into each pull",
                 z.x1,
                 z.y1,
                 z.x2,
                 z.y2,
                 z.end_y,
                 z.step.1,
-                self.chisel_seconds
+                self.chisel_seconds,
+                z.chop_ticks as f32 * PHYS_DT
             );
         }
         // The two tool wind-ups, from the same script: the answer to the
@@ -1237,7 +1240,13 @@ impl Game {
                 // is `kilof.wav`, named for the class this level puts that
                 // tool under (`KILOF`), 108 ms long: one chip. Playing it
                 // at the press and nowhere else is what made a five-pull
-                // climb sound like one tap.
+                // climb sound like one tap. And it is asked at the BLOW,
+                // not the pass opening: the state's `m` word row is the
+                // row that commands the lift and draws the pickaxe fully
+                // into the rock, and its art cycles the retained rows at
+                // uniform steps — so that row, `ChiselPass::chop`, IS the
+                // visible blow. Asked at the opening, the chip rang 0.8 s
+                // before the picture hit the wall (2026-11-30).
                 if lion.just_chopped() {
                     self.sound.play("kilof.wav");
                 }
@@ -4951,15 +4960,30 @@ fn chisel_pass(tl: &StateTimeline) -> Option<ChiselPass> {
     let ticks = (ms / KILOF_ROW_MS_SCALE / 1000.0 / PHYS_DT).round() as i64;
     let dx: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, x, _)| *x as f32).sum();
     let dy: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, _, y)| *y as f32).sum();
-    (ticks > 0 && dy < 0.0).then_some(ChiselPass { from, to, ticks, step: (dx, dy) })
+    // WHERE the blow is, in ticks from the pass opening. The state's `m`
+    // word IS the blow: it is the row that commands the displacement into
+    // the rock, and the row its art draws fully extended into it. The
+    // pruned span is played at `Tempo::Cycle` — uniform steps over the
+    // retained rows — so that row begins at its fraction of the pass.
+    // The ear heard the chip before the picture's blow (2026-11-30); the
+    // state says where the blow is, so it is asked there.
+    let rows = (to - from + 1) as i64;
+    let blow = tl.moves.iter().filter(|m| inside(m)).map(|m| m.0).min();
+    let chop = match blow {
+        Some(b) => (((b - from) as f64 * ticks as f64) / rows as f64).round() as i64,
+        None => 0, // no authored blow row: there is nothing to catch up to
+    };
+    (ticks > 0 && dy < 0.0).then_some(ChiselPass { from, to, ticks, chop, step: (dx, dy) })
 }
 
 /// One pass as read off the state: the span of rows the cycle runs, the
-/// clock for that span, and the displacement its `m` words command.
+/// clock for that span, the tick of its blow, and the displacement its
+/// `m` words command.
 struct ChiselPass {
     from: usize,
     to: usize,
     ticks: i64,
+    chop: i64,
     step: (f32, f32),
 }
 
@@ -4982,6 +5006,7 @@ fn level_chisel(regions: &[Region]) -> Option<ChiselZone> {
         end_y: top.rect[1] as f32,
         step: (0.0, 0.0),
         pass_ticks: 0,
+        chop_ticks: 0,
     })
 }
 
@@ -5003,8 +5028,9 @@ fn start_chisel(lion: &mut Lion, inventory: &mut Inventory) -> bool {
     if !lion.start_chisel() {
         return false;
     }
-    // The sound is NOT here: it is on every pull at the rock, at the row
-    // its own state loops (`Lion::just_chopped`, and `kilof.wav` below).
+    // The sound is NOT here: it is on the BLOW of every pull at the rock,
+    // at the row its own state commands the lift (`Lion::just_chopped`,
+    // and `kilof.wav` below).
     log::info!("the lion puts the pickaxe into the rock at ({:.0},{:.0})", lion.x, lion.y);
     true
 }
@@ -6324,6 +6350,28 @@ mod tests {
                 .count(),
             2,
             "and only the two ammunition lines of the animals' records were re-parented"
+        );
+    }
+
+    /// The pickaxe pull read off the level's own record: `A_KILOF`'s
+    /// loop is rows 2..=11 (`GOTO_REL 3` at row 11), and its two `m`
+    /// words sit at rows 10 and 12 — the row that commands the lift is
+    /// the row its art draws fully extended into the rock, so the state
+    /// itself says where the blow is. The animator cycles the retained
+    /// span at uniform steps, so the chip belongs at that row's
+    /// fraction of the pass, not at its opening: asked at the opening,
+    /// it rang 0.8 s before the picture hit the wall (2026-11-30).
+    #[test]
+    fn the_pickaxe_pull_reads_its_blow_from_its_own_rows() {
+        let m = zaria();
+        let tl = find_timeline(&m.animations, "A_KILOF", "use")
+            .expect("the level gives the pickaxe a state");
+        let p = chisel_pass(tl).expect("and its rows describe a pull");
+        assert_eq!((p.from, p.to), (2, 11), "the span its `GOTO_REL 3` keeps");
+        assert_eq!(p.ticks, 120, "its own ms at the one named scale");
+        assert_eq!(
+            p.chop, 96,
+            "the ninth row of ten: the `m 9,-40` row, at the uniform steps the art cycles at"
         );
     }
 
