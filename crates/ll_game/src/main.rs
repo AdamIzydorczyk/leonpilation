@@ -5015,6 +5015,24 @@ fn step_fight(
             // into.
             let reach = if from_rows { c.attack_box() } else { c.body_box() };
             if !boxes_hit(reach, lion_box) {
+                // For a touch-biter the touching IS the attack: the
+                // blow is armed again when the touch ends, so one
+                // press of the lion cannot be drained one hit per
+                // blink. A row-armed animal re-arms at its next
+                // attack, never mid-window (`Creature::open_touch_
+                // window`).
+                if from_body {
+                    c.open_touch_window();
+                }
+                continue;
+            }
+            // And ONE started attack puts ONE blow on the lion —
+            // `hit_by_lion`'s per-swing budget, this way round. His
+            // own grace window was the only thing between the aims of
+            // a single strike window, and where the window outlasts
+            // his reaction the same attack hit him twice: "spiders
+            // and sep can do double hit" (the user, 2026-11-30).
+            if c.lion_bitten() {
                 continue;
             }
             let dmg = c.attack_damage();
@@ -5033,6 +5051,9 @@ fn step_fight(
                 continue;
             }
             if lion.hit_from(c.x, dmg, hit_len) {
+                // The blow landed: this attack is spent against him
+                // until it starts again (`Creature::lion_bitten`).
+                c.note_lion_bite();
                 // Row 12 of the level's list is `au.wav` — the lion's own
                 // cry, and the only row in it that is a cry. It answers
                 // the hit, not the animal that dealt it.

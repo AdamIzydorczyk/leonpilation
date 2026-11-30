@@ -245,6 +245,17 @@ pub struct Creature {
     /// Which attack (`Lion::fight_id`) last struck it: one swing lands
     /// at most one hit per creature.
     last_hit_fight: u32,
+    /// Whether the blow this body is putting out may still be aimed at
+    /// the lion: armed when an attack starts (and, for a body whose
+    /// bite IS its body — `bites_on_contact` — when a new contact
+    /// starts), spent by the first aim. One started attack puts ONE
+    /// blow on him, exactly as `last_hit_fight` makes one swing of
+    /// his land one hit here — one law, both directions of a hit.
+    /// His own grace was the only thing standing between two aims of
+    /// the SAME strike window, and this level's spiders and bird have
+    /// windows longer than his reaction: "spiders and sep can do
+    /// double hit" (the user, 2026-11-30).
+    lion_blow_open: bool,
     /// The animal's own grace after a blow lands, in seconds: exactly
     /// the length of its `A_DOSTAL` reaction (`hit_len`), the same
     /// window the lion's body keeps over its own reaction
@@ -399,6 +410,7 @@ impl Creature {
             phase: Phase::Alive,
             phase_seconds: 0.0,
             last_hit_fight: u32::MAX,
+            lion_blow_open: true,
             hit_cd: 0.0,
             grounding: None,
             run_anim,
@@ -700,6 +712,33 @@ impl Creature {
         self.atk_anim.is_none() && self.damage > 0.0
     }
 
+    /// Whether THIS attack (this contact, for a touch-biter) has
+    /// already put its one blow on the lion. The mirror of
+    /// `hit_by_lion`'s per-swing budget — one started attack lands one
+    /// hit, both directions of a hit — and it is what his grace alone
+    /// could not be: a strike window outlasting his reaction
+    /// re-landed the SAME attack on him (the user, 2026-11-30:
+    /// "spiders and sep can do double hit"). Consumed only when a
+    /// blow LANDS, exactly as the swing id is: a reach swallowed whole
+    /// by his grace spends nothing, and the same window may still
+    /// reach him once he can take it.
+    pub fn lion_bitten(&self) -> bool {
+        !self.lion_blow_open
+    }
+
+    /// The blow landed: this attack has its one hit.
+    pub fn note_lion_bite(&mut self) {
+        self.lion_blow_open = false;
+    }
+
+    /// A touch-biter's attack is the touching: its blow is armed again
+    /// when the touch ENDS, so staying pressed on the lion cannot
+    /// drain him one grace per blink. A row-armed animal's window is
+    /// its own attack state and re-arms at its start, never mid-way.
+    pub fn open_touch_window(&mut self) {
+        self.lion_blow_open = true;
+    }
+
     /// Whether this body is inside the window a landed blow armed: its
     /// own `A_DOSTAL`, for exactly the length its rows run. The caller
     /// shows the whole window as a blink — the same answer the lion's
@@ -929,6 +968,9 @@ impl Creature {
             // is standing next to bites him, it does not throw at him.
             let (from, to) = self.strike_bounds();
             self.attacking = true;
+            // A new attack is a new blow asked: whatever the last one
+            // did to the lion is spent with it (see `lion_bitten`).
+            self.lion_blow_open = true;
             self.attack_timer = self.attack_len;
             self.throwing = self.ammo && !self.reach_covers(lion);
             self.threw = false;
@@ -1696,6 +1738,50 @@ mod tests {
             }
         }
         assert!(ended, "the attack state is time-bounded");
+    }
+
+    /// One started attack puts ONE blow on the lion — the law
+    /// `hit_by_lion` keeps for his swings, this way round. His own
+    /// grace was the only thing standing between two bites of the
+    /// SAME attack: this level's spiders and bird carry strike windows
+    /// longer than his reaction, so the same attack landed on him
+    /// again the moment that grace ended ("spiders and sep can do
+    /// double hit", the user, 2026-11-30). The bite is spent when it
+    /// LANDS — a window wholly swallowed by his grace spends nothing,
+    /// exactly like the per-swing id it mirrors.
+    #[test]
+    fn one_started_attack_puts_one_blow_on_the_lion() {
+        let mut c = spawn();
+        let terrain = flat();
+        for _ in 0..60 {
+            c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        }
+        let lion = (c.x + 30.0, 680.0);
+        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        assert!(c.attacking, "inside the danger box: attack");
+        assert!(!c.lion_bitten(), "a started attack may put its blow out");
+
+        // The first landing spends it. The rest of that window, with
+        // the lion STILL in the box, has no second one.
+        c.note_lion_bite();
+        let mut still_open = true;
+        while still_open {
+            c.step(PHYS_DT, &terrain, lion, true, 700.0);
+            still_open = c.attacking;
+            if still_open {
+                assert!(c.lion_bitten(), "one attack, one blow — the window is not a clock");
+            }
+        }
+        // A NEW attack asks again: its blow comes armed.
+        let mut next = false;
+        for _ in 0..1_200 {
+            c.step(PHYS_DT, &terrain, lion, true, 700.0);
+            if c.attacking {
+                next = !c.lion_bitten();
+                break;
+            }
+        }
+        assert!(next, "the next attack re-arms the blow");
     }
 
     /// …and an animal whose record writes `damage=` but carries no

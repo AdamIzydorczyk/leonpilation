@@ -1044,6 +1044,26 @@ settled by 0.25, STILL down at 0.75 and 1.25 — and standing the
 moment `d0.5,i0.75` lets go; the look-up holds its glance at 0.5 s
 and 1.25 s alike.
 
+ONE STARTED ATTACK, ONE BLOW ON THE LION: "spiders and sep can do
+double hit" (2026-11-30). The engine already keeps a per-swing budget
+against an animal's body — `hit_by_lion`'s fight id, one swing one
+hit — but the animal's OWN attack had no matching budget over the
+lion: the only thing between two aims of ONE strike window was his
+A_DOSTAL grace, and this level's spider (bite out 0.60..1.20 s of
+rows) and sep (0.50..1.00) carry windows longer than that grace. Walk
+into a sep on its ledge and the same gesture logged two hits with no
+second attack between them. `Creature::lion_bitten/note_lion_bite`
+mirror the swing law this way round — the bite is spent when a blow
+LANDS, never by an aim his grace swallowed (same discipline as the
+fight id: an unlanded reach spends nothing, so the window may still
+reach him once he can take it) — and a touch-biter (the fish, no
+attack rows) re-arms only when the touching ends, so being pressed on
+the lion drains him once per contact, not once per blink. Test:
+`one_started_attack_puts_one_blow_on_the_lion`. Live A/B:
+`--spawn "240,510" --steps 900 --script "w2"` before — two `the sep
+hits the lion` lines (energy 90, 80) inside ONE `starts its attack`;
+after — one hit per gesture, the second only from a new one.
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 

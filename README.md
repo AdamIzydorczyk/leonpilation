@@ -813,6 +813,19 @@ cargo run -p ll_game -q -- --spawn "430,500" --steps 1000 --script "i3"
 # lion for 10 at (300,517): energy 90" — and at 112 px, one step past
 # the reach of its body, the same rows end "…and the body it carries
 # goes with it".
+# ONE STARTED ATTACK, ONE BLOW ON THE LION. A strike window that
+# outlasts the lion's own reaction used to land the SAME attack on him
+# twice — his grace was the only clock between two aims of one gesture
+# ("spiders and sep can do double hit", the user, 2026-11-30). Walk
+# INTO that window and it shows: `--spawn "240,510" --steps 900
+# --script "w2"` used to log `the sep hits the lion … energy 90` and
+# `… energy 80` with NO second attack between them; now every
+# "starts its attack" is followed by at most one hit, and the second
+# one only comes from a new gesture (`Creature::lion_bitten` /
+# `note_lion_bite` — `hit_by_lion`'s per-swing budget, this way
+# round; a window wholly swallowed by his grace spends nothing, so
+# the same gesture may still reach him once he can take it, exactly
+# like the swing id).
 # A DEATH RECORD THAT CARRIES ITS OWN `F` WORD IS ANIMAL SAYING: THIS BODY
 # IS NO LONGER STANDING. `SEP.MOV`'s `[A_DEAD]` writes `G=0,70` and eight
 # rows of `F 0,-70` — the only animal death record on this level with a
