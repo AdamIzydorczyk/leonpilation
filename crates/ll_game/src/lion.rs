@@ -82,18 +82,31 @@ pub const LION_CONTACT_DAMAGE: f32 = 35.0;
 const HIT_IMPULSE_X: f32 = 320.0;
 const HIT_IMPULSE_UP: f32 = 250.0;
 
-// The law of the window a hit arms — how long a body is immune after
-// a blow lands, and how long it blinks (`Lion::blinking`,
-// `Creature::blinking`): exactly the length of the hit reaction's OWN
-// rows, the same clock the `A_DOSTAL` art plays on, on both sides of
-// a hit (`hit_from`, `hit_by_lion`). ENGINE LAW (2026-11-30, the
-// user asked the immunity to be exactly the damage-taking animation,
-// and the blink is that one window). The shipped game counted a
-// separate gate there — the contact method's `[obj+0x102] = 0x1e` =
-// 30, one per 50 ms iteration, PR-89 with its follow-up correcting
-// the arm from 14 to 30 — but the readable data records no visual
-// for that countdown, and the user's eye over the original binds the
-// invisible window to the visible animation.
+// The law of the window a hit arms — how long a body is immune after a
+// blow lands (`Lion::in_hit_window`) and how long it BLINKS
+// (`Lion::blinking`, `Creature::blinking`). The two are the same length
+// wherever the reaction can play: exactly the hit reaction's OWN rows,
+// the same clock the `A_DOSTAL` art plays on, on both sides of a hit
+// (`hit_from`, `hit_by_lion`). ENGINE LAW (2026-11-30, the user asked
+// the immunity to be exactly the damage-taking animation, and the blink
+// was that one window). The shipped game counted a separate gate there —
+// the contact method's `[obj+0x102] = 0x1e` = 30, one per 50 ms
+// iteration, PR-89 with its follow-up correcting the arm from 14 to 30 —
+// but the readable data records no visual for that countdown, and the
+// user's eye over the original binds the invisible window to the visible
+// animation.
+//
+// Three states keep his body and play no `A_DOSTAL` of their own, and
+// there the two halves separate differently (the user, 2026-12-01, asked
+// each way by name): up the rock with the pickaxe and at a boulder with
+// the stick the blink DISAPPEARS — nothing but the tool pose is to be
+// seen — while the immunity is stretched over the whole of that
+// animation, so the gesture itself is his i-frame window; under water
+// the pose is his own art and carries no other signal, so the window is
+// still shown as a blink. A ladder, a rope, the ground: the blink ends
+// with the immunity, at the reaction's own rows, "like in normal case".
+// And a body that is already dying plays its death art with no blink on
+// top of it (`Creature::blinking`), its window running on.
 
 /// Physics ticks in one iteration of the original's 50 ms engine clock —
 /// the blink's own period, half of it drawn and half of it not.
@@ -705,8 +718,18 @@ pub struct Lion {
     energy: f32,
     /// Invulnerability, in seconds: after a hit lands, the next one
     /// cannot for a beat. The reference build names the same gate
-    /// (`hit_cd`); the length is this engine's tuning.
+    /// (`hit_cd`); the length is this engine's tuning. It is stretched
+    /// over the rest of an animation that keeps his body and plays no
+    /// reaction of its own (`holds_body_ticks`), and it is what
+    /// `push_lion_off_bodies` keeps bodies off him for.
     hurt_cd: f32,
+    /// The visible half of that window: how many seconds the body is
+    /// still to be drawn every other step. Equal to `hurt_cd` wherever
+    /// the reaction plays — and zero at the pickaxe's climb up the rock,
+    /// where the player asked for the pose and nothing over it (the
+    /// user, 2026-12-01: "in case of using kilof on wall blink should
+    /// dissapeard"). See `hit_from`; `blinking` reads this one.
+    blink_cd: f32,
     /// The hit reaction (`A_DOSTAL`, `seq=hit`) in ticks: the authored
     /// nine rows of 200 ms, the `hit` sheet, the body thrown back from
     /// what struck him. His states raise it from every one of them
@@ -1957,29 +1980,77 @@ impl Lion {
         self.fight_id
     }
 
+    /// The rest of the run of whatever is holding his body right now: a
+    /// pass of the pickaxe's climb up the rock (`A_KILOF`), the stick's
+    /// gesture at a boulder (`A_KAMIEN`), or his own plunge into and out
+    /// of the water (`A_WPAD`, `A_WYJSCIE`). Those states keep the body —
+    /// the pickaxe writes no `A_DOSTAL` exit at all, the stick's answer
+    /// is the same one the player asked for (see `hit_from`), the water
+    /// runs its rows under `lock` — so a hit that lands during one is
+    /// paid for in energy and answered by no reaction of its own. Their
+    /// own rows are therefore what the immunity has to cover, and it is
+    /// counted against them (`hit_from`). What a player SEES of that
+    /// window is a separate question, answered state by state there.
+    fn holds_body_ticks(&self) -> i64 {
+        self.chisel_ticks
+            .max(self.pry_ticks)
+            .max(self.dive_ticks)
+            .max(self.exit_ticks)
+            .max(0)
+    }
+
     /// Take a hit from the side of the world at `from_x`: energy down
-    /// by what the striker carries, then — unless he was mid-climb or
+    /// by what the striker carries, then — unless he was at his tool or
     /// in the water — `A_DOSTAL`: the throw-back and the pose, until its
-    /// rows end. The mid-climb exception is the script's own: `[A_KILOF]`
-    /// writes no `A_DOSTAL` exit, and the reference build measured the
-    /// original keeping right on climbing through a rhino hit. The water
-    /// states are answered the same way for the same reason: they are
-    /// `F=0,0 G=0,0` with their rows under `lock`, so no other state can
-    /// own the body while they run — and a thing that lives in the water
-    /// can only ever reach him there. In both cases the energy still
-    /// drops: the original's hit line ("damage 10 -> lion energy 90") is
-    /// the same whether the reaction runs.
+    /// rows end. The pickaxe climb is the script's own exception:
+    /// `[A_KILOF]` writes no `A_DOSTAL` exit, and the reference build
+    /// measured the original keeping right on climbing through a rhino
+    /// hit. The stone gesture (`[A_KAMIEN]`, the stick at a boulder) is
+    /// answered the same way because the player asked the two tools to
+    /// behave alike (2026-12-01: "same behaviour like with kilof should
+    /// be with stick") — it does name an `A_DOSTAL` exit at its first
+    /// row, and playability outranks that here: a blow at the stone
+    /// costs energy and the work on the boulder goes on. The water
+    /// states are answered for the third reason: they are `F=0,0 G=0,0`
+    /// with their rows under `lock`, so no other state can own the body
+    /// while they run — and a thing that lives in the water can only
+    /// ever reach him there. In every case the energy still drops: the
+    /// original's hit line ("damage 10 -> lion energy 90") is
+    /// the same whether the reaction runs. None of this reaches a tool
+    /// swung at NOTHING (`A_KAMIEN_PR`/`A_KILOF_PR`) or held out off the
+    /// ground: those never became an act on anything, so a blow there is
+    /// answered as anywhere else — the reaction, its blink, and its own
+    /// window and no longer (the user, 2026-12-01: "this behavious
+    /// should only touch case when item is used in proper places, using
+    /// it in air not giving effect of immortality nor cancel
+    /// blinking").
     pub fn hit_from(&mut self, from_x: f32, dmg: f32, len_ticks: i64) -> bool {
         if self.hurt_cd > 0.0 {
             return false;
         }
         self.energy = (self.energy - dmg).max(0.0);
-        // The immunity is exactly the reaction's own rows: the same
-        // `len_ticks` the `A_DOSTAL` art is counted on, one window,
-        // shown as the blink (the file-header law above).
-        self.hurt_cd = len_ticks.max(1) as f32 * PHYS_DT;
-        if self.chisel_ticks > 0 || self.diving() || self.diving_out() {
-            return true; // hit, but the climb or the water keeps the body
+        // The IMMUNITY is the animation his body is IN: the reaction's
+        // own rows when the reaction can play, and the rest of the climb
+        // or the plunge when one of THOSE keeps the body — a pickaxe
+        // pull up the rock outlasts the reaction's rows, and the player
+        // asked for that climb to be his i-frame window (the user,
+        // 2026-12-01: "for whole animation character should have
+        // i-frame(be immortal)").
+        self.hurt_cd = len_ticks.max(self.holds_body_ticks()).max(1) as f32 * PHYS_DT;
+        // The BLINK is not the same window there. A ladder, a rope, the
+        // ground: it ends with the immunity, at the reaction's own rows,
+        // as ever. At the rock and at the boulder his tool pose is the
+        // only thing on screen, and the player asked for that pose and
+        // nothing over it: the blink goes. Under water the pose is his
+        // own and holds no other signal, so there the window is still
+        // shown (`holds_body_ticks`).
+        self.blink_cd = if self.chisel_ticks > 0 || self.pry_ticks > 0 {
+            0.0
+        } else {
+            self.hurt_cd
+        };
+        if self.chisel_ticks > 0 || self.pry_ticks > 0 || self.diving() || self.diving_out() {
+            return true; // hit, but the tool or the water keeps the body
         }
         // Every other state hands to the reaction; it cancels whatever
         // else was running.
@@ -2022,13 +2093,21 @@ impl Lion {
     }
 
     /// Whether the body is inside the countdown a landed hit arms — the
-    /// window in which no second blow reaches him. ENGINE READING, and
-    /// the one part of that countdown the readable data does not say:
-    /// it arms the number and never records what it looks like, so this
-    /// engine shows it as a blink. Without it a hit is invisible until
-    /// the interface's head changes.
-    pub fn blinking(&self) -> bool {
+    /// window in which no second blow reaches him and no body shoves him
+    /// sideways. The shipped game counts the same gate (`hit_cd`); what
+    /// it looks like is the engine's reading (see the file header).
+    pub fn in_hit_window(&self) -> bool {
         self.hurt_cd > 0.0
+    }
+
+    /// Whether he is being drawn every OTHER step right now: the one
+    /// visible half of the window a hit arms, so a blow that took energy
+    /// is not invisible until the interface's head changes. Its length is
+    /// the reaction's own rows — except at the rock and the boulder,
+    /// where his tool gesture is the only thing on screen and the player
+    /// asked for the pose and nothing over it (`hit_from`).
+    pub fn blinking(&self) -> bool {
+        self.blink_cd > 0.0
     }
 
     pub fn energy(&self) -> f32 {
@@ -2063,6 +2142,7 @@ impl Lion {
     pub fn restore_energy(&mut self) {
         self.energy = ENERGY_AT_START;
         self.hurt_cd = 0.0;
+        self.blink_cd = 0.0;
     }
 
     /// True while the grip is actually moving the body — the climb
@@ -2114,6 +2194,7 @@ impl Lion {
             throw_done: 0,
             energy: ENERGY_AT_START,
             hurt_cd: 0.0,
+            blink_cd: 0.0,
             hit_ticks: 0,
             fight_phase: 0,
             fight_variant: FightVariant::Ground,
@@ -2186,6 +2267,7 @@ impl Lion {
         // An attack or a hit reaction cut short dies with the fall.
         self.hit_ticks = 0;
         self.hurt_cd = 0.0;
+        self.blink_cd = 0.0;
         self.fight_phase = 0;
         // …and so does a throw: the fruit was not let go, and no fruit
         // was spent, so nothing is left hanging in the world.
@@ -2564,7 +2646,21 @@ impl Lion {
         if self.hit_ticks > 0 {
             self.hit_ticks -= 1;
         }
+        // A blow that landed AT THE ROCK OR THE BOULDER is answered by no
+        // reaction, so its window is the act itself: it does not run out
+        // while that pose is still playing — the pickaxe's climb re-arms
+        // a pass at its own `AC_RECT,K_GEN1` row, and the player asked
+        // for the whole animation to be the i-frame window (the user,
+        // 2026-12-01: "for whole animation character should have
+        // i-frame(be immortal)"). Only a blow arms it: a tool held out
+        // at nothing has no window to hold (`hit_from`).
+        let at_the_tool = self.chisel_ticks > 0 || self.pry_ticks > 0;
+        let armed = self.hurt_cd > 0.0;
         self.hurt_cd = (self.hurt_cd - PHYS_DT).max(0.0);
+        if armed && at_the_tool {
+            self.hurt_cd = PHYS_DT;
+        }
+        self.blink_cd = (self.blink_cd - PHYS_DT).max(0.0);
 
         // Fighting: the state's own row list runs at the caller's
         // clock (the windows it armed were converted at the same one),
@@ -5413,7 +5509,7 @@ mod tests {
             lion.step(&still, &ground, 2240.0);
         }
         assert!(lion.start_chisel(), "the cut begins");
-        for _ in 0..30 {
+        for _ in 0..10 {
             lion.set_chisel(Some(zone));
             lion.step(&still, &ground, 2240.0);
         }
@@ -5422,6 +5518,38 @@ mod tests {
         assert!(lion.hit_from(1790.0, 10.0, 24), "the rhino's bite lands");
         assert_eq!(lion.energy(), energy0 - 10.0, "the number moves as the original's line says");
         assert!(lion.chiselling() && !lion.hurting(), "the climb does not stop");
+        // …and there is NO blink at the rock: his climb pose is the only
+        // thing on screen and the player asked for that pose and nothing
+        // over it (the user, 2026-12-01: "in case of using kilof on wall
+        // blink should dissapeard"). What the bite leaves him instead is
+        // the invisible half — the immunity, for the whole of the
+        // animation that hid the reaction ("for whole animation
+        // character should have i-frame(be immortal)").
+        let left = lion.chisel_ticks;
+        assert!(left > 24, "this test needs a climb outlasting the reaction: {left} ticks left");
+        let mut rows = 0;
+        while lion.chiselling() && rows < left + 3 * zone.pass_ticks {
+            assert!(!lion.blinking(), "row {rows} of the climb, and blinking");
+            assert!(lion.in_hit_window(), "row {rows}: the climb is the i-frame window");
+            assert!(
+                !lion.hit_from(1790.0, 10.0, 24),
+                "row {rows}: and no second bite reaches him up the rock"
+            );
+            rows += 1;
+            lion.set_chisel(Some(zone));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(
+            rows > left + zone.pass_ticks,
+            "the window held past the pass it was armed in: {rows} of {} rows",
+            left + 3 * zone.pass_ticks
+        );
+        assert!(lion.chiselling(), "and the climb outlasted the reaction it was paid for");
+        for _ in 0..6 {
+            lion.set_chisel(Some(zone));
+            lion.step(&still, &ground, 2240.0);
+        }
+        assert!(!lion.blinking(), "no blink at the rock, at all");
         for _ in 0..20 {
             lion.set_chisel(Some(zone));
             lion.step(&still, &ground, 2240.0);
@@ -5450,11 +5578,108 @@ mod tests {
         assert!(lion.hit_from(1090.0, 20.0, 24), "the fish's authored 20 lands");
         assert_eq!(lion.energy(), before - 20.0, "and it is paid for");
         assert!(!lion.hurting(), "the water keeps the body: no throw-back");
-        for _ in 0..10 {
+        // Under water the window IS still shown: the dive pose is his own
+        // art and carries no other signal that a bite landed, so the
+        // blink spans the rest of the plunge (`hit_from`,
+        // `holds_body_ticks`) — the answer the player asked for at the
+        // rock and the boulder, where the tool pose says the act itself,
+        // is the opposite one (no blink), and a ladder or a rope keeps
+        // the ordinary one.
+        let left = lion.dive_ticks.max(lion.exit_ticks);
+        assert!(left > 24, "the plunge outlasts the reaction: {left} rows left");
+        for row in 0..left {
+            assert!(lion.blinking(), "row {row} of the {left} under water, and not blinking");
             lion.set_water(Some(pool));
             lion.step(&still, &ground, 2240.0);
         }
-        assert!(lion.diving(), "the plunge is not cut short by the bite");
+        assert!(lion.diving() || lion.diving_out(), "the plunge is not cut short by the bite");
+    }
+
+    /// The stick's gesture at a boulder answers a blow the way the
+    /// pickaxe's climb at the rock does — the work goes on, the pose is
+    /// shown without a blink over it, and the rest of the gesture is the
+    /// i-frame window (the user, 2026-12-01: "same behaviour like with
+    /// kilof should be with stick"). `[A_KAMIEN]` does name an
+    /// `A_DOSTAL` exit at its first row; the player's eye over the two
+    /// tools outranks that record here.
+    #[test]
+    fn the_stick_gesture_at_a_boulder_answers_a_blow_like_the_pickaxe() {
+        let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+        let still = StepInput::default();
+        let mut lion = Lion::new(300.0, 599.0);
+        for _ in 0..4 {
+            lion.step(&still, &ground, 2000.0);
+        }
+        let gesture = 100;
+        assert!(lion.start_pry(gesture), "the stick is in the stone");
+        let energy0 = lion.energy();
+        assert!(lion.hit_from(340.0, 10.0, 24), "the blow lands");
+        assert_eq!(lion.energy(), energy0 - 10.0, "and is paid for");
+        for row in 0..lion.pry_ticks {
+            assert!(lion.prying(), "row {row}: the work on the boulder goes on");
+            assert!(!lion.blinking(), "row {row} of the work, and blinking");
+            assert!(lion.in_hit_window(), "row {row}: the gesture is the i-frame window");
+            assert!(
+                !lion.hit_from(340.0, 10.0, 24),
+                "row {row}: no second blow reaches him at the stone"
+            );
+            lion.step(&still, &ground, 2000.0);
+        }
+        // Out of the gesture he answers a blow as anywhere else — the
+        // window went with the gesture it was measured on, so a few more
+        // ticks and the next one lands.
+        assert!(!lion.prying(), "the gesture ended at its own length");
+        assert!(!lion.blinking(), "and no blink was seen at the stone");
+        for _ in 0..6 {
+            lion.step(&still, &ground, 2000.0);
+        }
+        assert!(!lion.in_hit_window(), "and the window ended with the gesture");
+        assert!(lion.hit_from(340.0, 10.0, 24), "the next one lands");
+        assert_eq!(lion.action(), Action::Hit, "the reaction, as on open ground");
+        assert!(lion.blinking(), "and its blink");
+    }
+
+    /// A tool held out at NOTHING is not an act on anything, so it buys
+    /// no i-frames and its pose does not hide the hit reaction: the blow
+    /// is answered as on open ground, with the reaction and its blink,
+    /// and the window is the reaction's rows and no longer (the user,
+    /// 2026-12-01: "this behavious should only touch case when item is
+    /// used in proper places, using it in air not giving effect of
+    /// immortality nor cancel blinking").
+    #[test]
+    fn a_tool_held_out_at_nothing_is_hit_like_anything_else() {
+        let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+        let still = StepInput::default();
+        let mut lion = Lion::new(300.0, 599.0);
+        for _ in 0..4 {
+            lion.step(&still, &ground, 2000.0);
+        }
+        // The pose is held by the key — `A_KILOF_PR(1)=!K_FIRE` is its
+        // first way out, so the caller's held key is what keeps it up.
+        let hold = StepInput {
+            use_held: true,
+            ..StepInput::default()
+        };
+        assert!(lion.start_wind(ItemKind::Pickaxe), "the pickaxe out at nothing");
+        for _ in 0..10 {
+            lion.step(&hold, &ground, 2000.0);
+        }
+        assert!(lion.wind_tool().is_some(), "the pose is still running");
+        let energy0 = lion.energy();
+        assert!(lion.hit_from(340.0, 10.0, 24), "the blow lands");
+        assert_eq!(lion.energy(), energy0 - 10.0);
+        assert_eq!(lion.action(), Action::Hit, "and his answer is the reaction");
+        assert!(lion.blinking(), "the blink, as anywhere else");
+        let mut steps = 0;
+        while !lion.hit_from(340.0, 10.0, 24) {
+            lion.step(&hold, &ground, 2000.0);
+            steps += 1;
+            assert!(steps < 200, "the window is the reaction's rows");
+        }
+        // The gesture's own length (40 ticks here) is not a window: the
+        // second blow landed well before it would have run out.
+        assert!(steps < 40, "the tool at nothing bought him nothing: {steps} ticks");
+        assert!(lion.wind_tool().is_none(), "and a blow ends the tool held out");
     }
 
     #[test]

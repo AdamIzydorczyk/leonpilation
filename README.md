@@ -426,7 +426,8 @@ cargo run -p ll_game -q -- --give stick --spawn "1455,225" --steps 500 --script 
 # nobody is home to be bitten — and a body that is not there to hurt
 # him is not there to shove him sideways either ("during i-frame
 # phisical efect should also dont touch not only give no demage", the
-# user, 2026-11-30). While `Lion::blinking()` runs, `push_lion_off_-
+# user, 2026-11-30). While `Lion::in_hit_window()` runs — the countdown
+# of which the blink is only the visible half — `push_lion_off_-
 # bodies` answers for every animal: nobody is moved, and no velocity is
 # taken. The window is exactly the one `hit_from` armed — the same
 # `A_DOSTAL` rows as the grace — so the moment the flicker ends the
@@ -441,7 +442,10 @@ cargo run -p ll_game -q -- --give stick --spawn "1455,225" --steps 500 --script 
 # `a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him`, on
 # the level's own rhinoceros: the same meeting that moves a lion who
 # can be hurt leaves the one whose rows are running exactly where he
-# stands.
+# stands. Asked separately from the picture (2026-12-01: the blink goes
+# at the rock and the boulder, see the fight block below), that is why
+# the guard reads the window and not the flicker: up the rock with the
+# pickaxe he is not blinking and still is not shoved.
 # THE PICKAXE AND THE ONE ROCK IT CLIMBS (see `lion::ChiselZone`): the
 # level authors exactly one place for it — `KILOF_PL,1760,590;1832,620`
 # on the east bank, drawn over the platform `1755,626;1814,619`, and a
@@ -1100,6 +1104,50 @@ cargo run -p ll_game -q -- --spawn "180,510" --give coconut --give coconut \
 # readable data arms a number and shows nothing, so this engine binds
 # the invisible window to the animation the user's eye can see. The
 # original's number stays noted here and in `lion.rs`, unspent.
+# TWO STATES WEAR THAT LAW DIFFERENTLY, and a third wears it alone (the
+# user, 2026-12-01). Up the rock with the pickaxe and at a boulder with
+# the stick, his tool pose is the only thing on screen and no `A_DOSTAL`
+# is ever played there, so the blink is NOT shown at all — "in case of
+# using kilof on wall blink should dissapeard" — while the immunity is
+# stretched over the whole rest of that animation, which is what the
+# same message asked for: "for whole animation character should have
+# i-frame(be immortal)". And it does not run out while that pose is
+# still playing: the pickaxe's climb re-arms a pass at its own
+# `AC_RECT,K_GEN1` row, and the window is held across every one of them
+# — only a blow that landed arms it, so a tool at nothing has no window
+# to hold. The test walks the climb across three pass boundaries
+# (`the_pickaxe_climb_goes_on_while_the_rhino_takes_its_bite`). The
+# stick answers the same way as the pickaxe
+# ("same behaviour like with kilof should be with stick"), although
+# `[A_KAMIEN]` does name an `A_DOSTAL` exit at its first row: the
+# player's eye over the two tools outranks that record, and the work on
+# the boulder goes on. A tool swung at NOTHING (`A_KAMIEN_PR` /
+# `A_KILOF_PR`) or held out off the ground bought him nothing at all:
+# there the reaction plays, blinks, and its window is its own rows and
+# no longer ("using it in air not giving effect of immortality nor
+# cancel blinking"). A ladder or a rope is the ordinary case: the blink
+# ends when the i-frame timeout comes. And an animal that is already
+# dying plays its `A_DEAD` with no blink over it — that art IS the
+# answer to the blow that ended it ("death animation should cancel
+# blinking in context of creatures") — while its window keeps running,
+# since nothing else is asked of a body that is going out of the game.
+cargo run -p ll_game -q -- --give pickaxe --spawn "1790,620" --steps 136 \
+    --script "e,e,i0.3,x,i6" --shot kilof-hit.png
+#   → "the lion puts the pickaxe into the rock at (1790,622)" then, mid-
+#     climb, "the nosorog hits the lion for 10 at (1714,684): energy 90".
+#     Counting the lion's own body colours in that frame at steps 88, 92,
+#     … 136 — six-step apart, half the blink's 50 ms period — answers 608,
+#     608, 619, 619, 619, 596, … 655: he is drawn in every one of them,
+#     climbing. On the build before this law the same counts read 608,
+#     608, 619, 619, 0, 596, 596, 0, 631, 631, 0, 655 — the same climb,
+#     his body missing every 12 steps for the length of a reaction he was
+#     never allowed to play. Same command at the worm, one machete blow
+#     ("the lion's blow lands on the licha …: life 20 -> -15, it dies",
+#     `--give machete --spawn "168,677" --script "a0.1,x,i1"`): the
+#     frames of both builds at steps 70…142 are identical from 94 on and
+#     differ only at 70 and 82, over the worm's own box (x 111..129,
+#     y 320..340) — which is its whole body, drawn in one build and
+#     blinked out in the other, while its death art was still running.
 cargo run -p ll_game -q -- --spawn "200,640" --give machete --frames 700 --script "x,i0.3,x,i0.3,x"
 #   → "machete attacks (Up): 1 blows, this one 36 ticks" (he is
 #     still falling at the first press), then "machete attacks (Ground):
@@ -1318,7 +1366,11 @@ cargo run -p ll_game -q -- --give machete --spawn "1560,680" --steps 240 \
 # the body (`F=0,0 G=0,0`, rows under `lock`), so the bite costs energy
 # and does not interrupt the plunge — the same answer the mid-climb hit
 # gives, and for the same reason: the original's hit line is the same
-# whether the reaction runs. They are only there to be met once the
+# whether the reaction runs. Under water that window IS still shown as a
+# blink — down there nothing else would say the bite landed — which is
+# the opposite of the answer at the rock and the boulder, where the tool
+# pose says the act itself (see the fight block above). They are only
+# there to be met once the
 # lake's supply is cut (see the falls above), which `--dry-falls` starts.
 cargo run -p ll_game -q -- --dry-falls --spawn "1090,620" --energy 60 \
     --steps 700 --script "i2"

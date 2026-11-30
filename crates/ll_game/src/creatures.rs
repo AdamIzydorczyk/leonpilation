@@ -776,7 +776,13 @@ impl Creature {
     /// and how long the next blow is kept off: the blink IS that
     /// immunity.
     pub fn blinking(&self) -> bool {
-        self.phase == Phase::Hit || self.hit_cd > 0.0
+        // A body already playing its `A_DEAD` is not asked to blink on
+        // top of it: the dying art IS the answer to the blow, and the
+        // player asked for nothing over it (the user, 2026-12-01:
+        // "death animation should cancel blinking in context of
+        // creatures"). The window itself keeps running — `hit_cd` — so
+        // nothing else is asked of a body that is going out of the game.
+        self.phase != Phase::Dying && (self.phase == Phase::Hit || self.hit_cd > 0.0)
     }
 
     /// Seconds left of the window its last blow armed — its reaction's
@@ -2288,6 +2294,16 @@ mod tests {
         c.hit_by_lion(8, LION_CONTACT_DAMAGE);
         assert_eq!(c.phase(), Phase::Dying, "out of life: its `A_DEAD` plays");
         assert!(!c.dying_finished(), "and it plays to the end of its rows");
+        // …and a dying body does not blink on top of its own death art:
+        // the `A_DEAD` rows ARE the answer to the blow that ended it (the
+        // user, 2026-12-01: "death animation should cancel blinking in
+        // context of creatures"). The window it armed still runs —
+        // nothing else is asked of a body that is going out.
+        assert!(!c.blinking(), "the death art is shown whole, no blink over it");
+        assert!(
+            !c.hit_by_lion(9, LION_CONTACT_DAMAGE),
+            "and the killing blow's window still keeps the next one off"
+        );
     }
 
     /// The rows a dying body repeats are the rows its own death names.

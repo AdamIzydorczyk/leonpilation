@@ -1343,6 +1343,52 @@ the ladder and 58.8 on the rope; `a_climb_goes_at_the_pace_its_own_art_
 pulls_at` still measures the art at 30.9/58.8 and compares both against
 the record's own climb, not against the offered number.
 
+THE BLINK AND THE I-FRAME WINDOW ARE TWO NUMBERS (the user, 2026-12-01:
+"getting hit and using item (kilof) give blinking animation for whole
+time of animation of climbing", then, asked which of the two readings
+was meant: "in case of using kilof on wall blink should dissapeard, but
+for whole animation character should have i-frame(be immortal), in case
+of using ladder and rope blinking should disapeard when iframe timeout
+come like in normal case"). Until now they were one countdown: `hit_-
+from` armed `hurt_cd` and the draw path blinked on it. That splits:
+`blink_cd` is what the picture shows, `hurt_cd` stays the immunity and
+what `push_lion_off_bodies` keeps bodies off him for. Where a reaction
+can play — ground, ladder, rope — the two are still the same number, the
+reaction's own rows, exactly as the 2026-11-30 law wrote. Where his body
+is held by an animation that plays no reaction, the two separate by
+design: up the rock with the pickaxe (`A_KILOF`, which writes no
+`A_DOSTAL` exit at all) the blink is never shown and the immunity is
+stretched over the whole rest of the climb — and it is HELD there, not
+counted down: the climb re-arms a pass at its own `AC_RECT,K_GEN1` row
+and the window does not run out while the pose plays, so the whole act
+is the i-frame window. It is only ever armed by a blow, so a tool held
+out at nothing buys no immunity at all.
+The stick at a boulder (`A_KAMIEN`) answers the same way because the
+player asked the two tools alike ("same behaviour like with kilof should
+be with stick") — the record does raise `A_DOSTAL` from its first row,
+and playability outranks it here: the blow costs energy, the work on the
+boulder goes on, its rest is the window, no blink over the pose. Under
+water the pose is his own art and holds no other signal, so the window
+is still shown there; that answer stands unchanged. A tool at NOTHING
+(`A_KAMIEN_PR`/`A_KILOF_PR`) or off the ground bought him nothing: the
+reaction plays, blinks, and the window is its rows and no longer ("using
+it in air not giving effect of immortality nor cancel blinking"). And an
+animal already dying plays its `A_DEAD` whole, with no blink on top of
+it, while its window keeps running ("death animation should cancel
+blinking in context of creatures"). Live, both sides: the pickaxe
+scenario at steps 88…136 counted the lion's own body colours at every
+step (608, 608, 619, 619, 619, 596 … 655) where the build before this
+law lost him every 12 steps (…, 619, 619, 0, 596, 596, 0, 631, 631, 0,
+655) for the length of a reaction he was never allowed to play; and the
+worm's death frames at steps 70…142 now differ from the old build only
+at 70 and 82, over its whole body box (x 111..129 y 320..340), and are
+byte-identical from 94 on. Tests: `the_pickaxe_climb_goes_on_while_the_
+rhino_takes_its_bite` now asserts no blink on any row and no second bite
+reaching him, `the_stick_gesture_at_a_boulder_answers_a_blow_like_the_
+pickaxe` and `a_tool_held_out_at_nothing_is_hit_like_anything_else` are
+new, `a_worm_takes_two_blow_and_then_its_own_death` pins the death art
+shown whole with its window still running.
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 

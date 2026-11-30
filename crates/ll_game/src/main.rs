@@ -5393,7 +5393,7 @@ fn push_lion_off_bodies(
     objects: &[PlacedObject],
     body_of: LionBox<'_>,
 ) {
-    if lion.blinking() {
+    if lion.in_hit_window() {
         return;
     }
     for c in creatures.iter_mut() {
