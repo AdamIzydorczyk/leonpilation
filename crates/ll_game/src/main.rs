@@ -1276,7 +1276,7 @@ impl Game {
                 // and only the level's last animal closes it.
                 if !lion.departing() && !lion.departed() {
                     for c in &mut self.creatures {
-                        c.step(PHYS_DT, terrain, lion_pos, wh);
+                        c.step(PHYS_DT, terrain, lion_pos, lion.grounded(), wh);
                     }
                     // …and the animals that carry one let go of it at the
                     // row their own reach opens on. An egg is the level's
@@ -2277,7 +2277,7 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
     let ticks = (args.sim / PHYS_DT).round() as u64;
     for t in 0..ticks {
         for c in &mut creatures {
-            c.step(PHYS_DT, &terrain, lion_pos, wh);
+            c.step(PHYS_DT, &terrain, lion_pos, true, wh);
             if let Some(obj) = level.manifest.objects.get(c.src_index) {
                 c.advance_playback(obj, PHYS_DT);
             }
@@ -6263,7 +6263,7 @@ mod tests {
         let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32))
             .expect("the bird is placed");
         for _ in 0..120 {
-            c.step(PHYS_DT, &terrain, (5000.0, 690.0), world_h);
+            c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
         }
         let perch = c.y;
         for id in 1..=3 {
@@ -6278,7 +6278,7 @@ mod tests {
             let (a, frame, _) = c.current_frame(bird);
             seen.push(bird.anims[a].state.clone());
             frames.push(frame);
-            c.step(PHYS_DT, &terrain, (5000.0, 690.0), world_h);
+            c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
         }
         let other: Vec<&String> = seen.iter().filter(|s| s.as_str() != "A_DEAD").collect();
         assert!(other.is_empty(), "states seen while it fell: {other:?}");

@@ -675,6 +675,16 @@ cargo run -p ll_game -q -- --give coconut --spawn "1550,660" --steps 400 \
 #     segment-vs-segment test). A lion under the perch is no target at
 #     all — neither chased nor thrown at — and the bird walks its ledge as
 #     if he were not there;
+#   * and a throw aims only at a lion who STANDS. The animal does not
+#     commit to a body crossing its ledge in mid-air: the player jumping
+#     up onto a terrace had the egg already on its way the moment his
+#     head crossed the edge — a throw spent on a lion who only meant to
+#     arrive and often fell back off. A thrown weapon aims at ground a
+#     target holds: the animal waits for the landing, and a lion who
+#     never lands is never a target (`Creature::step` asks
+#     `Lion::grounded` for the throw line). A bite keeps its answer for
+#     a lion in the air too — the body's reach is a contact, and contact
+#     does not wait for landings;
 #   * the flight is AIMED, not fired. ENGINE LAW, and the record's own
 #     `F 1200,-300` is why: that is a fruit's line drive, and its `-300`
 #     of lift raises the body 37 px — a bird 55 px tall throwing at a lion

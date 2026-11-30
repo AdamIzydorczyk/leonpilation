@@ -319,7 +319,12 @@ opening chain. Concrete gaps to close:
   an animal whose record wrote one throws it — let go at the `ATC_ON` row of
   its own `A_ATAK`, at a lion its throw can actually reach (`Terrain::
   line_crosses_ground`: a lion under the bird's own ledge is no target at
-  all), aimed so it ARRIVES where the animal looked (`Thrown::aimed_at`,
+  all) and only at a lion who STANDS — an animal holding a thrown weapon
+  waits for the landing instead of committing to a body crossing its ledge
+  mid-air, because an egg spent on a lion who may still fall back off the
+  edge was thrown at an intent, not a target (a bite still answers a lion
+  in the air: contact needs no landing, `Lion::grounded` is asked for the
+  throw line), aimed so it ARRIVES where the animal looked (`Thrown::aimed_at`,
   `THROW_SECONDS` = 0.55 s) and never ahead of the lion, so that walking is
   still the answer to it. It costs the lion the animal's authored `damage=`.
   ENGINE LAW ×3 (the target law, the aim, and the 0.55 s), and the
