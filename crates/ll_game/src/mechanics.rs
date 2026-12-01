@@ -146,7 +146,7 @@ pub const COLUMN_PATTERN_PX: u32 = 27;
 /// `wodospad.grp` writes beside its `STRUMIEN` member (the cooker keeps
 /// a `.grp`'s member lines but not their property lines yet, so the
 /// authored number is named here until it does). Taken as pattern
-/// repeats a second it is 161 px/s. The reference footage runs faster
+/// repeats a second it is 162 px/s. The reference footage runs faster
 /// than that — `reference/video/levels/ZARIA.01.mkv` at ~110 s shows a
 /// running column displaced ~22 px in every one of its ~28 distinct
 /// frames a second, its whole height in half a second — but that reads

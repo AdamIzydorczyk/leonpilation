@@ -36,8 +36,9 @@ fn has_display() -> bool {
 fn run_game(args: &[&str]) -> Output {
     let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let bin = env!("CARGO_BIN_EXE_ll_game");
-    // The default `--assets` is relative: the binary resolves the cooked
-    // bundle from the workspace root, as every README recipe does.
+    // The level an un-named run loads is the catalog's answer, relative
+    // to the working directory: from the workspace root, as every README
+    // recipe runs, that is the cooked bundle (`assets_cooked/levels.ron`).
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let out = Command::new(bin)
         .current_dir(&root)
@@ -211,6 +212,64 @@ fn framing_never_moves_the_measured_world() {
     assert!(
         down < first_world,
         "the world waits for the card: {framed:?}"
+    );
+}
+
+/// The level door answers out loud at the process boundary (P4): an
+/// unregistered slug is refused with the names the catalog HAS, and a
+/// launch where the catalog is not asks for its file by name. Neither
+/// reaches a window, so both answer anywhere.
+#[test]
+fn an_unanswerable_level_is_refused_before_the_window() {
+    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let bin = env!("CARGO_BIN_EXE_ll_game");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = Command::new(bin)
+        .current_dir(&root)
+        .args(["--steps", "1", "--mute", "--level", "zaria-99"])
+        .output()
+        .expect("run the game binary");
+    assert!(!out.status.success(), "an unregistered level stops the launch");
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        err.contains("no level 'zaria-99'") && err.contains("zaria-01"),
+        "refused naming what exists: {err}"
+    );
+    let out = Command::new(bin)
+        .current_dir(std::env::temp_dir())
+        .args(["--steps", "1", "--mute"])
+        .output()
+        .expect("run the game binary");
+    assert!(!out.status.success(), "no catalog, no level, no run");
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("assets_cooked/levels.ron"), "asks for the file by name: {err}");
+}
+
+/// The config door at the process boundary (P4): a file the launch
+/// reads moves a law the run then honours. The title beat is the most
+/// observable one — at 0.1 s (12 steps) the card is READ within 30
+/// steps, where the shipped 4.0 s holds it up: the same step count, a
+/// different file, the ordering flips.
+#[test]
+fn a_config_file_moves_the_law_it_names() {
+    if !has_display() {
+        eprintln!("skip: no display for the windowed harness");
+        return;
+    }
+    let file = std::env::temp_dir().join("opening_flow_title_beat.ron");
+    std::fs::write(&file, "ConfigFile(title_beat: Some(0.1))").expect("write the config");
+    let out = run_game(&[
+        "--mute",
+        "--films-always",
+        "--steps",
+        "30",
+        "--config",
+        file.to_str().unwrap(),
+    ]);
+    let log = game_log(&out);
+    assert!(
+        log_contains(&log, "the level's title card has been read"),
+        "the file's beat took the card down inside 30 steps: {log:#?}"
     );
 }
 

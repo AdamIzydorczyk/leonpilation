@@ -197,7 +197,10 @@ impl KeyMap {
 /// half-applied runs (`api-parse-dont-validate`).
 ///
 /// Names accepted: actions by `KeyAction::config_name`, keys by
-/// `key_name`'s spelling — winit's own key names, case-insensitive.
+/// `key_name`'s spelling — the closed set `parse_key_name` holds
+/// (the keys this game binds), case-insensitive. A config naming a
+/// key outside it is refused by name; the rebinding screen (P6)
+/// completes the set from there.
 pub fn parse_binding_map(
     entries: &BTreeMap<String, Vec<String>>,
 ) -> Result<BTreeMap<KeyAction, Vec<KeyCode>>, String> {

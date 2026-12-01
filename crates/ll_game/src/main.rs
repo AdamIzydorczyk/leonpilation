@@ -773,6 +773,19 @@ impl World {
         let mut wd = World::boot(args);
         let level = assets::load(renderer, args.bundle())?;
         wd.water_tracks = build_water_tracks(&level);
+        // The recorded run law is read at the door, once: a level
+        // that contradicts itself stops the load, nothing half-read
+        // runs (`api-parse-dont-validate`). The energy over-ask is
+        // NOT refused here — `Lion::set_energy` holds its own bounds.
+        let law = &level.manifest.gameplay;
+        if law.climb_pace_min > law.climb_pace_max {
+            anyhow::bail!(
+                "{}: the climb band is empty (min {} above max {})",
+                args.bundle().display(),
+                law.climb_pace_min,
+                law.climb_pace_max
+            );
+        }
         // The level's water, at the level's own pace — its word
         // first, the command's for one run (`Args::water_speed`).
         wd.water_speed = args
@@ -1453,7 +1466,9 @@ impl Game {
         // line (`config::Launch`). A file that cannot be honoured
         // stops the launch here, before a window exists.
         let args = self.app.args.clone();
-        let launch = Launch::resolve(&args).map_err(|e| anyhow::anyhow!("config: {e}"))?;
+        // (the resolve names its own failures — config path or file
+        // position — so no second prefix here)
+        let launch = Launch::resolve(&args).map_err(|e| anyhow::anyhow!("{e}"))?;
         let mut app = App::new(event_loop, args, &launch)?;
         let script = app
             .args
@@ -6216,6 +6231,11 @@ mod tests {
     fn the_shipped_level_records_its_run_law_at_the_shipped_numbers() {
         let m = zaria();
         assert_eq!(m.gameplay, ll_cook::manifest::Gameplay::default());
+        assert_eq!(
+            m.gameplay.water_speed,
+            mechanics::COLUMN_SPEED_PX_PER_S,
+            "the recorded water default IS the engine's shipped pattern"
+        );
         assert_eq!(m.level.death_line, 1200, "700-tall world + the level's 500 below");
         let band = m.gameplay.climb_pace_min..=m.gameplay.climb_pace_max;
         assert!(

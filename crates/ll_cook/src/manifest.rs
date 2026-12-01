@@ -68,14 +68,21 @@ pub const FORMAT_VERSION: u32 = 35;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Gameplay {
-    /// The life the lion starts this level with, 0..=100. The
-    /// original's level-start verb lands energy 100 (reference
-    /// PR-550); `--energy` asks for less for one scenario.
+    /// The life the lion starts this level's FIRST life with,
+    /// 0..=100. The original's level-start verb lands energy 100
+    /// (reference PR-550); `--energy` asks for less for one
+    /// scenario. This is the start law only: a NEW life inside a
+    /// level refills to full (`lion::ENERGY_AT_START`, the
+    /// original's same level-start verb re-read on respawn) — that
+    /// refill is engine law, not a level's word.
     pub energy_at_start: f32,
     /// How fast the water of a running fall scrolls down its column,
     /// px per second. The shipped number is the art's own pattern
     /// (27 px of column per pattern repeat) at 6 repeats a second:
-    /// 161 px/s — the picture's `ll_play` scroll, not a tuned value.
+    /// 162 px/s, exactly `ll_game`'s `COLUMN_PATTERN_PX ×
+    /// COLUMN_STEPS_PER_SECOND` — the picture's scroll, not a tuned
+    /// value (the prose "161" was a rounding slip; the P4 pin test
+    /// is what keeps the two numbers one number).
     /// `--water-speed` overrides one run.
     pub water_speed: f32,
     /// The level starts with its waterfalls already closed — the state
@@ -119,7 +126,7 @@ impl Default for Gameplay {
     fn default() -> Self {
         Self {
             energy_at_start: 100.0,
-            water_speed: 161.0,
+            water_speed: 162.0,
             dry_falls: false,
             climbs_down: false,
             easy: false,

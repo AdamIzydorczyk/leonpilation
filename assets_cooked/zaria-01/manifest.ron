@@ -21979,7 +21979,7 @@
     )),
     gameplay: (
         energy_at_start: 100.0,
-        water_speed: 161.0,
+        water_speed: 162.0,
         dry_falls: false,
         climbs_down: false,
         easy: false,

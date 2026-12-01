@@ -184,7 +184,7 @@ belt is authored for the original's whole 320×200 screen, which at the
 playing zooms filled a third of the picture. The user, same conversation:
 *"hud is to big in current resolution, should be scaled down"*. So
 `hud_sprites` measures the belt against HALF that screen
-(`HUD_HALF = 0.5`): the head, the lives digits and the corner slot keep
+(the default `config::DEFAULT_HUD_SCALE = 0.5`): the head, the lives digits and the corner slot keep
 their authored shape, order and distance from the picture's corners, at
 half the share of the picture — the same at any window size and any zoom,
 and at zoom 2 they are exactly the size the original drew them.
@@ -2209,7 +2209,7 @@ RUST_LOG=info  # and the level says of its tune, at load:
 # shows (the e2e pins the black and the greens). A real start of the
 # game shows the card full-screen as large as fits — the window's spare
 # shape is that same black — for a beat or until any key takes it down
-# (`show_title`/`frame_title`, `TITLE_BEAT` is this engine's number,
+# (`show_title`/`frame_title`, `config::DEFAULT_TITLE_BEAT` is this engine's number,
 # not a record's), and the level and its tune start as the card does.
 # The films ride VERBATIM under `films/` like every sound and the music
 # module, a film being a program the game plays, not a baked asset
@@ -2833,7 +2833,7 @@ the level rather than like an engine guessing:
   draw), never its clock: the
   original used that licence harder, ~100 source px/s on this same art
   per the reverse-engineering record. A measured pace outside
-  `CLIMBABLE_PACE_LIMITS` is not a climb a player can steer, and a
+  the level's own band (`manifest.gameplay.climb_pace_min..=max`) is not a climb a player can steer, and a
   level with no climb art at all falls
   back to that 40 px/s (`lion::CLIMB_PACE_FALLBACK_PX_PER_S`). There is
   no speed written beside the animation any more, and that is the point:

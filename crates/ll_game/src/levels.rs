@@ -14,8 +14,10 @@ use std::path::PathBuf;
 
 use serde::Deserialize;
 
-/// One level a run can be told to load.
+/// One level a run can be told to load. The refusal holds at every
+/// level of the file (`serde-deny-unknown-fields`).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Level {
     /// The name `--level` and a future menu pick by: the bundle
     /// directory's own name, lowercase — the slug is the directory.
@@ -129,5 +131,17 @@ mod tests {
         let unknown = Args::parse_from(["ll-game", "--level", "zaria-02"]);
         let err = bundle(&unknown, &cat).unwrap_err();
         assert!(err.contains("zaria-02") && err.contains("zaria-01"), "refused, naming what exists: {err}");
+    }
+
+    /// The boundary refuses at every level of the file: a name the
+    /// catalog doesn't have, and a name one of its ENTRIES doesn't
+    /// have — nothing half-read runs.
+    #[test]
+    fn a_typo_anywhere_in_the_catalog_is_refused() {
+        assert!(ron::from_str::<Catalog>(r#"Catalog(defaults: "zaria-01", levels: [])"#).is_err());
+        assert!(ron::from_str::<Catalog>(
+            r#"Catalog(default: "zaria-01", levels: [Level(slug: "s", name: "N", pathe: "x")])"#
+        )
+        .is_err());
     }
 }
