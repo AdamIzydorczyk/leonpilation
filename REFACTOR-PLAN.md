@@ -557,8 +557,16 @@ death-out → menu), window-verified per convention.
 
 ### P6 — New-level extension seam
 Skills: `modular-monolith`, `epic-planning`, `tdd-workflow`.
-- [ ] Make ll_cook's level tables data (`death_tune` etc.) so a new `--level`
+- [x] Make ll_cook's level tables data (`death_tune` etc.) so a new `--level`
       bakes without Rust edits.
+      (628971c. The whole-cook survey found exactly ONE per-level Rust table —
+      `death_tune`'s chapter pairs (format 33) — now `assets_cooked/bake_laws.ron`
+      parsed by `ll_cook::bake_laws` (`--bake-laws`, default documented); the
+      title/film "laws" already read the level's own descriptor stem, and
+      `Gameplay` is the recorded default (P4), not a per-level branch. Proven
+      behaviour-preserving: ZARIA.01 re-cooks BYTE-IDENTICAL through the data
+      path; the old table test now runs through the file, and the file's rows
+      and order are pinned.)
 - [ ] A per-level accept recipe harness: cook → scripted route → expected log
       (codify the "accept per level" the ROADMAP demands for v0.3+).
 - [ ] Prove the seam: run ZARIA.02 through cook + the harness as far as its
