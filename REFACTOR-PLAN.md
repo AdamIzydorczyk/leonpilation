@@ -577,9 +577,19 @@ Skills: `modular-monolith`, `epic-planning`, `tdd-workflow`.
       same anchor files), and the window-verified feel kept honestly
       human. ZARIA.01's recipe reuses the P0 anchors as its accepted
       routes and adds the clean-cook half.)
-- [ ] Prove the seam: run ZARIA.02 through cook + the harness as far as its
+- [x] Prove the seam: run ZARIA.02 through cook + the harness as far as its
       content allows (it is the next level in the plan — do NOT implement its
       gameplay here; that's v0.3's job).
+      (546cbca + 9dc5528: the cook of ZARIA.02 is CLEAN — the one archive
+      fact it taught was its belt's `crown=on` switch dialect, now parsed as
+      what it is and said out loud, never guessed past (9dc5528, ZARIA.01's
+      bundle byte-identical through it). Its recipe walks from the level's
+      OWN authored spawn, no route crosses the animals v0.3 owns; the anchors
+      re-check byte-identical. The Exit sentence runs as a test
+      (`level_seam`): cook + ONE added levels.ron entry + the real binary =
+      the game loads and frames a level it never heard of, zero ll_game
+      change. Deliberately NOT registered in the shipped catalog: the menu
+      lists only accepted levels — its animals wait for v0.3.)
 Exit: adding a level = data + one registry entry + its accept recipe; no
 changes to ll_game internals.
 
