@@ -162,12 +162,13 @@ struct Args {
     #[arg(long, value_name = "SEED", hide = true)]
     seed: Option<u64>,
     /// Test aid: start the level with this much life (0…100). The
-    /// level's own number is the full 100 the original lands at level
-    /// start; a balloon only answers below full, and so does the head
-    /// in the interface, so the number has to be reachable from one
-    /// command like every other scenario here.
-    #[arg(long, value_name = "ENERGY", default_value_t = 100.0, hide = true)]
-    energy: f32,
+    /// level's own number is its `manifest.gameplay` — every shipped
+    /// level says the full 100 the original lands at level start; a
+    /// balloon only answers below full, and so does the head in the
+    /// interface, so the number has to be reachable from one command
+    /// like every other scenario here.
+    #[arg(long, value_name = "ENERGY", hide = true)]
+    energy: Option<f32>,
     /// Test aid: frame the game with its title film even for a
     /// `--script`/`--steps` run, so the opening can be walked from
     /// one command without a player at the keys.
@@ -175,34 +176,43 @@ struct Args {
     films_always: bool,
     /// Test aid: how fast the water of a running fall runs down its
     /// column, px/s — game feel is judged in the window, so it is
-    /// settable from the command line instead of by recompiling.
-    #[arg(long, value_name = "PX_PER_S", default_value_t = mechanics::COLUMN_SPEED_PX_PER_S, hide = true)]
-    water_speed: f32,
+    /// settable from the command line. The level's own number is its
+    /// `manifest.gameplay` (cooked at the art's own pattern,
+    /// `mechanics::COLUMN_SPEED_PX_PER_S`); this asks for one run.
+    #[arg(long, value_name = "PX_PER_S", hide = true)]
+    water_speed: Option<f32>,
     /// Test aid: start with every waterfall of the level already closed,
     /// which is the state the three boulders reach once all three
     /// stations have been worked. The lake's supply is then cut on the
     /// first tick and whatever the level placed inside its water — the
     /// two `RYBA`, the `PAJAK` at the foot of the falls — comes out of
     /// it, so that part of the level is a scenario and not an errand.
-    #[arg(long, hide = true)]
-    dry_falls: bool,
+    /// The level can say so itself (`manifest.gameplay.dry_falls`);
+    /// this asks for one run, and `--dry-falls false` declines a
+    /// level that did say it.
+    #[arg(long, hide = true, num_args = 0..=1, default_missing_value = "true")]
+    dry_falls: Option<bool>,
     /// Test aid: start the level with its ladders and ropes already let
     /// down — the state the level's own trigger reaches (the fling onto
     /// the opening ladder, a jump to a hanging rope). Climbing a rung has
     /// to be checkable from one command like every other part of this
     /// level, and on ZARIA.01 the route to the first rung runs through
-    /// the catapult.
-    #[arg(long, hide = true)]
-    climbs_down: bool,
+    /// the catapult. The level can say so itself
+    /// (`manifest.gameplay.climbs_down`); this asks for one run, and
+    /// `--climbs-down false` declines a level that did say it.
+    #[arg(long, hide = true, num_args = 0..=1, default_missing_value = "true")]
+    climbs_down: Option<bool>,
     /// The game's difficulty word, set. The original doubles every
     /// question-mark box's authored `count=` when it is set
     /// (`0x3e64e: mov eax,ds:0xa9ab4; test eax,eax; 0x3e657: add
     /// ebx,ebx` — the flag is read out of the game's settings at
     /// `0x5e75b`), and the instruction book's line for it is "on the
     /// easy setting a box gives a second time". This engine has no
-    /// options screen, so the word is given here.
-    #[arg(long, hide = true)]
-    easy: bool,
+    /// options screen, so the word is given here — and a level can
+    /// make it its own law (`manifest.gameplay.easy`); this asks for
+    /// one run, `--easy false` declines a level that did.
+    #[arg(long, hide = true, num_args = 0..=1, default_missing_value = "true")]
+    easy: Option<bool>,
     /// Render one full-world still (every layer, object, the lion) to a
     /// PNG and exit — no window, for checking placement.
     #[arg(long, value_name = "PATH")]
@@ -626,6 +636,11 @@ struct World {
     water: Option<Supply>,
     falls: Vec<Waterfall>,
     boulders: Vec<Boulder>,
+    /// How fast the water of a running fall scrolls its column, px/s
+    /// — the level's word (`manifest.gameplay.water_speed`) unless the
+    /// command asked for one run; resolved once by `World::load` and
+    /// read by `step_machines` ever after.
+    water_speed: f32,
     /// Water-line track per swimmer sheet (see `water_track`).
     water_tracks: BTreeMap<String, Vec<i32>>,
     /// Collectibles on the map and what the lion has picked up (see
@@ -727,6 +742,7 @@ impl World {
             water: None,
             falls: Vec::new(),
             boulders: Vec::new(),
+            water_speed: mechanics::COLUMN_SPEED_PX_PER_S,
             water_tracks: BTreeMap::new(),
             items: Vec::new(),
             inventory: Inventory::starting(),
@@ -746,11 +762,17 @@ impl World {
         let mut wd = World::boot(args);
         let level = assets::load(renderer, &args.assets)?;
         wd.water_tracks = build_water_tracks(&level);
+        // The level's water, at the level's own pace — its word
+        // first, the command's for one run (`Args::water_speed`).
+        wd.water_speed = args
+            .water_speed
+            .unwrap_or(level.manifest.gameplay.water_speed);
         let (sx, sy) = spawn_point(args, &level);
         let mut lion = Lion::new(sx, sy);
-        // The scenario's starting life when the command asks for less
-        // than the level's own (see `Args::energy`).
-        lion.set_energy(args.energy);
+        // The scenario's starting life when the command asks for
+        // other than the level's own word (its `manifest.gameplay`,
+        // see `Args::energy`).
+        lion.set_energy(args.energy.unwrap_or(level.manifest.gameplay.energy_at_start));
 
         wd.walk_timeline = find_timeline(&level.manifest.animations, "A_WALK", "walk").cloned();
         // A_DRAP is the real idle performance: a long pose/breathing
@@ -928,7 +950,10 @@ impl World {
         // energy 100 and 5 lives (reference PR-550). A life comes back
         // at the level's start until a crown marks somewhere else.
         wd.balloons = level_balloons(&level.manifest.objects);
-        wd.surprises = level_surprises(&level.manifest.objects, args.easy);
+        // The difficulty word: the level's own law unless the command
+        // asked for one run (`Args::easy`, `manifest.gameplay.easy`).
+        let easy = args.easy.unwrap_or(level.manifest.gameplay.easy);
+        wd.surprises = level_surprises(&level.manifest.objects, easy);
         if !wd.surprises.is_empty() {
             let charges: Vec<String> =
                 wd.surprises.iter().map(|b| b.charges.to_string()).collect();
@@ -936,7 +961,7 @@ impl World {
                 "the level's question-mark boxes: {} wearing {} {}",
                 wd.surprises.len(),
                 charges.join(","),
-                if args.easy {
+                if easy {
                     "— the difficulty word has doubled what the level authored"
                 } else {
                     "— exactly what the level authored"
@@ -1073,7 +1098,7 @@ impl World {
         // to the state their own trigger parks them in. Nothing else is
         // arranged by hand — the grip window, the pose and the climb are
         // the level's from the first tick.
-        if args.climbs_down {
+        if args.climbs_down.unwrap_or(level.manifest.gameplay.climbs_down) {
             let mut let_down = 0;
             for g in wd.gadgets.iter_mut() {
                 let obj = match level.manifest.objects.get(g.src_index) {
@@ -1166,7 +1191,7 @@ impl World {
         // — the supply is cut by the same first tick that cuts it in
         // play, and the creatures that wait in that water come out by
         // the same call.
-        if args.dry_falls {
+        if args.dry_falls.unwrap_or(level.manifest.gameplay.dry_falls) {
             for f in wd.falls.iter_mut() {
                 f.cut();
             }
@@ -2179,6 +2204,9 @@ impl Game {
     /// The level's machinery: falls, the lake, the boulders rolling,
     /// and what the lake answers when it stops flowing.
     fn step_machines(&mut self) {
+        // The level's water pace, resolved once at load — taken
+        // before the terrain borrow, like every read of a number.
+        let column_speed = self.world.water_speed;
         let (Some(level), Some(terrain)) = (&self.world.level, &mut self.world.terrain) else {
             return;
         };
@@ -2187,7 +2215,7 @@ impl Game {
                     &mut self.world.boulders,
                     &mut self.world.falls,
                     &mut self.world.water,
-                    self.app.args.water_speed,
+                    column_speed,
                     terrain,
                     &level.manifest,
                     wh,
@@ -4185,8 +4213,9 @@ fn thrown_box(level: &LevelAssets, t: &Thrown) -> (f32, f32, f32, f32) {
 /// the shore opens. True when any of that happened this tick, which is
 /// when the terrain has to be rebuilt: a seated boulder is one-way
 /// ground AND the faces of its body. `column_speed` is
-/// how fast the water of a fall that still runs moves (the engine's own
-/// number is `COLUMN_SPEED_PX_PER_S`; the game lets it be tuned).
+/// how fast the water of a fall that still runs moves — the level's
+/// word (`World::water_speed`, resolved from `manifest.gameplay`),
+/// cooked at the art's own pattern `COLUMN_SPEED_PX_PER_S`.
 fn step_machinery(
     boulders: &mut [Boulder],
     falls: &mut [Waterfall],
@@ -4653,7 +4682,8 @@ fn find_timeline<'a>(
 /// 2026-11-30: "animation of clawling is to slow").
 ///
 /// The answer is also required to be a pace a player can steer — inside
-/// the band of this level's other ways up (`CLIMBABLE_PACE_LIMITS`) —
+/// the band of this level's other ways up (`manifest.gameplay`'s
+/// climb pace) —
 /// because art that measures outside it is art this engine should not
 /// build a climb out of. `None` sends the climb to the record's own
 /// climbing pace (`lion::CLIMB_PACE_FALLBACK_PX_PER_S`), as a bundle
@@ -4704,17 +4734,11 @@ fn climb_pace_px_per_s(manifest: &Manifest, tl: &StateTimeline) -> Option<f32> {
     }
     seconds /= 1_000.0 * f64::from(rows::TIME_FEED_SCALE);
     let pace = (pull > 0.0 && seconds > 0.0).then(|| (f64::from(pull) / seconds) as f32);
-    pace.filter(|p| CLIMBABLE_PACE_LIMITS.contains(p))
+    // The band is the level's own law — `manifest.gameplay` carries
+    // it and the field's doc says why these edges. This reads it.
+    let band = manifest.gameplay.climb_pace_min..=manifest.gameplay.climb_pace_max;
+    pace.filter(|p| band.contains(p))
 }
-
-/// The band a measured climbing pace has to fall in to be a climb: the
-/// level's own pickaxe climb of the rock (40 px/s, its `m 9,-40` at a
-/// pass a second) is in the middle of it, and both edges are a long way
-/// from anything this level's art measures (its ladder pose draws 31
-/// px/s, its rope pose 59). Below the floor a climb is an errand the
-/// player cannot finish; above the ceiling the arms stop being the
-/// picture's motion, which is the very thing this measures against.
-const CLIMBABLE_PACE_LIMITS: std::ops::RangeInclusive<f32> = 20.0..=80.0;
 
 /// The floor a climb is OFFERED at, whatever its art measures.
 ///
@@ -6143,6 +6167,59 @@ mod tests {
         let text = std::fs::read_to_string(dir.join("manifest.ron"))
             .expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    /// P4's data path, pinned at the shipped bundle: the level RECORDS
+    /// its own run law, at exactly the numbers the engine used to
+    /// answer from its constants — so cooking and reading change
+    /// nothing, which is what the golden anchors then prove again
+    /// byte for byte. And the two numbers that become geometry:
+    /// the catch row and the climb band, read the way the load and
+    /// the climb read them.
+    #[test]
+    fn the_shipped_level_records_its_run_law_at_the_shipped_numbers() {
+        let m = zaria();
+        assert_eq!(m.gameplay, ll_cook::manifest::Gameplay::default());
+        assert_eq!(m.level.death_line, 1200, "700-tall world + the level's 500 below");
+        let band = m.gameplay.climb_pace_min..=m.gameplay.climb_pace_max;
+        assert!(
+            band.contains(&31.0) && band.contains(&58.8),
+            "the level's ladder and rope climbs are still climbs"
+        );
+    }
+
+    /// The engine knobs are ASKS (P4): a present flag asks for that
+    /// run, `--flag false` declines a level whose `manifest.gameplay`
+    /// said otherwise, and silence leaves `None` for the level's own
+    /// word to answer. The bare flag still means yes — the golden
+    /// scenarios pass it exactly that way.
+    #[test]
+    fn the_engine_knobs_are_asks_not_answers() {
+        let asked = Args::parse_from([
+            "ll-game",
+            "--dry-falls",
+            "--climbs-down",
+            "--easy",
+            "--energy",
+            "30",
+            "--water-speed",
+            "90",
+        ]);
+        assert_eq!(asked.dry_falls, Some(true));
+        assert_eq!(asked.climbs_down, Some(true));
+        assert_eq!(asked.easy, Some(true));
+        assert_eq!(asked.energy, Some(30.0));
+        assert_eq!(asked.water_speed, Some(90.0));
+        let declined =
+            Args::parse_from(["ll-game", "--dry-falls", "false", "--easy", "false"]);
+        assert_eq!(declined.dry_falls, Some(false), "a level that said yes can be declined");
+        assert_eq!(declined.easy, Some(false));
+        let quiet = Args::parse_from(["ll-game"]);
+        assert_eq!(quiet.dry_falls, None, "silent: the level's word answers");
+        assert_eq!(quiet.climbs_down, None);
+        assert_eq!(quiet.easy, None);
+        assert_eq!(quiet.energy, None);
+        assert_eq!(quiet.water_speed, None);
     }
 
     /// The wait the sit starts on, pinned from the level's own rows

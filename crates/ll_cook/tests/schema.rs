@@ -2,9 +2,9 @@
 //! to read back exactly. No data files required.
 
 use ll_cook::manifest::{
-    BakedLayer, Blockade, Film, Ground, HudItem, LevelInfo, Manifest, MusicTrack, ObjectAnim,
-    ObjectPhysics, PlacedObject, PointI32, Region, SizeU32, SoundEvent, SoundFormat, SpriteFrame,
-    SpriteSheet, StateTimeline, TitleCard, FILM_LEVEL_END, FORMAT_VERSION,
+    BakedLayer, Blockade, Film, Gameplay, Ground, HudItem, LevelInfo, Manifest, MusicTrack,
+    ObjectAnim, ObjectPhysics, PlacedObject, PointI32, Region, SizeU32, SoundEvent, SoundFormat,
+    SpriteFrame, SpriteSheet, StateTimeline, TitleCard, FILM_LEVEL_END, FORMAT_VERSION,
 };
 
 fn sample() -> Manifest {
@@ -163,6 +163,19 @@ fn sample() -> Manifest {
             name: "zaria1".into(),
             png: "title/title.png".into(),
         }),
+        // The per-level run law (REFACTOR-PLAN P4) — deliberately NOT
+        // the defaults: the round trip must prove every field survives
+        // the text, not just that an absent section keeps working.
+        gameplay: Gameplay {
+            energy_at_start: 70.0,
+            water_speed: 200.0,
+            dry_falls: true,
+            climbs_down: true,
+            easy: true,
+            climb_pace_min: 15.0,
+            climb_pace_max: 90.0,
+            death_line_below: 600,
+        },
     }
 }
 
@@ -171,4 +184,53 @@ fn manifest_round_trips_through_ron() {
     let text = ron::ser::to_string_pretty(&sample(), ron::ser::PrettyConfig::default()).unwrap();
     let back: Manifest = ron::from_str(&text).unwrap();
     assert_eq!(sample(), back);
+}
+
+/// A level that says nothing about how it runs is not broken: the
+/// section is optional (`serde-default-compat`) and reading it back
+/// yields the engine's shipped defaults — the same numbers every
+/// shipped level has always run by. An unknown name inside the
+/// section is refused (`serde-deny-unknown-fields`).
+#[test]
+fn a_manifest_without_the_gameplay_section_runs_by_the_defaults() {
+    let quiet = {
+        let mut m = sample();
+        m.gameplay = Gameplay::default();
+        m
+    };
+    let text = ron::ser::to_string_pretty(&quiet, ron::ser::PrettyConfig::default()).unwrap();
+    text.find("gameplay:").expect("the sample cooks the section");
+    // Cut the whole section: the gameplay section holds only numbers,
+    // bools and names, so matching its parens is honest surgery.
+    let start = text.find("gameplay:").unwrap();
+    let open = start + text[start..].find('(').unwrap();
+    let mut depth = 0usize;
+    let mut end = None;
+    for (i, c) in text.char_indices().skip(open) {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    let mut past = i + 1;
+                    if text[past..].starts_with(',') {
+                        past += 1;
+                    }
+                    end = Some(past);
+                    break;
+                }
+            }
+            _ => {}
+        }
+    }
+    let end = end.expect("the section closes");
+    let cut = format!("{}{}", &text[..start], &text[end..]);
+    let back: Manifest = ron::from_str(&cut).expect("the file without the section parses");
+    assert_eq!(back.gameplay, Gameplay::default());
+
+    let typo = text.replace("dry_falls:", "dry_fall:");
+    assert!(
+        ron::from_str::<Manifest>(&typo).is_err(),
+        "a misspelled run-law name is refused, not ignored"
+    );
 }

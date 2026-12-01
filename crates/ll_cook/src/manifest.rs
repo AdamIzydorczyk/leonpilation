@@ -48,7 +48,87 @@ use serde::{Deserialize, Serialize};
 /// 33: `manifest.death_music` — the tune a LOST LIFE plays, which no
 /// level descriptor names and no state row asks (see
 /// [`Manifest::death_music`]).
-pub const FORMAT_VERSION: u32 = 34;
+/// 35: `manifest.gameplay` — the per-level law the engine used to answer
+/// from its own constants (REFACTOR-PLAN P4): the life a level starts
+/// with, how fast the water of its falls runs, whether its props start
+/// let down and its falls already cut, whether the easy setting's
+/// doubling is this level's own law, the pace band its climbs answer
+/// at, and the catch row below the picture. Every field carries the
+/// engine's shipped default, so a level that says nothing runs exactly
+/// as it always did — and a run's numbers are data either way.
+pub const FORMAT_VERSION: u32 = 35;
+
+/// How a level runs the engine's generic machines — the law a level
+/// authors about ITSELF (REFACTOR-PLAN P4). Until now these were
+/// engine constants and command-line flags; they are the level's:
+/// `ll-game` reads them as the defaults for a run of THIS bundle, and
+/// a command-line flag overrides one run only. The defaults are the
+/// numbers every shipped level has always run by — recording them
+/// here changes nothing, it says them out loud.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Gameplay {
+    /// The life the lion starts this level with, 0..=100. The
+    /// original's level-start verb lands energy 100 (reference
+    /// PR-550); `--energy` asks for less for one scenario.
+    pub energy_at_start: f32,
+    /// How fast the water of a running fall scrolls down its column,
+    /// px per second. The shipped number is the art's own pattern
+    /// (27 px of column per pattern repeat) at 6 repeats a second:
+    /// 161 px/s — the picture's `ll_play` scroll, not a tuned value.
+    /// `--water-speed` overrides one run.
+    pub water_speed: f32,
+    /// The level starts with its waterfalls already closed — the state
+    /// after its boulders are worked and seated, which a scenario
+    /// otherwise reaches only by playing (`--dry-falls` is the same
+    /// ask for one run).
+    pub dry_falls: bool,
+    /// The level starts with its ladders and ropes already let down,
+    /// in the state their own trigger parks them in (`--climbs-down`
+    /// for one run).
+    pub climbs_down: bool,
+    /// The easy setting is this level's law: a question-mark box
+    /// gives a second time (`0x3e64e`, the original's difficulty
+    /// word; `--easy` asks for one run).
+    pub easy: bool,
+    /// The band a measured climbing pace has to fall in to be a
+    /// climb, px/s. The band's law (why these edges): the level's
+    /// own pickaxe climb — 40 px/s, its `m 9,-40` at a pass a
+    /// second — sits in the middle of it, and both edges are a long
+    /// way from anything this level's art measures (its ladder pose
+    /// draws 31 px/s, its rope pose 59). Below the floor a climb is
+    /// an errand the player cannot finish; above the ceiling the
+    /// arms stop being the picture's motion, which is the very thing
+    /// this measures against.
+    pub climb_pace_min: f32,
+    /// The ceiling of that band (see [`Gameplay::climb_pace_min`]).
+    pub climb_pace_max: f32,
+    /// The catch row below the picture's bottom edge: a lion that
+    /// falls this far below it is out of the world (the absolute line
+    /// is cooked into [`LevelInfo::death_line`]). The original's
+    /// number, not this engine's: the reference reads the shipped law
+    /// as the `main_back` layer's height plus `0x1f4`, and its
+    /// per-level census prints 1 200 for ZARIA.01 — whose
+    /// `main_back=2` is `plan1.pcm`, 2 240×700. Every level in the
+    /// shipped set measures the same way; nothing in a `.DES` writes
+    /// a line of its own.
+    pub death_line_below: u32,
+}
+
+impl Default for Gameplay {
+    fn default() -> Self {
+        Self {
+            energy_at_start: 100.0,
+            water_speed: 161.0,
+            dry_falls: false,
+            climbs_down: false,
+            easy: false,
+            climb_pace_min: 20.0,
+            climb_pace_max: 80.0,
+            death_line_below: 500,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
@@ -855,6 +935,13 @@ pub struct Manifest {
     /// block carries. A level that carries none is `None`.
     #[serde(default)]
     pub title: Option<TitleCard>,
+    /// How this level runs the engine's machines (see [`Gameplay`]):
+    /// always cooked — a level that authors nothing still gets the
+    /// engine's shipped defaults recorded, so what a run runs by is
+    /// data, and the game's engine knobs are asks against the level,
+    /// not answers of their own (REFACTOR-PLAN P4).
+    #[serde(default)]
+    pub gameplay: Gameplay,
 }
 
 impl Manifest {
@@ -881,6 +968,7 @@ impl Manifest {
             death_music: None,
             films: Vec::new(),
             title: None,
+            gameplay: Gameplay::default(),
         }
     }
 }

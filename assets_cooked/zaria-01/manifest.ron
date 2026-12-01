@@ -1,5 +1,5 @@
 (
-    format_version: 34,
+    format_version: 35,
     level: (
         name: "ZARIA.01",
         world_size: (
@@ -21977,4 +21977,14 @@
         name: "zaria1",
         png: "title/title.png",
     )),
+    gameplay: (
+        energy_at_start: 100.0,
+        water_speed: 161.0,
+        dry_falls: false,
+        climbs_down: false,
+        easy: false,
+        climb_pace_min: 20.0,
+        climb_pace_max: 80.0,
+        death_line_below: 500,
+    ),
 )
