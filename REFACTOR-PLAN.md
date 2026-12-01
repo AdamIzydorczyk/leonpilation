@@ -254,8 +254,14 @@ Skills: `refactoring`, `modular-monolith`, `clean-code`, `rust-skills`
       golden anchors identical. No re-inlined copies existed: those paths
       already call frame_for; run_shot's whole-world picture is a different
       frame by design (no letterbox, own render target).)
-- [ ] `present` module: sprite builders (~6246–7084: objects, actors, water
+- [x] `present` module: sprite builders (~6246–7084: objects, actors, water
       tracks, swimmer, HUD, death screen).
+      (Landed as 5c1a608, verified pure move — byte-identical blocks,
+      golden anchors unchanged. Physics-facing neighbours stayed in
+      main.rs deliberately: lion_body, object_picture_box,
+      attached_pictures, take_presses, the lion_sheet selector.
+      SwimmerPart moves here as the picture's split at the water line,
+      not an entity — the entities task below keeps the rest.)
 - [ ] `combat` module: `FightKit`, `load_fight`, `step_fight`, blow spans.
 - [ ] `entities` module: `Balloon`, `SurpriseBox`, `Crown`, `WindUp`,
       `ChiselPass`, `SwimmerPart` out of main.rs (pair with `powerups`/`items`).
