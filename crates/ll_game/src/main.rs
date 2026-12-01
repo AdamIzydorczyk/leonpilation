@@ -14,8 +14,7 @@ use clap::Parser;
 use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, Region, StateTimeline, FILM_LEVEL_END};
 use ll_format::is;
 use ll_render::{
-    Camera, DrawRect, FrameUnavailable, Lens, Renderer, Sprite, SpriteMode, TexId, WindowBinding,
-    aspect_fit,
+    Camera, FrameUnavailable, Lens, Renderer, Sprite, SpriteMode, TexId, WindowBinding,
 };
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
@@ -36,6 +35,7 @@ mod powerups;
 mod sound;
 mod terrain;
 mod thrown;
+mod view;
 
 use assets::LevelAssets;
 use creatures::{Creature, Phase};
@@ -52,6 +52,7 @@ use mechanics::{Boulder, Supply, Waterfall, body_push, solid_word};
 use powerups::{ARMOR_TOUCH, Draw, Effect, Powers};
 use terrain::{Terrain, Wall};
 use thrown::{FLIGHT_GUARD, THROW_ARM, ThrowRecord, Thrown};
+use view::{cam_view, frame_for, whole_level};
 
 #[derive(Parser)]
 #[command(name = "ll-game", about = "Lew Leon engine — ZARIA.01 vertical slice")]
@@ -4464,114 +4465,6 @@ impl FightVariant {
             FightVariant::Up => 2,
         }
     }
-}
-
-/// The picture's shape: 16:9, static — the game's, never the
-/// window's. The default window (1280×720) is exactly this shape, so
-/// normally there are no bars at all; a window of another shape — a
-/// fullscreen on a 16:10 panel, a dragged side — gets black margins,
-/// never a stretched game.
-const VIEW_ASPECT_W: u32 = 16;
-const VIEW_ASPECT_H: u32 = 9;
-
-/// THE REFERENCE PICTURE: 1280×720, the shape above at the size the
-/// game opens with. It is what a zoom is measured against, and the
-/// ONLY thing a zoom is measured against — `view_size` divides these
-/// px, so how much of the world the player sees depends on the zoom
-/// and on nothing else. The window's size then decides one thing
-/// only: how big those world px are painted inside the letterbox.
-const VIEW_REF_W: u32 = 1280;
-const VIEW_REF_H: u32 = 720;
-
-/// The shape of THE PICTURE inside a given window: 16:9, always, and
-/// centered — whatever shape the window has (2026-11-30, the user:
-/// "game by default should be in 16:9 proportion"; fullscreen used to
-/// change the screen's proportions). The world, the title card, the
-/// death cut and the films are all drawn into this rectangle; the
-/// window's spare margin is cleared to black and nothing is ever
-/// stretched. A 16:9 window — the default, 1280×720 — gets all of it.
-fn draw_rect(surface_w: u32, surface_h: u32) -> DrawRect {
-    aspect_fit(surface_w, surface_h, VIEW_ASPECT_W, VIEW_ASPECT_H)
-}
-
-/// What the picture shows, in world px: the REFERENCE picture's px
-/// over the zoom — never the window's px, and never the surface's.
-/// That is what makes the game static in the sense the user asked
-/// for (2026-11-30: fullscreen "change[s] proportion of screen", "by
-/// default it should be static"; and again the same day, on a
-/// fullscreen that showed the whole level: "i see whole level,
-/// inproper rendered"): the SAME world area at the SAME scale at
-/// every window size, a bigger window only painting those world px
-/// with bigger device px. A fullscreen on a 1920×1200 panel therefore
-/// frames the picture at 1920×1080 and draws the very 640×360 world
-/// px the 1280×720 window draws, three device px to the world px.
-fn view_size(zoom: f32) -> (f32, f32) {
-    (
-        VIEW_REF_W as f32 / zoom,
-        VIEW_REF_H as f32 / zoom,
-    )
-}
-
-/// What the camera frames, in world px: the zoom's share of the
-/// reference picture (the law, `view_size`) — or the WHOLE level, at
-/// its own proportions, when `--world-view` was asked for (the user,
-/// 2026-11-30: framing the whole world "should also be option, but
-/// as parametr on run not by defaul", and that frame keeps the
-/// level's shape: "whole level in its proportion not wtch changed to
-/// 16:9"). The follow camera's own clamp centres an axis the view
-/// covers whole, so the level sits in the middle of its frame and
-/// nothing moves.
-fn cam_view(world_view: bool, zoom: f32, world: (f32, f32)) -> (f32, f32) {
-    if world_view {
-        world
-    } else {
-        view_size(zoom)
-    }
-}
-
-/// Where the game draws inside a window. The default law: the 16:9
-/// picture (`draw_rect`). With `--world-view` the frame IS the
-/// level's own shape — `Some((w,h))` is fitted into the surface at
-/// those proportions and centered, never stretched, and no 16:9 frame
-/// is imposed on it (the user, 2026-11-30: "whole level in its
-/// proportion not wtch changed to 16:9"). On a panel wider than the
-/// level that is all there is to it; on a narrower one the level
-/// stops at the surface's edges and the margin takes the rest.
-fn frame_rect(world: Option<(u32, u32)>, surface_w: u32, surface_h: u32) -> DrawRect {
-    match world {
-        Some((ww, wh)) => aspect_fit(surface_w, surface_h, ww, wh),
-        None => draw_rect(surface_w, surface_h),
-    }
-}
-
-/// The whole frame for a surface in one call: WHERE the game draws and
-/// WHAT it shows. One entry point on purpose — the world, a title
-/// card, a chapter film and a captured window can never disagree about
-/// it, because they all ask this.
-fn frame_for(
-    world: Option<(u32, u32)>,
-    zoom: f32,
-    surface_w: u32,
-    surface_h: u32,
-) -> (DrawRect, (f32, f32)) {
-    let view = cam_view(
-        world.is_some(),
-        zoom,
-        world.map_or((0.0, 0.0), |(w, h)| (w as f32, h as f32)),
-    );
-    (frame_rect(world, surface_w, surface_h), view)
-}
-
-/// The level's px as `frame_rect` asks for them — and only when
-/// `--world-view` frames the whole level at all.
-fn whole_level(args: &Args, level: Option<&LevelAssets>) -> Option<(u32, u32)> {
-    if !args.world_view {
-        return None;
-    }
-    level.map(|l| {
-        let (w, h) = world_size(l);
-        (w as u32, h as u32)
-    })
 }
 
 /// Half of a hurt body's blink cycle, in physics steps: one iteration
@@ -10208,118 +10101,6 @@ mod tests {
             "--steps wins, and it is the step the run stops ON"
         );
         assert_eq!(sim_target(None, None), u64::MAX, "playing has no end");
-    }
-
-    /// What the player SEES is the zoom's, never the window's: every
-    /// window size and shape shows the SAME world area at the same
-    /// scale, and a bigger window only paints those world px with
-    /// bigger device px (2026-11-30, the user, twice over: fullscreen
-    /// "change[s] proportion of screen", "by default it should be
-    /// static", and then "when i press f11 i see whole level,
-    /// inproper rendered" — a fullscreen that shows MORE world is
-    /// exactly the failure).
-    #[test]
-    fn no_window_size_shows_more_of_the_world() {
-        const ZOOM: f32 = 2.0;
-        let (base_w, base_h) = view_size(ZOOM);
-        assert_eq!(
-            (base_w, base_h),
-            (640.0, 360.0),
-            "the default frame shows 640x360 world px"
-        );
-        assert!(
-            (base_w / base_h - 16.0 / 9.0).abs() < 0.01,
-            "and that area is the picture's own 16:9 shape"
-        );
-        for (w, h) in [
-            (1280, 720),
-            (1920, 1080),
-            (1920, 1200),
-            (2560, 1440),
-            (1366, 768),
-            (1000, 1000),
-        ] {
-            // The view does not move — not by a pixel, in any direction.
-            let (vw, vh) = view_size(ZOOM);
-            assert_eq!(
-                (vw, vh),
-                (base_w, base_h),
-                "{w}x{h} changed what the player sees"
-            );
-            // What DOES follow the window is the picture's pixels and
-            // their place: a 16:10 fullscreen gets its 1920x1080 in a
-            // 1920x1200 surface, three device px to the world px, and
-            // the black margin the surface's shape leaves.
-            let r = draw_rect(w, h);
-            assert!(
-                (r.width as f32 / r.height as f32 - 16.0 / 9.0).abs() < 0.01,
-                "{w}x{h} framed a picture of another shape: {r:?}"
-            );
-            assert!(
-                r.width <= w && r.height <= h,
-                "{w}x{h}: the picture does not fit its window: {r:?}"
-            );
-            let scale = r.width as f64 / base_w as f64;
-            assert!(
-                scale >= 1.0 - 1e-6 && (r.height as f64 - scale * base_h as f64).abs() <= 1.0,
-                "{w}x{h}: the picture's px do not scale evenly: {r:?}"
-            );
-        }
-        // A 1920x1200 panel: the same 640x360 world px, at exactly 3×.
-        let r = draw_rect(1920, 1200);
-        assert_eq!((r.width, r.height, r.y), (1920, 1080, 60));
-        assert_eq!(r.width, 3 * base_w as u32, "and a whole-number scale");
-    }
-
-    /// `--world-view` is the OTHER frame, and an option, never the
-    /// default: it shows the whole level at once, at the level's own
-    /// proportions — the level's shape is never pulled to 16:9, the
-    /// margin takes the difference (the user, 2026-11-30: the whole
-    /// world at once "should also be option, but as parametr on run
-    /// not by defaul", "whole level in its proportion not wtch
-    /// changed to 16:9").
-    #[test]
-    fn the_whole_level_frame_keeps_the_levels_shape() {
-        let (ww, wh) = (2240u32, 700u32);
-        // Off by default: the picture is the 16:9 one and the camera
-        // frames the zoom's share of it.
-        assert_eq!(frame_rect(None, 1280, 720), draw_rect(1280, 720));
-        assert_eq!(cam_view(false, 2.0, (2240.0, 700.0)), (640.0, 360.0));
-        // Asked for: the view IS the level, and the rectangle it is
-        // drawn into is the level's own shape.
-        assert_eq!(cam_view(true, 2.0, (2240.0, 700.0)), (2240.0, 700.0));
-        let r = frame_rect(Some((ww, wh)), 1280, 720);
-        assert_eq!((r.width, r.height), (1280, 400), "the level's 3.2:1 shape");
-        assert_eq!((r.x, r.y), (0, 160), "and centered in the frame");
-        // The scale is even on both axes — nothing is stretched — and
-        // the whole level fits: world px × scale = the rectangle.
-        let scale_x = r.width as f64 / f64::from(ww);
-        let scale_y = r.height as f64 / f64::from(wh);
-        assert!(
-            (scale_x - scale_y).abs() < 1e-9,
-            "the level is stretched to fit: {scale_x} vs {scale_y}"
-        );
-        // And it holds on any surface: the framed level stays inside
-        // the picture and keeps its shape.
-        for (w, h) in [(1920, 1080), (1920, 1200), (1000, 1000)] {
-            let picture = draw_rect(w, h);
-            let r = frame_rect(Some((ww, wh)), w, h);
-            assert!(
-                r.x >= picture.x
-                    && r.y >= picture.y
-                    && r.x + r.width <= picture.x + picture.width
-                    && r.y + r.height <= picture.y + picture.height,
-                "{w}x{h}: the level's frame leaves the picture: {r:?}"
-            );
-            let (given, asked) = (
-                r.width as f64 / r.height as f64,
-                f64::from(ww) / f64::from(wh),
-            );
-            assert!(
-                (given - asked).abs() < 0.01,
-                "{w}x{h}: the level's shape changed: {given} vs {asked}"
-            );
-        }
     }
 
     /// Which row of the strip's repeat a column tiling shows at height
