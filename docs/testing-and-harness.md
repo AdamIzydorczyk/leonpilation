@@ -1,0 +1,461 @@
+# Testing and the harness
+
+Two halves, one tool. The first half is how-to: runnable recipes that drive
+the game from the shell (`cargo run -p ll_game …`, from the workspace root)
+and check the level's behaviour — the live scenarios, the stills, the two
+harness suites. The second half is reference: the `--script` DSL and every
+launch flag of `ll-game`, mirroring `Args` in `crates/ll_game/src/main.rs`.
+
+## The rules every harness run follows
+
+- **The determinism law.** `--script`/`--steps`/`--frames` runs never see
+  films, the title card, or the menu: a measurement measures the level
+  itself. The one exception is `--films-always`, which frames the launch
+  first and only then measures — and framing never moves the measured
+  world (same seed, same step target, identical step-counted log).
+- **`--frames N` is a measurement.** It exits after N presented frames — a
+  wall-clock bound, since the presented frames come from the window.
+  `--steps N` is the one that pins the simulation: exactly N physics steps
+  of the fixed 120 Hz step. With `--script`, whose keys are read per step,
+  the picture at step N is the same picture in every run. If both are
+  given, `--steps` wins, and it is the step the run stops ON.
+- **A `--script` run exits by itself**: the scenario's end plus a 2 s
+  settle, counted in fixed-step ticks (240 of them). A parser error aborts
+  the launch.
+- **One game at a time.** The windowed harness holds a GPU device and a
+  display connection; two windowed runs at once make each other flaky —
+  in the test suite this is the `GAME_RUN` mutex, in the shell it is a
+  habit. Windowed tests skip cleanly with no display.
+- **The accept bar, per level** (`scripts/accept.sh record|check`): the
+  cook is clean — with `RUST_LOG=warn` any line the cook emits starting
+  with `[` is an unknown-record fallback and fails the bar — a `--script`
+  route through the level run through the anchor mechanism, and
+  window-verified feel, which stays a human judgement.
+- **The goldens** are `scripts/golden.sh record|check`; the pinned words
+  and picture hashes live in `scripts/golden/`.
+
+The engine keeps quiet unless asked: set `RUST_LOG=info` to hear what a
+run says (every harness script does). `RUST_LOG=ll_game=debug` adds the
+once-a-second state line `frame N: lion x=… y=… vy=… action=…` — that is
+where a scenario's end position is read.
+
+## Running a scenario
+
+A scenario is `--script` (see the DSL below), aimed with `--spawn` at the
+mechanism under test instead of replaying the level opening.
+
+### Watch the opening catapult throw
+
+The lion's presence arms and throws the catapult; the fling unrolls the
+opening ladder. This is the accepted route (it is also the `opening-cat`
+anchor):
+
+```sh
+RUST_LOG=info cargo run -p ll_game -q -- --mute \
+    --spawn "320,560" --steps 1200 --script "i4,a1.5,u2.0"
+```
+
+Expect, among the level's load lines:
+
+```text
+gadget katapult triggered
+catapult fling at (320,607)
+gadget drabinka triggered
+```
+
+### Reach the first rung in one command
+
+On ZARIA.01 the route to the first rung runs through the catapult;
+`--climbs-down` starts the level at the state its own trigger reaches, so
+the mechanism is checkable like every other part of it:
+
+```sh
+RUST_LOG=info cargo run -p ll_game -q -- --mute --climbs-down \
+    --spawn "185,600" --steps 600 --script "i0.2,u1.5"
+```
+
+Expect `--climbs-down: 3 ladder/rope let down at start`, then
+`lion gripping the ladder at (185,636) at 45 px/s`.
+
+### Climb the authored palm-crown chain
+
+Every palm crown is one-way ground and the crowns overlap in x, so the
+chain is climbed with straight-up held jumps at the overlap. Each command
+stands on the previous crown; the end of a hop is read from the last
+debug state line (shown for the first one):
+
+```sh
+# rock edge -> crown 475: the last state line reads x=838.0 y=475.0 action=Idle
+RUST_LOG=ll_game=debug cargo run -p ll_game -q -- \
+    --spawn "838,549" --script "i0.3,j0.6,i1.0"
+```
+
+```text
+frame 236: lion x=838.0 y=475.0 vy=0 action=Idle frame=2
+```
+
+```sh
+# crown 475 -> crown 380: ends x=895.0 y=380.0 (the crowns count the
+# coconuts the lion passes: "collected coconut …")
+RUST_LOG=info cargo run -p ll_game -q -- \
+    --spawn "895,475" --script "i0.3,j0.55,i1.0"
+# crown 380 -> crown 320: ends x=935.0 y=320.0
+RUST_LOG=info cargo run -p ll_game -q -- \
+    --spawn "935,380" --script "i0.2,j0.45,i1.0"
+```
+
+Every hop answers `gadget palma triggered` — the crown taking his weight.
+
+### Ask the lake what it answers
+
+A hop that falls short lands on the mid-lake stone — from the rising
+shore ledge the arc reaches the stone, and the lion ends grounded on it:
+
+```sh
+RUST_LOG=ll_game=debug cargo run -p ll_game -q -- \
+    --spawn "1000,600" --script "i0.3,w0.3,j0.9,i0.8"
+# last state line: x=1163.1 y=657.1 vy=0 action=Idle — the stone is a step
+```
+
+The max-arc hop overshoots the stone into the water. What answers it is
+the LEVEL'S water, not a hole in the world — the column, the walk-out
+record (`A_WYJSCIE`), and the near bank:
+
+```sh
+RUST_LOG=info cargo run -p ll_game -q -- \
+    --spawn "1040,600" --script "i0.3,w0.12,j1.5,i0.4"
+```
+
+```text
+the lion goes into the water at (1175,538) facing Right, down the column to the pool at y=608: energy 90
+A_WYJSCIE's exit (1020,692) has no ground at its own x: standing on the authored bank at (984,686)
+A_WYJSCIE ends after its 291 rows: the lion is at (984,686), 0 px above the ground it can find
+```
+
+### Take the level's first big hop
+
+The ~128 px rise off the shore onto the rock terrace `(782,555)-(843,549)`
+is the one that floors the jump height. It lands mid-terrace:
+
+```sh
+RUST_LOG=ll_game=debug cargo run -p ll_game -q -- \
+    --spawn "700,640" --script "i0.3,w0.2,j0.7,i0.5"
+# last state line: x=824.6 y=550.8 vy=0 action=Idle — grounded, mid-terrace
+```
+
+### Watch the level's end from one command
+
+The last vulture sits at (2120,200) in scope of a `--spawn` right under
+it. The plain scenario is timing-critical — its bites stun the lion and a
+stunned lion swallows the next press — so `--under armor` makes the check
+what it is meant to be: the armor keeps the blows off him, no press is
+lost, and its touch ends an animal that reaches him. `--films-always` is
+what lets a measured run see the end's film at all:
+
+```sh
+timeout 240 env RUST_LOG=info cargo run -p ll_game -q -- \
+    --spawn "2200,250" --frames 900 \
+    --script "i0.3,a0.4,x,i2,x,i2,x,i2,x" --under armor --films-always
+```
+
+```text
+the lion starts the level under the predator's armor (7.0 s)
+the lion's armor ends the sep2 at (2120,258): it reached him
+the lion has beaten the level's last sep2: it takes him and flies away
+the film zaria1 starts: 243 presentations over 27.8 s of film
+…
+the level's end has played: the game asks the registry for the next
+the game's menu: ZARIA.01
+```
+
+The end hands the window to the menu, and the menu waits for a key — a
+framed run does not exit by itself, so the recipe carries its own wall
+bound: the exit code `124` from `timeout` is the expected end of this
+one. `RUST_LOG=ll_game=debug` walks the departure through
+`action=Departure` while he stands at (2208,290) the whole time — a body
+being carried does not walk.
+
+### Take a whole-world still with no window
+
+`--shot` renders one full-world still (all layers, every placed object at
+its rest frame, lion at spawn) and exits — no window at all, so it runs
+anywhere. The `wrote` line names the file and the width it framed:
+
+```sh
+RUST_LOG=info cargo run -p ll_game -q -- --shot /tmp/opencode/level.png
+# wrote /tmp/opencode/level.png/2240
+```
+
+`--sim S` advances the creature simulation S seconds on the fixed step
+first, so movement, terrain landing and bounds are verified headless:
+
+```sh
+RUST_LOG=info cargo run -p ll_game -q -- --shot /tmp/opencode/live.png --sim 12
+```
+
+### Frame the whole level, and a window of another shape
+
+`--world-view` frames the WHOLE level at its own proportions (a run
+parameter, never the default); `--window` asks for a window of another
+shape — the picture is 16:9 whatever the window's shape, taking black
+margin, and with `--shot` the saved frame is the WHOLE window, margin
+included. The window manager may keep slightly less than asked; the
+`wrote` line answers what the run actually framed:
+
+```sh
+RUST_LOG=info cargo run -p ll_game -q -- --world-view --window 1920,1080 \
+    --steps 200 --script "i1" --mute --shot /tmp/opencode/world.png
+# wrote /tmp/opencode/world.png/1919
+RUST_LOG=info cargo run -p ll_game -q -- --window 1000,1000 \
+    --spawn "1150,660" --steps 400 --script "a1" --mute --shot /tmp/opencode/box.png
+# wrote /tmp/opencode/box.png/1000 — the 1000×1000 window, the picture
+# inside it at its right proportions, the margin part of the frame
+```
+
+### Measure the camera with two stills
+
+The same scenario run twice, one held key apart: cross-correlating the
+two pictures answers how far the view moved. Look first, then run:
+
+```sh
+RUST_LOG=info cargo run -p ll_game -q -- \
+    --spawn "360,385" --steps 200 --script "i0.5,d1.2" --shot /tmp/opencode/cam-dn.png
+RUST_LOG=info cargo run -p ll_game -q -- \
+    --spawn "360,385" --steps 200 --script "i0.5,i0.8" --shot /tmp/opencode/cam-flat.png
+```
+
+Held up against the flat-frame control the down-pan is what the camera's
+lead reaches; from the level's floor the same test with `u1.2` pans the
+other way and `d1.2` matches the control at shift 0 — the clamp. One
+second of running, aimed either way, measures the speed law's lead:
+
+```sh
+RUST_LOG=info cargo run -p ll_game -q -- \
+    --spawn "700,600" --steps 120 --script "w1.0" --shot /tmp/opencode/run-r.png
+RUST_LOG=info cargo run -p ll_game -q -- \
+    --spawn "1000,600" --steps 120 --script "a1.0" --shot /tmp/opencode/run-l.png
+```
+
+The view sits further along the way he is going and is still travelling
+when the step target is reached — the rest of the room arrives over the
+next second, which is the point of the speed law.
+
+## The `--script` DSL (reference)
+
+`--script` feeds the engine the same `StepInput` the keyboard feeds
+(`crates/ll_game/src/inputs.rs`), so live behaviour is reproducible from
+the command line instead of only by hand. Grammar: comma-separated
+`verb<seconds>` steps; surrounding spaces and empty steps are ignored.
+
+```text
+w<s>  walk right, held <s>
+a<s>  walk left, held <s>
+W<s>  hold the right key <s> WITHOUT walking, and press the tool at the
+      step's start — a player stopping to set a blow keeps his arrow
+      down and the pose answers the key, not a step
+A<s>  the same, left
+i<s>  idle <s>
+j<s>  jump: press at the step's start, hold the key <s> (a short <s>
+      taps a low hop). A `j` step inherits the previous step's running
+      direction and its climb keys: `u2,j0.5` is Space pressed while Up
+      is still held — the hop off a rung
+u<s>  hold up (ladder & rope climbing) <s>
+d<s>  hold down (climbing) <s>
+e<s>  cycle equipment: one press at the step's start
+x<s>  the held tool: one press at the step's start AND the key kept
+      down through the step — an attack chain keeps raising while it
+      is held (a short <s> is one blow)
+t<s>  the throw: one press at the step's start, nothing held — the
+      gesture it raises has rows of its own, so holding the key asks
+      for one gesture, not a longer one
+```
+
+- Durations are seconds. Defaults with no number: 1 s (movement, idle,
+  hold), 0.4 s (jump), 0.2 s (equipment, tool, throw). Out of range
+  (0.01…60 s) is a parse error.
+- An unknown verb or a bad duration aborts the startup with
+  `--script: unknown action 'q' in 'q2'`-style words; an empty script is
+  an error.
+- The run exits at the scenario's end plus a 2 s settle, counted on the
+  fixed step. `--steps`, when given, replaces that stop.
+- Durations become physics ticks (`round(secs / 120)`), so a scenario is
+  step-exact; this is what a frame-accurate check like
+  `--steps 95 … --shot pop.png` needs.
+
+## Harness flags (reference)
+
+The truth is `Args` in `crates/ll_game/src/main.rs`; flags marked
+*hidden* are hidden from `--help` but real and documented here. Underscores
+in a field name become dashes (`dry_falls` → `--dry-falls`). Precedence
+for anything a `--config` file can also name: code default → file → flag.
+
+### The level and the launch
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--level SLUG` | catalog default | Which registered level to run, by the slug in `assets_cooked/levels.ron` (the shipped catalog's default is `zaria-01`). An unregistered slug is refused out loud, naming the slugs the catalog does have, before any window opens. |
+| `--assets DIR` | — | A cooked level bundle directory, raw: registered or not — the harness's door. Wins over `--level` and over the catalog's default. |
+| `--data DIR` *(hidden)* | `data` | The game's own source-data directory, where the boot-screen films (`LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS`) stand as raw films; they belong to the game, not to a level bundle. Pointed at an empty directory, the launch runs with no boot screens. |
+| `--config PATH` | — | A launch config file in RON. Every section optional; an unknown name is refused, not guessed past. Names the window, zoom, audio, HUD scale, title/ending beats, and key rebindings by action name. |
+
+### Measurement and stills
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--frames N` | — | Exit after N presented frames. A wall-clock bound — the presented frames come from the window — not a simulation pin. A bounded run stays bounded: it walks its own chain and exits, never opening a menu that outlives its bound. |
+| `--steps N` | — | Exit after exactly N physics steps of the fixed 120 Hz step. The one that pins the simulation; wins over a `--script`'s own end and is the step the run stops on. |
+| `--shot PATH` | — | Render one full-world still (every layer, every placed object at its rest frame, the lion at spawn) to a PNG and exit — no window. With a windowed run it saves the final frame; with `--window` that is the WHOLE window, margin included. Answers with `wrote <path>/<width>`. |
+| `--sim S` | `0.0` | With `--shot`: advance the creature simulation S seconds on the fixed step before capturing — movement, terrain landing and bounds checked headless. |
+
+### The scenario
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--script DSL` | — | Scripted input scenario — see the DSL section. Exits on the scenario plus a 2 s settle; combine with `--shot` to save the final frame. |
+| `--spawn X,Y` | level spawn | Start the lion at a world position (feet at y) — scenario tests begin at the mechanism under test instead of replaying the opening chain. |
+| `--give ITEM,…` *(hidden)* | none | Start with these in the kit: `stick`, `pickaxe`, `machete`, `packa`, `coconut` (comma separated). It joins the KIT and does not choose his hand — a scenario that needs it held presses the equipment key (`e`) first. |
+| `--power EFFECT` *(hidden)* | random draw | Fix what the question-mark boxes hand over instead of leaving it to the draw. Words: `health`, `life`, `invisibility`/`invisible`, `armor`/`invincibility`, `inverted`/`invert`/`controls`/`inversion`. |
+| `--under EFFECT` *(hidden)* | — | Start the level under this effect (same words) instead of waiting for a box. Timed effects last 7.0 s. |
+| `--seed SEED` *(hidden)* | random | Fix the order the question-mark boxes draw in. The anchor harnesses always pass `--seed 0`: unseeded, the boxes' draw changes while the simulation is identical. |
+| `--energy ENERGY` *(hidden)* | level's (100) | Start the level with this much life (0…100), so the head's answers below full are a scenario and not an errand. |
+| `--lives N` *(hidden)* | level's (5) | Start with this many of the lives the interface counts, so the last life and the frame after it are reachable from one command. Past 9 the level's extra-life rewards simply buy nothing. |
+| `--films-always` *(hidden)* | off | Frame the game with its title beat even for a `--script`/`--steps` run — the determinism law's exception, and the way to walk an opening (or an ending) from one command. |
+
+### The level's starting state
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--dry-falls [true\|false]` *(hidden)* | level's | Start with every waterfall already closed — the state the level reaches once its three boulders are worked and seated: the supply cut, the pool still, what the level placed inside its water coming out of it. A level can say so itself (`manifest.gameplay.dry_falls`); `false` declines that. |
+| `--climbs-down [true\|false]` *(hidden)* | level's | Start with the level's ladders and ropes already let down — the state its own trigger reaches — so climbing is checkable from one command. `false` declines a level that said it. |
+| `--easy [true\|false]` *(hidden)* | level's | The game's difficulty word, set: the original doubles every question-mark box's authored `count=` ("on the easy setting a box gives a second time"). This engine has no options screen, so the word is given here. |
+| `--water-speed PX` *(hidden)* | level's | How fast the water of a running fall moves, px/s. Game feel is judged in the window, so tuning it never needs a recompile. |
+
+### The view and the sound
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--zoom F` | 2.0 | Initial zoom — screen pixels per world pixel. |
+| `--ground` | off | Start with the ground-polyline overlay visible. |
+| `--no-bg` | off | The test view: the backdrop layers and the painted scenery placed as objects all drop out and the ground draws as SOLID lines — what is left is exactly the interactive level. `B` toggles it live. |
+| `--world-view` | off | Frame the WHOLE level at once, at its own proportions, inside the 16:9 picture with the margin taking the difference. The zoom keys are idle here: the frame IS the level. |
+| `--window W,H` *(hidden)* | 1280×720 | Open at another shape (at least 64×64) to check that the picture is the same at every shape. Fullscreen is `F11`, live. |
+| `--auto-walk` *(hidden)* | off | Debug: synthesize walking right, no keyboard. |
+| `--mute` | off | Run silent — samples and tune both. Nothing in the simulation is ever asked about it: the same scenario with sound on and with `--mute` runs to the same step and the same pixels. |
+
+## Goldens and accept recipes
+
+### Check the pinned words and picture
+
+```sh
+./scripts/golden.sh check
+```
+
+```text
+ok opening-cat
+ok opening-climb
+ok opening-rest
+all golden anchors checked
+```
+
+What is pinned, and what can be:
+
+- A windowed `--steps` measurement is deterministic in the SIMULATION, so
+  its engine log is the anchor — its end-shot is not: plane scenery and
+  backdrop drift ride the wall-clock frame clock, so their animation
+  phase at step N is not. Only `ll_game`'s own lines are kept (the
+  prefix and timestamp come off; wgpu and ll_render lines never enter).
+- The windowless `--shot` IS the level's opening picture — every layer
+  and placement at its rest frame — so it is hashed whole
+  (`scripts/golden/opening-rest.sha256`).
+- Every anchored run goes through `--seed 0`, and the run's `wrote` line
+  (it names the machine's temp dir) is dropped before comparing.
+
+A `feat`/`fix` that changes behaviour on purpose re-records the anchor —
+`./scripts/golden.sh record` — and says so in its commit body.
+
+### Accept a level
+
+The per-level bar (ROADMAP v0.3+): clean cook, a `--script` route,
+window-verified feel. The harness runs the first two; the third is
+reminded, never run:
+
+```sh
+./scripts/accept.sh check            # every recipe under scripts/recipes/
+./scripts/accept.sh check zaria-01   # one level
+```
+
+```text
+== accept zaria-01 ==
+clean cook: ZARIA.01
+ok opening-cat
+ok opening-climb
+ok opening-rest
+window-verified feel stays human: cargo run -q -p ll_game -- --level zaria-01  # play it: menu to its end
+…
+all accept recipes checkd
+```
+
+How the cook half is judged: the level is cooked into a temp dir with
+`RUST_LOG=warn`, so every line it emits is a record it looked for and did
+not find — any line starting with `[` fails the bar, and the run must
+finish with its `cooked ` line. A successful cook leaves the bundle for
+routes that run against it; a recipe names it as `$COOKED_BUNDLE` (the
+harness substitutes it literally). The reference tree is `$LL_CD`
+(default `/home/aizy/Projects/LL_RECOMPILE/LL_CD`); without it the cook
+step announces its skip — the suite's convention — and a recipe marked
+`needs_bundle=1` skips its routes too.
+
+### Add a level's recipe
+
+A level is its data + one entry in `assets_cooked/levels.ron` + its
+`scripts/recipes/<slug>.sh` — no `ll_game` changes (pinned by
+`crates/ll_game/tests/level_seam.rs`, which cooks ZARIA.02, adds one
+catalog line, and runs the real binary from the staged tree). A recipe is
+plain data:
+
+```sh
+cook_level="ZARIA.02"
+needs_bundle=1
+log_routes=(
+    'zaria-02-open|--mute --assets $COOKED_BUNDLE --spawn 50,550 --steps 300 --script i1,w2'
+)
+shot_routes=(
+    'zaria-02-rest|--mute --assets $COOKED_BUNDLE'
+)
+feel_cmd="cargo run -q -p ll_game -- --assets <the cooked zaria-02>  # walk it"
+```
+
+Route arguments carry no quoted spaces — the DSL and the flags fit single
+words. Routes share the golden anchors' mechanism and files
+(`scripts/anchor.sh`, anchors under `scripts/golden/`): one set of pinned
+words, one way of pinning them. The ZARIA.01 recipe reuses the P0
+opening anchors as its accepted routes — the golden IS that level's route.
+
+## Windowed test conventions
+
+- One game at a time: `crates/ll_game/tests/opening_flow.rs` drives its
+  windowed runs behind the `GAME_RUN` mutex. The same law holds the
+  shell: do not run two windowed recipes at once.
+- No display, no test: `has_display()` checks `WAYLAND_DISPLAY`/`DISPLAY`
+  and the test prints its skip and passes — windowed tests never fail a
+  headless CI, they announce what they could not characterize.
+- Windowed tests run the built binary (`CARGO_BIN_EXE_ll_game`) from the
+  workspace root with `RUST_LOG=info`, and sleep 300 ms after each run —
+  the window and GPU device tear down asynchronously behind the exit.
+- A scenario must terminate on its own (a step target), never on a wall
+  clock, or its log and picture are not the same in every run.
+- What framed runs may be compared: the step-counted log lines, with the
+  framing lines off — never windowed end-pictures, which ride the
+  wall-clock frame clock (that is why the goldens hash only the
+  windowless rest shot).
+- `crates/ll_game/tests/level_seam.rs` deliberately uses the windowless
+  rest shot: loading the level IS its question, and a window would add
+  only flakiness. Pure unit tests use `Game::empty` and never open one.
+
+## Related
+
+- The gameplay laws the recipes exercise: `gameplay-mechanics.md`.
+- The camera laws the stills measure: `rendering-and-camera.md`.
+- The cook the accept bar checks: `asset-pipeline.md`.
+- Construction conventions the harness code follows: `engine-conventions.md`.
+- The dated record of what was verified when: the journal (`JOURNAL.md` / `CHANGELOG.md`).

@@ -1,0 +1,355 @@
+---
+type: explanation
+---
+
+# Rendering and camera — the picture's shape, the modes, the follow
+
+This page explains why the picture is a static 16:9 letterbox whatever shape the window
+has, why a given window shows exactly as much of the level as it does, why the belt
+sizes itself the way it does, what the renderer's two special pixel modes (the outline
+and the armor lens) are and why they are shaped as they are, how the level's own
+parallax data is read, and why the follow camera is measured in shares of the picture.
+It is discussion, not procedure. The commands here are real and runnable, but the menu
+of runnable recipes is [testing and harness](testing-and-harness.md), and the dated
+record of who asked for what and when is [the journal](JOURNAL.md). Each law is stated
+once, here.
+
+## The picture's shape — 16:9, static
+
+The picture's shape is the GAME'S, never the window's:
+
+- every frame is drawn into the largest 16:9 rectangle that fits the surface, centered
+  in it — `ll_render::aspect_fit` → a `DrawRect`, and the render pass runs inside that
+  rectangle (viewport + scissor). The spare margin of the surface is cleared to black
+  and nothing is ever stretched; a window that IS 16:9 gets all of it and no bars at
+  all. The default window, 1280×720, is exactly this shape, so normally no margin is
+  ever drawn;
+- **what the player sees depends on the zoom and on nothing else.** The view is the
+  REFERENCE picture's px (`VIEW_REF`, 1280×720) over the zoom (`view::view_size`); the
+  window's size decides only how big those world px are painted inside the letterbox.
+  A fullscreen on a 1920×1200 panel frames the picture at 1920×1080 and draws the very
+  same 640×360 world px at 3× — never more of the level. (The first cut of this law
+  divided the RECTANGLE's px by the zoom, and a fullscreen then showed the whole level
+  "at once", which is the wrong thing. That accident survives below, as an option.);
+- `--window` and a dragged side therefore never move the camera, and `--shot` writes
+  the same 640×360 picture at any window size. `--window W,H` exists precisely so the
+  shape law can be checked from one command; with `--shot` it then writes the whole
+  window, margin included — that margin is what such a check is about;
+- the title card, the black-screen deflation of a lost life and the chapter films go
+  through the same rectangle, so no part of the game can be stretched by the shape of a
+  monitor. The world, a title card, a chapter film and a captured window all ask one
+  entry point, `view::frame_for`, so they can never disagree about it;
+- winit 0.30 has no aspect-ratio constraint on a window, so the letterbox is the only
+  way to hold the shape — the window is still free to be any shape. `F11` frames the
+  game fullscreen to check it.
+
+### The whole level at once is an option, not the default
+
+`--world-view` frames the level itself: the camera shows the level's whole rectangle and
+cannot move past it, and that rectangle is fitted into the surface AT THE LEVEL'S
+PROPORTIONS (ZARIA.01 is 2240×700, 3.2:1), centered, with the margin taking the
+difference. Nothing is stretched and no 16:9 box is imposed on the level; on a normal
+16:9 or 16:10 panel the level fills the width and black bands sit above and below it.
+The HUD rides the level's rectangle, so it stays in its corners. `+`/`-` idle in this
+mode: the frame IS the level. It is a run parameter, never the default.
+
+In code this is one branch: `view::cam_view` hands the world's own rect to the camera
+as the view, and the follow camera's clamp centers any axis the view covers whole — so
+the level sits in the middle of its frame and nothing moves. This is what a fullscreen
+did BY ACCIDENT before the picture got its own shape, and it survived because the user
+asked to keep it as a choice, not as the default (the dated ask is in the journal).
+
+```sh
+cargo run -p ll_game -q -- --world-view --window 1920,1080 --steps 200 \
+    --script "i1" --mute --shot world.png
+#   → the whole level across the 1919 px the WM kept, 599 rows deep and
+#     centered: every station of the level at once at its own 3.2:1
+#     shape, the belt at the corners of THAT frame.
+cargo run -p ll_game -q -- --window 1000,1000 --spawn "1150,660" \
+    --steps 400 --script "a1" --mute --shot /tmp/opencode/box.png
+#   → a 1000×1000 frame whose picture is 1000×562, centered: black
+#     margins of 219 px above and below, the level inside it at its right
+#     proportions, the same world area the default window shows, and the
+#     armor lens standing where the lion stands inside that picture
+#     (checked against the same run wearing nothing: the changed pixels
+#     are exactly his silhouette, at the picture's own scale —
+#     `the_lens_stands_in_the_letterboxed_picture_not_the_surface`).
+```
+
+### The interface scales with the picture, at half its authored share
+
+The belt is authored for the original's whole 320×200 screen; at the playing zooms that
+filled about a third of the picture. So `present::hud_sprites` measures the belt against
+HALF that screen — the default `config::DEFAULT_HUD_SCALE = 0.5`, overridable by the
+config file's `hud_scale`. The head, the lives digits and the corner slot keep their
+authored shape, order and distance from the picture's corners, at half the share of the
+picture — the same at any window size and any zoom — and at zoom 2 they are exactly the
+size the original drew them. Like the original, the interface belongs to the SCREEN, not
+to the world: it scales with the picture and hangs at its authored distance from the
+picture's corners, and under `--world-view` it rides the level's rectangle instead — so
+it stays in its corners there too.
+
+## Draw order is exactly sprite-push order
+
+Later means on top. The renderer batches per texture but places each texture's batch
+where that sheet FIRST appears in the pushed list. Sorting by texture id instead lets
+any sheet paint over later-pushed art — it put the ladder over the climbing lion.
+There is no z-order to fight: the game owns the picture through the order it pushes
+sprites in.
+
+## Two modes: the outline and the lens
+
+Everything the game draws goes through one instanced sprite batcher — one pipeline, one
+uniform, one bind group layout, every sprite one GPU instance, batched per texture. Two
+states ask for more than their own pixels, and each is shaped so that everything else
+pays nothing for it.
+
+### Invisibility is a render rule: `SpriteMode::Outline`
+
+The original's power-ups are PROPS with their own art, placed by the level that can
+offer them: KARA.07 places `KMASKA` (`MASKA.MOV`: `A_IDLE` is one frame of
+`seq=maska`, and the pixels are `MASKA.SEQ`, 0x7d1d, in the CD's KARA.07 block) — that
+is the "Predator's armor… mainly because of the graphic effect" of the book: a mask.
+KADMAR.07 places `SMIGLO`, the propeller. ZARIA.01 places neither: its `ANI2.DES`
+carries no power-up prop, and the only effect-like art on this level is the `GWIAZDKI`
+star set it hangs at its two tool pickups (four placements, sheet `gwiazdki_zaria`,
+already cooked). So there is no authored sprite here to hang on the armor or the
+invisibility; and what the book says of the invisible lion — "completely invisible
+except for the character's outline" — is a RENDER rule, not a picture. So it is run as
+one.
+
+The law: `Powers::lion_mode` asks for `ll_render::SpriteMode::Outline`. A pixel of the
+body is kept only where one of its four neighbours is transparent, and every other body
+pixel is dropped. The figure goes, its edge stays, and it stays in the character's OWN
+colours — no outline colour is invented because none is authored anywhere.
+
+It is one more instance attribute and a branch-free fragment, not a second pass: the
+draw order, the batching and every ordinary sprite are untouched — a normal sprite
+multiplies its alpha by exactly 1.0.
+
+```sh
+cargo run -p ll_game -q -- --under invisibility --spawn "700,645" \
+    --script "i0.4" --shot lion-outline.png
+#   → compared pixel by pixel with the same run without `--under` — the
+#     world is identical either way, so only his art can differ: his body
+#     is 36×56 px, 777 px of it are gone, and the 225 px that stand are
+#     exactly the ring around that region, every one of them bordering
+#     the gone interior, in his own border colours ((38,19,6),
+#     (255,128,0)). Nothing else in the frame changed.
+```
+
+Run past the clock — `--script "i8.5"` instead of `i0.4` — the log says "invisibility
+is off the lion now", and the picture that ends that run is pixel-for-pixel the picture
+of a run that never had the effect: 0 of the frame's 640×360 pixels differ. The
+comparison can be trusted because the offscreen scene and readback format is raw RGBA
+bytes, no sRGB transform (`OFFSCREEN_FORMAT`): cooked palette values survive
+byte-for-byte through the pipeline.
+
+### The armor is worn as a lens, not a mark
+
+The book says the armor is "seen… mainly because of the graphic effect", this level
+places none of the original's power-up props (`KMASKA`, `SMIGLO`), and this engine's
+first answer — an even ring of the level's own `GWIAZDKI` sparkles round the body — was
+refused: the mark must read as a LENS, the background behind him staying visible but
+distorted, stretched and shifted along the body's edges.
+
+The law: while the armor runs, the lion is NOT drawn among the world at all. His
+frame's ALPHA becomes a silhouette through which the already-drawn world shows, and
+along the shape's edge that world is pulled inward — sampled from deeper inside the
+silhouette, so it reads stretched along the outline. Past the band the middle of him
+shows the background EXACTLY itself, and outside the silhouette the frame is
+byte-for-byte the ordinary picture. The figure keeps everything else about him: the same
+rows, the same frame, the same place, the same mirror.
+
+This is the engine's first two-pass render: `ll_render::Renderer::draw_with_lens` draws
+the world into an offscreen scene, then one fullscreen triangle (`lens.wgsl`) re-writes
+the target through the figure. A `Lens` carries the figure exactly as any sprite places
+it — source rectangle and world rectangle, a negative width mirroring the lens with it
+— and the mask's own pixels are never drawn: its frame's alpha IS the shape, and its
+rectangle is where the lens reaches.
+
+ENGINE KNOBS, settled by eye against the running screen and stated here because no level
+writes them: the pull is 4 px and the band 12 px (`ARMOR_BEND_PX`, `ARMOR_BAND_PX`);
+the same frame was compared at pulls of 2, 8, 12 and 16 px, and 4 was chosen.
+
+```sh
+cargo run -p ll_game -q -- --under armor --spawn "700,645" \
+    --script "i0.4" --shot lens.png
+#   → compared pixel by pixel with the same run wearing nothing: every
+#     pixel outside his frame's alpha is identical (0 of them differ),
+#     and inside it 1035 px are — the shape of him itself (his body
+#     spans x 299..336, y 251..308 in that picture, and every differing
+#     pixel falls in exactly that box), the rock behind now showing
+#     where his body was, its edge rows pulled in along the outline.
+```
+
+`ll_render`'s own tests draw the same law on a world that names its own pixels —
+outside unchanged, the middle showing the world itself, one pixel in from the edge
+showing the world from six px deeper
+(`the_lens_shows_the_world_through_the_shape_and_bends_it_at_the_edge`) — and pin the
+lens to the PICTURE, not the surface: at a window of another shape it stands at the
+letterboxed picture's own scale (`the_lens_stands_in_the_letterboxed_picture_not_the_surface`),
+which is what the square-window run under "The picture's shape" measures on the real
+level.
+
+## BACKDROP / PARALLAX — the depth drift is the level's own data
+
+The depth is not tuned by this engine; it is the level's data, carried verbatim.
+ZARIA.01's LEVELDES block says `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and
+`speed=39,40;85,66;100,100` — one x,y percent pair per plan — and the cook keeps it as
+`manifest.layers[].scroll`. So the far plan crawls at 39% sideways / 40% up, the mid
+plan drifts at 85%/66%, and the main backdrop is pinned to the world: the plans slide
+against each other AND against the player, in every direction the camera goes
+(`backdrop_anchor` scales the camera position by `1.0 − the authored speed` on each
+axis).
+
+A plan keeps its authored ground-line alignment but never uncovers the top of the view:
+the far plan is 475 px of a 700 px world, and the vertical anchor keeps it
+bottom-aligned — the LP shows its own sky band up top, never a void and never a
+repeated band. (That bottom-alignment is this engine's choice; the object coordinates
+below belong to the level's world, not to the plan image.)
+
+```sh
+cargo run -p ll_game -q -- --spawn "100,640" --script "i0.2" --shot left.png
+cargo run -p ll_game -q -- --spawn "2100,640" --script "i0.2" --shot right.png
+#   compare the two: the plans have slid against the ground line.
+```
+
+### The same plans carry some of the level's own objects
+
+The level says which objects ride a plan in `plany=` — one `|`-separated spec per `tlo`
+plan, read as a program where the k-th `A` names the k-th cell of each placement key
+and the cell rides the plan that `A` sits on. ZARIA.01 writes `plany=T|TA|TALAB` over
+`animacje=ani3.des,ani2.des,ani1.des`, so `ANI3.DES` — the two background animals, the
+spider web at (1280,390) and the snake at (1613,415) — rides plan2, the mid plan, and
+every other cell (the ladders, the ropes, the crown, the balloons, the coconuts, the
+boards) rides plan1, the 100,100 plan that IS the world. The cook keeps that as
+`manifest.objects[].plane`; the engine draws a plan's objects with the plan, at the
+level's own drift law (`plane_shift`): an object at x on an 85% plan stands at
+`x - 0.85·camera` on screen, which is the measure the reference build reads for that
+snake. Read as raw world coordinates it hung in mid-air above the rhino, which is what
+it is not: it is a coil in the background jungle, and it drifts. A placement the level
+never put on a moving plane — or put on a plane that moves at the world's own pace —
+stays exactly where it was placed.
+
+```sh
+cargo run -p ll_game -q -- --spawn "1700,640" --script "i0.2" --shot snake.png
+#   the snake is at the right edge, in the mid plan's leaves, and it
+#   walks leftwards out of the picture as the camera goes right.
+```
+
+### `--no-bg` is the test view
+
+`--no-bg` drops the backdrop layers AND the painted scenery placed as objects
+(`PICT`/`ANIBACK`/`ANITAB` — including the `pict_plan*` backdrop pieces and the
+`pict_lisc0` leaf clusters); the ground draws as SOLID lines; and what is left is
+exactly the interactive level: palms and their crowns, water, ladders, ropes, the
+catapult, fruit, tools, creatures and the lion. `B` toggles it live. `G` shows the
+collision silhouette lines over the painted level.
+
+```sh
+cargo run -p ll_game -q -- --spawn "100,640" --script "i0.2" --no-bg --shot out.png
+```
+
+## The camera — framed in shares of the picture
+
+Numeric tuning in this engine is clean tuned values (see
+[engine conventions](engine-conventions.md)). The three camera laws here are the
+player's, not tuned numbers: what the eye asked for, and when, is
+[journal](JOURNAL.md)'s; this section carries each law, its constants, and the bounds
+its tests hold. The commands that measured the bounds are recipes in
+[testing and harness](testing-and-harness.md).
+
+### The picture is framed in shares, not world px
+
+The box he may move in without moving the view (`follow::DEAD_ZONE_VIEW`,
+`100.0/640.0` of the picture's width), the lead he walks with (`follow::LEAD_VIEW`, a
+quarter of the picture's width) and the look shift (`follow::LOOK_VIEW`, `70.0/360.0`
+of the picture's HEIGHT) are all fractions of the PICTURE, because the picture's size in
+world px is the zoom's and `+`/`-` are live keys — a camera written in world px
+re-frames the run the moment the player touches one, and the framing the eye asked for
+would drift with it. Each share is written as the share of the 640×360 view it was
+tuned on (the 2× opening zoom), so the px value at that zoom stays readable in the
+source.
+
+Each share keeps its own restraint:
+
+- a lead is a LEAD: nothing is asked of a body that is not travelling —
+  `follow::standing_still_keeps_him_centred` holds that line;
+- when he LOOKS (the `A_LOOKUP`/`A_LOOKDOWN` states), the view shifts that way, so the
+  thing being looked at is on screen;
+- the deadzone works the other way: the focus moves only by the overflow beyond the
+  box, so a walk inside the box costs no view at all.
+
+### The lead is asked of a followed speed, never of one tick's sign
+
+`follow::LEAD_FULL_V` is the speed the FULL lead is asked at — his own top speed,
+`lion::RUN_SPEED` — so half that speed leans the view half as far and a shove leans it
+a little. A raw sign does neither. The `FC` rows of a carrying swing pulse his speed
+forward–stopped–forward several times a second, and a lead switched on that pulse moved
+the view 8 px in a frame, over and over — the view shaking on the beat of the machete.
+The test `follow::a_carrying_blow_does_not_shake_the_view` measures exactly that: the
+change in the view's step per frame, 8.1 px under the switched rule and 0.32 px under
+the followed-speed rule, against a limit written as 1 % of the lead itself — so a wider
+lead does not rewrite the test.
+
+### The room is ahead of him, not behind — and asked for calmly
+
+The framing half: a quarter of the picture of lead puts him, at his top speed, at 43 %
+from the edge he came from, running INTO the wider half — 57 % of the picture ahead of
+him. Before the law, the lead was a tenth of the picture while the deadzone put him a
+whole zone the OTHER side of the point the camera follows, so at his top speed he stood
+57 % from the edge he came from: the wider half of the picture was the ground behind
+him.
+
+The speed half: a lead is not only a framing, it is a MOVEMENT, asked for every time he
+starts, stops or turns. `follow::LEAD_FOLLOW_RATE` (`1.2`/s, deliberately slower than
+the view's own exponential smoothing, `follow::SMOOTH_RATE`) is how fast the lead is
+asked for: the pulse of one swing is smoothed away, and a lead asked faster than this is
+not a framing but a sweep — at `3.0`/s the widened room swept the view across a whole
+picture in one second. The bound: the view is never asked to cross more than HALF the
+picture in one second, pinned by `follow::the_answer_to_a_turn_is_a_settle_not_a_swoop`.
+Measured at a 640-wide view, worst one-frame step on a start or a turn: the camera that
+was never complained about ran 3.3 px = 0.30 pictures/s; the first widened lead reached
+10.3 px = 0.97 pictures/s, the number called aggressive; now 4.4 px = 0.41 pictures/s.
+The room still arrives: 2.2 s into a run, 0.8 s after a turn — not instantly, and
+instant is what the eye called aggressive.
+
+The framing is pinned at his top speed and at half of it (`follow::running_leaves_the_room_ahead_not_behind`)
+and the same asymmetry at 320-, 640- and 1280-wide views
+(`follow::the_room_ahead_survives_every_zoom`). What does NOT scale is the smoothing's
+own few px of lag — a lag in TIME, which thins the room at a tight zoom and can never
+reverse it.
+
+### The view's world clamp ends every shift
+
+The clamp is the last word, not the look or the lead: standing on the floor of the
+level, a look down moves NOTHING — the view already sits on the map's bottom edge — and
+from that same floor a look up still pans, because the aim line is held inside the world
+BEFORE the look is added, not after. Asked the other way round, a look up at the floor
+of a shallow world would be swallowed whole by the clamp. The 46 px look-pan is
+unchanged by the lead law: the look was never the problem. And nothing here touches the
+world clamp itself: the room ahead ends at the map, and `--world-view` still frames the
+whole level without moving at all.
+
+The camera itself is a box deadzone on x, a lead in the direction of travel, and
+exponential smoothing of the form `1 − exp(−rate·dt)` — frame-rate independent, so the
+settle converges identically at any frame rate — with the view clamped to the world
+rectangle, centering any axis smaller than the view (which is how `--world-view` sits
+still, centered, at the whole level).
+
+## Further reading
+
+- [Testing and harness](testing-and-harness.md) — the runnable recipes, the `--script`
+  DSL, `--shot`/`--frames` capture, and the camera cross-correlation measurements.
+- [Engine conventions](engine-conventions.md) — the construction conventions and the
+  fixed-step frame law.
+- [Journal](JOURNAL.md) — the dated record: each of these laws' user asks and the
+  sittings that set the bounds.
+- [Architecture](architecture.md) — the crate boundary around `ll_render`: it knows
+  nothing about windows, and the letterbox law (`aspect_fit` → a `DrawRect`) lives in
+  it.
+- [Gameplay mechanics](gameplay-mechanics.md) — the power-up props and the lion's
+  states the outline and the lens hang on.
+- [Asset pipeline](asset-pipeline.md) — the cook that keeps `layers[].scroll` and
+  `objects[].plane` from the level's own `tlo=`, `speed=` and `plany=`.

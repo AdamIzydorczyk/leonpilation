@@ -1,0 +1,403 @@
+---
+type: explanation
+---
+
+# Gameplay mechanics — the laws of the game
+
+Every game law of Lew Leon as the level's records state it: what the player can do, what costs what, what answers what. Where the readable data is silent and the engine decided, the law carries the
+phrase **ENGINE LAW** — a law stated without its numbers is a broken transfer, so the numbers stay. The construction carrying these laws (row grammar, anchors, group expansion, feed clocks) is in
+[engine conventions](engine-conventions.md); runnable recipes are in [testing and harness](testing-and-harness.md); sounds in [audio](audio.md). Coordinates are world px; clocks are the physics tick.
+
+## Collectibles — everything on the map is authored
+
+Coconuts are the red `POCISK`/`pocisk_kokos` balls on the big tree and the palms, exactly where the reference LP shows them — ground coconuts are never invented; one hop under the tree's low cluster
+takes all three. Tools come from the level's own `GRABG` group headers, real sprites with the original's GWIAZDKI sparkles, and the group is ONE set: taking the tool takes its sparkles with it. The
+stick sits in the left canopy at (190,210), hopped into from the shelf below; the pickaxe is authored into the far cliff face at 2113,350. Pickups work on touch. No shipped data spends the stick or
+the pickaxe — a tool is never used up, and one stick opens all three boulders.
+
+## The equipment slot — one framed slot, one key moves it
+
+The lion starts carrying the machete and the packa: the belt's framed slot holds the machete from the first frame. Tab (`e` in a script; E/Q if the window manager keeps Tab) cycles the kit and is the
+ONLY thing that moves it — a pickup joins the kit and stays there, because a pickup that equips itself reads as the game taking his weapon away mid-fight. Entries draw their authored art verbatim: the
+framed `tools` icons (0 machete, 1 packa, 2 stick, 3 pickaxe) and, while fruit is carried, the bowl +count as the LAST entry. The belt places `hud_ikoko` exactly on `hud_tools`: the slot shows ONE
+thing, and a full bag still answers the key. A collect logs no "equipment:" line.
+
+## Water and waterfalls — three falls, three boulders, and what the water costs
+
+ZARIA.01 starts with its three falls RUNNING, columns at x 1077..1127, 1175..1225, 1275..1325 from crests at y≈302..312 into one pool; one fall's column, crest and splash stop together. Three KAMIEN
+boulders wait on the rock above the heads, each for its own switch. The station law: hold the stick (`--give stick`, then the equipment key), stand at ONE stone's own step within a stick's length,
+face it, press X: the lion works with the level's own `A_KAMIEN` rows — 14 rows of the `stone` sheet, planted feet — and the stone comes loose at the row the art does it. One station works one stone:
+the press answers only the stone whose step he stands at, within reach and on the side it rolls away from (`Boulder::pry_reach`); a press is one physics tick, never a state that stays on, so three
+stones are three presses and pressing again without moving answers nothing. The stone rolls the level's own ground under the `BY_X` distance law to the stop-x its placement names — its line's third
+number: 1115, 1218, 1308 — and stands in the notch at its fall's head; its authored y is only a drop height, so all three wait ON the ground.
+
+Close all three and the lake's supply is cut: the pool answers its own `A_RUN → A_RUN_AF` edge — still-pool art, the bank opens — and what the level placed in that water comes out: two RYBA in the
+pool, the PAJAK at its falls' foot, and the two balloons hanging there, (1270,460) in a fall's column and (990,608) at the lake's near edge. One predicate and one release for all of it
+(`Supply::lives_in_the_water`, `split_in_the_water`, `lake_answers_what_it_held`) — the engine's reading, since no creature script in the data waits on a switch.
+
+Going into the water is the lion's own script, not the level's: seven states (`A_WALK`, `A_JUMP`, `A_JUMP_S`, `A_PRE_JUMP`, `A_FALL_DOWN`, `A_TURN`, `A_DRAP`) raise `A_WPAD(1)=AC_ONAIR,AC_DRECT` — the
+ground query FAILING and the body inside the level's region box — and the reference reading adds: moving DOWN. ZARIA.01 writes exactly one such box, `DRECT,988,645;1340,750` (of 25 region lines
+shipped, the only one acted on); no `DRECT` = no water. `A_WPAD` (`seq=wet`) and `A_WYJSCIE` (`seq=dry`) each play once across exactly the ticks their rows give, at the ÷4 row scale — 0.5 s and 2.4 s
+— `F=0,0 G=0,0` under `lock`: the platformer is not running in the water. `A_WPAD` keeps the fall's direction; `A_WYJSCIE` writes `ldir` and turns left, and its authored `pos 1020,692` has no ground
+under it, so he is set down on the nearest authored ground within 40 px, where its own hauling-out art puts him.
+
+A running waterfall is the SAME water: every running fall offers its column, crest to pool surface, to that same test, and the column's box starts a WHOLE body band above its crest — the level's
+ground under its falls is inconsistent (heads sit AT, 2..3 px under, and 11 px under their crests) and a full band is the smallest lift on which no body can reach that ground without entering the
+water first. A body taken in goes DOWN with that column's water, at the rate that column's art scrolls, to the pool's surface. A column is water, not a surface: what DROPS into its middle, or would
+REST in it, is taken; standing in a running fall's water is not offered — the rock BESIDE the water (a head runs 1261..1338, its column only 1275..1325) is stood on, and once the stone is planted the
+whole head is. The one body a column leaves alone is one in the arc of a jump (`Lion::in_jump`) — the engine's split, and what lets a hop cross a crest: the top of a running fall is NOT a wall,
+walking off a head is the way in, a hop goes over. A fall whose stone stands in its head offers nothing.
+
+THE WATER COSTS HIM LIFE — **ENGINE LAW**. Nothing readable says so: the `DRECT` writes no number, and the reference build spends his energy in exactly three places (an animal's `damage=`, the
+balloon's `+32`, the `-1` below the level). The level supplies its own size: TEN (`WATER_DIVE_DAMAGE`) — what the spider, the sep and the rhino all write as `damage=`, and exactly one frame of the
+ten-frame `hud_energia` face (it was 5 once — half a frame, which the meter's frame index rounds to no frame at all). Paid when the region or a column takes him, once per plunge however long that
+plunge runs.
+
+## Walls and SOLID — the level's own, never the engine's
+
+The level's walls are `blokady=zar.blk`: six records read at load, and the engine adds none of its own. Two faces seal the world (`0,0,700`, `2240,0,700`); one stands inside the third fall's column
+(`1299,341,118`) from 28 px UNDER its crest to the bank shelf — closing the bank walk under the falls while the falls are crossed at the top; three close the cliff top behind the boulder stations,
+each covering only its own step's vertical band, which is what makes the cliff top a route and not a wall. They are asked of every mover's box every step; the lion answers by walking against the face
+(`A_ZABLOK(x)=AC_BLOK`) — stopping at the face is that state's settled end, and the walk-in-place pose is not implemented. This engine refuses the CROSSING and sets the body flush at the face; it does
+not push out a body already inside one.
+
+A resting stone joins them: `SOLID` is written on `[A_STAND]` ALONE (`KAMIEN1.MOV`), and the original's SOLID pushes a body out of its SIDES, not only up — seating a boulder puts the two faces of its
+body into the terrain from drawn top to feet (`Boulder::side_walls`), in the same pass that makes its top ground. The top he stands on is the box of the frame its `A_STAND` draws
+(`Boulder::standing_box`) — those sheets pack one stone in eight poses of different sizes (`kamien_k1` runs 48..58 px tall), and the tallest roll pose once left him standing on 6..14 px of air. Faces
+start AT the top, so on a stone he walks across it, never inside its band; a waiting or rolling stone carries no such word and presents nothing.
+
+BODIES IN HIS WAY ARE AUTHORED, STATE BY STATE: the reference asks an object's CURRENT state for the SOLID-family word its `control=` line writes, and the words differ. A plain `SOLID` neither side
+gives way — the other body is displaced by the whole penetration — while `SEMI_SOLID` answers a fifth of it and NOTHING for a touch of 5 px or less, and never holds anyone up. A pair is separated
+along its SHALLOWER overlap, and only if it overlaps on both axes at all — a meeting that is vertical is being on top of a thing or under it, and a body that gives way holds nobody up. (An animal's 32
+px sideways overlap once closed the top boulder station: the whole-penetration shove put him off the step's edge at 1402 and cancelled the planted-feet gesture.) This level writes, verbatim through
+the cook: `SOLID` on `[A_STAND]` of the three stones and nowhere else; `SEMI_SOLID` on `[A_RUN]`/`[A_ATAK]`/`[A_DOSTAL]` of the spider, rhinoceros and lizard, NOT their `[A_DEAD]`; no such word on the
+fish, so the fish never is a body. A body he does meet keeps its ground: walking into the rhino he is pushed back out every tick and cannot pass through it.
+
+THE BLINK KEEPS THE BODIES OFF HIM TOO: while `Lion::in_hit_window()` runs — the countdown of which the blink is only the visible half — no animal is moved and no velocity is taken. The guard reads
+the window `hit_from` armed, the same `A_DOSTAL` rows as the grace, not the flicker: up the rock with the pickaxe he is not blinking and still is not shoved.
+
+## The pickaxe and the one rock it climbs — and the tool key at nothing
+
+The level authors exactly one place for the pickaxe: `KILOF_PL,1760,590;1832,620` on the east bank over the platform `1755,626;1814,619`, and a `RECT,1820,380;1970,410` band at the top, over the ledge
+`1838,371;1925,347`. Stand on that platform inside the box, FACE RIGHT (the box's own verb, not an invention), hold the pickaxe (the GRABG at (2113,350), then the equipment key), press X: `A_KILOF`
+answers — `F=0,0 G=0,0` with `m 9,-40` on the loop the state itself writes (`1,300,GOTO_REL 3`, the pull on row `10,300`): no gravity, no walk, the `use` sheet chopping, an arm's length up and a
+hand's width across per pass. Its clock is the authored ms at a third (`KILOF_ROW_MS_SCALE`: ÷4 reads as a scramble, face value as a crawl; 1 s a pull, 40 px/s, reads right). The climb ends where the
+state's own last row reads `AC_RECT` (`A_KILOF(25)=AC_RECT,K_GEN1`), one pass's displacement spread across the pass rather than jumped at its end; its only exit at the top is
+`A_JUMP_S(2)=AC_BREAK_NEXT`, the hop onto the authored ledge. Press X anywhere else and it is not this: the same key is the stone gesture, or, where neither answers, the tool held out.
+
+THE TOOL KEY AT NOTHING IS THE TOOL HELD OUT (`start_wind`, `Action::Wind`). His script writes that second branch itself: `[A_DRAP]`'s `A_KAMIEN_PR(1)=K_FIRE,K_F3` and `A_KILOF_PR(1)=K_FIRE,K_F4`
+beside the raised versions naming `AC_STONE`/`AC_KILOF` — same state, same key, same tool word, NO target word. The pose is the real gesture's own sheet (`seq=stone`, `seq=use`) and only the frames
+the real gesture draws — `0,1,2,3,2,1,0`, ending on the frame it began on — so playing the list once and HOLDING its last row IS the pose. Its clock is the state-feed ÷4 the real gestures run at: 0.53
+s of the level's 2100 authored ms — the same pace as the work it stops short of. Its exits are the two its record names: `!K_FIRE` (key let go) and `!K_F3`/`!K_F4` (tool out of his hand — the
+equipment key calls `end_wind`). Feet planted; a weapon in hand never gets it (the attack answers first); a long hold gets the pose ONCE, following the key, not a repeating press; a level whose lion
+writes no `_PR` state gets nothing — no invented shrug. Where a station or the rock answers, the real work wins.
+
+## Combat — one press, one blow, and the hands keep their own endings
+
+Both weapons are authored fight states — his `A_FIGHT` family (`seq=fight`, the machete) and `A_FG_PACKA` family (`seq=fight2`, the packa) — raised in the three poses HIS RAISERS pick:
+`A_FIGHT(1)=K_FIRE,K_F1` on the ground, `…K_DOWN…` with Down held, `…K_GEN1…` on air; plus `A_DOSTAL` (`seq=hit`), raised out of EVERY state, `I -320,-250` and all: that pair reads at 320 and 250
+px/s, the unit this engine reads every impulse word in. A hit lands ONLY inside the window a state arms — its `ATC_ON`…`ATC_OFF` rows cooked as `StateTimeline.atc` — and a touch outside the window
+never hurts. Life and bite are the placement's own `energy=`/`damage=` (worm 20/15, spider 50/10, sep 40 and 80/10, rhino 60/10, fish 20); the lion's is 22×16/10 = 35. Out of energy costs a life and
+the next starts at the level's 100; `hud_energia`'s ten frames ARE the meter and `cyfryd` counts the lives.
+
+ONE PRESS, ONE BLOW — and his states write more than one. `[A_FIGHT]` arms TWO strikes (`8,300,ATC_ON … 13,100,ATC_OFF`, a second wind-up, `17,100,ATC_ON`); `A_FG_PACKA` writes `15,200,GOTO 8`, its
+thrust run again. The row list is read as the blows it writes (`state_blow_spans`, `FightSpec.blows`): a press answers ONE of them, the rows after that blow are not played unless he asks, and a press
+made inside a swing is KEPT — his raisers (`A_FIGHT(x)=K_FIRE`, `A_FG_PACKA(x)=K_FIRE`, and the two Down forms) answer at ANY row of the running state — and is answered at the row where the next blow
+of the SAME state begins: the pose goes on, no sheathe stitched between. PAST the last blow its rows write, the same raisers answer by CYCLING: first blow, then second, as asked. The record writes its
+continuation exactly ONCE (`[A_FIGHT]`'s `19,100,GOTO 11` is followed by a plain `19,100`, so the rows cycle twice and stop) while the raiser is written at EVERY row — this engine answers as many
+chained blows as there are presses. A press after a finished chain is kept as a press for a whole new attack (`Lion::fight_queued`, the same shape as the jump key's buffer), so mashing never
+multiplies. The air poses write no self-raiser, end at themselves, and never chain. A press while the sheathe runs answers FROM the sheathe: `[A_FIGHT_END]` raises `A_FIGHT(6)=K_FIRE,K_F1` in its own
+header — the weapon comes straight back out, and the hide after the new blow plays whole.
+
+WHETHER A HELD KEY asks as well as a press is NOT in the record — all four ground states write the same `X(x)=K_FIRE` line — so it is `FightSpec::chain_on_hold`, **ENGINE LAW** at the player's word:
+the PACKA runs while the key is down, which is also what its rows do by themselves; the MACHETE answers one press per blow — hold X and he swings once, sheathes, and stands. (`chain_on_press` is no
+decision: it asks "does this state's header raise THIS state at row `x` on `K_FIRE`", read off the baked transitions; the four ground states answer yes.)
+
+THE CYCLE DOES NOT DRAW THE WEAPON AGAIN: the opening rows (`1,300 2,300 3,300`, `seq=fight` frames 1-3) show the lion pulling the machete from an EMPTY PAW behind his back, and that belongs to the
+FIRST attack of a chain. Cycling back to that blow plays the state's CYCLE version (`cycle_replay`), its first blow's rows cut to begin at the state's OWN first `ATC_ON` row. **ENGINE LAW** names only
+the cut: the row list cannot say which art holds the weapon, and the arming row is the only row that can.
+
+EACH HAND ENDS WITH ART OF ITS OWN, kept verbatim as `StateTimeline::transitions` (FORMAT_VERSION 19): `[A_FIGHT]` writes `A_FIGHT_END(1)=AC_BREAK_NEXT` — the machete has a sheathe, `seq=fight` walked
+back from frame 9 to 2. `[A_FG_PACKA]` names no sheathe because its own rows hide it: the five rows PAST its `GOTO` (`6,200 5,200 4,200 3,200 2,200` of `fight2`) are the packa coming off his paw,
+walked only when the loop is NOT taken — a packa blow ENDS at the row the state loops from (90 ticks, strike open at ticks (48, 84)); the put-away is the end of the attack, not its last third. The
+Down poses write no break (they stand up through their own `A_DRAP(1)=K_GEN1`); the air poses hand to `A_JUMP(9)=AC_BREAK_NEXT`: neither owns sheathe art, so neither is given any.
+
+THE SWING GIVES WAY: `[A_FIGHT(1)]=K_JUMP` and `[A_FG_PACKA(1)]=K_JUMP` name the jump as the state's own way out, and this engine answers that key at ANY row of pose or sheathe; with the direction key
+on the far side of his facing it is the step back. **ENGINE LAW**, a wider reading on purpose: the authored raiser sits on row 1 only, which in the window is a swing you cannot leave, and a good
+implementation outranks a faithful one here (`Lion::fight_gives_way`).
+
+THE BLOW STEPS HIM FORWARD — ONLY ASKED. `A_FIGHT` writes `FC 100,0` on row 9, `FC 90,0` on 10 and 11, `FC 100,0` on 15, `FC 120,0` on 19 — the engine's PULL channel, applied as a velocity for those
+rows only, in the original's velocity register where a walk settles at 180 (so `FC 100,0` is half this engine's walk). A pose whose rows write no `FC` — every air pose, the packa cut — stands its
+ground, and the ground rows carry ONLY while the player holds a direction toward the side he faces (`StepInput::push`): **ENGINE LAW** at the player's word — a swing that slides him on its own reads
+as the animal lunging unasked. BOTH ORDERS OF THE KEYS ANSWER: the walk raises the ground attacks exactly as standing still does, and the stride's speed goes at the entry — what moves him through the
+swing after that is that state's `FC` rows and nothing else.
+
+## The throw — the fruit in the bag, and what the birds' records carry
+
+T asks for the throw and his record answers: `[A_RZUT(1)]=K_ALT` out of the standing states, `A_DOSTAL` on `AC_ENEMY_ATC`, `A_FALL_DOWN` the moment he is on air. It is a ground gesture with planted
+feet: eight rows of 300 ms, no step in it, and a blow cancels it. What he throws is the fruit in the bag — his script names no tool condition and no ammunition line anywhere, so the bag is the only
+place "he has nothing in his hand" can be answered. The fruit is spent at the row the hand OPENS, not at the keypress: a gesture cut short by a blow costs nothing, and an empty bag never starts one.
+Which row opens the hand comes off the picture: frames 0..6 of the `throw` sheet still carry the 12×13 fruit, the last two draw the arm finished and empty — the release is the first tick showing the
+gesture's LAST frame, 64 of the 72 the state runs at this engine's row clock, never one tick before it.
+
+The body that flies is the level's own `POCISK` class — the same record its trees hang — whose `[A_RZUT]` writes the flight in one row word: `F 1200,-300`, then `ATC_ON`, then `WAIT K_NEVER`, kept as
+`ObjectAnim::launch` and applied ONCE at the row's admission to the velocity register; the x side follows the thrower's facing, the y side does not. **ENGINE LAW** ×3, the standing steer (playable
+before exact) choosing all three: (1) the pair is read at the unit this engine already reads his impulse words in, and the body falls under the WORLD's gravity, not the state's `G=0,80` — at 80 px/s²
+that launch floats 7.5 s and crosses 9000 px, and a throw that never comes down is not a throw; (2) the size is this engine's — `THROW_ARM` = 620 px/s forward — not the record's, which is a CLASS word
+shared by all 18 of the level's fruit and at full size carries the body some 640 px; what is kept is the word's 4:1 ratio, at the size of a man's arm — 207 px of reach measured, a little past his own
+machete's; (3) the record says only that the flight does not end by itself, so what ends it is the meeting — an animal (the reference SPENDS the object on the blow: one fruit one machete blow,
+`LION_CONTACT_DAMAGE`, one reach id per body so one fruit reaches each animal exactly once — two fruit beat the rhino), then the ground, the map's edge, or 4 s of air. What it turns into is the
+record's own `A_DEAD`: seven rows of `pocisk_dym`, 0.35 s of smoke where it stopped; a body that finds no ground under it leaves the level with no puff, since there is no place to draw one.
+
+THE BIRDS THROW WHAT THEIR OWN RECORDS CARRY. `ZWIERZ1.DES` ends each bird record with a fifth line — `POCISK,jajo.ani,jajo.mov,0,0` under the bird's own properties — a `POCISK` body in that class's
+own egg art, kept at the animal that wrote it (`ThrowRecord::carried_by`); an animal whose record wrote no such line has no ammunition and never throws. What the gesture is aimed WITH is one line: its
+own body where its body reaches, the body it carries only past that — **ENGINE LAW**, `MELEE_REACH` = 60 px, read off the gesture's art (`sep_attack`'s drawn body reaches some 60 px past its anchor
+where its standing art ends at 30), so ONE box answers what the animal swings at and where the blow lands; an animal given nothing to throw keeps the 40 px reach of the class box (`ATTACK_BOX`) —
+rhino, lizard, fish are met at contact, which is what their rows are for. The release row is the animal's own `ATC_ON`, the row its bite is asked at: throw and gesture are one thing, one body per
+gesture. The target is what the animal can HIT — **ENGINE LAW**, and the level is why: both birds stand on a ledge OVER the path, so a lion under the perch cannot be reached and an egg let go there
+lands on the perch 180 px above him; `scope=` still says how far an animal looks, but for an animal carrying ammunition the ground also says what it can see (`Terrain::line_crosses_ground`), and a
+lion under the perch is no target at all, neither chased nor thrown at. A throw aims only at a lion who STANDS (`Creature::step` asks `Lion::grounded` for the throw line) — a bite keeps its answer for
+a lion in the air too, because contact does not wait for landings. The flight is AIMED, not fired: `F 1200,-300` is a fruit's line drive and its `-300` of lift raises the body 37 px, and a bird 55 px
+tall throwing at a lion on the same ledge would pass the egg under his feet; the animal keeps its record's class, art, smoke, cost and world-gravity and solves only for the speed (`Thrown::aimed_at`,
+against `GRAVITY_RISE` and `GRAVITY_FALL`), and `THROW_SECONDS` = 0.55 s is what makes the arc one the lion has time to answer. The aim is taken where the lion STOOD when the gesture BEGAN, the moment
+a bite takes its aim — wind-up and throw are one gesture — which keeps the egg avoidable by the one answer this game gives and makes walking work twice: out of the line during the wind-up, out of the
+landing during the flight. A lion who never moves is met for the animal's authored `damage=` — 10, the number its bite carries.
+
+## Animals — the strike window, the bite, the immunity, the aggro, the end
+
+A hit lands at the STRIKE of an animal's rows, not their first row. Most write the window themselves — `SEP.MOV` arms `-5,400,ATC_ON` and lets go at `-10,400,ATC_OFF`, `PAJAKZ.MOV` at `-7,400` and
+`-12,400` — and those rows ARE the answer (`creatures::strike_rows`): the bird's bite is out at 0.40…1.00 of the 1.20 s its 12 attack rows run at this engine's row clock, and its egg is let go at that
+window's opening row. Only a state that arms nothing is the engine's to shape, and it shapes it as startup/active/recovery — 0.4…0.8 of the state (`STRIKE_START`/`STRIKE_END`), calibrated on the art
+(a worm's attack goes five rearing-up frames, then the lunge). A touch during the wind-up or pull-back is an animal standing with its mouth open.
+
+The window's OPENING is held back to the row the animal's own art reaches on — `ObjectAnim.contact`, measured at bake time off the packed frames against the pose it stands in (FORMAT_VERSION 34).
+`ATC_ON` says when a blow MAY land; the art says where it lands, and for the rhinoceros those are not the same row; the opening moves only LATER, never earlier, never past `ATC_OFF` — a pull-back
+still touches what it bit. The louse arms rows 4…8 of eight, the sep 5…10 of twelve, the rhino 4…8 of nine; opened on the art, this level's four attacks are out from rows 6, 5, 5 and 4 (0.60, 0.50,
+0.50 and 0.40 s) — for three the record had it exactly right, the fourth was a row early. The rhino's horn comes DOWN through its rows, its tip at ground level in the lion's legs only at the row its
+art reaches furthest (`ObjectAnim.contact: 4`, in the row numbers the game plays with): its blow is spent from 0.40 s of its nine 400 ms rows, not 0.30 s — where the picture actually arrives.
+
+ONE STARTED ATTACK, ONE BLOW ON THE LION: a window longer than the lion's own reaction can land the SAME attack on him twice; now every started attack is followed by at most one hit, a second only
+from a new gesture (`Creature::lion_bitten` / `note_lion_bite` — `hit_by_lion`'s per-swing budget, this way round; a window wholly swallowed by his grace spends nothing, so the same gesture may still
+reach him once he can take it).
+
+THE IMMUNITY IS THE REACTION'S OWN ROWS. After a hit lands, no second reaches the body for exactly ONE window: the hurt reaction's rows. The lion's immunity is the `A_DOSTAL` length his fight kit
+carries (`hit_from` counts the same `len_ticks` its art plays on); a struck animal gets the same law over its own reaction — its `A_DOSTAL` rows at the 4× feed, 0.30…0.68 s by the animal — and while
+that window runs it answers nothing, bite included. The shipped game recorded a second gate — the contact verb's `[obj+0x102]=30`, 1.5 s at 50 ms an iteration — but never a visual for it; the readable
+data arms a number and shows nothing, so this engine binds the invisible window to the animation an eye can see, and the original's number stays noted, unspent.
+
+THE BLINK AND THE I-FRAME WINDOW ARE TWO NUMBERS. The body blinks — drawn every other 50 ms iteration of the original's engine clock — across the window and only that window. Where a reaction can play
+— ground, ladder, rope — the two are one count, the reaction's rows; on a ladder or rope the blink ends at the i-frame timeout. Where his body is held by an animation that plays no reaction, they
+separate by design: up the rock with the pickaxe (which names no `A_DOSTAL` exit at all) and at a boulder with the stick, the blink is NOT shown while the immunity is stretched over the whole rest of
+that animation and HELD there — the climb re-arms a pass at its own `AC_RECT,K_GEN1` row and the window does not run out while the pose plays, so the whole act is the i-frame window. Only a blow that
+landed arms it, so a tool at nothing buys no immunity: at `A_KAMIEN_PR`/`A_KILOF_PR` or off the ground the reaction plays, blinks, and its window is its rows and no longer. The stick answers like the
+pickaxe although `[A_KAMIEN]` names an `A_DOSTAL` exit at row 1: the player's word over the two tools outranks that record and the boulder work goes on. Under water the window IS shown as a blink —
+down there nothing else would say the bite landed — the opposite answer from the rock and boulder, where the tool pose says the act itself. An animal already dying plays its `A_DEAD` whole with no
+blink — that art IS the answer to the blow that ended it — while its window keeps running.
+
+AN ATTACK IS AIMED AT THE LION: an animal's body box is as wide as its drawn frame (the rhino's is 96 px) and the reach adds the 40 px the lion's own blow uses, so the rhino bites at 80 px — while its
+authored notice said 40. An animal must not play `A_ATAK` facing wherever its patrol happened to be going: **ENGINE LAW**, the first row of the attack state turns the animal to face what it attacks,
+and the rows hold that aim (`dir` is 0 while its state runs).
+
+A RHINO IS MEANT TO BE SEEN COMING. Its record is the only one with a tall, thin notice box — `scope=40,150`: 150 px up and down, 40 along the path — and forty px is INSIDE its own 80 px strike, so
+read literally it first notices a lion it is already hitting; its `accel=(180,0)` — the hardest-starting locomotion here (spiders and lizards write 100, seps 110, every one capped at the same 40 px/s)
+— was never asked for anything, because a lion walking at 180 px/s spends those 40 px in a fifth of a second while the horn comes out 1.2 s into its nine 400 ms rows. **ENGINE LAW**: a NOSOROG's
+sideways notice is floored at its own record's OTHER number, 150 px (`RHINO_NOTICE_PX`) — not an invented range but the one the record already claims, inside the range the level uses sideways (spiders
+100, the SEP2 on the terrace 200). A floor, not a replacement: more stays more, and `bounds=1680,1950` stands — it still never leaves its strip. The rest of the aggro census is the records as written:
+the lizards carry `scope=20`, SHORTER than their own ~50 px strike, so they never chase — territory, not hunters; the fish has no `scope=`, no attack rows, no bounds — its answer is its body, and
+there is no aggro to give it.
+
+A DEATH RECORD CARRYING ITS OWN `F` WORD SAYS: THIS BODY IS NO LONGER STANDING. `SEP.MOV`'s `[A_DEAD]` writes `G=0,70` and eight rows of `F 0,-70` — the only animal death record here with a vertical
+word of its own, and the one whose art (`sep_death`) IS the bird under a parachute. **ENGINE LAW** ×2: (1) what is read from that word is the FACT, not the direction — taken literally a `-70` written
+by every row carries the bird off the level, and the `T=20,30` beside it would hold the fall to a 30 px/s crawl the art has no need of — so the body is let go of the surface it died on, that surface
+is asked not to catch it on the way past, and it falls under the `G=0,70` that same state writes, still cycling its dying art; (2) the state's clock ends the dying ART and gravity ends the falling
+BODY — not one clock, and taking the shorter blinked the bird out mid-air: its 14 rows run in 1.6 s at the ÷4 row clock while its perch stands some 165 px above the path, and two seconds of falling is
+the difference. A body in the air is never `dying_finished` — the map's bottom edge, or real ground, ends it. An ALIVE animal fallen into a pit is put back on its post: the level's hazard answered,
+not a death. And a jump word says which rows repeat: `SEP.MOV`'s `[A_DEAD]` ends `-12,400,GOTO_REL -3`, so rows 1…10 play once on the way in and only rows 11…14 cycle, the four frames under the open
+parachute (`Tempo::LegacyLoopFrom`); cycling the whole list put the bird back on its feet in mid-fall.
+
+AN ANIMAL'S RECORD CAN CARRY ITS OWN PICTURE, and the list shape says such a line is the ENTRY'S CHILD, not a placement: `PICT,panc.seq,20,29` inside the rhino's record is kept with the entry that
+carried it (`Placement::attached_to`, cooked position = parent + offset, FORMAT_VERSION 18). It belongs to the animal's END, not its back: never drawn while it walks, never at the coordinates its line
+names — it is drawn where the animal is DEFEATED and stays there (`Game::left_behind`). WHERE is answered by the animal's own art: its `A_DEAD` ends by throwing the body off and leaving the armour on
+the ground, and the picture's art fits pixel-for-pixel into frame 9, the LAST frame that still draws it; the picture anchors bottom-centre at the creature's feet line, offset and mirrored as those
+death frames orient it for the face it died in — −20 unmirrored facing left, +20 mirrored facing right, the record's `PICT,…,20,29` measured for the face it was authored in. **ENGINE LAW** is only the
+reading: the picture belongs to the end of the animal's art. The bird's `POCISK` child (FORMAT_VERSION 23) is ammunition, not a picture — `attached_pictures` is scoped to `PICT`, because a bird that
+dies does not leave its egg down.
+
+## The fish — met by the body, drawn at the water line
+
+The two RYBA in the pool write `damage=20` and ONE art state, `A_RUN`. No attack rows means no strike window and no attack box — and an authored number never asked of anybody is a number the level
+wrote for nothing. **ENGINE LAW**, a small one: an animal with `damage=` and no attack state is met by its BODY (`Creature::bites_on_contact`); an animal with attack rows is still only ever asked at
+their strike. A lion pressed against a fish is drained once per contact, not per blink. In the water the lion's own states hold his body (`F=0,0 G=0,0`, rows under `lock`), so the bite costs energy
+and does not interrupt the plunge — the original's hit line is the same whether the reaction runs — and under water the window is still shown as a blink. The fish are only there to be met once the
+lake's supply is cut.
+
+Their loop is a SPOT loop, not a side swim: they hold their post, are never mirrored (the loop turns the fish itself), and draw by their water line — the bright-teal ring each frame paints (baked as
+`frame.water_line`) pinned to the placed spot; ring-less dive frames get a virtual ring and visibly sink back instead of teleporting. THEIR LEAP IS DRAWN 25% TALLER than the frames pack it, and only
+the fish rises (`SWIMMER_LEAP_STRETCH` = 0.25): the frame is SPLIT at its ring row (`swimmer_parts`) — the rows above are the fish and rise by `ring × 0.25`, the ring row and its ellipse stay exactly
+where the placement put them. That row IS the pond's surface at that spot, so lifting it with the fish floats the fish's own splash above the water — an early version read 15 px above the pond, which
+is what the player reported. The art's own apex is 94 px above the water for the first fish, 83 for the second; surface frames move ~2 px and read unchanged, apex frames rise 23 and 21 more, and green
+and teal pixel counts match the old build at every step — the same frames, the fish higher, no new art. The authored curve, phases and row clock are untouched, and physics takes no part.
+
+## Balloons — +32, never past 100, and met at the picture
+
+Six `BAL` on ZARIA.01, on the reference's shipped pickup path: the pickup is skipped outright at full energy, it gives +32 and never past 100, and its authored `A_DEAD` (`bal_dym`) is the pop. The pop
+is a STATE of the placement, so it is drawn as one — the row its animator reached, read out of `A_DEAD`, the state the balloon body says it shows; reading the placement's first state instead drew the
+balloon itself shaking. TWO OF THE SIX HANG IN THE LEVEL'S OWN WATER — (1270,460) in the middle fall's column, (990,608) at the lake's near edge — and wait with everything else the level put in that
+water until the supply is cut (the same one predicate and release as the fish and the spider); with the falls running there is nothing at (1270,460) to pop, and after the cut, at `--energy 60`, the
+meet answers "the balloon at (1270,460) pops: energy 92" — while the same run without `--energy` pops nothing, as the original does.
+
+WHAT HE MEETS, for every balloon, box, fruit and tool: his box and the box of the PICTURE the level placed (`boxes_hit` with `object_picture_box`). **ENGINE LAW**, a deviation said out loud: the
+shipped pickup code asks a balloon ONE point, `pos` + (10,10). A point is not a thing a player can aim at, and one placement is what that costs: the balloon east of the three rolling stones is a 24×49
+picture over the east end of the ledge at (1402,231)–(1546,232), and the level's ground puts nothing under its point — the valley floor is 400 px below. Asking the picture is what makes walking off
+that ledge pop it. The geometry, the other way: that balloon is NOT reachable by jumping the 82 px gap east off the terrace at (1322,283)–(1460,284) — his arc (apex 113 px, 140 px/s of air) carries
+him into the terrace at (1427,180)–(1658,190), which catches him one body above the balloon. If that route is wanted, the jump has to change, not the meet.
+
+## Boxes and powers — what is authored, what is readable, and what is the book's
+
+The question-mark boxes (`SURPRISE`, two: (680,450) and (1720,250)) are authored pickups on the original's own pick verb, met by the same picture-box test as fruit, tools and balloons — which is how
+the one at (680,450) is met: it hangs 228 px over the ground, and he opens it falling past it.
+
+WHAT A BOX GIVES IS AUTHORED ON THE BOX, AND HALF OF IT IS NOT READABLE. The roster writes property lines under each placement — `sample=19`, `effects=CCA`, `count=1` — and the class's property reader
+(`LEO.EXE` `0x3e5e0`) reads exactly those four words into four fields: `sample`, `effects`, `count`, `div`, defaulting the last (absent or ≤ 0 becomes 1). The cooker carries the record verbatim as
+`PlacedObject::power`; the two boxes come out `19/CCA/1/1` and `19/CAFG/1/1`. WHAT THE LETTERS MEAN IS NOT READABLE, SO THE POOL IS STILL THE BOOK'S: each pick takes one letter out of `effects=`
+(`strlen × rand / 0x7fff`) and sends the player object `letter - 'A'`; that signal, id `0xb`, has exactly ONE sender in the whole EXE — this class — and the player's answer to it has not been traced.
+Across the shipped rosters the letters used are A(54) C(51) F(14) G(14) E(9) H(1): six of them — and six is exactly what the game's instruction book lists: health restoration, an additional life,
+invisibility, invincibility ("the predator's armor"), flight, inverted controls. Six counts is not a reading, so the engine draws from the book's list and carries the letters without believing them;
+naming them is open RE work. THE CHARGES ARE AUTHORED TOO, AND THE SHIPPED NUMBERS ARE SMALL: over all 50 `SURPRISE` placements, `count=1` ×44, `count=2` ×5, `count=3` ×1. The five are the
+`run1/2/3.mov` boxes of the RAN running level — also the game's only five writing `div=` (`3` ×4, `2` ×1), the book's "the same effect is shorter on the RAN level"; the three-pick box is `kad3.mov`
+(KADMAR.07). Nothing authors more than three picks: a box is not a dispenser.
+
+A LEVEL HONOURS ONLY WHAT ITS OWN ROSTER SUPPORTS (`power_effects`): flight belongs to a propeller the level has to place — `SMIGLO`, given by the shipped rosters to the KADMAR levels only, the book's
+"this effect is only accessible in KADMAR I". ZARIA.01 places no prop, so its boxes change the lion: his health, on the balloon law (the same +32, the same refusal at full energy — so at full energy a
+box is never a dud, it gives the other thing); one more of the lives the interface counts; invisibility; the predator's armor; or his controls turned round. THE THREE TIMED ONES ARE **ENGINE
+NUMBERS**: the book's "approximately 7 seconds", since no readable word carries a duration — 840 steps of the world's clock. INVISIBILITY answers for animals only — their blows and bodies take
+nothing, their thrown bodies too — while the water, a fall and a pit still take him, exactly as the book says; while it runs he is DRAWN as the book says, his outline and nothing else. THE ARMOR goes
+both ways as the player confirmed: the animals never reach him, and his own body ends theirs — "defeats enemies just by touching them once" carries the animal's own authored life (the rhino's 60, the
+bird's 40), so one touch does end it; the meet is the animal's own reach box against his body, the only touch this level's geometry has since solid bodies push each other apart, and the `ARMOR_TOUCH`
+id is one hit per animal — "bosses may still require few hits" needs a class that says it is a boss, and no readable data does. TURNED CONTROLS reach the player's hands and nothing else: the effect is
+applied ONCE, in `steer_input`, to the direction he steers with and the aim that comes with it — walk, facing and where a blow points go the other way — while a jump, a swing and a throw still go
+where he pressed them, the tool key he holds stays held, and the up and down of the level's ladders and ropes are places, not directions, so untouched. **ENGINE LAW** in its extent: the book names the
+effect and no readable word says what it covers. Ask for one effect by name with `--power health|life|invisibility|armor|inverted`, fix the draw order with `--seed`, start the level under one with
+`--under` — what an effect DOES must be verifiable without finding a box first.
+
+A BOX SPENDS WHAT IT WAS AUTHORED, AND POPS BEFORE IT PICKS AGAIN. The box carries the level's `count=` as picks and the pick verb's own cycle: `A_IDLE` answers the meet signal `K_GEN1` with `A_WAIT`,
+and `A_WAIT` ends at the level's `time=350` and returns to `A_IDLE` — a box with a pick left is ready again 350 ms later, and one meet can never spend two. What the pop DRAWS is nothing of its own:
+that state's single row is the pacing hold `0,100`, so the box holds its last picture. When the last charge is spent the box goes — what the original's `-1` in any object's energy field does.
+
+THE BOX TURNS AT THE CROWN'S CLOCK: `SURPRISE`'s `A_IDLE` is 31 rows of 200 — row for row, count for count and duration for duration, the same turn the level's crown writes for `A_TWIST` — and both
+ride ONE turn clock: 31 rows of 50 ms, one turn per 1.55 s (`Tempo::Cycle(anim_seconds)`); both numbers are sums of the rows the level wrote, not a speed someone chose. A prop's rest loop used to be
+read as milliseconds exactly as written — the same picture four times slower (6.2 s) than the thing whose turning it is. The turn is a state of the placement, so it stops while the box is spent on a
+pick and goes on afterwards. THE CROWN AND THE BOX SHARE NOTHING ELSE: the crown's turn starts at the touch and never ends, the box's is its rest state running from the level's first frame; what they
+share is the clock.
+
+THE LIFE COUNTER IS ONE DIGIT WIDE. `hud_cyfryd` is the authored `cyfryd` strip asked for a single value — the belt's fruit count is a different field drawn two glyphs wide (`hud_cyfry_m`,
+`{fruit:02}`) — and the life-granting reward had no ceiling. **ENGINE LAW**: nine is the most the counter holds (`MAX_LIVES`), and a box offering a tenth life refuses it exactly as it refuses a
+balloon at full energy — `draw.give` moves down the level's own roster and the box hands over something else instead of wasting itself. ZARIA.01 cannot reach the ceiling: its boxes write
+`power.count=1,1` (`--easy` doubles them to `2,2`) and the level starts the lion at 5 lives, so the most this level can add is four, landing on nine exactly. The cap is on the counter, not the reward:
+spending a life opens the offer again. NOT YET HERE, as open work: flight (needs the `SMIGLO` prop and a KADMAR level), any screen mark for turned controls (nothing readable says how the original
+showed them, and this engine changes no picture for them), and what the six letters really are — the only thing between this engine's book-authored pool and the per-box pool the levels actually wrote.
+
+## Lives and death — the line, the cost, and the cut
+
+Two things spend the lives the interface counts, and they are ONE law (`lose_a_life`): running out of energy, and falling past the line this level puts out of its own world. The line is NOT the bottom
+of the picture: `ZARIA1.DES` writes `main_back=2` — `plan1.pcm`, 2 240×700 — and the shipped law measures the line 500 px below that backdrop, so here it is y = 1 200, half a screen below anything
+drawn. Every level measures its own art (the reference's census prints 3 500 for SADES.06, 1 074 for ENA.03), and no `.DES` writes a line. A body leaves what the player can see and keeps falling —
+which is what makes a pit read as a pit — and only then is the life spent: the next starts at the last spot he marked, energy back at the level's number. At zero the count stops and says so in the
+log; the frame that hands a finished run back to the menu is not here yet. The reference tested this law on THIS level: five falls and the interface reads `4,3,2,1,0`, then the run ends.
+
+WHAT A SPENT LIFE LOOKS LIKE is the lion's OWN authored animation, shown the way the original shows it: the screen goes BLACK and he deflates like a balloon at its CENTRE — a cutscene, not something
+watched inside the level, its frames scaled to the same fraction of the screen they held on the original's. It is his `A_DEAD` on the `death` sheet: 31 rows of 400 units each, tail looped to the
+state's own exit row. The record says its ways out — `A_DEAD(33)=AC_TIME` is its length (the ÷4 row clock, ~3.3 s of its 31 rows) and `|K_ANY` a skip, honoured by any key. The cut PAUSES the level —
+animals, water and props hold their places — exactly as the original's black scene does, and in front of it no key, no weight and no animal moves him. A lost life is heard with a tune of its own
+(`music/death.mod`, 14.8 s), and a cut stopping mid-tune reads as a picture cut off: the deflation is held to the tune's length by REPEATING the state's own tail loop until the tune ends — 151 rows
+over ~15.1 s — every row still the authored 400 units, one pace from the cut's first row to its last (`stretch_deflation`). THE CUT'S LENGTH comes from repeating its own loop, never from holding rows:
+settling the second half on the tune's tone grid was built, measured and REJECTED — the tune strikes a grid 720 ms between tones and its settled loop really is two poses (his back up at frames 24, 28,
+32 of `death`, each a third taller than the streaks round them), but a tone every 720 ms over a four-row loop is a row every 360 ms against the 100 ms the first half runs at — a visible switch into
+slow motion half way through. The tune keeps its length and the animation its pace; they meet at the cut's ENDING.
+
+THE SECOND HALF OF THE CUT TRAVELS: frames 20…30 of `death` are streaks — his head at the RIGHT edge of the box, fur streamed left — drawn to go somewhere. The puffing half keeps the centre the
+original framed it by; the deflated half is carried right at `DEFLATION_CARRY_VIEW_PER_S`, a share of the PICTURE per SECOND of its own animation — not of the cut's length (that belongs to the tune,
+and a travel measured against it crawls), not from the moment the life was spent (that puts a jump on screen), not per row (a deflated row is no longer one length; a travel counted in rows would speed
+up and slow down with the tune's beat). The carry starts AT the first deflated row, `DEFLATION_STREAK_FRAME`, where the cooked box stops being a body (42 px tall) and becomes a streak (13 px); its
+limit `DEFLATION_CARRY_VIEW` is reached with the longest cut this level has. Measured off the frames: his centre holds 316 px as the air goes out, then walks 369, 422, 465, 556, 622 through the
+deflated half, past the right edge of a 640 px picture, at one speed whatever length the tune gave the cut. During the cut the level's tune and standing water are off the mix and nothing else plays;
+when it ends the tune returns only because the player has it on, and every spent life plays the SAME tune over the SAME 151 rows — the holding always starts from the state's own rows. A measured run
+budgets the cut: step and script clocks keep moving while it plays, so a scenario crossing the pit again must budget one cut per crossing — four falls from (300,650) answer "the lion is down out of
+the level: 4 lives left" down to "1", and the world comes back with him at (300,650), energy whole.
+
+## Crowns and checkpoints — one turn, one spot, one law
+
+The crown (`KORONA`, one: (1510,620), in the leaves above the path at the rock's foot): its own record is the whole law. `A_IDLE` is ONE frame held behind `K_NEVER`, and its only transition is
+`A_TWIST` on `K_GEN1`, the meet signal the cook's own field docs spell "contact with the lion" — the same condition the reference build grounds on BALONIK, DRABINKA, KATAPULT and KORONA. `A_TWIST` is
+31 rows of 200 ms at the row clock every other time-fed object state rides (`TIME_FEED_SCALE`), and it writes NO gate and NO transition of its own: reached, the crown turns, and keeps turning, one
+turn per 1.55 s, for as long as the level runs (and it is that 1.55 s the question-mark boxes ride). Its `A_DEAD` names NO frame at all: the crown is never taken. Its rest state is gated, so the
+set-piece machine must not own it — one owner per placement, or the placement holds the crown on its rest frame while a separate animator runs the rows unseen.
+
+**ENGINE LAW**: what it marks is a CHECKPOINT. The touch writes the crown's spot into the game's respawn point, and a life spent — at zero energy or in the pit, one law (`lose_a_life`) — starts there
+instead of the level's start. The level put the crown where reaching it costs a hop: walking past it never touches it — its picture is above his head.
+
+## The end of the level — the data splits the level's two vultures
+
+`SEP` at (300,450) dies as an animal does: 13 rows of its own `sep_death`, no gate. `SEP2` at (2120,200), the one above the rhino, has an `A_DEAD` of ONE row of its own walk sheet behind `K_NEVER` — a
+condition that never fires. That is a HOLD, not dying art: beating the last one is not a KILL; the animal stays where it stopped and the level answers instead (`Creature::death_holds`;
+`dying_finished` never fires for it). What it answers with is the lion's own `A_ODLOT` (`seq=end`) — the vulture taking him off. His record describes the whole scene: `lock` on every row until the
+`unlock` at 20, `G=0,0` (his weight is not his own here), `T=30,30`, `2,300,RDIR` turning the pair right, one way out — its own length (`A_DEAD(32)=AC_BREAK_NEXT`): 32 rows of 300 ms at the ÷4 state
+clock, 2.4 s of flight, its last rows ping-ponging 28, 27, 26, 27, 26 — a wing-beat, not a rest. The frames ARE the two of them, so the animal's placement stops being drawn at that moment: one picture
+of one event. Up to that moment its own states are what the player sees — a gated rest state is what makes a set-piece machine, but it is an ANIMAL and nothing takes it over (`gadgets::is_gadget`); a
+machine that once claimed it held the level's last vulture on one standing frame while its body went on chasing and hitting him.
+
+**ENGINE LAW**: the script stops at that `A_DEAD` and there is no end-of-level screen to hand him to, so when the rows have run out nothing is asked of him — no key, no gravity, no grip
+(`Lion::departed`) — and the last row of the `end` sheet, the two of them gone, is what the level keeps showing. Nothing else changes: walk into the first vulture and it still dies in the open. The
+end film is asked for the tick the departure's rows are done — the level's ending is ONE cut, 2.4 s of flight then the film, nothing between; a held beat was built there as a guard and removed,
+because a still in the middle of a wing-beat is a stall and a guard bought for one bug still costs its seconds every time the chain plays. The held last row (`departure_end`, `Tempo::LegacyHold`)
+stays as what is drawn while the film opens, and for runs that frame no film at all. A carried body does not walk, and every animal stops chasing a lion who has left. Why the last vulture looks quiet
+from below is its record: `scope=200` and an `A_RUN` of `by_x` rows — it falls to its ledge, patrols its authored bounds (2060..2200) and bites anything inside that range, but a lion 400 px below is
+outside it, and a patrol with nothing to notice has no attack, only the walk. The plain win scenario is timing-critical (a stunned lion swallows the next press), so it is checked under `--under
+armor`, which keeps the blows off and loses no press.
+
+## The climb — pace measured off the art, and the palms it is not
+
+A PARKED ladder or rope (its `K_NEVER` gate) offers its extended art box as a `ClimbZone` — the same ±18 px offer window as the trigger slack. A plain jump never triggers a `DRABINKA` ladder — only
+contact inside a launch arc does — while a `LINA` rope drops on ANY body contact. Up/down inside the zone swaps the platformer laws for a steady hand-over-hand climb: no gravity, the body drawn onto
+the rung column.
+
+The pace is MEASURED OFF THE POSE THAT DRAWS IT (`climb_pace_px_per_s`): a climbing hand keeps its grip while the body rises to it, so what one cycle climbs is exactly how much lower the gripping hand
+sits above his feet in the frames that follow, summed around the cycle and divided by those rows' seconds at the ÷4 state-feed clock. This level measures 31 px/s up a ladder — its art repeats rungs
+every 16-17 px, so one cycle climbs exactly one rung — and 59 px/s up a rope; the record's own pace sits between them (the pickaxe writes `m 9,-40` per pass, 40 px/s). THE FLOOR under an offered pace
+is that record's number: `OFFERED_CLIMB_FLOOR_PX_PER_S` is the forty (`CLIMB_PACE_FALLBACK_PX_PER_S`, unchanged — still what a bundle with no climb art falls back to) plus the five the player asked
+for: this level's ladders are climbed at 45 px/s, its rope is left at its measured 58.8/59 byte-exact, and only a climb measuring below the floor moves. What gives way is TRAVEL PER CYCLE (1.45× what
+its hands draw; the original carried ~3×, ~100 source px/s on this same art), never the clock. NO climb pose is ever played faster to reach a pace: rows at 26 ms each do not read as a loop, and the
+notes keep that floor (~40 ms); the pose clock is never the dial. A measured pace outside the level's own band (`manifest.gameplay.climb_pace_min..=max`) is not a climb a player can steer. The grip
+names the pace it took — "lion gripping the ladder at (195,640) at 45 px/s" — a pace being the one number of a climb a player can feel; `--climbs-down` starts the level with its ladders and ropes
+already let down.
+
+Holding still hangs on and the climb pose FREEZES — the animation advances only while the grip moves. The jump key lets go of the rung and hops EVEN WITH a climb key held: `[A_WSP]` names
+`A_PRE_JUMP(1)=K_JUMP` as its own jump exit, and the same Up re-grabbing next tick is answered where the grip is asked for — no grip while the hop he just left it for is still rising, a re-grip coming
+back down inside the column. At either end a walk-off steps onto that floor (the authored ends sit exactly on the floor/platform lines). Pushing UP at the top ends the climb with a CLIMB-OUT: a plain,
+brief straight rise over the edge with the pose held — NO animation (the authored `A_WYJSCIE` "exit" is a water-egest gesture, wrong on a ladder; it stays unused) — then normal physics resumes onto
+the platform the ladder tops into. Near the top, Up never (re)grabs (no bounce); Down still descends. Poses are the authored climb states, `A_WSP` (sheet `climb`) for ladders and `A_WSP_LIN` (sheet
+`climb_r`) for ropes, chosen by which kind is gripped.
+
+PALMS ARE NOT CLIMBABLES — they are the route. Palms (`PALMA`) are plain platforms, exactly as the original authored them: each placement carries one `1 x,y;x,y` collision line (its crown surface),
+cooked to world coordinates and baked as one-way terrain (`palm_platforms`). ALL authored crowns hold the lion — they are the pond route itself (549 rock → 475 → 380 → 320). This is also why the
+lion's full jump has a designed apex of ~113 px: the authored crown rises are +95 px, and the physics must clear its own level. The original's `A_PALMA` lion state is an action-button interaction, a
+different mechanic. The sway is edge-triggered: real body contact with the art box starts exactly one sway cycle (`Gadget::contact`); standing on a crown never re-arms it.
+
+## Look and crouch — one pass, then the hold
+
+Jump is the Space key ALONE. Up held on the ground away from a climbable plays the authored look-up gesture (`A_LOOKUP`, sheet `look_up`): its rows play ONCE at the state-feed clock (`look_tempo`: the
+÷4 every other authored state runs at — ~0.4 s in), and the GLANCE is then HELD while the key is held; he never cycles back through level eyes, and it moves nothing.
+
+Down held on the ground is his authored crouch (`A_LOOKDOWN`, sheet `look_dn`): the way-down rows play once on the same feed clock (~0.3 s to settle) and the squat is HELD at its bottom — the state
+says so in one row: `WAIT !K_DOWN` — and he stands the moment the key is let go (the record's way-up rows belong to that release, which leaves for Idle). A held gesture that keeps replaying itself is
+the fault: a repeating wait returning to frames WITHOUT the thing it waits with — the crouch back through standing, the glance back through level eyes — the same fault already refused for the Walkman
+and the jump cycle. One pass, then the hold. The crouch is the stance his Down-held blow rises from (`A_LOOKDOWN(4)=K_FIRE,K_F1` starts `A_FIGHT_DOWN` from row 4 of these rows), and it moves nothing:
+a direction key with Down held walks, because the state has no walk in it.
+
+## Further reading
+
+- [engine conventions](engine-conventions.md) — the construction these laws ride: row grammar and jump words,
+  anchors, group headers, feed clocks, who owns each placement's animator.
+- [testing and harness](testing-and-harness.md) — the `--script` / `--steps` / `--shot` recipes pinning these laws,
+  and the `--script` DSL verbs used above.
+- [audio](audio.md) — the sounds these laws ask for, including `death.mod`.

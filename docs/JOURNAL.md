@@ -1,0 +1,1118 @@
+# Journal — dated entries, append-only
+
+New entries at the top; entries are never edited, only added to.
+
+This is the dated record: what the user asked, what was decided, and the
+evidence that makes the record stand. The timeless laws these sittings
+produced live in the topic docs (`docs/rendering-and-camera.md`,
+`docs/audio.md`, `docs/gameplay-mechanics.md`, `docs/engine-conventions.md`,
+`docs/asset-pipeline.md`, `docs/testing-and-harness.md`); each entry keeps
+one sentence of its outcome and points to the law as shipped, never
+restates it.
+
+## 2026-12-01 — The frame around the game: boot chain, menu, the ends handing back
+
+A launch that starts the GAME itself — no level named, no scenario
+measured, no picture asked for — now opens on LOGO.IS, INTRO_P.IS,
+PRAWA.IS in that order, then a MENU whose rows are exactly the level
+catalog (`levels.ron`), each level presenting itself by its OWN title
+card; Space starts, Escape quits. And the two ends hand back: at the
+count's zero the last deflation takes him to the MAIN MENU, and a level
+whose ending has been seen asks the registry for the entry after the
+running bundle — where none is listed, the menu takes the run. The user
+had set that chain's shape on 2026-11-30:
+
+> losing ALL lives brings up the MAIN MENU; finishing a level — after its
+> SEP departure animation plays out — starts the NEXT level (ZARIA.02 for
+> this one)
+
+2026-12-01: the menu half of that sentence now stands — both ends answer
+as written; ZARIA.02 is still unregistered, so a finished level returns
+to the menu, which is what "starts the NEXT level" means when the
+registry lists no next. A measured run frames nothing, so every pinned
+scenario and golden stays byte-for-byte the picture it was. The full
+entry — its tests (`the_boot_chain_is_the_named_screens_that_exist`,
+`the_last_deflation_hands_the_window_to_the_main_menu`, …) and its
+accept line — STAYS in ROADMAP v0.2 ("THE FRAME AROUND THE GAME — BOOT
+SCREENS, THE MENU, AND WHAT THE ENDS HAND BACK (REFACTOR-PLAN P5,
+2026-12-01)"); that entry, not this one, is the record.
+
+## 2026-12-01 — Five px more up the ladder
+
+Asked:
+
+> ladder climbing 5px faster
+
+The floor under an offered climbing pace was already the level's own
+number — the pickaxe's `m 9,-40`, forty px a pull over a pass a second,
+the pace the user had picked on 2026-11-30 (below). It became that
+forty plus five: `OFFERED_CLIMB_FLOOR_PX_PER_S` =
+`lion::CLIMB_PACE_FALLBACK_PX_PER_S` (unchanged, the record's forty) + 5.
+Only a climb measuring BELOW the floor moves, which is exactly the ask:
+this level's ladder art draws 30.9 px/s and is now offered at 45; its
+rope art draws 58.8 and keeps 58.8. The rows' clock is untouched, as
+always — the extra distance is carried per cycle (1.45× what the hands
+draw, where the original carried ~3×), never a faster pose. Live: the
+grip names the pace it took — "lion gripping the ladder at (195,640) at
+45 px/s" against "the rope at (530,640) at 59 px/s" from one
+`--climbs-down` scenario; at 150 steps of held Up the lion is 56 px up
+the column, 1.25 s at 45. Tests:
+`a_climb_is_never_offered_slower_than_the_level_asks_of_one` pins 45 and
+58.8; `a_climb_goes_at_the_pace_its_own_art_pulls_at` still measures the
+art against the record's climb, not the offered number. The law as
+shipped: `docs/gameplay-mechanics.md` (climbing).
+
+## 2026-12-01 — The blink and the i-frame window are two numbers
+
+First ask of the day:
+
+> getting hit and using item (kilof) give blinking animation for whole
+> time of animation of climbing
+
+Asked which of the two readings was meant:
+
+> in case of using kilof on wall blink should dissapeard, but for whole
+> animation character should have i-frame(be immortal), in case of using
+> ladder and rope blinking should disapeard when iframe timeout come like
+> in normal case
+
+Until now they were one countdown: `hit_from` armed `hurt_cd` and the
+draw path blinked on it. Now `blink_cd` is what the picture shows and
+`hurt_cd` stays the immunity — and what `push_lion_off_bodies` keeps
+bodies off him for. Where a reaction can play — ground, ladder, rope —
+the two are still one number, the reaction's own rows, exactly as the
+2026-11-30 law (below). Where the body is held by an animation that
+plays no reaction, they separate: up the rock with the pickaxe
+(`A_KILOF` writes no `A_DOSTAL` exit at all) the blink is never shown
+and the immunity is stretched over the whole rest of the climb — HELD
+there, not counted down: the climb re-arms a pass at its own
+`AC_RECT,K_GEN1` row. Only a landed blow arms the window, so a tool
+held out at nothing buys no immunity. The stick follows because the
+player asked the two tools alike ("same behaviour like with kilof should
+be with stick") — though the record DOES raise `A_DOSTAL` from
+`[A_KAMIEN]`'s first row, the player's eye over the two tools outranks
+it. A tool at NOTHING (`A_KAMIEN_PR`/`A_KILOF_PR`) or off the ground
+keeps the ordinary reaction ("using it in air not giving effect of
+immortality nor cancel blinking"), and an animal already dying plays its
+`A_DEAD` with no blink over it ("death animation should cancel blinking
+in context of creatures") while its window keeps running. Evidence: the
+pickaxe scenario counted the lion's own body colours at steps 88, 92,
+… 136 — six apart, half the blink's 50 ms period — answering 608, 608,
+619, 619, 619, 596 … 655, where the build before this law lost his body
+every 12 steps (…, 619, 619, 0, 596, 596, 0, 631, 631, 0, 655) "for the
+length of a reaction he was never allowed to play"; and the worm's death
+frames at steps 70…142 now differ from the old build only at 70 and 82,
+over the worm's whole body box (x 111..129, y 320..340), byte-identical
+from 94 on. Tests: `the_pickaxe_climb_goes_on_while_the_rhino_takes_its_
+bite`, `the_stick_gesture_at_a_boulder_answers_a_blow_like_the_pickaxe`,
+`a_tool_held_out_at_nothing_is_hit_like_anything_else`,
+`a_worm_takes_two_blow_and_then_its_own_death`. The law as shipped:
+`docs/gameplay-mechanics.md` (hit windows and the blink).
+
+## 2026-12-01 — The fish leap a bit higher
+
+> fishes should jumb bit higher
+
+A swimmer's leap lives entirely in its packed frames: the cook bakes
+each frame's surface ring (`water_line`), the game pins that row to the
+placed spot, and the fish's height above the water is whatever the frame
+drew above it — 94 px for the first fish's apex, 83 for the second's.
+The height asked for is taken as a stretch of that rise and nothing
+else: `SWIMMER_LEAP_STRETCH` = 0.25, a lift of `ring × 0.25` above the
+pin. The frames that hold the fish at the surface (`ring` 9, most of the
+loop) move 2 px and read unchanged, the apex frames rise 23 and 21 more,
+and the arc keeps its authored curve, phases and row clock; the body
+stays exactly where its placement and its own `F`/`T`/`G` numbers put
+it. Measured at the lake in a `--world-view` still, where image px are
+world px: the top green pixel at step 440 moves y 595 → 574, at 400 and
+480 620 → 605, and at 240, 280, 320 — the loop holding the fish at the
+surface — 680 on both builds; the green-pixel count is identical at
+every step (55, 74, 33), which is what says no new art was drawn, only
+the same frames higher. Test:
+`the_fish_leap_is_stretched_and_the_frames_at_the_surface_are_not`. The
+law as shipped: `docs/engine-conventions.md` (swimmers).
+
+## 2026-12-01 — The fish's own splash stays on the water
+
+On that first version, the same day:
+
+> after change with fish high water discharge point is above water
+
+Lifting the whole frame had lifted the surface it paints: the
+`water_line` row is not a registration mark — it is the row of art
+where the artist painted the bright-teal ellipse at the pond surface,
+the same pixels the cook reads to FIND the row. So a swimmer frame is
+now split there (`swimmer_parts`): its rows above the ring are the fish
+and they are lifted with the leap; the ring row and everything painted
+below it stay exactly where the placement pinned them. Only a frame that
+paints a surface has its ring inside its own rows — the ring-less dive
+frames have nothing to leave behind and draw as one piece exactly as
+before — and one row of one frame is never drawn twice or lost, checked
+over both of the level's swimmer sheets. Measured over the drained lake
+at the same steps as the entry above: the green body still rises (top y
+595 → 574 at step 440, 620 → 605 at 400, 669 → 666 at 520) while the
+teal ellipse does not move at all — 40 px at y 680..685 at step 400 and
+40 at y 680..686 at step 520, identical on both builds. Before this
+correction that ellipse read y 665..670 at step 400: the fish's water
+floating 15 px above the pond. That is the whole of what the player
+saw. Test: `the_fish_s_own_splash_stays_at_the_water_while_its_body_
+rises`. The law as shipped: `docs/engine-conventions.md` (swimmers).
+
+## 2026-11-30 — The picture's shape is the game's: 16:9, static
+
+> full screen not works propertly it change proportion of screen,
+> by default it should be static
+
+> game by defaul should be in 16:9 proportion
+
+Decision: every frame is drawn into the largest 16:9 rectangle that fits
+the surface (`ll_render::aspect_fit` → a `DrawRect`; the render pass runs
+inside it by viewport + scissor), the spare margin cleared to black,
+nothing ever stretched. winit 0.30 has no aspect-ratio constraint on a
+window, so the letterbox is the only way to hold the shape — `F11`
+frames it fullscreen to check. The first cut of the law divided the
+RECTANGLE's px by the zoom, and a fullscreen then showed the whole level
+"at once":
+
+> when i press f11 i see whole level, inproper rendered
+
+so what the player sees now depends on the zoom and on nothing else: the
+REFERENCE picture's px (`VIEW_REF`, 1280×720) over the zoom; the window's
+size decides only how big those world px are painted. A fullscreen on a
+1920×1200 panel frames the picture at 1920×1080 and draws the very same
+640×360 world px at 3× — never more of the level. The title card, the
+deflation of a lost life and the chapter films go through the same
+rectangle.
+
+Same conversation: the whole level at once survived as an option, not an
+accident —
+
+> i think that opening whole world at once should also be option, but as
+> parametr on run not by defaul
+
+> whole level in its proportion not wtch changed to 16:9
+
+→ `--world-view` frames the level's whole rectangle (ZARIA.01 is
+2240×700, 3.2:1) AT THE LEVEL'S PROPORTIONS, centered, the margin taking
+the difference; the HUD rides the level's rectangle and `+`/`-` idle
+there. And the interface, same conversation:
+
+> hud is to big in current resolution, should be scaled down
+
+→ the belt measures itself against HALF the authored 320×200 screen
+(`config::DEFAULT_HUD_SCALE = 0.5`): same art, same corners, same order,
+half the share, at any window size and zoom; at zoom 2 exactly the size
+the original drew. Checked with a square window (`--window 1000,1000`): a
+1000×1000 frame whose picture is 1000×562, centered, black margins of
+219 px above and below, the same world area the default window shows —
+and the armor lens stands inside that PICTURE, not the surface: against
+the same run wearing nothing, the changed pixels are exactly the lion's
+silhouette at the picture's own scale
+(`the_lens_stands_in_the_letterboxed_picture_not_the_surface`). The law
+as shipped: `docs/rendering-and-camera.md` (the letterbox law).
+
+## 2026-11-30 — The room is ahead of him, and asked for calmly
+
+Both asks below are the user's eye on the same running picture, one day
+apart. First:
+
+> camera seems not enought move in direction of moving what resulting
+> bit too much space in the back and not enough in the direction of
+> travel
+
+The deadzone, the lead and the look shift were world px — a number about
+the zoom, not about the frame. The lead was a tenth of the picture while
+the deadzone put him a whole zone the OTHER side of the point the camera
+follows, so at his top speed he stood 57 % from the edge he came FROM.
+All three became fractions of the PICTURE, the lead a quarter of it:
+43 % from the near edge, 57 % of the picture ahead of him — measured off
+rendered frames, one second of running cross-correlated frame against
+frame against the camera from before the law: the view sits 44 px
+further RIGHT running right and 42 px further LEFT running left.
+
+Then, at three times that lead:
+
+> now camera movement seem be to agresive
+
+A lead is not only a framing, it is a MOVEMENT asked every time he
+starts, stops or turns — so the framing law carries a speed half now
+(`follow::LEAD_FOLLOW_RATE`): the view is never asked to cross more than
+HALF the picture in one second. Worst one-frame step on a start or a
+turn, at a 640-wide view: 3.3 px on the camera that was never complained
+about, 10.3 px = 0.97 pictures/s at the first widened lead (what was
+called aggressive), 4.4 px = 0.41 now. The room still arrives: 2.2 s
+into a run, 0.8 s after a turn — not instantly, and instant is what the
+eye called aggressive. The 46 px look-pan is unchanged, because the look
+was never the problem; the view's world clamp ends the shift — standing
+on the floor, a look down moves NOTHING ("ofc not look below map"),
+while a look up still pans, the aim line held inside the world BEFORE
+the look is added. Tests: `follow::running_leaves_the_room_ahead_not_
+behind`, `the_room_ahead_survives_every_zoom`,
+`the_answer_to_a_turn_is_a_settle_not_a_swoop`,
+`standing_still_keeps_him_centred`, `a_carrying_blow_does_not_shake_
+the_view`. The law as shipped: `docs/rendering-and-camera.md` (the
+camera is framed in shares of the picture).
+
+## 2026-11-30 — The way he waits: the Walkman loop, named twice, and its song asked plain
+
+The user named the loop fault twice:
+
+> animation with walkmen is badly looped, lion hiding headphones in loop
+
+and, after a first cut that only trimmed the state's LAST row (the row
+that draws `borring` frame 4 — the radio back in the bag),
+
+> still badly looped, lion trying hide walkman during loop
+
+The real reading is the reference build's own cursor law (`ported/
+ll_play.c`, PR-323): "`goto N` / `GOTO_REL n` rewrite the ROW CURSOR at
+the row's close… the jump does not suppress THAT, only the step of the
+row that carries the word". A cycle is the rows from the jump's target
+up to and including the row that CARRIES it; the rows after are the way
+OUT, played once on the way in. `[A_BORRING]` marks its jump with a 0 ms
+row (`12,0`) at row 8, and the five rows after it are the reverse pass
+8,7,6,5,4 — the radio from his mouth back into his hands — cycling to
+the end of the list replayed them every cycle. Read off the art to be
+sure: frames 9…12 of `borring` have the HEADPHONES ON (the dance), 5…8
+are him taking the set out and putting it on (`loop_rows` →
+`Tempo::LegacyLoopBetween(target, marked + 1)`). The live evidence, the
+walkman recipe's `action=Boring` frame samples: before,
+`7 10 8 5 12 6 10 7 9 12`; after, `7` once on the way in, then
+`10 9 12 11 10 12 9 12`. Over a long sit (`--frames 3600 --mute`, then
+`grep -oE "action=Boring frame=[0-9]+"`): frames 5…12 and never 4 —
+before it drew frame 4 once a cycle, every second.
+
+The song was asked plain the same day: while the sit runs, `metal.wav`
+STANDS (looping by the state's own `smp_loop 0`) and the `.MOD` is OFF;
+putting the radio away ends the song and brings the tune back — only if
+the player has it on, since `M` owns that switch. The DIRECTION of the
+authored `VOL_MUSIC` walk (170→120→80→40 down the sit, 60→110→190 back
+up the stand) is the law; its shape — ducking, not off — stays unread.
+Open in the same reading: the animals' states still end their cycle at
+the end of the list; no animal on THIS level writes a `loops` pair, so
+that waits for ZARIA.02. Test: `the_walkman_wait_cycles_only_the_rows_
+its_own_jump_asks`. The law as shipped: `docs/audio.md` (the Walkman and
+the row-cursor loop law).
+
+## 2026-11-30 — A spent life gets its own cutscene
+
+Two things spend the lives the interface counts — zero energy and the
+level's pit — and the pit began to answer the same law that day (before,
+a fall took NOTHING and the level's one lethal feature was a lift). What
+was asked was what it looks like (the user, 2026-11-30): the screen goes
+BLACK and he deflates like a balloon at its CENTRE — a cutscene, not
+something watched inside the level. So the deflation is his own authored
+`A_DEAD` on the `death` sheet, scaled to the same fraction of the screen
+it held on the original's; the cut PAUSES the level — animals, water and
+props hold their places while it plays, exactly as the original's black
+scene does — and the state's own `|K_ANY` skip is honoured by any key,
+as the user's own words described it:
+
+> Air is escaping from the lion side like from a balloon
+
+The reference is blunt about the law and tested it on THIS level: five
+falls and the interface reads `4,3,2,1,0`, then the run ends (PR-531).
+The death line itself is the level's own `main_back` art's height + 500
+(y = 1 200 here) — see the law. What was measured here was the cut's
+budget: the step and script clocks keep moving while it plays, so a
+scenario that crosses itself again after a death must give the deflation
+its seconds. The law as shipped: `docs/gameplay-mechanics.md` (what a
+life costs, and where the level ends).
+
+## 2026-11-30 — The tune a life is spent to, found by its absence
+
+Asked:
+
+> death animation have no sound, it should mute all other and play own
+
+The row this was looking for turned out not to be a row at all: the
+lion's `A_DEAD` carries no `sample=` in ANY shipped level — ZARIA.01,
+ZARIA.02, SADES.06, RAN.01, LONA.05, TUNGA.11/2.12, KARA.07,
+ENA.03/ENA2, JUNCTION read the same — while every animal's `A_DEAD`
+does. Reading the whole `data/SOUND` archive closed the search: 291
+records — 269 effects and 22 modules — every effect named by at least
+one level's `sample=` list and no level naming a file the archive does
+not hold; but of the 22 tunes, 11 are named by `muzyka=` and 11 by
+NOTHING. Seven are per-chapter end tunes (`SADESDEA`, `TUNGADEA`,
+`KARADE`, `LONADE`, `KADMDEAD`, `K2DEAD`, `ENA2ED`), plus `MAPKA`,
+`LOOSER`, `RAN1`, and `DEATD.MOD` — the only one with no chapter in its
+name, whose own 20-byte header title is the author's word `deatd`. ZARIA
+has no end tune of its own, in neither of its levels, so the SAME tune
+answers a lost life in ZARIA.01 and in ZARIA.02 — which is what the
+user heard in the original and said:
+
+> that sound is shared for zaria 1 and zaria 2 death
+
+of the search for it:
+
+> it is death music
+
+Built as MUSIC, not a row: the cook carries it as `music/death.mod`, by
+ROLE, because nothing in the level data asks for it by name
+(`death_tune`, FORMAT_VERSION 32 → 33); the game renders it at load like
+the level's own tune. The mixer gained a `solo`, so a deflation OWNS the
+speakers and every other ask is silence while it runs —
+"the level's tune and the standing water are taken off the mix" — and
+the level is handed back when the cut ends, the tune only if the player
+has it on. Then, same day:
+
+> bit longer couse it seems be cutted, and music is longer than animation
+
+— because a cut that stops in the middle of its own music reads as a
+picture that was cut off. So the deflation is HELD to the tune's length
+by REPEATING the state's own tail loop (`loops: (30,27)`) until the tune
+ends — 151 rows over ~15.1 s here — every row still the authored 400
+units it was written with, always starting from the record's own
+`death_rows`, so a second death costs the same cut and not a longer one;
+`|K_ANY` still skips. The two debug tools that found this stay in the
+tree: `ll_cook --example mod_titles` (the author's own header titles —
+the only reading of the 11 unclaimed tunes that is not a guess) and
+`--example render_mod` (a module rendered through this project's own
+player so it can be HEARD before anything is decided). The law as
+shipped: `docs/audio.md` (the death tune and the solo).
+
+## 2026-11-30 — The second half of the deflation travels
+
+Held on one vertical line the deflation reads as a stamp, and its
+second half is not a standing body — frames 20…30 of `death` are
+streaks, his head at the RIGHT edge of the box and his fur streamed off
+to the left, drawn to go somewhere (the user, 2026-11-30):
+
+> on dead animation screen second part of animation shouldnt be centred,
+> lion without air should go right
+
+Decision: the puffing half keeps the centre the original framed it by;
+the deflated half is carried right starting AT the first deflated row
+(`DEFLATION_STREAK_FRAME`, where the cooked box stops being a body
+(42 px tall) and becomes a streak (13 px)), at a share of the PICTURE
+per SECOND of its own animation (`DEFLATION_CARRY_VIEW_PER_S`). Two
+other carries were built first and refused by the eye: a share of the
+CUT's LENGTH — that length belongs to the tune the cut is heard with,
+and a travel measured against it crawls ("animation is ok, but it runing
+slower than animation indicate") — and carrying from the moment the life
+was spent, which "put a jump on the screen and then eased to a
+standstill" ("now it doing some jump right and walking in place"). And
+never per ROW of the animation, because a row of the deflated half is no
+longer one length — the tune's beat holds it (next entry) — and a travel
+counted in rows would speed up and slow down with it. Measured off the
+frames themselves (`--spawn "1000,1150" --frames N --shot`, N = 200…900):
+his centre holds 316 px as the air goes out and walks 369, 422, 465,
+556, 622 through the deflated half, out past the right edge of a 640 px
+picture, at one speed whatever length the tune gave the cut. The law as
+shipped: `docs/gameplay-mechanics.md` (the deflation cut).
+
+## 2026-11-30 — The deflation's tempo: set to the tune's grid, built, measured, and REJECTED
+
+Minutes earlier, the same user had asked the settled half to stand on
+the tune's tones:
+
+> tempo of animation is improper vs sound, there are 2 tones first
+> should be where 'back' are up, second when move forward
+
+It CAN be done, and it was done. `death.mod` really does strike a grid —
+720 ms between its tones, read off the RENDERED audio (10 ms loudness
+windows; the delay at which the tune most resembles itself IS the gap
+its tones share), its first tone at 100 ms — and the settled loop really
+is two poses, his back up (frames 24, 28, 32 of `death`, each a third
+taller than the streaks round them) and his body stretched forward.
+Holding each settled row for half a tone put the arch on one tone and
+the stretch on the next, and the loop kept that grid for the whole tune.
+It was built, and it measured exactly as asked (the arch up at frames
+245 and 335, the forward stretch 45 frames after each). It was also
+REJECTED, same sitting:
+
+> second part of animation after lost life is still to slow, mayby
+> change strategy and try to sync it with first part
+
+And that is the arithmetic of it — a tone every 720 ms and a loop of four
+rows is a row every 360 ms, against the 100 ms the first half runs at: a
+visible switch into slow motion half way through the cut, which reads
+worse than any tone it lands on. The cut was rebuilt to ONE PACE, first
+row to last: every row at the length the record wrote, and the tune's
+length covered by MORE COPIES of the state's own loop rather than by
+longer rows — the measured cut is now 151 rows over 15.1 s instead of 55
+over 14.9 s. What survives of the tone work is what the picture needed
+regardless: the cut's framing and the carry are both clocked by the
+animation's own row clock (`Tempo::StateFeedFrom`,
+`lion::ROW_MS_PER_S`), never by a row count or a share of the cut's
+length; `sound::Beat`, `tone_grid` and `Sound::death_beat` went away
+with the feature they served. Lesson kept, as the source writes it: the
+user's eye over the record, and one pace through a cut beats any beat it
+lands on. The law as shipped: `docs/gameplay-mechanics.md` (the
+deflation cut).
+
+## 2026-11-30 — The climb's pace comes off the pose that draws it
+
+> animation of clawling is to slow
+
+It was not the animation. The climb had a speed written BESIDE it
+(`CLIMB_SPEED = 150` px/s) while its pose ran its authored rows at half
+a second a cycle — the body rose nearly four times faster than the
+frames pulled themselves up, a lion climbing past his own hands. The pace
+is now read off the art that draws it (`climb_pace_px_per_s`): a
+gripping hand keeps its place while the body rises to it, so a cycle's
+climb is exactly how much lower that hand sits above his feet in the
+frames that follow, summed around the cycle over those same rows'
+seconds. It measures 31 px/s up this level's ladders — its ladder art
+repeats its rungs every 16–17 px, so one cycle of that pose climbs
+exactly one rung — and 59 px/s up its ropes, and it agrees with the
+record's own climbing pace, the pickaxe's `m 9,-40` at a pass of its
+rows: 40 px a second, between the two. The pose's clock was left alone
+(`A_WSP`/`A_WSP_LIN` play their own row-ms at the ÷4 state-feed clock,
+as every other authored state here does), so no cycle constant can drift
+away from the travel either. To check any of it from one command,
+`--climbs-down` starts the level with its ladders and ropes already let
+down — the state the catapult fling or a jump to a hanging rope reaches.
+The law as shipped: `docs/gameplay-mechanics.md` (climbing).
+
+## 2026-11-30 — "Same pace": two fixes tried in one sitting, both put back
+
+The climb was asked about again the same sitting, twice over — worth
+recording so nobody re-walks it. First:
+
+> ladders climbing is now to slow
+
+then precisely:
+
+> ladder and rope should have same pace
+
+Measured again, the two poses: the rope pose draws 25 px a cycle and the
+ladder pose 17, so the level really does go up a rope at 59 px/s and a
+ladder at 31 — the gap is a property of the art, not of the engine. Two
+answers were built and tried. (1) Play the ladder pose ~1.9× faster so
+its own pull reaches 59 px/s: the climb matched and the ANIMATION broke —
+ten rows at 26 ms each is a loop the eye cannot hold, which is what
+"with climbing animation is something wrong, it seems be cutted / looks
+like not all animation frames appear, like its not full loop" was. The
+row duration of a climb pose is a legibility limit, not a dial; the
+notes keep a floor from this (a pose row under ~40 ms stops reading as a
+loop). (2) Keep both animations authored and let the ladder's body carry
+the further distance at one shared 59 px/s — defensible (the
+reverse-engineering record measured the ORIGINAL climb at ~100 source
+px/s on this same art, over 3× what these frames pull), and it played —
+but the user checked the original and asked for the previous values back:
+
+> nvm i checked orginal, animation is ok
+
+> back to values before i request last time to fix
+
+So each climb still goes at the pace its own art draws, the poses play
+their authored rows, and what this sitting added is the measurements and
+the floor. The question that stays open is the one the user keeps
+pointing at: a level whose two ways up feel different is a playability
+problem, and the honest fixes left are level-side (shorter climbs) or a
+pace knowingly over-travelled against the art — never a faster pose. (The
+user picked the over-travelling option later the same day — next entry.)
+
+## 2026-11-30 — The user picked the over-travelling pace: forty, the record's own number
+
+> increase ladder pace to 40
+
+That is exactly the option the entry above named — and the exact number
+is the record's own, `A_KILOF`'s `m 9,-40`, the same forty
+`CLIMB_PACE_FALLBACK_PX_PER_S` answers with when nothing can be
+measured. So `offered_climb_pace` puts that number under every MEASURED
+pace: this level's ladders climb at 40 px/s (verified live: 120 px over
+180 presented frames at (200,683)), its rope is left at its own 59
+byte-exact, and no pose's clock moved — the ladder's body carries 1.3×
+what its hands draw, against the original's ~3×. Test:
+`a_climb_is_never_offered_slower_than_the_level_asks_of_one`. (Next day
+the player asked five on top — see the 2026-12-01 entry.) The law as
+shipped: `docs/gameplay-mechanics.md` (climbing).
+
+## 2026-11-30 — The jump off a rung answers with the climb key held
+
+> when lion catch ladder/rope i cant jump when is pressed up or down
+> button
+
+The grip required the jump key to be pressed with the direction keys UP —
+and `u1,j0.5` is exactly the two-handed gesture of a hop off a rung, so
+the press was swallowed. `[A_WSP]` names `A_PRE_JUMP(1)=K_JUMP` as its
+own jump exit, so the record is on the player's side. Space now ejects
+whatever the climb keys do; what that guard half-right protected — the
+same held Up re-grabbing on the next tick — moved to where the grip is
+asked for: no grip while the hop is still RISING, a re-grip when he
+falls back inside the column with Up held. Verified with
+`--climbs-down --spawn "200,683" --script "u1,j0.4"`: at step 170 he is
+mid-hop a metre above where the plain climb stands, pose `A_PRE_JUMP`,
+ladder beside him. Test:
+`a_jump_off_a_rung_works_with_the_climb_key_held` replaces
+`re_pressing_up_keeps_the_grip_a_space_press_hops_off` (a `jump_pressed`
+alongside Up cannot even occur in this game's mapping — Space is the
+only jump key). The law as shipped: `docs/gameplay-mechanics.md`
+(climbing).
+
+## 2026-11-30 — Looking up and down: 4× the wrong clock, then a loop refused
+
+> looking up, and looking down animations are to slow in relation to
+> lion movement
+
+The record's row grammar writes EVERY `.MOV` row at 4× the state's own
+clock — `ROW_MS_PER_S`, the ÷4 the climb and the work states already run
+at — and the two look states alone were being played at full source
+milliseconds: 1.7 s a glance, 1.9 s to settle into a crouch and back,
+against a walk cycle of 0.5 s. Fixing the clock alone then drew the
+second report:
+
+> animation of looking up and looking down is looped
+
+Right — a there-and-back row list CYCLED, so the held crouch kept
+standing up through the wait and the held glance kept coming back
+through level eyes: a repeating wait returning to frames without the very
+thing it waits with, the fault already refused for the Walkman. And the
+authored state says the same thing in one row: `WAIT !K_DOWN` sits on
+the bottom of the squat — STAY there while the key is held; the way-up
+rows belong to the release. So `look_timeline` cuts the crouch at its
+WAIT row (look-up already ends on its glance) and `look_tempo` plays any
+look list ONCE at the feed clock and holds its last frame — way in
+~0.3 s for the crouch, ~0.4 s for the glance, the walk's rhythm, which
+is what "in relation to lion movement" asks for — then nothing moves
+until the key lets go. Rows and their authored numbers untouched up to
+the cut; only the clock and the tail. Live: at (400,683) with Down held
+from step 0, bending at 0.125 s, fully settled by 0.25, STILL down at
+0.75 and 1.25 — and standing the moment `d0.5,i0.75` lets go; the
+look-up holds its glance at 0.5 s and 1.25 s alike. Test:
+`a_held_look_gesture_holds_its_look_instead_of_cycling_it`. Found while
+this was walked: the squat had been INVISIBLE for a while —
+`lion_sheet_name` named the sheet `look_down` while the cook writes
+`look_dn`, and an unknown name falls back to the walk art, which is what
+"squatting not work" was; `every_lion_state_names_a_sheet_the_cook_
+actually_writes` now pins every name in that table. The law as shipped:
+`docs/gameplay-mechanics.md` (the look states).
+
+## 2026-11-30 — The rhino's blow arrives with its horn
+
+> the rhino's damage arrives before its attack art
+
+Measured first: its record arms the blow on row 3 of nine rows of 400 ms
+(`ATC_ON`…`ATC_OFF` = rows 3…7), and its art comes DOWN through rows 3,
+4 and 5 — the horn's tip sits 22 px, then 18, then 23 px above his feet
+— so the tip is at ground level, in the lion's legs, only at row 4. The
+engine was spending the damage on the first tick of the armed window,
+0.31 s into a 0.90 s state: a tenth of a second before the picture
+reached him. So the window is now OPENED by the art: the cooker compares
+every row of an armed state with the pose the animal stands in (the ink
+of the packed frames, placed by its own foot anchor — the pose shift,
+not a pixel diff, so a palette never enters it) and carries the one row
+that reaches furthest as `ObjectAnim.contact` (FORMAT_VERSION 34); the
+game opens the strike window no earlier than that row, and the close
+stays exactly where the record wrote it, because a pull-back is still
+touching what it bit. THE RECORD SAYS WHEN A BLOW MAY LAND; THE ART
+SAYS WHERE IT LANDS. This level's four attackers measure rows 6 (spider,
+0.60 s), 5 (louse, 0.50 s), 5 (sep, 0.50 s) and 4 (rhino, 0.40 s):
+three of them the record had exactly right, and the honest general rule
+was worth the one it corrected. The egg's release row is NOT moved — the
+birds' throw is an accepted, measured thing, and it is asked of `ATC_ON`
+as written. Check the frames: `--steps 48` shows the horn still swinging
+down and the lion untouched, `--steps 54` shows it in his legs and the
+hit — a run on the build before had the hit at `--steps 42`. Lesson
+kept: measure the art before changing the law, and check the animals that
+were not complained about. The law as shipped:
+`docs/gameplay-mechanics.md` (strike windows; the cook side in
+`docs/asset-pipeline.md`).
+
+## 2026-11-30 — What a level opens with, and what it ends with, put where the frames say
+
+The user, at the original:
+
+> on start of level appears animation that should be appears at end, at
+> begginig should be green titles with name of level like in orginal
+
+Decoding `ZARIA1.IS` frame-for-frame is what settled which is which: it
+decodes start-to-end as the SEP carrying the lion over the jungle — it
+is the level's ENDING film, not its opening. What opens a level is its
+green title CARD, authored too: the level's own `ETAPY` block carries
+`<chapter stem>.PCX` (ZARIA.01 → `ZARIA1.PCX`, "ZARIA I pierwsze
+kroki"), cooked to a still under `title/` (`pipeline::bake_title`,
+manifest v32, roles `level_end`/`game_end`). The card's palette IS the
+game's screen palette — its greens match the reference's recovered menu
+DAC — and index 0 is that screen's BLACK: the file's own entry 0 reads
+pure blue, an authoring key that never shows (the e2e pins the black and
+the greens). A real start shows the card as large as fits, for a beat or
+until any key takes it down; the films ride VERBATIM under `films/`, a
+film being a program the game plays, not a baked asset.
+
+The same day, the next report:
+
+> saw the grab, no film
+
+A HELD key auto-repeats (X11 re-sends Pressed for every repeat), and
+those repeats were ending every cutscene at its first frame — winning
+with a hand still on the attack key cut the flight film to one
+presentation. A held key is not a press: only a NEWLY DEPRESSED key
+takes a cut down, and the level's ENDING film further asks to be SEEN
+for 2 s (`END_FILM_SEEN`, this engine's number) before even a fresh key
+may end it, since it starts seconds after a fight the player is still
+keyed up in. A win plays BOTH parts of the level's own ending:
+`A_ODLOT` inside the world — the vulture taking him — then the level's
+named film carrying the two of them over the jungle to the credits, and
+only then does the game let go of the window. A `--script` or `--steps`
+measurement never sees a card or a film. The law as shipped:
+`docs/asset-pipeline.md` (the `.IS` codec and the roles) and
+`docs/gameplay-mechanics.md` (the level end).
+
+## 2026-11-30 — The ending is one cut, not two with a gap
+
+> the lag between the level's catch animation and the end film
+
+Measured, the win chain was 2.4 s of flight (`A_ODLOT`: 32 rows of
+300 ms at the ÷4 state clock — the last rows ping-pong 28, 27, 26, 27,
+26, a wing-beat, not a rest) and then a 2 s beat HELD on its last frame
+before the film was asked for (`WIN_END_BEAT`). That beat was a second
+guard for the same failure the film already survives: the first frame of
+a film could not outlive a skip (entry above). With the film SEEN for
+its own 2 s and a held key no longer a press, a still held in the middle
+of a wing-beat is nothing but a stall — exactly the stall the eye
+counted. The pause is gone: the film is asked for the tick the
+departure's rows are done. Measured again: "it takes him and flies
+away" → "the film zaria1 starts" is 2.4 s apart, not 4.5 s. The held
+last row (`departure_end`, `Tempo::LegacyHold`) stays as the picture for
+the tick or two a film takes to open, and for runs that frame no film at
+all. Lesson kept: a guard bought for one bug still costs its seconds
+every time the chain plays. The law as shipped:
+`docs/gameplay-mechanics.md` (the level end).
+
+## 2026-11-30 — One started attack, one blow on the lion
+
+> spiders and sep can do double hit
+
+The engine already kept a per-swing budget against an animal's body —
+`hit_by_lion`'s fight id, one swing one hit — but the animal's OWN
+attack had no matching budget over the lion: the only thing between two
+aims of ONE strike window was his `A_DOSTAL` grace, and this level's
+spider (bite out 0.60..1.20 s of rows) and sep (0.50..1.00) carry
+windows longer than that grace. Live A/B —
+`--spawn "240,510" --steps 900 --script "w2"`: before, two
+"the sep hits the lion" lines (energy 90, then 80) inside ONE "starts
+its attack"; after, one hit per gesture, the second only from a new one.
+`Creature::lion_bitten` / `note_lion_bite` mirror the swing law this
+way round — the bite is spent when a blow LANDS, never by an aim his
+grace swallowed (the same discipline as the fight id: an unlanded reach
+spends nothing, so a wholly swallowed window may still reach him once he
+can take it). A touch-biter (the fish, no attack rows) re-arms only when
+the touching ends, so being pressed on the lion drains him once per
+contact, not once per blink. Test: `one_started_attack_puts_one_blow_on_
+the_lion`. The law as shipped: `docs/gameplay-mechanics.md` (fight
+budgets).
+
+## 2026-11-30 — After a hit: the window is the reaction's rows, and the blink is its visible half
+
+> after getting hit, lion and enemies should have some invincibility
+> frame connected with blinking animation
+
+then, precisely:
+
+> i-frames [should have] same length like the damage taking animation
+
+The shipped game DID record a separate gate — the contact verb's
+`[obj+0x102]=30` at 50 ms an iteration, 1.5 s (PR-89 corrected to 30) —
+but never a visual for it; the readable data arms a number and shows
+nothing. So this engine binds the invisible window to the animation the
+user's eye can see: the grace is exactly the `A_DOSTAL` length the fight
+kit carries (`hit_from` counts the same `len_ticks` its art plays on), a
+struck animal gets the same law over its own `A_DOSTAL` rows at the 4×
+feed (0.30…0.68 s by the animal), and the visible part IS the invisible
+one — the body blinks, drawn every other 50 ms iteration of the
+original's engine clock, across that window and only that window, and
+inside it nobody is home to bite: a struck animal answers nothing, bite
+included. The original's number stays noted in `lion.rs`, unspent. The
+law as shipped: `docs/gameplay-mechanics.md` (hit windows).
+
+## 2026-11-30 — The blink keeps the bodies off him too
+
+> during i-frame phisical efect should also dont touch not only give no
+> demage
+
+The reaction's rows mean nobody is home to be bitten — and a body that is
+not there to hurt him is not there to shove him sideways either. The
+push loop asked `solid_word` of every animal's CURRENT state and
+separated the pair whether or not the lion was in his reaction; now its
+first line is the blink check (`push_lion_off_bodies`), reading the
+window `hit_from` armed — the same `A_DOSTAL` rows as the grace, one
+clock for "no damage" and "no shove". Small on paper (a `SEMI_SOLID`
+body pays a fifth of the penetration), a different game in the hand:
+with the key still down he comes back out of a hit AT the animal instead
+of being dragged off it. Measured, the same walk into the level's rhino
+(`--spawn "1600,660" --steps 900 --script "w6"`): `frame 60: lion
+x=1619.2` before and 1614.6 after — the nudge he no longer takes —
+while every sample outside a blink is byte-identical (frame 420: 1665.7
+both). Naming found on the way: the loop's local was called `gives_way`
+while `solid_word` answers whether the state IS a hard body — the value
+was used correctly, the name said the opposite; it is `is_solid` now.
+Test: `a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him`,
+on the level's own NOSOROG. (Asked again on 2026-12-01 at the rock and
+the boulder — that is why the guard reads the WINDOW and not the
+flicker; see the 2026-12-01 entry.) The law as shipped:
+`docs/gameplay-mechanics.md` (bodies and windows).
+
+## 2026-11-30 — The aim of a throw is taken when the gesture begins
+
+> targeting for distance attack should be done on begining of animation,
+> not same way like mlee attacks
+
+The engine had one law for a bite — the rows of a BITE hold the aim
+their first row took, a body cannot turn mid-swing — and the OPPOSITE
+for a throw: `step` re-took `aim_at` every tick while a throwing
+animal's gesture ran, so the egg was aimed at where the lion had GOT TO
+by the time the hand opened, and a test said so out loud
+(`a_throwing_animal_aims_at_where_the_lion_got_to`). The user's word
+ends the split: the wind-up and the throw are ONE gesture, and a player
+who sees it starting is playing that one. The re-aim is gone; the aim a
+gesture began with is the aim it is let go with. The other half of the
+old reasoning survives: nothing aims where the target is GOING, so
+walking is still the answer — now twice, out of the line during the
+wind-up and out of the landing during the flight. Test rewritten with the
+law: `a_throwing_animal_aims_where_the_lion_was_when_the_gesture_began`.
+Live A/B on the sep (`--spawn "430,500" --steps 700 --script "w1.5"`):
+before — "aimed at (472,449)" (where he got to) and "the thrown pocisk
+reaches the lion at (491,482): energy 90"; after — "aimed at (432,442)"
+(where he STOOD) and "the thrown pocisk comes down at (458,505)" behind
+him while he is already at 521. A lion who stands is aimed at and met
+exactly as before. The law as shipped: `docs/gameplay-mechanics.md`
+(animals that throw).
+
+## 2026-11-30 — A census of aggro, ZARIA.01
+
+> check that every creature have aggro mechanism, and start distance
+> attack bullet
+
+Done by driving each placement against a lion STANDING at a known
+distance (`--script "i6"`, `RUST_LOG=ll_game=debug`) and reading what
+the animal does about it. Every kind answers the lion; two of them
+answer only at contact, and that is what their own records describe:
+`SEP` (300,450, `scope=40`) and `SEP2` (2120,200, `scope=200` — the
+widest authored notice on the level) carry a `POCISK` and do both, bite
+and egg, both halves seen live. `PAJAK` (1250,450 and 1460,120,
+`scope=100`) notices and walks at him from 100 px and bites at its
+reach — and the (1250,450) one is not in the world at all while the
+supply runs, being one of the `waiting_creatures` that come out when the
+lake is cut ("the water is gone: 3 creatures and 2 balloons come out of
+it"), which the user confirms is the intent:
+
+> spider below waterfall appears when water stop falling
+
+The lizards (`LICHA`, `scope=20` — SHORTER than their own ~50 px
+strike) never chase: a lion at 90 px is left alone, one at 50 px is hit
+for the authored 15; the record gives these lizards no pursuit — they
+are territory, not hunters. The fish (`RYBA`) have no `scope=`, no
+`A_ATAK` rows and no `bounds=`: their answer is their body, contact for
+the authored 20, and there is no aggro to give a record that has no
+attack state to start. THE one real gap was the rhino — next entry. The
+law as shipped: `docs/gameplay-mechanics.md` (animals).
+
+## 2026-11-30 — Rhino aggro, raised: the census' one finding
+
+> rihno aggro should be bit increased
+
+`NOSOROG` is the only animal on this level whose `scope=` is tall and
+thin — `[40, 150]`, 150 px up and down and 40 px along the path — and
+40 px is INSIDE the box it strikes with (its drawn body is 96 px wide
+plus the same 40 px the lion's blow uses, so the horn comes out at
+80 px), so read literally it first notices a lion it is already hitting.
+Its `accel=(180,0)` — the hardest-starting locomotion of any animal here
+(spiders and lizards write 100, the seps 110, all capped at 40 px/s) —
+was never asked for anything: a lion walking at 180 px/s spends those
+40 px in a fifth of a second, while the horn comes out 1.2 s into its
+nine 400 ms rows. ENGINE LAW: a rhino's sideways notice is floored at
+its own record's OTHER number, 150 px (`creatures::RHINO_NOTICE_PX`) —
+not an invented range, the one the record already claims, and inside the
+range the level uses sideways (the spiders 100, the SEP2 200). A `.max`,
+not a replacement: a record asking for more keeps more, and the authored
+`bounds=1680,1950` and the vertical half of the box are untouched, so it
+still never leaves its own strip. Test: `a_rhino_notices_a_lion_the_
+other_end_of_its_strip_away`. Live A/B with the lion standing at
+(1800,660), where the strip gives the animal 250 px to walk: the first
+attack line comes inside the first half-second instead of a second
+later, and because it now keeps up with a lion its own body is shoving
+down the strip, a FOURTH blow lands in the same 900 steps — "the
+nosorog hits the lion for 10 at (2025,682)" — one the build before never
+got around to. Met from the left the difference is 11 px: it takes the
+lion at x=1680 rather than 1691, because the record leaves the animal
+20 px of room in that direction; that is the wall this does not cross.
+The law as shipped: `docs/gameplay-mechanics.md` (notice ranges).
+
+## 2026-11-30 — The water costs ten, not five
+
+> falling to water should give demage
+
+The water already cost him something — 5 per plunge, once, at the
+level's region or one of its falls' columns — but `hud_energia` draws
+ten frames over the lion's 100 points, so the frame index is
+`round(drained * 9)`: at 5 that is `round(0.45)` = 0, and the meter
+never moved. The number is now the one this level already writes for
+being hurt — the spider, the sep and the rhino all carry `damage=10` —
+and 10 is exactly ONE whole frame of the face (`WATER_DIVE_DAMAGE`). The
+"once per plunge however long it runs" law and every trigger of it are
+untouched; only the size changed. Live:
+`--energy 60 --spawn "1440,283" --steps 200 --script "a1.2"` went
+60 → 55 and now goes 60 → 50 ("…down the column to the pool at y=608:
+energy 50"); the other two heads say the same (`--spawn "1050,292"
+--script "w0.45"` in at (1077,295)), and so does the lake itself
+(`--energy 60 --spawn "1250,600" --steps 400 --script "i1"` → "the lion
+goes into the water at (1250,677) facing Right: energy 50", its authored
+exit then carrying him out onto the bank at (984,686)). Test: the
+existing `being_taken_into_the_water_costs_him_life_once_per_plunge` now
+pins the SIZE too — `ENERGY_AT_START - 10.0`, one whole frame — next to
+the cost being paid exactly once per plunge. The law as shipped:
+`docs/gameplay-mechanics.md` (the water).
+
+## 2026-11-30 — The life counter is capped at nine
+
+> verify that counter of lifes is caped at 9, if not fix it
+
+It was not capped: `grant` did `*lives += 1` for the box's
+`Effect::ExtraLife` with no ceiling, and the interface asks
+`hud_cyfryd` — the authored `cyfryd` digit strip — for
+`lives.to_string()` as ONE value; the belt's fruit count is a separate
+field drawn two glyphs wide (`hud_cyfry_m`, `{fruit:02}`), the life
+count is not, so a level placing enough charges would have had the
+interface draw a second glyph. ENGINE LAW: nine is the most it holds
+(`MAX_LIVES`), and a box offering a tenth life refuses it exactly as it
+refuses a balloon at full energy — `draw.give` moves down the level's
+own roster and the box hands over something else instead of wasting
+itself. ZARIA.01 cannot reach the ceiling: its two boxes write
+`power.count=1,1` (`--easy` doubles them to `2,2`) and the level starts
+the lion at 5, so the most this level can add is four, landing on nine
+exactly. Live under `--easy --power life`: the near box pays twice
+("an extra life — energy 100, 6 lives", then "…7 lives"), then "the
+question-mark box at (680,450) is out of picks and goes". What cannot be
+reached here is what the test pins —
+`the_lives_the_interface_counts_stop_at_nine`: the counter fills to
+nine, a tenth offer returns false, and spending one opens the offer
+again (the cap is on the counter, not on the reward). The law as
+shipped: `docs/gameplay-mechanics.md` (the interface counts).
+
+## 2026-11-30 — The balloons under the lake wait for the supply too
+
+> baloon below water should appears after water dissapears same way like
+> fishes and spider
+
+The level places six `BAL`; two of them hang in its own water —
+(1270,460) in the column of the middle fall, (990,608) at the near edge
+of the lake — and the engine had made that waiting a rule about
+CREATURES only: the split at load asked `Supply::lives_in_the_water` of
+the placements in `creatures`, so the fish and the under-falls spider
+waited out of sight while two balloons hung in running water and were
+popped there. Now the same predicate asks the same question of anything
+the level placed there: `split_in_the_water` is one generic split, the
+creature loop and the balloon loop both call it, and
+`lake_answers_creatures` became `lake_answers_what_it_held` and lets go
+of both — creatures first, balloons in manifest order. `level_falls`
+came out of `init` with it, so a test can ask the real level the same
+question (`the_balloons_under_the_lake_wait_for_the_supply_with_the_rest_
+of_its_water`: two wait, four hang, and after the release all six are
+out and nothing is hidden). Live: the census line now says "the level's
+balloons: 4 hanging, 2 waiting under its water", and the cut says "the
+water is gone: 3 creatures and 2 balloons come out of it". Two README
+recipes moved with it — the balloon at (1270,460) is only there to pop
+once the supply is cut, so they carry `--dry-falls` now. One pinned
+frame moved with it (see the re-pin entry below). The law as shipped:
+`docs/gameplay-mechanics.md` (the supply and what waits in the water).
+
+## 2026-11-30 — The question-mark box turns at the crown's clock
+
+> increasing rotation of question mark suprise box, to pace like
+> activated checkpoint crown
+
+The level wrote its two boxes and its crown the same turn:
+`SURPRISE`'s `A_IDLE` and `KORONA`'s `A_TWIST` are both 31 rows of 200,
+row for row identical. The engine read those two identical row lists as
+different things — a reached crown's turn rode
+`Tempo::Cycle(crown_twist_seconds)`, the rows' own length divided by
+`TIME_FEED_SCALE` (the ÷4 every other authored state here rides), reached
+because the crown's state writes no gate and no exit of its own and so
+turns continuously, one turn per 1.55 s — while a placement with no
+state machine of its own got the milliseconds exactly as written: the
+same picture, 1.55 s against 6.2 s, the box turning four times slower
+than the thing whose turning it is. A rest loop is now asked what it is:
+`object_animator` (the animator builder `init` runs over every
+placement) picks `Tempo::Cycle(creatures::anim_seconds(anim))` for
+`SURPRISE` and leaves every other prop at its source tempo; both numbers
+are sums of the rows the level wrote, not a speed someone chose. The
+turn is a state of the placement, so it stops while the box is spent on
+a pick (its `A_WAIT` hold still draws its one held row) and goes on
+afterwards; what the crown and the box share is the clock and nothing
+else — the crown's turn starts at the touch and never ends, the box's is
+its rest state from the first frame of the level. Checked where the box
+is the only thing moving (`--world-view --no-bg`, the level at its own
+1:1 scale, one frame every 15 steps for a second of the world's clock):
+the mark passes through 8 different rows of its turn in those 8 samples;
+on the old clock the same 8 samples show 5, each row held twice. And the
+two builds' pictures of the SAME step differ exactly there — 459 px
+inside two 20×22 areas at world (684..704, 454..476) and (1724..1744,
+254..276), the two boxes' marks and nothing else in the whole 2240×700
+frame. Test: `the_question_mark_box_turns_at_the_crown_turn_clock`,
+against the real manifest — it first pins the thing the law leans on,
+that the two records ARE one turn. One pinned frame moved with it (see
+the re-pin entry below). The law as shipped:
+`docs/gameplay-mechanics.md` (the boxes; the crown).
+
+## 2026-11-30 — The sounds ride the blow, not the row's first tick
+
+Two asks settled this, and the history of one of them is on the record.
+An animal's sound is its state's own `sample=`/`smpauto` row, and the
+level does not agree with itself about where that row sits:
+`SEP.MOV` and `LICHA3.MOV` write `smpauto` on the very row that arms
+`ATC_ON`, so their cry is on the bite as written — while `PAJAKZ.MOV`
+and `NOS.MOV` write it on their FIRST row and arm the bite at rows 6
+and 3: taken as written, the spider hisses through its whole wind-up and
+the rhino grunts 0.3 s before anything can reach the lion. This engine
+moved such early asks to the blow once (`27b16b9`), reverted to the
+record (`e34959a`), and lost the argument to the game itself: asked
+again with the level running, the ear called the wind-up hiss a desync
+(2026-11-30 — the user asked it, and the ask is the entry
+`ask_at_strike`), and playability outranks the record here. So an
+animal's ATTACK is now asked at the LATER of the row written and the row
+that opens its reach; HURT and death stay exactly as written — they are
+reactions, and `NOS.MOV`'s `[A_DOSTAL]` bellows on its first row because
+its first row IS the tick the blow lands. The same reasoning settled the
+pickaxe: its state loops `GOTO_REL 3` and every pass is one pull — the
+level's own log says "-40 px a pull over 1.00 s, the blow at 0.80 s into
+each pull" — so `kilof.wav` is asked at the BLOW of every pass, at the
+row its `m` word commands the lift, which is the row the art draws fully
+extended into the rock (96 ticks into its 120). Asked at the pass's
+first tick, the chip rang a whole 0.8 s before the picture hit the wall,
+"which the ear refused"; played at the key press alone, a seven-pull
+climb sounded like one tap; per pass it is what the state says it is:
+seven pulls. What is NOT repeated is the press — the press is one sound,
+and it is the row, not the key, that repeats. Tests:
+`an_ask_written_before_its_bite_is_caught_up_to_the_bite`. The law as
+shipped: `docs/audio.md` (when a state asks).
+
+## 2026-11-30 — The fruit's own row is for collecting the fruit
+
+> kokos.wav should be a sound of collecting coconut(pocisk)
+
+Row 9 of the level's list was the one row of the 27 that neither a state
+nor a placement pointed at. The engine had played it where a thrown
+fruit's flight stopped — the ground, or a body — and the ear refused
+that reading: an impact answering with the thrown thing's own name is
+the wrong sound, and the pickups the level DOES author answer with
+`przedm.wav`, the row for objects, never with what they are. The fruit's
+row went unplayed — the impact as silent as the level left it — and then
+the level's own art says what row 9 is for: its 16 `POCISK` placements
+are built from `kokos.ani`, sheet `pocisk_kokos`, and the level's row is
+`kokos.wav` — the row and the art are the SAME word, so this is read off
+the level, not invented. Collecting the fruit now asks row 9; those 16
+placements write no `sample=` of their own, which is the whole reason
+the fruit was the only silent pickup in the game while both tool groups
+(`sample=10` = `przedm.wav`, "object") were not. An authored row on a
+fruit placement still outranks the name (`pickup_sound`, and its test
+reads the shipped bundle: 16 fruit placements with no row, both
+`GRABOBJ` with row 10, row 9 = `kokos.wav` against that sheet). The
+impact of a thrown body stays silent, as the ear refused it. The law as
+shipped: `docs/audio.md` (the sound map).
+
+## 2026-11-30 — The armor is worn as a lens, not a mark
+
+The book says the predator's armor is "seen… mainly because of the
+graphic effect"; this level places none of the original's power-up props
+(`KMASKA`, `SMIGLO` have their levels), and this engine's first answer —
+an even ring of the level's own `GWIAZDKI` sparkles round the body — was
+refused: the mark must read as a LENS, the background behind the lion
+staying visible but distorted, stretched and shifted along the body's
+edges (the user's ask, 2026-11-30). So while the armor runs the lion is
+NOT drawn among the world at all: his frame's ALPHA becomes a silhouette
+through which the already-drawn world shows, and along the shape's edge
+that world is pulled inward — sampled from deeper inside the silhouette,
+so it reads stretched along the outline; past the band the middle of him
+shows the background EXACTLY itself, and outside the silhouette the
+frame is byte-for-byte the ordinary picture. This is the engine's first
+two-pass render (`ll_render::Renderer::draw_with_lens` → the world into
+an offscreen scene, then one fullscreen triangle `lens.wgsl` re-writes
+the target through the figure). The knobs are ENGINE numbers, settled by
+eye against the user's screen because no level writes them: the pull is
+4 px and the band 12 px (`ARMOR_BEND_PX`, `ARMOR_BAND_PX`) — the user
+compared the same frame at pulls of 2, 4, 8, 12 and 16 px and chose it:
+
+> 4px seems looks best
+
+Measured (`--under armor … --shot lens.png` against the same run wearing
+nothing): every pixel outside his frame's alpha is identical (0 of them
+differ), and inside it 1035 px are — the shape of him itself (his body
+spans x 299..336, y 251..308 in that picture, and every differing pixel
+falls in exactly that box), the rock behind now showing where his body
+was, its edge rows pulled in along the outline. `ll_render`'s own test
+draws the same law on a world that names its own pixels. The law as
+shipped: `docs/rendering-and-camera.md` (the lens pass).
+
+## 2026-11-30 — Three golden frames re-pinned, and why each one moved
+
+The scenarios this project ends on are pinned by hash, and the sources
+keep the discipline beside them: every one of those scenarios ends on the
+same picture it ended on before any of this existed, sound on or with
+`--mute` — and "each time one of them did it was because the frame it
+ends on was not the honest one." Over this day two pins moved and one
+did not; each reason stands with its new hash:
+
+- the `a1` scenario (`--spawn "1150,660" --steps 400 --script "a1"`)
+  moved TWICE, both on 2026-11-30. First the frame itself, which is now
+  the 16:9 picture whose shape is the game's and never the window's: a
+  window the WM hands back at 1280×721 — which is what this desktop does
+  — now shows exactly the 640×360 world px a 1280×720 one shows, where
+  before the odd pixel made the view 360.5 rows deep, so the pin was
+  less steady than it is. Then the balloon: that walk used to end with
+  "the balloon at (990,608) pops: energy 100" — the +32 of a balloon
+  hanging in the level's own RUNNING water healing the dive's 10
+  straight off the meter. It waits under that water now, with the fish
+  and the spider, the meter stays at 90, and the face in the corner says
+  so. The pin went 13ea3c38… → 0c463c00…; a picture-diff puts the
+  removed balloon's own art at screen rows 240..300 cols 192..270 (the
+  red of `balonik` over the lake's teal) and the `hud_energia` face at
+  rows 320..358 cols 0..32.
+- the `w4.9` scenario (`--spawn "1500,190" --steps 600 --script
+  "w4.9"`) moved once, the same day, and the reason is the question-mark
+  box at (1720,250): that walk's last frame has that box in it, and the
+  row of its turn it stands on at step 600 is another row once the box
+  turns at the crown's clock. The picture-diff of the two frames is
+  239 px inside one 20×22 area at cols 544..564, rows 238..260 — the
+  mark of the "?" and nothing else; the level, the lion and the
+  interface are pixel for pixel what they were. The pin went
+  c6cb4d07… → 45408674…
+- the `a3` scenario (`--spawn "260,200" --steps 500 --script "a3"`,
+  a693cea3…) never moved, sound on or with `--mute`.
+
+The water cost going 5 → 10 the same day moved NO picture — again for
+the reason the balloon had popped it either way: the pop topped him to
+full. The record as kept: the pins stand at 0c463c00… (`a1`),
+45408674… (`w4.9`) and a693cea3… (`a3`), so a future
+`./scripts/golden.sh check` failure is read against these reasons first.
+
+## 2026-11-29 — The picture is a function of the simulation, not of the frame rate
+
+The frame loop used to own three things the TICK should own, and all
+three came off (2026-11-29). The ROW playback — the lion's walk cycle,
+every animal's, the water of a fall, the sparkles, the boulder's roll —
+advanced by the wall clock of the frame loop, so two runs of one
+`--steps` scenario ended on different pictures on a loaded machine,
+which quietly broke the promise `--steps` makes in its own help text,
+and a hitch or a 144 Hz panel changed how the game LOOKS even though the
+physics was identical. Two more rode the frame boundary and changed the
+WORLD, not just its picture: falling out of the bottom of the map was
+answered once per frame — after the drop the lion kept falling a few
+more steps on a slow frame than on a fast one (measured:
+`--script "w6"` from (300,650) goes below y=700 at the same tick every
+time, was answered at step 149 in one run and 150 in the next, and the
+two ended 0.2 px apart at step 1100) — and the loop and the exit check
+each answered "am I done?" their own way, so a run stopped ON the
+scripted end or one step short of it, at the frame boundary's choice. A
+fourth came out of the same arithmetic: the scenario's 2 s settle was
+written `2.0 / PHYS_DT as u64` at f32 — 240.00000003 truncated to 239,
+one tick short. Now: the rows advance by exactly how far the physics loop
+got, counted off `phys_steps` — one multiply of the whole count, so a
+frame of 6 steps and two frames of 3 give the identical animation time to
+the bit; a fall is answered on the tick it happens, like the
+out-of-energy respawn next to it; and ONE `sim_target()` number is what
+the loop stops at and the exit reads
+(`a_scripted_scenario_ends_on_one_exact_step`). Verified by repeating the
+scenarios that used to vary — the same
+`--spawn "700,645" --steps 300 --script "i5" --shot anim.png` pinned to
+one core while 16 busy-loops hammer the machine, and nice-19: before,
+different files for those runs; after, the SAME sha256 unloaded, pinned
+and under load (all `fc808e2d…`). And the scenario that was a coin-flip
+— `--spawn "300,650" --steps 1100 --script "w6"`, the pit west of
+spawn: fall, respawn, walk — is every run / one file at BOTH boundaries
+now (`ef398bac…` ×4 at 1100, `b66bfb6a…` ×4 at 720) where it hashed 3
+ways before. This is the check that makes every other `--shot`
+comparison in the docs worth trusting. The law as shipped:
+`docs/engine-conventions.md` (the physics tick is the only clock).

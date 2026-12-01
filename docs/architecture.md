@@ -1,0 +1,409 @@
+---
+type: explanation
+---
+
+# Architecture — the shape of the system
+
+This page explains why leo-v2 is shaped the way it is: four crates, what is
+allowed to cross the boundaries between them, how `ll_game`'s modules group,
+and how a run actually flows — process start through the boot chain, the
+title card, the menu, and the level switch. It is explanation, not a task
+guide: the commands to run live in the README quickstart and in
+`testing-and-harness.md`; the engine laws (fixed step, letterbox, audio)
+live in `engine-conventions.md` and the topic docs.
+
+Two documents frame the history without belonging here: `ROADMAP.md` says
+what each version owes the game, and `REFACTOR-PLAN.md` §5 sketches the
+target module layout the deep refactor is moving toward. This page records
+what is **true of the current tree**, and names plainly where the target
+layout is still a plan.
+
+## Four crates, and what crosses their boundaries
+
+The workspace is a modular monolith: one program with clear internal
+boundaries, not a distributed system. The crates are compile-time
+libraries — the only things that run are the two binaries built from them,
+`ll-cook` (from `ll_cook`) and `ll-game` (from `ll_game`). So the
+container-style reading of the diagram below is deliberate but must be
+qualified: what genuinely crosses a boundary at **runtime** are two data
+formats and one API — the cooked bundle (`manifest.ron` + PNGs), the raw
+`.IS` film files, and the renderer port. The crate arrows for
+`ll_format` are build-time dependencies.
+
+```mermaid
+flowchart LR
+    DATA["data - the read-only original game tree"]
+    subgraph ws ["the leo-v2 workspace"]
+        LLF["ll_format - parsers for the legacy formats"]
+        COOK["ll_cook - offline conversion, the ll-cook binary"]
+        RENDER["ll_render - wgpu renderer, no game knowledge"]
+        GAME["ll_game - the engine binary: the game's flow and world"]
+    end
+    LAWS["assets_cooked/bake_laws.ron - per-level bake laws as data"]
+    BUNDLE["assets_cooked - level bundles, manifest.ron, PNGs, levels.ron"]
+    DATA -->|"every legacy file, read as bytes"| LLF
+    LLF -->|"bounds-checked records and codecs"| COOK
+    LLF -->|"the IS codec again, at runtime, for films and boot screens"| GAME
+    LAWS -->|"read by the cook, never Rust tables"| COOK
+    COOK -->|"bakes: PNGs and a versioned manifest.ron per level"| BUNDLE
+    BUNDLE -->|"loaded at launch; format_version must match"| GAME
+    RENDER -->|"the renderer port: Renderer, Camera, Sprite, WindowBinding"| GAME
+```
+
+What each side owns, and why the split is drawn there:
+
+- **`ll_format`** — hand-written, bounds-checked parsers for the legacy
+  containers and codecs (LLRS, PCX, PCM, SEQ, PAL, PLT, MOV, DES, MOD, IS),
+  with `thiserror` diagnostics. Pure functions over already-loaded bytes:
+  no filesystem, no GPU. It is the pinned record of the original's byte
+  grammar, which is why it is used twice: by the cook offline, and by
+  `ll_game` at runtime for the `.IS` codec (boot screens and level films
+  decode with the same reader the tests pin byte-exactly).
+- **`ll_cook`** — the offline pipeline and the `ll-cook` CLI: dumps legacy
+  data and bakes one level into a bundle of PNGs plus a RON manifest.
+  Legacy palettes are baked into RGBA at cook time, so the runtime never
+  handles a palette. Its per-level bake laws are data
+  (`assets_cooked/bake_laws.ron`), not Rust tables — that is what lets a
+  new level bake with no code edit. Its fallback convention carries the
+  accept harness: every degraded fallback logs at `warn`, so a clean cook
+  is exactly a cook with no warn lines.
+- **`ll_render`** — the wgpu 30 renderer: an orthographic camera, one
+  instanced-quad pipeline, texture-batched sprites with two draw modes,
+  offscreen render targets with pixel readback, a window-surface lifecycle
+  generic over any window provider, and the letterbox law
+  (`aspect_fit` → a `DrawRect` a pass runs inside). It knows nothing about
+  lions or levels; `ll_game` owns winit and hands it a surface. This is
+  the renderer port: `Renderer`, `Camera`, `Sprite`/`SpriteMode`, `TexId`,
+  `Lens`, `WindowBinding` are the only way the game touches a GPU.
+- **`ll_game`** — the game: winit event loop, bundle loading, the lion and
+  everything the level answers to, the flow between screens, the HUD.
+
+The other real boundary is the **manifest contract**. The schema lives in
+`ll_cook::manifest` and is consumed by `ll_game` through
+`crates/ll_game/src/assets.rs`, which refuses a bundle whose
+`format_version` differs from the engine's `FORMAT_VERSION`
+("re-cook the assets"). The discipline that keeps this painless:
+additions to the schema bump the version and carry `#[serde(default)]`;
+`assets_cooked/` is never hand-edited, only regenerated.
+
+## Inside ll_game: the module families as they are
+
+The target layout in `REFACTOR-PLAN.md` §5 lists these families as
+**directories** (`app/`, `state/`, `level/`, …). The current tree holds
+them as **flat module files** declared from `main.rs`. The families are
+real; the directories are not. This diagram draws the modules as the
+directory reads — no aspiration.
+
+```mermaid
+flowchart TD
+    subgraph runframe ["Run frame"]
+        MAIN["main.rs"]
+    end
+    subgraph launch ["Launch and input as data"]
+        CONFIG["config.rs"]
+        KEYMAP["keymap.rs"]
+        INPUTS["inputs.rs"]
+    end
+    subgraph leveldata ["Level data and registry"]
+        LEVELS["levels.rs"]
+        ASSETS["assets.rs"]
+        LEVEL_BUILD["level_build.rs"]
+    end
+    subgraph screens ["Flow screens"]
+        MENU["menu.rs"]
+        FILMS["films.rs"]
+    end
+    subgraph clocks ["Row clocks and playback"]
+        ROWS["rows.rs"]
+        PLAYBACK["playback.rs"]
+    end
+    subgraph world ["World simulation"]
+        LION["lion.rs"]
+        TERRAIN["terrain.rs"]
+        CREATURES["creatures.rs"]
+        GADGETS["gadgets.rs"]
+        ITEMS["items.rs"]
+        POWERUPS["powerups.rs"]
+        COMBAT["combat.rs"]
+        ENTITIES["entities.rs"]
+        THROWN["thrown.rs"]
+        MECHANICS["mechanics.rs"]
+        SOUND["sound.rs"]
+    end
+    subgraph picture ["Picture and camera"]
+        PRESENT["present.rs"]
+        VIEW["view.rs"]
+        FOLLOW["follow.rs"]
+    end
+    MAIN -->|"frame and on_key dispatch on RunState"| screens
+    MAIN -->|"World::load builds a level"| leveldata
+    MAIN -->|"the fixed step drives it; keys arrive through it"| world
+    MAIN -->|"each frame assembles and presents through"| picture
+    MAIN -.-> CONFIG
+    MAIN -.-> KEYMAP
+    MAIN -.-> INPUTS
+    MENU -->|"the list is the catalog"| LEVELS
+    FILMS -->|"frames decoded by ll_format::is"| MAIN
+    ROWS -->|"every row clock the world runs on"| world
+    PLAYBACK -->|"the shared animator"| world
+```
+
+The seams that matter, as the code states them:
+
+- `main.rs` holds three cooperating structures and the state table.
+  `Args` is the launch surface (the truth of every flag — invent no
+  others). `App` owns the window, the renderer, the shared textures, the
+  `KeyMap`, and the resolved `config::Launch`; it outlives every level.
+  `World` owns one level's state — the lion, terrain, camera, creatures,
+  gadgets, items, sound — and is the unit that loads and unloads whole
+  (`World::load`, `World::boot`). `Game` holds the run: the held keys and
+  one-shot latches, the physics accumulator, the parsed `--script`, and the
+  `RunState`. `frame()` dispatches on the state; `physics_tick` runs the
+  fixed 120 Hz step; the picture advances by steps counted off the
+  simulation, never by wall clock (that frame-rate law is stated once, in
+  `engine-conventions.md`).
+- `config.rs` resolves every knob in one order — code default, then the
+  `--config` file, then the command line. `keymap.rs` is the data table of
+  what a key can mean; `inputs.rs` feeds the same step input the keyboard
+  would for `--script` scenarios.
+- `levels.rs` is the catalog (which levels exist, which one is the
+  default); `assets.rs` loads one bundle into GPU textures behind the
+  version gate; `level_build.rs` is the one classification pass that turns
+  a manifest into owned entities.
+- `rows.rs` is the single home for turning authored row durations into
+  seconds or fixed-step ticks and for the two loop-window laws — the
+  shape ADR 0001 decided. `playback.rs` is the shared animator component.
+- `present.rs` owns what things look like; `view.rs` owns the picture's
+  shape (letterbox/zoom); `follow.rs` the follow camera. The physics owns
+  where things *are*; these three own what they *look like*.
+
+The planned moves that have NOT happened yet are described honestly in
+"What is built and what is planned" below: chiefly, lifting `App` /
+`World` / `RunState` out of `main.rs` into the §5 directories.
+
+## Game flow: boot chain, title card, menu, level switch
+
+A run's flow is a state machine with an unusual law: **a state owns only
+who holds the window and what a key means — it never owns a clock.** The
+`RunState` enum in `main.rs` is the table `frame()` and `on_key()`
+dispatch from; `Deflating` and `LevelEnd` are *mirrors* derived by
+`sync_run_state()` at the top of every frame and key from the lion's own
+rows, so asking the state and asking the lion always answer the same.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Boot
+    Boot --> BootScreens: a bare launch - the game starting itself
+    Boot --> Menu: the boot chain is empty
+    Boot --> Playing: a measured run - init loads the level, no framing
+    Boot --> TitleCard: a level-named play - init frames the card
+    BootScreens --> Menu: the boot queue is down
+    Menu --> TitleCard: Space answers a catalog entry
+    TitleCard --> Playing: its beat runs out, or any fresh key
+    Playing --> Deflating: a life is spent
+    Deflating --> Playing: the cut ends and lives remain
+    Deflating --> Menu: the last life is spent - a framed run
+    Playing --> LevelEnd: the lion departs
+    Deflating --> LevelEnd: the lion departs
+    LevelEnd --> TitleCard: the registry names a next level
+    LevelEnd --> Menu: the registry names none
+    LevelEnd --> Ended: a measured run lets go of the window
+    Ended --> [*]
+```
+
+How the chain is entered and walked, end to end:
+
+- **Composition.** `main()` parses `Args`, records whether this launch is
+  the game starting itself — `opens_with_the_frame`: no `--level`, no
+  `--assets`, no `--shot`, no `--script`, no `--steps`, no `--frames` —
+  and resolves the bundle once through the catalog (`levels::bundle`:
+  `--assets` raw path wins, else the `--level` slug, else the catalog's
+  own default; an unlisted slug is refused naming what IS known). A bare
+  `--shot` takes the windowless short path. Otherwise `Game::empty` stands
+  in `RunState::Boot` and the winit loop starts; `resumed` calls `init`.
+- **Boot.** `init` resolves `config::Launch` (default → file → flag),
+  builds `App`, then branches. A framed launch builds **no world yet**: it
+  calls `start_boot_screens()`. Any other launch loads `World` immediately
+  and enters `Playing` — framing its title card first when the run may
+  frame, straight into the level when it is a measurement.
+- **The boot chain.** `menu::chain` names the game's own screens in the
+  ROADMAP's order: `LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS`, read as **raw
+  `.IS` files from the `--data` directory** (default `data`). They are raw
+  because they belong to the game, not to a level — the cook carries a
+  level's films, but no level owns these. Each is decoded by the same
+  `ll_format::is` codec and presented by `films::FilmPlayer` on the film's
+  own audio clock (the codec has no fps; it counts 1/70 s DMA blocks).
+  They play silent — a film's speakers are the level's mixer, and no level
+  exists yet. A missing file is passed over with a word; an empty chain
+  opens on the menu at once. Any fresh key takes down the screen it stands
+  on — the skip-on-key law of every authored cut — and held-key repeats
+  are not presses.
+- **The menu.** `show_menu` reads the catalog *at that moment*: the list
+  is exactly `assets_cooked/levels.ron` — implemented means listed, never
+  more and never less. Each row draws the level's own cooked title card
+  (the `manifest.title` PNG) where it carries one, else the game's black
+  screen; the cursor wraps at both ends (`menu::move_cursor`). The keys
+  are the shipped map read differently by this state: the move keys move
+  the selection, the jump key (Space) starts a level, Escape ends the run.
+  No new key actions exist.
+- **The level switch and its title card.** `start_level` is the ONLY way
+  a new level begins — from a menu pick or from the previous level's end,
+  the same two calls. It points `args.assets` at the bundle, runs
+  `World::load`, clears every held key and latch (a key held at a death
+  must not leak into the new level), enters `Playing`, and calls
+  `show_title`. The card is the cooked green title at its authored size,
+  drawn like a film; while it stands the simulation never runs a tick. It
+  comes down on `config::Launch::title_beat` (the shipped beat is
+  `DEFAULT_TITLE_BEAT` = 4.0 s, movable from a `--config` file) or on any
+  fresh key; the level's tune starts with the card gone. A bundle with no
+  card opens unframed.
+- **Death hands back.** A spent life deflates — the cut is the lion's own
+  rows, and `sync_run_state` mirrors that fact into `Deflating`. Any
+  fresh key is the state's named way out (the record's own `|K_ANY`) and
+  belongs to the cut alone: it skips the deflation and is not also a
+  jump. When the deflation ends: if lives remain, the mirror returns to
+  `Playing`; if the last life is spent and this run frames things, the
+  game stops the music and hands him to the main menu. A measured run has
+  no frame to stand on and keeps the older law — the life count simply
+  stops — so every pinned scenario stays exactly the picture it was.
+- **The level end hands back.** A completed level ends in its own two
+  parts. First the departure inside the world — `A_ODLOT`, the vulture
+  taking the lion — mirrored into `LevelEnd { asked: false, .. }`. Then,
+  asked exactly once, the level's own ending film: the bundle's `.IS` for
+  the role `ll_cook::manifest::FILM_LEVEL_END` borrows the window, and it
+  must be seen for `config::Launch::ending_beat` before a key may cut it.
+  When the film stands down, `level_chain_on()` asks the registry:
+  `levels::next` walks the catalog's order — the authored `.NN` suffixes
+  read as stage numbers — and a next entry is started by the same
+  `start_level`; where the registry lists none (today: only `zaria-01` is
+  registered), the menu takes the run. A measured run never frames an
+  ending film: it records the ending and enters `Ended`, letting go of the
+  window.
+- **The state table, once more.** `frame()` early-returns for every state
+  that owns the window alone (`BootScreens`, `Menu`, `TitleCard`,
+  `LevelEnd` with a film): no input reaches the world, no physics runs,
+  the level is not drawn. `Playing`, `Deflating`, and `LevelEnd` without
+  a film all fall through to the same fixed-step world — the deflation's
+  frozen step and the ending's unhurried one are the step's own business,
+  not extra loop states.
+
+### The determinism law and what it does to this flow
+
+The binding invariant (AGENTS.md): **`--script`/`--steps`/`--frames` runs
+never see films, title or menu.** The mechanism is two small functions and
+one honesty rule about `--frames`:
+
+- `plays_films()` is false whenever a `--script` or `--steps` count is
+  present — such a launch is a *measurement* of the level, and its pinned
+  pictures must not move. The hidden `--films-always` flag is the one
+  documented exception, so an opening chain can still be walked from one
+  command.
+- `opens_with_the_frame` rejects every flag that names a level or bounds a
+  run, so a bounded run is never "the game starting itself" and never
+  opens boot screens or a menu it could outlive. `--frames N` is a
+  measurement too: the frame count only advances on the world path, so a
+  framed run could never reach its own bound.
+
+`crates/ll_game/tests/opening_flow.rs` pins all of this at the process
+boundary: `a_measured_run_never_frames` and
+`a_bounded_frames_run_still_exits` hold the law itself;
+`a_framed_launch_holds_the_title_before_the_level` and
+`a_launch_without_boot_screens_opens_on_the_menu` pin the chain's front;
+`the_last_life_brings_up_the_main_menu` pins death's hand-back; and
+`framing_never_moves_the_measured_world` pins the law behind the whole
+design — *a film borrows the window, not the world*: the same steps end
+on the same state framed or not, and no physics line can precede a card
+coming down. These are characterization tests: they describe what the
+engine does, and only a deliberate `feat`/`fix` may change what they
+expect.
+
+## The registry seam: a level is data plus one entry plus a recipe
+
+The extension seam for new levels is stated as the P6 exit bar in
+`REFACTOR-PLAN.md`, verbatim:
+
+> adding a level = data + one registry entry + its accept recipe; no
+> changes to ll_game internals
+
+And it is not prose: the sentence **is a passing test**, `level_seam.rs`
+(`crates/ll_game/tests/level_seam.rs`), test
+`one_registry_entry_carries_a_new_level_to_the_game`. The test runs every
+half of the sentence: it cooks ZARIA.02 with the ordinary pipeline and the
+shipped `bake_laws.ron` (the data), writes the shipped `levels.ron` with
+exactly one `Level` entry added (the one registry entry), and runs the
+real `ll-game` binary from that staged tree with `--level zaria-02
+--shot` — then asserts the game logs `loaded level ZARIA.02` and draws
+the level it had never heard of. No engine code changed for it.
+
+The third leg, the accept recipe, lives in `scripts/recipes/<slug>.sh` and
+runs through `./scripts/accept.sh record|check`: a clean cook (no warn
+lines — every warn IS an unknown-record fallback), every scripted route
+through the shared anchor mechanism, and the window-verified feel kept
+honestly human. The details of writing one belong to
+`testing-and-harness.md`.
+
+Two honest caveats, straight from the P6 record. First, ZARIA.02 taught
+the parser a grammar fact (its belt's `crown=on` switch dialect) —
+answered as a general grammar extension in `ll_format`, not a per-level
+special case; the exit bar prohibits changes to **`ll_game` internals**,
+and a parser learning a new fact about the original's files is the kind of
+edit that stays allowed. Second, ZARIA.02 is deliberately **not** in the
+shipped `levels.ron`: the menu lists only accepted levels, and its
+animals wait for v0.3's gameplay. The registry order is also the game's
+order — which is what makes "finishing a level starts the next, else
+returns to the menu" answerable from data alone.
+
+## What is built and what is planned
+
+The deep refactor's phases are checked off in `REFACTOR-PLAN.md`; read
+that file for status. What is verifiable in the tree today:
+
+- Built: the characterization suite (`opening_flow.rs`, the P0 golden
+  anchors); the split of the old monolithic `main.rs` into the module
+  families above, each carrying its own tests; the single `rows` module
+  ADR 0001 decided; the `App`-versus-`World` separation and the
+  `RunState` table that replaced the old `title`/`film`/`run_ended`
+  Options; configuration, the key map, and the level default as data
+  (`config.rs`, `keymap.rs`, `levels.ron`); the menu, the boot chain, and
+  the death and level-end hand-backs; the level seam as a green test.
+- Planned, not fact: the §5 **directory** layout. `app/` and `state/` do
+  not exist; `App`, `World`, `Game`, `RunState`, and `Args` still live in
+  `main.rs` alongside the frame loop and the in-module test suite. The
+  module families the diagram draws are the achieved form of P1–P3, not
+  their final spelling. An options screen and key-rebind UI are v0.2
+  scope, not written. ZARIA.02 is cooked but unregistered until v0.3 gives
+  it its animals. This documentation split is itself the phase in flight:
+  the README still carries most of the laws, and the sibling topic docs
+  are being written now.
+
+## ADRs
+
+Architecture decisions that are non-obvious get an architecture decision
+record before the code that depends on it moves. The convention, as
+AGENTS.md and the refactor plan set it:
+
+- One record per decision, `docs/adr/NNNN-short-slug.md`, numbered in
+  order.
+- The template is the shape of [0001](adr/0001-one-rows-module-with-explicit-feed-scales.md):
+  a title, Status / Date / Deciders, Context, Options considered,
+  Decision, Consequences.
+- Writing one is **mandatory before** a change that would contradict a law
+  in the docs or a live entry in `ROADMAP.md` — the docs are decisions,
+  not prose. Refactor phases call for a short ADR whenever a decision is
+  non-obvious.
+- ADR 0001 — *One `rows` module; feed scale as a parameter, not a caller
+  law* — is the worked example and a live decision: `rows.rs` is the only
+  home for row-duration arithmetic, every call names its feed scale, and
+  the two cycle-window laws (`loop_rows` versus `span_loop`) stay named
+  and unfused because both are observable behaviour.
+
+## Further reading
+
+- The flow, pinned: `crates/ll_game/tests/opening_flow.rs`; the seam,
+  pinned: `crates/ll_game/tests/level_seam.rs`.
+- `docs/asset-pipeline.md` — the cook and the manifest contract.
+- `docs/rendering-and-camera.md` — the renderer port and the picture's shape.
+- `docs/engine-conventions.md` — the fixed step and the frame-rate law.
+- `docs/testing-and-harness.md` — scenarios, recipes, and the accept harness.
+- `ROADMAP.md` for what each version owes; `REFACTOR-PLAN.md` for the
+  target the refactor is walking toward.

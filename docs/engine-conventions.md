@@ -1,0 +1,488 @@
+---
+type: explanation
+---
+
+# Engine conventions — the construction kept from the originals
+
+This page explains *why the engine is built the way it is*: the construction conventions taken
+verbatim from the shipped level data and the original binary, because that construction **is** the
+game — a rule rewritten here changes the picture, the timing, or the feel. These conventions are
+load-bearing: they were kept from the originals on purpose, and the tests named below exist to
+keep them from drifting. The game-law side of the same systems — what the player can do, the
+combat and throw meaning — lives in [gameplay mechanics](gameplay-mechanics.md); the cook that
+reads the originals is [the asset pipeline](asset-pipeline.md); the checks named here are recipes
+in [testing and harness](testing-and-harness.md).
+
+## Sprite anchors are subtracted, and two anchors are kept
+
+Sprite anchors are subtracted when drawing; a negative `dst.w` mirrors a sprite across its frame
+width with the anchor pinned exactly at the world position.
+
+The cook keeps each frame's SOURCE anchor (`source_anchor`, verbatim) and adds a normalized one:
+`anchor.y` is rewritten to the art's foot line — the source value is a constant body-mid origin
+(~31) while the art is packed to the feet — and `anchor.x` keeps the source body origin. Physics
+actors (the lion) use the foot anchor; STATIC level objects must use the source anchor, because
+their authored positions subtract it and drawing them with the foot anchor would sink them ~31 px.
+Live creatures are the deliberate exception: their body point is a bottom line of their own — see
+[A creature is a creature exactly when the level authored one](#a-creature-is-a-creature-exactly-when-the-level-authored-one).
+
+## Row grammar: `.MOV` numbers, mirroring, and the row clock
+
+`.MOV` frame numbers are 1-based, and a NEGATIVE sign on a row means the sprite is mirrored — not
+a negative index. States are ordered as authored, and an object's document-first art state is its
+rest pose: a worm's `A_RUN`, not the alphabetically-first `A_ATAK`.
+
+All animal art is authored `-n` — its natural pose faces left — so creatures draw flipped facing
+right and unflipped facing left: a playing creature must face its travel direction, and the flip
+sign in the data is the art's, not the game's.
+
+The row clock has two feeds, and mixing them was the pacing bug this law prevents:
+
+- `BY_TIME` states carry per-entry durations that are real ms — but they are authored as
+  multiples of the engine's 100-unit row clock (the reference's census), so creature combat plays
+  at a `TIME_FEED_SCALE` of that: attacks read snappy, not 400 ms a frame.
+- `BY_X` walk states are fed by DISTANCE — their per-frame numbers are px thresholds (4–7 px in
+  this game), not ms — so legs stay synced to the stride and a standing creature holds its pose.
+  Playing `BY_X` on a millisecond clock buzzes: a worm cycle in 36 ms is ≈ 14× the lion's tempo.
+
+Idle/ambient loops play at source tempo; only walk tempo is tuned. One rest loop is not tuned
+either, because it shares a clock: the question-mark box's `A_IDLE` is a turn, and its 31 rows of
+200 are row for row what the level's crown writes for its `A_TWIST` — so the box rides the
+crown's clock (50 ms a row, one turn per 1.55 s; `object_animator`, `Tempo::Cycle`).
+
+### Loop words: `GOTO` and `GOTO_REL`
+
+A state's own jump word says which of its rows repeat. `GOTO n` names one of the state's rows
+from 1; `GOTO_REL -n`/`GOTOREL -n` count back from the row that wrote them; and the cook keeps
+the word with the row that wrote it (`ObjectAnim::loops`, manifest v24 — the words were already
+read for the lion's states, and never once for an object's).
+
+`[A_DEAD]` of `SEP.MOV` ends `-12,400,GOTO_REL -3`, and that is the whole of what the bird does
+next: rows 11…14 of its own death — the four frames of it under an open parachute — again, never
+the standing and tumbling rows before them. The engine plays those rows once on the way in and
+cycles only the named ones after that (`Tempo::LegacyLoopFrom`, chosen in
+`Creature::advance_playback`). Cycling the whole row list instead is what sent the bird back onto
+its feet in mid-fall: the player saw a parachute for a moment and then the ordinary standing bird
+dropping out of the picture. The same words on the water's and the boulder's jump words
+(`STRUMIEN`, `SPLYW`, `KAMIEN`, `A_GO`) and on the lion's own states are still read as spans
+rather than cycles today — the same words, the same law waiting for them (ROADMAP).
+
+### Art-switch rows: `s <stem> <frame>,<dur>`
+
+A state's rows can name a different sheet: `s <stem> <frame>,<dur>`. The census is the level's
+own, run over its own scripts:
+
+```sh
+cargo run -p ll_cook -q --example art_switches -- <reference>/LEO_HDD/ANIMACJE ZARIA.01
+```
+
+It finds 12 such rows in the level's 33 scripts, and every one of them is the lion:
+
+```text
+LEW.ZAR/LEW.MOV  [A_TO_BOR]  seq=idle
+    7,200 6,200 5,200 4,200 3,200 2,200          ← he sits down, on his own standing art
+    s borring 1,400,VOL_MUSIC 170
+    s borring 2,400,VOL_MUSIC 120                ← and over its LAST five rows
+    s borring 3,400,VOL_MUSIC 80                    the art is `borring`:
+    s borring 4,400,VOL_MUSIC 40                    the radio he is taking up
+    s borring 5,400
+  [A_FALL_DOWN]  seq=fall_dn
+    s idle 1,300,GEN K_GEN1                      ← he leaves the ground in his standing pose
+```
+
+and the same six lines again in `LEWPL.MOV`, the swimming copy of that script. Nothing else in
+the level — no animal, no gadget, no water — writes one, and that is why the manifest carries
+this for the lion's states (`StateTimeline::art`) and not for an object's.
+
+The frame such a line names counts the frames of the sheet IT names: `borring` is 13, `idle` is
+9, `fall_dn` is 8, so an index into one is not an index into the other. The cook checks each one
+against the sheet the line names (FORMAT_VERSION 29) — in ZARIA.01 every number happens to fit
+both, so no row moved and nothing here looked wrong. What was missing is the word about WHICH
+art to draw, and without it a renderer asked for frame 4 of `borring` at `idle` draws the wrong
+picture. ENGINE READING, one word of scope: the line says what a ROW draws, and the rows beside
+it say nothing, so the state keeps its own `seq=` and only that row is other art. The wider
+reading — "from here on, always" — cannot be right: `[A_FALL_DOWN]` writes two plain rows after
+its switch, and under that reading the state's own `seq=fall_dn`, the art the whole state exists
+to draw, would never be used. What those `borring` rows are for is a sound story, in
+[audio](audio.md).
+
+## Layer order, and the numbers that frame a level
+
+The layer order is the authored one: `plan1` (back, parallax ~40%) → `plan2` (~70%) → `plan3` /
+gameplay (100%). Within the gameplay pass, backdrop kinds (`PICT`, `ANIBACK`, `ANITAB`, `WODA`,
+and the decorative `PALMA` palms) draw before interactive props and actors: the shipped bake order
+lists the central palms after their coconuts (`kokos`), which hid the fruit behind the leaves.
+
+The world of ZARIA.01 is 2240×700; spawn is (50, 640).
+
+## A creature is a creature exactly when the level authored one
+
+A placed object is a live creature exactly when the level authored it as one: a `bounds=`
+interval **and** a script with a `BY_X` state carrying `F`/`T`/`G`. Everything else is drawn
+statically at its authored spot.
+
+The one extension is authored **swimmers** (`RYBA`): they carry `F`/`T`/`G` plus a DANGER flag —
+the cook extracts physics from DANGER states too, not only `BY_X` — but no `bounds=`, because the
+pond owns them. Their art (a ripple ellipse at every frame's bottom; grow → leap → turn → dive)
+shows a **spot loop**, not a side swim: they hold their post, are never mirrored (the loop turns
+the fish itself), and they draw by their **water line**. The cook detects the bright-teal surface
+ring each frame paints — a palette signature, baked as `frame.water_line` — and the game pins
+that row to the placed spot. The art packs the ring wherever each leap needs it, so no global
+anchor rule (bottom-line OR source anchor) keeps such a loop in one piece; the ring row does.
+
+The dive frames are drawn WITHOUT any ring: their water line is interpolated between the
+neighbouring ringed frames, so the fish visibly sinks back into the pond instead of teleporting.
+Their leap is drawn a little TALLER than the art packs it (`SWIMMER_LEAP_STRETCH`, 25%), and the
+extra never touches the water: the frame is SPLIT at its ring row (`swimmer_parts`) — the rows
+above it are the fish, and they rise by `ring × 0.25`, while the ring row and the ellipse it
+paints stay exactly where the placement put them. That row IS the pond's surface at that spot, so
+lifting it with the fish would float the fish's own splash above the water. Only a frame that
+paints a surface has its ring inside its own rows; the ring-less dive frames get a virtual ring
+standing past their foot, they paint nothing at the water, and they draw as one piece exactly as
+before, lifted by the rise that ring stands at. The authored curve, the phases and the row clock
+are untouched: the fish moves, the water does not — the same licence the climb takes on travel
+per cycle, and the physics takes no part in it. The tests
+`the_fish_leap_is_stretched_and_the_frames_at_the_surface_are_not` and
+`the_fish_s_own_splash_stays_at_the_water_while_its_body_rises` hold the line.
+
+A swimmer's loop rides the same engine row clock as every other authored object script, and every
+shipped loop's trailing `0,duration` rest row is kept as a `NO_ART_FRAME` hold — draw nothing
+new, hold the picture — so the fish parks at its surface-ring frames between leaps.
+
+Creature movement uses the authored numbers verbatim: `F` is acceleration, `T` the speed cap, `G`
+gravity in px/s². The originals *are* the feel, so — unlike the lion's tuned constants — these
+are not retuned. `bounds=` is a hard interval, `scope=` is the notice range, and `G=0` means the
+script keeps its authored height (nothing falls). Contact damage, `energy=` and attack art are
+baked into the manifest but not applied to the lion yet.
+
+Creature physics is the lion's physics: the same 120 Hz step, the same one-way swept polylines,
+the same `STEP_TOL` ledge tolerance. Their body point is the rest frame's **bottom line**, which
+is why they land standing on the ground instead of floating by the source anchor.
+
+## Palms are platforms, and physics boxes mirror with the art
+
+Palms (`PALMA`) are plain platforms, exactly as the original authored them: each placement carries
+a `1 x,y;x,y` collision line — its crown surface — which the cook resolves to world coordinates
+(`PlacedObject::collision`) and the level bakes as one-way terrain (`palm_platforms`). ALL
+authored crowns hold the lion: they are the pond route itself (549 rock → 475 → 380 → 320). This
+is also why the lion's full jump has a designed apex of ~113 px: the authored crown rises are
++95 px, and the physics must clear its own level (see the `lion` module docs). Palms are NOT
+climbables — the original's `A_PALMA` lion state is an action-button interaction, a different
+mechanic, in [gameplay mechanics](gameplay-mechanics.md). The sway is edge-triggered: real body
+contact with the art box starts exactly one sway cycle (`Gadget::contact`); standing on a crown
+never re-arms it.
+
+Physics boxes follow the renderer exactly, mirroring included: a flipped frame draws at
+`pos + anchor - w .. pos + anchor` (`frame_box`). The level's palms are mostly the mirrored
+`palml` variant — ignoring the flip leaves their physics one frame-width (~94 px) away from the
+art, and the palms "never react".
+
+## The level's machinery is a module apart from its set pieces
+
+The level's own machinery (the lake, its waterfalls, the boulders on its head) is a separate
+module (`mechanics`) from the gated set pieces (`gadgets`): these are the objects whose script
+says *when to change state* instead of *what the lion touches*. ZARIA.01 writes it out. `WODA`
+runs `wod.mov` (`A_RUN` → `A_RUN_AF` at `K_GEN1` — the same pool drawn by a second sheet). Its
+three waterfalls are GROUP HEADER lines (`ZWODOSPD,992,610,wodospad.grp`) whose members are the
+column (`STRUMIEN`), the crest over its head (`SPLYW`) and the splash at its foot (`PIANA`), at
+offsets from the header. The cook expands ANY `<TOKEN>,x,y,<stem>.grp` header and keeps the
+parameters written after the coordinates verbatim (`PlacedObject::group` / `::params`), and the
+game gathers a waterfall by the header that placed it.
+
+Each `KAMIEN` placement carries one more number — `…,1360,250,1308` — and `A_GO`'s exit is
+literally `A_STAND(x)`: that number is where the boulder is authored to stop, and all three land
+in the three stream columns. `A_GO` is `BY_X`, so a boulder is NOT a body in flight: its x is the
+walk law and `CHECK_LN` is the level's rock under its feet. The route is the level's own
+polylines — over the ridges between the falls, into the notch in front of one — the roll frames
+are fed by the distance, and a placement's authored y is only where it is DROPPED from, so all
+three wait ON the ground.
+
+Standing is authored `SOLID` — the word is written on `[A_STAND]` ALONE (`KAMIEN1.MOV`:
+`control=BY_X|CHECK_LN|CHECK_ANI|CHECK_LEW|SOLID`; `[A_STOP]` and `[A_GO]` carry none) — so a
+seated boulder becomes one-way terrain, at the height of the stone AS DRAWN. Those sheets pack
+one stone in eight poses of different sizes (`kamien_k1` runs 48..58 px tall), and the top the
+lion stands on is the box of the frame its `A_STAND` state draws (`Boulder::standing_box`) — not
+the tallest pose of its roll, which left him standing on 6..14 px of air above the stone.
+`SOLID` is not only a surface UNDER him either: in the original it pushes a body out of its SIDES
+as well as holding it up (`ll_level.c::FUN_00053ae0` — "SOLID alone displaces B by the
+penetration r horizontally, message {1, r, 0}", and "a push UP (dy < 0) is standing on the
+object"). So the stone that comes to rest also presents the two FACES of its body over the band
+from its drawn top down to its feet (`Boulder::side_walls`), put into the terrain in the same
+pass that makes its top ground. A stone standing in front of the lion IS in his way: walking
+along the top of one toward the next is stopped at its face instead of walking through the rock
+he can see. Faces start AT the top, so standing on a stone he is not inside its own band, and
+walks across it and off its edge. And only the seated state carries the word: a waiting stone and
+a rolling one present nothing, exactly as the original's solidity follows the CURRENT state.
+
+Two readings are the engine's, named as such in the module docs: *cutting a fall* (a boulder
+seated across its column) and *the supply being cut* (every fall closed, which answers the lake's
+own edge). Nothing in the shipped data says what answers the boulders' `WAIT K_GEN1` — that is
+the lion using the stick (`X`), and its game law is in
+[gameplay mechanics](gameplay-mechanics.md). The press answers ONE stone: the one whose own step
+the lion stands at, within a stick's length and on the side it rolls away from
+(`Boulder::pry_reach`) — the level's three sit on three steps, so one station never moves more
+than the stone it is at. The work itself is the level's own animation: `A_KAMIEN`'s 14 rows of
+the `stone` sheet, played once across exactly the ticks the physics give the gesture, the stone
+released at the row its own art stops drawing it.
+
+The walls that stand in the lion's way are the level's own, not the engine's: its LEVELDES says
+`blokady=zar.blk`, and that block of ETAPY carries six records — the world's two faces, one
+inside the third fall's column from 28 px UNDER its crest down to the bank shelf under it, and
+three at the cliff top behind the boulder stations, each covering only the band of its own step
+(which is what makes the cliff top a route and not a wall). `ll_cook` copies them verbatim into
+`manifest.walls` and the game adds them to `Terrain` at load; the faces of a stone that comes to
+rest during play join them, same query (see `Boulder::side_walls` above). The original asks them
+of every mover's box on every step (`ll_block_hit` over the box the frame is DRAWN at; the first
+record that answers telescopes the body flush to its face) and its lion answers `AC_BLOK` by
+walking against it (`A_ZABLOK(x)=AC_BLOK`): stopping at the face is that state's settled end,
+and the walk-in-place pose is not done yet. Named difference: this engine refuses the CROSSING
+and sets the body flush at the face; it does not push out a body that is ALREADY inside one,
+which in the level's own geometry happens only where a lion is standing at a station the stone
+has just rolled out of.
+
+## A running fall draws its whole group, and the water keeps what it held
+
+A fall that runs draws all three of its members moving. Its column is one tall strip with NO
+frames — what the group gives it instead is `offset=5`/`speed=6`, whose meaning the shipped data
+does not say — so its water is the strip's OWN pattern run down the column and started again,
+inside the column's own box: never a gap at the head, never an overshoot past the pool. The
+column is built from the strip's own chevron repeat (27 px, measured from the art) tiled end to
+end, so the joins carry on in step rather than throwing the chevrons a whole repeat out of phase
+— a 349 px strip is NOT a whole number of those repeats (12×27+25) — and rotating the strip
+instead leaves a horizontal line running down the fall. Its speed is the group's own `speed=6`
+read as pattern repeats a second (~160 px/s); the reference footage runs faster, which reads as a
+torrent on screen, so the rate is a tuned value and `--water-speed` sets it from the command
+line. The crest and the splash play the row lists they already carry; a closed fall draws none of
+its three.
+
+What the level placed inside its water is not there while that water runs: the two `RYBA` in the
+pool and the `PAJAK` at the foot of the falls wait (`Supply::lives_in_the_water`) and come out
+when the supply is cut — and so do the two `BAL` balloons that hang in that same water, (1270,460)
+in a fall's column and (990,608) at the near edge of the lake. One predicate and one release for
+all of it: `split_in_the_water` and `lake_answers_what_it_held`. That last part is the engine's
+reading too: no creature script of this level waits on a switch.
+
+## Going into the water is the lion's own script, not the level's
+
+Seven of the lion's states (`A_WALK`, `A_JUMP`, `A_JUMP_S`, `A_PRE_JUMP`, `A_FALL_DOWN`,
+`A_TURN`, `A_DRAP`) all raise `A_WPAD(1)=AC_ONAIR,AC_DRECT` — the ground query FAILING and the
+body inside the level's region box — and the reference build's reading of that raiser adds
+`[asker+0xc6] > 0`: moving DOWN. ZARIA.01 writes exactly one such box, `DRECT,988,645;1340,750`
+in `ANI2.DES` (carried verbatim as `manifest.regions`; the shipped set has 25 region lines and
+only this one is acted on), so the game offers it to the lion like a climbable is — and a level
+that writes no `DRECT` has no water.
+
+`A_WPAD` is `seq=wet`, `A_WYJSCIE` is `seq=dry`, and each is played once across exactly the
+ticks its rows give it, at the same ÷4 row scale as the climb and the stone gesture (0.5 s,
+2.4 s). Both are `F=0,0 G=0,0` with their rows under `lock`, so the platformer is simply not
+running in the water: the body holds where the trigger found it, nothing is thrown, and each
+state ends only at its own length (`AC_BREAK_NEXT`) — the last handing to `A_DRAP`, which is
+what this engine already draws as the ordinary ground state. The pool is roofed by its own bank
+shelf and floored by the stones at x 1115..1183, so a falling body only reaches the box where the
+level has no floor: the near side, and past the stones.
+
+Two ENGINE READINGS, named: the box is tested against the MIDDLE of the lion's own body band,
+because the feet — the anchor the ground query and the sprite use — put the box's top at y=645
+above the stones it must be possible to stand on, topped at 655..662, and the head never reaches
+645 at all; and the exit's `pos 1020,692` has no ground under it — the level's bank line ends at
+(984,686), 36 px away — so he is set down on the nearest authored ground within 40 px, which is
+where the state's own art of hauling himself out puts him. Direction belongs to the states:
+`A_WPAD` writes no direction and keeps the one of the fall; `A_WYJSCIE` writes `ldir` and turns
+him left.
+
+One sheet is the exception to the way the lion's art is drawn: `dry` (the way out) puts his
+muzzle on the LEFT of its frames while `walk`, `idle`, `jump`, `climb`, `look_up`, `stone` and
+`wet` all put it on the right, so `dry` alone flips the other way round. And the `.MOV` row
+signs are no guide to it: `A_KAMIEN` writes every row negative from a right-facing sheet, while
+`A_WYJSCIE`'s negative rows and `A_WPAD`'s positive ones come from sheets facing opposite ways.
+
+## A waterfall that still runs is the same water
+
+ZARIA.01 places three `wodospad` columns — x 1077..1127, 1175..1225, 1275..1325 — pouring from
+crests at y≈302..312 into that one pool, and its region box begins at the pool's bottom: as
+written, a body that steps off one of those heads falls 300 px through falling water and is only
+taken into the water at the end of it. So every fall that still runs also offers its own column,
+from its crest down to the surface of the pool it falls into, to the same test — the same
+`AC_ONAIR,AC_DRECT`, the same `A_WPAD` rows, the same `A_WYJSCIE` with its `pos` and its turn. A
+fall whose stone has been planted offers nothing, since nothing is falling there.
+
+Two things follow, and both are named in `lion.rs`. The column's box starts a WHOLE body band
+above its crest: the point a region is tested against is the middle of the lion's body, and the
+level's own ground under its falls is not consistent — the first fall's head is AT its crest
+(both y=312), the second's is 2..3 px under it (312 / 314..315), and the third's is 11 px under
+it (302 / 313). A box drawn at the crest, or lifted by only half a band, takes the lion off one
+fall and nothing on the other two, which catch his feet a whole step before his middle reaches
+the water; a full band is the smallest lift on which no body can reach that ground without having
+entered the water first. And a body taken in there goes DOWN with that column's water, at the
+rate that column's art scrolls, to the pool's surface: the two states put no force on the body at
+all (`F=0,0 G=0,0`, their rows under `lock`) and the level never meant them to run in mid-air —
+its box is under the water line. The way out is then the level's own and unchanged.
+
+What that lift would cost is the level's top walk — a box a whole band above a crest would eat
+every leap across the falls too — so the two boxes are asked differently (`Water::region_at`,
+`Water::column_at`). The level's own region keeps its states' gate exactly: the ground query
+failing and the body moving down. A column does not, because a column is water and not a
+surface: it takes what DROPS into it — straight down its middle, over the lip of its head — and
+it takes what would REST in it, which is the only place in the level where its ground and its
+falling water are the same place. Standing in the water of a fall that runs is not offered: the
+rock BESIDE its water (the head runs 1261..1338, the column only 1275..1325) is stood on and
+walked along, and once the stone is planted the whole head is. The one body a column leaves
+alone is one in the arc of a jump (`Lion::in_jump`) — that split is the engine's, and the level
+never asks for it: its own region is only the pool, and the one wall it puts in a fall's column
+(`1299,341,118`) starts 28 px below the third crest, so at the crest the original walks and
+jumps across dry water. Walking off a head is the way in; a hop goes over it.
+
+## The pickaxe climbs exactly the one rock the level prepares for it
+
+The level's ANI2 writes two of its region lines for this, and the game reads both
+(`level_chisel`): `KILOF_PL,1760,590;1832,620` at the east bank, over the authored platform
+`1755,626;1814,619`, and `RECT,1820,380;1970,410` at the top, over the ledge
+`1838,371;1925,347`. The original raises `A_KILOF` only when the box answers AND its facing verb
+is positive (`rect_class_answer` case 3), and the state's raiser is `K_FIRE,AC_KILOF,K_F4` —
+`K_F4` is the pickaxe, as `K_F3` is the stick for `A_KAMIEN`; the same key away from the box is
+the stone gesture, never this. (What those keys do for the player is
+[gameplay mechanics](gameplay-mechanics.md).)
+
+What a pass of the climb is worth is read, not invented (`chisel_pass`): the state writes its own
+row loop (`1,300,GOTO_REL 3`) and the pull is written on rows of that loop (`10,300,m 9,-40`) —
+so the span of rows IS a pass and their words ARE its step, up an arm's length and a hand's
+width across. In the manifest these rows are kept as `StateTimeline.moves` and `.loops`,
+verbatim; `A_KILOF` and `A_SCIAG` (the rope slide, `m 0,1`) are the only states in any shipped
+level that move their own body. Like the water states it runs `F=0,0 G=0,0`: no gravity, no
+walk, no jump, and the `use` sheet is played once per pass at the rows' own clock — for this one
+state that clock is the authored ms at a third (`KILOF_ROW_MS_SCALE`, named and derived in place:
+÷4 reads as a scramble, face value as a crawl; 1 s a pull, 40 px/s, reads right in the window).
+
+ENGINE READING, named in `lion.rs`: the loop runs until the body reaches the top of the `RECT` —
+that is the state's own last row, `A_KILOF(25)=AC_RECT,K_GEN1`, at this clock for its rows —
+with one pass's displacement spread across the pass rather than jumped at its end, and the exit
+is the script's own next state (`A_JUMP_S(2)=AC_BREAK_NEXT`), the lion's jump. The authored
+climb starts from a hang on the rock's east edge (`A_DRAP` is not modelled here), so feet
+planted on the platform inside the box is how this engine asks the same place.
+
+## Scripted set pieces run their authored row machines
+
+Palms/catapult, ladder `DRABINKA`, ropes `LINA`: each runs its authored row machine. A state
+whose first row says `WAIT K_GEN1` holds its rest frame until lion contact; `AC_BREAK_NEXT` ends
+a one-shot into its parked state; a `WAIT K_NEVER` gate never releases — a parked ladder stays
+parked. The catapult *catches* the lion on contact and releases him with the upswing of the
+authored one-shot gesture: full cocking motion first, impulse at ~80% of the cycle
+(`FLING_MOMENT`), never after it settles — and only if the lion is still on the plant when the
+release lands, else the cycle completes into nothing.
+
+Trigger rules differ per family (`gadget_touches`): a plain jump never triggers a `DRABINKA`
+ladder — only contact inside a launch arc does (`Lion::launched`) — while a `LINA` rope drops on
+ANY body contact (its spot is above walkable ground: the lion taps it on the way past). The
+throw's aim (`FLING_VELOCITY`/`FLING_DRIFT_X`) is a balanced tuning pair that lands the lion
+beside the ladder, never above it; what the fling and the throw mean in play belongs to
+[gameplay mechanics](gameplay-mechanics.md).
+
+## The climb pace is measured off the art that draws it
+
+A PARKED ladder/rope (its `K_NEVER` gate) offers its extended art box as a `ClimbZone`
+(`climb_zone` → `Lion::set_climb`), with the same ±18 px offer window as the trigger slack.
+Inside it, up/down swaps the platformer laws for a steady hand-over-hand climb — no gravity, the
+body drawn onto the rung column — at a pace MEASURED OFF THE POSE THAT DRAWS IT
+(`climb_pace_px_per_s`): a climbing hand keeps its grip while the body rises to it, so what one
+cycle of the pose climbs is exactly how much lower the gripping hand sits above his feet in the
+frames that follow, summed around the cycle and divided by those same rows' seconds at the ÷4
+state-feed clock. This level measures 31 px/s up a ladder — its ladder art repeats its rungs
+every 16-17 px, so one cycle of that pose climbs exactly one rung — and 59 px/s up a rope. The
+record's own climbing pace sits between them: the pickaxe writes `m 9,-40` on a pass of its
+rows, 40 px a second.
+
+That 40 is the base of the FLOOR under an offered pace (`offered_climb_pace`,
+`OFFERED_CLIMB_FLOOR_PX_PER_S`): a measured pace below it is a climb a player cannot finish in
+time. The player asked for that number by name and then five over it — so the ladders of this
+level are climbed at forty, the speed its own record writes for a climb, plus the five the player
+asked; the rope, drawing more, is left at its measure byte-exact. What gives way for the ladder
+is travel per cycle (1.45× what its hands draw), never its clock: the original used that licence
+harder, ~100 source px/s on this same art per the reverse-engineering record. A measured pace
+outside the level's own band (`manifest.gameplay.climb_pace_min..=max`) is not a climb a player
+can steer, and a level with no climb art at all falls back to that 40 px/s
+(`lion::CLIMB_PACE_FALLBACK_PX_PER_S`).
+
+There is no speed written beside the animation any more, and that is the point: one was — 150
+px/s — and at a pose cycle of half a second the body rose nearly four times as fast as the
+frames pulled, so the lion climbed past his own hands. The pose itself plays its authored rows at
+the state-feed clock, untouched (`A_WSP` 2200 / `A_WSP_LIN` 1700 row-ms, ÷4 = 0.55 s and 0.425 s
+a cycle) — and NO climb pose is ever played faster to reach a pace: an experiment that did was
+exactly the "cut" animation the player reported (rows at 26 ms each do not read as a loop; the
+notes keep that floor, ~40 ms). Poses are the authored climb states: `A_WSP` (sheet `climb`) for
+ladders, `A_WSP_LIN` (sheet `climb_r`) for ropes — chosen by which kind is gripped. Check the
+paces from one command with `--climbs-down`: held Up at (530,650) rises 59 px/s, at (195,640)
+45 — and the grip says which one it took: `lion gripping the ladder at (195,640) at 45 px/s`,
+because a pace is the one number of a climb a player can feel.
+
+Two construction notes ride with the climb, though its release, re-grab and climb-out are game
+law in [gameplay mechanics](gameplay-mechanics.md): the climb animation advances only while the
+grip actually moves — holding still hangs on and the pose FREEZES — and the authored "exit"
+state `A_WYJSCIE` is a water-egest gesture, wrong on a ladder, and stays unused (the climb-out
+is a plain, brief straight rise over the edge with the pose held, then normal physics resumes
+onto the platform the ladder tops into). The authored ends of the climbables sit exactly on the
+floor/platform lines, and `[A_WSP]` itself names `A_PRE_JUMP(1)=K_JUMP` as its own jump exit.
+
+## A held look gesture is played once, then held
+
+Up held on the ground away from a climbable plays the authored look-up gesture (`A_LOOKUP`, sheet
+`look_up`); Down held is the authored crouch (`A_LOOKDOWN`, sheet `look_dn`). The construction
+rule is the same for both: the rows play ONCE at the state-feed clock — `look_tempo` is the ÷4
+every other authored state here runs at, ~0.4 s in for the look, ~0.3 s to settle for the
+crouch — and the look is then HELD while the key is held. Neither moves anything. The authored
+state says the hold in one row: `WAIT !K_DOWN`. The reason a repeating hold fails is a repeating
+wait that returns to frames WITHOUT the thing it waits with — the crouch back through standing,
+the glance back through level eyes — the same fault already refused for the Walkman (see
+[audio](audio.md)); `a_held_look_gesture_holds_its_look_instead_of_cycling_it` pins the one-pass
+then-hold.
+
+The crouch was once INVISIBLE through a name bug worth keeping as a warning: `lion_sheet_name`
+named the sheet `look_down` while the cook writes `look_dn`, and an unknown name falls back to
+the walk art — a crouching lion was DRAWN walking.
+`every_lion_state_names_a_sheet_the_cook_actually_writes` now pins every name in that table to a
+sheet the level actually has; the template-matching check on a squat shot answers frame 1 of
+`look_dn` at error 0.0/255 where the walk sheet scores 46.1 (recipe in
+[testing and harness](testing-and-harness.md)). The Down-held blow rises from this stance
+(`A_LOOKDOWN(4)=K_FIRE,K_F1` starts `A_FIGHT_DOWN` from row 4 of these rows) — that is a combat
+law, in [gameplay mechanics](gameplay-mechanics.md).
+
+## THE PICTURE IS A FUNCTION OF THE SIMULATION, NOT OF THE FRAME RATE
+
+This is the engine's determinism law, written once here; every other doc points at it. Physics
+AND the row playback run on a fixed 120 Hz step with a render-frame accumulator (clamped
+substeps); only the FRAME loop runs on the window's clock, and the two are kept apart on purpose,
+so the feel — and the picture — is the same at any frame rate. Ground is the cooked polylines as
+one-way swept surfaces; the tuned jump-feel constants and their tests are game law in
+[gameplay mechanics](gameplay-mechanics.md). Even the camera's smoothing —
+`1 - exp(-rate·dt)` — is fed the simulation's dt and not the frame's, so the view moves with the
+world it is looking at.
+
+The physics tick is the only clock. Nothing in the world advances on the frame's wall clock: no
+state, no respawn, no animation row, and not the end of a run. The row playback advances by
+exactly the steps the loop actually ran, counted off `phys_steps` — one multiply of the whole
+count, so a frame of 6 steps and two frames of 3 give the identical animation time to the bit.
+
+Why it had to be this way: the ROWS — the lion's walk cycle, every animal's, the water of a fall,
+the sparkles, the boulder's roll — once advanced by the wall clock of the frame loop. Two runs of
+one `--steps` scenario therefore ended on different pictures on a loaded machine, which quietly
+broke the promise `--steps` makes in its own help text, and a hitch or a 144 Hz panel changed how
+the game LOOKS — the walk tempo with it — even though the physics was identical. Two more things
+rode the FRAME boundary and came off with it, and these changed the WORLD, not just its picture:
+falling out of the bottom of the map was answered once per frame, so after the drop the lion kept
+falling a few more steps on a slow frame than on a fast one (measured: `--script "w6"` from
+(300,650) goes below y=700 at the same tick every time, but was answered at step 149 in one run
+and 150 in the next, and the two ended 0.2 px apart at step 1100); and the loop and the exit
+check each answered "am I done?" their own way, so the run stopped ON the scripted end or one
+step short of it, at the frame boundary's choice. A fall is now answered on the tick it happens —
+like the out-of-energy respawn next to it — and ONE `sim_target()` number is both where the loop
+stops and what the exit reads (`a_scripted_scenario_ends_on_one_exact_step`). That is what makes
+"the picture at step N is the same picture in every run" true rather than mostly true.
+
+The check: one `--shot` command run unloaded, pinned to one core, and under 16 busy-loops hammering the machine (and nice-19) yields the same sha256 in all three; before the law, idle, water and the plants animated at the frame rate of the machine and the files differed. The scenario that was a coin-flip — `--spawn "300,650" --steps 1100 --script "w6"`, the pit west of spawn: fall, respawn, walk — is every run / one file at BOTH boundaries now (`ef398bac…` ×4 at 1100, `b66bfb6a…` ×4 at 720) where it hashed 3 ways before. This is the check that makes every other `--shot` comparison in the docs worth trusting; the commands are recipes in [testing and harness](testing-and-harness.md).
+
+## Further reading
+
+- [Gameplay mechanics](gameplay-mechanics.md) — the game laws: what the lion and the animals do, combat, throw, jump feel, the climb as played.
+- [Asset pipeline](asset-pipeline.md) — the cook that reads the originals, the manifest, `FORMAT_VERSION` discipline.
+- [Testing and harness](testing-and-harness.md) — runnable recipes for every check named here.
+- [Rendering and camera](rendering-and-camera.md) — sprite-push draw order and the camera laws.
+- [Audio](audio.md) — the Walkman rows and the sound laws.

@@ -651,12 +651,28 @@ Skills: `diataxis-docs` (audit + split), `readme-writing` (new entry README),
       Also noted: the deflation-tempo "built then REJECTED" decision
       (R2449–2458) reads like ADR material — JOURNAL holds it; no new ADR
       required by this plan.)
-- [ ] Create `docs/` split by topic: `architecture.md` (with C4/mermaid
+- [x] Create `docs/` split by topic: `architecture.md` (with C4/mermaid
       diagrams + ADRs kept under `docs/adr/`), `asset-pipeline.md`,
       `rendering-and-camera.md`, `audio.md`, `gameplay-mechanics.md` (the laws),
       `testing-and-harness.md` (the runnable recipes only), `engine-conventions.md`,
       and **`CHANGELOG.md` (or `docs/JOURNAL.md`) holding the append-only dated
       journal entries** currently inside README's giant block.
+      (Eight writers over disjoint files, verified by the orchestrator against
+      the tree: architecture 409 (3 mermaid — containers, real 25-module
+      component map, the 8 real RunState arms — and the exact "Game flow:
+      boot chain, title card, menu, level switch" anchor task 5 needs),
+      asset-pipeline 392 (every printed command re-run rc=0; the cook re-run
+      twice — bundle SHA-identical, git-clean), audio 490 (all 27 canonical
+      rows, 13 400/16 400 Hz law), gameplay-mechanics 403 (constants exist
+      in code: MAX_LIVES=9 et al.), rendering-and-camera 355 (old anchor
+      "The picture's shape" kept), engine-conventions 488 (three duplicated
+      frame-rate-law copies merged to one), testing-and-harness 461 (every
+      recipe RAN; honest updates where README expectations went stale — the
+      timing recipe now ends at the menu by design), JOURNAL 1118 (35 dated
+      entries, days descending, quotes verbatim). Every topic doc ≤490 lines
+      (Exit ~500); fence-aware scan: ZERO stray H1 lines in all eight; the
+      duplicated README↔ROADMAP laws live ONCE in the topic docs, dated
+      story ONCE in JOURNAL.)
 - [ ] README becomes a short entry point: what this is, quickstart, links
       (readme-writing checklist: verified commands only).
 - [ ] AGENTS.md at repo root: build/test/lint commands, commit grammar,
