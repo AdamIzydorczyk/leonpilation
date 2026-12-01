@@ -221,7 +221,8 @@ short ADR if a decision is non-obvious. Update this file's checklist as you go.
 
 ### P0 — Baseline & characterization tests (safety first)
 Skills: `technical-debt`, `tdd-workflow`, `codebase-onboarding` (fresh sessions), `systematic-debugging`.
-- [ ] Commit the pending `opencode.json` + `docs-for-ai` additions (`chore[repo][skills]`).
+- [x] Commit the pending `opencode.json` + `docs-for-ai` additions (`chore[repo][skills]`).
+      (Landed pre-plan as f7ef11b — verified via git log 2026-12-01.)
 - [ ] Debt register: copy §3.2 items into tasks below (that's mostly this doc — keep, don't duplicate).
 - [ ] Add characterization tests for the unprotected flows: title→film→level
       sequencing via the headless harness; key-binding behaviour as a table
