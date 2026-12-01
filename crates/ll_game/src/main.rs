@@ -448,7 +448,7 @@ struct Game {
     /// spider"). They join `balloons` when the supply is cut.
     waiting_balloons: Vec<Balloon>,
     /// The question-mark boxes (`SURPRISE`): authored pickups on the
-    /// same pick verb as the fruit; see `SurpriseBox`.
+    /// same pick verb as the fruit; see `entities::SurpriseBox`.
     surprises: Vec<SurpriseBox>,
     /// The draw those boxes hand from: which effect the next one gives
     /// (see `powerups`, where the pool and its reason are written).
@@ -456,10 +456,10 @@ struct Game {
     /// What the lion is under right now, and how long: the effects a
     /// question-mark box handed over. See `powerups::Powers`.
     powers: Powers,
-    /// The crowns (`KORONA`) and which have turned; see `Crown`.
+    /// The crowns (`KORONA`) and which have turned; see `entities::Crown`.
     crowns: Vec<Crown>,
     /// Where a lost life comes back: the level's start until he reaches
-    /// a crown, that crown's spot afterwards. See `Crown`.
+    /// a crown, that crown's spot afterwards. See `entities::Crown`.
     checkpoint: (f32, f32),
     /// The boulder the current gesture is working on, released at
     /// `pry_push_ticks`; nothing while no gesture is running.
@@ -1447,7 +1447,7 @@ impl Game {
 
     /// The follow camera's view for the CURRENT zoom — and for nothing
     /// else. A window resize never comes through here: what the player
-    /// sees is the zoom's (see `view_size`), so reshaping or
+    /// sees is the zoom's (see `view::view_size`), so reshaping or
     /// fullscreening the window cannot move it.
     fn set_view(&mut self) {
         let Some(level) = self.level.as_ref() else { return };
@@ -2913,7 +2913,7 @@ impl Game {
         // HUD: the authored interface — energy head + lives digits
         // bottom-left, the item slot bottom-right — every pixel and
         // position from this level's `belka.des` belt (see
-        // `hud_sprites`).
+        // `present::hud_sprites`).
         if action != Action::Death {
             sprites.extend(hud_sprites(&self.inventory, level, cam, lion.energy(), self.lives));
         }
@@ -2922,7 +2922,7 @@ impl Game {
         // (the user, 2026-11-30): not inside the world at all. The
         // screen goes black and the deflation plays at the CENTRE of
         // it, at the fraction of the picture its frames held on the
-        // original's screen (see `death_screen_sprites`). The world
+        // original's screen (see `present::death_screen_sprites`). The world
         // and its clock run on behind the black — the deflation is
         // physics ticks like any other state, and animals, water and
         // script keep their seconds — only the picture is the death's.
@@ -5176,7 +5176,7 @@ impl ApplicationHandler for Game {
                 // picture's rectangle and the world it frames are
                 // recomputed from the new size on every frame, and
                 // what the player SEES does not depend on the window
-                // at all (see `view_size`).
+                // at all (see `view::view_size`).
                 if let (Some(renderer), Some(surface)) = (&self.renderer, &mut self.surface) {
                     renderer.configure(surface, size.width, size.height);
                 }
@@ -6760,7 +6760,7 @@ mod tests {
 
     /// …and no machine may run the crown. Its rest state really IS
     /// gated, so the data reads it as a wound set piece — but the
-    /// machine draws the rest frame and waits, so the twist `Crown`
+    /// machine draws the rest frame and waits, so the twist `entities::Crown`
     /// had started on the placement's own animator was never drawn:
     /// the crown marked its spot, said so in the log, and stood there
     /// still for the whole six seconds. One owner per placement, and
@@ -6898,7 +6898,7 @@ mod tests {
     /// The level wrote its question-mark box and its crown the SAME turn:
     /// 31 rows of 200 apiece, the box's `A_IDLE`, the crown's `A_TWIST`.
     /// The engine ran the crown's rows at the state-feed clock
-    /// (`crown_twist_seconds`) and a prop's rest loop at the milliseconds
+    /// (`entities::crown_twist_seconds`) and a prop's rest loop at the milliseconds
     /// exactly as written, so the box turned four times slower than the
     /// crown whose turning it is (the user, 2026-11-30: "increasing
     /// rotation of question mark suprise box, to pace like activated
