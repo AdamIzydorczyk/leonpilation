@@ -726,7 +726,7 @@ the neighbour is absent — fidelity tests that can go quiet on another machine.
   `the_level_carries_its_end_films_verbatim` (disc) and
   `the_level_opens_with_its_own_authored_title_card` (no disc — the
   title card is a still off the level's own `ETAPY` block).)
-- [ ] **J4** Remove the sibling project's name and path from this repo —
+- [x] **J4** Remove the sibling project's name and path from this repo —
   measured 2026-12-01, 13 mentions in 8 files: `README.md:6,46`,
   `docs/testing-and-harness.md:404`, `docs/asset-pipeline.md:25,90,121`,
   `scripts/accept.sh:32`, and the four test paths above. Two of the citations
@@ -739,6 +739,30 @@ the neighbour is absent — fidelity tests that can go quiet on another machine.
   rule: *"this repo names the original game, never a sibling working copy; an
   input it needs is carried here or named by `$LL_CD` with an in-repo
   default."* `docs[repo]: nothing in this repo points at another checkout`
+  (Landed 2026-12-01. `grep -rn 'LL_RECOMPILE' .` outside `.git` now answers
+  only the JOURNAL's dated entries and this plan's own description of the
+  work — no code, test, script, recipe or example names it. Two of this box's
+  counts were stale in the harmless direction: `scripts/accept.sh:32` and the
+  four test paths had already been rewritten by the earlier box, and the
+  README's and asset-pipeline's absolute paths went with the cook-command
+  change in the `chore[repo]` commit, since that command's `<LL_CD>`
+  placeholder is what replaced them. What was left is the two citations of a
+  different kind, handled as asked: the `.IS` pins are stated as this
+  repository's own numbers, with the independent decoder described by what it
+  is rather than by a path, and the `ZARIA.MOD` pin keeps its values (already
+  asserted: 8 016 498 samples, the FNV, `loop_frame == 0`) and its cross-check
+  date 2026-11-30 while losing the checkout's name. Two code comments also
+  lost their citations of this plan's box numbers (`menu.rs`, `extract.rs`): a
+  comment pointing at a box number goes stale the day the box is ticked, and
+  this file says its rules are not for code comments. The examples were run,
+  not guessed — `ll-cook cat` refuses a bare `.DES` (`not an llrs container`),
+  so the descriptor example is a plain `cat` of the carried record, and
+  `ll-cook cat data/original/hd/ETAPY --block ZARIA.01 belka.des` was run
+  against the carried HD twin and printed the belt. The invariant is in
+  AGENTS.md next to the `data/` rule, with its why in the JOURNAL entry for
+  the day: a path into a neighbour's checkout is a claim about someone's disk,
+  and `zaria.rs` had built `../../LL_RECOMPILE/LL_CD` inside this repository
+  and printed skips that read as passes.)
 - [ ] **J5** Say the end state plainly, once, in `docs/asset-pipeline.md`: the
   shipped form of every asset is `assets_cooked/` — pictures cooked to PNG+RON,
   films and audio verbatim — and every byte in it traces to a named original

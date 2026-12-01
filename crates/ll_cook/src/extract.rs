@@ -9,8 +9,8 @@
 //! file under the output root — `.DES` records under `des/`, the rest
 //! under `records/` — and writes a `MANIFEST.ron` naming the original
 //! container, its SHA-256, its size, and what each record is. The
-//! rule that keeps this honest is the same one as J7's fixtures: the
-//! bytes are a **verbatim slice of the original**, never a
+//! rule that keeps this honest is the rule every derived input here
+//! follows: the bytes are a **verbatim slice of the original**, never a
 //! re-encoding, and the record beside them says where they came from.
 //!
 //! The descriptor-name law survives the move: the shipped game names a

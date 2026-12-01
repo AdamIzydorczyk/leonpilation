@@ -45,7 +45,7 @@ pub struct Entry {
 /// verbatim everywhere else, but these belong to no level, so no
 /// bundle carries them: they stay raw, read from `--data`, which is a
 /// local copy of the game's own directory (the six originals are
-/// gitignored and hash-pinned in `docs/provenance.md` — J6). The
+/// gitignored and hash-pinned in `docs/provenance.md`). The
 /// reader (`ll_format::is`, byte-exact against the original's codec)
 /// is the same one the level films ride. A file that is not there is
 /// skipped with a word, exactly as a bundle without a card opens

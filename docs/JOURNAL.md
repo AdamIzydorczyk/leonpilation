@@ -10,6 +10,54 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-01 — This repository names the game, not somebody's checkout
+
+The last of Phase J's paper work: the sibling working copy that was used
+while these formats were being read is no longer named anywhere in this
+repository except in the dated record itself. Measured before: 13
+mentions in 8 files (README, `docs/testing-and-harness.md`,
+`docs/asset-pipeline.md`, `scripts/accept.sh`, and four test paths).
+After: `grep -rn 'LL_RECOMPILE' .` returns two kinds of line — this
+JOURNAL's entries, which are dated and never rewritten, and the plan file
+describing the work it asked for. Nothing in code, tests, scripts,
+examples or command recipes. AGENTS.md now carries the invariant next to
+the `data/` rule.
+
+What replaced each kind of pointer, because deletion would have lost
+something:
+
+- **The paths in the doc's example commands.** They now point at what this
+  repository carries — `data/original/des/ZARIA1.DES` for the descriptor,
+  `data/original/hd/ETAPY --block ZARIA.01 belka.des` for the belt — and
+  at `$LL_CD/…` where a command genuinely needs the CD's bytes. Tested, not
+  assumed: `ll-cook cat` refuses a bare `.DES` (`not an llrs container`),
+  so the descriptor example is the shell's own `cat`, and the HD belt
+  command was run against the carried twin and printed the belt.
+- **`ll_format/tests/is.rs`'s credit to a reference decoder.** The numbers
+  are stated as this repository's own pins, with where they came from
+  described by what it is — an independent python twin of the codec, kept
+  outside this repository — and nothing more. The pins themselves are
+  unchanged: the same FNV-1a-64, the same counts.
+- **`zaria.rs`'s `mod_selftest.c` citation for the `ZARIA.MOD` render.**
+  The test already asserts the values (`8_016_498` samples, the FNV, the
+  loop frame), so the fact survives as a pin; the doc comment now says what
+  it was cross-checked against — an independent module reader, reverse-
+  engineered from the original engine, whose own byte-exactness had been
+  established on a different song — and keeps the date, 2026-11-30.
+- **The two `menu.rs`/`extract.rs` comments that cited the plan's own box
+  numbers** (`J6`, `J7`). The plan is a work order and says its rules are
+  not for topic docs or code comments; a comment that cites a box number
+  goes stale the day the box is ticked. Both now state the rule itself.
+
+Why this is a law and not tidiness: a path into a neighbour's checkout is
+a claim about someone's disk. It broke in the way such claims always break
+— `zaria.rs` built `../../LL_RECOMPILE/LL_CD` inside this repository, found
+nothing, and five pins printed a skip that read as a pass. The input order
+in `docs/testing-and-harness.md` §Input roots and the `chore[repo]` commit
+that took the originals out of the history are what make the claim
+checkable instead: either the bytes are carried here, or `$LL_CD` names
+them, or the run says so.
+
 ## 2026-12-01 — The originals left the history: what the repository is now
 
 The structure plan's J6, taken yes on 2026-12-01 and landed the same day:

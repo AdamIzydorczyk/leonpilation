@@ -1,6 +1,9 @@
-//! `.IS` cutscene decoding against the REAL shipped files. The pins are
-//! the reference decoder's own outputs (`LL_RECOMPILE/tools/is_decode.py`,
-//! the python twin of the live codec traced from the game): a running
+//! `.IS` cutscene decoding against the REAL shipped files. The numbers
+//! here are this repository's own pins; they were read out of an
+//! are this repository's own pins; they were read out of an
+//! independent decoder of the same format — a python twin of the live
+//! codec, traced from the game's own routine, kept outside this
+//! repository — and they are what that decoder printed: a running
 //! FNV-1a-64 (that decoder's seed and prime) over every presented
 //! frame's indexed pixels and its palette, plus the presentation count,
 //! audio length, total hold and derived channels. If any number moves,

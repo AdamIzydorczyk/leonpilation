@@ -446,14 +446,15 @@ fn hd_animacje_holds_the_lion_mov_script() {
     assert!(m.states.contains_key("A_JUMP"));
 }
 
-/// The level's `muzyka=zaria.mod` is a real module, and this engine's
-/// own player plays it EXACTLY as the shipped one does: the FNV below
-/// is the number `LL_RECOMPILE/tools/mod_selftest.c` — the reverse-
-/// engineered engine's module player, whose own RE is byte-exact on
-/// TUNGA — prints over the first 175 s of the same render (checked
-/// A/B on 2026-11-30). The frames count is one whole pass of the
-/// position table, which is the loop: the renderer stops exactly where
-/// the song re-enters a row it has already started.
+/// The level's `muzyka=zaria.mod` is a real module, and the sample
+/// count and FNV below are this repository's own pins for it. They
+/// were cross-checked once — on 2026-11-30 — against an independent
+/// player of the same format: a module reader reverse-engineered from
+/// the original engine, whose own byte-exactness had been established
+/// on a different song. The two agreed over the first 175 s of the
+/// same render. The frame count is one whole pass of the position
+/// table, which is the loop: the renderer stops exactly where the song
+/// re-enters a row it has already started.
 #[test]
 fn zaria_module_plays_bit_for_bit_like_the_shipped_player() {
     let Some(c) = load_container("SOUND") else { return };
