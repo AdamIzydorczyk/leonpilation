@@ -65,6 +65,7 @@ the manifest contract, and the level-descriptor grammar:
 | [docs/testing-and-harness.md](docs/testing-and-harness.md) | runnable scenarios, the `--script` DSL, goldens and accept recipes |
 | [docs/JOURNAL.md](docs/JOURNAL.md) | the dated record — asks, decisions, evidence (append-only) |
 | [docs/adr/](docs/adr/) | architecture decision records |
+| [docs/structure-plan.md](docs/structure-plan.md) | the in-flight structure plan: file sizes, test placement, the catalog (phases A–I; it deletes itself when done) |
 | [AGENTS.md](AGENTS.md) | commands, commit grammar, binding invariants — for agents and humans |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | how contributions are written and verified |
 | [ROADMAP.md](ROADMAP.md) | what each version means, and the dated version journal |

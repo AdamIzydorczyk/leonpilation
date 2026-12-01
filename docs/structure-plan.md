@@ -1,0 +1,822 @@
+# Structure plan — files, sizes, tests, catalog
+
+- Status: accepted, not started
+- Date: 2026-12-01
+- Double-checked against the tree the same day: every count, line number and
+  claim below was re-measured, and the corrections are in. Where a number and
+  the tree disagree, the tree wins — re-run the command printed beside it and
+  fix this file, don't argue from it.
+- Scope: the audit findings of 2026-12-01 (file organisation, file sizes, test
+  placement, ADR mechanism, the level catalog) plus the asset-sourcing rule the
+  same day added: this project carries the original game's assets it needs, in
+  its own shape, with provenance documented — and never points at another
+  checkout. Behaviour is pinned throughout: the only defect fix in the plan is
+  H4's, and every step must leave `./scripts/golden.sh check` and
+  `./scripts/accept.sh check` byte-identical. Otherwise every task is
+  `refactor[…]`, `docs[…]`, `test[…]` or `chore[…]`.
+- How to resume: work the phases in order, take the next unchecked box as the
+  session's task, and tick it in the same commit that lands it. One box = one
+  commit. The decisions in §Decisions must be settled before the tasks marked
+  **DECIDE** run.
+- Line numbers here were read on 2026-12-01 and drift the moment a file is
+  edited: match on the quoted text, or run the `grep` named beside the line.
+- **This file is scaffolding.** It is not a doc, it is a work order. When the
+  last box is ticked or cancelled, the file is deleted and the outcome goes to
+  `docs/JOURNAL.md` — §Phase I is the last phase, and it is what makes this
+  sentence true. A plan that outlives its work becomes a lie people read.
+
+## The register (ranked)
+
+Interest = what this costs every time someone touches the area, measured as git
+churn (commits touching the file, out of 263) times complexity. Ranked, not
+listed: the top rows pay for themselves, the bottom rows are named so they stay
+closed. IDs are the boxes below.
+
+| ID | Area | Measured problem | Interest (evidence) | Principal | Action |
+|---|---|---|---|---|---|
+| D0–D9 | `ll_game/src/main.rs` | 9,424 lines, 207 functions, of which **18 of the repo's 59 oversized ones** are in this one file; `World::load` 385 NLOC / CCN 38; `on_key` 147 NLOC / CCN 67 | touched by **156 of 263 commits** — the highest-churn file in the repo by a wide margin; every feature passes through it | ~5 sittings | pay down now, before v0.2 (options/key-rebind UI lands here) |
+| B1,B2 | docs, scripts, 17 source files | 35 citations of `REFACTOR-PLAN.md`, a file deleted in `d07180d` | every agent and human following a citation hits a dead end; already cost one wasted audit pass | 0.5 | do now |
+| H2 | `assets_cooked/levels.ron` | 3 fields encode one fact; none of `slug == path.file_name()`, path convention, `name == manifest.level.name`, slug uniqueness is checked | one hand-edited entry per level × 11 levels arriving in v0.3, wrong by silence | ~1 h | do now (cheapest real fix here) |
+| A1–A4 | `docs/adr/` | one ADR, 16 citations across 6 files, its laws also stated in `engine-conventions.md` | a decision with two homes drifts; the citation count grows | 1.5 | do now (decision taken) |
+| E1,E2 | `lion.rs::step`, `combat.rs::step_fight` | 390 NLOC / CCN 131; 280 NLOC / CCN 70 / 22 params | `lion.rs` is the 4th-most-churned file (59 commits), `creatures.rs` 5th (45); every verb change re-reads a 390-line function | ~3 | plan it, after D (needs D's call sites) |
+| C1–C4 | test placement | 26 files carry an inline test module, 12,160 lines in total; `main.rs` carries 3,475 test lines / 80 tests; `GAME_RUN` is per-binary | a second windowed test binary, nextest, or an IDE runner breaks the one-window invariant silently | 2–3 | do before D (C is D's safety net) |
+| H4 | `levels.rs::next` | chains on a path string; any spelling difference means "no next level" | reads as a game-flow bug; bites the moment the chain is longer than 1 | ~1 h | do before v0.3 |
+| F1 | `ROADMAP.md` | 1,543 lines / 101 KB | **129 commits** — 2nd-most-churned file; every planning session opens it | 0.5 | plan it |
+| H1,H3,H5,H6 | the catalog's shape | authored files inside the generated tree; CWD-relative path | contradiction in AGENTS.md's own invariants; bites at 12 entries | ~2 | after the H1 decision |
+| J1–J7 | the cook's inputs, this repo's name-for-the-origin, and git's size | 13 mentions of a sibling checkout (`LL_RECOMPILE`) in 8 files; `ll_cook` cannot run on a fresh clone; two fidelity tests skip when that tree is absent (`is.rs:63`, `zaria.rs:216`); the only genuinely missing input is 2.2 MB + ~9 KB — while the six originals this repo *does* carry are 54.4 MiB, 95% of the pack | every fresh machine needs the neighbour placed just so; a skipped test reads as a passing one; the project's identity leans on another repo; clones pay 84 MB of someone else's discs | ~2.5 (J6's rewrite: 0.5) | do it — it is cheap, it makes the asset story self-contained, and it makes the repository small (J) |
+| G1–G3 | no guardrail exists | no CI, only `.githooks/commit-msg`; 59 oversized functions in `src/` today | this plan's result is not held: nothing stops `main.rs` growing back | 1 | last, after D sets honest budgets |
+| — | `ll_format` (10 oversized functions, `is.rs::frame` 130 NLOC / CCN 53; `pcm.rs::decode_row` 121 NLOC / CCN 41) | complex, and **not** in the churn top-20 | low: a parser for a dead format, nobody touches it | high | **leave it** — named so it stays closed |
+| — | `ll_render` (4 functions >60 NLOC, `renderer.rs::new` 169 NLOC) | same | low: stable, unchanged since it landed | — | **leave it** |
+| F2 | cooked art | 135 PNGs, 97 unique, 36 duplicate groups, 786 KB = 18.2% of sheet bytes | 0.79 MB; a `FORMAT_VERSION` bump to save it | 0.5 | **accept the debt**, record the trigger (F2) |
+| F3 | repo size | pack 57.2 MiB, `.git` 132 MB with 2,724 loose objects; **95% of the pack is the six original blobs in `data/`** | clone/fetch time today; after J6, nothing | 0.2 (`git gc`) | **mostly resolved by J6**; LFS only if the cooked films grow — see F3 |
+
+Measured with, so any of it can be re-checked (and re-checked after the paydown,
+which is the point):
+
+```bash
+git log --format= --name-only | grep -v '^$' | sort | uniq -c | sort -rn   # churn
+uvx lizard crates --languages rust          # 1.26.1; offline from the uv cache
+#   over CCN>20 or NLOC>60 in src/: 59 (ll_format 10, ll_cook 10, ll_render 4, ll_game 35)
+#   over NLOC>100 in src/: 18 (ll_format 3, ll_cook 5, ll_render 1, ll_game 9)
+#   over CCN>40 in src/: 8 (ll_format 3, ll_game 5)
+git count-objects -vH; du -sh .git data
+```
+
+Why this order: the debt is concentrated in four files, not in the layout. Docs
+and data carry their own smaller risks — citations that point at deleted files,
+and a catalog whose invariants are stated in rules but not pinned by tests.
+
+Docs and code move together — see §Docs law. A task whose docs are not updated
+in the same commit is not done.
+
+## Docs law (binding for every phase)
+
+The docs are decisions, not prose, so each change carries the docs it
+invalidates. Check the row before committing:
+
+| Change | Must update in the same commit |
+|---|---|
+| a module moves, splits, or is renamed | `docs/architecture.md` §Inside ll_game (the diagram and the seam list) **and** §What is built and what is planned (it currently says the split has not happened), the module's own `//!` header, `AGENTS.md` if it names a path |
+| a plan or roadmap file is archived or deleted | every file that cites it — `grep -rn '<name>' .` must come back empty or point at the archive (this is exactly the Phase B debt) |
+| a file is added to `data/` or `assets_cooked/` by anything other than the cook | `docs/provenance.md` — original path, sha256, size, what it is — and `AGENTS.md`'s `data/` rule if the wording needs to say "unmodified original, vendored by hash" (J1, J2) |
+| a tracked path leaves the repository, or is dropped from its history | `AGENTS.md` (the cook command and the `data/` invariant), `README.md` (its cook recipe and its "read-only original data" sentence), `docs/testing-and-harness.md` (`--data`, `--reference`, and the skip-announcement rule), `docs/asset-pipeline.md` (the tree layout and the verbatim/baked law), `scripts/accept.sh` and `scripts/recipes/*.sh`, `.gitignore`, and the commit-SHA map archived under `docs/archive/` (J6) |
+| a CLI flag or default appears, moves, or changes meaning | `AGENTS.md` ("the truth is `Args`"), `docs/testing-and-harness.md` flag table, `README.md` live scenarios |
+| the catalog or `bake_laws.ron` changes shape or location | `docs/asset-pipeline.md`, `AGENTS.md` invariants (adding-a-level sentence), `assets_cooked/levels.ron` header comment, `crates/ll_game/src/levels.rs` header |
+| `FORMAT_VERSION` bumps | `docs/asset-pipeline.md` contract section, and the `#[serde(default)]` note for the added field |
+| a test moves or is renamed | every citation of its name (`docs/`, code comments, `docs/JOURNAL.md` entries) — test names are citable API |
+| a law is retired, re-homed or rejected | the topic doc that owned it, plus a dated `docs/JOURNAL.md` entry |
+| a plan phase finishes | this file (tick the box, note the measured outcome), `docs/JOURNAL.md` |
+| this plan ends (every box ticked or cancelled) | §Phase I: delete `docs/structure-plan.md`, remove its row from the README docs table and its line from `AGENTS.md`, and put the before/after measurements in `docs/JOURNAL.md` |
+
+Guardrail G2 (§Phase G) makes dangling citations a failing check rather than a
+memory test.
+
+## Verification, on every step
+
+```
+cargo build --workspace
+cargo test --workspace
+cargo clippy --workspace --all-targets      # must stay warning-free
+./scripts/golden.sh check                   # picture and logs byte-identical
+./scripts/accept.sh check                   # clean cook (no warn lines) + routes
+```
+
+Pass condition for a `refactor[…]` commit: empty golden and accept diffs, test
+count unchanged (**383** `#[test]` functions across the crates as measured
+2026-12-01: 61 in `lion.rs`, 80 in `main.rs`'s module, 32 in `creatures.rs`),
+no net growth in production lines. A golden that differs means the step was not
+a refactor — revert, do not debug forward.
+
+---
+
+## Phase A — Retire the ADR mechanism (decision taken: close and remove)
+
+The live content must be re-homed **before** the record is deleted, and no
+commit may leave a citation pointing at a deleted file.
+
+- [ ] **A1** State the two live laws in the doc that already owns the topic.
+  `docs/engine-conventions.md`: extend §Loop words: `GOTO`/`GOTO_REL` with
+  "the two cycle windows (`rows::loop_rows` closed window, `rows::span_loop`
+  span to end of list) stay unfused; fusing one is a behaviour change that
+  needs a re-recorded golden anchor"; extend "The row clock has two feeds"
+  (line ~39) with "the scale is an argument with one home,
+  `rows::TIME_FEED_SCALE`; every call names its scale, `chisel_pass`'s 3.0
+  included". Cite the pinning tests by
+  name: `the_walkman_wait_cycles_only_the_rows_its_own_jump_asks`
+  (`main.rs:6580`), `a_dying_body_repeats_the_rows_its_own_death_asks_for`
+  (`creatures.rs:2298`).
+  Commit: `docs[game][rows]: state the window and feed-scale laws in their doc`
+- [ ] **A2** Replace the rule that creates ADRs. In `AGENTS.md`, the invariant
+  line reading "write an ADR under `docs/adr/` FIRST (see 0001 for the
+  template)" → "a change that would contradict a docs law: the law's doc
+  carries the why; if the why is new, write it there and add a dated
+  `docs/JOURNAL.md` entry", and the same sentence in `README.md` ("a change
+  that would contradict one writes an ADR first"). Replace
+  `docs/architecture.md` §ADRs (383-402) with a **decision-home table**: rows →
+  `engine-conventions.md` + `rows.rs` module docs; level-is-data →
+  `level_seam.rs` + AGENTS; the accept bar → `asset-pipeline.md`; rejected
+  tunings → JOURNAL `REJECTED` entries; the flow → `opening_flow.rs` +
+  architecture.md.
+  Commits: `docs[repo]: decision homes replace the ADR mechanism`
+- [ ] **A3** Delete `docs/adr/0001-one-rows-module-with-explicit-feed-scales.md`
+  and rewrite its citations to name the law's home — **16 of them in 6 files**,
+  measured 2026-12-01 with `grep -rn 'ADR 0001\|adr/0001' crates docs README.md`
+  (ignore this plan's own mentions):
+  `rows.rs` (7, 16, 37, 104, 161, 181), `creatures.rs` (717, 875, 1195),
+  `combat.rs` (39), `entities.rs` (320), `playback.rs` (20),
+  `docs/architecture.md` **four** places (176, 368, 391 — a markdown link —
+  and 398-402, the "live decision" bullet), and `README.md`'s `docs/adr/` row.
+  The `docs/adr/` directory goes with the file; git does not track an empty one.
+  Commit: `docs[repo][adr]: retire the ADR record; citations name the law's home`
+- [ ] **A4** `docs/JOURNAL.md`: record why the mechanism is retired (single
+  owner; the JOURNAL is already the dated decision trail; a second home for a
+  decision duplicates it), and the trigger to bring it back: a decision that
+  spans two crates, or an irreversible change to `FORMAT_VERSION` / the cooked
+  contract.
+  Commit: `docs[repo]: record retiring the ADR mechanism`
+
+Hatch if the decision changes: `git mv docs/adr/…md docs/archive/` instead of
+deleting, and point the citations there. One extra command, nothing else
+changes. Deletion is only safe because A1 lands in the same push as A3.
+
+## Phase B — Restore the citations the retired plan still owes
+
+`REFACTOR-PLAN.md` was deleted in `d07180d` ("docs[repo]: delete the finished
+refactor plan"). Measured 2026-12-01: **35 occurrences in 22 live files** —
+`ll_cook/src/{pipeline,manifest,bake_laws}.rs`, `ll_cook/tests/schema.rs`,
+`ll_game/src/{inputs,main,view,present,combat,entities,level_build,keymap,config,levels,menu}.rs`,
+`ll_game/tests/{opening_flow,level_seam}.rs`, `ROADMAP.md:1446`,
+`scripts/{golden.sh:2,32,accept.sh:2,recipes/zaria-02.sh:2}`,
+`docs/JOURNAL.md:37`, plus the ADR file itself (deleted by A3). Do B **before**
+A3, or this repo will hold two sets of dangling references instead of one.
+
+- [ ] **B1** `mkdir -p docs/archive` (the directory does not exist), then
+  `git show d07180d^:REFACTOR-PLAN.md > docs/archive/REFACTOR-PLAN.md` — 804
+  lines — with a header: `Status: retired — the plan completed 2026-12-01
+  (P0-P8); its phases live as commits; the dated story is docs/JOURNAL.md`.
+  Commit: `docs[repo]: archive the retired refactor plan`
+- [ ] **B2** Point the citations at the archive: `docs/architecture.md:92`
+  ("in the git log" → the path), `scripts/golden.sh:2,32`,
+  `scripts/accept.sh:2`, `scripts/recipes/zaria-02.sh:2`, `ROADMAP.md:1446`,
+  the code comments, and `docs/JOURNAL.md:37`. The JOURNAL is append-only:
+  fixing a **path** in an old entry is not editing history, so rewrite the
+  mention to the archive path and change no claim. Do not rewrite the citation
+  inside `docs/adr/0001-…md` — A3 deletes that file.
+  Commit: `docs[repo]: point the plan citations at the archive`
+## Phase C — Tests: colocated stays, placement follows size
+
+The decision to write down (in `docs/testing-and-harness.md`): inline
+`#[cfg(test)] mod tests` is the default, and `tests/` stays the process
+boundary for flow and characterization. One sentence of why: `ll_game` has no
+library target, and the pins that matter are exact tick and float values —
+external tests would force `pub` on engine internals and turn a binary's
+innards into an interface. Also: test function names are citable API, so a
+rename is a `docs`+`test` commit that fixes the citations too.
+
+- [ ] **C1** `crates/ll_game/tests/common/mod.rs`: one harness for the
+  process-boundary tests. Measured 2026-12-01: `repo_root()` is defined once,
+  at `level_seam.rs:14`, while `opening_flow.rs` repeats the same expression
+  `Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")` **inline at seven
+  places** (42, 78, 237, 276, 315, 347, 398); `GAME_RUN` (`opening_flow.rs:23`)
+  and `has_display()` (`:28`) exist only there, and `ll_render/tests/offscreen.rs`
+  has its own inline "skip: no GPU adapter" convention at three sites. One
+  helper per concept — repo root, display/adapter check, run-the-binary, and the
+  teardown wait — so the code and `docs/testing-and-harness.md` cannot drift.
+  Commit: `test[game][harness]: one shared harness for the windowed scenarios`
+- [ ] **C2** State the scope of the one-window guard, then widen it. Today
+  `GAME_RUN` is per-test-binary and that is sufficient only because
+  `opening_flow.rs` is the only windowed binary (`level_seam.rs` runs
+  `--shot`, `ll_render/tests/offscreen.rs` needs a GPU adapter but no
+  window) **and** plain
+  `cargo test` runs test binaries one at a time. Nextest, an IDE runner, or a
+  second windowed binary breaks the AGENTS.md invariant silently. Document it
+  in `docs/testing-and-harness.md` §The rules every harness run follows,
+  adding a "Windowed test conventions" subsection (that subsection does not
+  exist yet), then take a cross-process lock (a lockfile under `target/`,
+  cross-process lock (a lockfile under `target/`, stale-PID reclaim, ~25 lines,
+  no new dependency) used by every windowed run.
+  Commits: `docs[game]: state the scope of the one-window guard`,
+  `test[game][harness]: a cross-process lock for the windowed runs`
+- [ ] **C3** Split oversized inline test modules into a submodule file:
+  `#[cfg(test)] mod tests;` in `lion.rs` → `crates/ll_game/src/lion/tests.rs`
+  (2,749 lines); same for `creatures.rs` → `src/creatures/tests.rs` (1,299).
+  Split by subject (`lion/tests/verbs.rs`, `lion/tests/water.rs`) only past
+  ~1k lines. Write the threshold into `docs/testing-and-harness.md`: an inline
+  test module over ~600 lines becomes `tests.rs`. `main.rs`'s 3,475 test lines
+  fall out of Phase D.
+  Commits: `refactor[game][lion]: the lion's tests move to their own file`
+  (+ the same for `creatures`)
+- [ ] **C4** **DECIDE.** Library target: `crates/ll_game/src/lib.rs` with
+  `pub mod` for the engine modules, `main.rs` reduced to argument parsing and
+  `ll_game::run()`. It buys in-process engine tests and lets the **four**
+  hardcoded reference-tree paths (`ll_format/tests/is.rs:58`,
+  `ll_cook/tests/cook_e2e.rs:16`, `ll_game/tests/level_seam.rs:22`, and
+  `ll_format/tests/zaria.rs:211`, which builds `../../LL_RECOMPILE/LL_CD`
+  relative to `CARGO_MANIFEST_DIR`) collapse into one helper honouring
+  `$LL_CD` the way `scripts/accept.sh` already does — and Phase J is what gives
+  that helper its default, which must be **inside this repo**: decide C4 and J2
+  together, because with J2a the tests need no external tree at all. Cost: a
+  wider `pub`
+  surface. Do it for harness portability, not for tidiness; if declined, skip
+  it and keep the hardcoded paths as a known limitation.
+  Commit: `refactor[game]: a library target for the engine, main as the launcher`
+
+C3 is pure movement: identical test names, counts and output is the check. The
+mechanics, so nobody re-derives them: `lion.rs`'s tests move to
+`crates/ll_game/src/lion/tests.rs` and `lion.rs` keeps one line,
+`#[cfg(test)] mod tests;`; because the moved file is the **same module**, its
+`use super::*` still sees private items and no test body changes. A crate root
+behaves the same way: `mod tests;` in `main.rs` resolves to `src/tests.rs`.
+Never `#[path]` — the default layout is the convention.
+
+## Phase D — Split `main.rs` (9,424 → ~300 lines)
+
+- [ ] **D0** **DECIDE — a contradiction this plan would otherwise walk into.**
+  `docs/architecture.md` records the target layout as **directories**
+  (`app/`, `state/`, `level/`) and says twice that lifting `App` / `World` /
+  `RunState` out of `main.rs` into them is the planned, undone move — §Inside
+  ll_game (92-96 and 181-183) and §What is built and what is planned (373-375).
+  Everything else in this phase writes **flat module files** (`config.rs`,
+  `state.rs`, `flow.rs`, `world.rs`, `present.rs`), which is what the tree is
+  and what the diagram at 98-150 already draws. Doing D1-D9 without settling
+  that would contradict the docs — and A2 removed the ADR as the place that
+  used to hold such a choice, so the settling is a docs edit plus a JOURNAL
+  entry. Recommendation: **flat** — it matches the 25 modules `ll_game/src`
+  holds today, each named by path somewhere in the docs; it keeps `mod` paths
+  stable, and it avoids moving these files twice.
+  Then rewrite 92-96, 181-183 and 373-375 to state the flat layout as the
+  target and say the directory spelling was dropped, and date it in the JOURNAL.
+  If directories win instead, D1-D9 land under `app/`, `state/`, `level/` and
+  the diagram is redrawn in the same commits; nothing else here changes.
+  Commit: `docs[repo][layout]: name the flat module layout as the target`
+
+With D0 taken, the rest of this phase is the split itself.
+
+- [ ] **D1** `Args` (88-284), `parse_wh`/`parse_xy`/`parse_item`,
+  `spawn_point` → `config.rs` (matching `ll_cook`'s `cli.rs`). Update
+  AGENTS.md's "the truth is `Args` in `crates/ll_game/src/main.rs`" and the
+  flag table's home in `docs/testing-and-harness.md` in the same commit.
+  ~300 lines. `refactor[game][config]: the launch surface lives with the configuration`
+- [ ] **D2** `sim_target`, `run_shot`, `done` → `harness.rs`;
+  `docs/testing-and-harness.md` names the new home. ~200 lines.
+  `refactor[game][harness]: the measurement path out of the frame loop`
+- [ ] **D3** `RunState` (1417), `Game` struct (1331), `MenuFrame`, `TitleShow`
+  → `state.rs`; the flow diagram note in `docs/architecture.md` §Game flow.
+  ~150 lines. `refactor[game][state]: the run-state table out of main`
+- [ ] **D4** Screen flow: `init`, `frame_boot`/`next_boot`/`skip_boot`/`start_boot_screens`,
+  `frame_title`/`show_title`/`finish_title`, `frame_menu`/`show_menu`/`menu_cursor`/`start_selected`,
+  `start_film`/`frame_film`/`finish_film`, `start_level`/`level_chain_on`/`ending_level`/`plays_films`
+  → `flow.rs`, beside the existing `menu.rs`/`films.rs`; the architecture
+  diagram's `screens` family gains the node. ~520 lines.
+  `refactor[game][flow]: one module per screen of the run`
+- [ ] **D5** `World` struct (441) + `impl World` (695-1331) → `world.rs`; the
+  classification inside `World::load` (385 NLOC, CCN 38) → `level_build.rs`,
+  the module the docs already call "the one classification pass". Update the
+  seam list in architecture.md. ~890 lines.
+  `refactor[game][world]: the level's ownership moves out of main`
+- [ ] **D6** Presentation: `lion_playback`, `set_lion_playback`,
+  `placement_sprites`, `backdrop_sprites`, `air_and_ground_sprites`,
+  `build_frame`, `figure_and_interface`, `backdrop_tiles`/`backdrop_anchor`/`plane_shift`,
+  `lion_sheet_name`/`lion_sheet`/`lion_body`/`row_art_state` → `present.rs`
+  ("what things look like"). ~700 lines.
+  `refactor[game][present]: the frame assembles in present`
+- [ ] **D7** Simulation methods and the free functions that already have a
+  owner: `step_lion`/`step_verbs`/`step_bodies`/`step_machines`/`physics_tick`/`tick_input`/`restart_fresh_pose`/`reset_lion`;
+  `start_throw`/`step_throws`/`thrown_box` → `thrown.rs`;
+  `tick_gadgets`/`gadget_box`/`climb_zone`/`ground_line_*` → `gadgets.rs`;
+  `power_effects`/`grant`/`start_powers`/`steer_input`/`ARMOR_*` → `powerups.rs`;
+  `find_timeline`/`look_timeline`/`object_state_timeline`/`climb_pace_*`/`offered_climb_pace`/`stretch_deflation` → `playback.rs`;
+  `start_pry`, `water_this_tick`, `push_lion_off_bodies`, `boxes_hit` →
+  `mechanics.rs`/`combat.rs`. ~1,000 lines, one commit per receiving module:
+  `refactor[game][verbs]`, `[thrown]`, `[gadgets]`, `[powerups]`, `[playback]`
+- [ ] **D8** `on_key` (147 NLOC over 1601-1809, CCN 67): the dispatch stays with
+  the state
+  that owns the window; each action's handler moves to the module that owns the
+  action; `keymap.rs` remains the table of what a key *can* mean. ~250 lines.
+  `refactor[game][input]: key meaning stays in the key map, handling goes to its owner`
+- [ ] **D9** `mod tests` (5951-9425, 3,475 lines, 80 tests) distributed to the
+  modules under test, most of it into the `tests.rs` files D1-D8 created;
+  `docs/architecture.md` "each carrying its own tests" stays true. One commit
+  per receiving module.
+
+Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
+(~250 lines). Then update architecture.md: the diagram, the seam list, and the
+"What is built and what is planned" paragraph.
+
+## Phase E — The two hot functions
+
+- [ ] **E1** `combat.rs::step_fight` — 280 NLOC, CCN 70, 22 parameters:
+  Introduce Parameter Object into the existing `FightKit`; the branches stay
+  verbatim. `refactor[game][combat]: the fight's state is one kit, not twenty-two arguments`
+- [ ] **E2** `lion.rs::Lion::step` — 390 NLOC, CCN 131, the worst function in
+  the repo. First confirm every verb has a pin among the 61 lion tests and the
+  golden anchors, and add characterization pins where one is missing; then
+  extract one function per verb (`step_walk`, `step_jump`, `step_climb`,
+  `step_swim`, `step_fight_hand`, …) behind a single dispatch; the row and
+  tempo interactions stay in the caller so every `rows::` call keeps naming its
+  scale (the law from A1). One commit per verb. Any golden diff: stop.
+  `refactor[game][lion][verbs]: one verb per step` ×N — after D7.
+
+## Phase F — Remaining file-size items
+
+- [ ] **F1** **DECIDE.** Split `ROADMAP.md` (1,543 lines / 101 KB, 129
+  commits) into `docs/roadmap/index.md` + `v0.1.md`, `v0.2.md`, `v0.3-0.9.md`,
+  `v1.0.md`, `v1.x.md`; the root file becomes a short index whose `(live: …)`
+  entries still resolve. Update `AGENTS.md`'s ROADMAP wording, the README docs
+  table, and every `ROADMAP v0.x` citation in code comments. Recommend
+  `docs/roadmap/`, since AGENTS.md says documentation lives in `docs/`.
+  `docs[repo]: the roadmap splits by version`
+- [ ] **F2** Record why the cooked tree keeps aliased art, so nobody redoes the
+  arithmetic: 135 sheet PNGs, 97 unique, 36 duplicate groups, 786,250 bytes
+  duplicated = 768 KiB of 4.33 MB of sheet bytes (18.2%). **Recommendation: do
+  not dedup** — content-addressed names plus manifest indirection would be a
+  `FORMAT_VERSION` bump and a less inspectable bundle, to save 768 KiB. Say so
+  in `docs/asset-pipeline.md`, with the trigger to reopen: sheet bytes past
+  ~20 MB or a per-level bundle that no longer fits the download budget.
+  `docs[cook]: why the cooked tree keeps aliased art`
+- [ ] **F3** **DECIDE — and the answer is very likely "no".** Measured
+  2026-12-01: the pack is 57.2 MiB, `.git` is 132 MB, of which 73 MiB is 2,724
+  loose objects that were never gc'd — so the first move is `git gc`, and the
+  second is **J6**, which removes the six originals that account for 54.4 MiB of
+  the 57.2 MiB pack. After J6 this repository is a few MiB and git-lfs is a
+  mechanism in search of a problem. What could still make it worth revisiting is
+  the cooked films: they are verbatim originals inside the bundle (25 MB for
+  ZARIA, ~83 MB more as the remaining levels land). If that growth is ever the
+  pain, the honest choices are LFS on `assets_cooked/**/*.is` or a per-level
+  asset download — and note the tension before choosing either: the goldens and
+  `accept.sh check` read those files, so an LFS checkout becomes a prerequisite
+  for the harness. One history rewrite, at J6 — not two.
+  `chore[repo]: large cooked assets move to LFS` (only if the films hurt)
+- [ ] **F4** Move `creatures.rs::step` (157 NLOC, CCN 53, switch-on-species)
+  out of this plan and into the v0.3 roadmap as its first task: it becomes
+  cheap exactly when the next levels' animals arrive. `docs[repo]`
+
+## Phase G — Guardrails
+
+- [ ] **G1** `scripts/size.sh` — a size ratchet in the existing `scripts/`
+  style (bash, a `record`/`check` pair like `accept.sh`), over
+  `uvx lizard --languages rust` (1.26.1, verified to run offline from the local
+  uv cache). Baseline, measured today: 59 functions in `src/` over CCN>20 or
+  NLOC>60 (ll_format 10, ll_cook 10, ll_render 4, ll_game 35), 18 of them over
+  100 NLOC. Budgets go in a file a shell can read — `scripts/size-budget.tsv`
+  (path, max file NLOC, max function NLOC, max CCN) — **not** RON: RON needs a
+  parser and this is bash. Cover `tests/` and `tests.rs` too: a 2,749-line test
+  file is still a file. Wire it into `scripts/accept.sh check` — there is no CI
+  (no `.github`, only `.githooks/commit-msg`), so the accept harness *is* the
+  gate. A second axis, cheap and worth having after J6: the weight of the tree
+  itself — the largest file in `HEAD` (`git ls-tree -rl HEAD`), failing on a new
+  file over a stated ceiling, so an 84 MB original cannot quietly come back.
+  Set the budgets **after** Phase D, so the check is honest; ratchet down
+  as E lands. Document it in `docs/testing-and-harness.md`.
+  `chore[harness]: a size ratchet in the accept harness`
+- [ ] **G2** `scripts/refs-check.sh` — fail on any reference to a path that is
+  not in the tree: a `docs/…md` link, an `ADR NNNN`, a retired plan's phase ID
+  (`REFACTOR-PLAN P5`, `§6`), a test name that no longer exists, **and any path
+  that leaves the repository** (`LL_RECOMPILE/…`, `/home/…/other-project/…` in
+  code, scripts or docs — J4's rule as a check rather than a habit). This is
+  the guard against the Phase B rot, and it matters more once ADRs are gone and
+  citations point straight at docs. A few paths are exempt by design —
+  `docs/JOURNAL.md` and `docs/archive/**` are dated records and are allowed to
+  name things that no longer exist; `docs/structure-plan.md` is exempt while it
+  is live, since its subject is partly those very references (I3 removes it, and
+  with it the last mentions). Everything else must resolve. Wire it into
+  `accept.sh check`. `chore[harness]: citations must resolve`
+- [ ] **G3** Enable the length lint, last, and share one budget with G1: set
+  `max-lines` in `clippy.toml` and add `#![warn(clippy::too_many_lines)]` to
+  the four crate roots. Expect roughly 18 warnings on today's tree (lizard's
+  measure of >100 NLOC: ll_format 3, ll_cook 5, ll_render 1, ll_game 9) — get
+  the true count by running clippy with the lint on *before* choosing the
+  number, since clippy counts differently. AGENTS.md requires warning-free
+  clippy, so this cannot land before D; any survivor after D and E carries a
+  named `#[allow(clippy::too_many_lines)]` whose comment names the law or the
+  roadmap entry that justifies it — that allow-list is the live edge of the
+  debt register, and G1 must not be looser than `clippy.toml`. A test or a line
+  in `size.sh` should fail if the two budgets disagree.
+  `chore[repo]: the length lint is on, with one shared budget`
+
+Each paydown needs the guardrail that stops it coming back, or the next
+feature re-creates it. The pairing, so none is left implicit:
+
+| Paydown | Guardrail that holds it |
+|---|---|
+| D — `main.rs` split | G1's per-file budget on every file; G3's length lint. A 9,000-line file may not reappear, and if a new 2,000-line module appears instead of nine 300-line ones, the check says so |
+| E — the hot functions | G1's per-function NLOC/CCN ceiling, ratcheted as each verb is extracted; any exemption names a law |
+| C — test placement | G1 covers `tests/` and `tests.rs`: a 3,000-line test file fails the same check as a 3,000-line source file |
+| A, B — citation rot | G2, run from `accept.sh check` |
+| H — catalog invariants | the H2/H5 tests themselves, plus the level-adding seam test `level_seam.rs` already pins; a wrong `levels.ron` becomes a red test, not a game bug |
+| J — self-contained inputs, originals out of history | G2 rejects any path that leaves the repository, and `docs/provenance.md` carries a sha256 for every input the cook reads, so a substituted or edited original fails a pin instead of passing quietly; G1's largest-file-in-`HEAD` ceiling means a removed 20 MB original cannot come back by accident |
+| the plan itself | Phase I: the file is deleted, refs-check proves nothing points at it, and the numbers are recorded before it goes |
+
+## Phase H — The level catalog
+
+What is right and must stay: the catalog is data and the menu *is* the catalog
+(no hidden filter); unknown fields are refused at every level
+(`deny_unknown_fields`); an unknown slug is refused by naming what exists; the
+`next()` chain is answerable from the list alone; `the_shipped_catalog_names_what_exists`,
+`a_level_is_asked_for_by_path_or_by_slug`, `the_next_level_is_the_catalogs_order`
+and `a_typo_anywhere_in_the_catalog_is_refused` already pin it.
+
+What to fix, ranked:
+
+- [ ] **H1** The rules contradict each other. `assets_cooked/levels.ron` and
+  `assets_cooked/bake_laws.ron` are **authored** files inside the directory
+  AGENTS.md says must never be hand-edited: "Never edit `assets_cooked/` by
+  hand" next to "Adding a level = its data + one `assets_cooked/levels.ron`
+  entry". Nothing generates `levels.ron` (no writer in `ll_cook`), and
+  `bake_laws.ron` is an *input* to the cook that lives in the cook's *output*
+  directory — which is why `level_seam.rs` must read the laws out of the
+  shipped tree before cooking into a staged one. Decide one shape (DECIDE, then
+  one commit each):
+  - **H1a (recommended)** move the authored files out of the generated tree:
+    `catalog.ron` and `bake_laws.ron` at the workspace root, or
+    `cook/{catalog.ron,bake_laws.ron}`; `assets_cooked/` becomes purely
+    generated output and the AGENTS.md sentence stops being a lie. Touches:
+    `levels.rs:46` (`Catalog::FILE`), `bake_laws.rs` load path, the `ll_cook`
+    CLI's `--bake-laws` default (`cli.rs:49`), `scripts/accept.sh`,
+    `scripts/recipes/*.sh`, `level_seam.rs`, `opening_flow.rs:41,417`,
+    `docs/asset-pipeline.md` (including line 363, which asserts the tree is
+    never hand-edited), `docs/architecture.md`, `AGENTS.md`, `README.md`.
+    `refactor[cook]: authored cook inputs move out of the generated tree`
+  - **H1b (cheaper)** keep the layout and state the exception honestly:
+    "`assets_cooked/` is generated, except `levels.ron` and `bake_laws.ron`,
+    which are authored and never generated." Fixes the rule, not the commingle.
+    `docs[repo]: name the authored files in the cooked tree`
+- [ ] **H2** The catalog's duplicated facts are unpinned. `slug`, `name` and
+  `path` encode the same thing twice (the slug IS the directory name, the path
+  is `assets_cooked/<slug>` by convention) and `name` also lives in
+  `manifest.level.name`, which the cook writes from `--level`. No test checks
+  `slug == path.file_name()`, `path == assets_cooked/<slug>`, catalog `name ==
+  manifest.level.name`, or slug uniqueness. Extend
+  `the_shipped_catalog_names_what_exists` in `levels.rs:115` to read each
+  listed bundle's `manifest.ron` and check all four. Cheapest real fix in the
+  plan: it turns a hand-edited file into a checked one, at 12 entries' worth of
+  risk in v0.3. `test[game][levels]: the catalog matches the bundles it lists`
+- [ ] **H3** Shrink the data, once the checks exist. With H2 in place, `path`
+  and `name` become derivable: keep `slug`, derive `assets_cooked/<slug>`,
+  take the display name from the manifest, and keep `path`/`name` as optional
+  `#[serde(default)]` overrides for a staged tree (which is exactly what
+  `level_seam.rs:45-51` hand-edits today). Contract discipline: the additive
+  fields carry `#[serde(default)]` per AGENTS.md; the catalog has no
+  `format_version` of its own, so state in `docs/asset-pipeline.md` that the
+  catalog schema is pinned to the crate, not versioned like a bundle.
+  `refactor[game][levels]: a level entry is its slug`
+- [ ] **H4** `levels::next()` matches on `l.path == current`
+  (`levels.rs:70`), where `current` is `args.bundle()` — a user-supplied
+  `--assets` string or the catalog's own path. Any spelling difference
+  (`./assets_cooked/zaria-01`, an absolute path, a symlink) silently means
+  "there is no next level", which reads as a game-flow bug instead of a data
+  bug. Make `bundle()` return the resolved `Level` (identity, not just a path)
+  so the run carries its slug, and chain on slug. Pin it with a test using a
+  differently spelled path. `fix[game][levels]: the level chain follows the slug, not the spelling`
+- [ ] **H5** Order is implicit file position, which is fine for one entry and
+  thin for twelve. Before v0.3 lands the remaining levels "grouped by world",
+  add an explicit check that the catalog's order matches the authored
+  `WORLD.NN` numbering (the same reading `levels.rs:59-68` documents), and add
+  `world: #[serde(default)]` when the menu actually groups by it — data, not
+  `ll_game` changes, per the seam that `level_seam.rs` pins.
+  `test[game][levels]: the catalog's order is the authored order`
+- [ ] **H6** The catalog path is working-directory relative (`levels.rs:46`),
+  so the game only runs from the workspace root; tests route around it with
+  `CARGO_MANIFEST_DIR` and `level_seam.rs` needs `current_dir(&staged)`.
+  **DECIDE**: resolve upward from the executable, or accept an explicit
+  assets-root. Note AGENTS.md says "don't invent CLI flags" — the flag is a
+  proposal needing a decision, and a new flag means the flag table in
+  `docs/testing-and-harness.md` and the "truth is `Args`" rule both move. Tied
+  to C4: a library target makes a root-parameterised loader trivial
+  (`ll_game::run(root, args)`), which is why C4 decides first.
+  `refactor[game][levels]: the catalog is found, not assumed`
+- [ ] **H7** `docs/asset-pipeline.md:281-289` states two rules side by side and
+  never reconciles them: "every addition bumps the version and carries
+  `#[serde(default)]`, so an old bundle still parses with engine defaults" and
+  "the loader refuses a mismatched bundle outright" (`assets.rs:22` is exact
+  equality). So an old bundle that would parse is still refused and must be
+  re-cooked. Say which rule governs and why: either "one engine, one format —
+  re-cook, and the version number exists to make a stale bundle loud" (cheap,
+  honest, recommended for a one-level tree), or widen the gate to a supported
+  range (`MIN_FORMAT <= v <= FORMAT_VERSION`) and name what the floor tolerates.
+  Whichever way, the reason goes in the doc — this is the class of decision the
+  retired ADR mechanism used to hold.
+  `docs[cook]: the format gate and why it is exact`
+
+## Phase J — The original game's tree stops being a neighbour
+
+The user's ask, stated as a law: **this repo carries the assets it needs, in
+this project's own shape, and documents where each one came from in the original
+game.** It never depends on, or names, a sibling working copy. Provenance is
+required; a path into someone else's checkout is not.
+
+Measured 2026-12-01 — the dependency is smaller than it looks:
+
+| What this repo reads outside itself | Size | Status |
+|---|---|---|
+| `data/{ETAPY,ANIMACJE,SOUND,INTRO_P.IS,LOGO.IS,PRAWA.IS}` | 84 MB | **already here**, and byte-identical to the CD tree's copies (sha256 of all six matches `…/LL_CD/LEO/`) |
+| `assets_cooked/zaria-01/films/{koniec,zaria1}.is` | 25 MB | **already here**, byte-identical to the original `KONIEC.IS` / `ZARIA1.IS` — films ride the bundle verbatim, so a cooked level's films need no second copy |
+| `LEO_HDD/ETAPY` + `LEO_HDD/ANIMACJE` | 252 KB + 1.96 MB | **missing.** A different, much smaller file than the CD's (different sha256): the level's text layer — `ZARIA1.DES`'s `belka.des`, `sample.des` |
+| `LEO/LEVELDES` | 431 MB file | **missing, but almost nothing inside it.** `ll-cook dump` says `actual=17` records: 15 chapter `.DES` (0x1b2–0x1f0 bytes each) plus `ENG`/`GER`/`POL`/`POL.ORG` — about 9 KB of content in 431 MB of gap (`data@0x19b9b194`) |
+| the films this repo does not carry yet | ~83 MB | `LEO/` holds 15 `.IS` films, 141 MB. Five are already here (3 in `data/`, 2 verbatim in the cooked bundle); the other 10 — AUTORZY, ENA1, ENA2, KADMAR1, KADMAR2, KARA, LONA, RAN, SADES, ZARIA2 — total 82,765,826 bytes and are needed only when their level cooks, after which the bundle carries them verbatim, as with ZARIA |
+
+What those bytes cost git, measured 2026-12-01 with `git verify-pack -v
+.git/objects/pack/*.idx`, `git cat-file --batch-check` over
+`git rev-list --objects --all`, and `git count-objects -vH`:
+
+| | working tree | blobs in history | compressed |
+|---|---|---|---|
+| `data/` — the six originals | 84 MB | 6 (one version each) | **54.4 MiB — 95% of the 57.2 MiB pack** (INTRO_P.IS 28.7, ANIMACJE 11.6, ETAPY 9.6, SOUND 5.0, LOGO.IS 1.2, PRAWA.IS 1.0) |
+| `assets_cooked/` | 31 MB | 208 (re-cook versions accumulate) | 25 MB of it is the two verbatim films; the rest is code-sized |
+| code, docs, scripts | ~2 MB | ~1,200 | under 3 MB |
+| `.git` total | — | — | **132 MB**: pack 57.2 MiB + 73 MiB of loose objects (2,724, never gc'd) |
+
+So this repository's size *is* the original game's raw blobs, and the derived
+stuff — the part that is this project — is under 3 MB compressed. That is the
+arithmetic behind J6: the originals come in, get used once, and then leave the
+history as well as the working tree.
+
+So the genuinely external input for the levels that exist here is about
+**2.2 MB plus 9 KB**; the films for the levels that do not exist here yet are
+~83 MB and arrive one level at a time, inside their bundle. And the picture is
+worse than the size suggests: `ll_cook` cannot run on a fresh clone at all,
+and `zaria1_the_chapter_film_decodes_frame_for_frame` (`is.rs:63`) and
+`zaria1_level_descriptor_from_leveldes` (`zaria.rs:216`) **skip silently** when
+the neighbour is absent — fidelity tests that can go quiet on another machine.
+
+- [ ] **J1** `docs/provenance.md` — the map, and the only place the original's
+  paths appear: for every file this repo carries or needs, its path in the
+  original game (CD vs HD install — say what those two trees *are*), a one-line
+  description of what it is, its sha256, and where it lives here (`data/…`,
+  `assets_cooked/…`, or "not carried yet"). State up front what the game is
+  (Lew Leon, Longsoft, 1997, PL) and that every byte in `data/` is an
+  unmodified original, with the hashes as the proof. Add the row that
+  `docs/asset-pipeline.md`'s "verbatim or baked" law already draws, and point
+  it here instead of restating it. Also record the open question a human owns:
+  the redistribution status of carrying a 1997 commercial game's binaries in a
+  public repo — one paragraph, no invented licence.
+  `docs[repo]: provenance — where every asset came from in the original game`
+- [ ] **J2** **DECIDE — the shape of the in-repo inputs.** Options, with their
+  cost:
+  - **J2a (recommended)** make the repo authoritative and small: vendor
+    `LEO_HDD/ETAPY` + `LEO_HDD/ANIMACJE` (2.2 MB) under `data/original/hd/`,
+    and add `ll-cook extract --container LEVELDES`, a one-off command that
+    writes the 17 records into `data/original/des/<name>` byte-for-byte plus a
+    `data/original/MANIFEST.ron` (original path, sha256 of the original
+    container, size, what each record is). The cook then reads the records it
+    needs from here; the 431 MB file stays where it is, identified by hash.
+    Cost: one small subcommand, and `pipeline.rs:66-67` gets a second search
+    order (in-repo first, `--reference` as an override for re-verification).
+  - **J2b** vendor the whole `LEO/` tree (600 MB). Honest, dumb, and it makes
+    git-lfs (F3) mandatory, to gain 431 MB of padding nobody reads.
+  - **J2c** carry nothing new and keep `--reference` external, with only the
+    *name* scrubbed (`$LL_CD` everywhere, documented as a required input).
+    Cheapest, but it leaves the cook unable to run on a fresh clone and the two
+    fidelity tests skippable — which is the thing being fixed.
+  Whatever is chosen, `AGENTS.md`'s "`data/` is read-only" sentence is rewritten
+  in the same commit to say what it actually means. Under J2a/J2b: *the
+  originals in `data/` are unmodified; adding a vendored input is a `chore`
+  that records its hash; no file there is ever edited.* Under J2c or after J6:
+  *`data/` is a **gitignored local copy** of the originals — this repository
+  does not carry them; it carries their hashes and their derived output.*
+  Commits: `feat[cook]: the cook reads its level records from this repo`, then
+  `chore[repo]: the HD containers and the level records are vendored, by hash`
+- [ ] **J3** Point the code at what this repo keeps. `ll_cook`'s `--reference`
+  default (`cli.rs:40`) becomes the vendored path for the small records
+  (`--reference` still takes a real disc copy for re-verification, and `--data`
+  keeps pointing at the CD blobs — by name, as an external input, once J6
+  removes them); the four test paths (`ll_format/tests/is.rs:58`,
+  `ll_format/tests/zaria.rs:211`, `ll_cook/tests/cook_e2e.rs:16`,
+  `ll_game/tests/level_seam.rs:22`) become the one helper from C1/C4, which
+  resolves in this order: in-repo records → `$LL_CD` → not-present (skip, with
+  the reason in the output, never silence); `scripts/accept.sh:32`'s default
+  likewise. Before J6, this makes the record-level tests unconditional —
+  `zaria1_level_descriptor_from_leveldes` needs 9 KB, not 84 MB, so it stops
+  skipping for good. After J6, the tests that open the big films and the whole
+  containers are external-input tests by design, and J7 is what keeps their
+  substance pinned in-repo.
+  `test[harness]: the record-level tests stop skipping`
+- [ ] **J4** Remove the sibling project's name and path from this repo —
+  measured 2026-12-01, 13 mentions in 8 files: `README.md:6,46`,
+  `docs/testing-and-harness.md:404`, `docs/asset-pipeline.md:25,90,121`,
+  `scripts/accept.sh:32`, and the four test paths above. Two of the citations
+  are of a different kind and need thought, not deletion: `ll_format/tests/is.rs:2`
+  credits `LL_RECOMPILE/tools/is_decode.py` and `zaria.rs:412` a count from
+  `LL_RECOMPILE/tools/mod_selftest.c`. Keep the fact, drop the pointer: state
+  the value as this repo's own pin (`the frame count of ZARIA1.IS is N` —
+  asserted by a test), and say it came from the original's own tooling without
+  naming a checkout. Add the invariant to `AGENTS.md`, next to the `data/`
+  rule: *"this repo names the original game, never a sibling working copy; an
+  input it needs is carried here or named by `$LL_CD` with an in-repo
+  default."* `docs[repo]: nothing in this repo points at another checkout`
+- [ ] **J5** Say the end state plainly, once, in `docs/asset-pipeline.md`: the
+  shipped form of every asset is `assets_cooked/` — pictures cooked to PNG+RON,
+  films and audio verbatim — and every byte in it traces to a named original
+  record in `docs/provenance.md`. New levels arrive by that path and no other,
+  which is the same seam `level_seam.rs` already pins.
+  `docs[cook]: cooked bundles are the only shipped asset form`
+
+- [ ] **J6** **DECIDE — take the originals out of the history, not just the
+  working tree.** Payoff, measured: those six blobs are **54.4 MiB compressed —
+  95% of the 57.2 MiB pack** — with exactly one version of each in history, so
+  removing the path from history takes the pack to roughly **3 MiB**, and this
+  project's own bytes (code, docs, cooked art) were never the problem.
+  Preconditions, all of them hard: **J1** (provenance with hashes), **J2a**
+  (the 9 KB of records and the 2.2 MB of HD containers are in-repo), **J3**
+  (the code resolves there first), and **B1** (which reads
+  `git show d07180d^:REFACTOR-PLAN.md` — a rewrite changes every SHA, so
+  archive it first or capture the file).
+  Mechanics: `git filter-repo --path data --invert-path --prune-empty --force`,
+  then `git reflog expire --expire=now --all && git gc --prune=now`. Not
+  installed here today (no `git-filter-repo`, no `bfg`; java exists, and the
+  package is not in the offline uv cache — so this one step needs network, or
+  vendoring filter-repo's single script into `scripts/`). Built-in fallback that
+  works offline on git 2.56: `git filter-branch --index-filter
+  'git rm -r --cached --ignore-unmatch data' --prune-empty -- --all`.
+  Safety, in order: `git bundle create <backup> --all` and keep it until a
+  fresh clone has verified; run the rewrite; check `git count-objects -vH`
+  (target: `size-pack` a few MiB) and `git log -- data/` (target: empty);
+  `git clone` to a temp directory and run the whole verification trio **on the
+  clone**. Then add `data/` to `.gitignore` and say so in AGENTS.md.
+  What is accepted with it — said out loud, in the JOURNAL and in
+  `docs/asset-pipeline.md`: (a) every commit SHA changes, and `docs/JOURNAL.md`
+  cites two real commits (`27b16b9`, `e34959a`) and `ROADMAP.md` one —
+  filter-repo writes an old→new map at `git filter-repo/import_map`, so commit
+  that map under `docs/archive/` and let G2 resolve old SHAs through it, which
+  keeps the dated record followable; (b) everyone re-clones, and
+  `git config core.hooksPath .githooks` is per-clone, so AGENTS.md's setup line
+  is the only migration cost; (c) the cook stops being runnable from a clone —
+  `accept.sh check`'s cook-clean leg runs where the originals are, and *announces
+  the skip* rather than failing, which widens the existing "harnesses announce
+  skips" rule. Do it while `main` is the only branch, which is true today
+  because AGENTS.md forbids feature branches: cheap now, expensive after twelve
+  levels of history have landed.
+  `chore[repo]: the original game's raw blobs leave this repository's history`
+- [ ] **J7** Keep the fidelity pins alive without the originals: derived
+  **fixtures**, a few KB each, committed under the crate that consumes them
+  (`crates/ll_format/tests/fixtures/`, `crates/ll_cook/tests/fixtures/`). The
+  rule that makes a fixture honest rather than a fake: it is a **byte slice of
+  an original**, never a re-encoding, and its record names the original file,
+  the offset and the length — so `docs/provenance.md` can say "this is
+  `ZARIA1.IS` at 0..N" and the parser tests that today skip without a disc run
+  everywhere. Suggested set: the head of one `.IS` (header + first frames), one
+  `.MOV`/`.SEQ` pair, one MOD record slice, and the 17 `.DES` records from
+  J2a. Every replaced skip is a win worth naming in the commit body.
+  `test[format]: byte-slice fixtures so the format pins run everywhere`
+
+Order note: J runs **before** Phase I (it is ordinary work, not retirement).
+J1–J5 also come before F3 is answered — "self-contained inputs" changes the LFS
+arithmetic, because the only large thing worth vendoring is the ~83 MB of films
+for the levels not yet cooked — and J6 comes after B1 and after J2a/J3, never
+before them.
+
+## Phase I — Retire this plan (the file is deleted)
+
+This phase is not optional. A work order that stays in `docs/` after its work
+is done becomes a second, stale account of how things are — Phase B exists
+because the last plan was deleted without settling its citations, and A/B are
+paying for that now.
+
+- [ ] **I1** Re-run the measurements in §The register — the `git log` churn line
+  and `uvx lizard crates --languages rust` — and write the before/after into a
+  `docs/JOURNAL.md` entry: `main.rs` 9,424 → N; oversized functions 59 → N;
+  citations that point at a file which no longer exists → 0, with
+  `scripts/refs-check.sh` (G2) as the instrument that proves it. A plan with no
+  after-numbers is a claim, not a result.
+  Commit: `docs[repo]: the structure plan's measured outcome`
+- [ ] **I2** Every box that was **cancelled rather than done** gets its own
+  dated JOURNAL entry: what was declined, why, and the trigger to reopen — the
+  same shape as the `REJECTED` tuning entries the JOURNAL already keeps. An
+  unticked box with no trace is a lost decision, and the eight boxes marked
+  **DECIDE** may each be answered "no".
+  Commit: `docs[repo]: the declined structure decisions, with their triggers`
+- [ ] **I3** Delete `docs/structure-plan.md`, and in the same commit remove its
+  only two pointers: the `AGENTS.md` header sentence naming it, and the README
+  docs-table row. Run `scripts/refs-check.sh` (G2) first — it is what proves
+  nothing else still points here.
+  Commit: `docs[repo]: the structure plan is finished and removed`
+- [ ] **I4** Anything unfinished gets a home a later session will actually look
+  in: a ROADMAP (or `docs/roadmap/`, per F1) entry, or the topic doc that owns
+  it. This file is not a parking lot, and I3 must not delete work along with
+  the paper.
+  Commit: `docs[repo]: the leftovers have a home`
+
+While this file is live: **do not cite it from code comments or topic docs.**
+The two pointers (AGENTS.md, README) are the only allowed references, and they
+go in I3 — anything else becomes another Phase B. Cite the docs law instead.
+
+## Decisions to settle (before the marked tasks)
+
+1. **ADR removal** — decided: retire the mechanism, re-home the laws (A1),
+   delete the record (A3), record it in the JOURNAL (A4). Only the archive
+   hatch stays open.
+2. **D0** — flat module files or the `app/`/`state/`/`level/` directories the
+   docs name as the target. Everything in Phase D assumes flat; the docs
+   currently say directories and call the move undone. Recommend flat, with the
+   three passages rewritten. A change of layout is cheap only while `main.rs` is
+   still the only file that holds the pieces.
+3. **C4** — does `ll_game` get a library target? Gates H6 and makes the four
+   hardcoded reference-tree paths one helper. Recommend yes.
+4. **F1** — where the roadmap lives: `docs/roadmap/` (recommended, AGENTS.md
+   says docs live in `docs/`) or root.
+5. **F3** — git-lfs, yes/no, decided only after `git gc` and a re-measure, and
+   before more levels land.
+6. **H1** — authored files out of `assets_cooked/` (H1a, recommended) or the
+   documented exception (H1b).
+7. **J2** — the shape of the in-repo inputs: extract the 9 KB of `LEVELDES`
+   records and vendor the 2.2 MB of HD containers (J2a, recommended), vendor the
+   whole 600 MB tree (J2b), or keep the neighbour external and only scrub its
+   name (J2c, leaves the cook unable to run on a fresh clone).
+8. **J6** — deep removal: do the six original blobs leave the repository's
+   history as well as its working tree? Measured, they are 95% of the pack, and
+   one version each, so the rewrite takes the repo from 57 MiB to about 3 MiB.
+   Cost: new SHAs everywhere (the JOURNAL's two commit citations are kept
+   followable by filter-repo's import map), one re-clone, and a cook that runs
+   only where the originals are — with J7's byte-slice fixtures keeping the
+   format pins honest. Recommend yes, once, early, on a `main`-only history.
+   Decides F3 with it: after J6 there is nothing for git-lfs to help with.
+9. **H6/H7** — catalog location resolution strategy, and exact vs ranged format
+   gate. Both end in a docs sentence, not code alone.
+
+Every one of these, when answered, gets a dated JOURNAL entry — that is the
+mechanism that replaced the ADR (A2), so the rule applies to this plan too.
+
+## Order and rough effort
+
+`A1 → B1,B2 → A2,A3,A4 → C1,C2 → J1, J2(DECIDE), J3, J6(DECIDE), J7 → J4,J5 →
+C3,C4(DECIDE) → D0(DECIDE),D1…D9 → E1,E2 → H2,H4,H5 → H1,H3 → F1,F2 →
+G1,G2,G3 → I1…I4` — F3 falls out of J6 and is reopened only by cooked-film
+growth, and F4 goes to v0.3.
+
+J6 is a history rewrite, so it goes early: after A/B (B1 must land first, and
+G2's rules are already settled) and **before** the ~19 commits of D and E. A
+short, single-branch history is the cheapest this will ever be, and J3's
+record-level tests being green early is useful cover for the split that
+follows. C1's shared test helper is deliberately before J3 so those four test
+paths are rewritten once; nothing after J3 is disturbed by J6.
+
+Why: A and B land before anything adds new citations; C is risk-free and buys
+safety for D; D is most of the payoff and needs the anchors C settles; E
+depends on D's call sites; H is independent of D and can interleave (H2/H4 are
+small and pay for themselves immediately); J comes early because J6 rewrites
+history and every later commit would have to be rewritten too — it needs only
+C1's test helper and B1's archived plan, both cheap; G is last, because a budget
+set before the split is a budget you will immediately break; I is last because it
+measures the result of everything else, and it is what keeps this file from
+outstaying its use.
+
+Rough totals, in focused sittings: A 1.5, B 0.5, C 2-3, D 5.5, E 3, F 1.5, G 1,
+H 3, J 2.5, I 0.5. Total ≈ 22.
+
+## Explicitly not in this plan
+
+Any behaviour change — including fusing `rows::span_loop`/`loop_rows` (A1 makes
+that a named law with a re-record condition), matching a documented tempo, or
+the picture itself; the cooked-art dedup; options screen and key-rebind UI
+(v0.2); ZARIA.02 registration and the remaining levels' animals (v0.3). Also
+not in it: **re-encoding the originals.** J moves inputs into this repository
+and documents them; it does not transcode a film, re-palette a sprite or touch
+a byte in `data/` — the cook is already the project's reformatting step, and
+the goldens are the proof that nothing else needs to change. Also not in it:
+**git-lfs for the originals** (J6 takes them out of history; F3 stays closed
+unless the cooked films grow) and **dropping the cooked films from the bundle**
+— the game plays those bytes and the goldens read them, so a bundle without them
+is not the product; they are the one large thing this plan deliberately keeps.
+Also not in it, deliberately: the complex-but-quiet code — `ll_format`'s 10 oversized
+functions (`is.rs::frame` 130 NLOC / CCN 53, `pcm.rs::decode_row` 121 NLOC /
+CCN 41) and `ll_render`'s 4 (`renderer.rs::new` 169 NLOC). Neither crate is in
+the churn top 20; debt in code nobody touches costs nothing today, and paying it
+would risk the picture for no interest collected. They are in the register so
+the choice stays open rather than being re-litigated.
+
+## Definition of done for the plan
+
+`main.rs` ≤ ~400 lines; no function over CCN 40 in `ll_game` (8 such functions
+repo-wide today, 5 in `ll_game`); no file over the G1 budget; `docs/adr/` gone
+with zero dangling citations to it or to `REFACTOR-PLAN.md`; every catalog
+invariant checked by a test; a fresh clone runs the game, the goldens and
+`accept.sh check` with nothing but the repository — only the **cook** needs the
+originals, and those are hash-pinned in `docs/provenance.md` rather than
+committed (J1–J3, J7); `grep -rn 'LL_RECOMPILE' .` is empty; `git log -- data/`
+is empty, `data/` is gitignored, and `git count-objects -vH` reports
+`size-pack` in the low single-digit MiB, against 57.22 MiB today (J6);
+`architecture.md` §Inside ll_game and §What is built and what is planned drawn
+as the tree actually is; `./scripts/golden.sh check` and `./scripts/accept.sh
+check` clean at every commit; the measured outcome of each phase recorded (I1) —
+and then **this file deleted**, with `grep -rn 'structure-plan' .` returning
+nothing (I3).
