@@ -36,8 +36,9 @@ use crate::{
 /// LAW — the lion's blows run on fixed-step ticks
 /// (`state_blow_spans` → `Lion::fight_hit_open`), an animal's on
 /// seconds of its own state (`strike_rows` → `Creature::striking`)
-/// — this is the arithmetic they share and nothing else (ADR 0001
-/// keeps the feeds named at the call).
+/// — this is the arithmetic they share and nothing else (the
+/// feed-scale law of `docs/engine-conventions.md` keeps the feeds
+/// named at the call).
 pub(crate) fn blow_is_out<T: PartialOrd>(at: T, windows: &[(T, T)]) -> bool {
     windows.iter().any(|(from, to)| *from <= at && at <= *to)
 }

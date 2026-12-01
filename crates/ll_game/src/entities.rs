@@ -317,7 +317,8 @@ pub(crate) fn crown_twist_seconds(objects: &[PlacedObject], i: usize) -> f32 {
 /// row-units per ~28 ms, sits near 48 px/s, but its recorded climb
 /// also hung at the top between pulls, which a face-value-only reading
 /// of the rows cannot show). The scale is passed to `rows::ms_to_ticks`
-/// as this pass's feed, an argument and not a spelling (ADR 0001). A
+/// as this pass's feed, an argument and not a spelling (the feed-scale
+/// law: `docs/engine-conventions.md`, §The row clock has two feeds). A
 /// third of the authored ms — 1 s a pull,
 /// 40 px/s, the authored rock in ~6 s — is the setting that reads in
 /// the window as the lion pulling himself up hand over hand.

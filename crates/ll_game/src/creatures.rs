@@ -714,7 +714,9 @@ impl Creature {
         let into = self.attack_len - self.attack_timer;
         // The same window test the lion's own blow passes through —
         // this clock runs in seconds of the state, his in fixed
-        // steps, and the bounds stay this record's (ADR 0001).
+        // steps, and the bounds stay this record's (the named-scales
+        // law: `docs/engine-conventions.md`, §The row clock has two
+        // feeds).
         blow_is_out(into, &[self.strike_bounds()])
     }
 
@@ -872,7 +874,8 @@ impl Creature {
         };
         let timeline = timeline_of(anim);
         // The rows this state repeats are the objects' span law,
-        // named where that law lives (`rows::span_loop`, ADR 0001).
+        // named where that law lives (`rows::span_loop`; the law:
+        // `docs/engine-conventions.md`, §Loop words).
         let cycles = rows::span_loop(&timeline);
         self.animator.set_timeline(&timeline, cycles);
         self.entry = self.animator.advance_entry(feed);
@@ -1192,7 +1195,8 @@ pub(crate) fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
 /// row-clock playback scale (this is also the attack state's lifetime,
 /// keeping the state timer and the animation in lockstep). The
 /// arithmetic is the rows module's; what stays here is the animal's
-/// own floor for a record that writes no durations (ADR 0001).
+/// own floor for a record that writes no durations — an animal law,
+/// not a row-maths one.
 pub(crate) fn anim_seconds(anim: &ObjectAnim) -> f32 {
     let seconds = rows::object_span_seconds(anim, TIME_FEED_SCALE);
     if seconds <= 0.0 { FALLBACK_STATE_SECONDS } else { seconds }

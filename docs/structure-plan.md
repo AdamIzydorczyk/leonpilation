@@ -138,7 +138,7 @@ commit may leave a citation pointing at a deleted file.
   tunings → JOURNAL `REJECTED` entries; the flow → `opening_flow.rs` +
   architecture.md.
   Commits: `docs[repo]: decision homes replace the ADR mechanism`
-- [ ] **A3** Delete `docs/adr/0001-one-rows-module-with-explicit-feed-scales.md`
+- [x] **A3** Delete `docs/adr/0001-one-rows-module-with-explicit-feed-scales.md`
   and rewrite its citations to name the law's home — **16 of them in 6 files**,
   measured 2026-12-01 with `grep -rn 'ADR 0001\|adr/0001' crates docs README.md`
   (ignore this plan's own mentions):
@@ -147,6 +147,15 @@ commit may leave a citation pointing at a deleted file.
   `docs/architecture.md` **four** places (176, 368, 391 — a markdown link —
   and 398-402, the "live decision" bullet), and `README.md`'s `docs/adr/` row.
   The `docs/adr/` directory goes with the file; git does not track an empty one.
+  (Landed 2026-12-01: the list above under-counts — 19 mentions in 8 files
+  before A2; `rows.rs` has six, line 37 missed, and `architecture.md`'s
+  §ADRs section holds three more, removed by A2. After A2 the 15 surviving
+  citations were rewritten to name the law's home — `docs/engine-conventions.md`
+  for the window and feed-scale laws, the tests for the pinned arithmetic
+  shapes — the record and its directory were deleted, and the README row
+  removed. `grep -rn 'docs/adr\|ADR 0001' crates docs README.md AGENTS.md`
+  now hits only this plan's own task text and `docs/archive/`, the dated
+  records G2 exempts.)
   Commit: `docs[repo][adr]: retire the ADR record; citations name the law's home`
 - [ ] **A4** `docs/JOURNAL.md`: record why the mechanism is retired (single
   owner; the JOURNAL is already the dated decision trail; a second home for a

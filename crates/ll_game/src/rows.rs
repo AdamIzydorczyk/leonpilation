@@ -2,9 +2,9 @@
 //! this crate for turning a state's authored durations into seconds or
 //! fixed-step ticks, and for which rows a looping state repeats. The
 //! numbers stay the level's, read as written; the scales that make
-//! them run are parameters, named at every call — the decision and
-//! the two laws deliberately kept apart are recorded in
-//! `docs/adr/0001-one-rows-module-with-explicit-feed-scales.md`.
+//! them run are parameters, named at every call — the two laws
+//! deliberately kept apart are stated in `docs/engine-conventions.md`
+//! (§The row clock has two feeds, §Loop words).
 //!
 //! Two clocks: the ART clock plays a state's rows at their face value
 //! (`row_clock_*` — `[A_TO_BOR]` and the level's own stand are pure
@@ -13,7 +13,7 @@
 //! physics decide, at the ÷4 the records' row grammar is written at.
 //!
 //! Two cycle windows, and which state asks for which is the engine's
-//! law (README “Engine conventions”; ADR 0001): `loop_rows` closes a
+//! law (`docs/engine-conventions.md`, §Loop words): `loop_rows` closes a
 //! cycle at the row that carries its own jump — the Walkman's reverse
 //! pass back to the bag must not come round with it — while
 //! `span_loop` runs the cycle to the END of the list, because for the
@@ -34,7 +34,8 @@ use crate::lion::PHYS_DT;
 /// `creatures::TIME_FEED_SCALE`, a documented tuning knob (raise it
 /// to slow attacks/unrolls, lower it to speed them up); one name
 /// covers both now, because a knob one must turn twice is the
-/// two-owners bug class (ADR 0001).
+/// two-owners bug class the feed-scale law closes (its home:
+/// `docs/engine-conventions.md`, §The row clock has two feeds).
 pub(crate) const TIME_FEED_SCALE: f32 = 4.0;
 
 /// Row-ms per second of this engine's time: the unit every row duration
@@ -101,7 +102,7 @@ pub(crate) fn seconds_of_ms(ms: f32, feed: f32) -> f32 {
 /// A span of row-ms at a feed scale, in fixed-step ticks — ONE
 /// rounding, at the end. Where a law instead counts each row's ticks
 /// and sums those (`row_tick` per row), that is the shape its tests
-/// pin; both are kept exactly as written (ADR 0001).
+/// pin; both are kept exactly as written, each by its tests.
 pub(crate) fn ms_to_ticks(ms: f32, feed: f32) -> i64 {
     (ms / feed / 1_000.0 / PHYS_DT).round() as i64
 }
@@ -158,7 +159,8 @@ pub(crate) fn row_start_clock_ticks(tl: &StateTimeline, row: usize) -> i64 {
 /// Wall-clock length of one playthrough of a time-fed object state at a
 /// feed scale. `creatures::anim_seconds` is this at `TIME_FEED_SCALE`
 /// with the animals' own floor for records that write no durations —
-/// that floor stays on the creature side (ADR 0001).
+/// that floor stays on the creature side, an animal law and not a
+/// row-maths one.
 pub(crate) fn object_span_seconds(anim: &ObjectAnim, feed: f32) -> f32 {
     seconds_of_ms(anim.timeline.iter().map(|(_, d, _)| *d as f32).sum(), feed)
 }
@@ -178,7 +180,8 @@ pub(crate) fn object_row_start_seconds(anim: &ObjectAnim, row: usize, feed: f32)
 /// lion's states get, with the end drawn by the jump itself instead of by
 /// the end of the list; the objects' states read the same words as a span
 /// (`span_loop`), and that difference is the engine's, kept open on
-/// purpose (ADR 0001).
+/// purpose — both windows, and the re-record condition for fusing one,
+/// are stated in `docs/engine-conventions.md`, §Loop words.
 ///
 /// The end matters on this level's one free-running wait. `[A_BORRING]`
 /// writes `12,0` — frame 12 for no time at all, a marker — returning to its

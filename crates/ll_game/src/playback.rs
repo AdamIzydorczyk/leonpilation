@@ -17,7 +17,8 @@
 //! time for the lion, distance for `BY_X` walkers and boulders, the
 //! row clock ×scale for time-fed states, a machine's own seconds —
 //! and the feed stays with the caller: those are the laws that
-//! genuinely differ (ADR 0001 keeps them named at each one).
+//! genuinely differ (`docs/engine-conventions.md` keeps them named at
+//! each one).
 //!
 //! The placed-object draw passes (`present::plane_object_sprite`,
 //! `shown_state_sprite`, the placement pass) deliberately do NOT

@@ -174,7 +174,8 @@ The seams that matter, as the code states them:
   a manifest into owned entities.
 - `rows.rs` is the single home for turning authored row durations into
   seconds or fixed-step ticks and for the two loop-window laws — the
-  shape ADR 0001 decided. `playback.rs` is the shared animator component.
+  shape stated in `docs/engine-conventions.md`, §Loop words.
+  `playback.rs` is the shared animator component.
 - `present.rs` owns what things look like; `view.rs` owns the picture's
   shape (letterbox/zoom); `follow.rs` the follow camera. The physics owns
   where things *are*; these three own what they *look like*.
@@ -366,7 +367,7 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
 - Built: the characterization suite (`opening_flow.rs`, the P0 golden
   anchors); the split of the old monolithic `main.rs` into the module
   families above, each carrying its own tests; the single `rows` module
-  ADR 0001 decided; the `App`-versus-`World` separation and the
+  as its doc now states; the `App`-versus-`World` separation and the
   `RunState` table that replaced the old `title`/`film`/`run_ended`
   Options; configuration, the key map, and the level default as data
   (`config.rs`, `keymap.rs`, `levels.ron`); the menu, the boot chain, and
@@ -384,8 +385,9 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
 ## Decision homes
 
 A decision lives in the doc that owns the topic it decides. The numbered
-record (`docs/adr/NNNN-….md`) was retired on 2026-12-01: a second home
-for a decision duplicates it, and the dated trail already has one owner
+decision-record mechanism was retired on 2026-12-01 (its why is in the
+JOURNAL entry of that date): a second home for a decision duplicates it,
+and the dated trail already has one owner
 (`docs/JOURNAL.md`). The rule AGENTS.md and this doc carry, in place of
 "write an ADR first": a change that would contradict a docs law or a
 live ROADMAP entry — the law's doc carries the why; if the why is new,
