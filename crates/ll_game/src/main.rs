@@ -37,6 +37,7 @@ mod level_build;
 mod levels;
 mod lion;
 mod mechanics;
+mod menu;
 mod playback;
 mod powerups;
 mod present;
@@ -1343,8 +1344,16 @@ struct Game {
     /// Where the run itself stands — the one answer `frame` and
     /// `on_key` dispatch from, replacing the `title`/`film`/
     /// `run_ended` Options and the `win_film` flag (REFACTOR-PLAN
-    /// P3). The `[Menu]` the plan lists arrives with P6.
+    /// P3); `RunState::Menu` (P5) is the state a framed launch
+    /// stands on before and between levels.
     run: RunState,
+    /// Recorded ONCE by `main`, before anything can move: this launch
+    /// is the game starting itself — no level named, no scenario
+    /// measured, no picture asked for. That is what opens with the
+    /// frame (ROADMAP v0.2's chain: start → intro screens → menu →
+    /// level); every other launch keeps the chain it always had,
+    /// which is why a run through `Game::empty` (the tests) says no.
+    framed_start: bool,
 }
 
 /// The green title card in view: the cooked still as one texture,
@@ -1352,6 +1361,19 @@ struct Game {
 /// keeps in any window), and the seconds it has held. A still has
 /// no audio to end it, so the card's beat is this engine's, and
 /// any key cuts it short like every authored cut does.
+/// The menu in view: the entries the catalog lists (implemented =
+/// listed), each with its OWN picture uploaded where it carries one
+/// (`None` rows draw the game's black screen — index 0 of a card,
+/// the screen black itself), the cursor, and the seconds it has
+/// held: a still frame's only clock is the wall's, the same a title
+/// card keeps.
+struct MenuFrame {
+    entries: Vec<menu::Entry>,
+    cards: Vec<Option<(TexId, u32, u32)>>,
+    cursor: usize,
+    held: f32,
+}
+
 struct TitleShow {
     tex: TexId,
     w: u32,
@@ -1375,6 +1397,10 @@ enum RunState {
     /// `resumed` runs `init`. `frame` and `on_key` do nothing here
     /// that a worldless run could notice.
     Boot,
+    /// The menu owns the window, before the first level and between
+    /// them (see [`MenuFrame`] and the `menu` module): the list is
+    /// the catalog, and keys mean the selection, not the world.
+    Menu(MenuFrame),
     /// The level's green title card in front of the window (see
     /// `show_title` and [`TitleShow`]): the simulation waits and the
     /// card is the whole frame. A still has no audio to end it, so
@@ -1451,6 +1477,7 @@ impl Game {
             frame_count: 0,
             script: None,
             run: RunState::Boot,
+            framed_start: false,
         }
     }
 
@@ -1466,6 +1493,13 @@ impl Game {
         // line (`config::Launch`). A file that cannot be honoured
         // stops the launch here, before a window exists.
         let args = self.app.args.clone();
+        // A launch that starts the GAME itself — `framed_start`,
+        // recorded by `main` — opens on the frame: the menu stands
+        // before any level exists, and the level comes from a key
+        // there (ROADMAP v0.2: "from process start, through
+        // intro/menu, into a level"). `--shot` and every measured
+        // run are NOT this, and keep today's chain.
+        let framed = self.framed_start;
         // (the resolve names its own failures — config path or file
         // position — so no second prefix here)
         let launch = Launch::resolve(&args).map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -1489,6 +1523,13 @@ impl Game {
             .renderer
             .as_mut()
             .ok_or_else(|| anyhow::anyhow!("init: App::new first"))?;
+        if framed {
+            self.app = app;
+            self.script = script;
+            self.last = Instant::now();
+            self.show_menu();
+            return Ok(());
+        }
         let (args, zoom) = (&app.args, app.zoom);
         let world = World::load(args, zoom, &launch.audio, renderer)?;
         self.app = app;
@@ -1551,6 +1592,23 @@ impl Game {
                 if f.held_secs() < self.app.launch.ending_beat
         );
         match self.run {
+            // The menu owns the window and its keys mean the
+            // selection — the shipped map read for this state
+            // (`menu`): the move keys move the cursor, the jump key
+            // (Space AND Enter, already both bound) starts, Escape
+            // quits. Nothing unmapped is heard here.
+            RunState::Menu(_) => {
+                if down && !event.repeat {
+                    match self.app.keys.action(code) {
+                        Some(KeyAction::MoveUp) => self.menu_cursor(true),
+                        Some(KeyAction::MoveDown) => self.menu_cursor(false),
+                        Some(KeyAction::Jump) => self.start_selected(),
+                        Some(KeyAction::Quit) => event_loop.exit(),
+                        _ => {}
+                    }
+                }
+                return;
+            }
             RunState::Deflating => {
                 if fresh {
                     if let Some(lion) = &mut self.world.lion {
@@ -1740,6 +1798,10 @@ impl Game {
         self.sync_run_state();
         match self.run {
             RunState::Boot => return,
+            RunState::Menu(_) => {
+                self.frame_menu(dt);
+                return;
+            }
             RunState::TitleCard(_) => {
                 self.frame_title(dt);
                 return;
@@ -3388,6 +3450,168 @@ impl Game {
     fn plays_films(&self) -> bool {
         self.app.args.films_always
             || (self.app.args.script.is_none() && self.app.args.steps.is_none())
+    }
+
+    /// Put the menu in front of the window: the list is read from
+    /// the catalog at that moment — what is playable right now, no
+    /// more and no less (`menu`) — and each listed level's own card
+    /// is uploaded where it carries one. An empty or unreadable
+    /// catalog is impossible at this point (`main` already answered
+    /// from it); a level whose card will not open keeps its row,
+    /// drawn black, because a listed level is playable whatever
+    /// picture it carries.
+    fn show_menu(&mut self) {
+        let catalog = match levels::Catalog::load() {
+            Ok(c) => c,
+            Err(e) => {
+                // Unreachable in practice (`main` loaded it); honest
+                // if it ever is not: no list, no menu, the launch
+                // was already aimed at its level.
+                log::warn!("{e}: the game opens without a menu");
+                return;
+            }
+        };
+        let entries: Vec<menu::Entry> = catalog
+            .levels
+            .iter()
+            .map(|l| menu::Entry {
+                slug: l.slug.clone(),
+                name: l.name.clone(),
+                bundle: l.path.clone(),
+                card: None,
+            })
+            .collect();
+        // The card path is the level's own word (its manifest names
+        // it), read here without loading any level.
+        let cards: Vec<Option<(TexId, u32, u32)>> = entries
+            .iter()
+            .map(|e| {
+                let manifest = match std::fs::read_to_string(e.bundle.join("manifest.ron")) {
+                    Ok(t) => t,
+                    Err(_) => return None,
+                };
+                let png = ron::from_str::<Manifest>(&manifest)
+                    .ok()
+                    .and_then(|m| m.title.map(|t| t.png))?;
+                let img = match image::open(e.bundle.join(&png)) {
+                    Ok(i) => i.to_rgba8(),
+                    Err(_) => return None,
+                };
+                let (w, h) = img.dimensions();
+                let renderer = self.app.renderer.as_mut()?;
+                Some((renderer.upload_rgba(&format!("menu-{}", e.slug), w, h, &img.into_raw()), w, h))
+            })
+            .collect();
+        log::info!(
+            "the game's menu: {}",
+            entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>().join(", ")
+        );
+        self.run = RunState::Menu(MenuFrame { entries, cards, cursor: 0, held: 0.0 });
+    }
+
+    /// The menu's frame: the game's black screen, the selected
+    /// level's OWN picture as large as fits (the film's `fit`, the
+    /// title card's presentation), and the selection framed by the
+    /// black texture drawn thin — blinking at the wall's slow beat
+    /// so a still screen still says WHERE it stands.
+    fn frame_menu(&mut self, dt: f32) {
+        let RunState::Menu(m) = &mut self.run else { return };
+        m.held += dt;
+        let entry = m.entries.get(m.cursor).cloned();
+        let card = m.cards.get(m.cursor).and_then(|c| *c);
+        let (Some(window), Some(renderer), Some(surface)) =
+            (self.app.window.clone(), &mut self.app.renderer, &self.app.surface)
+        else {
+            return;
+        };
+        let size = window.inner_size();
+        let (rect, (sw, sh)) = frame_for(None, self.app.zoom, size.width, size.height);
+        let camera = Camera::new(0.0, 0.0, sw, sh);
+        let mut sprites: Vec<Sprite> = Vec::new();
+        if let Some(black) = self.app.black_tex {
+            sprites.push(Sprite {
+                tex: black,
+                src: [0, 0, 1, 1],
+                dst: [0.0, 0.0, sw, sh],
+                mode: SpriteMode::Normal,
+            });
+            if let Some(e) = &entry {
+                log::trace!("the menu stands on {}", e.name);
+            }
+        }
+        let band = match card {
+            Some((tex, w, h)) => {
+                sprites.push(Sprite {
+                    tex,
+                    src: [0, 0, w, h],
+                    dst: films::fit(w as f32, h as f32, sw, sh),
+                    mode: SpriteMode::Normal,
+                });
+                films::fit(w as f32, h as f32, sw, sh)
+            }
+            None => films::fit(320.0, 200.0, sw, sh),
+        };
+        // The selection bracket: thin black bars over and under the
+        // chosen picture, present half of each second.
+        if let Some(black) = self.app.black_tex
+            && m.held.rem_euclid(1.0) < 0.5
+        {
+            let [x, y, dw, _] = band;
+            let t = (sh * 0.004).max(2.0);
+            for yy in [y - t * 2.0, y + band[3]] {
+                sprites.push(Sprite {
+                    tex: black,
+                    src: [0, 0, 1, 1],
+                    dst: [x, yy, dw, t],
+                    mode: SpriteMode::Normal,
+                });
+            }
+        }
+        match renderer.begin_frame(surface) {
+            Ok(frame) => {
+                renderer.draw_to_window(&frame, &rect, &camera, &sprites);
+                renderer.end_frame(frame);
+            }
+            Err(
+                FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped,
+            ) => {}
+        }
+    }
+
+    fn menu_cursor(&mut self, up: bool) {
+        let RunState::Menu(m) = &mut self.run else { return };
+        m.cursor = menu::move_cursor(m.entries.len(), m.cursor, up);
+        if let Some(e) = m.entries.get(m.cursor) {
+            log::info!("the menu asks: {}", e.name);
+        }
+    }
+
+    /// The asked level STARTS: the same two calls the P3 exit test
+    /// pinned as the level switch — `World::load` through the window
+    /// that stands, and the run put on it — and a level the game
+    /// starts opens the way the game opens one: its own title card,
+    /// its tune with the card down. A level that will not load keeps
+    /// the menu standing and says why: the list came from the
+    /// catalog, so the failure is the bundle, not the ask.
+    fn start_selected(&mut self) {
+        let RunState::Menu(m) = &self.run else { return };
+        let Some(e) = m.entries.get(m.cursor).cloned() else { return };
+        self.app.args.assets = Some(e.bundle.clone());
+        let loaded = {
+            let Some(renderer) = &mut self.app.renderer else { return };
+            World::load(&self.app.args, self.app.zoom, &self.app.launch.audio, renderer)
+        };
+        match loaded {
+            Ok(world) => {
+                log::info!("the menu starts: {}", e.name);
+                self.world = world;
+                self.run = RunState::Playing;
+                self.show_title();
+            }
+            Err(err) => {
+                log::error!("{} does not load: {err:#}", e.name);
+            }
+        }
     }
 
     /// Put the level's OWN green title card in front of the window:
@@ -5365,6 +5589,14 @@ impl ApplicationHandler for Game {
 fn main() -> std::process::ExitCode {
     env_logger::init();
     let mut args = Args::parse();
+    // Before anything can move: is this the GAME starting itself? No
+    // level named, no scenario measured, no picture asked for — that
+    // launch opens with the frame (P5); every other keeps its chain.
+    let game_frame = args.level.is_none()
+        && args.assets.is_none()
+        && args.shot.is_none()
+        && args.script.is_none()
+        && args.steps.is_none();
     // Which level the run loads is the catalog's answer, not a
     // string baked into `Args` (P4): `--assets` already names a raw
     // bundle; otherwise `--level`'s slug, or the registry's own
@@ -5393,6 +5625,7 @@ fn main() -> std::process::ExitCode {
     }
     let give = args.give.clone();
     let mut game = Game::empty(args);
+    game.framed_start = game_frame;
     for kind in &give {
         game.world.inventory.add(*kind);
     }
@@ -8526,7 +8759,7 @@ mod tests {
     /// window is nowhere in the picture. `World::load` asks a
     /// renderer and a zoom — not an `App`, not a window — and the
     /// second load is the point: the first `World` owned nothing the
-    /// next one needs. A level switch (P6's menu) is exactly these
+    /// next one needs. A level switch (the menu, P5) is exactly these
     /// two calls with the window standing outside them.
     #[test]
     fn a_level_comes_and_goes_with_the_window_nowhere_in_it() {

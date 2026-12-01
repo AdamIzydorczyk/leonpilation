@@ -14,7 +14,7 @@
 //! with no display.
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 use std::sync::Mutex;
 
 /// The windowed harness holds a GPU device and an X connection; several
@@ -212,6 +212,43 @@ fn framing_never_moves_the_measured_world() {
     assert!(
         down < first_world,
         "the world waits for the card: {framed:?}"
+    );
+}
+
+/// A bare interactive launch opens WITH THE FRAME (P5, the v0.2
+/// acceptance chain): from process start the game stands on the menu
+/// and lists the registered levels — implemented means listed — and
+/// the window stays open until the player answers it. The run has no
+/// step target (that would make it a measurement, which frames
+/// nothing), so the harness ends it after its moment.
+#[test]
+fn a_bare_launch_opens_on_the_menu() {
+    if !has_display() {
+        eprintln!("skip: no display for the windowed harness");
+        return;
+    }
+    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let bin = env!("CARGO_BIN_EXE_ll_game");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut child = Command::new(bin)
+        .current_dir(&root)
+        .args(["--mute"])
+        .env("RUST_LOG", "info")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("run the game binary");
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    let _ = child.kill();
+    let out = child.wait_with_output().expect("collect the launched run");
+    let log = game_log(&out);
+    assert!(
+        log_contains(&log, "the game's menu: ZARIA.01"),
+        "the bare launch stands on the menu over the registered levels: {log:?}"
+    );
+    assert!(
+        !log_contains(&log, "the level's title card stands"),
+        "no level stands until the menu is answered: {log:?}"
     );
 }
 
