@@ -12,9 +12,10 @@ guide: the commands to run live in the README quickstart and in
 `testing-and-harness.md`; the engine laws (fixed step, letterbox, audio)
 live in `engine-conventions.md` and the topic docs.
 
-Two documents frame the history without belonging here: `ROADMAP.md` says
-what each version owes the game, and `REFACTOR-PLAN.md` §5 sketches the
-target module layout the deep refactor is moving toward. This page records
+Two records frame the history without belonging here: `ROADMAP.md` says
+what each version owes the game, and the deep refactor's own record is
+its commit chain in the git log (P0–P8, 2026-11-30 → 2026-12-01; the
+plan file deleted itself as its last task). This page records
 what is **true of the current tree**, and names plainly where the target
 layout is still a plan.
 
@@ -88,8 +89,8 @@ additions to the schema bump the version and carry `#[serde(default)]`;
 
 ## Inside ll_game: the module families as they are
 
-The target layout in `REFACTOR-PLAN.md` §5 lists these families as
-**directories** (`app/`, `state/`, `level/`, …). The current tree holds
+The refactor's target (phases P1–P3, in the git log) listed these
+families as **directories** (`app/`, `state/`, `level/`, …). The tree holds
 them as **flat module files** declared from `main.rs`. The families are
 real; the directories are not. This diagram draws the modules as the
 directory reads — no aspiration.
@@ -319,8 +320,9 @@ expect.
 
 ## The catalog seam: a level is data plus one entry plus a recipe
 
-The extension seam for new levels is stated as the P6 exit bar in
-`REFACTOR-PLAN.md`, verbatim:
+The extension seam for new levels is the refactor's phase-P6 exit bar,
+kept verbatim (its plan file was deleted when the work finished; this is
+the sentence the test below pins):
 
 > adding a level = data + one registry entry + its accept recipe; no
 > changes to ll_game internals
@@ -355,8 +357,10 @@ returns to the menu" answerable from data alone.
 
 ## What is built and what is planned
 
-The deep refactor's phases are checked off in `REFACTOR-PLAN.md`; read
-that file for status. What is verifiable in the tree today:
+The deep refactor (P0–P8, 2026-11-30 → 2026-12-01) is COMPLETE: its
+phases live as commits (`git log --oneline` shows the `feat/fix/refactor
+test/docs[…]` chain, each ticked task's verdict in its body), its dated
+story in `docs/JOURNAL.md`. What is verifiable in the tree today:
 
 - Built: the characterization suite (`opening_flow.rs`, the P0 golden
   anchors); the split of the old monolithic `main.rs` into the module
@@ -405,5 +409,5 @@ AGENTS.md and the refactor plan set it:
 - `docs/rendering-and-camera.md` — the renderer port and the picture's shape.
 - `docs/engine-conventions.md` — the fixed step and the frame-rate law.
 - `docs/testing-and-harness.md` — scenarios, recipes, and the accept harness.
-- `ROADMAP.md` for what each version owes; `REFACTOR-PLAN.md` for the
-  target the refactor is walking toward.
+- `ROADMAP.md` for what each version owes; the git log for the deep
+  refactor itself — it finished, and retired its plan file by design.
