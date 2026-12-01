@@ -2236,13 +2236,7 @@ impl Lion {
         if self.step_deflation() {
             return;
         }
-        if self.departed {
-            // His state ends in `A_DEAD`, which in the shipped script is
-            // where the level stops asking about him. ENGINE LAW: this
-            // engine has no end-of-level to hand him to (see ROADMAP),
-            // so the answer is that nothing is asked of him any more —
-            // no input, no gravity, no grip. What stays on screen is the
-            // last frame of the `end` sheet: the two of them, gone.
+        if self.step_departed() {
             return;
         }
 
@@ -2949,6 +2943,16 @@ impl Lion {
             return true;
         }
         false
+    }
+
+    /// His state ends in `A_DEAD`, which in the shipped script is where
+    /// the level stops asking about him. ENGINE LAW: this engine has no
+    /// end-of-level to hand him to (see ROADMAP), so the answer is that
+    /// nothing is asked of him any more — no input, no gravity, no
+    /// grip. What stays on screen is the last frame of the `end`
+    /// sheet: the two of them, gone.
+    fn step_departed(&mut self) -> bool {
+        self.departed
     }
 }
 
