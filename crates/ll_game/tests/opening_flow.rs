@@ -72,10 +72,6 @@ fn line_index(log: &[String], needle: &str) -> Option<usize> {
     log.iter().position(|line| line.contains(needle))
 }
 
-fn read_png(path: &Path) -> Vec<u8> {
-    std::fs::read(path).expect("the --shot file the run reported")
-}
-
 /// The measurement law (main.rs `plays_films`): a `--script`/`--steps`
 /// run is a measurement of the level — no title card stands, no film
 /// frames it. The README's whole scenario catalog relies on the pinned
@@ -131,51 +127,59 @@ fn a_framed_launch_holds_the_title_before_the_level() {
 }
 
 /// "A film borrows the window, not the world" (main.rs:2840): framing
-/// the game must not move the measured state. The same script stopped
-/// at the same step — framed and unframed — must end on the SAME
-/// picture, and the framed run's level load waits behind the card.
+/// the game must not move the measured state. The same scenario —
+/// framed and unframed, same seed, same step target — must run the
+/// same world: every step-counted line (the animals' positions and
+/// blows are all frame-counted) comes out identical once the framing
+/// lines are off. Pictures are NOT compared: a windowed end-shot rides
+/// the wall-clock frame clock too (the plane drift animates on frames,
+/// not steps), which is exactly why scripts/golden.sh hashes only the
+/// windowless rest shot.
 #[test]
-fn framing_never_moves_the_measured_picture() {
+fn framing_never_moves_the_measured_world() {
     if !has_display() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
-    let dir = std::env::temp_dir().join("leo-v2-opening-flow");
-    std::fs::create_dir_all(&dir).expect("temp dir for the pair of shots");
-    let plain = dir.join("unframed.png");
-    let framed = dir.join("framed.png");
-
-    let out = run_game(&[
+    let plain = game_log(&run_game(&[
         "--mute",
+        "--seed",
+        "0",
+        "--spawn",
+        "320,560",
         "--steps",
-        "100",
+        "1200",
         "--script",
-        "i1",
-        "--shot",
-        plain.to_str().unwrap(),
-    ]);
-    assert!(out.status.success(), "unframed measured run must exit clean");
-    let out = run_game(&[
-        "--mute",
-        "--films-always",
-        "--steps",
-        "100",
-        "--script",
-        "i1",
-        "--shot",
-        framed.to_str().unwrap(),
-    ]);
-    assert!(out.status.success(), "framed measured run must exit clean");
-    let log = game_log(&out);
+        "i4,a1.5,u2.0",
+    ]));
     assert!(
-        log_contains(&log, "the level's title card has been read"),
-        "the framed run did frame: {log:?}"
+        log_contains(&plain, "gadget katapult triggered"),
+        "the scenario must actually run the opening: {plain:?}"
     );
+    let framed = game_log(&run_game(&[
+        "--mute",
+        "--seed",
+        "0",
+        "--films-always",
+        "--spawn",
+        "320,560",
+        "--steps",
+        "1200",
+        "--script",
+        "i4,a1.5,u2.0",
+    ]));
+    assert!(
+        log_contains(&framed, "the level's title card has been read"),
+        "the framed run did frame: {framed:?}"
+    );
+    let world: Vec<String> = framed
+        .into_iter()
+        .filter(|line| !line.contains("title card"))
+        .collect();
     assert_eq!(
-        read_png(&plain),
-        read_png(&framed),
+        plain, world,
         "the title card borrows the window, not the world — the same \
-         step target ends on the same picture"
+         step target ends on the same state"
     );
 }
 
