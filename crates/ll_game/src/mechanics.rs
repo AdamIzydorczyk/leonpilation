@@ -58,6 +58,7 @@
 
 use ll_cook::manifest::{PlacedObject, PointI32 as Point, SpriteSheet, frame_at};
 
+use crate::playback;
 use crate::rows::TIME_FEED_SCALE;
 use crate::terrain::{Terrain, Wall};
 
@@ -279,7 +280,7 @@ impl Supply {
                 break;
             }
         }
-        frame_at(&anim.timeline, entry).unwrap_or((anim.frame as usize, anim.mirrored))
+        playback::held_frame(anim, entry)
     }
 }
 
@@ -652,25 +653,24 @@ impl Boulder {
     /// state's own `GOTO`.
     pub fn current_frame(&self, obj: &PlacedObject) -> (usize, bool) {
         let anim = &obj.anims[self.state];
-        let fallback = (anim.frame as usize, anim.mirrored);
         if anim.timeline.is_empty() {
-            return fallback;
+            return playback::held_frame(anim, 0);
         }
         if !anim.by_x || self.seated {
-            return frame_at(&anim.timeline, 0).unwrap_or(fallback);
+            return playback::held_frame(anim, 0);
         }
         let total: f32 = anim.timeline.iter().map(|(_, d, _)| *d as f32).sum();
         if total <= 0.0 {
-            return frame_at(&anim.timeline, 0).unwrap_or(fallback);
+            return playback::held_frame(anim, 0);
         }
         let mut want = self.roll % total;
         for (i, (_, d, _)) in anim.timeline.iter().enumerate() {
             if want < *d as f32 {
-                return frame_at(&anim.timeline, i).unwrap_or(fallback);
+                return playback::held_frame(anim, i);
             }
             want -= *d as f32;
         }
-        frame_at(&anim.timeline, anim.timeline.len() - 1).unwrap_or(fallback)
+        playback::held_frame(anim, anim.timeline.len() - 1)
     }
 
     /// The top of a standing boulder is a real platform: its `A_STAND`

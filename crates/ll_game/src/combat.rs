@@ -15,9 +15,10 @@ use crate::entities::{
 };
 use crate::items::{Inventory, ItemKind};
 use crate::lion::{
-    self, Animator, Blow, ENERGY_AT_START, FightSpec, FightVariant, Facing, Lion,
+    self, Blow, ENERGY_AT_START, FightSpec, FightVariant, Facing, Lion,
     LION_CONTACT_DAMAGE, PHYS_DT,
 };
+use crate::playback::Animator;
 use crate::powerups::{ARMOR_TOUCH, Draw, Effect, Powers};
 use crate::sound;
 use crate::world_size;

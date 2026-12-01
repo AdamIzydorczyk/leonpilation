@@ -34,6 +34,7 @@ mod items;
 mod level_build;
 mod lion;
 mod mechanics;
+mod playback;
 mod powerups;
 mod present;
 mod rows;
@@ -55,7 +56,7 @@ use inputs::Script;
 use items::{Inventory, ItemKind, WorldItem};
 use follow::FollowCam;
 use lion::{
-    Action, Animator, ChiselZone, ClimbZone, Facing, FightSpec, Lion,
+    Action, ChiselZone, ClimbZone, Facing, FightSpec, Lion,
     StepInput,
     Water, LION_CONTACT_DAMAGE, MAX_WATER_BOXES, PHYS_DT,
 };
@@ -70,6 +71,7 @@ use present::{
     left_behind_sprite, lion_sprite, object_sprite, object_state_sprite, plane_object_sprite,
     sheet_frame, shown_state_sprite, swimmer_sprites, way_in_seconds,
 };
+use playback::Animator;
 use rows::Tempo;
 use terrain::Terrain;
 use thrown::{FLIGHT_GUARD, THROW_ARM, ThrowRecord, Thrown};
@@ -6136,14 +6138,14 @@ mod tests {
                 / 1_000.0
                 / rows::TIME_FEED_SCALE;
             assert!(
-                settle <= lion::Animator::WALK_CYCLE_SECONDS,
+                settle <= playback::Animator::WALK_CYCLE_SECONDS,
                 "{what} settles in {settle} s — the walk the player was just \
                  steering cycles in {} and the gesture may not answer slower",
-                lion::Animator::WALK_CYCLE_SECONDS
+                playback::Animator::WALK_CYCLE_SECONDS
             );
             // And once in, nothing comes back: two seconds of a held
             // key shows the way-in rows exactly once, then the hold.
-            let mut an = lion::Animator::new();
+            let mut an = playback::Animator::new();
             an.set_timeline(&tl, rows::look_tempo(&tl));
             let rows: Vec<usize> = (0..240).map(|_| an.advance_entry(1.0 / 120.0)).collect();
             let last = tl.timeline.len() - 1;

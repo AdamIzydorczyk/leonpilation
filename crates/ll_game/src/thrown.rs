@@ -50,10 +50,11 @@
 //!   short by a blow costs him nothing, and nothing throws what it is not
 //!   holding; an animal's ammunition is its own and is not spent.
 
-use ll_cook::manifest::{ObjectAnim, PlacedObject, PointI32, frame_at};
+use ll_cook::manifest::{ObjectAnim, PlacedObject, PointI32};
 
 use crate::creatures::{anim_seconds, timeline_of};
-use crate::lion::{Animator, Facing, GRAVITY_FALL, GRAVITY_RISE};
+use crate::lion::{Facing, GRAVITY_FALL, GRAVITY_RISE};
+use crate::playback::{self, Animator};
 use crate::rows::{Tempo, TIME_FEED_SCALE};
 use crate::terrain::Terrain;
 
@@ -449,12 +450,9 @@ impl Thrown {
             return (self.flight, anim.frame as usize, anim.mirrored);
         };
         let anim = &obj.anims[state];
-        let entry = self.entry.min(anim.timeline.len().saturating_sub(1));
-        // A `NO_ART` pacing entry keeps the picture on screen, as it does
-        // for every other state here (`creatures::current_frame`).
-        let (frame, authored) = frame_at(&anim.timeline, entry)
-            .unwrap_or((anim.frame as usize, anim.mirrored));
-        (state, frame, authored == (self.facing == Facing::Right))
+        // The same resolve every living body draws with (the component).
+        let (frame, authored) = playback::held_frame(anim, self.entry);
+        (state, frame, playback::draw_mirror(authored, self.facing == Facing::Right))
     }
 }
 

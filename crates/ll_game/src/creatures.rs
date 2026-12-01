@@ -27,10 +27,11 @@
 //! with "facing right": `-n` art shows unflipped facing left.
 
 use ll_cook::manifest::{
-    NO_ART_FRAME, ObjectAnim, PlacedObject, StateTimeline, frame_at,
+    NO_ART_FRAME, ObjectAnim, PlacedObject, StateTimeline,
 };
 
-use crate::lion::{Animator, Facing, STEP_TOL, approach};
+use crate::lion::{Facing, STEP_TOL, approach};
+use crate::playback::{self, Animator};
 use crate::rows::{self, TIME_FEED_SCALE};
 use crate::terrain::Terrain;
 
@@ -876,18 +877,13 @@ impl Creature {
     pub fn current_frame(&self, obj: &PlacedObject) -> (usize, usize, bool) {
         let anim_i = self.active_anim();
         let anim = &obj.anims[anim_i];
-        let (frame, authored_mirror) = if anim.timeline.is_empty() {
-            (anim.frame as usize, anim.mirrored)
-        } else {
-            // A `NO_ART` pacing entry keeps the picture on screen: it
-            // resolves to the real frame it holds, never frame MAX.
-            let e = self.entry.min(anim.timeline.len() - 1);
-            frame_at(&anim.timeline, e).unwrap_or((anim.frame as usize, anim.mirrored))
-        };
+        // The row → picture resolve is the component's (clamp the
+        // cursor, hold the picture across `NO_ART` pacing rows).
+        let (frame, authored_mirror) = playback::held_frame(anim, self.entry);
         // Swimmer art is drawn exactly as authored: the loop turns
         // the fish itself; there is no travel direction to sync to.
         let mirrored =
-            !self.swimmer && authored_mirror == (self.facing == Facing::Right);
+            !self.swimmer && playback::draw_mirror(authored_mirror, self.facing == Facing::Right);
         (anim_i, frame, mirrored)
     }
 

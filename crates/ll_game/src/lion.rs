@@ -24,7 +24,7 @@
 use ll_cook::manifest::StateTimeline;
 
 use crate::items::ItemKind;
-use crate::rows::Tempo;
+use crate::playback::Animator;
 use crate::terrain::Terrain;
 
 /// Simulation step: 120 Hz. Twice typical vsync, so no render
@@ -249,178 +249,6 @@ pub struct StepInput {
     pub use_held: bool,
 }
 
-pub struct Animator {
-    timeline: Vec<(usize, u32)>,
-    tempo: Tempo,
-    clock: f32,
-    entry: usize,
-}
-
-impl Animator {
-    /// Tuned walk tempo: one full cycle in ~0.5 s regardless of frame
-    /// rate. (Other states play their source-durations timelines.)
-    pub const WALK_CYCLE_SECONDS: f32 = 0.5;
-
-    pub fn new() -> Self {
-        Self { timeline: Vec::new(), tempo: Tempo::LegacyLoop, clock: 0.0, entry: 0 }
-    }
-
-    pub fn set_timeline(&mut self, timeline: &StateTimeline, tempo: Tempo) {
-        if self.timeline != timeline.timeline {
-            self.timeline = timeline.timeline.clone();
-            self.clock = 0.0;
-            self.entry = 0;
-        }
-        self.tempo = tempo;
-    }
-
-    /// Rewind to the start of the timeline (state re-entry, e.g. a new
-    /// jump while still holding the previous one's last frame).
-    pub fn restart(&mut self) {
-        self.clock = 0.0;
-        self.entry = 0;
-    }
-
-    /// Which ROW of the timeline the last `advance` landed on. A state
-    /// whose rows name their own art (`StateTimeline::art`) draws from
-    /// this: its row list IS its picture, and a frame count cannot say
-    /// which row is on screen.
-    pub fn row(&self) -> usize {
-        self.entry
-    }
-
-    /// Seconds ONE row of the current timeline runs for. A `Legacy*`
-    /// tempo plays the milliseconds the record wrote exactly as they
-    /// read; `StateFeedFrom` plays them at the state-feed clock
-    /// (`rows::TIME_FEED_SCALE`), which is how every authored state whose length
-    /// the level's physics decides is played here; `Cycle` ignores rows
-    /// for uniform steps (`uniform_step`).
-    fn row_seconds(&self, ms: u32) -> f32 {
-        match self.tempo {
-            Tempo::StateFeedFrom(_) => crate::rows::row_seconds(ms, crate::rows::TIME_FEED_SCALE),
-            _ => crate::rows::row_seconds(ms, 1.0),
-        }
-    }
-
-    /// Total cycle length in seconds for the current timeline+tempo: the
-    /// way-in plus ONE pass of the rows the state repeats. A cycle closed
-    /// at the far end never plays the rows past its end at all, so they
-    /// are not in the cycle.
-    fn cycle_seconds(&self) -> f32 {
-        let sum = |rows: &[(usize, u32)]| {
-            rows.iter()
-                .map(|(_, d)| self.row_seconds(*d))
-                .sum::<f32>()
-        };
-        match self.tempo {
-            Tempo::LegacyLoop | Tempo::LegacyHold | Tempo::LegacyLoopFrom(_)
-            | Tempo::StateFeedFrom(_) => {
-                sum(&self.timeline)
-            }
-            Tempo::LegacyLoopBetween(from, to) => {
-                let to = to.min(self.timeline.len()).max(from + 1);
-                sum(&self.timeline[..to])
-            }
-            Tempo::Cycle(t) => t,
-        }
-    }
-
-    /// The window a looping state repeats — `[from, to)` — the seconds of
-    /// timeline BEFORE it (the rows the state plays once, on the way in,
-    /// and never again) and the seconds of the window itself. A state
-    /// that wrote a jump repeats what its own row named
-    /// (`Tempo::LegacyLoopFrom`); one whose cycle this engine had to
-    /// close at the far end repeats exactly what it was given
-    /// (`Tempo::LegacyLoopBetween`); anything else loops its whole row
-    /// list.
-    fn cycle_back(&self) -> Option<(usize, usize, f32, f32)> {
-        let span_seconds = |range: std::ops::Range<usize>| {
-            self.timeline
-                .get(range)
-                .unwrap_or(&[])
-                .iter()
-                .map(|(_, d)| self.row_seconds(*d))
-                .sum::<f32>()
-        };
-        let (from, to) = match self.tempo {
-            Tempo::LegacyLoop => (0, self.timeline.len()),
-            Tempo::LegacyLoopFrom(from) | Tempo::StateFeedFrom(from) => (from, self.timeline.len()),
-            Tempo::LegacyLoopBetween(from, to) => (from, to.min(self.timeline.len()).max(from + 1)),
-            _ => return None,
-        };
-        if to <= 1 || from >= to {
-            return None;
-        }
-        let (prefix, span) = (span_seconds(0..from), span_seconds(from..to));
-        (prefix + span >= 1e-4 && prefix < self.cycle_seconds()).then_some((from, to, prefix, span))
-    }
-
-    /// Uniform per-entry step (Cycle), or None to use source durations.
-    fn uniform_step(&self) -> Option<f32> {
-        match self.tempo {
-            Tempo::Cycle(t) => Some(t / self.timeline.len().max(1) as f32),
-            _ => None,
-        }
-    }
-
-    fn loops(&self) -> bool {
-        !matches!(self.tempo, Tempo::LegacyHold)
-    }
-
-    /// Advance playback and return the frame index inside the sheet.
-    pub fn advance(&mut self, dt: f32) -> usize {
-        let entry = self.advance_entry(dt);
-        self.timeline[entry].0
-    }
-
-    /// Like `advance`, but returns the timeline ENTRY index — placed
-    /// objects keep per-entry data (the authored mirror flag) that a
-    /// bare frame index cannot carry.
-    pub fn advance_entry(&mut self, dt: f32) -> usize {
-        if self.timeline.is_empty() {
-            self.entry = 0;
-            return 0;
-        }
-        let total = self.cycle_seconds().max(1e-4);
-        let moved = self.clock + dt;
-        self.clock = match self.cycle_back() {
-            // A state that wrote "these rows again" plays its whole row
-            // list once, on the way in, and from then on only the rows
-            // it named — the standing frames of a death do not come back
-            // after the parachute opened.
-            Some((_, _, prefix, span)) => {
-                let span = span.max(1e-4);
-                if moved < total { moved } else { prefix + (moved - total) % span }
-            }
-            None if self.loops() => moved % total,
-            None => moved.min(total),
-        };
-        let step = self.uniform_step();
-        let last = self.timeline.len() - 1;
-        let mut acc = 0.0;
-        let mut entry = 0;
-        for (i, (_, d)) in self.timeline.iter().enumerate() {
-            acc += step.unwrap_or_else(|| self.row_seconds(*d));
-            entry = i;
-            if self.clock < acc || i == last {
-                break;
-            }
-        }
-        self.entry = entry;
-        entry
-    }
-
-    #[cfg(test)]
-    fn clock(&self) -> f32 {
-        self.clock
-    }
-}
-
-impl Default for Animator {
-    fn default() -> Self {
-        Self::new()
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -3835,6 +3663,7 @@ mod tests {
         assert!(lion.grounded(), "and still standing on it");
     }
     use super::*;
+    use crate::rows::Tempo;
     use ll_cook::manifest::PointI32;
 
     fn pt(x: i32, y: i32) -> PointI32 {

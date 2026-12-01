@@ -14,9 +14,10 @@
 //! platform (SOLID-family) code the reference project still lists as
 //! unmodeled, so it is a clean tuned value like the lion's own.
 
-use ll_cook::manifest::{PlacedObject, frame_at};
+use ll_cook::manifest::PlacedObject;
 
 use crate::creatures::ask_at;
+use crate::playback;
 use crate::rows::{self, row_seconds, TIME_FEED_SCALE};
 
 /// The catapult fling: apex ≈55 px above the plant (v²/2g against
@@ -158,12 +159,12 @@ impl Gadget {
 
     /// What to draw: (frame index, authored mirror) of the live state.
     /// Authored `0,duration` pacing rows hold the current picture
-    /// (`frame_at` resolves them), they are never drawn as an index.
+    /// (the playback component resolves them), they are never drawn
+    /// as an index.
     pub fn current_frame(&self, obj: &PlacedObject) -> (usize, bool) {
         let anim = &obj.anims[self.state];
-        let fallback = (anim.frame as usize, anim.mirrored);
         if self.held || anim.timeline.is_empty() {
-            return frame_at(&anim.timeline, 0).unwrap_or(fallback);
+            return playback::held_frame(anim, 0);
         }
         let mut acc = 0.0;
         let mut entry = anim.timeline.len() - 1;
@@ -174,7 +175,7 @@ impl Gadget {
                 break;
             }
         }
-        frame_at(&anim.timeline, entry).unwrap_or(fallback)
+        playback::held_frame(anim, entry)
     }
 
     /// Starting a state's rows again — its one-shot, a hand-off to the
