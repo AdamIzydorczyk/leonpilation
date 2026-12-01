@@ -253,7 +253,6 @@ pub struct StepInput {
     pub use_held: bool,
 }
 
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
     Idle,

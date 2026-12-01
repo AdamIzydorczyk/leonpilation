@@ -297,7 +297,7 @@ pub struct StateTimeline {
     /// lion's rest, where the same number would sit him down inside his
     /// own first standing row. Carried, not interpreted; the wait his
     /// `A_TO_BOR(1)=AC_TIME` states is one pass of `[A_DRAP]`'s own rows,
-    /// which the game reads from the row list (`main.rs::row_clock_seconds`).
+    /// which the game reads from the row list (`rows::row_clock_seconds`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time: Option<u32>,
 }

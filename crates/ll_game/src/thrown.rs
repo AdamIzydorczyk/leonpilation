@@ -201,7 +201,7 @@ pub struct Thrown {
     /// False once the smoke has run out: the caller takes it out.
     alive: bool,
     /// The row clock of whichever state is drawing, shared with every
-    /// other state in the game (`lion::Animator`).
+    /// other state in the game (`playback::Animator`).
     animator: Animator,
     entry: usize,
 }

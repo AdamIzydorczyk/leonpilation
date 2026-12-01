@@ -670,8 +670,6 @@ pub(crate) fn deflation_carry(elapsed: f32) -> f32 {
     (DEFLATION_CARRY_VIEW_PER_S * elapsed.max(0.0)).min(DEFLATION_CARRY_VIEW)
 }
 
-
-
 /// The seconds a cut spends before its deflated half begins: its own
 /// rows, at the clock they are played at. The picture is framed by that
 /// and not by a count of rows, because the list this cut plays is longer

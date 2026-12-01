@@ -813,9 +813,9 @@ impl Game {
         // frame 7 is the stone gone and the lion going over backwards.
         self.pry_timeline = find_timeline(&level.manifest.animations, "A_KAMIEN", "stone").cloned();
         let (ticks, push) = self.pry_timeline.as_ref().map_or((0, 0), |tl| {
-            let row_ticks = |d: u32| rows::row_tick(d, rows::TIME_FEED_SCALE);
-            let push: i64 = tl.timeline[..PRY_PUSH_ROW].iter().map(|(_, d)| row_ticks(*d)).sum();
-            (tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum(), push)
+            let feed_rows = |d: u32| rows::row_tick(d, rows::TIME_FEED_SCALE);
+            let push: i64 = tl.timeline[..PRY_PUSH_ROW].iter().map(|(_, d)| feed_rows(*d)).sum();
+            (tl.timeline.iter().map(|(_, d)| feed_rows(*d)).sum(), push)
         });
         self.pry_ticks = ticks;
         self.pry_push_ticks = push;
@@ -3699,8 +3699,8 @@ fn throw_hand(lion: &Lion) -> (f32, f32) {
 /// fruit is let go at the first tick that draws the last frame, and not
 /// one tick before it.
 fn throw_state_ticks(tl: &StateTimeline) -> (i64, i64) {
-    let row_ticks = |d: u32| rows::row_tick(d, rows::TIME_FEED_SCALE);
-    let rows: i64 = tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum();
+    let feed_rows = |d: u32| rows::row_tick(d, rows::TIME_FEED_SCALE);
+    let rows: i64 = tl.timeline.iter().map(|(_, d)| feed_rows(*d)).sum();
     let last = match tl.timeline.len() {
         0..=1 => return (rows, 0),
         n => n - 1,

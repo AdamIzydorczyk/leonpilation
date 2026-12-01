@@ -54,8 +54,6 @@ pub fn is_gadget(obj: &PlacedObject) -> bool {
     obj.anims.first().is_some_and(|a| a.gate.is_some())
 }
 
-
-
 /// When the caught lion is released: a fraction of the one-shot
 /// cycle. The plant bends (0–~60%), whips back up (~60–80%) and
 /// settles (last fifth). Throwing AT the end forced the impulse to
