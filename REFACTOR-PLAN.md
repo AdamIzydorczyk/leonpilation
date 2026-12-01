@@ -248,8 +248,12 @@ Exit: new tests green against unmodified code; golden anchors recorded.
 ### P1 — Split `main.rs` into modules (pure moves first)
 Skills: `refactoring`, `modular-monolith`, `clean-code`, `rust-skills`
 (`proj-mod-by-feature`, `proj-pub-crate-internal`), `contextual-commits`.
-- [ ] `view` module: viewport/letterbox/zoom law (main.rs ~4474–4580) — then
+- [x] `view` module: viewport/letterbox/zoom law (main.rs ~4474–4580) — then
       delete the re-inlined copies in `frame_title`/`frame_film`/`run_shot`.
+      (Landed as 5c2a056, verified pure move — framing tests moved with it,
+      golden anchors identical. No re-inlined copies existed: those paths
+      already call frame_for; run_shot's whole-world picture is a different
+      frame by design (no letterbox, own render target).)
 - [ ] `present` module: sprite builders (~6246–7084: objects, actors, water
       tracks, swimmer, HUD, death screen).
 - [ ] `combat` module: `FightKit`, `load_fight`, `step_fight`, blow spans.
