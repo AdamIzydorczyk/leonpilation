@@ -567,8 +567,16 @@ Skills: `modular-monolith`, `epic-planning`, `tdd-workflow`.
       behaviour-preserving: ZARIA.01 re-cooks BYTE-IDENTICAL through the data
       path; the old table test now runs through the file, and the file's rows
       and order are pinned.)
-- [ ] A per-level accept recipe harness: cook → scripted route → expected log
+- [x] A per-level accept recipe harness: cook → scripted route → expected log
       (codify the "accept per level" the ROADMAP demands for v0.3+).
+      (90ce751: recipes as data (`scripts/recipes/<slug>.sh` — cook key,
+      routes, feel line); `scripts/accept.sh record|check` runs the
+      ROADMAP's three halves — clean cook (any warn line IS an
+      unknown-record fallback), every route through the shared anchor
+      mechanism (`scripts/anchor.sh`, factored verbatim from golden.sh,
+      same anchor files), and the window-verified feel kept honestly
+      human. ZARIA.01's recipe reuses the P0 anchors as its accepted
+      routes and adds the clean-cook half.)
 - [ ] Prove the seam: run ZARIA.02 through cook + the harness as far as its
       content allows (it is the next level in the plan — do NOT implement its
       gameplay here; that's v0.3's job).
