@@ -590,6 +590,27 @@ Skills: `modular-monolith`, `epic-planning`, `tdd-workflow`.
       the game loads and frames a level it never heard of, zero ll_game
       change. Deliberately NOT registered in the shipped catalog: the menu
       lists only accepted levels — its animals wait for v0.3.)
+
+Review outcome (reviewer over f9611df..HEAD, code-review skill): APPROVED,
+zero blockers. Verified by running: golden.sh factoring byte-identical and
+anchors green, both accept recipes green, ll_cook/ll_format/level_seam
+tests run against the real trees, no `assets_cooked/zaria-01` change, no
+`crates/ll_game/src` change at all. Comments taken: the P6 insertion had
+severed a law comment mid-sentence and an old list wrongly named TUNGA.11
+chapter-less (3844ddd, plus the warn-is-a-fallback convention documented at
+its source, which is what makes the clean-cook check exact); recipe state
+now resets between recipes (4abf64d). Accepted as-is: accept anchors are
+committed files re-checked by hand, the same posture as the P0 golden
+anchors.
+Exit: MET — "adding a level = data + one registry entry + its accept
+recipe; no changes to ll_game internals" is a passing test
+(`one_registry_entry_carries_a_new_level_to_the_game`: real cook → one
+`levels.ron` line added → real binary loads and frames the level). The
+one honest caveat, in the record: ZARIA.02 taught the parser a grammar
+fact (`crown=on`) — answered as a general grammar extension in ll_format,
+not a per-level special case, which is exactly the kind of edit the Exit
+prohibits only in ll_game. 383 tests green, clippy clean, goldens
+byte-identical.
 Exit: adding a level = data + one registry entry + its accept recipe; no
 changes to ll_game internals.
 
