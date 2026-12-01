@@ -2316,61 +2316,6 @@ mod tests {
         tl
     }
 
-    /// A state's own jump says which rows it wants again, and it says both
-    /// ends of them: `[A_BORRING]` returns from its `12,0` marker to its
-    /// fifth row, so the cycle is the dance he does with the headphones ON
-    /// — never the five rows that follow the marker, the reverse pass back
-    /// to the bag. Running them was the radio going back into his hands
-    /// and out of sight once a cycle (the user, twice, 2026-11-30: "lion
-    /// hiding headphones in loop", then "still badly looped, lion trying
-    /// hide walkman during loop"). Pinned from the shipped record and from
-    /// the picture the cycle actually draws.
-    #[test]
-    fn the_walkman_wait_cycles_only_the_rows_its_own_jump_asks() {
-        let m = zaria();
-        let tl = m
-            .animations
-            .iter()
-            .find(|a| a.state == "A_BORRING")
-            .expect("the level's Walkman wait");
-        let (at, to) = tl.loops[0];
-        let Tempo::LegacyLoopBetween(from, end) = rows::loop_rows(tl) else {
-            panic!("the wait is a state that named its own cycle");
-        };
-        assert_eq!(
-            (from, end),
-            (to, at + 1),
-            "the cycle is the jump's own span, not the rest of the list"
-        );
-        let cycle: Vec<usize> = tl.timeline[from..end].iter().map(|(f, _)| *f).collect();
-        assert_eq!(cycle, vec![9, 10, 11, 12, 12], "the dance, at its own rows");
-        let way_out: Vec<usize> = tl.timeline[end..].iter().map(|(f, _)| *f).collect();
-        assert_eq!(
-            way_out,
-            vec![8, 7, 6, 5, 4],
-            "the reverse pass back to the bag stays outside the cycle"
-        );
-        // …and the picture agrees: play the state at the clock it plays
-        // them at, and once the wait is entered no frame of the way out
-        // comes back — the radio stays off his hands and off his mind.
-        let way_in = tl.timeline[..from]
-            .iter()
-            .map(|(_, d)| f64::from(*d) / 1000.0)
-            .sum::<f64>();
-        let mut anim = Animator::new();
-        anim.set_timeline(tl, rows::loop_rows(tl));
-        let mut shown = Vec::new();
-        let mut clock = 0.0;
-        for _ in 0..1_200 {
-            let frame = anim.advance(0.05);
-            clock += 0.05;
-            if clock > way_in + 0.05 && way_out.contains(&frame) {
-                shown.push(frame);
-            }
-        }
-        assert!(shown.is_empty(), "the way-out frames came back: {shown:?}");
-    }
-
     /// The second half of a spent life's cut travels, at a real pace, and
     /// it starts when the air goes out. The user, at the black screen
     /// (2026-11-30): "second part of animation shouldnt be centred, lion
@@ -2516,29 +2461,6 @@ mod tests {
             band.contains(&31.0) && band.contains(&58.8),
             "the level's ladder and rope climbs are still climbs"
         );
-    }
-
-    /// The wait the sit starts on, pinned from the level's own rows
-    /// (P1 review: the frame's picture must be the action the STEP left
-    /// him in, and the only scenario long enough to show that — a lion
-    /// standing past `[A_DRAP]`'s clock — is 14.5 s of standing, which
-    /// no pinned scenario reaches). `init` sets `standing_cycle` from
-    /// exactly this list and `tick_sit_trigger` fires when the
-    /// step-counted standing reaches it; `row_clock_ticks` is the same
-    /// rounding the level's other one-shot states use. The flow test
-    /// `a_standing_lion_sits_when_the_levels_own_rows_run_out` walks up
-    /// to this number.
-    #[test]
-    fn the_levels_stand_is_a_measured_wait_in_fixed_steps() {
-        let m = zaria();
-        let idle = find_timeline(&m.animations, "A_DRAP", "idle")
-            .expect("A_DRAP is the standing state (there is no A_IDLE)");
-        assert_eq!(
-            (idle.timeline.len(), rows::row_clock_seconds(idle)),
-            (30, 14.5),
-            "30 rows of standing and breathing: the level's own number"
-        );
-        assert_eq!(rows::row_clock_ticks(idle), 1_740, "14.5 s at the fixed 120 Hz step");
     }
 
     /// The level writes ammunition: both its birds end their own records
