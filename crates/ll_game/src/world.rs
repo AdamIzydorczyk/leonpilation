@@ -46,7 +46,8 @@ use crate::sound;
 use crate::terrain::Terrain;
 use crate::thrown::{ThrowRecord, Thrown, THROW_ARM};
 use crate::view::cam_view;
-use crate::{PRY_PUSH_ROW, START_LIVES, start_powers};
+use crate::{PRY_PUSH_ROW, START_LIVES};
+use crate::powerups::start_powers;
 /// One level: everything this engine read out of the level's records —
 /// the lion's authored states and their clocks, the animals, machines
 /// and props placed on the map, the water and its machinery, and the

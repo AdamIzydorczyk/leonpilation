@@ -32,7 +32,8 @@ use crate::level_build::{find_timeline, world_size, Owner};
 use crate::rows::{self, ROW_MS_IN_S, Tempo};
 use crate::state::Game;
 use crate::gadgets::ground_line_sprites;
-use crate::{ARMOR_BAND_PX, ARMOR_BEND_PX, draw_order, is_decor, rides_a_plane};
+use crate::powerups::{ARMOR_BAND_PX, ARMOR_BEND_PX};
+use crate::{draw_order, is_decor, rides_a_plane};
 use crate::mechanics;
 use crate::powerups::Effect;
 

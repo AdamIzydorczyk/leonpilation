@@ -58,7 +58,9 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::lion::PHYS_DT;
+use crate::entities::BALLOON_ENERGY;
+use crate::lion::{Lion, StepInput, PHYS_DT};
+use ll_cook::manifest::PlacedObject;
 use ll_render::SpriteMode;
 
 /// An effect a question-mark box can hand over. Four of the book's six
@@ -314,6 +316,106 @@ impl Draw {
         self.state
     }
 }
+
+/// The most the interface can count. `hud_cyfryd` is the authored
+/// `cyfryd` digit strip — ten frames, the ten digits — and the number
+/// it is asked to draw is this one value, so it is a single glyph: the
+/// same strip counts the fruit in the belt two glyphs wide
+/// (`hud_cyfry_m`, `format!("{fruit:02}")`), and the life count is not
+/// that field. So a reward stops at nine (the user, 2026-11-30: "verify
+/// that counter of lifes is caped at 9, if not fix it"): at nine an
+/// extra life is refused exactly as a balloon at full energy is refused,
+/// and the box that offered it goes on to hand over something else.
+pub(crate) const MAX_LIVES: u32 = 9;
+
+/// What a box may hand over HERE, read off the level's own roster:
+/// flight belongs to a propeller the level must place (`SMIGLO`, the
+/// class the game's book draws as a prop on his head), and the shipped
+/// rosters give that class to the KADMAR levels only — which is the
+/// book's "this effect is only accessible in KADMAR I". ZARIA.01 places
+/// no such prop, so its boxes change the lion and nothing else.
+pub(crate) fn power_effects(objects: &[PlacedObject]) -> Vec<Effect> {
+    let flights = objects.iter().any(|o| o.kind.eq_ignore_ascii_case("SMIGLO"));
+    Effect::pool(flights)
+}
+
+/// Hand one effect over. `false` is the refusal the level's balloons
+/// already meet at full energy — the lion cannot take it now — which is
+/// what sends the draw on to the next effect rather than wasting the
+/// box.
+pub(crate) fn grant(effect: Effect, lion: &mut Lion, powers: &mut Powers, lives: &mut u32) -> bool {
+    match effect {
+        // "Health restoration (similarly to a balloon)": the level's own
+        // balloon law, the same +32 and the same cap, on the same verb.
+        Effect::Health => lion.heal(BALLOON_ENERGY),
+        // "Additional live": one more of the lives the interface counts,
+        // which is what a spent energy takes away again — until the
+        // counter is full. At nine it is the balloon's refusal, not a
+        // reward (see `MAX_LIVES`), and the box goes on to give what it
+        // can give.
+        Effect::ExtraLife => {
+            if *lives >= MAX_LIVES {
+                return false;
+            }
+            *lives += 1;
+            true
+        }
+        // The three that run for a while and then leave him: raised on
+        // the fixed step, so what the book calls ~7 s is exactly the
+        // number of steps his own world moves on (`Effect::duration`
+        // says where that number comes from).
+        Effect::Invisibility | Effect::Invincibility | Effect::InvertedControls => {
+            powers.raise(effect);
+            true
+        }
+    }
+}
+
+/// The player's keys, as the world is allowed to answer them. The
+/// inverted controls are handled HERE, once, before anything reads an
+/// intent — the walk, the facing, and the aim and push that come with
+/// them — so no other law has to know the effect exists, and the verbs
+/// he presses (a jump, a swing, a throw) and the level's own ladders
+/// and ropes are left exactly as they were pressed. ENGINE LAW in its
+/// extent: the book names the effect and nothing readable says what it
+/// covers (see `Effect::InvertedControls`).
+pub(crate) fn steer_input(powers: &Powers, input: StepInput) -> StepInput {
+    StepInput {
+        dir: powers.steer(input.dir),
+        push: powers.steer(input.push),
+        ..input
+    }
+}
+
+/// The effects the lion starts a level under. Only a test aid
+/// (`--under`): what an effect DOES has to be verifiable from one
+/// command like every other scenario here, and a box's draw is not a
+/// reproducible way to be handed one.
+pub(crate) fn start_powers(under: Option<Effect>) -> Powers {
+    let mut powers = Powers::default();
+    if let Some(effect) = under {
+        powers.raise(effect);
+        log::info!(
+            "the lion starts the level under {} ({:.1} s)",
+            effect.label(),
+            effect.duration().unwrap_or(0.0)
+        );
+    }
+    powers
+}
+
+/// How the armor bends the world: the lens pulls a background sample at
+/// a silhouette edge this far, and the pull reaches this far in from the
+/// edge, world px. ENGINE knobs — no level writes either, because no
+/// level draws this effect. The numbers are this engine's, settled by
+/// eye: the user compared the same frame at bends of 2, 4, 8, 12 and
+/// 16 px and chose 4 — "4px seems looks best" (2026-11-30). A wider
+/// band was kept so that even the small pull reads as a line along the
+/// whole outline rather than a one-pixel nick. The middle of a figure
+/// past the band always shows the world exactly itself.
+pub(crate) const ARMOR_BEND_PX: f32 = 4.0;
+pub(crate) const ARMOR_BAND_PX: f32 = 12.0;
+
 
 #[cfg(test)]
 mod tests {
