@@ -2277,72 +2277,7 @@ impl Lion {
         // `apply_fight_pull`).
         self.apply_fight_pull(raw_dir);
 
-        // Horizontal move, then surface follow or fall.
-        let prev_y = self.y;
-        let next_x = (self.x + self.vx * PHYS_DT).clamp(BODY_HALF, world_w - BODY_HALF);
-        // A standing wall stops the body at its face instead of letting it
-        // through. Every wall here is the level's own: the records of the
-        // file its `blokady=` entry names (ZARIA.01: the world's faces,
-        // one wall inside the third waterfall's column, three at the
-        // cliff top behind the boulders). The original asks them the same
-        // way every step, of every mover's box, and moves the body out to
-        // the face of the first one that answers — flush at `x -/+ 1`,
-        // never a refusal of a 1 px move — then raises `AC_BLOK`, which
-        // the lion's `A_WALK` answers with `A_ZABLOK(x)`: walk against it,
-        // no force, until a key turns him or the ground goes. Stopping at
-        // the face is that same settled end state; the walk-in-place pose
-        // of `A_ZABLOK` is not implemented yet. (The original's box is the
-        // frame being DRAWN; this engine asks its own body band, which is
-        // what its ground and its sprite use.)
-        match terrain.wall_ahead(self.x, next_x, BODY_HALF, self.y - BODY_TOP, self.y) {
-            Some(wx) if next_x > self.x => {
-                self.x = wx - BODY_HALF;
-                self.vx = 0.0;
-                self.met_a_wall(wx);
-            }
-            Some(wx) => {
-                self.x = wx + BODY_HALF;
-                self.vx = 0.0;
-                self.met_a_wall(wx);
-            }
-            None => {
-                self.x = next_x;
-                self.walled_at = NO_WALL;
-            }
-        }
-
-        if self.grounding.is_some() {
-            match terrain.support(self.x, prev_y, STEP_TOL) {
-                // Slope follow / small steps: snap the feet onto the
-                // surface within tolerance and stay grounded.
-                Some((s, y)) => {
-                    self.grounding = Some(s);
-                    self.y = y;
-                    self.vy = 0.0;
-                    self.in_jump = false;
-                }
-                // Walked off a ledge: coyote time now owns the grace.
-                None => self.grounding = None,
-            }
-        }
-
-        // Vertical integration with a swept one-way landing: a segment is
-        // hit if it lies between the previous and new feet position. The
-        // band starts a hair above the feet so a body resting exactly on
-        // a surface (or sinking onto it by an epsilon) still lands.
-        if !self.grounded() {
-            self.y += self.vy * PHYS_DT;
-            if self.vy > 0.0
-                && let Some((s, y)) = terrain.surface_below(self.x, prev_y - 0.01, self.y)
-            {
-                self.y = y;
-                self.vy = 0.0;
-                self.grounding = Some(s);
-                self.launched = false;
-                self.launch_vx = 0.0;
-                self.in_jump = false;
-            }
-        }
+        self.step_move(terrain, world_w);
 
         // Into the water. The lion's own states carry this, not the
         // level: seven of them (`A_WALK`, `A_JUMP`, `A_JUMP_S`,
@@ -2600,6 +2535,75 @@ impl Lion {
             return true;
         }
         false
+    }
+
+    /// Horizontal move, then surface follow or fall.
+    fn step_move(&mut self, terrain: &Terrain, world_w: f32) {
+        let prev_y = self.y;
+        let next_x = (self.x + self.vx * PHYS_DT).clamp(BODY_HALF, world_w - BODY_HALF);
+        // A standing wall stops the body at its face instead of letting it
+        // through. Every wall here is the level's own: the records of the
+        // file its `blokady=` entry names (ZARIA.01: the world's faces,
+        // one wall inside the third waterfall's column, three at the
+        // cliff top behind the boulders). The original asks them the same
+        // way every step, of every mover's box, and moves the body out to
+        // the face of the first one that answers — flush at `x -/+ 1`,
+        // never a refusal of a 1 px move — then raises `AC_BLOK`, which
+        // the lion's `A_WALK` answers with `A_ZABLOK(x)`: walk against it,
+        // no force, until a key turns him or the ground goes. Stopping at
+        // the face is that same settled end state; the walk-in-place pose
+        // of `A_ZABLOK` is not implemented yet. (The original's box is the
+        // frame being DRAWN; this engine asks its own body band, which is
+        // what its ground and its sprite use.)
+        match terrain.wall_ahead(self.x, next_x, BODY_HALF, self.y - BODY_TOP, self.y) {
+            Some(wx) if next_x > self.x => {
+                self.x = wx - BODY_HALF;
+                self.vx = 0.0;
+                self.met_a_wall(wx);
+            }
+            Some(wx) => {
+                self.x = wx + BODY_HALF;
+                self.vx = 0.0;
+                self.met_a_wall(wx);
+            }
+            None => {
+                self.x = next_x;
+                self.walled_at = NO_WALL;
+            }
+        }
+
+        if self.grounding.is_some() {
+            match terrain.support(self.x, prev_y, STEP_TOL) {
+                // Slope follow / small steps: snap the feet onto the
+                // surface within tolerance and stay grounded.
+                Some((s, y)) => {
+                    self.grounding = Some(s);
+                    self.y = y;
+                    self.vy = 0.0;
+                    self.in_jump = false;
+                }
+                // Walked off a ledge: coyote time now owns the grace.
+                None => self.grounding = None,
+            }
+        }
+
+        // Vertical integration with a swept one-way landing: a segment is
+        // hit if it lies between the previous and new feet position. The
+        // band starts a hair above the feet so a body resting exactly on
+        // a surface (or sinking onto it by an epsilon) still lands.
+        if !self.grounded() {
+            self.y += self.vy * PHYS_DT;
+            if self.vy > 0.0
+                && let Some((s, y)) = terrain.surface_below(self.x, prev_y - 0.01, self.y)
+            {
+                self.y = y;
+                self.vy = 0.0;
+                self.grounding = Some(s);
+                self.launched = false;
+                self.launch_vx = 0.0;
+                self.in_jump = false;
+            }
+        }
     }
 
     /// Being hit (`A_DOSTAL`) is counted here; the laws below keep
