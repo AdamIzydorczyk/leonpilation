@@ -262,7 +262,11 @@ Skills: `refactoring`, `modular-monolith`, `clean-code`, `rust-skills`
       attached_pictures, take_presses, the lion_sheet selector.
       SwimmerPart moves here as the picture's split at the water line,
       not an entity — the entities task below keeps the rest.)
-- [ ] `combat` module: `FightKit`, `load_fight`, `step_fight`, blow spans.
+- [x] `combat` module: `FightKit`, `load_fight`, `step_fight`, blow spans.
+      (Landed as 775bade, verified pure move — verbatim blocks, golden
+      anchors unchanged. What serves bodies rather than blows stayed in
+      main.rs (lion_body, boxes_hit, push_lion_off_bodies, row clocks —
+      P2 homes those).)
 - [ ] `entities` module: `Balloon`, `SurpriseBox`, `Crown`, `WindUp`,
       `ChiselPass`, `SwimmerPart` out of main.rs (pair with `powerups`/`items`).
 - [ ] `level_build` module: `init()`'s per-world construction + the
