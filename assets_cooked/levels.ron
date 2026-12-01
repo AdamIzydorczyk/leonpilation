@@ -1,10 +1,10 @@
 // The game's level catalog (`ll-game/src/levels.rs`): which levels
 // exist, where each cooked bundle is, and which one a run loads when
 // the command names none. The default moved out of `Args` and into
-// this file (REFACTOR-PLAN P4) — a level select (P6) is honest only
-// over a list, and implemented means listed here. Paths are relative
-// to the workspace root, the same spelling `--assets` takes and the
-// README's recipes run from.
+// this file (docs/archive/REFACTOR-PLAN.md P4) — a level select (P6) is
+// honest only over a list, and implemented means listed here. Paths are
+// relative to the workspace root, the same spelling `--assets` takes
+// and the README's recipes run from.
 //
 // `name` is the level's own word, the name `ll-cook --level ZARIA.01`
 // takes; `slug` is this directory's name, what `--level` picks by.

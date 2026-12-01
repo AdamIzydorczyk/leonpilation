@@ -330,11 +330,11 @@ fn spawn_point(args: &Args, level: &LevelAssets) -> (f32, f32) {
     )
 }
 
-/// The window side of a run: the window, the renderer that draws
-/// through it, the shared pictures, and the configuration the game was
-/// launched with. `App` outlives every level: `World::load` uploads a
-/// level's textures through this renderer, and swapping a `World` in or
-/// out (REFACTOR-PLAN P3's Exit) never recreates any of it.
+/// The window side of a run: the window, the renderer that draws through it,
+/// the shared pictures, and the configuration the game was launched with. `App`
+/// outlives every level: `World::load` uploads a level's textures through this
+/// renderer, and swapping a `World` in or out (docs/archive/REFACTOR-PLAN.md
+/// P3's Exit) never recreates any of it.
 struct App {
     args: Args,
     renderer: Option<Renderer>,
@@ -780,13 +780,13 @@ impl World {
         }
     }
 
-    /// Everything `init` built from the level's records — the whole
-    /// load of one level. It asks for a renderer and a zoom, not for
-    /// a window: a level reload is one call, build a new `World` and
-    /// swap it in, and the window stands (REFACTOR-PLAN P3 — the
-    /// offscreen load test `a_level_comes_and_goes...` proves the
-    /// headless half). `audio` is the launch's mix — the only sound
-    /// a level load starts, through the bank its bundle names.
+    /// Everything `init` built from the level's records — the whole load of one
+    /// level. It asks for a renderer and a zoom, not for a window: a level
+    /// reload is one call, build a new `World` and swap it in, and the window
+    /// stands (docs/archive/REFACTOR-PLAN.md P3 — the offscreen load test
+    /// `a_level_comes_and_goes...` proves the headless half). `audio` is the
+    /// launch's mix — the only sound a level load starts, through the bank its
+    /// bundle names.
     fn load(args: &Args, zoom: f32, audio: &Audio, renderer: &mut Renderer) -> Result<Self> {
         let mut wd = World::boot(args);
         let level = assets::load(renderer, args.bundle())?;
@@ -1363,11 +1363,10 @@ struct Game {
     frame_count: u64,
     /// Parsed `--script` scenario, when given.
     script: Option<Script>,
-    /// Where the run itself stands — the one answer `frame` and
-    /// `on_key` dispatch from, replacing the `title`/`film`/
-    /// `run_ended` Options and the `win_film` flag (REFACTOR-PLAN
-    /// P3); `RunState::Menu` (P5) is the state a framed launch
-    /// stands on before and between levels.
+    /// Where the run itself stands — the one answer `frame` and `on_key`
+    /// dispatch from, replacing the `title`/`film`/`run_ended` Options and the
+    /// `win_film` flag (docs/archive/REFACTOR-PLAN.md P3); `RunState::Menu`
+    /// (P5) is the state a framed launch stands on before and between levels.
     run: RunState,
     /// Recorded ONCE by `main`, before anything can move: this launch
     /// is the game starting itself — no level named, no scenario
@@ -1403,17 +1402,16 @@ struct TitleShow {
     held: f32,
 }
 
-/// Where the run stands — the state table `frame` and `on_key`
-/// dispatch from (REFACTOR-PLAN P3). A state here decides only what
-/// the window belongs to and what a key means. It never owns a
-/// clock: a deflation's and a departure's rows are the lion's own
-/// state, exactly as the engine's law has always had them, and the
-/// `Deflating` and `LevelEnd` arms are a mirror derived from that
-/// fact — `sync_run_state` derives it at the top of every frame and
-/// key, so asking the state and asking the lion answer the same.
-/// The combinations the old Option flags could not reach (a deflation
-/// under a title card or a film, a film before the departure) stay
-/// unreachable: one state at a time IS what they now say.
+/// Where the run stands — the state table `frame` and `on_key` dispatch from
+/// (docs/archive/REFACTOR-PLAN.md P3). A state here decides only what the
+/// window belongs to and what a key means. It never owns a clock: a deflation's
+/// and a departure's rows are the lion's own state, exactly as the engine's law
+/// has always had them, and the `Deflating` and `LevelEnd` arms are a mirror
+/// derived from that fact — `sync_run_state` derives it at the top of every
+/// frame and key, so asking the state and asking the lion answer the same. The
+/// combinations the old Option flags could not reach (a deflation under a title
+/// card or a film, a film before the departure) stay unreachable: one state at
+/// a time IS what they now say.
 enum RunState {
     /// No window, no level: the shape `Game::empty` stands on until
     /// `resumed` runs `init`. `frame` and `on_key` do nothing here
@@ -1468,13 +1466,12 @@ impl Args {
 }
 
 impl Game {
-    /// A game before a level: no world, no window, no picture. This
-    /// is what a run stands on while a title card speaks, and the
-    /// state `main()` hands to the event loop — `init` is what makes
-    /// it a level. Named, and the ONLY way to build a Game, so a
-    /// field can never be initialized in one place and forgotten in
-    /// another (REFACTOR-PLAN P1: this replaces the ~110-field
-    /// literal `main()` hand-wrote).
+    /// A game before a level: no world, no window, no picture. This is what a
+    /// run stands on while a title card speaks, and the state `main()` hands to
+    /// the event loop — `init` is what makes it a level. Named, and the ONLY
+    /// way to build a Game, so a field can never be initialized in one place
+    /// and forgotten in another (docs/archive/REFACTOR-PLAN.md P1: this
+    /// replaces the ~110-field literal `main()` hand-wrote).
     ///
     /// Every value here is a field's own default or a documented
     /// constant; the ones that look like choices are not choices:
@@ -1515,16 +1512,15 @@ impl Game {
     }
 
     fn init(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
-        // Two halves now, in the order that builds them: the frame
-        // first, then the level it shows (REFACTOR-PLAN P3). Built as
-        // locals and committed together at the end: a failed load
-        // leaves no half-built window standing behind the error,
-        // exactly as the single-body `init` this replaced never
-        // committed anything until everything had been built.
-        // Everything the run runs by, resolved ONCE in one order —
-        // code default, then the `--config` file, then the command
-        // line (`config::Launch`). A file that cannot be honoured
-        // stops the launch here, before a window exists.
+        // Two halves now, in the order that builds them: the frame first, then
+        // the level it shows (docs/archive/REFACTOR-PLAN.md P3). Built as
+        // locals and committed together at the end: a failed load leaves no
+        // half-built window standing behind the error, exactly as the
+        // single-body `init` this replaced never committed anything until
+        // everything had been built. Everything the run runs by, resolved ONCE
+        // in one order — code default, then the `--config` file, then the
+        // command line (`config::Launch`). A file that cannot be honoured stops
+        // the launch here, before a window exists.
         let args = self.app.args.clone();
         // A launch that starts the GAME itself — `framed_start`,
         // recorded by `main` — opens on the frame: the menu stands

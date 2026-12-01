@@ -1442,11 +1442,11 @@ water floating 15 px above the pond. That is the whole of what the player
 saw. Test:
 `the_fish_s_own_splash_stays_at_the_water_while_its_body_rises`.
 
-THE FRAME AROUND THE GAME — BOOT SCREENS, THE MENU, AND WHAT THE
-ENDS HAND BACK (REFACTOR-PLAN P5, 2026-12-01). A launch that starts
-the GAME itself — no level named, no scenario measured, no picture
-asked for — now opens with the frame instead of a level. (As shipped,
-the whole chain is documented once:
+THE FRAME AROUND THE GAME — BOOT SCREENS, THE MENU, AND WHAT THE ENDS
+HAND BACK (docs/archive/REFACTOR-PLAN.md P5, 2026-12-01). A launch that
+starts the GAME itself — no level named, no scenario measured, no picture
+asked for — now opens with the frame instead of a level. (As shipped, the
+whole chain is documented once:
 [docs/architecture.md § Game flow](docs/architecture.md#game-flow-boot-chain-title-card-menu-level-switch).)
 First the
 three screens the v0.2 naming has always had: LOGO.IS, INTRO_P.IS,

@@ -2,11 +2,11 @@
 //! the measurement law, and the run's own end — driven through the real
 //! headless harness (`--script`/`--steps`) at the process boundary.
 //!
-//! These tests describe what the engine does TODAY (P0 of the deep
-//! refactor, REFACTOR-PLAN §6): they are the regression anchor for the
-//! P1–P3 moves that split `main.rs` and give the flow a real state
-//! machine. They must keep passing through every `refactor[...]`
-//! commit; only a deliberate `feat`/`fix` may change what they expect.
+//! These tests describe what the engine does TODAY (P0 of the deep refactor,
+//! docs/archive/REFACTOR-PLAN.md §6): they are the regression anchor for the
+//! P1–P3 moves that split `main.rs` and give the flow a real state machine.
+//! They must keep passing through every `refactor[...]` commit; only a
+//! deliberate `feat`/`fix` may change what they expect.
 //!
 //! The flow itself lives behind `Game`, which needs a window, so these
 //! tests run the built binary the way the README's live scenarios do.

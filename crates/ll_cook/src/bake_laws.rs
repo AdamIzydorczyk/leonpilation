@@ -1,4 +1,5 @@
-//! The cook's authored law about the archive (REFACTOR-PLAN P6).
+//! The cook's authored law about the archive (docs/archive/REFACTOR-PLAN.md
+//! P6).
 //!
 //! This is what the cook must know about the shipped game that no
 //! level's own records state — today, exactly one thing: the tune a

@@ -1,12 +1,11 @@
-//! The picture this engine paints: every sprite builder, in one place
-//! (moved out of `main.rs` intact, REFACTOR-PLAN P1). The physics owns
-//! where things ARE; this module owns what they LOOK like — the sheet
-//! and frame an action or a state draws (`sheet_frame`, the lion's
-//! mirroring law), how placed art is anchored to the world
-//! (`picture_at`, `actor_sprite`, the swimmer split at its water
-//! line), the level's authored interface (`hud_sprites`), and the
-//! framing of a spent life (`death_screen_sprites`). Nothing here
-//! changes a body's place; the builders only answer "draw it".
+//! The picture this engine paints: every sprite builder, in one place (moved
+//! out of `main.rs` intact, docs/archive/REFACTOR-PLAN.md P1). The physics owns
+//! where things ARE; this module owns what they LOOK like — the sheet and frame
+//! an action or a state draws (`sheet_frame`, the lion's mirroring law), how
+//! placed art is anchored to the world (`picture_at`, `actor_sprite`, the
+//! swimmer split at its water line), the level's authored interface
+//! (`hud_sprites`), and the framing of a spent life (`death_screen_sprites`).
+//! Nothing here changes a body's place; the builders only answer "draw it".
 
 use std::collections::BTreeMap;
 

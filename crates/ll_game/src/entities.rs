@@ -1,9 +1,9 @@
-//! The level's own living things, in one place (moved out of `main.rs`
-//! intact, REFACTOR-PLAN P1): the balloon, the question-mark box, the
-//! crown, the tool wind-up and the pickaxe's chisel pass — each read
-//! from its placement's authored record, each keeping its own small
-//! clock. The physics of the lion and the animals lives elsewhere;
-//! these are the things the level PLACES that answer a touch.
+//! The level's own living things, in one place (moved out of `main.rs` intact,
+//! docs/archive/REFACTOR-PLAN.md P1): the balloon, the question-mark box, the
+//! crown, the tool wind-up and the pickaxe's chisel pass — each read from its
+//! placement's authored record, each keeping its own small clock. The physics
+//! of the lion and the animals lives elsewhere; these are the things the level
+//! PLACES that answer a touch.
 
 use std::collections::BTreeMap;
 

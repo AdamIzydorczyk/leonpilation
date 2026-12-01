@@ -1,9 +1,9 @@
 //! The menu: the frame a framed launch stands on between levels
-//! (REFACTOR-PLAN P5, ROADMAP v0.2: "losing ALL lives brings up the
-//! MAIN MENU; finishing a level … starts the NEXT level …, until then
-//! the window lets go"). The list is EXACTLY the level catalog
-//! (`levels`): implemented means listed — a level select can name no
-//! level that cannot be played, and it cannot hide a level that can.
+//! (docs/archive/REFACTOR-PLAN.md P5, ROADMAP v0.2: "losing ALL lives brings up
+//! the MAIN MENU; finishing a level … starts the NEXT level …, until then the
+//! window lets go"). The list is EXACTLY the level catalog (`levels`):
+//! implemented means listed — a level select can name no level that cannot be
+//! played, and it cannot hide a level that can.
 //!
 //! The menu draws with what the game already HAS: each registered
 //! level by its own self-contained picture (its title card PNG, the

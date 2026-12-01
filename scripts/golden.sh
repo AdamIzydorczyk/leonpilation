@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# The golden anchors (REFACTOR-PLAN P0): the level's opening pinned as
-# logs and one picture. P1-P3 split main.rs and give the flow a state
-# machine; these runs must say the same words across every
-# refactor[...] commit. A feat/fix that changes behaviour on purpose
-# re-records the anchor (and says so in its commit body).
+# The golden anchors (docs/archive/REFACTOR-PLAN.md P0): the level's
+# opening pinned as logs and one picture. P1-P3 split main.rs and give
+# the flow a state machine; these runs must say the same words across
+# every refactor[...] commit. A feat/fix that changes behaviour on
+# purpose re-records the anchor (and says so in its commit body).
 #
 #   scripts/golden.sh record   — run the scenarios, write the anchors
 #   scripts/golden.sh check    — re-run and diff against the anchors
@@ -29,7 +29,7 @@ cd "$(dirname "$0")/.."
 
 # The anchor mechanism itself is shared with the per-level accept
 # harness (`scripts/accept.sh`) — one set of pinned words, one way of
-# pinning them (REFACTOR-PLAN P6).
+# pinning them (docs/archive/REFACTOR-PLAN.md P6).
 # shellcheck source=anchor.sh
 source "$(dirname "$0")/anchor.sh"
 

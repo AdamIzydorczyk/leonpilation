@@ -163,9 +163,9 @@ fn sample() -> Manifest {
             name: "zaria1".into(),
             png: "title/title.png".into(),
         }),
-        // The per-level run law (REFACTOR-PLAN P4) — deliberately NOT
-        // the defaults: the round trip must prove every field survives
-        // the text, not just that an absent section keeps working.
+        // The per-level run law (docs/archive/REFACTOR-PLAN.md P4) —
+        // deliberately NOT the defaults: the round trip must prove every field
+        // survives the text, not just that an absent section keeps working.
         gameplay: Gameplay {
             energy_at_start: 70.0,
             water_speed: 200.0,

@@ -114,8 +114,8 @@ scenario and golden stays byte-for-byte the picture it was. The full
 entry — its tests (`the_boot_chain_is_the_named_screens_that_exist`,
 `the_last_deflation_hands_the_window_to_the_main_menu`, …) and its
 accept line — STAYS in ROADMAP v0.2 ("THE FRAME AROUND THE GAME — BOOT
-SCREENS, THE MENU, AND WHAT THE ENDS HAND BACK (REFACTOR-PLAN P5,
-2026-12-01)"); that entry, not this one, is the record.
+SCREENS, THE MENU, AND WHAT THE ENDS HAND BACK (docs/archive/REFACTOR-PLAN.md
+P5, 2026-12-01)"); that entry, not this one, is the record.
 
 ## 2026-12-01 — Five px more up the ladder
 

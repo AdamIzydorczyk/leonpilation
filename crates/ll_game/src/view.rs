@@ -1,5 +1,5 @@
-//! The picture's shape and what it shows: the letterbox/zoom law, in
-//! one place (moved out of `main.rs` intact, REFACTOR-PLAN P1).
+//! The picture's shape and what it shows: the letterbox/zoom law, in one place
+//! (moved out of `main.rs` intact, docs/archive/REFACTOR-PLAN.md P1).
 //!
 //! The picture's shape is the GAME'S, never the window's; what the
 //! player sees is the zoom's, never the window's. The world, a title

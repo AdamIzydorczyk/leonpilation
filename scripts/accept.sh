@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Per-level accept recipes (REFACTOR-PLAN P6), the codified form of the
-# ROADMAP's bar for v0.3+: "Accept per level: cook clean (no
-# unknown-record fallbacks), a `--script` route through it,
-# window-verified feel."
+# Per-level accept recipes (docs/archive/REFACTOR-PLAN.md P6), the
+# codified form of the ROADMAP's bar for v0.3+: "Accept per level:
+# cook clean (no unknown-record fallbacks), a `--script` route through
+# it, window-verified feel."
 #
 #   scripts/accept.sh record [slug…]  — run everything, write the anchors
 #   scripts/accept.sh check   [slug…]  — re-run and diff against them

@@ -167,15 +167,20 @@ refactor plan"). Measured 2026-12-01: **35 occurrences in 22 live files** —
 `ll_game/src/{inputs,main,view,present,combat,entities,level_build,keymap,config,levels,menu}.rs`,
 `ll_game/tests/{opening_flow,level_seam}.rs`, `ROADMAP.md:1446`,
 `scripts/{golden.sh:2,32,accept.sh:2,recipes/zaria-02.sh:2}`,
-`docs/JOURNAL.md:37`, plus the ADR file itself (deleted by A3). Do B **before**
-A3, or this repo will hold two sets of dangling references instead of one.
+`docs/JOURNAL.md:37`, plus the ADR file itself (deleted by A3). Measured at
+B2 on 2026-12-01: 35 occurrences in **23** live files, not 22 — the list
+above missed `assets_cooked/levels.ron:4`, whose header comment B2
+re-points too (it is an authored file — no `ll_cook` writer exists — so
+editing that comment is the only way to land the citation; it changes no
+data and no cooked byte). Do B **before** A3, or this repo will hold two
+sets of dangling references instead of one.
 
 - [x] **B1** `mkdir -p docs/archive` (the directory does not exist), then
   `git show d07180d^:REFACTOR-PLAN.md > docs/archive/REFACTOR-PLAN.md` — 804
   lines — with a header: `Status: retired — the plan completed 2026-12-01
   (P0-P8); its phases live as commits; the dated story is docs/JOURNAL.md`.
   Commit: `docs[repo]: archive the retired refactor plan`
-- [ ] **B2** Point the citations at the archive: `docs/architecture.md:92`
+- [x] **B2** Point the citations at the archive: `docs/architecture.md:92`
   ("in the git log" → the path), `scripts/golden.sh:2,32`,
   `scripts/accept.sh:2`, `scripts/recipes/zaria-02.sh:2`, `ROADMAP.md:1446`,
   the code comments, and `docs/JOURNAL.md:37`. The JOURNAL is append-only:

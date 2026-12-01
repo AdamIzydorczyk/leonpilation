@@ -1,9 +1,9 @@
 //! The level's fight, in one place (moved out of `main.rs` intact,
-//! REFACTOR-PLAN P1): what the lion's authored attack states mean —
-//! the kit the level's records load, where each blow runs inside a
-//! state, and the one tick of the whole fight as the bodies answer
-//! each other. The hit law is the record's: a blow lands only inside
-//! the rows its state armed with `ATC_ON`…`ATC_OFF`.
+//! docs/archive/REFACTOR-PLAN.md P1): what the lion's authored attack states
+//! mean — the kit the level's records load, where each blow runs inside a
+//! state, and the one tick of the whole fight as the bodies answer each other.
+//! The hit law is the record's: a blow lands only inside the rows its state
+//! armed with `ATC_ON`…`ATC_OFF`.
 
 use ll_cook::manifest::StateTimeline;
 

@@ -1,7 +1,7 @@
-//! The one time a level becomes a world: everything the engine builds
-//! from the cooked manifest before the first tick, and the single
-//! classification that says who drives each placement (REFACTOR-PLAN
-//! P1: `level_build`, absorbing the `machine_owns` scatter).
+//! The one time a level becomes a world: everything the engine builds from the
+//! cooked manifest before the first tick, and the single classification that
+//! says who drives each placement (docs/archive/REFACTOR-PLAN.md P1:
+//! `level_build`, absorbing the `machine_owns` scatter).
 
 use std::collections::BTreeSet;
 
@@ -20,29 +20,26 @@ use crate::terrain::Wall;
 use crate::find_timeline;
 use crate::rows::{row_tick, TIME_FEED_SCALE};
 
-/// Who drives a placement — the ONE answer, computed once when the
-/// level is built (REFACTOR-PLAN P1: this is what replaces the
-/// `machine_owns` scatter). The actor pass, the machine pass and the
-/// animator pass ask this same table, so a placement can never be
-/// driven twice or not at all. (The lake, boulder and crown BODIES
-/// are still built from the raw predicates beside them — routing
-/// those through the `Lake`/`Boulder`/`Crown` arms is P2's work, and
-/// until then the equivalence below is what keeps the two answers the
-/// same.) The arms are asked IN THE ORDER THEY ARE DECLARED, and that
-/// order is behaviour: a crown is also a gated prop (`KORONA`) and a
-/// boulder is a gated `KAMIEN`, so `Crown` and `Boulder` must precede
-/// `Machine` or the machine would claim them. The two questions the
-/// fold answers are the ones these docs state:
-/// Which of the level's machines owns a placement, if any: the lake or
-/// one of its boulders. Those answer to `mechanics`, not to the
-/// generic object playback.
-/// Whether the set-piece machine owns this placement — the one answer
-/// to who drives it, asked both when the machines are built and when
-/// the plain object animator is kept away from what they drive. The
-/// lake, the boulders and the animals have bodies of their own, and so
-/// does a crown: leaving it to the machine armed the machine (its
-/// `A_IDLE` is gated) and then nothing moved it, so the crown's twist
-/// ran on an animator the placement never had.
+/// Who drives a placement — the ONE answer, computed once when the level is
+/// built (docs/archive/REFACTOR-PLAN.md P1: this is what replaces the
+/// `machine_owns` scatter). The actor pass, the machine pass and the animator
+/// pass ask this same table, so a placement can never be driven twice or not at
+/// all. (The lake, boulder and crown BODIES are still built from the raw
+/// predicates beside them — routing those through the `Lake`/`Boulder`/`Crown`
+/// arms is P2's work, and until then the equivalence below is what keeps the
+/// two answers the same.) The arms are asked IN THE ORDER THEY ARE DECLARED,
+/// and that order is behaviour: a crown is also a gated prop (`KORONA`) and a
+/// boulder is a gated `KAMIEN`, so `Crown` and `Boulder` must precede `Machine`
+/// or the machine would claim them. The two questions the fold answers are the
+/// ones these docs state: Which of the level's machines owns a placement, if
+/// any: the lake or one of its boulders. Those answer to `mechanics`, not to
+/// the generic object playback. Whether the set-piece machine owns this
+/// placement — the one answer to who drives it, asked both when the machines
+/// are built and when the plain object animator is kept away from what they
+/// drive. The lake, the boulders and the animals have bodies of their own, and
+/// so does a crown: leaving it to the machine armed the machine (its `A_IDLE`
+/// is gated) and then nothing moved it, so the crown's twist ran on an animator
+/// the placement never had.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Owner {
     /// An animal: its `Creature` body drives it.

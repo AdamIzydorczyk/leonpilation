@@ -123,9 +123,9 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
                 message: "expected x,y".into(),
             })?,
         // The catch row is the level's own law now (`manifest.gameplay`,
-        // REFACTOR-PLAN P4). Nothing in a `.DES` writes a line of its
-        // own, so the shipped levels cook at the recorded default —
-        // this reads it rather than keeping a second copy.
+        // docs/archive/REFACTOR-PLAN.md P4). Nothing in a `.DES` writes a line
+        // of its own, so the shipped levels cook at the recorded default — this
+        // reads it rather than keeping a second copy.
         death_line: world.h + manifest.gameplay.death_line_below,
     };
 

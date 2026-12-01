@@ -1,11 +1,11 @@
-//! The key map as data (REFACTOR-PLAN P4): one table names what a key
-//! can MEAN and which physical keys mean it. `on_key` asks this map for
-//! the intent a key carries and applies it to the run's state; the
-//! `--script` DSL (`inputs.rs`) is the OTHER half of the same law — its
-//! verbs feed the `StepInput` contract every verb's footprint is pinned
-//! by (`inputs::tests::every_verb_moves_exactly_the_fields_the_keyboard_moves`)
-//! — and each action below names the verb that carries the same intent,
-//! so the two copies can be read against one vocabulary.
+//! The key map as data (docs/archive/REFACTOR-PLAN.md P4): one table names what
+//! a key can MEAN and which physical keys mean it. `on_key` asks this map for
+//! the intent a key carries and applies it to the run's state; the `--script`
+//! DSL (`inputs.rs`) is the OTHER half of the same law — its verbs feed the
+//! `StepInput` contract every verb's footprint is pinned by
+//! (`inputs::tests::every_verb_moves_exactly_the_fields_the_keyboard_moves`) —
+//! and each action below names the verb that carries the same intent, so the
+//! two copies can be read against one vocabulary.
 //!
 //! The shipped bindings are the `DEFAULT_BINDINGS` table; a `--config`
 //! file may rebind any action (the file replaces an action's keys
@@ -110,11 +110,11 @@ impl KeyAction {
     }
 }
 
-/// The shipped map: every key `on_key` answered before the map became
-/// data (REFACTOR-PLAN P4), and the law each group carries. The
-/// characterization table `tests::the_default_map_is_the_shipped_key_law`
-/// pins exactly these pairs; changing one is a deliberate change of
-/// the shipped key law.
+/// The shipped map: every key `on_key` answered before the map became data
+/// (docs/archive/REFACTOR-PLAN.md P4), and the law each group carries. The
+/// characterization table `tests::the_default_map_is_the_shipped_key_law` pins
+/// exactly these pairs; changing one is a deliberate change of the shipped key
+/// law.
 const DEFAULT_BINDINGS: &[(KeyAction, &[KeyCode])] = &[
     // Walk and climb keys: arrows and WASD — physical positions, so
     // the layout's letters (AZERTY's A is QWERTY's) cannot move the
@@ -334,12 +334,12 @@ fn parse_key_name(name: &str) -> Option<KeyCode> {
 mod tests {
     use super::*;
 
-    /// The keyboard half of the key law, pinned as a table (P0 pinned
-    /// only the DSL side — REFACTOR-PLAN P4 names this gap by hand).
-    /// Every pair is what `on_key` answered before the map became
-    /// data; the map must hold EXACTLY these, so a later edit to
-    /// `DEFAULT_BINDINGS` is a deliberate change to the shipped keys
-    /// and this table says so in a failing test.
+    /// The keyboard half of the key law, pinned as a table (P0 pinned only the
+    /// DSL side — docs/archive/REFACTOR-PLAN.md P4 names this gap by hand).
+    /// Every pair is what `on_key` answered before the map became data; the map
+    /// must hold EXACTLY these, so a later edit to `DEFAULT_BINDINGS` is a
+    /// deliberate change to the shipped keys and this table says so in a
+    /// failing test.
     #[test]
     fn the_default_map_is_the_shipped_key_law() {
         let expected: Vec<(KeyCode, KeyAction)> = vec![

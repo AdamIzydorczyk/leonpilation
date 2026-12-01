@@ -89,8 +89,9 @@ additions to the schema bump the version and carry `#[serde(default)]`;
 
 ## Inside ll_game: the module families as they are
 
-The refactor's target (phases P1–P3, in the git log) listed these
-families as **directories** (`app/`, `state/`, `level/`, …). The tree holds
+The refactor's target (phases P1–P3, the archived plan at
+`docs/archive/REFACTOR-PLAN.md`) listed these families as
+**directories** (`app/`, `state/`, `level/`, …). The tree holds
 them as **flat module files** declared from `main.rs`. The families are
 real; the directories are not. This diagram draws the modules as the
 directory reads — no aspiration.

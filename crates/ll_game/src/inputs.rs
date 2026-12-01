@@ -278,20 +278,19 @@ mod tests {
         assert!(Script::parse("").is_err());
     }
 
-    /// The whole key law as one table (P0 characterization, REFACTOR-PLAN):
-    /// every verb's exact field footprint at its first tick and in its
-    /// middle, and nothing else. This pins the DSL's copy of the key law —
-    /// the `StepInput` it feeds the physics. The KEYBOARD's copy (the
-    /// `KeyCode`→latch arms in `on_key`) needs a live winit window and is
-    /// NOT pinned here; it is covered at the process boundary instead, by the
-    /// windowed flow tests. What this test
-    /// holds is the shared contract: the field footprint per intent that
-    /// both copies must feed. Each row names the matching keyboard binding:
-    /// `w`/`a` = the walk keys, `j` = Space (the only jump key: press once,
-    /// held while down), `u`/`d` = the climb keys, `e` = Tab (E/Q), one
-    /// press per press, `x` = X (press edge + hand on the key), `W`/`A` = a
-    /// direction key held without walking plus the tool press, `t` = T (one
-    /// press, nothing held).
+    /// The whole key law as one table (P0 characterization,
+    /// docs/archive/REFACTOR-PLAN.md): every verb's exact field footprint at
+    /// its first tick and in its middle, and nothing else. This pins the DSL's
+    /// copy of the key law — the `StepInput` it feeds the physics. The
+    /// KEYBOARD's copy (the `KeyCode`→latch arms in `on_key`) needs a live
+    /// winit window and is NOT pinned here; it is covered at the process
+    /// boundary instead, by the windowed flow tests. What this test holds is
+    /// the shared contract: the field footprint per intent that both copies
+    /// must feed. Each row names the matching keyboard binding: `w`/`a` = the
+    /// walk keys, `j` = Space (the only jump key: press once, held while down),
+    /// `u`/`d` = the climb keys, `e` = Tab (E/Q), one press per press, `x` = X
+    /// (press edge + hand on the key), `W`/`A` = a direction key held without
+    /// walking plus the tool press, `t` = T (one press, nothing held).
     #[test]
     fn every_verb_moves_exactly_the_fields_the_keyboard_moves() {
         let walked = StepInput {

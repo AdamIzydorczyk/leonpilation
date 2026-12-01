@@ -1,12 +1,12 @@
-//! The seam for adding a new level (REFACTOR-PLAN P6). The Exit bar:
-//! "adding a level = data + one registry entry + its accept recipe;
-//! no changes to ll_game internals." This test IS that sentence, run:
-//! it cooks ZARIA.02 (its data), writes a CATALOG COPY with one entry
-//! added (the one catalog entry), and runs the real game binary from
-//! that staged tree — the game answers `--level zaria-02` with the
-//! level, having never heard of it. No engine code changed for it;
-//! the shipped catalog keeps its no-zaria-02 law elsewhere (the menu
-//! lists only what has been accepted — ZARIA.02's animals are v0.3's).
+//! The seam for adding a new level (docs/archive/REFACTOR-PLAN.md P6). The Exit
+//! bar: "adding a level = data + one registry entry + its accept recipe; no
+//! changes to ll_game internals." This test IS that sentence, run: it cooks
+//! ZARIA.02 (its data), writes a CATALOG COPY with one entry added (the one
+//! catalog entry), and runs the real game binary from that staged tree — the
+//! game answers `--level zaria-02` with the level, having never heard of it. No
+//! engine code changed for it; the shipped catalog keeps its no-zaria-02 law
+//! elsewhere (the menu lists only what has been accepted — ZARIA.02's animals
+//! are v0.3's).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

@@ -1,9 +1,8 @@
-//! The game's level catalog (REFACTOR-PLAN P4): WHICH levels exist,
-//! where each bundle lives, and which one a run loads when the
-//! command names none. Until this, `zaria-01` was a string in `Args`
-//! — the one level stood in for the definition of the game, and a
-//! level select (P6) can only be honest over a list: implemented
-//! means listed here.
+//! The game's level catalog (docs/archive/REFACTOR-PLAN.md P4): WHICH levels
+//! exist, where each bundle lives, and which one a run loads when the command
+//! names none. Until this, `zaria-01` was a string in `Args` — the one level
+//! stood in for the definition of the game, and a level select (P6) can only be
+//! honest over a list: implemented means listed here.
 //!
 //! The file is `assets_cooked/levels.ron`, beside the bundles it
 //! indexes; the relative path is the same spelling the old baked-in

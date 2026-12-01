@@ -1,9 +1,9 @@
-//! The launch configuration as data (REFACTOR-PLAN P4 task 2). Every
-//! knob a run starts with resolves in ONE place, in ONE order: the
-//! code's default first, then the `--config` file, then the command
-//! line — a flag always wins, and a key nobody names keeps its
-//! default. The key map's own vocabulary (what an action is called,
-//! what a key name parses to) is `keymap`'s; the FILE lives here.
+//! The launch configuration as data (docs/archive/REFACTOR-PLAN.md P4 task 2).
+//! Every knob a run starts with resolves in ONE place, in ONE order: the code's
+//! default first, then the `--config` file, then the command line — a flag
+//! always wins, and a key nobody names keeps its default. The key map's own
+//! vocabulary (what an action is called, what a key name parses to) is
+//! `keymap`'s; the FILE lives here.
 //!
 //! What stays out, on purpose: the engine's feel constants
 //! (`lion::JUMP_VELOCITY` and their kind) are law, not config —

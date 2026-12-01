@@ -48,23 +48,22 @@ use serde::{Deserialize, Serialize};
 /// 33: `manifest.death_music` — the tune a LOST LIFE plays, which no
 /// level descriptor names and no state row asks (see
 /// [`Manifest::death_music`]).
-/// 35: `manifest.gameplay` — the per-level law the engine used to answer
-/// from its own constants (REFACTOR-PLAN P4): the life a level starts
-/// with, how fast the water of its falls runs, whether its props start
-/// let down and its falls already cut, whether the easy setting's
-/// doubling is this level's own law, the pace band its climbs answer
-/// at, and the catch row below the picture. Every field carries the
-/// engine's shipped default, so a level that says nothing runs exactly
-/// as it always did — and a run's numbers are data either way.
+/// 35: `manifest.gameplay` — the per-level law the engine used to answer from
+/// its own constants (docs/archive/REFACTOR-PLAN.md P4): the life a level
+/// starts with, how fast the water of its falls runs, whether its props start
+/// let down and its falls already cut, whether the easy setting's doubling is
+/// this level's own law, the pace band its climbs answer at, and the catch row
+/// below the picture. Every field carries the engine's shipped default, so a
+/// level that says nothing runs exactly as it always did — and a run's numbers
+/// are data either way.
 pub const FORMAT_VERSION: u32 = 35;
 
-/// How a level runs the engine's generic machines — the law a level
-/// authors about ITSELF (REFACTOR-PLAN P4). Until now these were
-/// engine constants and command-line flags; they are the level's:
-/// `ll-game` reads them as the defaults for a run of THIS bundle, and
-/// a command-line flag overrides one run only. The defaults are the
-/// numbers every shipped level has always run by — recording them
-/// here changes nothing, it says them out loud.
+/// How a level runs the engine's generic machines — the law a level authors
+/// about ITSELF (docs/archive/REFACTOR-PLAN.md P4). Until now these were engine
+/// constants and command-line flags; they are the level's: `ll-game` reads them
+/// as the defaults for a run of THIS bundle, and a command-line flag overrides
+/// one run only. The defaults are the numbers every shipped level has always
+/// run by — recording them here changes nothing, it says them out loud.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Gameplay {
@@ -942,11 +941,11 @@ pub struct Manifest {
     /// block carries. A level that carries none is `None`.
     #[serde(default)]
     pub title: Option<TitleCard>,
-    /// How this level runs the engine's machines (see [`Gameplay`]):
-    /// always cooked — a level that authors nothing still gets the
-    /// engine's shipped defaults recorded, so what a run runs by is
-    /// data, and the game's engine knobs are asks against the level,
-    /// not answers of their own (REFACTOR-PLAN P4).
+    /// How this level runs the engine's machines (see [`Gameplay`]): always
+    /// cooked — a level that authors nothing still gets the engine's shipped
+    /// defaults recorded, so what a run runs by is data, and the game's engine
+    /// knobs are asks against the level, not answers of their own
+    /// (docs/archive/REFACTOR-PLAN.md P4).
     #[serde(default)]
     pub gameplay: Gameplay,
 }
