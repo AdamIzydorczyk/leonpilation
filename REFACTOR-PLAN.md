@@ -513,9 +513,19 @@ check ROADMAP v0.2 acceptance criteria before closing.
       mixer exists, said plainly in the code. Pinned at the process boundary
       both ways: bare launch = LOGO first, no menu yet; empty `--data` =
       menu at once.)
-- [ ] Losing all lives returns to the main menu; finishing a level starts the
+- [x] Losing all lives returns to the main menu; finishing a level starts the
       next from the registry when it exists, else returns to the menu (match
       ROADMAP wording exactly; update the v0.2 journal entries).
+      (Landed as b9b04f5: the mirror's `Deflating → !deflating` edge at the
+      count's zero hands the window to the MAIN MENU (a measured run keeps
+      the old count-stops law — goldens byte-identical); a won level asks
+      `levels::next` — the catalog's order is the level order — and with no
+      entry registered after ZARIA.01 the menu takes the run, exactly what
+      "starts the NEXT level" means when there is no next. `--lives N` makes
+      the last life a scenario. v0.2 journal entry written in ROADMAP.md and
+      the "Skipped until…" paragraph updated to say the menu half now
+      stands. Pinned in a real window: one life below the level's line →
+      deflation ends on the menu listing the registered levels.)
 Exit: ROADMAP v0.2 acceptance list verifiable end-to-end (boot → menu → level;
 death-out → menu), window-verified per convention.
 
