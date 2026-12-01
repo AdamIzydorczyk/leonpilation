@@ -261,13 +261,23 @@ rename is a `docs`+`test` commit that fixes the citations too.
   flakiness, said out loud rather than hidden.)
   Commits: `docs[game]: state the scope of the one-window guard`,
   `test[game][harness]: a cross-process lock for the windowed runs`
-- [ ] **C3** Split oversized inline test modules into a submodule file:
+- [x] **C3** Split oversized inline test modules into a submodule file:
   `#[cfg(test)] mod tests;` in `lion.rs` → `crates/ll_game/src/lion/tests.rs`
   (2,749 lines); same for `creatures.rs` → `src/creatures/tests.rs` (1,299).
   Split by subject (`lion/tests/verbs.rs`, `lion/tests/water.rs`) only past
   ~1k lines. Write the threshold into `docs/testing-and-harness.md`: an inline
   test module over ~600 lines becomes `tests.rs`. `main.rs`'s 3,475 test lines
   fall out of Phase D.
+  (Landed 2026-12-01, two commits as planned. `lion.rs` keeps one line,
+  `#[cfg(test)] mod tests;`, its 61 tests now in `src/lion/tests.rs`
+  (2,746 body lines); `creatures.rs` likewise, 32 tests in
+  `src/creatures/tests.rs` (1,296). Pure movement verified mechanically:
+  each module body is byte-identical apart from one level of indentation
+  removed with the wrapper, and the untouched prefixes diff empty; 398
+  `#[test]` functions before and after, suite green, clippy warning-free,
+  golden and accept diffs empty. The threshold, the same-module argument
+  and the citable-name rule are now §Where tests live in
+  `docs/testing-and-harness.md`.)
   Commits: `refactor[game][lion]: the lion's tests move to their own file`
   (+ the same for `creatures`)
 - [ ] **C4** **DECIDE.** Library target: `crates/ll_game/src/lib.rs` with
