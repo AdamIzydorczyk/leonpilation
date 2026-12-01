@@ -413,12 +413,21 @@ Skills: `input-systems` (key-map-as-data + later rebinding), `feature-flags`,
 `clean-code`, `naming-conventions` (config key vocabulary), `rust-skills`
 (`serde-*` rules: `serde-default-compat`, `serde-deny-unknown-fields`,
 `api-parse-dont-validate`), `ticket-execution`.
-- [ ] Key map → data (single source for `on_key` **and** the `inputs.rs` DSL);
+- [x] Key map → data (single source for `on_key` **and** the `inputs.rs` DSL);
       keyboard bindings configurable through a config file, defaults preserved.
       (P0 pinned only the DSL side's `StepInput` footprint — the table in
       `inputs.rs`. This task must ALSO pin the keyboard half: the
       `KeyCode`→latch arms in `on_key`, unreachable from unit tests until
       the map is extracted. Table test first, extraction second.)
+      (Landed as 39325cd: `keymap.rs` holds `KeyAction` (each variant's
+      doc carries the key law that was in the `on_key` arm + the DSL verb
+      that means the same intent — one vocabulary, both halves point at
+      it), `DEFAULT_BINDINGS` as a data table, and the whole-action
+      rebind/parse rules. The keyboard half is now pinned:
+      `the_default_map_is_the_shipped_key_law` asserts exactly the 23
+      shipped pairs; defaults preserved — `--config` rebinds only the
+      actions it names. `on_key` dispatches through the map, every
+      condition kept; goldens byte-identical, 270 unit + 5 flow green.)
 - [ ] Global config file (RON) → window/zoom, audio master/voices, HUD scale,
       title/film beats; CLI flags override; everything else keeps code defaults.
 - [ ] Per-level config: move `Args` engine knobs (`--easy`, `--water-speed`,
