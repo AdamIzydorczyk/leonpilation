@@ -20,7 +20,8 @@ use ll_render::TexId;
 use crate::films;
 use crate::inputs::Script;
 use crate::menu;
-use crate::{App, World};
+use crate::world::World;
+use crate::App;
 
 /// The run: the window side (`app`), the level it plays (`world`),
 /// and the state of the run itself (`run`) — the player's held keys

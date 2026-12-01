@@ -157,13 +157,11 @@ flowchart TD
 
 The seams that matter, as the code states them:
 
-- `lib.rs`, the engine's root, holds three cooperating structures and
-  the state table.
+- `lib.rs`, the engine's root, holds the window side and the frame
+  loop.
   `App` owns the window, the renderer, the shared textures, the
   `KeyMap`, and the resolved `config::Launch`; it outlives every level.
-  `World` owns one level's state — the lion, terrain, camera, creatures,
-  gadgets, items, sound — and is the unit that loads and unloads whole
-  (`World::load`, `World::boot`). `Game` holds the run: the held keys and
+  `Game` holds the run: the held keys and
   one-shot latches, the physics accumulator, the parsed `--script`, and the
   `RunState` — that table, with `Game` itself, `MenuFrame` and `TitleShow`,
   is `state.rs`: the run's state as data, owning no clock.
@@ -171,6 +169,11 @@ The seams that matter, as the code states them:
   fixed 120 Hz step; the picture advances by steps counted off the
   simulation, never by wall clock (that frame-rate law is stated once, in
   `engine-conventions.md`).
+- `world.rs` owns one level's state — the lion, terrain, camera, creatures,
+  gadgets, items, sound — and is the unit that loads and unloads whole
+  (`World::load`, `World::boot`); the record readers a load asks
+  (`find_timeline`, `world_size`, `death_line`, `split_in_the_water`) are
+  `level_build`'s, the one classification pass.
 - `config.rs` carries the launch surface — `Args`, the truth of every
   flag (invent no others), its value parsers and the spawn choice — and
   resolves every knob in one order — code default, then the
@@ -201,9 +204,9 @@ The seams that matter, as the code states them:
   where things *are*; these three own what they *look like*.
 
 The planned moves that have NOT happened yet are described honestly in
-"What is built and what is planned" below: chiefly, lifting `App` /
-`World` out of `lib.rs` into the modules that own them
-(`world.rs`, `flow.rs`) — as flat module files, as this
+"What is built and what is planned" below: chiefly, lifting the frame
+builders still in `lib.rs` into the modules that own them
+(`present.rs`, and distributing `frame`/`on_key`) — as flat module files, as this
 section states.
 
 ## Game flow: boot chain, title card, menu, level switch
@@ -394,13 +397,13 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   Options; configuration, the key map, and the level default as data
   (`config.rs`, `keymap.rs`, `levels.ron`); the menu, the boot chain, and
   the death and level-end hand-backs; the level seam as a green test.
-- Planned, not fact: the split of the engine root. `App` and `World`
-  still live in `lib.rs`, the engine
-  root, alongside the frame loop and the root test module; moving them
-  out to `world.rs`
-  and `present.rs` is Phase D, not run yet (`config.rs` took the launch
+- Planned, not fact: the split of the engine root. `App`, the frame
+  builders and the dispatch still live in `lib.rs`, the engine
+  root, alongside the root test module; moving them
+  out to
+  `present.rs` and the distributed handlers is Phase D, not run yet (`config.rs` took the launch
   surface, `harness.rs` the measurement path, `state.rs` the run-state
-  table, and `flow.rs` the screen flow on 2026-12-01). It lands as **flat module
+  table, `flow.rs` the screen flow, and `world.rs` the level's ownership on 2026-12-01). It lands as **flat module
   files** — the old **directory** spelling (`app/`, `state/`, `level/`)
   was retired as the target on 2026-12-01 (dated JOURNAL entry), and
   the families this doc draws are its achieved form of P1–P3 plus the

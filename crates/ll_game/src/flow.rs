@@ -25,7 +25,8 @@ use crate::config::Launch;
 use crate::inputs::Script;
 use crate::state::{Game, MenuFrame, RunState, TitleShow};
 use crate::view::{frame_for, whole_level};
-use crate::{App, World, films, levels, menu};
+use crate::world::World;
+use crate::{App, films, levels, menu};
 
 impl Game {
     pub(crate) fn init(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {

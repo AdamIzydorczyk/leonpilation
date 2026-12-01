@@ -8,7 +8,7 @@
 
 use crate::assets::LevelAssets;
 use crate::config::Args;
-use crate::world_size;
+use crate::level_build::world_size;
 use ll_render::{DrawRect, aspect_fit};
 
 /// The picture's shape: 16:9, static — the game's, never the

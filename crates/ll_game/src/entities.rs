@@ -13,7 +13,7 @@ use crate::creatures;
 use crate::items::{Inventory, ItemKind};
 use crate::lion::{ChiselZone, Lion, PHYS_DT};
 use crate::level_build::is_crown;
-use crate::find_timeline;
+use crate::level_build::find_timeline;
 use crate::rows::{self, state_ticks, TIME_FEED_SCALE};
 
 /// One of the tool wind-ups (`A_KAMIEN_PR` / `A_KILOF_PR`): the state's

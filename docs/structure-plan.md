@@ -401,11 +401,26 @@ With D0 taken, the rest of this phase is the split itself.
   `docs/audio.md` §The deflation's tune (`main.rs::row_clock_seconds`
   → `rows::row_clock_seconds`) was fixed in passing. 398 tests before
   and after.)
-- [ ] **D5** `World` struct (441) + `impl World` (695-1331) → `world.rs`; the
+- [x] **D5** `World` struct (441) + `impl World` (695-1331) → `world.rs`; the
   classification inside `World::load` (385 NLOC, CCN 38) → `level_build.rs`,
   the module the docs already call "the one classification pass". Update the
   seam list in architecture.md. ~890 lines.
   `refactor[game][world]: the level's ownership moves out of main`
+  (Landed 2026-12-01: `World` + `impl World` — 891 lines, byte-pure
+  against the pre-move root apart from `pub(crate)` on the type, its
+  two methods and its fields — now live in `world.rs`. The
+  classification move landed as the pass's OWNED FUNCTIONS, not as
+  surgery on `load`: the six level-record readers `load` calls —
+  `find_timeline`, `look_timeline`, `throw_state_ticks`, `world_size`,
+  `death_line`, `split_in_the_water` — moved from the root into
+  `level_build.rs`, all pure moves. `load`'s body itself stayed whole
+  in `World::load`: it is one interleaved World constructor, and
+  cutting it into functions would be a logic rewrite, which
+  `refactor` forbids; if its banding ever wants real splitting it is
+  a dated `feat`-adjacent decision, not this box. The root keeps the
+  frame builders; imports followed in `view`/`combat`/`entities`/
+  `harness`/`flow`/`state`/tests. Seam list updated. 398 tests
+  before and after.)
 - [ ] **D6** Presentation: `lion_playback`, `set_lion_playback`,
   `placement_sprites`, `backdrop_sprites`, `air_and_ground_sprites`,
   `build_frame`, `figure_and_interface`, `backdrop_tiles`/`backdrop_anchor`/`plane_shift`,
