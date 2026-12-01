@@ -353,6 +353,15 @@ Exit: grep for the removed duplicates returns nothing; suite green.
       (Exit met: `last_hit_fight`/`lion_blow_open` greps empty, no second
       window test, exactly one `const MAX_FALL`; 14 targets green,
       clippy clean, golden anchors byte-identical at 71f50a3.)
+      Review outcome (reviewer over 3ef9f3e..9881f04): all five phase
+      promises MET, no blockers; the `Animator` move byte-diff showed
+      exactly the one allowed visibility change; the gesture-counter
+      fold proved equivalent walk-by-walk. Valid findings cleared in
+      b2ceed8 (stale doc names ×2, `row_ticks`-named closures renamed,
+      merged `use crate::rows`, triple-blank gaps). Declined on
+      purpose: `apply_fight_pull`'s (from,to,px) carry windows are not
+      blows; `rows::PHYS_DT` import from `lion` noted for the
+      constants-home pass (P3/P8).
 
 ### P3 — App vs World, `RunState` FSM
 Skills: `state-machines` (model it on paper first), `design-patterns`, `solid-principles`, `systematic-debugging`.
