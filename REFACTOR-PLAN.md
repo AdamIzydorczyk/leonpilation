@@ -438,11 +438,22 @@ Skills: `input-systems` (key-map-as-data + later rebinding), `feature-flags`,
       mixer in `sound`). Order pinned by tests (flag > file > default) and
       live: `title_beat` 0.5 / 30.0 / absent walks the card exactly as the
       file says; goldens byte-identical without a file.)
-- [ ] Per-level config: move `Args` engine knobs (`--easy`, `--water-speed`,
+- [x] Per-level config: move `Args` engine knobs (`--easy`, `--water-speed`,
       `--dry-falls`, `--climbs-down`, `--energy`) and the module constants that
       are per-level law (death line offset, climb pace bounds) into a new
       `manifest.ron` section authored in ll_cook (`FORMAT_VERSION` bump +
       `#[serde(default)]`); fix the fixture builders.
+      (Landed as 8df0757: `manifest.gameplay` — life at start, water pace,
+      props let down / falls cut, the easy doubling, the climb band, the catch
+      row — every field at the shipped default with its law's story moved
+      beside it; `CATCH_BELOW_PICTURE` and `CLIMBABLE_PACE_LIMITS` are gone,
+      read through the manifest instead. The five flags became ASKS (bare
+      still yes for the golden scripts, `--flag false` declines the level,
+      silence lets the level answer). Fixture contract: schema.rs round-trips
+      NON-default values and a cut section; the shipped bundle re-cooked,
+      never hand-edited, and a test pins it records exactly the shipped
+      numbers. Live: `easy: true` in a bundle copy doubles the boxes with no
+      flag; `--easy false` over it declines.)
 - [ ] `levels.ron` registry + `--level` selecting a slug from it; drop the
       `zaria-01` default from `Args`.
 Exit: `grep 'const JUMP_VELOCITY' crates/ll_game/src/lion.rs` stays (engine
