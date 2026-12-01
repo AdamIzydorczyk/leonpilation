@@ -126,7 +126,7 @@ commit may leave a citation pointing at a deleted file.
   (`main.rs:6580`), `a_dying_body_repeats_the_rows_its_own_death_asks_for`
   (`creatures.rs:2298`).
   Commit: `docs[game][rows]: state the window and feed-scale laws in their doc`
-- [ ] **A2** Replace the rule that creates ADRs. In `AGENTS.md`, the invariant
+- [x] **A2** Replace the rule that creates ADRs. In `AGENTS.md`, the invariant
   line reading "write an ADR under `docs/adr/` FIRST (see 0001 for the
   template)" → "a change that would contradict a docs law: the law's doc
   carries the why; if the why is new, write it there and add a dated

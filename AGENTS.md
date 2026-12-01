@@ -44,7 +44,8 @@ Set up once: `git config core.hooksPath .githooks`
 - Faithfulness > tidiness: behaviour, timing, frame-counted laws and the
   picture itself are the product.
 - A docs law or a ROADMAP `(live: …)` entry that a change would contradict:
-  write an ADR under `docs/adr/` FIRST (see 0001 for the template).
+  the law's doc carries the why; if the why is new, write it there and add
+  a dated `docs/JOURNAL.md` entry.
 - `data/` is read-only. The cook→manifest→load contract keeps
   `FORMAT_VERSION` discipline: additions bump it and carry `#[serde(default)]`.
 - Never edit `assets_cooked/` by hand — regenerate via `ll_cook`.

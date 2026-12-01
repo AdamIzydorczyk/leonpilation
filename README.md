@@ -56,7 +56,7 @@ the manifest contract, and the level-descriptor grammar:
 
 | Doc | What it answers |
 |---|---|
-| [docs/architecture.md](docs/architecture.md) | the four crates, the game flow (boot → menu → level), the level-catalog seam, ADRs |
+| [docs/architecture.md](docs/architecture.md) | the four crates, the game flow (boot → menu → level), the level-catalog seam, decision homes |
 | [docs/asset-pipeline.md](docs/asset-pipeline.md) | cooking levels, formats, the manifest contract |
 | [docs/gameplay-mechanics.md](docs/gameplay-mechanics.md) | the laws of the game: combat, water, walls, animals, lives, crowns |
 | [docs/rendering-and-camera.md](docs/rendering-and-camera.md) | the picture's shape, the camera, render modes |
@@ -71,7 +71,9 @@ the manifest contract, and the level-descriptor grammar:
 | [ROADMAP.md](ROADMAP.md) | what each version means, and the dated version journal |
 
 The laws in `docs/` are decisions, not prose: a change that would
-contradict one writes an ADR first. Working the code directly:
+contradict one — the law's doc carries the why; if the why is new,
+write it there and add a dated `docs/JOURNAL.md` entry. Working the
+code directly:
 [AGENTS.md](AGENTS.md) is the short contract; quality gates and the
 acceptance bar per level are in
 [docs/testing-and-harness.md](docs/testing-and-harness.md).

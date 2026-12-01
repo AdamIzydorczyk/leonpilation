@@ -381,26 +381,23 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   the README still carries most of the laws, and the sibling topic docs
   are being written now.
 
-## ADRs
+## Decision homes
 
-Architecture decisions that are non-obvious get an architecture decision
-record before the code that depends on it moves. The convention, as
-AGENTS.md and the refactor plan set it:
+A decision lives in the doc that owns the topic it decides. The numbered
+record (`docs/adr/NNNN-….md`) was retired on 2026-12-01: a second home
+for a decision duplicates it, and the dated trail already has one owner
+(`docs/JOURNAL.md`). The rule AGENTS.md and this doc carry, in place of
+"write an ADR first": a change that would contradict a docs law or a
+live ROADMAP entry — the law's doc carries the why; if the why is new,
+write it there and add a dated `docs/JOURNAL.md` entry.
 
-- One record per decision, `docs/adr/NNNN-short-slug.md`, numbered in
-  order.
-- The template is the shape of [0001](adr/0001-one-rows-module-with-explicit-feed-scales.md):
-  a title, Status / Date / Deciders, Context, Options considered,
-  Decision, Consequences.
-- Writing one is **mandatory before** a change that would contradict a law
-  in the docs or a live entry in `ROADMAP.md` — the docs are decisions,
-  not prose. Refactor phases call for a short ADR whenever a decision is
-  non-obvious.
-- ADR 0001 — *One `rows` module; feed scale as a parameter, not a caller
-  law* — is the worked example and a live decision: `rows.rs` is the only
-  home for row-duration arithmetic, every call names its feed scale, and
-  the two cycle-window laws (`loop_rows` versus `span_loop`) stay named
-  and unfused because both are observable behaviour.
+| The decision | Its home |
+|---|---|
+| The row clocks: `rows` is the one arithmetic home, the feed scale is an argument, and the two cycle windows stay unfused | `docs/engine-conventions.md` (§The row clock has two feeds, §Loop words); the `rows.rs` module docs |
+| Level-is-data: the catalog is the menu, and adding a level is data + one entry + its accept recipe | `crates/ll_game/tests/level_seam.rs`; AGENTS.md's invariant |
+| The per-level accept bar: clean cook, scripted routes, human-verified feel | `docs/asset-pipeline.md`; the `scripts/` recipes |
+| Rejected tunings, and the trigger that would reopen one | `docs/JOURNAL.md` `REJECTED` entries |
+| Game flow: a state owns the window and the key meaning, never a clock | `crates/ll_game/tests/opening_flow.rs`; §Game flow of this doc |
 
 ## Further reading
 
