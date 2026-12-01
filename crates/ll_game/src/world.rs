@@ -30,10 +30,10 @@ use crate::gadgets::Gadget;
 use crate::items::{self, Inventory, ItemKind, WorldItem};
 use crate::kind_of;
 use crate::level_build::{
-    Owner, actors, find_timeline, level_falls, level_gadgets, level_water,
-    look_timeline, level_walls, object_animator, ownership, palm_platforms, split_in_the_water,
-    throw_state_ticks, world_size,
+    Owner, actors, level_falls, level_gadgets, level_water, level_walls, object_animator,
+    ownership, palm_platforms, split_in_the_water, throw_state_ticks, world_size,
 };
+use crate::playback::{find_timeline, look_timeline};
 use crate::lion::{
     self, Action, ChiselZone, Facing, FightSpec, Lion, Water, PHYS_DT,
 };

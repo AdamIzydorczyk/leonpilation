@@ -34,7 +34,8 @@ use crate::terrain::Terrain;
 use crate::thrown::Thrown;
 use crate::thrown::{start_throw, throw_hand};
 use crate::gadgets::climb_zone;
-use crate::{offered_climb_pace, start_pry, water_this_tick};
+use crate::playback::offered_climb_pace;
+use crate::{start_pry, water_this_tick};
 
 /// Simulation step: 120 Hz. Twice typical vsync, so no render
 /// interpolation is needed (physics never lags a rendered frame).

@@ -21,13 +21,14 @@ use crate::lion::{
 use crate::playback::Animator;
 use crate::powerups::{ARMOR_TOUCH, Draw, Effect, Powers};
 use crate::sound;
-use crate::level_build::{find_timeline, world_size};
+use crate::level_build::world_size;
+use crate::playback::{find_timeline, object_state_timeline};
 use crate::rows::{row_start_ticks, state_ticks, Tempo, TIME_FEED_SCALE};
 use crate::powerups::{grant, power_effects};
 use crate::present::lion_body;
 use crate::{
     animal_left_behind, boxes_hit, kind_of, lion_strike_box,
-    lose_a_life, object_picture_box, object_state_timeline,
+    lose_a_life, object_picture_box,
     push_lion_off_bodies,
 };
 

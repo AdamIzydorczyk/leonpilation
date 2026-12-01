@@ -173,7 +173,8 @@ The seams that matter, as the code states them:
   gadgets, items, sound — and is the unit that loads and unloads whole
   (`World::load`, `World::boot`); the record readers a load asks
   (`find_timeline`, `world_size`, `death_line`, `split_in_the_water`) are
-  `level_build`'s, the one classification pass.
+  `playback`'s and `level_build`'s — the reading of the level's records
+  and the one classification pass.
 - `config.rs` carries the launch surface — `Args`, the truth of every
   flag (invent no others), its value parsers and the spawn choice — and
   resolves every knob in one order — code default, then the

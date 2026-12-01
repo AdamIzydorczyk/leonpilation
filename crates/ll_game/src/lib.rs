@@ -17,7 +17,10 @@ use std::time::Instant;
 
 use anyhow::Result;
 use clap::Parser;
-use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, StateTimeline, FILM_LEVEL_END};
+use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, FILM_LEVEL_END};
+
+#[cfg(test)]
+use ll_cook::manifest::StateTimeline;
 use ll_render::{
     Camera, FrameUnavailable, Lens, Renderer, Sprite, TexId, WindowBinding,
 };
@@ -70,9 +73,8 @@ use lion::{
     StepInput,
     Water, MAX_WATER_BOXES, PHYS_DT,
 };
-use level_build::{
-    death_line, world_size,
-};
+use level_build::{death_line, world_size};
+use playback::stretch_deflation;
 use mechanics::{Boulder, Supply, Waterfall, body_push, solid_word};
 use powerups::steer_input;
 use present::lion_body;
@@ -1412,7 +1414,6 @@ fn start_pry(
     Some(wanted)
 }
 
-
 /// What taking an item out of the level makes heard.
 ///
 /// The level asks most of it itself: both tool groups write `sample=10`
@@ -1642,104 +1643,6 @@ fn rides_a_plane(layers: &[BakedLayer], obj: &PlacedObject) -> Option<usize> {
         .map(|_| z)
 }
 
-fn climb_pace_px_per_s(manifest: &Manifest, tl: &StateTimeline) -> Option<f32> {
-    let sheet = manifest.sheets.iter().find(|s| s.name == tl.sheet)?;
-    let rows = &tl.timeline[rows::tail_loop_start(tl)..];
-    let last = rows.last()?;
-    if rows.len() < 2 {
-        return None;
-    }
-    // The gripping hand's height above his feet, one frame of the cycle
-    // at a time, the last row followed back round to the first.
-    let hand_above_feet = |frame: usize| sheet.frames.get(frame).map(|f| f.anchor.y as f32);
-    let mut pull = 0.0f32;
-    let mut seconds = 0.0f64;
-    let mut prev = hand_above_feet(last.0)?;
-    for (frame, ms) in rows {
-        let now = hand_above_feet(*frame)?;
-        pull += (prev - now).max(0.0);
-        prev = now;
-        seconds += f64::from(*ms);
-    }
-    seconds /= 1_000.0 * f64::from(rows::TIME_FEED_SCALE);
-    let pace = (pull > 0.0 && seconds > 0.0).then(|| (f64::from(pull) / seconds) as f32);
-    // The band is the level's own law — `manifest.gameplay` carries
-    // it and the field's doc says why these edges. This reads it.
-    let band = manifest.gameplay.climb_pace_min..=manifest.gameplay.climb_pace_max;
-    pace.filter(|p| band.contains(p))
-}
-
-/// The floor a climb is OFFERED at, whatever its art measures.
-///
-/// Its base is the level's own number: `A_KILOF`'s `m 9,-40`, forty px a
-/// pull over a pass a second — the only climb in any shipped level that
-/// writes its own lift (`lion::CLIMB_PACE_FALLBACK_PX_PER_S`). On top of
-/// it sits five px the PLAYER asked for, on the ladder specifically
-/// (the user, 2026-11-30: "ladders climbing is now to slow", "increase
-/// ladder pace to 40"; then, 2026-12-01: "ladder climbing 5px faster").
-/// 45 is therefore not a speed written beside an animation either: it is
-/// the record's climb, and a player's five px over it.
-///
-/// Only a climb whose own art measures BELOW the floor is touched by it.
-/// This level's ladder pose draws 31 px/s, so it is offered at the floor;
-/// its rope pose draws 58.8 and keeps exactly that.
-const OFFERED_CLIMB_FLOOR_PX_PER_S: f32 = lion::CLIMB_PACE_FALLBACK_PX_PER_S + 5.0;
-
-/// The pace a climb is actually offered at: what the prop's own art
-/// draws, and never below the floor above. This level's ladder pose draws
-/// only ~31 px/s of its own, and the player called that too slow three
-/// times over; its rope draws 58.8 and is left exactly there.
-///
-/// What gives way to reach the floor is distance per cycle, never the
-/// pose: a climb's rows keep the clock the record wrote and the body
-/// carries 1.45x what the hands draw. The original used that licence
-/// harder — the reverse-engineering record measured its climb at ~100
-/// source px/s on this same art, over 3x what these frames pull. A prop
-/// whose art already draws more keeps its own measure exactly.
-fn offered_climb_pace(manifest: &Manifest, tl: &StateTimeline) -> f32 {
-    let measured = climb_pace_px_per_s(manifest, tl);
-    measured.map_or(0.0, |p| p.max(OFFERED_CLIMB_FLOOR_PX_PER_S))
-}
-
-/// The deflation given enough of its own rows to cover the tune it is
-/// heard with: the state's rows as the record wrote them, then its OWN
-/// tail loop (`loops: (30,27)` — four rows of the settled balloon still
-/// settling) repeated as many times more as the tune needs. Repeated,
-/// never stretched: the balloon lets down at a pace its rows can hold and
-/// the cut ends when its music does, instead of being seen to stop in the
-/// middle of it (the user, 2026-11-30: the cut "seems be cutted, and
-/// music is longer than animation"). A level with no such tune, or a
-/// state with no tail loop of its own, is left exactly as the record
-/// wrote it. The holding is capped at one minute of rows: a longer cue
-/// belongs to a screen this engine does not have yet.
-#[must_use]
-fn stretch_deflation(tl: &StateTimeline, tune_seconds: f32) -> StateTimeline {
-    const HELD_MS: u32 = 60_000;
-    let mut stretched = tl.clone();
-    let loop_at = rows::tail_loop_start(tl);
-    if loop_at == 0 {
-        return stretched;
-    }
-    let tail: Vec<(usize, u32)> = stretched
-        .timeline
-        .iter()
-        .skip(loop_at)
-        .copied()
-        .collect();
-    let tail_ms: u32 = tail.iter().map(|(_, d)| *d).sum();
-    if tail_ms == 0 {
-        return stretched;
-    }
-    // Row-ms at the ÷4 state clock: what `rows::state_ticks` turns into ticks.
-    let written: u32 = stretched.timeline.iter().map(|(_, d)| *d).sum();
-    let want_ms = (f64::from(tune_seconds) * 1_000.0 * f64::from(rows::TIME_FEED_SCALE)) as u64;
-    let extra = want_ms.saturating_sub(u64::from(written)).div_ceil(u64::from(tail_ms));
-    for _ in 0..extra.min(u64::from(HELD_MS / tail_ms)) {
-        stretched.timeline.extend_from_slice(&tail);
-    }
-    stretched
-}
-
 /// The lives the HUD's bottom-left digits count. The original lands
 /// this many at level start (reference PR-550 reads its level-start
 /// verb: 5 lives, energy 100); what runs out at zero — the original
@@ -1877,29 +1780,6 @@ fn lion_strike_box(body: (f32, f32, f32, f32), facing: Facing) -> (f32, f32, f32
         Facing::Right => (body.0, body.1 - 10.0, body.2 + w, body.3 + 10.0),
         Facing::Left => (body.0 - w, body.1 - 10.0, body.2, body.3 + 10.0),
     }
-}
-
-/// One of an object's own authored states as an animator timeline: the
-/// balloon's pop is its `A_DEAD`, and the level's object art is stored
-/// with a mirror flag the animator does not take.
-fn object_state_timeline(obj: &PlacedObject, state: &str) -> Option<StateTimeline> {
-    let a = obj.anims.iter().find(|x| x.state == state)?;
-    Some(StateTimeline {
-        state: a.state.clone(),
-        sheet: a.sheet.clone(),
-        timeline: a.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
-        art: Vec::new(),
-        commands: Vec::new(),
-        moves: Vec::new(),
-        loops: Vec::new(),
-        transitions: Vec::new(),
-        atc: Vec::new(),
-        // The object's own state says what it sounds like; an animator
-        // playing those rows carries that with them.
-        sound: a.sound.clone(),
-        time: a.time,
-        pull: Vec::new(),
-    })
 }
 
 /// The water as it stands this tick: the level's authored region, and one
@@ -2127,8 +2007,12 @@ mod tests {
     use crate::config::Audio;
     use crate::entities::is_surprise_box;
     use crate::level_build::{
-        find_timeline, is_crown, level_falls, level_gadgets, look_timeline, object_animator,
-        owner_of, ownership, palm_crowns, split_in_the_water, throw_state_ticks,
+        is_crown, level_falls, level_gadgets, object_animator, owner_of, ownership, palm_crowns,
+        split_in_the_water, throw_state_ticks,
+    };
+    use crate::playback::{
+        climb_pace_px_per_s, find_timeline, look_timeline, object_state_timeline,
+        offered_climb_pace, stretch_deflation,
     };
     use crate::gadgets::{gadget_touches, ground_line_rects};
     use crate::powerups::{grant, MAX_LIVES, power_effects, Effect, Powers};

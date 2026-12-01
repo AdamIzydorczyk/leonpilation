@@ -14,6 +14,7 @@ use crate::gadgets::{self, Gadget};
 use crate::lion::Water;
 use crate::playback::Animator;
 use crate::lion::PHYS_DT;
+use crate::playback::find_timeline;
 use crate::rows::{self, Tempo};
 use crate::mechanics::{Boulder, Supply, Waterfall};
 use crate::present;
@@ -95,7 +96,6 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner]) -> Vec<Creat
         })
         .collect()
 }
-
 
 /// The level's set-piece machines, read off its placements: everything
 /// whose REST state waits behind a gate (`gadgets::is_gadget`) and
@@ -303,64 +303,6 @@ pub(crate) fn world_size(level: &LevelAssets) -> (f32, f32) {
 /// bottom edge, does not answer a body that is merely out of sight.
 pub(crate) fn death_line(level: &LevelAssets) -> f32 {
     level.manifest.level.death_line as f32
-}
-
-pub(crate) fn find_timeline<'a>(
-    anims: &'a [StateTimeline],
-    state: &str,
-    sheet: &str,
-) -> Option<&'a StateTimeline> {
-    anims
-        .iter()
-        .find(|a| a.state == state)
-        .or_else(|| anims.iter().find(|a| a.sheet == sheet))
-}
-
-/// The pace a climb may go at, read off the art that draws it: the pull
-/// one cycle of the pose shows, over the clock those very rows run at.
-///
-/// A climbing hand keeps its grip while the body rises to it, so what a
-/// row's successor climbs is exactly how much LOWER the gripping hand sits
-/// above his feet in that successor: the top of a frame's art IS that hand
-/// (`ll_cook` crops a frame to its ink and stands it on his feet), and the
-/// drops around the whole cycle are that cycle's climb. Divide it by the
-/// cycle's own seconds — the record's row-ms at the ÷4 state-feed clock,
-/// the clock `Action::Climb` plays those rows at — and the picture pulls
-/// itself up at the pace it draws. Nothing is invented: the reported
-/// trouble was a body rising at 150 px/s on art that draws a third of
-/// that, which reads as a lion climbing past his own hands (the user,
-/// 2026-11-30: "animation of clawling is to slow").
-///
-/// The answer is also required to be a pace a player can steer — inside
-/// the band of this level's other ways up (`manifest.gameplay`'s
-/// climb pace) —
-/// because art that measures outside it is art this engine should not
-/// build a climb out of. `None` sends the climb to the record's own
-/// climbing pace (`lion::CLIMB_PACE_FALLBACK_PX_PER_S`), as a bundle
-/// with no climb art does.
-/// The two look gestures as the game loads them. The rows are the
-/// record's, in order, untouched — EXCEPT the crouch, whose list is a
-/// there-and-back (squat to its deepest row, then the way up again):
-/// the authored state writes `WAIT !K_DOWN` on that deepest row, which
-/// says what a held Down MEANS — stay at the bottom of the squat
-/// while the key is held — and the way-up rows belong to letting go,
-/// which in this engine leaves for Idle. So `wait_at = Some(f)` cuts
-/// the list at the first row drawing art frame `f` and ENDS it there:
-/// the held state's last frame is the crouch itself. Look-up passes
-/// `None` — its rows already end on the glance.
-pub(crate) fn look_timeline(
-    anims: &[StateTimeline],
-    state: &str,
-    art: &str,
-    wait_at: Option<usize>,
-) -> Option<StateTimeline> {
-    let mut tl = find_timeline(anims, state, art).cloned()?;
-    if let Some(frame) = wait_at
-        && let Some(end) = tl.timeline.iter().position(|(f, _)| *f == frame)
-    {
-        tl.timeline.truncate(end + 1);
-    }
-    Some(tl)
 }
 
 /// The length of the throw in physics ticks, and the tick its LAST row
