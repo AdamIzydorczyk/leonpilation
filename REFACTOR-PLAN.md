@@ -281,8 +281,15 @@ Skills: `refactoring`, `modular-monolith`, `clean-code`, `rust-skills`
       Owner::owner_of/ownership, computed once per level and asked by name
       everywhere; machinery_of/machine_owns fold into its arms, both docs
       preserved. Behaviour proven unchanged by the suite + golden anchors.)
-- [ ] `Game::frame()` → named phases (`physics_tick`, `advance_playback`,
+- [x] `Game::frame()` → named phases (`physics_tick`, `advance_playback`,
       `follow_camera`, `build_frame`, `present`, `check_run_end`); each ≤ ~120 lines.
+      (Landed as f053cb7: frame() now only orders the phases; the step loop,
+      the lion's rows and the sprite list each split one level deeper
+      (tick_input/step_lion/step_bodies/step_verbs/step_machines/tick_audio_edges,
+      lion_playback/set_lion_playback, backdrop/placement/air-ground/figure) so
+      every named phase stays near the cap. Bodies moved verbatim except the
+      field borrows and the owned-timeline copy at the lion_playback boundary;
+      behaviour proven by the suite + golden anchors, not claimed as a pure move.)
 - [ ] Shrink `main()`'s ~110-field literal: `Game::empty()` / `Default` builders
       per subsystem struct.
 Exit: main.rs < ~800 lines (CLI + composition + App glue); zero logic changed
