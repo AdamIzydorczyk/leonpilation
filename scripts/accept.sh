@@ -17,9 +17,13 @@
 # judgement and stays one.
 #
 # The cook step runs into a temp dir — a recipe checks the COOK, it
-# does not stage bundles. The reference tree is the one the cook
-# recipe names ($LL_CD, default below); without it the cook step
-# announces its skip, the suite's convention.
+# does not stage bundles. Its inputs are this repository's own (the CD's
+# containers under data/, the records under data/original/); $LL_CD is
+# the original game's tree, named by that variable and by no path in
+# this file. Setting it points the cook at real media as well, which is
+# how a carried record is re-verified and a level's films get carried;
+# leaving it unset cooks from this repo alone and the cook says, at
+# warn, which films it could not carry — see cook_clean below.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -29,7 +33,7 @@ source "$(dirname "$0")/anchor.sh"
 MODE="${1:-}"; shift || true
 case "$MODE" in record|check) ;; *) echo "usage: $0 record|check [slug…]" >&2; exit 2 ;; esac
 
-LL_CD="${LL_CD:-/home/aizy/Projects/LL_RECOMPILE/LL_CD}"
+LL_CD="${LL_CD:-}"
 COOK="target/debug/ll-cook"
 
 # Build once, outside the runs' timeouts, as golden.sh does.
@@ -53,21 +57,30 @@ fi
 # phrase the ROADMAP forbids. On success the cooked bundle stays at
 # $COOKED_BUNDLE for a recipe whose routes run against it (a level not
 # in the catalog has no other home); `needs_bundle=1` marks those
-# recipes, and their routes skip, announced, when no tree means no cook.
+# recipes, and their routes skip, announced, when there is no cook.
+#
+# The one warn a no-disc run is allowed is the film line: a level's
+# films are the single input this repository does not carry as an input
+# (they ride bundles verbatim from the disc's .IS files, per
+# docs/asset-pipeline.md), so with no $LL_CD the cook has nowhere to
+# read them from. It still says so, and the line below says it too —
+# the bar is that the gap is named, never that it is quiet.
 WORK=""
 COOKED_BUNDLE=""
 cook_clean() {
     local level="$1"
-    if [ ! -d "$LL_CD" ]; then
-        echo "skip clean-cook $level: no reference tree at $LL_CD"
-        return 0
-    fi
     local raw
     WORK="$(mktemp -d)"
-    raw="$(RUST_LOG=warn timeout 300 "$COOK" cook \
-        --data data --reference "$LL_CD" --out "$WORK" --level "$level" 2>&1 || true)"
+    local -a cook_args=(cook --data data --originals data/original --out "$WORK" --level "$level")
+    if [ -n "$LL_CD" ]; then
+        cook_args+=(--reference "$LL_CD")
+    fi
+    raw="$(RUST_LOG=warn timeout 300 "$COOK" "${cook_args[@]}" 2>&1 || true)"
     local warnings
     warnings="$(printf '%s\n' "$raw" | grep -E '^\[' || true)"
+    if [ -z "$LL_CD" ]; then
+        warnings="$(printf '%s\n' "$warnings" | grep -v 'carries no film' || true)"
+    fi
     if [ -n "$warnings" ]; then
         echo "FAIL: cooking $level fell back on records it did not find:" >&2
         printf '%s\n' "$warnings" >&2
@@ -81,7 +94,11 @@ cook_clean() {
     local slug="${level,,}"
     slug="${slug//./-}"
     COOKED_BUNDLE="$WORK/$slug"
-    echo "clean cook: $level"
+    if [ -z "$LL_CD" ]; then
+        echo "clean cook: $level (this repo's inputs; with \$LL_CD unset the films cannot be carried, and the cook said so)"
+    else
+        echo "clean cook: $level (records from data/original, films from the tree in \$LL_CD)"
+    fi
 }
 
 for slug in "${recipes[@]}"; do

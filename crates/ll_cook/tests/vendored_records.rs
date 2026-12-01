@@ -17,7 +17,8 @@ use ll_cook::extract::ExtractManifest;
 /// does — from the workspace root, which is where every command in
 /// AGENTS.md runs from.
 fn manifest() -> Result<ExtractManifest> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/original/MANIFEST.ron");
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/original/MANIFEST.ron");
     let text = std::fs::read_to_string(&path).context("reading the vendored record manifest")?;
     Ok(ron::from_str(&text)?)
 }
@@ -49,18 +50,49 @@ fn the_vendored_records_are_the_lengths_the_manifest_states() -> Result<()> {
     Ok(())
 }
 
-/// The descriptor the shipped ZARIA.01 is cooked from, and the chapter
-/// name its record's file carries — the naming the film search depends
-/// on (`ZARIA1.DES` ↔ `ZARIA1.IS`). Pinned from the carried bytes: this
-/// is the record, not a copy of what it once said.
+/// Which record answers which level, and under what name: the cook finds
+/// a level by its `dir=` word and takes the CHAPTER NAME from the
+/// record's own file name — the naming the shipped game itself uses for
+/// the chapter's film (`ZARIA1.DES` ↔ `ZARIA1.IS`). That is a property
+/// of this inventory, not of the descriptor's contents, which
+/// `ll_format`'s parser pins.
 #[test]
-fn the_zaria_01_descriptor_is_the_record_the_cook_reads() -> Result<()> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/original/des/ZARIA1.DES");
-    let text = std::fs::read_to_string(&path)?;
-    let d = ll_format::des::LevelDes::parse(&text)?;
-    assert_eq!(d.get("dir"), Some("zaria.01"));
-    assert_eq!(d.get("pozycja"), Some("50,640"), "the protagonist's start");
-    assert_eq!(d.get("platformy"), Some("zaria_a.plt"), "the ground polylines");
-    assert!(text.contains("\r\n"), "the record keeps the CRLF the original wrote");
+fn each_descriptor_answers_one_level_under_its_own_name() -> Result<()> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/original/des");
+    let mut by_level: Vec<(String, String)> = Vec::new();
+    for entry in std::fs::read_dir(&root)? {
+        let path = entry?.path();
+        let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        let bytes = std::fs::read(&path)?;
+        let d = ll_format::des::LevelDes::parse(&String::from_utf8_lossy(&bytes))
+            .with_context(|| format!("{} is not a descriptor", path.display()))?;
+        let dir = d.get("dir").context("a descriptor with no `dir=` answers nothing")?;
+        by_level.push((dir.to_ascii_lowercase(), stem.to_ascii_uppercase()));
+    }
+    by_level.sort();
+    // Thirteen chapters, one record each, and the keys are the shipped
+    // level keys — dotted, and NOT the file name: `zaria.01` is the
+    // chapter `ZARIA1`, which is also why the chapter's film is
+    // `ZARIA1.IS`. A cook that guessed the name from the key would open
+    // the level with nothing in front of it.
+    assert_eq!(
+        by_level,
+        [
+            ("ena.03".to_string(), "ENA1".to_string()),
+            ("ena2".to_string(), "ENA2".to_string()),
+            ("junction".to_string(), "JUNCTION".to_string()),
+            ("kadmar.07".to_string(), "KADMAR1".to_string()),
+            ("kadmar2".to_string(), "KADMAR2".to_string()),
+            ("kara.07".to_string(), "KARA".to_string()),
+            ("lona.05".to_string(), "LONA".to_string()),
+            ("ran.01".to_string(), "RAN".to_string()),
+            ("sades.06".to_string(), "SADES".to_string()),
+            ("tunga.11".to_string(), "TUNGA1".to_string()),
+            ("tunga2.12".to_string(), "TUNGA2".to_string()),
+            ("zaria.01".to_string(), "ZARIA1".to_string()),
+            ("zaria.02".to_string(), "ZARIA2".to_string()),
+        ],
+        "the whole level set as the shipped game wired it"
+    );
     Ok(())
 }

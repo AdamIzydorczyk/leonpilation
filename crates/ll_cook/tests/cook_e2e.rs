@@ -1,43 +1,51 @@
-//! End-to-end cook against the real shipped trees. Skips when the original
-//! data or the reference install is absent.
+//! End-to-end cook against the real shipped inputs. Where those inputs
+//! come from is `common`'s one rule (§Input roots in
+//! docs/testing-and-harness.md): this repository's own copies first, and
+//! the tree named by `$LL_CD` only for what is not carried here. The
+//! suite skips — with the reason, never quietly — only when the CD's
+//! containers cannot be read from either place.
 
-use std::path::{Path, PathBuf};
+mod common;
 
-fn repo_data() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")
-}
-
-/// The text layer this repository carries (J2a). Absent until the
-/// records are vendored, which the cook answers by falling through.
-fn repo_originals() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/original")
-}
+use common::{carried, data_root, ll_cd, reference_root};
+use std::path::PathBuf;
 
 fn bake_laws() -> ll_cook::bake_laws::BakeLaws {
-    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/bake_laws.ron");
-    ll_cook::bake_laws::BakeLaws::load(&p).expect("the shipped law file loads")
+    ll_cook::bake_laws::BakeLaws::load(&carried("assets_cooked/bake_laws.ron"))
+        .expect("the shipped law file loads")
 }
 
-fn ref_tree() -> Option<PathBuf> {
-    let p = PathBuf::from("/home/aizy/Projects/LL_RECOMPILE/LL_CD");
-    p.exists().then_some(p)
+/// What a cook run is given: the CD containers from wherever they can be
+/// read, the text layer this repository carries, and the disc only when
+/// one is named (an empty reference root means the disc's copies are not
+/// candidates at all).
+struct Inputs {
+    data: PathBuf,
+    originals: PathBuf,
+    reference: PathBuf,
+}
+
+fn inputs() -> Option<Inputs> {
+    Some(Inputs {
+        data: data_root()?,
+        originals: carried("data/original"),
+        reference: reference_root(),
+    })
 }
 
 /// The cooked ZARIA.01 manifest, once per test binary. `None` when the
-/// shipped trees are not installed, which is how this suite skips.
+/// CD's containers are nowhere to be read, which is how this suite skips.
 fn zaria() -> Option<&'static ll_cook::manifest::Manifest> {
     use std::sync::OnceLock;
     static CACHED: OnceLock<Option<ll_cook::manifest::Manifest>> = OnceLock::new();
     CACHED
         .get_or_init(|| {
-            let (Some(reference), true) = (ref_tree(), repo_data().exists()) else {
-                return None;
-            };
+            let i = inputs()?;
             let out = std::env::temp_dir().join("leo-cook-test-e2e-manifest");
             ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
-                data: &repo_data(),
-                originals: &repo_originals(),
-                reference: &reference,
+                data: &i.data,
+                originals: &i.originals,
+                reference: &i.reference,
                 out: &out,
                 level: "ZARIA.01",
                 laws: &bake_laws(),
@@ -51,15 +59,15 @@ fn zaria() -> Option<&'static ll_cook::manifest::Manifest> {
 
 #[test]
 fn cook_zaria01_end_to_end() {
-    let (Some(reference), true) = (ref_tree(), repo_data().exists()) else {
-        eprintln!("skip: data or reference tree absent");
+    let Some(i) = inputs() else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
     let out = std::env::temp_dir().join("leo-cook-test-e2e");
     let summary = ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
-        data: &repo_data(),
-        originals: &repo_originals(),
-        reference: &reference,
+        data: &i.data,
+        originals: &i.originals,
+        reference: &i.reference,
         out: &out,
         level: "ZARIA.01",
         laws: &bake_laws(),
@@ -494,7 +502,7 @@ fn cook_zaria01_end_to_end() {
 #[test]
 fn every_state_that_makes_a_says_which_row_and_when() {
     let Some(m) = zaria() else {
-        eprintln!("skip: data or reference tree absent");
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
     let lion = |state: &str| -> Option<(u32, Vec<usize>)> {
@@ -596,7 +604,7 @@ fn every_state_that_makes_a_says_which_row_and_when() {
 #[test]
 fn a_row_can_name_another_sheet_s_art() {
     let Some(m) = zaria() else {
-        eprintln!("skip: data or reference tree absent");
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
     let state = |name: &str| {
@@ -713,7 +721,7 @@ fn a_row_can_name_another_sheet_s_art() {
 #[test]
 fn a_row_can_name_another_sheets_art() {
     let Some(m) = zaria() else {
-        eprintln!("skip: data or reference tree absent");
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
     let mut with_art: Vec<&str> = m
@@ -776,18 +784,24 @@ fn a_row_can_name_another_sheets_art() {
     }
 }
 
-/// The films the level is framed with: its own title — named exactly
-/// as the shipped game names it, after the chapter descriptor — and
-/// the game's one end film, carried VERBATIM and in play order.
+/// The films the level is framed with: its own ending flight, named
+/// exactly as the shipped game names it (after the chapter descriptor),
+/// and the game's one end film — carried VERBATIM, in play order.
 #[test]
-fn the_level_carries_its_title_card_and_end_films_verbatim() {
+fn the_level_carries_its_end_films_verbatim() {
     let Some(m) = zaria() else {
-        eprintln!("skip: data or reference tree absent");
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    // The films are the one input this repository does not carry as an
+    // INPUT (they ride bundles verbatim), so a cook with no disc has no
+    // films to compare — and that is said, not asserted away.
+    let Some(disc) = ll_cd() else {
+        eprintln!("skip: the chapter films come off the disc and $LL_CD names no tree");
         return;
     };
     // A level's OWN named film is its ENDING (the SEP flight), and
-    // `KONIEC` the GAME's — never this level's — and the green title
-    // card is the still that opens the level, not a film.
+    // `KONIEC` the GAME's — never this level's.
     let roles: Vec<(&str, &str)> = m
         .films
         .iter()
@@ -797,18 +811,30 @@ fn the_level_carries_its_title_card_and_end_films_verbatim() {
     let dir = std::env::temp_dir()
         .join("leo-cook-test-e2e-manifest")
         .join("zaria-01");
-    let reference = ref_tree().unwrap();
     for (stem, source) in [
-        ("zaria1", reference.join("LEO/ZARIA1.IS")),
-        ("koniec", reference.join("LEO/KONIEC.IS")),
+        ("zaria1", disc.join("LEO/ZARIA1.IS")),
+        ("koniec", disc.join("LEO/KONIEC.IS")),
     ] {
         let carried = std::fs::read(dir.join(format!("films/{stem}.is"))).unwrap();
         let shipped = std::fs::read(source).unwrap();
         assert_eq!(carried, shipped, "{stem} must ride the bundle byte for byte");
     }
-    // The green title card: the level's own `ZARIA1.PCX` cooked to the
-    // authored 320×200 picture, present in the bundle and named in the
-    // manifest so the game can open the level with it.
+}
+
+/// The green title card the level opens with: its own `ZARIA1.PCX`
+/// cooked to the authored 320×200 picture, present in the bundle and
+/// named in the manifest so the game can open the level with it. This
+/// is a STILL, not a film, and it comes from the level's own `ETAPY`
+/// block — so unlike the films, it needs no disc to pin.
+#[test]
+fn the_level_opens_with_its_own_authored_title_card() {
+    let Some(m) = zaria() else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let dir = std::env::temp_dir()
+        .join("leo-cook-test-e2e-manifest")
+        .join("zaria-01");
     let title = m.title.as_ref().expect("ZARIA.01 carries ZARIA1.PCX: the title card");
     assert_eq!(title.name, "zaria1");
     assert_eq!(title.png, "title/title.png");
@@ -839,7 +865,7 @@ fn the_level_carries_its_title_card_and_end_films_verbatim() {
 #[test]
 fn the_bundle_carries_the_tune_a_lost_life_plays() {
     let Some(m) = zaria() else {
-        eprintln!("skip: data or reference tree absent");
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
     let death = m.death_music.as_ref().expect("the bundle has no tune for a lost life");

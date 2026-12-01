@@ -23,7 +23,8 @@ lands it is deleted and its outcome goes to `docs/JOURNAL.md`.
   `cargo run -q -p ll_cook -- cook --data data --reference <LL_CD> --out assets_cooked --level ZARIA.01`
   (`<LL_CD>` = the original game's tree, and only its films or a level
   this repo has no record for need it — the text layer is carried here,
-  see below; with no tree, the cook says what it could not read)
+  see below; with no tree the cook carries no films, its manifest names
+  none, and at `RUST_LOG=warn` it says what it could not read)
 - Vendor an original input (the one way anything enters `data/`):
   `cargo run -q -p ll_cook -- extract --container <LL_CD>/LEO/LEVELDES --out data/original`
 - Play: `cargo run -q -p ll_game -- --level zaria-01`

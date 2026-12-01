@@ -680,7 +680,7 @@ the neighbour is absent — fidelity tests that can go quiet on another machine.
   written by the current cook — stale output that no manifest names; and J3's
   clean-cook leg will need the disc or the film warn, so its announced-skip
   design has to say which warn it accepts.)
-- [ ] **J3** Point the code at what this repo keeps. `ll_cook`'s `--reference`
+- [x] **J3** Point the code at what this repo keeps. `ll_cook`'s `--reference`
   default (`cli.rs:40`) becomes the vendored path for the small records
   (`--reference` still takes a real disc copy for re-verification, and `--data`
   keeps pointing at the CD blobs — by name, as an external input, once J6
@@ -694,7 +694,38 @@ the neighbour is absent — fidelity tests that can go quiet on another machine.
   skipping for good. After J6, the tests that open the big films and the whole
   containers are external-input tests by design, and J7 is what keeps their
   substance pinned in-repo.
-  `test[harness]: the record-level tests stop skipping`
+  `test[harness]: the record-level tests stop skipping` (Landed
+  2026-12-01. The helper is per-crate — `crates/{ll_format,ll_cook,ll_game}/tests/common/mod.rs`,
+  the C1 one extended with `carried`/`ll_cd`/`data_root`/`input`/
+  `reference_root`/`disc_file` — because C4 (library targets) is not
+  landed and a test binary is not a library: no crate can read another's
+  module, and the plan's line 294 ("Never `#[path]` — the default layout
+  is the convention") rules out the other way. The order and its why are
+  the law now, `docs/testing-and-harness.md` §Input roots, and the three
+  copies cite it instead of restating it. Measured at HEAD in a scratch
+  worktree before the change: `zaria.rs`'s five reference-tree pins
+  printed `skip: reference tree absent` **on this machine** — its
+  `ref_tree()` joined `../../LL_RECOMPILE/LL_CD` to `CARGO_MANIFEST_DIR`
+  and landed inside this repo — so one of them had never run and its
+  claim was wrong: `SAMPLE.DES` asks a rate and the file's own `fmt `
+  rate differs in 26 of 27 rows, agreeing only for `kilof.wav`
+  (16400/16400). The pin now states that set. After: record-level pins
+  unconditional (descriptors, `.PLT`/`.PAL`/`.MOV`, belts, the sound
+  list, both film decodes — the films read from `assets_cooked/…`,
+  which is the same bytes by the verbatim law); `cook_e2e` and
+  `level_seam` need no disc; `accept.sh`'s `LL_CD` default is empty and
+  its clean-cook leg runs from `--data data --originals data/original`,
+  allowing only the two `carries no film` warns when no disc is named
+  and saying so in its own line. `accept.sh check` passes with and
+  without `$LL_CD`, and the ZARIA.02 leg that used to skip now runs;
+  `golden.sh check` byte-identical; `cargo test --workspace` 393 (was
+  391), clippy clean. Renamed: `zaria1_level_descriptor_from_leveldes`
+  → `…_from_the_carried_record`, plus a new `the_carried_descriptor_is_
+  the_record_leveldes_holds` for the disc side;
+  `the_level_carries_its_title_card_and_end_films_verbatim` split into
+  `the_level_carries_its_end_films_verbatim` (disc) and
+  `the_level_opens_with_its_own_authored_title_card` (no disc — the
+  title card is a still off the level's own `ETAPY` block).)
 - [ ] **J4** Remove the sibling project's name and path from this repo —
   measured 2026-12-01, 13 mentions in 8 files: `README.md:6,46`,
   `docs/testing-and-harness.md:404`, `docs/asset-pipeline.md:25,90,121`,

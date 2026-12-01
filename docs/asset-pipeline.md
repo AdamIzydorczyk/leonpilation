@@ -16,8 +16,20 @@ in the JOURNAL, not here.
 
 ## Cook a level
 
-Assumes a built workspace and the original game's tree on disk (called
-`<LL_CD>` here, as in AGENTS.md). The recipe, exactly as it runs today:
+The cook's inputs are three, in this order (the same order the tests and
+`scripts/accept.sh` use, written as a law in
+`docs/testing-and-harness.md` §Input roots): `--data` for the CD's own
+containers (`ETAPY`, `ANIMACJE`, `SOUND` — here, under `data/`),
+`--originals` for the text layer this repository carries (the `.DES`
+records and the `LEO_HDD` twins under `data/original/`, written by
+`ll-cook extract`; the default is `data/original`, so the flag is
+normally left out), and `--reference` for the original game's tree — the
+one input that is not carried here. `--reference` is **optional**: the
+only things it can answer are a level this repository has no descriptor
+for and the chapter films, which ride a bundle verbatim from the disc's
+`.IS` files. Ask for no tree and the cook says so — at `warn` for the
+films, by stopping for a level with no record — instead of inventing a
+picture. The recipe, exactly as it runs today:
 
 ```sh
 cargo run -q -p ll_cook -- cook \
@@ -26,6 +38,12 @@ cargo run -q -p ll_cook -- cook \
     --out assets_cooked \
     --level ZARIA.01
 ```
+
+Re-cooking into `assets_cooked/` **without** `--reference` is a real
+change, not a no-op: the manifest then names no films and the cooked
+bundle has no `films/` (the stale files a previous with-disc cook left
+behind stay where they were, which is why the manifest, not the
+directory, is what the game reads).
 
 A clean cook ends with one summary line, exit code 0. This is the line
 from re-cooking the current bundle:

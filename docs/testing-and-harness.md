@@ -85,6 +85,44 @@ cannot lock the suite out forever. The windowless legs claim nothing:
 the `--shot` legs of `level_seam.rs`, `ll_render`'s offscreen tests
 and arguments refused before a window opens — no window, no lock.
 
+### Input roots — where a test's input is
+
+A test that reads the original game's bytes resolves them in one order,
+and it is the order `ll-cook` uses (`--originals`, then `--data`, then
+`--reference`) and `scripts/accept.sh` follows:
+
+1. **what this repository carries** — `data/` for the CD's own
+   containers, `data/original/` for the level records and the two HD
+   twins vendored there (`ll-cook extract` wrote them, and
+   `docs/provenance.md` holds their SHA-256s), `assets_cooked/…` for
+   what a cooked bundle carries verbatim (a chapter film is
+   byte-identical to the disc's `.IS` by the verbatim-or-baked law in
+   `docs/asset-pipeline.md`, so reading it from the bundle is reading
+   the original by the shorter path). A carried input that is missing
+   is a broken checkout, not a missing disc: the helper asserts and
+   says where its provenance is written.
+2. **the tree named by `$LL_CD`** — the original game's install, by
+   that variable and by no path written into this repository. It answers
+   what is not carried here (the films of a level whose bundle does not
+   exist yet, the big containers once J6 gitignores them) and lets a
+   carried copy be re-verified against real media.
+3. **not present** — the test prints `skip: <what> is not there, and
+   why` and passes. Silence is the forbidden outcome: a test that goes
+   quiet is a pin that stopped pinning.
+
+The helpers live in each crate's `tests/common/mod.rs` (`repo_root`,
+`carried`, `ll_cd`, `data_root`, `input`, `reference_root`,
+`disc_file`): a test binary is not a library, so one crate cannot read
+another's module, and the copies hold the same three steps. What must
+not drift is the order above — that is this section's job, not theirs.
+
+The consequence, measured 2026-12-01: the record-level pins are
+**unconditional**. `data/original/` is 2.2 MB of tracked bytes, so the
+level-descriptor pin, the `.PLT`/`.PAL`/`.MOV` and sound-list pins, and
+the chapter-film decode pins run on a fresh clone with no disc anywhere.
+Only the whole-container legs and the disc re-verification leg can skip,
+and each says which root it looked in.
+
 ## Running a scenario
 
 A scenario is `--script` (see the DSL below), aimed with `--spawn` at the
@@ -442,14 +480,23 @@ all accept recipes checkd
 ```
 
 How the cook half is judged: the level is cooked into a temp dir with
-`RUST_LOG=warn`, so every line it emits is a record it looked for and did
-not find — any line starting with `[` fails the bar, and the run must
-finish with its `cooked ` line. A successful cook leaves the bundle for
-routes that run against it; a recipe names it as `$COOKED_BUNDLE` (the
-harness substitutes it literally). The reference tree is `$LL_CD`
-(default `/home/aizy/Projects/LL_RECOMPILE/LL_CD`); without it the cook
-step announces its skip — the suite's convention — and a recipe marked
-`needs_bundle=1` skips its routes too.
+`RUST_LOG=warn`, from this repository's own inputs (`--data data
+--originals data/original`), so every line the cook emits is a record it
+looked for and did not find — any line starting with `[` fails the bar,
+and the run must finish with its `cooked ` line. The one exception is
+named in the harness and here: with no disc named, the level's films
+cannot be carried (they are the single input this repository does not
+carry as an input — `docs/asset-pipeline.md`), so the two `carries no
+film` lines are allowed, and the harness says so in its own line. A
+successful cook leaves the bundle for routes that run against it; a
+recipe names it as `$COOKED_BUNDLE` (the harness substitutes it
+literally). `$LL_CD` is the original game's tree, named by that variable
+and by no path in this file: set it to re-verify the carried records
+against real media and to carry the films; unset, the run is the
+no-disc cook above and says which half it could not carry.
+`needs_bundle=1` marks the recipes whose routes run against that cooked
+bundle; their skip line is only heard when the cook itself could not
+run at all.
 
 ### Add a level's recipe
 

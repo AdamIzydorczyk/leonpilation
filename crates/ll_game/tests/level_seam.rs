@@ -10,31 +10,30 @@
 
 mod common;
 
-use common::{repo_root, teardown_wait};
-use std::path::PathBuf;
+use common::teardown_wait;
 use std::process::Command;
 
 #[test]
 fn one_catalog_entry_carries_a_new_level_to_the_game() {
-    let root = repo_root();
-    let data = root.join("data");
-    let reference = PathBuf::from("/home/aizy/Projects/LL_RECOMPILE/LL_CD");
-    if !data.exists() || !reference.exists() {
-        eprintln!("skip: the source trees are not installed");
-        return;
-    }
+    let root = common::repo_root();
+    // A level's data is carried here (J2a put the records in the repo and
+    // the CD's containers were always tracked), so the seam needs no
+    // second checkout: the disc is only a second choice for the cook and
+    // its absence is its own announced skip.
+    let Some(data) = common::data_root() else { return };
     // The level's data: cook it as the cook cooks anything — the
     // same options, the same law file, no per-level word anywhere.
     let staged = std::env::temp_dir().join("leo-level-seam");
     let _ = std::fs::remove_dir_all(&staged);
     let bundles = staged.join("assets_cooked");
     std::fs::create_dir_all(&bundles).expect("a staged tree");
-    let laws = ll_cook::bake_laws::BakeLaws::load(&root.join("assets_cooked/bake_laws.ron"))
-        .expect("the shipped law file loads");
+    let laws =
+        ll_cook::bake_laws::BakeLaws::load(&common::carried("assets_cooked/bake_laws.ron"))
+            .expect("the shipped law file loads");
     ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
         data: &data,
-        originals: &root.join("data/original"),
-        reference: &reference,
+        originals: &common::carried("data/original"),
+        reference: &common::reference_root(),
         out: &bundles,
         level: "ZARIA.02",
         laws: &laws,

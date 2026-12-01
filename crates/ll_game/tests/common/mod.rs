@@ -36,6 +36,62 @@ pub fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
+// --- the input roots -------------------------------------------------
+//
+// Where an input IS, in the one order this repository is honest about
+// (`docs/testing-and-harness.md` §Input roots — the same order
+// `ll-cook` and `scripts/accept.sh` use): the bytes carried here, then
+// the tree named by `$LL_CD`, then not present, said out loud. The same
+// three helpers exist in `ll_format`'s and `ll_cook`'s `tests/common`:
+// a test binary is not a library, so a crate cannot read another's.
+
+/// An input this repository carries, by path from its root. There is no
+/// fallback: a carried input that is missing is a broken checkout, not a
+/// missing disc, and the message says where its provenance is written.
+pub fn carried(rel: &str) -> PathBuf {
+    let path = repo_root().join(rel);
+    assert!(
+        path.exists(),
+        "{rel} is an input this repository carries and it is not here — see docs/provenance.md"
+    );
+    path
+}
+
+/// The original game's tree, named by `$LL_CD` and by nothing else.
+pub fn ll_cd() -> Option<PathBuf> {
+    std::env::var_os("LL_CD").map(PathBuf::from).filter(|p| p.exists())
+}
+
+/// The tree a cook run reads as `--data`: this repository's copy of the
+/// CD, or the disc's own `LEO/`; neither means the reason is said.
+pub fn data_root() -> Option<PathBuf> {
+    let here = repo_root().join("data");
+    if here.join("ETAPY").exists() {
+        return Some(here);
+    }
+    match ll_cd() {
+        Some(tree) if tree.join("LEO/ETAPY").exists() => Some(tree.join("LEO")),
+        Some(tree) => {
+            eprintln!("skip: no CD containers in the tree named by $LL_CD ({})", tree.display());
+            None
+        }
+        None => {
+            eprintln!(
+                "skip: data/ETAPY is not carried here and $LL_CD names no original tree \
+                 (docs/provenance.md says where it lives in the game)"
+            );
+            None
+        }
+    }
+}
+
+/// The reference root a `CookOptions` should get: the disc when one is
+/// named, an empty path when none is — which `pipeline` reads as "the
+/// disc's copies are not candidates", not as cwd-relative paths.
+pub fn reference_root() -> PathBuf {
+    ll_cd().unwrap_or_default()
+}
+
 /// The window and GPU device tear down asynchronously behind the
 /// process exit; let them go before the next run asks for them.
 pub fn teardown_wait() {

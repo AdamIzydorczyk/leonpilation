@@ -1,25 +1,40 @@
-//! End-to-end parser tests against the REAL shipped assets in `../../data`
-//! (and, for the HD-install text records, the reference tree under
-//! `LL_CD`, skipped when that tree is not present). These pins are the
-//! contract the cooker and engine rely on.
+//! End-to-end parser tests against the REAL shipped assets: the CD's own
+//! containers, and the level's text records — the second of those this
+//! repository carries itself (`data/original/`, J2a), which is why these
+//! pins no longer go quiet on a machine without a disc. Where an input
+//! comes from and in what order is `common`'s one rule (§Input roots in
+//! docs/testing-and-harness.md); the originals' provenance, with hashes,
+//! is docs/provenance.md. These pins are the contract the cooker and
+//! engine rely on.
 
+mod common;
+
+use common::{carried, disc_file, input};
 use ll_format::{des, llrs, mov, pcx, pcm, seq, wav};
 
-fn data_dir() -> std::path::PathBuf {
-    let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
-    assert!(p.exists(), "game data dir missing: {p:?}");
-    p.canonicalize().unwrap()
+/// The CD's containers, resolved by the harness's one order: this
+/// repository's copy, the disc named by `$LL_CD`, then an announced
+/// skip. They are large originals; when they are not here, the reason
+/// is said and the pin is visibly not run.
+fn load_container(name: &str) -> Option<llrs::Container<'static>> {
+    let path = input(&format!("data/{name}"), &format!("LEO/{name}"))?;
+    // Leak the bytes so the borrowed Container can outlive the loader.
+    let bytes = std::fs::read(&path).unwrap().leak();
+    Some(llrs::Container::parse(bytes).unwrap())
 }
 
-fn load_container(name: &str) -> llrs::Container<'static> {
-    // Leak the bytes so the borrowed Container can outlive the loader.
-    let bytes = std::fs::read(data_dir().join(name)).unwrap().leak();
+/// The HD install's text layer — the level's `.DES`, `.PLT`, `.PAL` and
+/// `.MOV` records — from the copy this repository carries. No fallback:
+/// those bytes are tracked, and `ll-cook extract` and the shipped
+/// containers say where they came from.
+fn hd_container(which: &str) -> llrs::Container<'static> {
+    let bytes = std::fs::read(carried(&format!("data/original/hd/{which}"))).unwrap().leak();
     llrs::Container::parse(bytes).unwrap()
 }
 
 #[test]
 fn etapy_container_lists_zaria01_stage_block() {
-    let c = load_container("ETAPY");
+    let Some(c) = load_container("ETAPY") else { return };
     assert_eq!(c.actual(), 14);
     let zaria = c.find("ZARIA.01").expect("ZARIA.01 block");
     assert_eq!(zaria.id, 2);
@@ -37,7 +52,7 @@ fn etapy_container_lists_zaria01_stage_block() {
 
 #[test]
 fn zaria_plan1_pcm_layer_is_the_2240x700_world() {
-    let c = load_container("ETAPY");
+    let Some(c) = load_container("ETAPY") else { return };
     let block = c.find("ZARIA.01").unwrap();
     let rec = c.block_find(block, "PLAN1.PCM").unwrap().unwrap();
     let layer = pcm::PcmLayer::decode(c.payload(&rec).unwrap()).unwrap();
@@ -50,7 +65,7 @@ fn zaria_plan1_pcm_layer_is_the_2240x700_world() {
 
 #[test]
 fn zaria_plan3_pcx_backdrop_decodes() {
-    let c = load_container("ETAPY");
+    let Some(c) = load_container("ETAPY") else { return };
     let block = c.find("ZARIA.01").unwrap();
     let rec = c.block_find(block, "PLAN3.PCX").unwrap().unwrap();
     let img = pcx::PcxImage::decode(c.payload(&rec).unwrap()).unwrap();
@@ -61,7 +76,7 @@ fn zaria_plan3_pcx_backdrop_decodes() {
 
 #[test]
 fn animacje_zaria_lion_walk_frames() {
-    let c = load_container("ANIMACJE");
+    let Some(c) = load_container("ANIMACJE") else { return };
     let zaria = c.find("ZARIA.01").unwrap();
     let leaf = c.block_find(zaria, "LEW.ZAR").unwrap().unwrap();
     let leaf_recs = c.block(&leaf).unwrap();
@@ -83,7 +98,7 @@ fn animacje_zaria_lion_walk_frames() {
 
 #[test]
 fn lion_idle_seq_uses_the_alternate_row_codec() {
-    let c = load_container("ANIMACJE");
+    let Some(c) = load_container("ANIMACJE") else { return };
     let zaria = c.find("ZARIA.01").unwrap();
     let leaf = c.block_find(zaria, "LEW.ZAR").unwrap().unwrap();
     let istate = c.block_find(&leaf, "I.SEQ").unwrap().unwrap();
@@ -100,7 +115,7 @@ fn lion_idle_seq_uses_the_alternate_row_codec() {
 
 #[test]
 fn every_seq_in_the_lion_leaf_parses_and_consumes_exactly() {
-    let c = load_container("ANIMACJE");
+    let Some(c) = load_container("ANIMACJE") else { return };
     let zaria = c.find("ZARIA.01").unwrap();
     let leaf = c.block_find(zaria, "LEW.ZAR").unwrap().unwrap();
     for rec in c.block(&leaf).unwrap() {
@@ -205,20 +220,28 @@ fn level_des_and_placement_files() {
     assert!(p.entries[2].is_child_of_previous);
 }
 
-// --- reference-tree records (HD install / LEVELDES), skipped when absent ---
+// --- the level's text records: read from the copy this repository carries ---
 
-fn ref_tree() -> Option<std::path::PathBuf> {
-    let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../LL_RECOMPILE/LL_CD");
-    p.exists().then(|| p.canonicalize().unwrap())
+/// One level descriptor, as `ll-cook extract` wrote it: the original
+/// container's own record bytes, one file each, named by the record's
+/// own key (which is also the chapter's film name).
+fn descriptor(name: &str) -> des::LevelDes {
+    let bytes = std::fs::read(carried(&format!("data/original/des/{name}"))).unwrap();
+    des::LevelDes::parse(&String::from_utf8_lossy(&bytes)).unwrap()
 }
 
 #[test]
-fn zaria1_level_descriptor_from_leveldes() {
-    let Some(tree) = ref_tree() else { eprintln!("skip: reference tree absent"); return };
-    let bytes = std::fs::read(tree.join("LEO/LEVELDES")).unwrap();
-    let c = llrs::Container::parse(&bytes).unwrap();
-    let rec = c.find("ZARIA1.DES").unwrap();
-    let d = des::LevelDes::parse(std::str::from_utf8(c.payload(rec).unwrap()).unwrap()).unwrap();
+fn zaria1_level_descriptor_from_the_carried_record() {
+    let d = descriptor("ZARIA1.DES");
+    // The record as authored, CRLF and all: `.gitattributes` keeps git
+    // from normalizing these blobs, and a checkout that rewrote them
+    // would be cooking different bytes (the same law `extract`'s
+    // byte-for-byte write and the manifest's SHA-256s hold).
+    let bytes = std::fs::read(carried("data/original/des/ZARIA1.DES")).unwrap();
+    assert!(
+        bytes.windows(2).any(|w| w == b"\r\n"),
+        "the checkout rewrote the record's line endings"
+    );
     assert_eq!(d.get("dir"), Some("zaria.01"));
     assert_eq!(d.get("pozycja"), Some("50,640"));
     assert_eq!(d.get("main_back"), Some("2"));
@@ -231,6 +254,24 @@ fn zaria1_level_descriptor_from_leveldes() {
     assert_eq!(d.get("sample"), Some("sample.des"), "the level's sound list");
 }
 
+/// What `--reference` is for, as a test: the record this repository
+/// carries is the record the original container holds, byte for byte —
+/// provenance checked against real media, not asserted. Only a disc can
+/// answer that, so its absence is said, never passed over.
+#[test]
+fn the_carried_descriptor_is_the_record_leveldes_holds() {
+    let Some(leveldes) = disc_file("LEO/LEVELDES") else { return };
+    let bytes = std::fs::read(&leveldes).unwrap();
+    let c = llrs::Container::parse(&bytes).unwrap();
+    let rec = c.find("ZARIA1.DES").unwrap();
+    let here = std::fs::read(carried("data/original/des/ZARIA1.DES")).unwrap();
+    assert_eq!(
+        c.payload(rec).unwrap(),
+        here.as_slice(),
+        "the carried record is not a copy of the original's — it is its bytes"
+    );
+}
+
 /// The `SOUND` archive, end to end: 269 of its records are plain
 /// RIFF/WAVE and every one of them parses. The census of what the
 /// shipped sound bank actually IS lives here as a test, because the
@@ -238,7 +279,7 @@ fn zaria1_level_descriptor_from_leveldes() {
 /// mono, 8-bit unsigned, at a rate the level overrides.
 #[test]
 fn sound_archive_is_269_wavs_all_of_them_mono_pcm() {
-    let c = load_container("SOUND");
+    let Some(c) = load_container("SOUND") else { return };
     let wavs: Vec<&llrs::Slot> = c
         .slots()
         .iter()
@@ -304,9 +345,7 @@ fn sound_archive_is_269_wavs_all_of_them_mono_pcm() {
 /// engine plays.
 #[test]
 fn zaria01_names_its_own_sound_list_and_every_file_in_it_exists() {
-    let Some(tree) = ref_tree() else { eprintln!("skip: reference tree absent"); return };
-    let bytes = std::fs::read(tree.join("LEO_HDD/ETAPY")).unwrap();
-    let c = llrs::Container::parse(&bytes).unwrap();
+    let c = hd_container("ETAPY");
     let zaria = c.find("ZARIA.01").unwrap();
     let rec = c.block_find(zaria, "SAMPLE.DES").unwrap().unwrap();
     let text = std::str::from_utf8(c.payload(&rec).unwrap()).unwrap();
@@ -326,30 +365,34 @@ fn zaria01_names_its_own_sound_list_and_every_file_in_it_exists() {
         ("lewzwody.wav", "13400"),
         "the one rate the level changes"
     );
-    let sounds = load_container("SOUND");
+    let Some(sounds) = load_container("SOUND") else { return };
+    // Measured over all 27 rows (2026-12-01), not assumed: the rate the
+    // level asks and the rate the file was recorded at are different
+    // numbers in 26 of 27 cases and the same number in exactly one — the
+    // pickaxe. That is the shape of the law: the list's number is what
+    // the engine plays AT, whether or not the file happens to agree.
+    let mut as_recorded = Vec::new();
     for row in &rows {
         let slot = sounds
             .find(&row[0].to_uppercase())
             .unwrap_or_else(|| panic!("{} is named by the level and missing from SOUND", row[0]));
         let w = wav::Wave::parse(sounds.payload(slot).unwrap()).unwrap();
-        // The number in the level's list is the rate the engine must play
-        // the file AT — and it is not the file's own recorded rate.
         let asked = row[1].parse::<u32>().unwrap();
         assert_eq!(asked, if row[0] == "lewzwody.wav" { 13_400 } else { 16_400 });
-        assert_ne!(
-            w.format.rate, asked,
-            "{} was recorded at {}, not at the rate asked",
-            row[0],
-            w.format.rate
-        );
+        if w.format.rate == asked {
+            as_recorded.push(row[0].clone());
+        }
     }
+    assert_eq!(
+        as_recorded,
+        vec!["kilof.wav".to_string()],
+        "26 of the 27 were recorded at another rate than the level asks; the pickaxe was not"
+    );
 }
 
 #[test]
 fn belka_belt_describes_the_original_interface() {
-    let Some(tree) = ref_tree() else { eprintln!("skip: reference tree absent"); return };
-    let bytes = std::fs::read(tree.join("LEO_HDD/ETAPY")).unwrap();
-    let c = llrs::Container::parse(&bytes).unwrap();
+    let c = hd_container("ETAPY");
     let zaria = c.find("ZARIA.01").unwrap();
     let rec = c.block_find(zaria, "BELKA.DES").unwrap().unwrap();
     let text = std::str::from_utf8(c.payload(&rec).unwrap()).unwrap();
@@ -373,9 +416,7 @@ fn belka_belt_describes_the_original_interface() {
 /// guessed past; the placements keep their law.
 #[test]
 fn a_belt_can_carry_the_authored_switches() {
-    let Some(tree) = ref_tree() else { eprintln!("skip: reference tree absent"); return };
-    let bytes = std::fs::read(tree.join("LEO_HDD/ETAPY")).unwrap();
-    let c = llrs::Container::parse(&bytes).unwrap();
+    let c = hd_container("ETAPY");
     let zaria = c.find("ZARIA.02").unwrap();
     let rec = c.block_find(zaria, "BELKA.DES").unwrap().unwrap();
     let text = std::str::from_utf8(c.payload(&rec).unwrap()).unwrap();
@@ -394,9 +435,7 @@ fn a_belt_can_carry_the_authored_switches() {
 
 #[test]
 fn hd_animacje_holds_the_lion_mov_script() {
-    let Some(tree) = ref_tree() else { eprintln!("skip: reference tree absent"); return };
-    let bytes = std::fs::read(tree.join("LEO_HDD/ANIMACJE")).unwrap();
-    let c = llrs::Container::parse(&bytes).unwrap();
+    let c = hd_container("ANIMACJE");
     let zaria = c.find("ZARIA.01").unwrap();
     let leaf = c.block_find(zaria, "LEW.ZAR").unwrap().unwrap();
     let rec = c.block_find(&leaf, "LEW.MOV").unwrap().unwrap();
@@ -417,7 +456,7 @@ fn hd_animacje_holds_the_lion_mov_script() {
 /// the song re-enters a row it has already started.
 #[test]
 fn zaria_module_plays_bit_for_bit_like_the_shipped_player() {
-    let c = load_container("SOUND");
+    let Some(c) = load_container("SOUND") else { return };
     let rec = c.find("ZARIA.MOD").unwrap();
     let m = ll_format::modmusic::Module::parse(c.payload(rec).unwrap()).unwrap();
     assert_eq!((m.channels, m.positions.len(), m.patterns), (4, 43, 25));

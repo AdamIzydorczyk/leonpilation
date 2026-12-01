@@ -10,6 +10,58 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-01 — A test that goes quiet is a pin that stopped pinning
+
+The structure plan's J3: point the record-level tests and the accept
+harness at what this repository keeps, instead of at a second checkout.
+There is now one order for an input — what is carried here (`data/`,
+`data/original/`, `assets_cooked/…`), then the tree named by `$LL_CD`,
+then not-present with the reason printed — and it is the order `ll-cook`
+already used, so the tests, the cook and `scripts/accept.sh` cannot
+drift apart. Law: `docs/testing-and-harness.md` §Input roots. Helpers in
+each crate's `tests/common` (a test binary is not a library; one crate
+cannot read another's module, so the three copies are the cost and the
+doc is the single home).
+
+The reason for the law is what it found, run against `HEAD` in a scratch
+worktree first: `crates/ll_format/tests/zaria.rs` resolved its reference
+tree as `env!("CARGO_MANIFEST_DIR")/../../LL_RECOMPILE/LL_CD`, which
+from `crates/ll_format` lands **inside this repo**, not beside it — so
+five pins printed `skip: reference tree absent` and passed **here**, on
+the machine that has the disc. One of them,
+`zaria01_names_its_own_sound_list_and_every_file_in_it_exists`, asserted
+`assert_ne!(recorded_rate, asked_rate)` for all 27 rows of the level's
+`SAMPLE.DES`: it had never run. Reading the real bytes (27 rows × the
+`SOUND` archive's own `fmt ` chunks) says 26 differ and exactly one
+agrees — `kilof.wav`, asked 16400, recorded 16400. The pin now names
+that: the set of rows recorded at the asked rate is `["kilof.wav"]`,
+which is the actual shape of the law (the list's number is what the
+engine plays AT, whether or not the file happens to agree).
+
+What is unconditional now, on a clone with no disc anywhere: the level
+descriptor, the `.PLT`/`.PAL`/`.MOV` and belt pins, the sound-list pin,
+the whole `cook_e2e` suite, `level_seam`, and both film decodes in
+`is.rs` — the last two read `assets_cooked/zaria-01/films/{zaria1,
+koniec}.is`, which are the disc's bytes because the bundle carries films
+verbatim (`docs/asset-pipeline.md`), pinned byte-for-byte against the
+disc by `the_carried_descriptor_is_the_record_leveldes_holds` and
+`the_level_carries_its_end_films_verbatim` when one is named. Renamed by
+necessity: `zaria1_level_descriptor_from_leveldes` →
+`…_from_the_carried_record` (it no longer reads LEVELDES), and
+`the_level_carries_its_title_card_and_end_films_verbatim` split in two —
+the title card is a still off the level's own `ETAPY` block, so it does
+not need the disc and now says so as `the_level_opens_with_its_own_authored_title_card`.
+
+Measured after: `cargo test --workspace` 393 (was 391; the two new pins
+are the disc re-verification and the split title card), clippy clean,
+`./scripts/golden.sh check` byte-identical, and `./scripts/accept.sh
+check` passes **both** ways — with `$LL_CD` set (films carried) and with
+it unset (the clean-cook leg runs from this repo's inputs; the two
+`carries no film` warns are the only lines allowed, and the harness
+says why in its own line). The ZARIA.02 accept leg, which used to skip
+without a reference tree, now runs: that level's data is in this
+repository.
+
 ## 2026-12-01 — The ADR mechanism retired: a decision has one home
 
 The structure plan's §Decisions item 1: retire the ADR mechanism, re-home
