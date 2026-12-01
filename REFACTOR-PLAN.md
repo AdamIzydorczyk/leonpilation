@@ -466,6 +466,21 @@ Skills: `input-systems` (key-map-as-data + later rebinding), `feature-flags`,
 Exit: `grep 'const JUMP_VELOCITY' crates/ll_game/src/lion.rs` stays (engine
 feel constants stay in code — they are law, not config), but bindings, audio,
 window and per-level knobs are data; both levels' e2e tests pass unchanged.
+      (Exit met at 19aa3b3: `const JUMP_VELOCITY` present in lion.rs;
+      bindings (`keymap` + `--config`), audio/window/zoom/HUD/beats
+      (`config::Launch`, one order default→file→flag), per-level law
+      (`manifest.gameplay`, cooked and recorded at the shipped numbers,
+      pinned against `COLUMN_SPEED_PX_PER_S` itself), and the level choice
+      (`assets_cooked/levels.ron`) are all data; the 5 flow tests are
+      byte-unchanged and green, goldens byte-identical. Review outcome
+      (reviewer over 37918a0..HEAD): promises 1, 2, 4 met; promise 3 met
+      after the one BLOCKER — the recorded water default was the prose 161,
+      not the shipped 27×6=162 — fixed and pinned in 19aa3b3, along with
+      the `Level` serde boundary, the doors answered at the process
+      boundary, and the stale doc names (README, flow comment). Declined
+      on purpose: energy-over-100 validation (`set_energy` owns those
+      bounds); refilling NEW lives from the level's start energy (engine
+      law, now documented as such on the field).)
 
 ### P5 — Main menu (ROADMAP v0.2 scope)
 Skills: `state-machines`, `input-systems`, `tdd-workflow`, `code-review`;
