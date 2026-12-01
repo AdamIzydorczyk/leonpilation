@@ -25,8 +25,12 @@ crates: `ll_format` (legacy parsers), `ll_cook` (asset cooking, offline),
 Set up once: `git config core.hooksPath .githooks`
 
 - `type[area][part…]: subject` — whole subject line ≤72 chars, first word
-  lowercase, imperative. Types: `feat`, `fix`, `refactor`, `docs`, `test`,
-  `chore`; areas are crates or `repo`/`harness`.
+  lowercase, imperative. The hook's exact vocabulary (ten types, the area
+  and level-slug tags, the `!` breaking marker) is in
+  [CONTRIBUTING.md](CONTRIBUTING.md) §Commit messages — it is enforced
+  verbatim by `.githooks/commit-msg`. What daily work uses: `feat`, `fix`,
+  `refactor`, `docs`, `test`, `chore`, with the crate or `repo`/`harness`
+  as the area.
 - `refactor[…]` changes structure ONLY. Any behaviour change is `feat`/`fix`
   and carries a verification recipe (`--script`/`--shot` commands and their
   outcome) in the commit body.
