@@ -485,8 +485,22 @@ window and per-level knobs are data; both levels' e2e tests pass unchanged.
 ### P5 — Main menu (ROADMAP v0.2 scope)
 Skills: `state-machines`, `input-systems`, `tdd-workflow`, `code-review`;
 check ROADMAP v0.2 acceptance criteria before closing.
-- [ ] Menu state with keyboard navigation; "start level" → `World::load`.
-- [ ] Level select gated to implemented levels (the registry makes this honest).
+- [x] Menu state with keyboard navigation; "start level" → `World::load`.
+      (Landed as 3a9b27c: `RunState::Menu` owns the window like the title
+      card does; `framed_start` (recorded once by `main`) frames only the
+      game starting itself — measurements, flows and goldens untouched;
+      the shipped key map read per state (move=cursor, jump[Space+Enter]=
+      start, Escape=quit); starting IS the two calls P3 pinned as the
+      level switch, and the level opens with its own card. Pinned at the
+      process boundary: a real bare launch lists the menu and raises no
+      card until answered.)
+- [x] Level select gated to implemented levels (the registry makes this honest).
+      (9d06f92: the menu rows are built from `levels.ron` at that moment,
+      entry-for-entry in its order — implemented means listed; a listed
+      level without a card keeps its row drawn black, the cursor law runs
+      over the real list. The menu invents no text: no letter sheet
+      exists in the authored art, so it presents each level by its own
+      card — the title-card law, and no invented glyphs.)
 - [ ] Boot chain: `LOGO.IS` / `INTRO_P.IS` / `PRAWA.IS` films before the menu
       (already cooked/available as raw `.IS`), skip-on-key law as the title's.
 - [ ] Losing all lives returns to the main menu; finishing a level starts the
