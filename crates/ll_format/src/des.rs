@@ -159,14 +159,27 @@ pub struct HudItem {
     pub frames_hint: Option<u32>,
 }
 
-/// Grammar (verified against `ZARIA.01`'s belt): pairs of lines —
+/// A whole belt, as authored: the placements, and the switches.
+#[derive(Clone, Debug)]
+pub struct Belt {
+    pub items: Vec<HudItem>,
+    /// `key=value` lines the belt carries — `crown=on` in ZARIA.02,
+    /// a switch the authored game asks its interface to hold. This
+    /// reading keeps them named, not guessed past; acting on one is
+    /// the level work that owns that switch.
+    pub switches: Vec<(String, String)>,
+}
+
+/// Grammar (verified against the belts of BOTH shipped levels):
 ///
 /// ```text
 /// x,y
 /// [N ]name.seq
+/// key=value     (a switch, seen first in ZARIA.02's belt)
 /// ```
-pub fn parse_hud(text: &str) -> Result<Vec<HudItem>> {
+pub fn parse_hud(text: &str) -> Result<Belt> {
     let mut items = Vec::new();
+    let mut switches = Vec::new();
     let mut pending: Option<(i32, i32)> = None;
     for (lineno, raw) in text.lines().enumerate() {
         let line = raw.trim();
@@ -176,6 +189,17 @@ pub fn parse_hud(text: &str) -> Result<Vec<HudItem>> {
         if let Some((xs, ys)) = line.split_once(',') {
             pending = Some((parse_coord(xs, lineno)?, parse_coord(ys, lineno)?));
             continue;
+        }
+        if let Some((key, value)) = line.split_once('=') {
+            let word = |s: &str| {
+                !s.is_empty()
+                    && !s.contains(char::is_whitespace)
+                    && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+            };
+            if word(key) && word(value) {
+                switches.push((key.to_owned(), value.to_owned()));
+                continue;
+            }
         }
         let (frames_hint, name) = match line.split_once(char::is_whitespace) {
             Some((n, rest)) => match n.trim().parse::<u32>() {
@@ -190,5 +214,5 @@ pub fn parse_hud(text: &str) -> Result<Vec<HudItem>> {
         })?;
         items.push(HudItem { x, y, name: name.to_owned(), frames_hint });
     }
-    Ok(items)
+    Ok(Belt { items, switches })
 }

@@ -1721,10 +1721,21 @@ fn bake_hud(
             message: "belt not found in either ETAPY tree".into(),
         })?;
     let text = decode_text(payload(found.0, &found.1)?);
-    let items = des::parse_hud(&text).map_err(fmt_err("belka"))?;
+    let belt = des::parse_hud(&text).map_err(fmt_err("belka"))?;
+    // A belt that asks for something says so out loud: the switch is
+    // the authored level's word for its interface, heard now and
+    // answered by the work that owns it (no silent guessing).
+    if !belt.switches.is_empty() {
+        let said: Vec<String> = belt
+            .switches
+            .iter()
+            .map(|(k, v)| format!("{k}={v}"))
+            .collect();
+        log::info!("{}'s belt carries authored switches: {said:?}", opts.level);
+    }
     let pal = pal_rgb(palette);
     let mut baked = 0;
-    for item in &items {
+    for item in &belt.items {
         let found = find_record(etapy_cd, opts.level, &item.name)
             .map(|r| (etapy_cd, r))
             .or_else(|_| find_record(etapy_hd, opts.level, &item.name).map(|r| (etapy_hd, r)))

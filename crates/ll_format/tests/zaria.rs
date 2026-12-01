@@ -353,15 +353,43 @@ fn belka_belt_describes_the_original_interface() {
     let zaria = c.find("ZARIA.01").unwrap();
     let rec = c.block_find(zaria, "BELKA.DES").unwrap().unwrap();
     let text = std::str::from_utf8(c.payload(&rec).unwrap()).unwrap();
-    let items = des::parse_hud(text).unwrap();
-    assert_eq!(items.len(), 5, "face, lives digits, slot, count digits, fruit bowl");
-    let at = |name: &str| items.iter().find(|i| i.name == name).unwrap();
+    let belt = des::parse_hud(text).unwrap();
+    assert!(belt.switches.is_empty(), "ZARIA.01's belt lays out, it asks for nothing");
+    assert_eq!(belt.items.len(), 5, "face, lives digits, slot, count digits, fruit bowl");
+    let at = |name: &str| belt.items.iter().find(|i| i.name == name).unwrap();
     assert_eq!((at("energia.seq").x, at("energia.seq").y), (3, 158));
     assert_eq!(at("energia.seq").frames_hint, Some(10), "the one count line in the belt");
     assert_eq!((at("cyfryd.seq").x, at("cyfryd.seq").y), (40, 173));
     assert_eq!((at("tools.seq").x, at("tools.seq").y), (285, 165));
     assert_eq!((at("cyfry_m.seq").x, at("cyfry_m.seq").y), (289, 168));
     assert_eq!((at("ikoko.seq").x, at("ikoko.seq").y), (285, 165));
+}
+
+/// ZARIA.02's belt carries a dialect ZARIA.01's never shows: a
+/// `key=value` line before the layout — `crown=on`, a switch the
+/// authored game asks its interface to hold (the belt places a
+/// `crown.seq` at its own spot right after). The grammar reads
+/// such lines as switches, said plainly, never as art and never
+/// guessed past; the placements keep their law.
+#[test]
+fn a_belt_can_carry_the_authored_switches() {
+    let Some(tree) = ref_tree() else { eprintln!("skip: reference tree absent"); return };
+    let bytes = std::fs::read(tree.join("LEO_HDD/ETAPY")).unwrap();
+    let c = llrs::Container::parse(&bytes).unwrap();
+    let zaria = c.find("ZARIA.02").unwrap();
+    let rec = c.block_find(zaria, "BELKA.DES").unwrap().unwrap();
+    let text = std::str::from_utf8(c.payload(&rec).unwrap()).unwrap();
+    let belt = des::parse_hud(text).unwrap();
+    assert_eq!(
+        belt.switches,
+        vec![("crown".to_string(), "on".to_string())],
+        "the switch the authored belt names, kept as what it is"
+    );
+    assert_eq!(belt.items.len(), 6, "the same layout plus a crown counter at its own spot");
+    let at = |name: &str| belt.items.iter().find(|i| i.name == name).unwrap();
+    assert_eq!((at("energia.seq").x, at("energia.seq").y), (3, 165));
+    assert_eq!(at("energia.seq").frames_hint, Some(10));
+    assert_eq!((at("crown.seq").x, at("crown.seq").y), (85, 55));
 }
 
 #[test]
