@@ -454,8 +454,15 @@ Skills: `input-systems` (key-map-as-data + later rebinding), `feature-flags`,
       never hand-edited, and a test pins it records exactly the shipped
       numbers. Live: `easy: true` in a bundle copy doubles the boxes with no
       flag; `--easy false` over it declines.)
-- [ ] `levels.ron` registry + `--level` selecting a slug from it; drop the
+- [x] `levels.ron` registry + `--level` selecting a slug from it; drop the
       `zaria-01` default from `Args`.
+      (Landed as 74966db: `assets_cooked/levels.ron` beside the bundles it
+      indexes — slug/name/path, and `default:` is the old Args default moved
+      into data. `--assets` raw > `--level` slug > catalog default, the
+      unlisted slug refused naming what exists; `main()` stamps the answer
+      once so `--shot`, `World::load` and the film readers see one bundle.
+      The flow tests are untouched and green — the catalog answers them the
+      same bundle from the same cwd.)
 Exit: `grep 'const JUMP_VELOCITY' crates/ll_game/src/lion.rs` stays (engine
 feel constants stay in code — they are law, not config), but bindings, audio,
 window and per-level knobs are data; both levels' e2e tests pass unchanged.
