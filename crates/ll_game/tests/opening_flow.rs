@@ -215,12 +215,17 @@ fn framing_never_moves_the_measured_world() {
     );
 }
 
-/// A bare interactive launch opens WITH THE FRAME (P5, the v0.2
-/// acceptance chain): from process start the game stands on the menu
-/// and lists the registered levels — implemented means listed — and
-/// the window stays open until the player answers it. The run has no
-/// step target (that would make it a measurement, which frames
-/// nothing), so the harness ends it after its moment.
+/// The v0.2 chain, from PROCESS START, in the real window (P5):
+/// a bare launch first stands the GAME's own boot screens — the
+/// chain's first film, at the front of everything — and only the
+/// chain's end brings the menu. The chain is long (the films keep
+/// their own clocks), so this half of the proof stops at its front:
+/// the first boot screen is up before the menu would be, and no
+/// level stands until the frame is answered. `--data` aims the
+/// chain; the other half (no chain ⇒ menu at once) is
+/// [`a_launch_without_boot_screens_opens_on_the_menu`]. The run
+/// has no step target — that would make it a measurement, which
+/// frames nothing — so the harness ends it after its moment.
 #[test]
 fn a_bare_launch_opens_on_the_menu() {
     if !has_display() {
@@ -243,8 +248,49 @@ fn a_bare_launch_opens_on_the_menu() {
     let out = child.wait_with_output().expect("collect the launched run");
     let log = game_log(&out);
     assert!(
+        log_contains(&log, "the film logo starts: the game's own boot screen"),
+        "the bare launch opens with the GAME's own first boot screen: {log:?}"
+    );
+    assert!(
+        !log_contains(&log, "the game's menu:"),
+        "the menu comes when the boot chain is down, not before it: {log:?}"
+    );
+    assert!(
+        !log_contains(&log, "the level's title card stands"),
+        "no level stands until the frame is answered: {log:?}"
+    );
+}
+
+/// The other half of the frame's front: `--data` pointed where no
+/// boot screen is makes the chain empty — and the launch opens on
+/// the menu at once, listing the registered levels. Implemented
+/// means listed; a game without its boot screens still starts.
+#[test]
+fn a_launch_without_boot_screens_opens_on_the_menu() {
+    if !has_display() {
+        eprintln!("skip: no display for the windowed harness");
+        return;
+    }
+    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let bin = env!("CARGO_BIN_EXE_ll_game");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let empty = std::env::temp_dir().join("leo-no-boot-here");
+    std::fs::create_dir_all(&empty).expect("an empty data dir");
+    let mut child = Command::new(bin)
+        .current_dir(&root)
+        .args(["--mute", "--data", empty.to_str().unwrap()])
+        .env("RUST_LOG", "info")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("run the game binary");
+    std::thread::sleep(std::time::Duration::from_secs(3));
+    let _ = child.kill();
+    let out = child.wait_with_output().expect("collect the launched run");
+    let log = game_log(&out);
+    assert!(
         log_contains(&log, "the game's menu: ZARIA.01"),
-        "the bare launch stands on the menu over the registered levels: {log:?}"
+        "no boot screens: the menu stands at once over the registered levels: {log:?}"
     );
     assert!(
         !log_contains(&log, "the level's title card stands"),

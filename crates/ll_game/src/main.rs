@@ -99,6 +99,14 @@ struct Args {
     /// the names the catalog does have.
     #[arg(long, value_name = "SLUG")]
     level: Option<String>,
+    /// The game's own source-data directory, where the boot screens
+    /// (`LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS` — `menu::chain`) stand
+    /// as raw films: they belong to the GAME, not to a level bundle,
+    /// so the cook never carried them. The name mirrors `ll-cook`'s
+    /// own `--data`; `--data` pointed at an empty directory runs the
+    /// launch with no boot screens.
+    #[arg(long, value_name = "DIR", default_value = "data", hide = true)]
+    data: PathBuf,
     /// Key-map file (RON): rebinds the game's key actions by name —
     /// the actions and their shipped defaults are the data table in
     /// `keymap`, and an action the file does not name keeps its
@@ -1397,6 +1405,17 @@ enum RunState {
     /// `resumed` runs `init`. `frame` and `on_key` do nothing here
     /// that a worldless run could notice.
     Boot,
+    /// The GAME's own boot screens stand in front of the window,
+    /// before the first level: `queue` is what remains of the chain
+    /// (`menu::chain`) and `film` the one in view, if any. Any fresh
+    /// key takes down the screen it stands on — the skip-on-key law
+    /// of every authored cut, the title card's exactly (no
+    /// seen-first beat: these open the game, they do not follow a
+    /// fight). When the queue runs out the menu takes the window.
+    BootScreens {
+        queue: Vec<std::path::PathBuf>,
+        film: Option<films::FilmPlayer>,
+    },
     /// The menu owns the window, before the first level and between
     /// them (see [`MenuFrame`] and the `menu` module): the list is
     /// the catalog, and keys mean the selection, not the world.
@@ -1527,7 +1546,10 @@ impl Game {
             self.app = app;
             self.script = script;
             self.last = Instant::now();
-            self.show_menu();
+            // The v0.2 chain: process start → the GAME's own boot
+            // screens → the menu. No chain (a `--data` with none)
+            // opens on the menu directly.
+            self.start_boot_screens();
             return Ok(());
         }
         let (args, zoom) = (&app.args, app.zoom);
@@ -1592,6 +1614,16 @@ impl Game {
                 if f.held_secs() < self.app.launch.ending_beat
         );
         match self.run {
+            // A boot screen is an authored cut like every other:
+            // any NEW key takes it down and asks for the next
+            // (held-key repeats are not presses — same law as the
+            // title card's).
+            RunState::BootScreens { .. } => {
+                if fresh {
+                    self.skip_boot("skipped");
+                }
+                return;
+            }
             // The menu owns the window and its keys mean the
             // selection — the shipped map read for this state
             // (`menu`): the move keys move the cursor, the jump key
@@ -1798,6 +1830,10 @@ impl Game {
         self.sync_run_state();
         match self.run {
             RunState::Boot => return,
+            RunState::BootScreens { .. } => {
+                self.frame_boot();
+                return;
+            }
             RunState::Menu(_) => {
                 self.frame_menu(dt);
                 return;
@@ -3450,6 +3486,151 @@ impl Game {
     fn plays_films(&self) -> bool {
         self.app.args.films_always
             || (self.app.args.script.is_none() && self.app.args.steps.is_none())
+    }
+
+    /// Stand the GAME's boot screens in front of the window: the
+    /// chain's first file (the raw `.IS` the pinned reader decodes
+    /// byte-exactly), presented by its OWN audio clock like every
+    /// film here. They are silent: a film's speakers are the LEVEL's
+    /// mixer (`sound` — the level names its sounds), and no level
+    /// exists yet; the picture's clock is the film's own (the player
+    /// counts the codec's blocks off the wall, the same count the
+    /// audio would drive). A file that will not parse is passed over
+    /// with a word, and an empty chain opens on the menu.
+    fn start_boot_screens(&mut self) {
+        let queue = menu::chain(self.app.args.data.as_path());
+        if queue.is_empty() {
+            self.show_menu();
+            return;
+        }
+        self.run = RunState::BootScreens { queue, film: None };
+        self.next_boot();
+    }
+
+    /// Ask for the next boot screen: the first queue entry that
+    /// decodes stands; when none remain, the menu takes the window.
+    fn next_boot(&mut self) {
+        let RunState::BootScreens { queue, film } = &mut self.run else {
+            return;
+        };
+        film.take();
+        while let Some(path) = queue.first().cloned() {
+            queue.remove(0);
+            let bytes = match std::fs::read(&path) {
+                Ok(b) => b,
+                Err(e) => {
+                    log::warn!("the boot screen {} is not there: {e}", path.display());
+                    continue;
+                }
+            };
+            let name = path
+                .file_stem()
+                .map(|s| s.to_string_lossy().to_lowercase())
+                .unwrap_or_default();
+            let Ok(stream) = is::Stream::parse(&bytes) else {
+                log::warn!("the boot screen {} does not parse: passing", path.display());
+                continue;
+            };
+            let (width, height) = (stream.width, stream.height);
+            let Ok(movie) = stream.decode() else {
+                log::warn!("the boot screen {} does not decode: passing", path.display());
+                continue;
+            };
+            let player = films::FilmPlayer::new(&name, width, height, &movie);
+            let Some(first) = player.first_rgba() else {
+                log::warn!("the boot screen {} has no frames: passing", path.display());
+                continue;
+            };
+            let Some(renderer) = &mut self.app.renderer else {
+                return;
+            };
+            let tex = match self.app.film_tex {
+                Some((t, w, h)) if w == width && h == height => {
+                    renderer.update_rgba(t, &first);
+                    t
+                }
+                _ => renderer.upload_rgba(&name, width as u32, height as u32, &first),
+            };
+            self.app.film_tex = Some((tex, width, height));
+            log::info!("the film {name} starts: the game's own boot screen");
+            *film = Some(player);
+            return;
+        }
+        self.show_menu();
+    }
+
+    /// One frame of a boot screen: re-present as its clock turns,
+    /// draw it into the whole window on black, and when its blocks
+    /// are done ask for the next.
+    fn frame_boot(&mut self) {
+        let rgba = match &mut self.run {
+            RunState::BootScreens { film, .. } => film.as_mut().and_then(|p| p.next_rgba()),
+            _ => None,
+        };
+        if let Some(rgba) = rgba
+            && let (Some(renderer), Some((tex, _, _))) =
+                (self.app.renderer.as_mut(), self.app.film_tex)
+        {
+            renderer.update_rgba(tex, &rgba);
+        }
+        let over = match &self.run {
+            RunState::BootScreens { film, .. } => film.as_ref().is_some_and(|p| p.finished()),
+            _ => false,
+        };
+        let (Some(window), Some(surface), Some((tex, w, h))) = (
+            self.app.window.clone(),
+            &self.app.surface,
+            self.app.film_tex,
+        ) else {
+            return;
+        };
+        let size = window.inner_size();
+        let (rect, (sw, sh)) = frame_for(None, self.app.zoom, size.width, size.height);
+        let camera = Camera::new(0.0, 0.0, sw, sh);
+        let [x, y, dw, dh] = films::fit(w as f32, h as f32, sw, sh);
+        let mut sprites: Vec<Sprite> = Vec::new();
+        if let Some(black) = self.app.black_tex {
+            sprites.push(Sprite {
+                tex: black,
+                src: [0, 0, 1, 1],
+                dst: [0.0, 0.0, sw, sh],
+                mode: SpriteMode::Normal,
+            });
+        }
+        sprites.push(Sprite {
+            tex,
+            src: [0, 0, w as u32, h as u32],
+            dst: [x, y, dw, dh],
+            mode: SpriteMode::Normal,
+        });
+        if let Some(renderer) = self.app.renderer.as_mut() {
+            match renderer.begin_frame(surface) {
+                Ok(frame) => {
+                    renderer.draw_to_window(&frame, &rect, &camera, &sprites);
+                    renderer.end_frame(frame);
+                }
+                Err(
+                    FrameUnavailable::Outdated
+                    | FrameUnavailable::Lost
+                    | FrameUnavailable::Skipped,
+                ) => {}
+            }
+        }
+        if over {
+            self.skip_boot("ended");
+        }
+    }
+
+    /// A boot screen is down — its blocks ran out, or a key took it.
+    /// The next asks; the chain's end is the menu.
+    fn skip_boot(&mut self, how: &str) {
+        let RunState::BootScreens { film, .. } = &mut self.run else {
+            return;
+        };
+        if let Some(player) = film.take() {
+            log::info!("the boot screen {} {how}", player.name);
+        }
+        self.next_boot();
     }
 
     /// Put the menu in front of the window: the list is read from
