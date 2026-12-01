@@ -2264,25 +2264,7 @@ impl Lion {
 
         self.step_jump(&input);
 
-        // Gravity: heavier on the fall, half near the apex while held.
-        let mut g = if self.vy > 0.0 { GRAVITY_FALL } else { GRAVITY_RISE };
-        if input.jump_held && self.vy.abs() < APEX_THRESHOLD {
-            g *= APEX_HANG;
-        }
-        self.vy = (self.vy + g * PHYS_DT).min(MAX_FALL);
-
-        // Horizontal: accelerate toward the intent (crisper on ground).
-        // Inside a launch arc the intent steers around the fling's
-        // base speed, so a catapult throw still lands where aimed.
-        let thrust = if self.grounded() { RUN_SPEED } else { AIR_INTENT };
-        let target_vx = self.launch_vx + input.dir as f32 * thrust;
-        let accel = if self.grounded() { GROUND_ACCEL } else { AIR_ACCEL };
-        self.vx = approach(self.vx, target_vx, accel * PHYS_DT);
-        match input.dir {
-            d if d < 0 => self.facing = Facing::Left,
-            d if d > 0 => self.facing = Facing::Right,
-            _ => {}
-        }
+        self.step_walk(&input);
 
         // The one motion a state asks for out of the pose itself: the
         // `FC` rows of the blow. Asked after the keys have had their
@@ -2997,6 +2979,28 @@ impl Lion {
             self.jump_cut = true;
         }
         self.prev_jump_held = input.jump_held;
+    }
+
+    /// Gravity: heavier on the fall, half near the apex while held.
+    fn step_walk(&mut self, input: &StepInput) {
+        let mut g = if self.vy > 0.0 { GRAVITY_FALL } else { GRAVITY_RISE };
+        if input.jump_held && self.vy.abs() < APEX_THRESHOLD {
+            g *= APEX_HANG;
+        }
+        self.vy = (self.vy + g * PHYS_DT).min(MAX_FALL);
+
+        // Horizontal: accelerate toward the intent (crisper on ground).
+        // Inside a launch arc the intent steers around the fling's
+        // base speed, so a catapult throw still lands where aimed.
+        let thrust = if self.grounded() { RUN_SPEED } else { AIR_INTENT };
+        let target_vx = self.launch_vx + input.dir as f32 * thrust;
+        let accel = if self.grounded() { GROUND_ACCEL } else { AIR_ACCEL };
+        self.vx = approach(self.vx, target_vx, accel * PHYS_DT);
+        match input.dir {
+            d if d < 0 => self.facing = Facing::Left,
+            d if d > 0 => self.facing = Facing::Right,
+            _ => {}
+        }
     }
 }
 
