@@ -428,8 +428,16 @@ Skills: `input-systems` (key-map-as-data + later rebinding), `feature-flags`,
       shipped pairs; defaults preserved — `--config` rebinds only the
       actions it names. `on_key` dispatches through the map, every
       condition kept; goldens byte-identical, 270 unit + 5 flow green.)
-- [ ] Global config file (RON) → window/zoom, audio master/voices, HUD scale,
+- [x] Global config file (RON) → window/zoom, audio master/voices, HUD scale,
       title/film beats; CLI flags override; everything else keeps code defaults.
+      (Landed as a4364fd: `config::Launch` resolves default → file → flag in
+      one place, `init` builds it before any window exists; the file is one
+      named RON struct, every section optional, unknown names refused whole.
+      The shipped defaults moved with their stories (`DEFAULT_WINDOW/ZOOM/
+      HUD_SCALE/TITLE_BEAT/ENDING_BEAT`; audio defaults stay with the
+      mixer in `sound`). Order pinned by tests (flag > file > default) and
+      live: `title_beat` 0.5 / 30.0 / absent walks the card exactly as the
+      file says; goldens byte-identical without a file.)
 - [ ] Per-level config: move `Args` engine knobs (`--easy`, `--water-speed`,
       `--dry-falls`, `--climbs-down`, `--energy`) and the module constants that
       are per-level law (death line offset, climb pace bounds) into a new
