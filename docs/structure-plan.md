@@ -170,7 +170,7 @@ refactor plan"). Measured 2026-12-01: **35 occurrences in 22 live files** —
 `docs/JOURNAL.md:37`, plus the ADR file itself (deleted by A3). Do B **before**
 A3, or this repo will hold two sets of dangling references instead of one.
 
-- [ ] **B1** `mkdir -p docs/archive` (the directory does not exist), then
+- [x] **B1** `mkdir -p docs/archive` (the directory does not exist), then
   `git show d07180d^:REFACTOR-PLAN.md > docs/archive/REFACTOR-PLAN.md` — 804
   lines — with a header: `Status: retired — the plan completed 2026-12-01
   (P0-P8); its phases live as commits; the dated story is docs/JOURNAL.md`.
