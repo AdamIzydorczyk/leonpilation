@@ -36,6 +36,7 @@ mod lion;
 mod mechanics;
 mod powerups;
 mod present;
+mod rows;
 mod sound;
 mod terrain;
 mod thrown;
@@ -56,7 +57,7 @@ use follow::FollowCam;
 use lion::{
     Action, Animator, ChiselZone, ClimbZone, Facing, FightSpec, Lion,
     StepInput,
-    Tempo, Water, LION_CONTACT_DAMAGE, MAX_WATER_BOXES, PHYS_DT,
+    Water, LION_CONTACT_DAMAGE, MAX_WATER_BOXES, PHYS_DT,
 };
 use level_build::{
     Owner, actors, level_falls, level_gadgets, level_walls, level_water, object_animator,
@@ -69,6 +70,7 @@ use present::{
     left_behind_sprite, lion_sprite, object_sprite, object_state_sprite, plane_object_sprite,
     sheet_frame, shown_state_sprite, swimmer_sprites, way_in_seconds,
 };
+use rows::Tempo;
 use terrain::Terrain;
 use thrown::{FLIGHT_GUARD, THROW_ARM, ThrowRecord, Thrown};
 use view::{cam_view, frame_for, whole_level};
@@ -493,7 +495,7 @@ struct Game {
     death_rows: Option<StateTimeline>,
     death_timeline: Option<StateTimeline>,
     /// The row of this level's deflation its own `GOTO_REL` cycles back
-    /// to (`tail_loop_start`): the picture plays the puffing rows once,
+    /// to (`rows::tail_loop_start`): the picture plays the puffing rows once,
     /// on the way in, and after that only the rows the record named.
     death_loop: usize,
     death_ticks: i64,
@@ -799,9 +801,9 @@ impl Game {
             find_timeline(&level.manifest.animations, "A_BORRING", "borring").cloned();
         self.walkman_end =
             find_timeline(&level.manifest.animations, "A_BOR_END", "borring").cloned();
-        self.walkman_sit_ticks = self.walkman_sit.as_ref().map_or(0, row_clock_ticks);
-        self.walkman_end_ticks = self.walkman_end.as_ref().map_or(0, row_clock_ticks);
-        self.standing_cycle = self.idle_timeline.as_ref().map_or(0.0, row_clock_seconds);
+        self.walkman_sit_ticks = self.walkman_sit.as_ref().map_or(0, rows::row_clock_ticks);
+        self.walkman_end_ticks = self.walkman_end.as_ref().map_or(0, rows::row_clock_ticks);
+        self.standing_cycle = self.idle_timeline.as_ref().map_or(0.0, rows::row_clock_seconds);
         // The stone gesture, at the same state-feed scale the climb
         // poses use (the .MOV rows are written 4× the state's own
         // clock): the whole gesture, and the row where the art has the
@@ -809,8 +811,7 @@ impl Game {
         // frame 7 is the stone gone and the lion going over backwards.
         self.pry_timeline = find_timeline(&level.manifest.animations, "A_KAMIEN", "stone").cloned();
         let (ticks, push) = self.pry_timeline.as_ref().map_or((0, 0), |tl| {
-            let row_ticks =
-                |d: u32| (d as f32 / lion::ROW_MS_PER_S / 1000.0 / PHYS_DT).round() as i64;
+            let row_ticks = |d: u32| rows::row_tick(d, rows::TIME_FEED_SCALE);
             let push: i64 = tl.timeline[..PRY_PUSH_ROW].iter().map(|(_, d)| row_ticks(*d)).sum();
             (tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum(), push)
         });
@@ -978,7 +979,9 @@ impl Game {
         self.departure_timeline =
             find_timeline(&level.manifest.animations, "A_ODLOT", "end").cloned();
         self.departure_ticks =
-            self.departure_timeline.as_ref().map_or(0, state_ticks);
+            self.departure_timeline.as_ref().map_or(0, |tl| {
+                rows::state_ticks(tl, rows::TIME_FEED_SCALE)
+            });
         self.departure_seconds = self.departure_ticks as f32 * PHYS_DT;
         // What a life costs, in rows: the deflation played once, plus the
         // looped rows up to the state's OWN exit — `A_DEAD(33)` on a
@@ -998,7 +1001,7 @@ impl Game {
         self.death_loop = self
             .death_rows
             .as_ref()
-            .map_or(0, tail_loop_start);
+            .map_or(0, rows::tail_loop_start);
         self.death_ticks = self.death_timeline.as_ref().map_or(0, |t| {
             let all: u32 = t.timeline.iter().map(|(_, d)| *d).sum();
             let exit = t
@@ -1007,7 +1010,7 @@ impl Game {
                 .find(|(st, _, cond)| st == &t.state && cond == "AC_TIME")
                 .and_then(|(_, row, _)| row.as_deref()?.parse::<usize>().ok())
                 .unwrap_or(t.timeline.len());
-            let loop_start = tail_loop_start(t);
+            let loop_start = rows::tail_loop_start(t);
             let extra: u32 = t
                 .timeline
                 .iter()
@@ -1015,7 +1018,7 @@ impl Game {
                 .take(exit.saturating_sub(t.timeline.len()))
                 .map(|(_, d)| *d)
                 .sum();
-            row_ticks(all + extra)
+            rows::row_tick(all + extra, rows::TIME_FEED_SCALE)
         });
         self.death_seconds = self.death_ticks as f32 * PHYS_DT;
         // What stays on screen when those rows have run out: the last of
@@ -2133,7 +2136,7 @@ impl Game {
                     let tuned = stretch_deflation(&rows, self.sound.death_seconds().unwrap_or(0.0));
                     if tuned.timeline.len() > rows.timeline.len() {
                         let rows_count = tuned.timeline.len();
-                        self.death_ticks = state_ticks(&tuned);
+                        self.death_ticks = rows::state_ticks(&tuned, rows::TIME_FEED_SCALE);
                         self.death_seconds = self.death_ticks as f32 * PHYS_DT;
                         self.death_timeline = Some(tuned);
                         lion.start_deflating(self.death_ticks);
@@ -2263,7 +2266,7 @@ impl Game {
             if !self.walkman_asked && self.walkman_ask.is_none() {
                 self.walkman_ask = self.walkman_play.as_ref().and_then(|tl| {
                     let (n, rows) = tl.sound.clone()?;
-                    Some((n, row_start_clock_ticks(tl, *rows.first()?)))
+                    Some((n, rows::row_start_clock_ticks(tl, *rows.first()?)))
                 });
             }
             if let Some((n, at)) = self.walkman_ask
@@ -2406,7 +2409,7 @@ impl Game {
             // jump names and never the ones before them, at their own
             // pacing — he fiddles with the radio until he asks to go, which
             // is the only end the state has (`Lion::start_walkman`).
-            Action::Boring => self.walkman_play.as_ref().map(|t| (t, loop_rows(t))),
+            Action::Boring => self.walkman_play.as_ref().map(|t| (t, rows::loop_rows(t))),
             // Putting it away (`A_BOR_END`): three rows back down, once,
             // and the standing state again.
             Action::BoringEnd => self.walkman_end.as_ref().map(|t| (t, Tempo::LegacyHold)),
@@ -2484,13 +2487,13 @@ impl Game {
                 .map(|t| (t, Tempo::LegacyHold)),
             // Looking up (Up held on the ground, no climbable near):
             // the authored gesture — it rises, glances, and HOLDS the
-            // glance while the key is held (`look_tempo`: one pass at
+            // glance while the key is held (`rows::look_tempo`: one pass at
             // the state-feed clock, then the last frame).
             Action::LookUp => self
                 .lookup_timeline
                 .as_ref()
                 .or(self.idle_timeline.as_ref())
-                .map(|t| (t, look_tempo(t))),
+                .map(|t| (t, rows::look_tempo(t))),
             // Crouching (Down held on the ground, no climbable near):
             // his own `A_LOOKDOWN` rows — squat to row 5 and HOLD it:
             // the record writes `WAIT !K_DOWN` right there, and the
@@ -2501,7 +2504,7 @@ impl Game {
                 .lookdown_timeline
                 .as_ref()
                 .or(self.idle_timeline.as_ref())
-                .map(|t| (t, look_tempo(t))),
+                .map(|t| (t, rows::look_tempo(t))),
             // Hand-over-hand: the authored rows at the state-feed clock,
             // exactly as the record wrote them (A_WSP: 300, eight rows of
             // 200, 300 = 2200 row-ms; A_WSP_LIN: 300 then seven of 200 =
@@ -3694,7 +3697,7 @@ fn throw_hand(lion: &Lion) -> (f32, f32) {
 /// fruit is let go at the first tick that draws the last frame, and not
 /// one tick before it.
 fn throw_state_ticks(tl: &StateTimeline) -> (i64, i64) {
-    let row_ticks = |d: u32| (d as f32 / lion::ROW_MS_PER_S / 1000.0 / PHYS_DT).round() as i64;
+    let row_ticks = |d: u32| rows::row_tick(d, rows::TIME_FEED_SCALE);
     let rows: i64 = tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum();
     let last = match tl.timeline.len() {
         0..=1 => return (rows, 0),
@@ -4412,21 +4415,6 @@ fn find_timeline<'a>(
         .or_else(|| anims.iter().find(|a| a.sheet == sheet))
 }
 
-/// Row ms → fixed-step ticks, at the state-feed scale this engine
-/// already uses for the authored climb and stone states (the `.MOV` rows
-/// are written 4× the state's own clock).
-fn row_ticks(ms: u32) -> i64 {
-    (ms as f32 / lion::ROW_MS_PER_S / 1000.0 / PHYS_DT).round() as i64
-}
-
-/// The tick at which one row of an authored state's row list begins —
-/// the sum of the rows before it, at the same ÷4 clock the state's
-/// animation plays at. A raiser written as `STATE(n)=…` opens at exactly
-/// this tick of the state it is written in.
-fn row_start_ticks(tl: &StateTimeline, row: usize) -> i64 {
-    row_ticks(tl.timeline.iter().take(row).map(|(_, d)| *d).sum())
-}
-
 /// The pace a climb may go at, read off the art that draws it: the pull
 /// one cycle of the pose shows, over the clock those very rows run at.
 ///
@@ -4473,29 +4461,9 @@ fn look_timeline(
     Some(tl)
 }
 
-/// A look gesture plays its rows ONCE, at the state-feed clock
-/// (`ROW_MS_PER_S` — the 4x the record's row grammar is written at,
-/// the same clock the climb and the work states run at: full-source
-/// milliseconds put a glance at 1.7 s, 4x the walk the player was
-/// just steering, and that was the lag reported: "looking up, and
-/// looking down animations are to slow in relation to lion movement",
-/// 2026-11-30), and then HOLDS the last frame for as long as the key
-/// is held. `StateFeedFrom` with `from` on the last row is exactly
-/// that grammar: the rows before it are the way in, played once, and
-/// only that frame comes back. The endless cycle the player rejected
-/// ("animation of looking up and looking down is looped",
-/// 2026-11-30) did more than repeat: every round took the crouch back
-/// THROUGH STANDING and the glance back THROUGH LEVEL EYES — a
-/// repeating wait returning to frames without the very thing it waits
-/// with, the fault already refused for the Walkman. The authored word
-/// for the held crouch is one row long: `WAIT !K_DOWN`.
-fn look_tempo(tl: &StateTimeline) -> Tempo {
-    Tempo::StateFeedFrom(tl.timeline.len() - 1)
-}
-
 fn climb_pace_px_per_s(manifest: &Manifest, tl: &StateTimeline) -> Option<f32> {
     let sheet = manifest.sheets.iter().find(|s| s.name == tl.sheet)?;
-    let rows = &tl.timeline[tail_loop_start(tl)..];
+    let rows = &tl.timeline[rows::tail_loop_start(tl)..];
     let last = rows.last()?;
     if rows.len() < 2 {
         return None;
@@ -4512,7 +4480,7 @@ fn climb_pace_px_per_s(manifest: &Manifest, tl: &StateTimeline) -> Option<f32> {
         prev = now;
         seconds += f64::from(*ms);
     }
-    seconds /= 1_000.0 * f64::from(lion::ROW_MS_PER_S);
+    seconds /= 1_000.0 * f64::from(rows::TIME_FEED_SCALE);
     let pace = (pull > 0.0 && seconds > 0.0).then(|| (f64::from(pull) / seconds) as f32);
     pace.filter(|p| CLIMBABLE_PACE_LIMITS.contains(p))
 }
@@ -4558,93 +4526,6 @@ fn offered_climb_pace(manifest: &Manifest, tl: &StateTimeline) -> f32 {
     measured.map_or(0.0, |p| p.max(OFFERED_CLIMB_FLOOR_PX_PER_S))
 }
 
-/// A state's rows at the clock their ART plays at: the milliseconds each
-/// row writes, summed, in seconds. `Tempo::LegacyHold` and `LegacyLoop`
-/// play a row list at exactly these durations, so for a state whose rows
-/// are nothing but art — `[A_TO_BOR]` and `[A_BOR_END]`, `F=0,0 G=0,0` on
-/// every row, with no force, target or command in any of them — this is
-/// also how long the STATE runs. Art and state one clock, and that is what
-/// lets the state's `smpauto` row land on the frame that asks for it.
-/// The work states are the other case: their lengths the level's physics
-/// decide, and their rows are read at the ÷4 state-feed scale
-/// (`row_ticks`).
-fn row_clock_seconds(tl: &StateTimeline) -> f32 {
-    tl.timeline.iter().map(|(_, d)| *d as f32).sum::<f32>() / 1000.0
-}
-
-/// The same in fixed-step ticks.
-fn row_clock_ticks(tl: &StateTimeline) -> i64 {
-    (row_clock_seconds(tl) / PHYS_DT).round() as i64
-}
-
-/// The tick one of a state's rows BEGINS at, at that same art clock —
-/// where a `smpauto` row asks.
-fn row_start_clock_ticks(tl: &StateTimeline, row: usize) -> i64 {
-    (tl.timeline.iter().take(row).map(|(_, d)| *d as f32).sum::<f32>() / 1000.0 / PHYS_DT).round()
-        as i64
-}
-
-/// The rows a looping state repeats: the ones its own row named — from the
-/// row its jump returns to, up to and including the row that carries the
-/// jump — and never the rows before them or after it. The same reading the
-/// animals' and objects' states get (`creatures.rs`), with the end drawn by
-/// the jump itself instead of by the end of the list.
-///
-/// The end matters on this level's one free-running wait. `[A_BORRING]`
-/// writes `12,0` — frame 12 for no time at all, a marker — returning to its
-/// fifth row, and the five rows that follow the marker are the reverse pass
-/// back to the bag: frames 8,7,6,5,4 of `borring`, the radio from his mouth
-/// back into his hands. A cycle that runs on to the end of the list plays
-/// those, so the radio went back into his hands and out of sight once every
-/// cycle — which the user named twice (2026-11-30): the walkman animation
-/// "is badly looped, lion hiding headphones in loop", and after the first
-/// cut "still badly looped, lion trying hide walkman during loop". What the
-/// jump asks again is the dance he does with the headphones ON (frames
-/// 9…12); the reverse pass is the way OUT, the rows the state would play if
-/// the loop were not taken. The level writes it the same way everywhere:
-/// `[A_FG_PACKA]` returns at its row 15 to row 7 and only then has
-/// 5,4,3,2,1, and `[A_KILOF]` returns at row 11 to row 2 and only then has
-/// the thirteen rows of letting go.
-fn loop_rows(tl: &StateTimeline) -> Tempo {
-    let authored = tl
-        .loops
-        .iter()
-        .find(|(at, to)| *at < tl.timeline.len() && *to > 0 && *to < tl.timeline.len())
-        .copied();
-    let Some((at, from)) = authored else {
-        return Tempo::LegacyLoop;
-    };
-    if at + 1 >= tl.timeline.len() {
-        // Nothing follows the jump: the cycle is the tail of the list,
-        // which is exactly what `LegacyLoopFrom` says.
-        return Tempo::LegacyLoopFrom(from);
-    }
-    Tempo::LegacyLoopBetween(from, (at + 1).max(from + 1))
-}
-
-/// One authored state's whole row list in fixed-step ticks: the same
-/// ÷4 clock its animation plays at, so the state and its art end
-/// together.
-fn state_ticks(tl: &StateTimeline) -> i64 {
-    row_ticks(tl.timeline.iter().map(|(_, d)| *d).sum())
-}
-
-/// The row a state's own tail loop begins at, in its own row list: the
-/// `GOTO` / `GOTO_REL` word its script wrote names that row (`loops`),
-/// and the rows before it are the way in, played once. `0` is a state
-/// that wrote no such word — one that repeats its whole row list.
-///
-/// A row list this engine has LENGTHENED still answers correctly: the
-/// rows the loop names keep the numbers they had, because extra copies
-/// are only ever appended after them.
-#[must_use]
-fn tail_loop_start(tl: &StateTimeline) -> usize {
-    tl.loops
-        .iter()
-        .find(|(_, to)| *to < tl.timeline.len())
-        .map_or(0, |(_, to)| *to)
-}
-
 /// The deflation given enough of its own rows to cover the tune it is
 /// heard with: the state's rows as the record wrote them, then its OWN
 /// tail loop (`loops: (30,27)` — four rows of the settled balloon still
@@ -4660,7 +4541,7 @@ fn tail_loop_start(tl: &StateTimeline) -> usize {
 fn stretch_deflation(tl: &StateTimeline, tune_seconds: f32) -> StateTimeline {
     const HELD_MS: u32 = 60_000;
     let mut stretched = tl.clone();
-    let loop_at = tail_loop_start(tl);
+    let loop_at = rows::tail_loop_start(tl);
     if loop_at == 0 {
         return stretched;
     }
@@ -4674,9 +4555,9 @@ fn stretch_deflation(tl: &StateTimeline, tune_seconds: f32) -> StateTimeline {
     if tail_ms == 0 {
         return stretched;
     }
-    // Row-ms at the ÷4 state clock: what `state_ticks` turns into ticks.
+    // Row-ms at the ÷4 state clock: what `rows::state_ticks` turns into ticks.
     let written: u32 = stretched.timeline.iter().map(|(_, d)| *d).sum();
-    let want_ms = (f64::from(tune_seconds) * 1_000.0 * f64::from(lion::ROW_MS_PER_S)) as u64;
+    let want_ms = (f64::from(tune_seconds) * 1_000.0 * f64::from(rows::TIME_FEED_SCALE)) as u64;
     let extra = want_ms.saturating_sub(u64::from(written)).div_ceil(u64::from(tail_ms));
     for _ in 0..extra.min(u64::from(HELD_MS / tail_ms)) {
         stretched.timeline.extend_from_slice(&tail);
@@ -5245,7 +5126,7 @@ mod tests {
     };
     use crate::lion::{ENERGY_AT_START, FightVariant};
     use crate::present::{
-        DEFLATION_CARRY_VIEW, DEFLATION_CARRY_VIEW_PER_S, DEFLATION_STREAK_FRAME, ROW_MS_IN_S,
+        DEFLATION_CARRY_VIEW, DEFLATION_CARRY_VIEW_PER_S, DEFLATION_STREAK_FRAME,
         SWIMMER_LEAP_STRETCH, column_pieces, death_cut_placement, fallen_picture_place,
         left_behind_at, lion_mirrored, swimmer_lift_px, swimmer_parts, water_track,
     };
@@ -5457,7 +5338,7 @@ mod tests {
         let anims = vec![machete.clone(), sheathe.clone()];
         let (end, ticks) = fight_end(&machete, &anims).expect("the sheathe its line names");
         assert_eq!(end.timeline, sheathe.timeline, "the state it names, not its own rows");
-        assert_eq!(ticks, state_ticks(&sheathe), "played at its own row clock");
+        assert_eq!(ticks, rows::state_ticks(&sheathe, rows::TIME_FEED_SCALE), "played at its own row clock");
 
         let mut packa = attack_rows(21, &[(8, 14)], &[(15, 7)]);
         packa.state = "A_FG_PACKA".to_string();
@@ -5712,7 +5593,7 @@ mod tests {
         let mut tl = attack_rows(20, &[(5, 10), (15, 19)], &[(18, 10)]);
         tl.pull = vec![(6, 100.0, 0.0), (12, 100.0, 0.0), (17, 120.0, 0.0)];
         let blows = attack_blows(&tl);
-        let row = row_ticks(400);
+        let row = rows::row_tick(400, rows::TIME_FEED_SCALE);
         assert_eq!(blows.len(), 2);
         assert_eq!(blows[0].atk_ticks, 12 * row, "rows 0..=11");
         assert_eq!(blows[0].windows, vec![(5 * row, 11 * row)], "armed at its rows 5..=10");
@@ -5762,7 +5643,7 @@ mod tests {
         assert_eq!(extra.len() % tail.len(), 0, "whole turns of its own loop, never part of one");
         assert!(extra.chunks(tail.len()).all(|c| c == tail), "and each turn is the record's rows");
         assert!(held.timeline.iter().all(|(_, d)| *d == 400), "no row is stretched");
-        let seconds = state_ticks(&held) as f32 * PHYS_DT;
+        let seconds = rows::state_ticks(&held, rows::TIME_FEED_SCALE) as f32 * PHYS_DT;
         assert!(
             seconds >= 14.8 && seconds - 14.8 < 0.4,
             "the cut ends with the tune, within one turn of its loop: {seconds} s"
@@ -5872,7 +5753,7 @@ mod tests {
             .find(|a| a.state == "A_BORRING")
             .expect("the level's Walkman wait");
         let (at, to) = tl.loops[0];
-        let Tempo::LegacyLoopBetween(from, end) = loop_rows(tl) else {
+        let Tempo::LegacyLoopBetween(from, end) = rows::loop_rows(tl) else {
             panic!("the wait is a state that named its own cycle");
         };
         assert_eq!(
@@ -5896,7 +5777,7 @@ mod tests {
             .map(|(_, d)| f64::from(*d) / 1000.0)
             .sum::<f64>();
         let mut anim = Animator::new();
-        anim.set_timeline(tl, loop_rows(tl));
+        anim.set_timeline(tl, rows::loop_rows(tl));
         let mut shown = Vec::new();
         let mut clock = 0.0;
         for _ in 0..1_200 {
@@ -5941,7 +5822,7 @@ mod tests {
         // game's picture is framed by.
         let clock = |rows: &[(usize, u32)], row: usize| {
             let written: f32 = rows[..row].iter().map(|(_, d)| *d as f32).sum();
-            written / ROW_MS_IN_S - way_in_seconds(rows)
+            written / rows::ROW_MS_IN_S - way_in_seconds(rows)
         };
         // Where the row a cut is on stands — his own centre line in the
         // picture.
@@ -6058,11 +5939,11 @@ mod tests {
         let idle = find_timeline(&m.animations, "A_DRAP", "idle")
             .expect("A_DRAP is the standing state (there is no A_IDLE)");
         assert_eq!(
-            (idle.timeline.len(), row_clock_seconds(idle)),
+            (idle.timeline.len(), rows::row_clock_seconds(idle)),
             (30, 14.5),
             "30 rows of standing and breathing: the level's own number"
         );
-        assert_eq!(row_clock_ticks(idle), 1_740, "14.5 s at the fixed 120 Hz step");
+        assert_eq!(rows::row_clock_ticks(idle), 1_740, "14.5 s at the fixed 120 Hz step");
     }
 
     /// The level writes ammunition: both its birds end their own records
@@ -6220,7 +6101,7 @@ mod tests {
     /// up, and looking down animations are to slow in relation to lion
     /// movement"). The rows are not touched and nothing is re-drawn:
     /// the same rows in the same order on the clock the record's own
-    /// row grammar names (`lion::ROW_MS_PER_S`).
+    /// row grammar names (`rows::TIME_FEED_SCALE`).
     /// A held look key is ONE gesture, held — and it answers at the
     /// walk's rhythm. Both halves came from the same report and its
     /// follow-up (2026-11-30): "looking up, and looking down
@@ -6253,7 +6134,7 @@ mod tests {
             // walk's cycle.
             let settle: f32 = tl.timeline.iter().map(|(_, ms)| *ms as f32).sum::<f32>()
                 / 1_000.0
-                / lion::ROW_MS_PER_S;
+                / rows::TIME_FEED_SCALE;
             assert!(
                 settle <= lion::Animator::WALK_CYCLE_SECONDS,
                 "{what} settles in {settle} s — the walk the player was just \
@@ -6263,7 +6144,7 @@ mod tests {
             // And once in, nothing comes back: two seconds of a held
             // key shows the way-in rows exactly once, then the hold.
             let mut an = lion::Animator::new();
-            an.set_timeline(&tl, look_tempo(&tl));
+            an.set_timeline(&tl, rows::look_tempo(&tl));
             let rows: Vec<usize> = (0..240).map(|_| an.advance_entry(1.0 / 120.0)).collect();
             let last = tl.timeline.len() - 1;
             let first_hold = rows
@@ -6601,7 +6482,7 @@ mod tests {
         assert_eq!(twist.timeline.len(), 31);
         assert!(twist.timeline.iter().all(|(_, d, _)| *d == 200), "200-row ticks of its own");
         let seconds = crown_twist_seconds(&m.objects, c.src_index);
-        let authored = 31.0 * 0.2 / creatures::TIME_FEED_SCALE;
+        let authored = 31.0 * 0.2 / rows::TIME_FEED_SCALE;
         assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
 
         // Driven as the draw path drives it, the animator walks those
@@ -6891,7 +6772,7 @@ mod tests {
         let seconds = balloon_pop_seconds(&m.objects, balloons[0].src_index);
         let authored = rows.timeline.iter().map(|(_, d, _)| *d as f32).sum::<f32>()
             / 1000.0
-            / creatures::TIME_FEED_SCALE;
+            / rows::TIME_FEED_SCALE;
         assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
     }
 

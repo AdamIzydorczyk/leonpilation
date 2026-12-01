@@ -30,7 +30,8 @@ use ll_cook::manifest::{
     NO_ART_FRAME, ObjectAnim, PlacedObject, StateTimeline, frame_at,
 };
 
-use crate::lion::{Animator, Facing, STEP_TOL, Tempo, approach};
+use crate::lion::{Animator, Facing, STEP_TOL, approach};
+use crate::rows::{self, TIME_FEED_SCALE};
 use crate::terrain::Terrain;
 
 /// Same fall-speed cap as the lion: never tunnel through thin geometry.
@@ -84,13 +85,6 @@ fn lion_aim(lion: (f32, f32)) -> (f32, f32) {
 /// Safety floor for one state's playback length when its timeline
 /// carries no usable durations.
 const FALLBACK_STATE_SECONDS: f32 = 1.2;
-
-/// Row-clock playback scale for time-fed object states: their authored
-/// rows are multiples of the original engine's 100-unit row clock
-/// (measured by the reference project), not literal milliseconds; ÷4
-/// lands them near one engine row per 100 ms. Tuning knob — raise it
-/// to slow attacks/unrolls, lower it to speed them up.
-pub(crate) const TIME_FEED_SCALE: f32 = 4.0;
 
 /// When an animal's blow is out as a fraction of its own `A_ATAK` row
 /// list — ONLY for a state that arms no window of its own, since every
@@ -869,18 +863,9 @@ impl Creature {
             dt * TIME_FEED_SCALE
         };
         let timeline = timeline_of(anim);
-        // A state that names the rows to repeat gets exactly those rows
-        // back, and never the rows before them; a state that names none
-        // cycles as a whole, as it always did. `[A_DEAD]` of `SEP.MOV`
-        // is the case that shows: `-12,400,GOTO_REL -3` is the bird
-        // hanging under its parachute over and over, and pretending the
-        // whole list was the cycle played its standing frames again
-        // while it fell.
-        let cycles = timeline
-            .loops
-            .iter()
-            .find(|(_, to)| *to > 0 && *to < timeline.timeline.len())
-            .map_or(Tempo::LegacyLoop, |(_, to)| Tempo::LegacyLoopFrom(*to));
+        // The rows this state repeats are the objects' span law,
+        // named where that law lives (`rows::span_loop`, ADR 0001).
+        let cycles = rows::span_loop(&timeline);
         self.animator.set_timeline(&timeline, cycles);
         self.entry = self.animator.advance_entry(feed);
     }
@@ -1200,24 +1185,12 @@ pub(crate) fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
 
 /// Wall-clock length of one playthrough of a time-fed state, at the
 /// row-clock playback scale (this is also the attack state's lifetime,
-/// keeping the state timer and the animation in lockstep).
+/// keeping the state timer and the animation in lockstep). The
+/// arithmetic is the rows module's; what stays here is the animal's
+/// own floor for a record that writes no durations (ADR 0001).
 pub(crate) fn anim_seconds(anim: &ObjectAnim) -> f32 {
-    let total = anim.timeline.iter().map(|(_, d, _)| *d as f32 / 1000.0).sum::<f32>();
-    if total <= 0.0 { FALLBACK_STATE_SECONDS } else { total / TIME_FEED_SCALE }
-}
-
-/// The seconds of a state at which a given row of its own timeline starts
-/// to be drawn — the row clock `anim_seconds` and `advance_playback` run
-/// art at, so anything measured this way lands on the same tick the frame
-/// it describes appears.
-fn row_clock(anim: &ObjectAnim, row: usize) -> f32 {
-    anim.timeline
-        .iter()
-        .take(row)
-        .map(|(_, d, _)| *d as f32)
-        .sum::<f32>()
-        / 1000.0
-        / TIME_FEED_SCALE
+    let seconds = rows::object_span_seconds(anim, TIME_FEED_SCALE);
+    if seconds <= 0.0 { FALLBACK_STATE_SECONDS } else { seconds }
 }
 
 /// The row of an armed state the same animal's own ART reaches on, in
@@ -1236,7 +1209,7 @@ fn row_clock(anim: &ObjectAnim, row: usize) -> f32 {
 /// LANDS, and the two are the same row only when the art says so.
 fn art_opens(anim: &ObjectAnim) -> Option<f32> {
     let row = anim.contact?;
-    (row < anim.timeline.len()).then(|| row_clock(anim, row))
+    (row < anim.timeline.len()).then(|| rows::object_row_start_seconds(anim, row, TIME_FEED_SCALE))
 }
 
 /// The part of an animal's own attack state when its blow is OUT, in
@@ -1252,7 +1225,10 @@ fn art_opens(anim: &ObjectAnim) -> Option<f32> {
 /// before the spider had drawn its fangs out.
 fn strike_rows(anim: &ObjectAnim) -> Option<(f32, f32)> {
     let (from, to) = *anim.atc.first()?;
-    let (start, end) = (row_clock(anim, from), row_clock(anim, to + 1));
+    let (start, end) = (
+        rows::object_row_start_seconds(anim, from, TIME_FEED_SCALE),
+        rows::object_row_start_seconds(anim, to + 1, TIME_FEED_SCALE),
+    );
     (end > start).then_some((start, end))
 }
 
@@ -1285,7 +1261,7 @@ pub(crate) fn ask_at(anim: Option<&ObjectAnim>) -> Option<(u32, f32)> {
     let (row, rows) = anim.sound.clone()?;
     let at = rows.first().copied().unwrap_or(0);
     let ms: f32 = anim.timeline.iter().take(at).map(|(_, d, _)| *d as f32).sum();
-    Some((row, ms / 1000.0 / TIME_FEED_SCALE))
+    Some((row, rows::seconds_of_ms(ms, TIME_FEED_SCALE)))
 }
 
 /// The word of an ATTACK, caught up to the moment its own animation

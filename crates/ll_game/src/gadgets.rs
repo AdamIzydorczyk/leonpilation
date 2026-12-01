@@ -14,9 +14,10 @@
 //! platform (SOLID-family) code the reference project still lists as
 //! unmodeled, so it is a clean tuned value like the lion's own.
 
-use ll_cook::manifest::{ObjectAnim, PlacedObject, frame_at};
+use ll_cook::manifest::{PlacedObject, frame_at};
 
-use crate::creatures::{TIME_FEED_SCALE, ask_at};
+use crate::creatures::ask_at;
+use crate::rows::{self, row_seconds, TIME_FEED_SCALE};
 
 /// The catapult fling: apex ≈55 px above the plant (v²/2g against
 /// the lion's rise gravity) — the arc tops out at the MIDDLE of the
@@ -52,10 +53,7 @@ pub fn is_gadget(obj: &PlacedObject) -> bool {
     obj.anims.first().is_some_and(|a| a.gate.is_some())
 }
 
-/// Real-seconds length of one playthrough of a time-fed object state.
-fn state_seconds(anim: &ObjectAnim) -> f32 {
-    anim.timeline.iter().map(|(_, d, _)| *d as f32).sum::<f32>() / 1000.0 / TIME_FEED_SCALE
-}
+
 
 /// When the caught lion is released: a fraction of the one-shot
 /// cycle. The plant bends (0–~60%), whips back up (~60–80%) and
@@ -170,7 +168,7 @@ impl Gadget {
         let mut acc = 0.0;
         let mut entry = anim.timeline.len() - 1;
         for (i, (_, d, _)) in anim.timeline.iter().enumerate() {
-            acc += *d as f32 / 1000.0 / TIME_FEED_SCALE;
+            acc += row_seconds(*d, TIME_FEED_SCALE);
             if self.clock < acc {
                 entry = i;
                 break;
@@ -220,7 +218,7 @@ impl Gadget {
             self.asked = Some(row);
             self.asked_done = true;
         }
-        let total = state_seconds(anim).max(0.05);
+        let total = rows::object_span_seconds(anim, TIME_FEED_SCALE).max(0.05);
         // The launch moment: the upswing, a beat before the gesture
         // fully settles — full cocking motion first, but the impulse
         // rides the whip instead of waiting for it.
@@ -290,7 +288,7 @@ impl Gadget {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ll_cook::manifest::PointI32;
+    use ll_cook::manifest::{ObjectAnim, PointI32};
 
     fn anim(state: &str, gate: Option<&str>, trans: &[(&str, &str)], tl: Vec<(usize, u32, bool)>) -> ObjectAnim {
         ObjectAnim {
@@ -417,7 +415,7 @@ mod tests {
         assert!(!g.held(), "A_UP -> A_DROP on K_GEN1");
 
         // Unroll plays at the row-clock scale (9 x 400 units / 4).
-        let total = state_seconds(&obj.anims[1]);
+        let total = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
         g.step(&obj, total * 0.5);
         assert!(g.current_frame(&obj).0 > 0, "mid-unroll frames advance");
         g.step(&obj, total);
@@ -474,7 +472,7 @@ mod tests {
         obj.anims[0].sound = Some((3, vec![6]));
         let mut g = Gadget::from_placed(0, &obj).unwrap();
         assert!(g.touch(&obj), "the plant starts its gesture");
-        let total = f64::from(state_seconds(&obj.anims[0]));
+        let total = f64::from(rows::object_span_seconds(&obj.anims[0], TIME_FEED_SCALE));
         let mut asked = None;
         let mut flung_at = None;
         for tick in 0..200_u32 {
@@ -512,7 +510,7 @@ mod tests {
         assert!(g.touch(&obj), "the cat fires on contact…");
         assert!(g.winding(), "…but cocks first: no impulse yet");
         assert!(!g.take_fling());
-        let total = state_seconds(&obj.anims[0]);
+        let total = rows::object_span_seconds(&obj.anims[0], TIME_FEED_SCALE);
         g.step(&obj, total * 0.7);
         assert!(g.winding(), "still through the bend: hold");
         assert!(!g.take_fling(), "no launch during the bend");

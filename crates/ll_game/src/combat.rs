@@ -16,16 +16,18 @@ use crate::entities::{
 use crate::items::{Inventory, ItemKind};
 use crate::lion::{
     self, Animator, Blow, ENERGY_AT_START, FightSpec, FightVariant, Facing, Lion,
-    LION_CONTACT_DAMAGE, PHYS_DT, Tempo,
+    LION_CONTACT_DAMAGE, PHYS_DT,
 };
 use crate::powerups::{ARMOR_TOUCH, Draw, Effect, Powers};
 use crate::sound;
 use crate::world_size;
+use crate::rows::{row_start_ticks, state_ticks, TIME_FEED_SCALE};
 use crate::{
     animal_left_behind, boxes_hit, find_timeline, grant, kind_of, lion_body, lion_strike_box,
     lose_a_life, object_picture_box, object_state_timeline, power_effects,
-    push_lion_off_bodies, row_start_ticks, state_ticks,
+    push_lion_off_bodies,
 };
+use crate::rows::Tempo;
 
 /// The lion's attacks, read from his own state records at level load:
 /// both weapons he carries — the machete (`A_FIGHT` family, `seq=fight`)
@@ -172,8 +174,8 @@ pub(crate) fn blow_span(tl: &StateTimeline, from: usize, to: usize) -> Option<Bl
             .map(|(from_armed, until)| {
                 let until = (*until).min(to);
                 (
-                    row_start_ticks(&rows, from_armed - from),
-                    row_start_ticks(&rows, until - from + 1),
+                    row_start_ticks(&rows, from_armed - from, TIME_FEED_SCALE),
+                    row_start_ticks(&rows, until - from + 1, TIME_FEED_SCALE),
                 )
             })
             .collect();
@@ -183,13 +185,13 @@ pub(crate) fn blow_span(tl: &StateTimeline, from: usize, to: usize) -> Option<Bl
             .filter(|(row, _, _)| *row >= from && *row <= to)
             .map(|(row, dx, _)| {
                 (
-                    row_start_ticks(&rows, row - from).max(1),
-                    row_start_ticks(&rows, row - from + 1).max(1),
+                    row_start_ticks(&rows, row - from, TIME_FEED_SCALE).max(1),
+                    row_start_ticks(&rows, row - from + 1, TIME_FEED_SCALE).max(1),
                     lion::FC_PX_PER_UNIT * *dx,
                 )
             })
             .collect();
-        let atk_ticks = state_ticks(&rows);
+        let atk_ticks = state_ticks(&rows, TIME_FEED_SCALE);
         Some(Blow { timeline: rows, atk_ticks, windows, pull })
     }
 }
@@ -267,18 +269,18 @@ pub(crate) fn own_hide(tl: &StateTimeline) -> Option<StateTimeline> {
 /// holding; the records answer all three, differently.
 pub(crate) fn fight_end(tl: &StateTimeline, anims: &[StateTimeline]) -> Option<(StateTimeline, i64)> {
     if let Some(hidden) = own_hide(tl) {
-        let ticks = state_ticks(&hidden);
+        let ticks = state_ticks(&hidden, TIME_FEED_SCALE);
         return Some((hidden, ticks));
     }
     if hands_off(tl) != Some("A_FIGHT_END") {
         return None;
     }
     let sheathe = find_timeline(anims, "A_FIGHT_END", "fight")?;
-    Some((sheathe.clone(), state_ticks(sheathe)))
+    Some((sheathe.clone(), state_ticks(sheathe, TIME_FEED_SCALE)))
 }
 
 pub(crate) fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
-    let hit_len = find_timeline(anims, "A_DOSTAL", "hit").map_or(1, state_ticks).max(1);
+    let hit_len = find_timeline(anims, "A_DOSTAL", "hit").map_or(1, |tl| state_ticks(tl, TIME_FEED_SCALE)).max(1);
     let mut hands = Vec::new();
     for (kind, states) in [
         (ItemKind::Machete, ["A_FIGHT", "A_FIGHT_DOWN", "A_FIGHT_UP"]),

@@ -13,11 +13,12 @@ use crate::creatures;
 use crate::items::{Inventory, ItemKind};
 use crate::lion::{ChiselZone, Lion, PHYS_DT};
 use crate::level_build::is_crown;
-use crate::{find_timeline, state_ticks};
+use crate::find_timeline;
+use crate::rows::{self, state_ticks, TIME_FEED_SCALE};
 
 /// One of the tool wind-ups (`A_KAMIEN_PR` / `A_KILOF_PR`): the state's
 /// own rows and the wall-clock length they run at, read the same way as
-/// every other authored one-shot here (`state_ticks`). The rows end back
+/// every other authored one-shot here (`rows::state_ticks`). The rows end back
 /// at their first frame, so playing the list once and holding its last
 /// entry IS the pose: the tool out, waiting.
 #[derive(Clone, Debug)]
@@ -44,7 +45,7 @@ pub(crate) fn load_wind_ups(anims: &[StateTimeline]) -> BTreeMap<ItemKind, WindU
                 WindUp {
                     state,
                     timeline: tl.clone(),
-                    seconds: state_ticks(tl) as f32 * PHYS_DT,
+                    seconds: state_ticks(tl, TIME_FEED_SCALE) as f32 * PHYS_DT,
                 },
             );
         }
@@ -315,7 +316,9 @@ pub(crate) fn crown_twist_seconds(objects: &[PlacedObject], i: usize) -> f32 {
 /// and reads as a crawl (the reference build's own row grid, 100
 /// row-units per ~28 ms, sits near 48 px/s, but its recorded climb
 /// also hung at the top between pulls, which a face-value-only reading
-/// of the rows cannot show). A third of the authored ms — 1 s a pull,
+/// of the rows cannot show). The scale is passed to `rows::ms_to_ticks`
+/// as this pass's feed, an argument and not a spelling (ADR 0001). A
+/// third of the authored ms — 1 s a pull,
 /// 40 px/s, the authored rock in ~6 s — is the setting that reads in
 /// the window as the lion pulling himself up hand over hand.
 pub(crate) const KILOF_ROW_MS_SCALE: f32 = 3.0;
@@ -334,7 +337,7 @@ pub(crate) fn chisel_pass(tl: &StateTimeline) -> Option<ChiselPass> {
     let (from, to) = (target.min(at), target.max(at));
     let inside = |m: &(usize, i32, i32)| m.0 >= from && m.0 <= to;
     let ms: f32 = tl.timeline[from..=to].iter().map(|(_, d)| *d as f32).sum();
-    let ticks = (ms / KILOF_ROW_MS_SCALE / 1000.0 / PHYS_DT).round() as i64;
+    let ticks = rows::ms_to_ticks(ms, KILOF_ROW_MS_SCALE);
     let dx: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, x, _)| *x as f32).sum();
     let dy: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, _, y)| *y as f32).sum();
     // WHERE the blow is, in ticks from the pass opening. The state's `m`

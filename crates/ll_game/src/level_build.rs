@@ -11,11 +11,13 @@ use crate::assets::{self, LevelAssets};
 use crate::creatures::{self, Creature};
 use crate::entities::is_surprise_box;
 use crate::gadgets::{self, Gadget};
-use crate::lion::{Animator, Tempo, Water};
+use crate::lion::{Animator, Water};
+use crate::rows::Tempo;
 use crate::mechanics::{Boulder, Supply, Waterfall};
 use crate::present;
 use crate::terrain::Wall;
-use crate::{find_timeline, row_ticks};
+use crate::find_timeline;
+use crate::rows::{row_tick, TIME_FEED_SCALE};
 
 /// Who drives a placement — the ONE answer, computed once when the
 /// level is built (REFACTOR-PLAN P1: this is what replaces the
@@ -266,7 +268,9 @@ pub(crate) fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option
     let region = regions.iter().find(|r| r.kind == "DRECT")?;
     let dive = find_timeline(anims, "A_WPAD", "wet")?;
     let out = find_timeline(anims, "A_WYJSCIE", "dry")?;
-    let ticks = |tl: &StateTimeline| tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum();
+    let ticks = |tl: &StateTimeline| {
+        tl.timeline.iter().map(|(_, d)| row_tick(*d, TIME_FEED_SCALE)).sum()
+    };
     let mut w = Water::from_rect(region.rect, ticks(dive), ticks(out));
     // The exit state's commands, read as written. `pos` is absolute — the
     // same world coordinates the placements and ground lines use — and

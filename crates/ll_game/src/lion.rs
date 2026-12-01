@@ -24,6 +24,7 @@
 use ll_cook::manifest::StateTimeline;
 
 use crate::items::ItemKind;
+use crate::rows::Tempo;
 use crate::terrain::Terrain;
 
 /// Simulation step: 120 Hz. Twice typical vsync, so no render
@@ -255,57 +256,6 @@ pub struct Animator {
     entry: usize,
 }
 
-/// How a timeline's per-entry durations (milliseconds in the source
-/// data) map to wall-clock playback.
-#[derive(Debug, Clone, Copy)]
-pub enum Tempo {
-    /// Source durations as-is (ms → s), looping. The data carries real
-    /// timings: idle pose sequences ~15 s, jump arcs ~2 s — that pacing
-    /// is the original feel, so it is used verbatim.
-    LegacyLoop,
-    /// Source durations, played once; the last entry is held (jump: a
-    /// long hang must not replay the launch animation mid-flight).
-    LegacyHold,
-    /// Source durations, played once, and then cycled from entry `from`
-    /// — the row the state's own `GOTO`/`GOTO_REL` word jumps back to.
-    /// A state that writes one is saying "these rows again", and only
-    /// those: `[A_DEAD]` of `SEP.MOV` ends `-12,400,GOTO_REL -3`, which
-    /// is the bird hanging under its four parachute rows, never the
-    /// standing and tumbling rows that opened the state. The rows before
-    /// `from` play once, on the way in.
-    LegacyLoopFrom(usize),
-    /// The same, with the cycle bounded at BOTH ends: rows `from..to`
-    /// repeat and nothing outside them ever comes back. A state's own
-    /// jump names where the rows it wants again BEGIN — and the row that
-    /// carries the jump is where they END. The rows after it are the way
-    /// OUT, what the state would play if the loop were not taken, and a
-    /// cycle that ran on to the end of the list played them: see
-    /// `main::loop_rows` and the Walkman wait, whose reverse pass back to
-    /// the bag made the radio seem to be put away once a cycle.
-    LegacyLoopBetween(usize, usize),
-    /// The row list at the state-feed clock: each row for the
-    /// milliseconds the record writes, DIVIDED by [`ROW_MS_PER_S`] —
-    /// the ÷4 every other authored state here runs at. Kept apart from
-    /// `LegacyLoopFrom` because that one plays the milliseconds exactly
-    /// as they read, and a state whose rows this engine runs at the
-    /// feed scale — the work states, the climb — needs the clock they
-    /// are timed against, not the ones the record wrote.
-    /// `from` is the row its tail begins at: the rows before it are the
-    /// way in, played once.
-    StateFeedFrom(usize),
-    /// Uniform steps over a fixed cycle length, looping (walk: the one
-    /// tempo that is tuned, not sourced).
-    Cycle(f32),
-}
-
-/// The row-ms the shipped records are written at, as a multiple of the
-/// clock the states themselves run at: the `.MOV` rows are 4× the
-/// state's own, so a row written `400` holds a quarter of a second of
-/// this engine's time. One place for that number, because the clock and
-/// the rows have to agree about it — `main::row_ticks` turns row-ms into
-/// fixed-step ticks and `Tempo::StateFeedFrom` turns them into seconds.
-pub const ROW_MS_PER_S: f32 = 4.0;
-
 impl Animator {
     /// Tuned walk tempo: one full cycle in ~0.5 s regardless of frame
     /// rate. (Other states play their source-durations timelines.)
@@ -342,13 +292,13 @@ impl Animator {
     /// Seconds ONE row of the current timeline runs for. A `Legacy*`
     /// tempo plays the milliseconds the record wrote exactly as they
     /// read; `StateFeedFrom` plays them at the state-feed clock
-    /// ([`ROW_MS_PER_S`]), which is how every authored state whose length
+    /// (`rows::TIME_FEED_SCALE`), which is how every authored state whose length
     /// the level's physics decides is played here; `Cycle` ignores rows
     /// for uniform steps (`uniform_step`).
     fn row_seconds(&self, ms: u32) -> f32 {
         match self.tempo {
-            Tempo::StateFeedFrom(_) => ms as f32 / 1_000.0 / ROW_MS_PER_S,
-            _ => ms as f32 / 1_000.0,
+            Tempo::StateFeedFrom(_) => crate::rows::row_seconds(ms, crate::rows::TIME_FEED_SCALE),
+            _ => crate::rows::row_seconds(ms, 1.0),
         }
     }
 

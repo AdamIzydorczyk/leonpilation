@@ -52,8 +52,9 @@
 
 use ll_cook::manifest::{ObjectAnim, PlacedObject, PointI32, frame_at};
 
-use crate::creatures::{TIME_FEED_SCALE, anim_seconds, timeline_of};
-use crate::lion::{Animator, Facing, GRAVITY_FALL, GRAVITY_RISE, Tempo};
+use crate::creatures::{anim_seconds, timeline_of};
+use crate::lion::{Animator, Facing, GRAVITY_FALL, GRAVITY_RISE};
+use crate::rows::{Tempo, TIME_FEED_SCALE};
 use crate::terrain::Terrain;
 
 /// Safety net on a flight that meets nothing: an authored `A_RZUT` ends

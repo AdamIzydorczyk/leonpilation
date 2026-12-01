@@ -17,9 +17,9 @@ use crate::assets::{self, LevelAssets};
 use crate::creatures;
 use crate::follow::FollowCam;
 use crate::items::{Inventory, ItemKind};
-use crate::lion;
 use crate::lion::{Animator, ENERGY_AT_START, Facing, Lion};
 use crate::lion_sheet;
+use crate::rows::ROW_MS_IN_S;
 use crate::mechanics;
 
 /// Render of a placed level object at one animation frame, faithful to
@@ -669,9 +669,7 @@ pub(crate) fn deflation_carry(elapsed: f32) -> f32 {
     (DEFLATION_CARRY_VIEW_PER_S * elapsed.max(0.0)).min(DEFLATION_CARRY_VIEW)
 }
 
-/// Row-ms per second of this engine's time: the unit every row duration
-/// in a cooked record is written in (`lion::ROW_MS_PER_S` × 1000).
-pub(crate) const ROW_MS_IN_S: f32 = 1_000.0 * lion::ROW_MS_PER_S;
+
 
 /// The seconds a cut spends before its deflated half begins: its own
 /// rows, at the clock they are played at. The picture is framed by that

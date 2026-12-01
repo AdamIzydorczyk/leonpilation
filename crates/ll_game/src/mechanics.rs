@@ -58,7 +58,7 @@
 
 use ll_cook::manifest::{PlacedObject, PointI32 as Point, SpriteSheet, frame_at};
 
-use crate::creatures::TIME_FEED_SCALE;
+use crate::rows::TIME_FEED_SCALE;
 use crate::terrain::{Terrain, Wall};
 
 /// A released boulder's rate along the ground. `A_GO` is authored
