@@ -5,7 +5,8 @@
 //! The hit law is the record's: a blow lands only inside the rows its state
 //! armed with `ATC_ON`…`ATC_OFF`.
 
-use ll_cook::manifest::StateTimeline;
+use ll_cook::manifest::{PlacedObject, StateTimeline};
+use crate::mechanics::{body_push, solid_word};
 
 use crate::assets::LevelAssets;
 use crate::creatures::{Creature, Phase};
@@ -22,14 +23,19 @@ use crate::playback::Animator;
 use crate::powerups::{ARMOR_TOUCH, Draw, Effect, Powers};
 use crate::sound;
 use crate::level_build::world_size;
+/// Where a lion's own picture's box is: the level asks `lion_body`, a
+/// test answers with a plain box. It is asked again for every body in
+/// his way, because an earlier push has already moved him and the next
+/// meeting is measured from where he got to.
+type LionBox<'a> = &'a dyn Fn(&Lion) -> Option<(f32, f32, f32, f32)>;
+
 use crate::playback::{find_timeline, object_state_timeline};
 use crate::rows::{row_start_ticks, state_ticks, Tempo, TIME_FEED_SCALE};
 use crate::powerups::{grant, power_effects};
 use crate::present::lion_body;
 use crate::{
-    animal_left_behind, boxes_hit, kind_of, lion_strike_box,
+    animal_left_behind, kind_of, lion_strike_box,
     lose_a_life, object_picture_box,
-    push_lion_off_bodies,
 };
 
 /// Is a clock position inside one of a state's armed windows? THE
@@ -905,3 +911,85 @@ pub(crate) fn step_fight(
         hidden.extend(gone);
     }
 }
+
+/// The animals' bodies against the lion's. WHICH states are bodies is
+/// authored, state by state (`solid_word`); what a meeting does is the
+/// reference build's own shape push (`body_push`). Out through the
+/// side he is on, and only once the meeting is really a sideways one:
+/// the boxes must overlap on BOTH axes, and the axis to separate along
+/// is the shallower overlap. A meeting whose shallower side is the
+/// vertical one is from above or below, and these bodies never hold
+/// anyone up, so it moves nobody; only a body that does NOT give way
+/// stops him dead (the original counts a velocity impulse there and
+/// stops nothing).
+///
+/// And the blink's countdown keeps those bodies off him too, not just
+/// the bites: a body that is not there to hurt him is not there to
+/// shove him sideways either. The engine already says the blink means
+/// nobody is home to be bitten; being dragged along by the animal that
+/// just hit him while his own picture was visibly flickering is what
+/// the player refused ("during i-frame phisical efect should also dont
+/// touch not only give no demage", the user, 2026-11-30). The window
+/// IS the reaction's rows — the same one `hit_from` armed — and the
+/// moment it ends, bodies meet him again.
+pub(crate) fn push_lion_off_bodies(
+    lion: &mut Lion,
+    creatures: &mut [Creature],
+    objects: &[PlacedObject],
+    body_of: LionBox<'_>,
+) {
+    if lion.in_hit_window() {
+        return;
+    }
+    for c in creatures.iter_mut() {
+        if c.phase() == Phase::Dying {
+            continue;
+        }
+        // `solid_word` answers whether the state IS a hard body:
+        // `Some(true)` for SOLID (neither side gives way), `Some(false)`
+        // for SEMI_SOLID (it gives way), `None` for a state that is not
+        // a body at all.
+        let Some(is_solid) = objects
+            .get(c.src_index)
+            .and_then(|o| o.anims.get(c.active_anim()))
+            .and_then(|a| solid_word(a.solid.as_deref()))
+        else {
+            continue;
+        };
+        let body = c.body_box();
+        if lion.y <= body.1 {
+            continue;
+        }
+        let here = match body_of(lion) {
+            Some(b) => b,
+            None => break,
+        };
+        let (over_x, over_y) = (
+            (here.2 - body.0).min(body.2 - here.0),
+            (here.3 - body.1).min(body.3 - here.1),
+        );
+        if over_x <= 0.0 || over_y <= 0.0 || over_x >= over_y {
+            continue;
+        }
+        let r = if lion.x < c.x { -1.0 } else { 1.0 } * body_push(is_solid, over_x);
+        if r == 0.0 {
+            continue;
+        }
+        lion.x += r;
+        if is_solid && (lion.vx > 0.0 && r < 0.0 || lion.vx < 0.0 && r > 0.0) {
+            lion.vx = 0.0;
+        }
+    }
+}
+
+/// Two rectangles answering to each other — the same test the original
+/// runs for every hit and every pickup, the one its own code calls
+/// `rect_class_answer` (reference: ported ll_level.c). Everything the
+/// lion can pick up, pop or answer is reached through this one test —
+/// his box and the box of the picture the level placed, no smaller and
+/// no larger (see the balloons for why a single point is not a thing a
+/// player can aim at).
+pub(crate) fn boxes_hit(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> bool {
+    a.0 < b.2 && a.2 > b.0 && a.1 < b.3 && a.3 > b.1
+}
+

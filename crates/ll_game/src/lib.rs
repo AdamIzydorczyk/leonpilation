@@ -59,23 +59,21 @@ pub mod world;
 pub mod thrown;
 pub mod view;
 
-use assets::LevelAssets;
 use combat::step_fight;
 use config::{Args, Launch};
-use creatures::{Creature, Phase};
+use creatures::Creature;
 use entities::{Balloon};
 use gadgets::tick_gadgets;
 use harness::{run_shot, sim_target};
-use items::{Inventory, ItemKind};
+use items::ItemKind;
 use keymap::{KeyAction, KeyMap};
 use lion::{
     Action, Facing, Lion,
-    StepInput,
-    Water, MAX_WATER_BOXES, PHYS_DT,
+    StepInput, PHYS_DT,
 };
 use level_build::{death_line, world_size};
 use playback::stretch_deflation;
-use mechanics::{Boulder, Supply, Waterfall, body_push, solid_word};
+use mechanics::{Boulder, Supply, Waterfall};
 use powerups::steer_input;
 use present::lion_body;
 use state::{Game, RunState};
@@ -1358,62 +1356,6 @@ fn is_decor(obj: &ll_cook::manifest::PlacedObject) -> bool {
 /// going over backwards. That is the moment the boulder comes loose.
 const PRY_PUSH_ROW: usize = 7;
 
-/// The lion's use key (`X`) put to work on the level's machinery: the
-/// tool in the slot goes against the ONE boulder he is standing at — on
-/// the side it rolls away from, within reach, and only a stone that
-/// authored a switch, never just any rock — and the authored gesture
-/// for it starts. One press, one stone: the level places three, each
-/// with its own stop x and its own waterfall to close, so the lion has
-/// to work on every one of them where it stands. The stone itself
-/// comes loose when the gesture reaches [`PRY_PUSH_ROW`].
-fn start_pry(
-    boulders: &[Boulder],
-    level: &LevelAssets,
-    lion: &mut Lion,
-    inventory: &mut Inventory,
-    gesture_ticks: i64,
-    sound: &sound::Sound,
-) -> Option<usize> {
-    let facing_left = lion.facing == Facing::Left;
-    let nearest = boulders
-        .iter()
-        .filter(|b| {
-            // Only a stone that authored a switch answers: the lion is
-            // answering that switch, not pushing any rock it walks into.
-            b.held() && level.manifest.objects.get(b.src_index)
-                .is_some_and(|o| Boulder::waits_for(o).is_some())
-        })
-        .filter_map(|b| b.pry_reach(lion.x, lion.y, facing_left).map(|r| (b, r)))
-        .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(b, _)| b);
-    let Some(b) = nearest else {
-        log::debug!("nothing within reach to work on at ({:.0},{:.0})", lion.x, lion.y);
-        return None;
-    };
-    let wanted = b.src_index;
-    // The stick is the tool for this: it is the one of the lion's kit
-    // whose authored group is a thing you put against a stone.
-    if inventory.selected() != Some(ItemKind::Stick) {
-        log::debug!(
-            "{} is not the tool for a boulder",
-            inventory.selected().map_or("nothing", ItemKind::label)
-        );
-        return None;
-    }
-    let (bx, by) = (b.x, b.foot_y);
-    if !lion.start_pry(gesture_ticks) {
-        return None;
-    }
-    log::info!("the lion works on the boulder at ({bx:.0},{by:.0})");
-    // Row 24 is `lewglaz.wav` = `lew` + `głaz`: the lion AND the boulder,
-    // a two-word row naming the pair — which is exactly this act, and the
-    // only row in the list that names it. It answers the press that starts
-    // the work, not the stone coming loose: the gesture is the event the
-    // player performs.
-    sound.play("lewglaz.wav");
-    Some(wanted)
-}
-
 /// What taking an item out of the level makes heard.
 ///
 /// The level asks most of it itself: both tool groups write `sample=10`
@@ -1650,82 +1592,6 @@ fn rides_a_plane(layers: &[BakedLayer], obj: &PlacedObject) -> Option<usize> {
 /// counts down.
 const START_LIVES: u32 = 5;
 
-/// Where a lion's own picture's box is: the level asks `lion_body`, a
-/// test answers with a plain box. It is asked again for every body in
-/// his way, because an earlier push has already moved him and the next
-/// meeting is measured from where he got to.
-type LionBox<'a> = &'a dyn Fn(&Lion) -> Option<(f32, f32, f32, f32)>;
-
-/// The animals' bodies against the lion's. WHICH states are bodies is
-/// authored, state by state (`solid_word`); what a meeting does is the
-/// reference build's own shape push (`body_push`). Out through the
-/// side he is on, and only once the meeting is really a sideways one:
-/// the boxes must overlap on BOTH axes, and the axis to separate along
-/// is the shallower overlap. A meeting whose shallower side is the
-/// vertical one is from above or below, and these bodies never hold
-/// anyone up, so it moves nobody; only a body that does NOT give way
-/// stops him dead (the original counts a velocity impulse there and
-/// stops nothing).
-///
-/// And the blink's countdown keeps those bodies off him too, not just
-/// the bites: a body that is not there to hurt him is not there to
-/// shove him sideways either. The engine already says the blink means
-/// nobody is home to be bitten; being dragged along by the animal that
-/// just hit him while his own picture was visibly flickering is what
-/// the player refused ("during i-frame phisical efect should also dont
-/// touch not only give no demage", the user, 2026-11-30). The window
-/// IS the reaction's rows — the same one `hit_from` armed — and the
-/// moment it ends, bodies meet him again.
-fn push_lion_off_bodies(
-    lion: &mut Lion,
-    creatures: &mut [Creature],
-    objects: &[PlacedObject],
-    body_of: LionBox<'_>,
-) {
-    if lion.in_hit_window() {
-        return;
-    }
-    for c in creatures.iter_mut() {
-        if c.phase() == Phase::Dying {
-            continue;
-        }
-        // `solid_word` answers whether the state IS a hard body:
-        // `Some(true)` for SOLID (neither side gives way), `Some(false)`
-        // for SEMI_SOLID (it gives way), `None` for a state that is not
-        // a body at all.
-        let Some(is_solid) = objects
-            .get(c.src_index)
-            .and_then(|o| o.anims.get(c.active_anim()))
-            .and_then(|a| solid_word(a.solid.as_deref()))
-        else {
-            continue;
-        };
-        let body = c.body_box();
-        if lion.y <= body.1 {
-            continue;
-        }
-        let here = match body_of(lion) {
-            Some(b) => b,
-            None => break,
-        };
-        let (over_x, over_y) = (
-            (here.2 - body.0).min(body.2 - here.0),
-            (here.3 - body.1).min(body.3 - here.1),
-        );
-        if over_x <= 0.0 || over_y <= 0.0 || over_x >= over_y {
-            continue;
-        }
-        let r = if lion.x < c.x { -1.0 } else { 1.0 } * body_push(is_solid, over_x);
-        if r == 0.0 {
-            continue;
-        }
-        lion.x += r;
-        if is_solid && (lion.vx > 0.0 && r < 0.0 || lion.vx < 0.0 && r > 0.0) {
-            lion.vx = 0.0;
-        }
-    }
-}
-
 /// What a placement is called, for the log.
 fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
     objects.get(src_index).map_or_else(
@@ -1758,17 +1624,6 @@ fn animal_left_behind(
     }
 }
 
-/// Two rectangles answering to each other — the same test the original
-/// runs for every hit and every pickup, the one its own code calls
-/// `rect_class_answer` (reference: ported ll_level.c). Everything the
-/// lion can pick up, pop or answer is reached through this one test —
-/// his box and the box of the picture the level placed, no smaller and
-/// no larger (see the balloons for why a single point is not a thing a
-/// player can aim at).
-fn boxes_hit(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> bool {
-    a.0 < b.2 && a.2 > b.0 && a.1 < b.3 && a.3 > b.1
-}
-
 /// Where the lion's blow answers: the same reach an animal's attack
 /// uses (`creatures::ATTACK_BOX`, this engine's reading of a state's
 /// attack box), set out in front of him from his own body. What is
@@ -1780,47 +1635,6 @@ fn lion_strike_box(body: (f32, f32, f32, f32), facing: Facing) -> (f32, f32, f32
         Facing::Right => (body.0, body.1 - 10.0, body.2 + w, body.3 + 10.0),
         Facing::Left => (body.0 - w, body.1 - 10.0, body.2, body.3 + 10.0),
     }
-}
-
-/// The water as it stands this tick: the level's authored region, and one
-/// box per waterfall that still runs — the column's own authored x span
-/// and crest, down to the surface of the pool it falls into. Same trigger,
-/// same two states; the difference is only where the body is asked, and
-/// `Lion::dive_carry_to` carries a body taken in there down to that pool
-/// instead of holding it in mid-air. A fall whose stone has been planted
-/// runs no water and offers no box. See `Water::extra`.
-fn water_this_tick(
-    authored: Option<Water>,
-    pool: &Option<Supply>,
-    falls: &[Waterfall],
-) -> Option<Water> {
-    let mut w = authored?;
-    let Some(surface) = pool.as_ref().map(|p| p.top) else {
-        return Some(w);
-    };
-    let mut offered = 0;
-    for f in falls.iter().filter(|f| f.flowing()) {
-        if w.push_column(f.left, f.top, f.right, surface) {
-            offered += 1;
-        } else {
-            log::warn!(
-                "this level offers more water boxes than {MAX_WATER_BOXES}: the rest of its falls are not water"
-            );
-            break;
-        }
-    }
-    if offered > 0 && log::log_enabled!(log::Level::Trace) {
-        log::trace!(
-            "the falling water is offered as the same water: {} columns: {}",
-            offered,
-            w.extra[..w.n_extra]
-                .iter()
-                .map(|[x1, y1, _, y2]| format!("x={x1:.0} y={y1:.0}..{y2:.0}"))
-                .collect::<Vec<_>>()
-                .join(", ")
-        );
-    }
-    Some(w)
 }
 
 /// The pictures one placement's own record carried, with the index each
@@ -2016,7 +1830,11 @@ mod tests {
     };
     use crate::gadgets::{gadget_touches, ground_line_rects};
     use crate::powerups::{grant, MAX_LIVES, power_effects, Effect, Powers};
+    use crate::combat::push_lion_off_bodies;
+    use crate::creatures::Phase;
     use crate::entities::BALLOON_ENERGY;
+    use crate::items::Inventory;
+    use crate::mechanics::solid_word;
     use crate::present::{
         backdrop_anchor, backdrop_tiles, death_screen_sprites, deflation_way_in_seconds,
         hud_sprites, lion_sheet_name, object_sprite, plane_shift,

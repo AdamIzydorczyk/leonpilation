@@ -436,7 +436,7 @@ With D0 taken, the rest of this phase is the split itself.
   states the frame-assembly home; imports followed in `combat`,
   `harness` and the root, and the root's test module gained the
   private readers it tests. 398 tests before and after.)
-- [ ] **D7** Simulation methods and the free functions that already have a
+- [x] **D7** Simulation methods and the free functions that already have a
   owner: `step_lion`/`step_verbs`/`step_bodies`/`step_machines`/`physics_tick`/`tick_input`/`restart_fresh_pose`/`reset_lion`;
   `start_throw`/`step_throws`/`thrown_box` → `thrown.rs`;
   `tick_gadgets`/`gadget_box`/`climb_zone`/`ground_line_*` → `gadgets.rs`;
@@ -445,6 +445,19 @@ With D0 taken, the rest of this phase is the split itself.
   `start_pry`, `water_this_tick`, `push_lion_off_bodies`, `boxes_hit` →
   `mechanics.rs`/`combat.rs`. ~1,000 lines, one commit per receiving module:
   `refactor[game][verbs]`, `[thrown]`, `[gadgets]`, `[powerups]`, `[playback]`
+  (Landed 2026-12-01 as six per-receiver commits — `[verbs]` `[thrown]`
+  `[gadgets]` `[powerups]` `[playback]` and a sixth `[combat]`/mechanics
+  one the box's last line implies. Every move byte-pure against the
+  pre-move root except `pub(crate)`; helpers moved with what reads them
+  (`throw_hand`/`THROW_HAND`, `gadget_touches`/`in_reach`, `ARMOR_*`,
+  `MAX_LIVES`, `OFFERED_CLIMB_FLOOR_*`, `LionBox`), per the
+  `SCRIPT_SETTLE_TICKS` precedent. Two named items stay at the root
+  on purpose: `physics_tick` and `tick_input` ARE the fixed-step
+  scheduler and the latches' read-out that `frame()` drives — the
+  seam list and this plan's own §Game flow keep them with the loop;
+  and `step_bodies`/`step_machines` stayed with that scheduler for
+  the same reason, as its two body- and machine-phases. D8 places the
+  key handlers beside their owners. 398 tests, before, after each.)
 - [ ] **D8** `on_key` (147 NLOC over 1601-1809, CCN 67): the dispatch stays with
   the state
   that owns the window; each action's handler moves to the module that owns the

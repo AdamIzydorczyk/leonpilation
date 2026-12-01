@@ -59,6 +59,10 @@
 use ll_cook::manifest::{PlacedObject, PointI32 as Point, SpriteSheet, frame_at};
 
 use crate::playback;
+use crate::assets::LevelAssets;
+use crate::lion::{Facing, Lion, Water, MAX_WATER_BOXES};
+use crate::sound;
+use crate::items::{Inventory, ItemKind};
 use crate::rows::TIME_FEED_SCALE;
 use crate::terrain::{Terrain, Wall};
 
@@ -733,6 +737,105 @@ impl Boulder {
             .and_then(|(t, _)| obj.anims.iter().position(|a| a.state == *t))
     }
 }
+
+
+/// The lion's use key (`X`) put to work on the level's machinery: the
+/// tool in the slot goes against the ONE boulder he is standing at — on
+/// the side it rolls away from, within reach, and only a stone that
+/// authored a switch, never just any rock — and the authored gesture
+/// for it starts. One press, one stone: the level places three, each
+/// with its own stop x and its own waterfall to close, so the lion has
+/// to work on every one of them where it stands. The stone itself
+/// comes loose when the gesture reaches [`PRY_PUSH_ROW`].
+pub(crate) fn start_pry(
+    boulders: &[Boulder],
+    level: &LevelAssets,
+    lion: &mut Lion,
+    inventory: &mut Inventory,
+    gesture_ticks: i64,
+    sound: &sound::Sound,
+) -> Option<usize> {
+    let facing_left = lion.facing == Facing::Left;
+    let nearest = boulders
+        .iter()
+        .filter(|b| {
+            // Only a stone that authored a switch answers: the lion is
+            // answering that switch, not pushing any rock it walks into.
+            b.held() && level.manifest.objects.get(b.src_index)
+                .is_some_and(|o| Boulder::waits_for(o).is_some())
+        })
+        .filter_map(|b| b.pry_reach(lion.x, lion.y, facing_left).map(|r| (b, r)))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(b, _)| b);
+    let Some(b) = nearest else {
+        log::debug!("nothing within reach to work on at ({:.0},{:.0})", lion.x, lion.y);
+        return None;
+    };
+    let wanted = b.src_index;
+    // The stick is the tool for this: it is the one of the lion's kit
+    // whose authored group is a thing you put against a stone.
+    if inventory.selected() != Some(ItemKind::Stick) {
+        log::debug!(
+            "{} is not the tool for a boulder",
+            inventory.selected().map_or("nothing", ItemKind::label)
+        );
+        return None;
+    }
+    let (bx, by) = (b.x, b.foot_y);
+    if !lion.start_pry(gesture_ticks) {
+        return None;
+    }
+    log::info!("the lion works on the boulder at ({bx:.0},{by:.0})");
+    // Row 24 is `lewglaz.wav` = `lew` + `głaz`: the lion AND the boulder,
+    // a two-word row naming the pair — which is exactly this act, and the
+    // only row in the list that names it. It answers the press that starts
+    // the work, not the stone coming loose: the gesture is the event the
+    // player performs.
+    sound.play("lewglaz.wav");
+    Some(wanted)
+}
+
+/// The water as it stands this tick: the level's authored region, and one
+/// box per waterfall that still runs — the column's own authored x span
+/// and crest, down to the surface of the pool it falls into. Same trigger,
+/// same two states; the difference is only where the body is asked, and
+/// `Lion::dive_carry_to` carries a body taken in there down to that pool
+/// instead of holding it in mid-air. A fall whose stone has been planted
+/// runs no water and offers no box. See `Water::extra`.
+pub(crate) fn water_this_tick(
+    authored: Option<Water>,
+    pool: &Option<Supply>,
+    falls: &[Waterfall],
+) -> Option<Water> {
+    let mut w = authored?;
+    let Some(surface) = pool.as_ref().map(|p| p.top) else {
+        return Some(w);
+    };
+    let mut offered = 0;
+    for f in falls.iter().filter(|f| f.flowing()) {
+        if w.push_column(f.left, f.top, f.right, surface) {
+            offered += 1;
+        } else {
+            log::warn!(
+                "this level offers more water boxes than {MAX_WATER_BOXES}: the rest of its falls are not water"
+            );
+            break;
+        }
+    }
+    if offered > 0 && log::log_enabled!(log::Level::Trace) {
+        log::trace!(
+            "the falling water is offered as the same water: {} columns: {}",
+            offered,
+            w.extra[..w.n_extra]
+                .iter()
+                .map(|[x1, y1, _, y2]| format!("x={x1:.0} y={y1:.0}..{y2:.0}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
+    Some(w)
+}
+
 
 #[cfg(test)]
 mod tests {
