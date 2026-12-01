@@ -614,6 +614,19 @@ the neighbour is absent — fidelity tests that can go quiet on another machine.
   it here instead of restating it. Also record the open question a human owns:
   the redistribution status of carrying a 1997 commercial game's binaries in a
   public repo — one paragraph, no invented licence.
+  (Landed 2026-12-01: `docs/provenance.md` created; the “verbatim or
+  baked” law in `docs/asset-pipeline.md` now points there for which
+  original each verbatim byte is, and the doc gains a Related row for
+  the map. All measured facts re-verified on 2026-12-01: the six
+  `data/` files' SHA-256 equal the CD tree's `LEO/` copies; the cooked
+  `zaria1.is`/`koniec.is` equal `LEO/ZARIA1.IS`/`LEO/KONIEC.IS` by
+  hash; `LEVELDES` is 431,636,667 bytes with `actual=17` records — the
+  tree reads 13 chapter `.DES` + `ENG`/`GER`/`POL`/`POL.ORG`, not the
+  15 `.DES` this plan's table said — totalling 12,064 bytes of content
+  (`data@0x19b9b194`). Recorded for J2: `LEO_HDD/ETAPY` 252,414 bytes
+  `be5d8b92…`, `LEO_HDD/ANIMACJE` 1,961,080 bytes `bc19506b…`;
+  `LEVELDES` itself `b575566a…`; the ten uncarried films re-measured
+  at 82,765,826 bytes, hashes recorded in the doc.)
   `docs[repo]: provenance — where every asset came from in the original game`
 - [ ] **J2** **DECIDE — the shape of the in-repo inputs.** Options, with their
   cost:

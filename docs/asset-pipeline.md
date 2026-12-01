@@ -366,7 +366,9 @@ a run they appear, is engine behaviour — `docs/architecture.md`.
   PNG). Anything the game *plays* rides the bundle byte-for-byte:
   samples, the music module, the films. A film is a program the game
   runs at play time with the pinned reader, not a baked asset; that is
-  also why the IS codec's audio clock stays intact.
+  also why the IS codec's audio clock stays intact. Which original each
+  verbatim byte is — path in the original game, size, SHA-256 — is
+  recorded in `docs/provenance.md`, not restated here.
 - **Warn is a fallback, never decoration** (`crates/ll_cook/src/lib.rs`):
   every degraded path — a record the level names that the trees do not
   hold — logs at `warn`. A clean cook has no warn lines; `scripts/accept.sh`
@@ -388,5 +390,7 @@ a run they appear, is engine behaviour — `docs/architecture.md`.
 - `docs/audio.md` — the `SOUND` bank and the level's sound list in full.
 - `docs/testing-and-harness.md` — `scripts/accept.sh`, `scripts/golden.sh`,
   the recipes that verify a re-cook.
+- `docs/provenance.md` — where every asset came from in the original
+  game: path, size, SHA-256, and where it lives here.
 - `AGENTS.md` — the binding invariants (`data/` read-only,
   `FORMAT_VERSION` discipline, level-addition seam).
