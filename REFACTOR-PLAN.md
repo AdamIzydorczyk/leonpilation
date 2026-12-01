@@ -226,12 +226,17 @@ Skills: `technical-debt`, `tdd-workflow`, `codebase-onboarding` (fresh sessions)
 - [x] Debt register: copy §3.2 items into tasks below (that's mostly this doc — keep, don't duplicate).
       (Verified §3.2→task map: 1→P1+P3, 2→P3, 3→P1 entities, 4→P1 level_build, 5→P2,
       6→P4, 7→P4+P6, 8→P1 view/present, 9→P7. No separate register file.)
-- [ ] Add characterization tests for the unprotected flows: title→film→level
+- [x] Add characterization tests for the unprotected flows: title→film→level
       sequencing via the headless harness; key-binding behaviour as a table
       test over a to-be-extracted key map; draw-order invariants of
       `hud_sprites`/`object_sprite` on a pinned scripted step.
-- [ ] Record a golden log + `--shot` hashes for the standard opening script
-      (cheap regression anchor for P1–P3).
+      (Landed as c5d091c flow through the harness, e0749ac the key-law table,
+      d3fe6aa draw order; the plan's opening-script premise corrected by
+      evidence — see the golden task's note.)
+- [x] Record a golden log + `--shot` hashes for the standard opening script
+      (cheap regression anchor for P1–P3). (`scripts/golden.sh record|check` —
+      windowed logs pinned; the picture pinned is the windowless rest shot, since
+      a windowed end-shot's plane animation rides the wall clock, not the step.)
 Exit: new tests green against unmodified code; golden anchors recorded.
 
 ### P1 — Split `main.rs` into modules (pure moves first)

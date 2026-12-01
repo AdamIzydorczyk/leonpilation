@@ -1,0 +1,15 @@
+loaded level ZARIA.01 (3 layers, 88 sheets, 45 ground polylines)
+backdrop drift (authored speed): plan3 39%/40%, plan2 85%/66%, plan1 100%/100%
+the lion's throw: 8 rows of the `throw` sheet (72 physics ticks), the fruit let go 64/72 ticks in, flying the POCISK record at (70,523) — its line (1200,-300) at his arm's 620 px/s, 0.35s of smoke when it lands
+the level's place for the pickaxe: box (1760,590;1832,620) up to y=380, -40 px a pull over 1.00 s, the blow at 0.80 s into each pull
+the level's tool wind-ups: pickaxe holds A_KILOF_PR out for 0.53 s with 7 rows of use; stick holds A_KAMIEN_PR out for 0.53 s with 7 rows of stone
+the lion's fight: 2 hand(s), 6 attack state(s)
+the level's question-mark boxes: 2 wearing 1,1 — exactly what the level authored
+the level's water: box (988,645;1340,750), 60 + 291 rows, exit Some((1020.0, 692.0)), turned left
+the level's animals carry 2 thrown record(s): sep2 at (2120,200), sep at (300,450)
+--climbs-down: 3 ladder/rope let down at start
+the level's balloons: 4 hanging, 2 waiting under its water
+creatures alive: 7, waiting in the water: 3, gadgets armed: 25, lake: running, waterfalls: 3, boulders on the cliff: 3
+pickables on the map: 18 (all authored); interface belt items: 5
+sound: --mute — the level runs silent
+lion gripping the ladder at (185,636) at 45 px/s
