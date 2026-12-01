@@ -232,7 +232,13 @@ Skills: `technical-debt`, `tdd-workflow`, `codebase-onboarding` (fresh sessions)
       `hud_sprites`/`object_sprite` on a pinned scripted step.
       (Landed as c5d091c flow through the harness, e0749ac the key-law table,
       d3fe6aa draw order; the plan's opening-script premise corrected by
-      evidence — see the golden task's note.)
+      evidence — see the golden task's note. Intentionally NOT pinned, until
+      a windowless mid-run picture exists: the composed belt/deflation
+      PICTURE (its builders are pinned; the belt only reaches a windowed
+      frame, which is not hashable) and the film LEG of title→film→level
+      (no films exist in the bundle today — pinned only as absence). The
+      keyboard's KeyCode→latch copy is not testable unit-level yet — it is
+      an explicit part of the P4 key-map task.)
 - [x] Record a golden log + `--shot` hashes for the standard opening script
       (cheap regression anchor for P1–P3). (`scripts/golden.sh record|check` —
       windowed logs pinned; the picture pinned is the windowless rest shot, since
@@ -288,6 +294,10 @@ Skills: `input-systems` (key-map-as-data + later rebinding), `feature-flags`,
 `api-parse-dont-validate`), `ticket-execution`.
 - [ ] Key map → data (single source for `on_key` **and** the `inputs.rs` DSL);
       keyboard bindings configurable through a config file, defaults preserved.
+      (P0 pinned only the DSL side's `StepInput` footprint — the table in
+      `inputs.rs`. This task must ALSO pin the keyboard half: the
+      `KeyCode`→latch arms in `on_key`, unreachable from unit tests until
+      the map is extracted. Table test first, extraction second.)
 - [ ] Global config file (RON) → window/zoom, audio master/voices, HUD scale,
       title/film beats; CLI flags override; everything else keeps code defaults.
 - [ ] Per-level config: move `Args` engine knobs (`--easy`, `--water-speed`,
