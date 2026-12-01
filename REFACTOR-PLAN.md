@@ -398,6 +398,15 @@ headless (level reload without window recreation).
       window anywhere, `World::load(args, zoom, renderer)` needing nothing
       of the window side; flow test for the title-card sequence unchanged;
       suite+clippy+golden green at every P3 commit.)
+P3 review (five promises all MET — field split 9/81/22 literal-for-literal,
+init bodies pure modulo the declared moves, the RunState walk equivalent
+clause-by-clause): one real finding fixed in the review-cleanup commit —
+the derived mirror was only re-synced at frame/key tops while the replaced
+code probed the lion live below `physics_tick`, so a `--steps` run ending
+on exactly the departure's start tick could let go mid-departure; fixed by
+re-syncing after the fixed step, pinned by a new boundary test. Nits
+cleared there too (init error path, `--mute` in the headless test, stale
+docs).
 
 ### P4 — Externalize configuration
 Skills: `input-systems` (key-map-as-data + later rebinding), `feature-flags`,
