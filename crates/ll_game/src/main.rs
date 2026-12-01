@@ -103,7 +103,11 @@ struct Args {
     /// (`LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS` — `menu::chain`) stand
     /// as raw films: they belong to the GAME, not to a level bundle,
     /// so the cook never carried them. The name mirrors `ll-cook`'s
-    /// own `--data`; `--data` pointed at an empty directory runs the
+    /// own `--data`. It is the one place the launch reads the
+    /// originals directly — `data/` is a gitignored local copy of the
+    /// game (docs/provenance.md has their hashes), so on a machine
+    /// without one, aim this at its `LEO/` directory or run with no
+    /// boot screens: `--data` pointed at an empty directory runs the
     /// launch with no boot screens.
     #[arg(long, value_name = "DIR", default_value = "data", hide = true)]
     data: PathBuf,

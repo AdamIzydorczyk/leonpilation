@@ -92,6 +92,35 @@ pub fn reference_root() -> PathBuf {
     ll_cd().unwrap_or_default()
 }
 
+/// The directory a launch should be given as `--data` to stand its boot
+/// screens: `LOGO.IS` and its two companions are the GAME's raw films,
+/// belonging to no level, so no bundle carries them and nothing here
+/// generates them. Same order as every other input: a local copy under
+/// `data/`, else the disc's `LEO/`, else the reason that leg cannot run.
+pub fn boot_root() -> Option<PathBuf> {
+    let here = repo_root().join("data");
+    if here.join("LOGO.IS").exists() {
+        return Some(here);
+    }
+    match ll_cd() {
+        Some(tree) if tree.join("LEO/LOGO.IS").exists() => Some(tree.join("LEO")),
+        Some(tree) => {
+            eprintln!(
+                "skip: no boot screens in the tree named by $LL_CD ({})",
+                tree.display()
+            );
+            None
+        }
+        None => {
+            eprintln!(
+                "skip: data/LOGO.IS is not carried here and $LL_CD names no original tree \
+                 (docs/provenance.md says where it lives in the game)"
+            );
+            None
+        }
+    }
+}
+
 /// The window and GPU device tear down asynchronously behind the
 /// process exit; let them go before the next run asks for them.
 pub fn teardown_wait() {

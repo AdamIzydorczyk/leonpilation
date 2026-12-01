@@ -170,8 +170,13 @@ fn framing_never_moves_the_measured_world() {
 /// their own clocks), so this half of the proof stops at its front:
 /// the first boot screen is up before the menu would be, and no
 /// level stands until the frame is answered. `--data` aims the
-/// chain; the other half (no chain ⇒ menu at once) is
-/// [`a_launch_without_boot_screens_opens_on_the_menu`]. The run
+/// chain, and the boot screens are the one input the launch reads as
+/// raw originals (§Input roots in docs/testing-and-harness.md): this
+/// leg aims `--data` at a local copy under `data/` or at the disc
+/// named by `$LL_CD`, and with neither it says it cannot run. The
+/// other half (no chain ⇒ menu at once) is
+/// [`a_launch_without_boot_screens_opens_on_the_menu`], which needs
+/// nothing and runs everywhere. The run
 /// has no step target — that would make it a measurement, which
 /// frames nothing — so the harness ends it after its moment.
 #[test]
@@ -180,7 +185,11 @@ fn a_bare_launch_opens_on_the_menu() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
-    let out = run_until_stopped(&["--mute"], std::time::Duration::from_secs(3));
+    let Some(boot) = common::boot_root() else {
+        return;
+    };
+    let boot = boot.to_str().unwrap();
+    let out = run_until_stopped(&["--mute", "--data", boot], std::time::Duration::from_secs(3));
     let log = game_log(&out);
     assert!(
         log_contains(&log, "the film logo starts: the game's own boot screen"),

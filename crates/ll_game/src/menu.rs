@@ -42,13 +42,15 @@ pub struct Entry {
 /// The boot screens: the ROADMAP v0.2 names them and their order —
 /// the logo film, the intro, the rights screen (`LOGO.IS`,
 /// `INTRO_P.IS`, `PRAWA.IS`) — and the cook carries `.IS` files
-/// verbatim everywhere else, but these belong to no level: they are
-/// the GAME's, so they stay raw in the source tree (the plan:
-/// "already cooked/available as raw `.IS`") and the reader
-/// (`ll_format::is`, byte-exact against the original's codec) is the
-/// same one the level films ride. A file that is not there is
+/// verbatim everywhere else, but these belong to no level, so no
+/// bundle carries them: they stay raw, read from `--data`, which is a
+/// local copy of the game's own directory (the six originals are
+/// gitignored and hash-pinned in `docs/provenance.md` — J6). The
+/// reader (`ll_format::is`, byte-exact against the original's codec)
+/// is the same one the level films ride. A file that is not there is
 /// skipped with a word, exactly as a bundle without a card opens
-/// unframed — a game missing one boot screen still starts.
+/// unframed — a game missing one boot screen still starts
+/// (`a_launch_without_boot_screens_opens_on_the_menu`).
 pub fn chain(data: &Path) -> Vec<PathBuf> {
     ["LOGO.IS", "INTRO_P.IS", "PRAWA.IS"]
         .iter()
@@ -75,29 +77,52 @@ pub fn move_cursor(count: usize, at: usize, up: bool) -> usize {
 mod tests {
     use super::*;
 
-    /// The cursor stays on the list at any count and wraps at both
-    /// ends — one level does not move, two toggle, three cycle.
     /// The chain is exactly the three named screens, in the named
-    /// order, and only files that exist join it.
+    /// order, and only files that exist join it. Pinned with a
+    /// fixture of NAMES, not with the game's bytes: which files join
+    /// the chain, in what order, and what a missing one does is a law
+    /// of this module, and it holds whether or not anyone here has a
+    /// copy of 1997 on disk. (The bytes themselves are
+    /// `ll_format`'s decode pins, and what a launch with no chain
+    /// does is `a_launch_without_boot_screens_opens_on_the_menu`.)
     #[test]
     fn the_boot_chain_is_the_named_screens_that_exist() {
         let empty = std::env::temp_dir().join("leo-no-such-boot-dir");
         assert!(chain(&empty).is_empty(), "no files, no chain");
-        // The shipped source tree carries them (the same files
-        // `ll_format`'s is-tests decode byte-exactly).
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
-        let got = chain(&root);
-        let names: Vec<String> = got
-            .iter()
-            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
-            .collect();
+        let dir = std::env::temp_dir().join("leo-boot-chain");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("a fixture dir");
+        // Written out of order on purpose, with a film the game does
+        // not boot with (`ZARIA1.IS` — a LEVEL's ending, in a level
+        // bundle) among them: the chain is a name list, not a
+        // directory listing.
+        for name in ["PRAWA.IS", "ZARIA1.IS", "LOGO.IS", "INTRO_P.IS"] {
+            std::fs::write(dir.join(name), b"").expect("a fixture file");
+        }
+        let names = |dir: &std::path::Path| -> Vec<String> {
+            chain(dir)
+                .iter()
+                .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+                .collect()
+        };
         assert_eq!(
-            names,
+            names(&dir),
             ["LOGO.IS", "INTRO_P.IS", "PRAWA.IS"],
-            "the chain is the ROADMAP's three, in its order"
+            "the chain is the ROADMAP's three, in its order, and nothing else"
         );
+        // One screen absent: skipped, not fatal, and the others keep
+        // their order — the same law as a level bundle with no card.
+        std::fs::remove_file(dir.join("INTRO_P.IS")).expect("drop one");
+        assert_eq!(
+            names(&dir),
+            ["LOGO.IS", "PRAWA.IS"],
+            "a boot screen that is not there is passed over"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// The cursor stays on the list at any count and wraps at both
+    /// ends — one level does not move, two toggle, three cycle.
     #[test]
     fn the_cursor_stays_on_the_list_and_wraps() {
         assert_eq!(move_cursor(1, 0, true), 0);
