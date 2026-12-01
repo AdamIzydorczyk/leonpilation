@@ -19,7 +19,7 @@ use anyhow::Result;
 use clap::Parser;
 use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, StateTimeline, FILM_LEVEL_END};
 use ll_render::{
-    Camera, FrameUnavailable, Lens, Renderer, Sprite, SpriteMode, TexId, WindowBinding,
+    Camera, FrameUnavailable, Lens, Renderer, Sprite, TexId, WindowBinding,
 };
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
@@ -61,12 +61,12 @@ use combat::step_fight;
 use config::{Args, Launch};
 use creatures::{Creature, Phase};
 use entities::{BALLOON_ENERGY, Balloon};
-use gadgets::Gadget;
+use gadgets::tick_gadgets;
 use harness::{run_shot, sim_target};
 use items::{Inventory, ItemKind};
 use keymap::{KeyAction, KeyMap};
 use lion::{
-    Action, ClimbZone, Facing, Lion,
+    Action, Facing, Lion,
     StepInput,
     Water, MAX_WATER_BOXES, PHYS_DT,
 };
@@ -75,9 +75,7 @@ use level_build::{
 };
 use mechanics::{Boulder, Supply, Waterfall, body_push, solid_word};
 use powerups::{Effect, Powers};
-use present::{
-    lion_body, sheet_frame,
-};
+use present::lion_body;
 use state::{Game, RunState};
 use world::World;
 use terrain::Terrain;
@@ -1601,120 +1599,6 @@ fn lake_answers_what_it_held(
     );
 }
 
-fn tick_gadgets(
-    gadgets: &mut [Gadget],
-    level: &LevelAssets,
-    lion: &mut Lion,
-    sound: &sound::Sound,
-) {
-    for g in gadgets {
-        let Some(obj) = level.manifest.objects.get(g.src_index) else { continue };
-        g.step(obj, PHYS_DT);
-        // What a machine sounds like is written on its own state
-        // (`sample=` + `smpauto`), so it ASKS, at the row and on the clock
-        // its own art plays at: the ladder's `A_DROP` is `drab.wav` at its
-        // second row, and `[A_RUN]` of `KATAPULT` asks the plant's own
-        // `katapult.wav` at the seventh row of ten — the whip of the
-        // throw, which is why the fling below no longer plays it. A machine
-        // the level said nothing about (palms, rope, the parked crown) is
-        // silent, and that is its silence.
-        if let Some(row) = g.just_asked() {
-            sound.play_index(row);
-        }
-        // The throw invokes at the END of the plant's animation —
-        // and only while the lion is still on it. If he walked or
-        // jumped off meanwhile, the cycle completes into nothing.
-        if g.take_fling() {
-            let still_on = gadget_box(level, obj, 0, obj.anims[0].mirrored).is_some_and(|b| {
-                lion.x + 20.0 > b.0
-                    && lion.x - 20.0 < b.2
-                    && lion.y > b.1 - 40.0
-                    && lion.y < b.1 + 60.0
-            });
-            if still_on {
-                lion.launch(gadgets::FLING_VELOCITY, gadgets::FLING_DRIFT_X);
-                log::info!("catapult fling at ({:.0},{:.0})", lion.x, lion.y);
-            } else {
-                log::debug!("catapult throw cancelled: the lion left the plant");
-            }
-            continue;
-        }
-        if g.winding() {
-            // While the plant animates, its (moving) top is a
-            // temporary one-way surface: the lion can stand on it —
-            // natural idle pose, can walk or jump off like any
-            // ground — and it carries him down through the bend.
-            let (frame, mirrored) = g.current_frame(obj);
-            let Some(b) = gadget_box(level, obj, frame, mirrored) else {
-                continue;
-            };
-            if lion.vy >= 0.0
-                && lion.x + 20.0 > b.0
-                && lion.x - 20.0 < b.2
-                && lion.y >= b.1 - 6.0
-                && lion.y <= b.1 + 30.0
-            {
-                lion.y = b.1;
-                lion.vy = 0.0;
-                lion.set_temp_ground();
-            }
-            continue;
-        }
-        if !g.held() {
-            continue;
-        }
-        let (frame, mirrored) = g.current_frame(obj);
-        let Some(b) = gadget_box(level, obj, frame, mirrored) else { continue };
-        // PALMA crowns answer the rising edge only — one brush is
-        // exactly one sway cycle, standing on one never re-arms it.
-        if !g.contact(obj, gadget_touches(&obj.kind, b, lion)) {
-            continue;
-        }
-        if g.touch(obj) {
-            log::info!("gadget {} triggered", obj.kind.to_lowercase());
-        }
-    }
-    }
-
-/// Who may trigger a gadget, per family:
-/// - `KATAPULT`: only landing ON it from above (a fling, not a brush);
-/// - `PALMA`: real body contact with the art box only — one sway
-///   cycle per brush (edge-triggered, see `Gadget::contact`);
-/// - `LINA` ropes: any body contact — you jump up and grab the rope,
-///   and it drops down to the ground where you can climb it;
-/// - `DRABINKA` ladders: contact only inside a catapult-launched arc
-///   (the level's opening routes the lion through the throw), so a
-///   running or ordinary jump must not unroll them.
-fn gadget_touches(kind: &str, b: (f32, f32, f32, f32), lion: &Lion) -> bool {
-    if kind.eq_ignore_ascii_case("KATAPULT") {
-        return lion.vy > 0.0
-            && lion.y > b.1 - 8.0
-            && lion.y < b.1 + 24.0
-            && (lion.x - (b.0 + b.2) / 2.0).abs() < ((b.2 - b.0) / 2.0 - 4.0).max(8.0);
-    }
-    if kind.eq_ignore_ascii_case("PALMA") {
-        // Palms are platforms: their sway starts on REAL contact
-        // only — body inside the art box, no halo — and
-        // `Gadget::contact` fires exactly one sway cycle per brush.
-        return lion.y > b.1
-            && lion.y - 56.0 < b.3
-            && lion.x + 20.0 > b.0
-            && lion.x - 20.0 < b.2;
-    }
-    // Shared body-vs-box test; `slack_x` widens the horizontal span
-    // (ladders/ropes are thin props — their trigger zone reaches
-    // ~25 px beyond the art box so a gentle aimed hop taps them).
-    let in_y = lion.y > b.1 - 58.0 && lion.y - 56.0 < b.3;
-    let x_overlap = |slack_x: f32| {
-        lion.x + 20.0 + slack_x > b.0 && lion.x - 20.0 - slack_x < b.2
-    };
-    if kind.eq_ignore_ascii_case("DRABINKA") {
-        lion.launched && in_y && x_overlap(25.0)
-    } else {
-        in_y && x_overlap(25.0)
-    }
-}
-
 /// The drawn art box of one frame at a placement — the exact geometry
 /// of `Sprite::anchored`, mirroring included. Every trigger, climb
 /// window and collision query uses this, so physics always matches
@@ -1731,96 +1615,6 @@ fn frame_box(
     // mirrored prop's physics ~one frame-width off its art.
     let l = if mirrored { x + ax - f.w as f32 } else { x - ax };
     (l, y - ay, l + f.w as f32, y - ay + f.h as f32)
-}
-
-/// The ground drawn as SOLID lines: the rectangles to draw, in world
-/// coordinates. A segment is walked along its longer axis, one 1px cell
-/// per step — the renderer draws axis-aligned rectangles, so a slanted
-/// segment otherwise becomes the box between its endpoints, and ZARIA.01's
-/// ground is mostly gentle slopes (49 of its 61 segments are diagonal),
-/// which is what turns into a wall of blocks. Axis-aligned runs stay one
-/// rectangle each.
-fn ground_line_rects(polylines: &[Vec<ll_cook::manifest::PointI32>]) -> Vec<[f32; 4]> {
-    let mut out = Vec::new();
-    for poly in polylines {
-        for w in poly.windows(2) {
-            let (x1, y1) = (w[0].x as f32, w[0].y as f32);
-            let (x2, y2) = (w[1].x as f32, w[1].y as f32);
-            let (dx, dy) = (x2 - x1, y2 - y1);
-            if dx == 0.0 || dy == 0.0 {
-                out.push([
-                    x1.min(x2),
-                    y1.min(y2),
-                    dx.abs().max(1.0),
-                    dy.abs().max(1.0),
-                ]);
-                continue;
-            }
-            let steps = dx.abs().max(dy.abs()) as u32;
-            for s in 0..=steps {
-                let t = s as f32 / steps as f32;
-                out.push([x1 + dx * t, y1 + dy * t, 1.0, 1.0]);
-            }
-        }
-    }
-    out
-}
-
-/// The solid ground lines as sprites over the debug pixel.
-fn ground_line_sprites(polylines: &[Vec<ll_cook::manifest::PointI32>], tex: TexId) -> Vec<Sprite> {
-    ground_line_rects(polylines)
-        .into_iter()
-        .map(|dst| Sprite {
-            tex,
-            src: [0, 0, 1, 1],
-            dst,
-            mode: SpriteMode::Normal,
-        })
-        .collect()
-}
-
-/// The drawn art box of a gadget's current frame — the same geometry
-/// the renderer uses, so a mirrored prop's physics sits on its art.
-fn gadget_box(
-    level: &LevelAssets,
-    obj: &ll_cook::manifest::PlacedObject,
-    frame_idx: usize,
-    mirrored: bool,
-) -> Option<(f32, f32, f32, f32)> {
-    let f = sheet_frame(level, &obj.anims[0].sheet, frame_idx)?;
-    Some(frame_box(obj.pos, f, mirrored))
-}
-
-/// The climbable the lion can grip right now, if any: a ladder/rope
-/// that has REACHED its extended (parked) state, whose rung column
-/// the body is inside. (Palms are NOT climbables — the authored data
-/// makes their crowns plain one-way platforms, jumped onto.) Feeds
-/// `Lion::set_climb` each tick.
-fn climb_zone(gadgets: &[Gadget], level: &LevelAssets, lion: &Lion) -> Option<ClimbZone> {
-    gadgets.iter().find_map(|g| {
-        let obj = level.manifest.objects.get(g.src_index)?;
-        let rope = obj.kind.eq_ignore_ascii_case("LINA");
-        if !rope && !obj.kind.eq_ignore_ascii_case("DRABINKA") {
-            return None;
-        }
-        if !g.parked(obj) {
-            return None; // still stowed or mid-unroll
-        }
-        let (frame, mirrored) = g.current_frame(obj);
-        let (l, t, r, b) = gadget_box(level, obj, frame, mirrored)?;
-        let z = ClimbZone { left: l, right: r, top: t, bottom: b, rope };
-        in_reach(lion, &z).then_some(z)
-    })
-}
-
-/// Offer window for every climbable — deliberately identical to the
-/// grip window inside `Lion::step` (the lesson of the ladder parity
-/// bug: a narrower offer silently eats grips).
-fn in_reach(lion: &Lion, z: &ClimbZone) -> bool {
-    lion.x > z.left - 18.0
-        && lion.x < z.right + 18.0
-        && lion.y > z.top - 6.0
-        && lion.y - 56.0 < z.bottom + 6.0
 }
 
 /// One-line debug view of every live creature (kind @ x, foot y).
@@ -2436,6 +2230,7 @@ mod tests {
         find_timeline, is_crown, level_falls, level_gadgets, look_timeline, object_animator,
         owner_of, ownership, palm_crowns, split_in_the_water, throw_state_ticks,
     };
+    use crate::gadgets::{gadget_touches, ground_line_rects};
     use crate::present::{
         backdrop_anchor, backdrop_tiles, death_screen_sprites, deflation_way_in_seconds,
         hud_sprites, lion_sheet_name, object_sprite, plane_shift,

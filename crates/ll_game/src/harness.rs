@@ -21,7 +21,8 @@ use crate::present::{
 };
 use crate::terrain;
 use crate::present::backdrop_tiles;
-use crate::{Game, creature_states, draw_order, ground_line_sprites, is_decor};
+use crate::gadgets::ground_line_sprites;
+use crate::{Game, creature_states, draw_order, is_decor};
 
 /// The settle after a scripted scenario, in physics ticks.
 ///
