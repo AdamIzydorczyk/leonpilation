@@ -1091,7 +1091,6 @@ dependencies = [
  "clap",
  "cpal",
  "env_logger",
- "glam",
  "image",
  "ll_cook",
  "ll_format",
@@ -1100,7 +1099,6 @@ dependencies = [
  "pollster",
  "ron",
  "serde",
- "wgpu",
  "winit",
 ]
 
