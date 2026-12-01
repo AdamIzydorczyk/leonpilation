@@ -10331,4 +10331,176 @@ mod tests {
             .map(|(row, ..)| *row)
             .expect("the column is drawn at every height")
     }
+
+    /// The one pass that sorts placements (P0 characterization for the
+    /// classification pass P1 asks for): scenery kinds come FIRST, and
+    /// each group keeps the order the manifest writes — the overlap of
+    /// the level's art is a property of the data, not of the sort.
+    #[test]
+    fn the_draw_order_puts_scenery_behind_and_keeps_authored_order() {
+        let m = zaria();
+        let back = m.objects.iter().filter(|o| is_backdrop(o)).count();
+        assert!(
+            back > 0 && back < m.objects.len(),
+            "the real bundle has scenery and actors both"
+        );
+        let order = draw_order(&m.objects);
+        let mut same = order.clone();
+        same.sort();
+        assert_eq!(
+            same,
+            (0..m.objects.len()).collect::<Vec<usize>>(),
+            "one entry per placement"
+        );
+        let flags: Vec<bool> = order.iter().map(|&i| is_backdrop(&m.objects[i])).collect();
+        let cut = flags.iter().position(|b| !*b).expect("an interactive placement");
+        assert!(
+            flags[..cut].iter().all(|b| *b) && flags[cut..].iter().all(|b| !*b),
+            "backdrops keep the front; none slips in behind the actors"
+        );
+        for w in order.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            if is_backdrop(&m.objects[a]) == is_backdrop(&m.objects[b]) {
+                assert!(a < b, "inside a group the manifest's own order stands");
+            }
+        }
+    }
+
+    /// Belt art in hand, or nothing to say: skip like the ll_render
+    /// offscreen tests skip without an adapter. The device stays alive
+    /// with the returned assets — the TexIds are its ids.
+    fn belt_bundle() -> Option<(Renderer, assets::LevelAssets)> {
+        let Ok(mut renderer) = pollster::block_on(Renderer::new()) else {
+            return None;
+        };
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
+        let level = assets::load(&mut renderer, &dir).expect("the cooked bundle loads");
+        Some((renderer, level))
+    }
+
+    /// The belt law as a list (P0 characterization for the present
+    /// module): the head first, then the lives digits, the corner slot
+    /// LAST — later = on top is list position, so everything authored
+    /// for the right half of the screen forms a suffix. The head is the
+    /// energy meter (first frame at full, last at empty), lives are one
+    /// frame per digit, the bowl is one more entry of the equipment
+    /// cycle. And the HUD_HALF law: authored px against HALF the
+    /// authored screen, identical at any view size.
+    #[test]
+    fn the_belt_draws_head_lives_then_the_slot_at_half_the_authored_share() {
+        let Some((_device, level)) = belt_bundle() else {
+            eprintln!("skip: no GPU adapter for the belt art");
+            return;
+        };
+        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0);
+        let scale = cam.view_w / 320.0 * 0.5;
+        let inv = Inventory::starting();
+        let sprites = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5);
+        assert!(!sprites.is_empty(), "the belt draws from the real bundle");
+        let right = |s: &Sprite| s.dst[0] >= cam.left + cam.view_w / 2.0;
+        let flags: Vec<bool> = sprites.iter().map(right).collect();
+        let cut = flags
+            .iter()
+            .position(|r| *r)
+            .expect("the held tool draws in the right corner");
+        assert!(
+            flags[..cut].iter().all(|r| !*r) && flags[cut..].iter().all(|r| *r),
+            "the right half of the belt is a suffix: head and lives first, slot last"
+        );
+        for s in &sprites {
+            assert!(
+                (s.dst[2] - s.src[2] as f32 * scale).abs() < 0.01
+                    && (s.dst[3] - s.src[3] as f32 * scale).abs() < 0.01,
+                "every belt piece rides at the half-screen scale, whatever the view"
+            );
+        }
+        let energia = level
+            .manifest
+            .sheets
+            .iter()
+            .find(|s| s.name == "hud_energia")
+            .expect("the belt names its head sheet");
+        assert_eq!(
+            sprites[0].src,
+            [energia.frames[0].x, energia.frames[0].y, energia.frames[0].w, energia.frames[0].h],
+            "full energy is the sheet's first frame"
+        );
+        let drained = hud_sprites(&inv, &level, &cam, 0.0, 5);
+        let last = energia.frames.last().expect("the meter has frames");
+        assert_eq!(
+            drained[0].src,
+            [last.x, last.y, last.w, last.h],
+            "an empty lion is the meter's last frame"
+        );
+        let twelve = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 12);
+        assert_eq!(
+            twelve.iter().filter(|s| !right(s)).count(),
+            1 + 2,
+            "the head and two digits for a two-digit lives count"
+        );
+        let mut fruit = Inventory::starting();
+        fruit.add(ItemKind::Coconut);
+        for _ in 0..8 {
+            if fruit.selected() == Some(ItemKind::Coconut) {
+                break;
+            }
+            fruit.cycle_selected();
+        }
+        assert_eq!(
+            fruit.selected(),
+            Some(ItemKind::Coconut),
+            "the bowl is one more entry of the cycle, never an override"
+        );
+        let with_fruit = hud_sprites(&fruit, &level, &cam, ENERGY_AT_START, 5);
+        assert_eq!(
+            with_fruit.iter().filter(|s| right(s)).count(),
+            1 + 2,
+            "the slot is the bowl plus its zero-padded count"
+        );
+    }
+
+    /// The deflated life's list: black the WHOLE view first, then the
+    /// cut's frame over it (the picture is a black screen, the cut is
+    /// what rides on it). And a placement at rest asks its own first
+    /// state's sheet at the frame the draw path passes — the art stays
+    /// the level's. Both need the bundle's art: skip without an adapter.
+    #[test]
+    fn the_deflation_blacks_out_before_its_cut_and_a_placement_asks_its_rest_frame() {
+        let Some((mut renderer, level)) = belt_bundle() else {
+            eprintln!("skip: no GPU adapter for the level's art");
+            return;
+        };
+        let black = renderer.upload_rgba("black-test", 1, 1, &[0, 0, 0, 255]);
+        let out = death_screen_sprites(&level, Some(black), &[(0, 0)], 0, 0.0, 640.0, 360.0);
+        assert_eq!(out.len(), 2, "the black, then the cut on top of it");
+        assert_eq!(out[0].src, [0, 0, 1, 1]);
+        assert_eq!(out[0].dst, [0.0, 0.0, 640.0, 360.0], "black is the whole view");
+        let death = level
+            .manifest
+            .sheets
+            .iter()
+            .find(|s| s.name == "death")
+            .expect("the bundle carries the death cut");
+        let f = death.frames.first().expect("the cut has frames");
+        assert_eq!(out[1].src, [f.x, f.y, f.w, f.h]);
+        let palm = level
+            .manifest
+            .objects
+            .iter()
+            .find(|o| o.kind == "PALMA" && !o.anims.is_empty())
+            .expect("the level plants palms");
+        let spr = object_sprite(&level, palm, 0, false).expect("the palm's art is in the bundle");
+        let sheet = level
+            .manifest
+            .sheets
+            .iter()
+            .find(|s| s.name == palm.anims[0].sheet)
+            .expect("the state names its sheet");
+        let rest = sheet.frames.first().expect("the sheet has a first frame");
+        assert_eq!(
+            spr.src,
+            [rest.x, rest.y, rest.w, rest.h],
+            "the rest picture comes from the placement's own state sheet"
+        );
+    }
 }
