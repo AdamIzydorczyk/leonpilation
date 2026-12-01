@@ -763,12 +763,24 @@ the neighbour is absent — fidelity tests that can go quiet on another machine.
   the day: a path into a neighbour's checkout is a claim about someone's disk,
   and `zaria.rs` had built `../../LL_RECOMPILE/LL_CD` inside this repository
   and printed skips that read as passes.)
-- [ ] **J5** Say the end state plainly, once, in `docs/asset-pipeline.md`: the
+- [x] **J5** Say the end state plainly, once, in `docs/asset-pipeline.md`: the
   shipped form of every asset is `assets_cooked/` — pictures cooked to PNG+RON,
   films and audio verbatim — and every byte in it traces to a named original
   record in `docs/provenance.md`. New levels arrive by that path and no other,
   which is the same seam `level_seam.rs` already pins.
   `docs[cook]: cooked bundles are the only shipped asset form`
+  (Landed 2026-12-01 as `docs/asset-pipeline.md` §The shipped form, once —
+  placed before the laws, since it is the sentence the laws serve. Nothing was
+  decided here, which is why there is no JOURNAL entry: the paragraph restates
+  the verbatim-or-baked law, the level seam and the provenance rule already in
+  force, gathered once so a reader does not have to assemble them out of three
+  sections. What it adds is the exception said out loud instead of left to be
+  discovered — the three boot films are the one thing the *game* reads outside
+  a bundle, because they belong to no level, and a launch without them is a
+  documented, pinned state, not a failure. Its claims were checked against the
+  tree as it is: `assets_cooked/{levels.ron,bake_laws.ron,zaria-01/…}`, the
+  catalog path `ll_game` resolves (`levels.rs`'s `FILE`), and a grep for what
+  reads `data/` — `menu::chain`, and nothing else.)
 
 - [x] **J6** **DECIDE — take the originals out of the history, not just the
   working tree.** Payoff, measured: those six blobs are **54.4 MiB compressed —

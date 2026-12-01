@@ -443,6 +443,40 @@ reverse-engineered reference decoder for `PRAWA`, `LOGO`, `ZARIA1` and
 `KONIEC`. That the game *plays* films on their own clock, and where in
 a run they appear, is engine behaviour — `docs/architecture.md`.
 
+## The shipped form, once
+
+Every asset the game shows or plays reaches the player as a cooked
+bundle. That is the end state of this pipeline, not a preference to weigh
+against loading the originals at runtime: layers, sheets, the title card
+and the HUD art arrive as PNG with one RON manifest that names them, and
+what the game *plays* at play time — samples, the music module, the
+chapter films — rides the same bundle byte-for-byte. `ll_game` opens
+bundles. It does not open `ETAPY`, `ANIMACJE`, `SOUND` or `LEVELDES`;
+`data/` (the local copy of the CD's containers) and `data/original/` (the
+records and HD twins carried here) are inputs to `ll-cook` and to the
+format tests, and nothing else reads them. One exception, deliberate and
+pinned: the three boot films — `LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS` —
+belong to the GAME rather than to a level, so no bundle carries them and
+the launch reads them through its hidden `--data`. A machine without them
+opens on the menu unframed, which is a documented state
+(`a_launch_without_boot_screens_opens_on_the_menu`), not a failure.
+
+Every byte in a bundle traces to one named original record — an `ETAPY` or
+`ANIMACJE` block and record, a `LEVELDES` record, the `.IS` at a path on
+the CD — and `docs/provenance.md` carries its size and SHA-256. That is
+what makes a bundle re-creatable, checkable against the original, and
+provable to be the same game; `scripts/accept.sh`'s clean-cook leg is the
+check that the trace still holds, and `scripts/golden.sh` is the check
+that the picture the trace produces is the picture this project ships.
+
+A new level arrives exactly one way, and it is a data change: its records
+under `data/original/`, one entry in `assets_cooked/levels.ron`, and one
+`scripts/recipes/<slug>.sh`. No `ll_game` change is involved, and
+`crates/ll_game/tests/level_seam.rs` fails if one sneaks in. That seam is
+why the other chapters can land one at a time without touching the engine,
+and why adding a level is measured in records and a recipe rather than in
+engine work.
+
 ## The pipeline's laws
 
 - **Cook once, ship PNG + RON.** Legacy palettes are baked into RGBA at
