@@ -190,8 +190,14 @@ The seams that matter, as the code states them:
   menu, ending film — plus the level switch (`start_level`,
   `level_chain_on`) and the two questions the flow asks before it
   moves (`plays_films`, `ending_level`). The dispatch itself
-  (`frame`/`on_key`) is still at the root; distributing it is a later
-  Phase D box.
+  (`frame`/`on_key`) stays at the state that owns the window; what
+  an `on_key` action DOES is handled by its owner — the lion's
+  latches in `lion.rs` (`lion_key`), the picture's switches and the
+  zoom ladder in `view.rs` (`view_key`, `set_view`), the tune's
+  switch in `sound.rs` (`toggle_music`) — and `keymap.rs` stays the
+  table of what a key can MEAN (D8). `frame` stays with the loop —
+  the fixed step and the presentation order are the root's law
+  (structure plan D0–D9).
 - `levels.rs` is the catalog (which levels exist, which one is the
   default); `assets.rs` loads one bundle into GPU textures behind the
   version gate; `level_build.rs` is the one classification pass that turns
@@ -207,7 +213,7 @@ The seams that matter, as the code states them:
 The planned moves that have NOT happened yet are described honestly in
 "What is built and what is planned" below: chiefly, lifting the frame
 builders still in `lib.rs` into the modules that own them
-(`present.rs`, and distributing `frame`/`on_key`) — as flat module files, as this
+(`present.rs`) — as flat module files, as this
 section states.
 
 ## Game flow: boot chain, title card, menu, level switch

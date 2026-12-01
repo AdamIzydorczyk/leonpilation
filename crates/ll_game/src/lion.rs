@@ -27,6 +27,7 @@ use crate::combat::start_fight;
 use crate::config::spawn_point;
 use crate::entities::{start_chisel, start_wind};
 use crate::items::ItemKind;
+use crate::keymap::KeyAction;
 use crate::level_build::world_size;
 use crate::playback::Animator;
 use crate::state::Game;
@@ -2936,6 +2937,61 @@ pub fn approach(v: f32, target: f32, max_delta: f32) -> f32 {
 /// the fresh pose a spent life starts in. They sit at `Lion`'s side so
 /// the feel laws above and the steps that obey them are read together.
 impl Game {
+    /// The window's key as the lion hears it: the walk keys' STATE,
+    /// the jump's press-and-hold, and the three edge keys — the
+    /// latches and held states the fixed step reads. What these
+    /// intents DO lives here, at the verbs that consume them
+    /// (structure plan D8); the dispatch that routes a `KeyAction`
+    /// stays with the state that owns the window, and `keymap` stays
+    /// the table of what a key can mean. `down` is the key's live
+    /// STATE, `fresh` the root's press edge (`down && !event.repeat`,
+    /// auto-repeat is not a press — see `on_key`).
+    // The arms keep the exact shape every `on_key` map dispatch gave
+    // them: the STATE arms act on `down`, the edge arms on `fresh`.
+    // The guard form would fold the two laws into one arm header.
+    #[allow(clippy::collapsible_match)]
+    pub(crate) fn lion_key(&mut self, action: KeyAction, down: bool, fresh: bool) {
+        match action {
+            // Walk and climb keys: the key's STATE is everything the
+            // fixed step reads.
+            KeyAction::MoveLeft => self.left_held = down,
+            KeyAction::MoveRight => self.right_held = down,
+            KeyAction::MoveUp => self.up_held = down,
+            KeyAction::MoveDown => self.down_held = down,
+            KeyAction::Jump => {
+                self.jump_held = down;
+                // Latch the press for the fixed step to consume: winit
+                // delivers events between frames, physics runs in ticks
+                // (`platformer` skill: record in Update, consume on tick).
+                if down {
+                    self.jump_latch = true;
+                }
+            }
+            // The equipment cycle is an edge action (see
+            // `KeyAction::Equip`): one switch per press.
+            KeyAction::Equip => {
+                if fresh {
+                    self.equip_latch = true;
+                }
+            }
+            // The tool key: a press edge, and the hand stays on the
+            // key (see `KeyAction::Use` — the `K_FIRE` law).
+            KeyAction::Use => {
+                self.use_held = down;
+                if fresh {
+                    self.use_latch = true;
+                }
+            }
+            // The throw key: a press only (see `KeyAction::Throw`).
+            KeyAction::Throw => {
+                if fresh {
+                    self.throw_latch = true;
+                }
+            }
+            _ => {}
+        }
+    }
+
     pub(crate) fn reset_lion(&mut self) {
         let (Some(lion), Some(level)) = (&mut self.world.lion, &self.world.level) else { return };
         let (sx, sy) = spawn_point(&self.app.args, level);

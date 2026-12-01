@@ -349,7 +349,7 @@ pub struct Launch {
 pub const DEFAULT_WINDOW: (u32, u32) = (1280, 720);
 
 /// The starting zoom — screen pixels per world pixel. The zoom keys
-/// step from here through the ladder in `on_key` (`--world-view`
+/// step from here through the ladder in `view::view_key` (`--world-view`
 /// makes them idle).
 pub const DEFAULT_ZOOM: f32 = 2.0;
 

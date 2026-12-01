@@ -39,6 +39,11 @@
 //! nothing. The worst it can do is start a voice a few milliseconds late,
 //! and nothing in the world is asked about it — sound is an output of the
 //! simulation, never an input to it.
+//!
+//! The tune has one switch ([`Game::toggle_music`], structure plan
+//! D8): the window's key loop routes it here, and it answers the
+//! mixer and `music_on` only — never the simulation, exactly as
+//! above.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -47,6 +52,8 @@ use std::sync::{Arc, Mutex};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use ll_cook::manifest::{Manifest, MusicTrack, SoundEvent};
 use ll_format::{is, modmusic, wav};
+
+use crate::state::Game;
 
 /// What every mixed sample is multiplied by. The bank's peaks sit at full
 /// scale, so two of them landing together would clip: this is the
@@ -890,6 +897,27 @@ fn start(
         other => {
             log::info!("sound: the device asks for {other:?}, which this engine does not feed");
             Err(cpal::BuildStreamError::StreamConfigNotSupported)
+        }
+    }
+}
+
+
+/// The tune's own switch, as a `Game` method (structure plan D8):
+/// the key's dispatch stays with the state that owns the window,
+/// and the press edge stays there with it; what the switch DOES is
+/// the tune's business and lives here. Sound never touches the
+/// simulation — this answers only `music_on` and the mixer.
+impl Game {
+    pub(crate) fn toggle_music(&mut self) {
+        self.music_on = !self.music_on;
+        if !self.world.sound.has_music() {
+            log::info!("music: this level names no tune");
+        } else if self.music_on {
+            self.world.sound.play_music();
+            log::info!("music: the level's tune plays again");
+        } else {
+            self.world.sound.stop_music();
+            log::info!("music: the level's tune is hushed");
         }
     }
 }

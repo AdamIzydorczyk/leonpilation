@@ -10,9 +10,12 @@
 //! The shipped bindings are the `DEFAULT_BINDINGS` table; a `--config`
 //! file may rebind any action (the file replaces an action's keys
 //! whole, and everything it does not name keeps the shipped default).
-//! What an action DOES — which latch or held flag it sets — stays in
-//! `on_key`, at the state it changes; this module owns only what a key
-//! MEANS.
+//! What an action DOES — which latch or held flag it sets — is applied
+//! by the handler its dispatch reaches: the window's state loop routes
+//! every `KeyAction` to the module that owns the action (structure
+//! plan D8), the lion's to `lion::Game::lion_key`, the picture's to
+//! `view::Game::view_key`, the tune's to `sound::Game::toggle_music`.
+//! This module owns only what a key MEANS.
 
 use std::collections::{BTreeMap, HashMap};
 

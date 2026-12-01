@@ -80,7 +80,7 @@ use state::{Game, RunState};
 use world::World;
 use terrain::Terrain;
 use thrown::{step_throws, ThrowRecord, Thrown};
-use view::{cam_view, frame_for, whole_level};
+use view::{frame_for, whole_level};
 
 /// The window side of a run: the window, the renderer that draws through it,
 /// the shared pictures, and the configuration the game was launched with. `App`
@@ -326,81 +326,35 @@ impl Game {
             _ => {}
         }
         // The map, as data (`keymap`): this answers what the physical
-        // key MEANS; what an intent DOES stays here, at the state it
-        // changes. Every condition below is exactly the one the old
-        // `match code` arm carried for that key — held, edge
-        // (`!event.repeat`), or press-and-latch.
+        // key MEANS. What an intent DOES is dispatched from here —
+        // the state that owns the window routes it, and the handling
+        // lives with the module that owns the action (structure plan
+        // D8). Every condition is exactly the one the old `match
+        // code` arm carried for that key — held, edge
+        // (`!event.repeat`), or press-and-latch — moved with it.
         let Some(action) = self.app.keys.action(code) else {
             return;
         };
         match action {
-            // Walk and climb keys: the key's STATE is everything the
-            // fixed step reads.
-            KeyAction::MoveLeft => self.left_held = down,
-            KeyAction::MoveRight => self.right_held = down,
-            KeyAction::MoveUp => self.up_held = down,
-            KeyAction::MoveDown => self.down_held = down,
-            KeyAction::Jump => {
-                self.jump_held = down;
-                // Latch the press for the fixed step to consume: winit
-                // delivers events between frames, physics runs in ticks
-                // (`platformer` skill: record in Update, consume on tick).
-                if down {
-                    self.jump_latch = true;
-                }
-            }
-            // The equipment cycle is an edge action (see
-            // `KeyAction::Equip`): one switch per press.
-            KeyAction::Equip => {
-                if down && !event.repeat {
-                    self.equip_latch = true;
-                }
-            }
-            // The tool key: a press edge, and the hand stays on the
-            // key (see `KeyAction::Use` — the `K_FIRE` law).
-            KeyAction::Use => {
-                self.use_held = down;
-                if down && !event.repeat {
-                    self.use_latch = true;
-                }
-            }
-            // The throw key: a press only (see `KeyAction::Throw`).
-            KeyAction::Throw => {
-                if down && !event.repeat {
-                    self.throw_latch = true;
-                }
-            }
-            KeyAction::ToggleGround => {
-                if down {
-                    self.app.show_ground = !self.app.show_ground;
-                }
-            }
-            KeyAction::ToggleBackdrop => {
-                if down {
-                    self.app.show_bg = !self.app.show_bg;
-                    log::info!("background layers: {}", if self.app.show_bg { "on" } else { "off" });
-                }
-            }
-            KeyAction::ZoomOut => {
-                if down {
-                    self.app.zoom = match self.app.zoom {
-                        z if z > 4.0 => 4.0,
-                        z if z > 2.0 => 2.0,
-                        _ => 1.0,
-                    };
-                    self.set_view();
-                }
-            }
-            KeyAction::ZoomIn => {
-                if down {
-                    self.app.zoom = match self.app.zoom {
-                        z if z < 2.0 => 2.0,
-                        z if z < 4.0 => 4.0,
-                        _ => 6.0,
-                    };
-                    self.set_view();
-                }
-            }
+            // The lion's verbs — the walk keys' STATE, the jump, the
+            // three edge keys: what they DO is the lion's law and is
+            // handled with the verbs that read the latches. This arm
+            // only says which intents are his.
+            KeyAction::MoveLeft
+            | KeyAction::MoveRight
+            | KeyAction::MoveUp
+            | KeyAction::MoveDown
+            | KeyAction::Jump
+            | KeyAction::Equip
+            | KeyAction::Use
+            | KeyAction::Throw => self.lion_key(action, down, fresh),
+            // The picture's switches — overlay, backdrop, zoom steps:
+            // handled by the view. The WINDOW's shape below is the
+            // exception: it stays here, with the window.
+            KeyAction::ToggleGround
+            | KeyAction::ToggleBackdrop
+            | KeyAction::ZoomOut
+            | KeyAction::ZoomIn => self.view_key(action, down),
             KeyAction::ResetLion => {
                 if down {
                     self.reset_lion();
@@ -420,35 +374,14 @@ impl Game {
                 }
             }
             // The tune's own switch — sound, and sound never touches
-            // the simulation (see `KeyAction::ToggleMusic`).
+            // the simulation (see `KeyAction::ToggleMusic`); what the
+            // switch DOES is `sound`'s.
             KeyAction::ToggleMusic => {
                 if down && !event.repeat {
-                    self.music_on = !self.music_on;
-                    if !self.world.sound.has_music() {
-                        log::info!("music: this level names no tune");
-                    } else if self.music_on {
-                        self.world.sound.play_music();
-                        log::info!("music: the level's tune plays again");
-                    } else {
-                        self.world.sound.stop_music();
-                        log::info!("music: the level's tune is hushed");
-                    }
+                    self.toggle_music();
                 }
             }
             KeyAction::Quit => event_loop.exit(),
-        }
-    }
-
-    /// The follow camera's view for the CURRENT zoom — and for nothing
-    /// else. A window resize never comes through here: what the player
-    /// sees is the zoom's (see `view::view_size`), so reshaping or
-    /// fullscreening the window cannot move it.
-    fn set_view(&mut self) {
-        let Some(level) = self.world.level.as_ref() else { return };
-        let (ww, wh) = world_size(level);
-        let (vw, vh) = cam_view(self.app.args.world_view, self.app.zoom, (ww, wh));
-        if let Some(cam) = self.world.cam.as_mut() {
-            cam.set_view_size(vw, vh, ww, wh);
         }
     }
 

@@ -282,7 +282,8 @@ mod tests {
     /// docs/archive/REFACTOR-PLAN.md): every verb's exact field footprint at
     /// its first tick and in its middle, and nothing else. This pins the DSL's
     /// copy of the key law — the `StepInput` it feeds the physics. The
-    /// KEYBOARD's copy (the `KeyCode`→latch arms in `on_key`) needs a live
+    /// KEYBOARD's copy (the `KeyCode`→latch arms, `on_key`'s lion
+    /// half, now `lion::Game::lion_key`) needs a live
     /// winit window and is NOT pinned here; it is covered at the process
     /// boundary instead, by the windowed flow tests. What this test holds is
     /// the shared contract: the field footprint per intent that both copies

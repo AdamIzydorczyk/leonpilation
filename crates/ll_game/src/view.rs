@@ -5,10 +5,19 @@
 //! player sees is the zoom's, never the window's. The world, a title
 //! card, a chapter film and a captured window all ask [`frame_for`] —
 //! they can never disagree about it.
+//!
+//! The picture's own key switches joined this home (structure plan
+//! D8): the overlay, the backdrop and the zoom steps are handled by
+//! [`Game::view_key`], and [`Game::set_view`] keeps the follow
+//! camera at the CURRENT zoom. The fullscreen arm stays at the
+//! window's loop: the window's shape never moves the picture —
+//! that is exactly the law above.
 
 use crate::assets::LevelAssets;
 use crate::config::Args;
+use crate::keymap::KeyAction;
 use crate::level_build::world_size;
+use crate::state::Game;
 use ll_render::{DrawRect, aspect_fit};
 
 /// The picture's shape: 16:9, static — the game's, never the
@@ -117,6 +126,70 @@ pub(crate) fn whole_level(args: &Args, level: Option<&LevelAssets>) -> Option<(u
         let (w, h) = world_size(l);
         (w as u32, h as u32)
     })
+}
+
+
+/// The picture's own key switches, as `Game` methods (structure plan
+/// D8): the overlay, the backdrop and the zoom steps. The dispatch
+/// that routes a `KeyAction` stays with the state that owns the
+/// window; what these intents DO is the view's law, and the zoom
+/// ladder is this module's. The fullscreen arm stays there on
+/// purpose: it is the WINDOW's shape, and a window never moves the
+/// picture (see `set_view`).
+impl Game {
+    // The arms keep the exact shape every `on_key` map dispatch gave
+    // them: the STATE arms act on `down`, the edge arms on `fresh`.
+    // The guard form would fold the two laws into one arm header.
+    #[allow(clippy::collapsible_match)]
+    pub(crate) fn view_key(&mut self, action: KeyAction, down: bool) {
+        match action {
+            KeyAction::ToggleGround => {
+                if down {
+                    self.app.show_ground = !self.app.show_ground;
+                }
+            }
+            KeyAction::ToggleBackdrop => {
+                if down {
+                    self.app.show_bg = !self.app.show_bg;
+                    log::info!("background layers: {}", if self.app.show_bg { "on" } else { "off" });
+                }
+            }
+            KeyAction::ZoomOut => {
+                if down {
+                    self.app.zoom = match self.app.zoom {
+                        z if z > 4.0 => 4.0,
+                        z if z > 2.0 => 2.0,
+                        _ => 1.0,
+                    };
+                    self.set_view();
+                }
+            }
+            KeyAction::ZoomIn => {
+                if down {
+                    self.app.zoom = match self.app.zoom {
+                        z if z < 2.0 => 2.0,
+                        z if z < 4.0 => 4.0,
+                        _ => 6.0,
+                    };
+                    self.set_view();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The follow camera's view for the CURRENT zoom — and for nothing
+    /// else. A window resize never comes through here: what the player
+    /// sees is the zoom's (see `view::view_size`), so reshaping or
+    /// fullscreening the window cannot move it.
+    pub(crate) fn set_view(&mut self) {
+        let Some(level) = self.world.level.as_ref() else { return };
+        let (ww, wh) = world_size(level);
+        let (vw, vh) = cam_view(self.app.args.world_view, self.app.zoom, (ww, wh));
+        if let Some(cam) = self.world.cam.as_mut() {
+            cam.set_view_size(vw, vh, ww, wh);
+        }
+    }
 }
 
 #[cfg(test)]

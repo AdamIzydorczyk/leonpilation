@@ -458,11 +458,20 @@ With D0 taken, the rest of this phase is the split itself.
   and `step_bodies`/`step_machines` stayed with that scheduler for
   the same reason, as its two body- and machine-phases. D8 places the
   key handlers beside their owners. 398 tests, before, after each.)
-- [ ] **D8** `on_key` (147 NLOC over 1601-1809, CCN 67): the dispatch stays with
+- [x] **D8** `on_key` (147 NLOC over 1601-1809, CCN 67): the dispatch stays with
   the state
   that owns the window; each action's handler moves to the module that owns the
   action; `keymap.rs` remains the table of what a key *can* mean. ~250 lines.
   `refactor[game][input]: key meaning stays in the key map, handling goes to its owner`
+  (Landed 2026-12-01, one commit — the quoted subject is 74 chars, so the
+  landed one reads "key map keeps meaning; handling to its owner" to satisfy
+  the 72-char hook. The dispatch and every condition stayed
+  verbatim in `on_key`; three handlers moved to their owners — `lion_key`
+  (lion.rs), `view_key` + `set_view` (view.rs), `toggle_music` (sound.rs).
+  The state-screen arms, Reset Lion, ToggleFullscreen and Quit are the
+  window's and the flow's and stay in the dispatch. Edge conditions read
+  the dispatch's own `fresh`; bodies otherwise byte-identical apart from
+  `pub(crate)`. 398 tests, before and after.)
 - [ ] **D9** `mod tests` (5951-9425, 3,475 lines, 80 tests) distributed to the
   modules under test, most of it into the `tests.rs` files D1-D8 created;
   `docs/architecture.md` "each carrying its own tests" stays true. One commit
