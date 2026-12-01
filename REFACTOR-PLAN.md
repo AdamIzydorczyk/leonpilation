@@ -708,6 +708,29 @@ Skills: `diataxis-docs` (audit + split), `readme-writing` (new entry README),
 Exit: no doc file > ~500 lines except the journal; every README command runs;
 no stray H1 leaks from un-fenced blocks.
 
+Review outcome (reviewer over f8164d9..HEAD, code-review + diataxis lenses):
+REQUEST CHANGES → applied. The one blocker: the climb law lived with full
+numbers in TWO topic docs, phrased differently — the phase's own law-forbids-
+it doctrine; now single-homed in gameplay-mechanics, engine-conventions keeps
+only its construction half and links (86f48fa, which also single-homes the
+pickaxe pass and the fish leap). AGENTS.md now points at CONTRIBUTING.md for
+the hook's real vocabulary instead of an incomplete list (1bd6c79). The
+reviewer's question on attack-open rows 6/5/5/4 vs the old 7/6/6/5: the
+renumber is deliberate — the OLD README contradicted itself (line 540 vs
+line 1226, the latter explicit "in the row numbers the game plays with"
+against `ObjectAnim.contact: 4`), and the newer measured record (ROADMAP:940)
+agrees 6/5/5/4; seconds unchanged, so no behaviour drift. The suggestion to
+shrink ROADMAP's duplicate (live:) prose was NOT taken: task 5 says leave the
+version-goal structure, and §4 says those entries are decisions, not prose —
+the docs/ cross-link marks the canonical home instead. Corrections to my own
+tick notes, honestly kept: AGENTS was 57 lines at review time (grew with
+1bd6c79), the old README had 38 dated lines, not 30.
+Exit: MET, all three clauses RUN by the reviewer, not read — max topic doc
+490 (audio; engine-conventions down to 466), JOURNAL 1,118 exempt; README's
+two commands verified running (build rc=0; play alive under bounded probe);
+fence-aware scan across README/ROADMAP/AGENTS/CONTRIBUTING/all docs: zero
+non-heading `#` lines outside fences.
+
 ### P8 — Final quality & naming sweep, then delete this file
 Skills: `naming-conventions`, `clean-code`, `dead-code-removal`,
 `sharp-edges`, `code-review`, `git-workflow`.
