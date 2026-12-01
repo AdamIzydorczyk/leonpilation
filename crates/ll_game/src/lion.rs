@@ -2258,127 +2258,8 @@ impl Lion {
 
         let input = self.step_gestures(input);
 
-        // Climb-pose bookkeeping: the pose advances only while the
-        // grip actually moves.
-        self.climbing_moving = false;
-        self.up_intent = input.up;
-        self.down_intent = input.down;
-
-        // The climb-out rise (top mount): a plain straight rise with
-        // the pose held, no animation; then ordinary physics resumes,
-        // landing on the top platform — or falling if there is none.
-        if self.lift_ticks > 0 {
-            self.lift_ticks -= 1;
-            self.y -= LIFT_SPEED * PHYS_DT;
-            if self.lift_ticks == 0 {
-                self.climbing = false;
-            }
+        if self.step_climb(&input) {
             return;
-        }
-
-        // Ladder / rope climbing: the caller offers the rung column of
-        // an extended gadget via `set_climb`. Grab it with up/down and
-        // the ordinary laws swap for a steady hand-over-hand slide — one
-        // pull per cycle of the pose that draws it, body gripped to the
-        // column, no gravity — and holding still means hanging on. Let
-        // go, walk off, or reach either end
-        // and the platformer step resumes (the ladder ends sit ON the
-        // floor/platform lines, so release there means standing).
-        if let Some(z) = self.climb {
-            // Same generous window the game used to OFFER the climbable
-            // (see `climb_zone`): the grip then draws the body onto the
-            // rung column, so a slightly-off stance still catches.
-            let in_x = self.x > z.left - 18.0 && self.x < z.right + 18.0;
-            let in_y = self.y > z.top - 6.0 && self.y - 56.0 < z.bottom + 6.0;
-            let at_top = self.y <= z.top + 0.5;
-            let at_bottom = self.y >= z.bottom - 0.5;
-            if input.jump_pressed && self.climbing {
-                // Space lets go of the rung and he jumps, WHATEVER the
-                // direction keys are doing. A player holding Up on a
-                // ladder presses Space with the other hand and means it:
-                // the record says the same, `[A_WSP]` row 1 raising
-                // `A_PRE_JUMP(1)=K_JUMP` — the climb state's own jump exit.
-                // Excluding Up/Down here used to swallow that press, which
-                // is what "when lion catch ladder/rope i cant jump when is
-                // pressed up or down button" reported (2026-11-30). What
-                // the exclusion was really protecting against — Up held
-                // re-grabbing the same rung on the very next tick — is
-                // answered where the grip is asked for, below.
-                self.climbing = false;
-                self.vy = -JUMP_VELOCITY * 0.7;
-                self.grounding = None;
-                self.jump_cut = false;
-                self.in_jump = true;
-                self.last_press_tick = NEVER;
-            } else if self.climbing && at_top && input.up {
-                // Reaching the TOP while still pushing up ends the
-                // climb: a climb-out — the plain little rise over the
-                // edge (see `LIFT_SPEED`), pose held, no exit
-                // animation. Normal physics resumes right after: the
-                // lion lands on the platform the ladder tops into (the
-                // ends sit exactly on its line), or falls if there is
-                // nothing there.
-                self.lift_ticks = LIFT_TICKS;
-            } else if self.climbing && (at_top || at_bottom) && input.dir != 0 {
-                // At either end, walking off steps onto that floor —
-                // the ladder ends sit exactly on its floor line.
-                self.climbing = false;
-            } else {
-                // Grab intent — with two exceptions. Near the TOP of an
-                // extended ladder, Up never (re)grabs: the climb-out
-                // already got him there, and this keeps its fall from
-                // re-gripping itself into a bounce. And the grip does not
-                // take him back while a hop he just left it for is still
-                // RISING: his Up key is still down the whole way up, and
-                // without this he is back on the rung the tick after he
-                // let go, which reads as a jump that never happened.
-                let rising_off = self.in_jump && self.vy < 0.0;
-                let wants = (input.up || input.down)
-                    && self.lift_ticks == 0
-                    && !rising_off
-                    && !(input.up && self.y <= z.top + STEP_TOL);
-                if in_x && in_y && (wants || self.climbing) {
-                    if !self.climbing {
-                        // …and the pace it is taken at, because that is the
-                        // one number of a climb a player can feel and the
-                        // one this engine derives (from the prop's art and
-                        // the record's own climb), so a report of a climb
-                        // being too fast or slow has to be checkable.
-                        log::info!(
-                            "lion gripping the {} at ({:.0},{:.0}) at {:.0} px/s",
-                            if z.rope { "rope" } else { "ladder" },
-                            self.x,
-                            self.y,
-                            self.climb_px_per_s
-                        );
-                    }
-                    self.climbing = true;
-                    self.climbing_rope = z.rope;
-                    self.grounding = None;
-                    self.launched = false;
-                    self.launch_vx = 0.0;
-                    self.in_jump = false;
-                    self.vx = 0.0;
-                    let center = (z.left + z.right) * 0.5;
-                    self.x = approach(self.x, center, 400.0 * PHYS_DT);
-                    let dir = if input.up {
-                        -1.0
-                    } else if input.down {
-                        1.0
-                    } else {
-                        0.0
-                    };
-                    let y_before = self.y;
-                    self.y = (self.y + dir * self.climb_px_per_tick()).clamp(z.top, z.bottom);
-                    self.climbing_moving = (self.y - y_before).abs() > 0.001;
-                    self.prev_jump_held = input.jump_held;
-                    return;
-                } else {
-                    self.climbing = false;
-                }
-            }
-        } else {
-            self.climbing = false;
         }
 
         // Grace-window bookkeeping: refresh coyote only while standing and
@@ -2986,6 +2867,132 @@ impl Lion {
             self.throw_done = 0;
             *input
         }
+    }
+
+    /// Climb-pose bookkeeping: the pose advances only while the
+    /// grip actually moves.
+    fn step_climb(&mut self, input: &StepInput) -> bool {
+        self.climbing_moving = false;
+        self.up_intent = input.up;
+        self.down_intent = input.down;
+
+        // The climb-out rise (top mount): a plain straight rise with
+        // the pose held, no animation; then ordinary physics resumes,
+        // landing on the top platform — or falling if there is none.
+        if self.lift_ticks > 0 {
+            self.lift_ticks -= 1;
+            self.y -= LIFT_SPEED * PHYS_DT;
+            if self.lift_ticks == 0 {
+                self.climbing = false;
+            }
+            return true;
+        }
+
+        // Ladder / rope climbing: the caller offers the rung column of
+        // an extended gadget via `set_climb`. Grab it with up/down and
+        // the ordinary laws swap for a steady hand-over-hand slide — one
+        // pull per cycle of the pose that draws it, body gripped to the
+        // column, no gravity — and holding still means hanging on. Let
+        // go, walk off, or reach either end
+        // and the platformer step resumes (the ladder ends sit ON the
+        // floor/platform lines, so release there means standing).
+        if let Some(z) = self.climb {
+            // Same generous window the game used to OFFER the climbable
+            // (see `climb_zone`): the grip then draws the body onto the
+            // rung column, so a slightly-off stance still catches.
+            let in_x = self.x > z.left - 18.0 && self.x < z.right + 18.0;
+            let in_y = self.y > z.top - 6.0 && self.y - 56.0 < z.bottom + 6.0;
+            let at_top = self.y <= z.top + 0.5;
+            let at_bottom = self.y >= z.bottom - 0.5;
+            if input.jump_pressed && self.climbing {
+                // Space lets go of the rung and he jumps, WHATEVER the
+                // direction keys are doing. A player holding Up on a
+                // ladder presses Space with the other hand and means it:
+                // the record says the same, `[A_WSP]` row 1 raising
+                // `A_PRE_JUMP(1)=K_JUMP` — the climb state's own jump exit.
+                // Excluding Up/Down here used to swallow that press, which
+                // is what "when lion catch ladder/rope i cant jump when is
+                // pressed up or down button" reported (2026-11-30). What
+                // the exclusion was really protecting against — Up held
+                // re-grabbing the same rung on the very next tick — is
+                // answered where the grip is asked for, below.
+                self.climbing = false;
+                self.vy = -JUMP_VELOCITY * 0.7;
+                self.grounding = None;
+                self.jump_cut = false;
+                self.in_jump = true;
+                self.last_press_tick = NEVER;
+            } else if self.climbing && at_top && input.up {
+                // Reaching the TOP while still pushing up ends the
+                // climb: a climb-out — the plain little rise over the
+                // edge (see `LIFT_SPEED`), pose held, no exit
+                // animation. Normal physics resumes right after: the
+                // lion lands on the platform the ladder tops into (the
+                // ends sit exactly on its line), or falls if there is
+                // nothing there.
+                self.lift_ticks = LIFT_TICKS;
+            } else if self.climbing && (at_top || at_bottom) && input.dir != 0 {
+                // At either end, walking off steps onto that floor —
+                // the ladder ends sit exactly on its floor line.
+                self.climbing = false;
+            } else {
+                // Grab intent — with two exceptions. Near the TOP of an
+                // extended ladder, Up never (re)grabs: the climb-out
+                // already got him there, and this keeps its fall from
+                // re-gripping itself into a bounce. And the grip does not
+                // take him back while a hop he just left it for is still
+                // RISING: his Up key is still down the whole way up, and
+                // without this he is back on the rung the tick after he
+                // let go, which reads as a jump that never happened.
+                let rising_off = self.in_jump && self.vy < 0.0;
+                let wants = (input.up || input.down)
+                    && self.lift_ticks == 0
+                    && !rising_off
+                    && !(input.up && self.y <= z.top + STEP_TOL);
+                if in_x && in_y && (wants || self.climbing) {
+                    if !self.climbing {
+                        // …and the pace it is taken at, because that is the
+                        // one number of a climb a player can feel and the
+                        // one this engine derives (from the prop's art and
+                        // the record's own climb), so a report of a climb
+                        // being too fast or slow has to be checkable.
+                        log::info!(
+                            "lion gripping the {} at ({:.0},{:.0}) at {:.0} px/s",
+                            if z.rope { "rope" } else { "ladder" },
+                            self.x,
+                            self.y,
+                            self.climb_px_per_s
+                        );
+                    }
+                    self.climbing = true;
+                    self.climbing_rope = z.rope;
+                    self.grounding = None;
+                    self.launched = false;
+                    self.launch_vx = 0.0;
+                    self.in_jump = false;
+                    self.vx = 0.0;
+                    let center = (z.left + z.right) * 0.5;
+                    self.x = approach(self.x, center, 400.0 * PHYS_DT);
+                    let dir = if input.up {
+                        -1.0
+                    } else if input.down {
+                        1.0
+                    } else {
+                        0.0
+                    };
+                    let y_before = self.y;
+                    self.y = (self.y + dir * self.climb_px_per_tick()).clamp(z.top, z.bottom);
+                    self.climbing_moving = (self.y - y_before).abs() > 0.001;
+                    self.prev_jump_held = input.jump_held;
+                    return true;
+                } else {
+                    self.climbing = false;
+                }
+            }
+        } else {
+            self.climbing = false;
+        }
+        false
     }
 }
 
