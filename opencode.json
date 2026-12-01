@@ -2,6 +2,8 @@
   "$schema": "https://opencode.ai/config.json",
   "skills": [
     "https://opencodeskills.dev/catalog/code-quality/",
-    "https://opencodeskills.dev/catalog/architecture/"
+    "https://opencodeskills.dev/catalog/architecture/",
+    "https://opencodeskills.dev/catalog/documentation/",
+    "https://opencodeskills.dev/catalog/workflow/"
   ]
 }
