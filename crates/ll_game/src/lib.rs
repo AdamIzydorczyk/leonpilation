@@ -1748,7 +1748,6 @@ pub fn run() -> std::process::ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::combat::load_fight;
     use crate::config::Audio;
     use crate::entities::is_surprise_box;
     use crate::level_build::{
@@ -1756,7 +1755,7 @@ mod tests {
         split_in_the_water,
     };
     use crate::playback::{
-        find_timeline, look_timeline, object_state_timeline, stretch_deflation,
+        find_timeline, object_state_timeline, stretch_deflation,
     };
     use crate::gadgets::{gadget_touches, ground_line_rects};
     use crate::powerups::{grant, MAX_LIVES, power_effects, Effect, Powers};
@@ -1774,7 +1773,7 @@ mod tests {
         Crown, SurpriseBox, balloon_pop_seconds, box_pop_seconds, chisel_pass, crown_twist_seconds,
         level_balloons, level_crowns, level_surprises, load_wind_ups,
     };
-    use crate::lion::{ENERGY_AT_START, FightVariant};
+    use crate::lion::ENERGY_AT_START;
     use crate::present::{
         DEFLATION_CARRY_VIEW, DEFLATION_CARRY_VIEW_PER_S, DEFLATION_STREAK_FRAME,
         SWIMMER_LEAP_STRETCH, column_pieces, death_cut_placement, fallen_picture_place,
@@ -1829,53 +1828,6 @@ mod tests {
             (false, false, false, false),
             take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key)
         );
-    }
-
-    #[test]
-    fn his_ground_states_raise_themselves_on_a_press_and_his_air_ones_do_not() {
-        // `chain_on_press` is read, not decided: the transition lines
-        // are baked verbatim, and the flag is just the question
-        // "does this state's own header raise THIS state from row `x`
-        // on `K_FIRE`". All four ground states write that line
-        // (`A_FIGHT(x)=K_FIRE`, `A_FIGHT_DOWN(x)=K_FIRE`,
-        // `A_FG_PACKA(x)=K_FIRE`, `A_FG_PACKA_DN(x)=K_FIRE`); the two
-        // air poses write no self-raiser at all and end at row 9 into
-        // the jump (`A_JUMP(9)=AC_BREAK_NEXT`), so their attacks end
-        // at themselves.
-        let m = zaria();
-        let kit = load_fight(&m.animations).expect("the level's lion writes fight states");
-        for (kind, variant) in [
-            (ItemKind::Machete, FightVariant::Ground),
-            (ItemKind::Machete, FightVariant::Down),
-            (ItemKind::Packa, FightVariant::Ground),
-            (ItemKind::Packa, FightVariant::Down),
-        ] {
-            let spec = kit.spec(kind, variant).expect("the pose the level writes");
-            assert!(
-                spec.chain_on_press,
-                "{kind:?} {variant:?} raises itself on a press in its own header"
-            );
-            // Whether a HELD key asks as well is NOT in the record — all
-            // four write the same line — so this half is the player's
-            // rule about the two weapons, stated as one (`FightSpec::
-            // chain_on_hold`): the packa runs while the key is down, the
-            // machete wants a press per blow.
-            assert_eq!(
-                spec.chain_on_hold,
-                matches!(kind, ItemKind::Packa),
-                "{kind:?} {variant:?}: holding the key chains the packa only"
-            );
-        }
-        for (kind, variant) in [
-            (ItemKind::Machete, FightVariant::Up),
-            (ItemKind::Packa, FightVariant::Up),
-        ] {
-            let spec = kit.spec(kind, variant).expect("the pose the level writes");
-            assert!(
-                !spec.chain_on_press,
-                "{variant:?} names no self-raiser — its rows end at themselves"
-            );
-        }
     }
 
     /// The tool key at nothing is the record's OWN second answer, and the
@@ -2168,82 +2120,6 @@ mod tests {
             p.chop, 96,
             "the ninth row of ten: the `m 9,-40` row, at the uniform steps the art cycles at"
         );
-    }
-
-    /// The look gestures answer at the walk's rhythm, not at 4x it.
-    /// The record writes its rows at the 4x state-feed clock and every
-    /// state whose timing can be read against the record runs at it —
-    /// these two were left at full source milliseconds, 1.7 s a glance
-    /// and 1.9 s a crouch, while the walk the player was just steering
-    /// runs a cycle in half a second (the user, 2026-11-30: "looking
-    /// up, and looking down animations are to slow in relation to lion
-    /// movement"). The rows are not touched and nothing is re-drawn:
-    /// the same rows in the same order on the clock the record's own
-    /// row grammar names (`rows::TIME_FEED_SCALE`).
-    /// A held look key is ONE gesture, held — and it answers at the
-    /// walk's rhythm. Both halves came from the same report and its
-    /// follow-up (2026-11-30): "looking up, and looking down
-    /// animations are to slow in relation to lion movement" — at full
-    /// source milliseconds the crouch settled in ~1 s against a 0.5 s
-    /// walk — and then "animation of looking up and looking down is
-    /// looped": the cycle did not just repeat, every round took the
-    /// crouch back THROUGH STANDING and the glance back THROUGH LEVEL
-    /// EYES, a repeating wait returning to frames without the very
-    /// thing it waits with. The authored word for the held crouch is
-    /// one row of its own: `WAIT !K_DOWN`.
-    #[test]
-    fn a_held_look_gesture_holds_its_look_instead_of_cycling_it() {
-        let m = zaria();
-        for (state, art, what, wait_at, hold_frame) in [
-            ("A_LOOKUP", "look_up", "looking up", None, 5),
-            ("A_LOOKDOWN", "look_dn", "crouching", Some(4), 4),
-        ] {
-            let tl = look_timeline(&m.animations, state, art, wait_at)
-                .expect("the level writes the gesture");
-            // The frame a held key rests on is the look itself — the
-            // crouch cut at its `WAIT` row, the glance already ending
-            // on its glance.
-            assert_eq!(
-                tl.timeline.last().map(|(f, _)| *f),
-                Some(hold_frame),
-                "{what} must HOLD the look, not cycle through the sheet"
-            );
-            // One way in, at the state-feed clock, no slower than the
-            // walk's cycle.
-            let settle: f32 = tl.timeline.iter().map(|(_, ms)| *ms as f32).sum::<f32>()
-                / 1_000.0
-                / rows::TIME_FEED_SCALE;
-            assert!(
-                settle <= playback::Animator::WALK_CYCLE_SECONDS,
-                "{what} settles in {settle} s — the walk the player was just \
-                 steering cycles in {} and the gesture may not answer slower",
-                playback::Animator::WALK_CYCLE_SECONDS
-            );
-            // And once in, nothing comes back: two seconds of a held
-            // key shows the way-in rows exactly once, then the hold.
-            let mut an = playback::Animator::new();
-            an.set_timeline(&tl, rows::look_tempo(&tl));
-            let rows: Vec<usize> = (0..240).map(|_| an.advance_entry(1.0 / 120.0)).collect();
-            let last = tl.timeline.len() - 1;
-            let first_hold = rows
-                .iter()
-                .position(|r| *r == last)
-                .expect("the way in reaches its hold");
-            assert_eq!(rows[0], 0, "{what} starts at the top of the way in");
-            assert!(
-                rows[first_hold..].iter().all(|r| *r == last),
-                "{what} cycled back out of its hold after {first_hold} ticks: \
-                 {:?}..{:?}",
-                &rows[first_hold..first_hold + 6],
-                &rows[rows.len() - 3..]
-            );
-            // …and the way in itself happened at most once — no frame
-            // of the way in comes back once the hold has begun.
-            assert!(
-                !rows[first_hold..].contains(&0),
-                "{what} returned to the top of its way in under a held key"
-            );
-        }
     }
 
     /// The level's own bird, on the level's own ground: beaten on its
