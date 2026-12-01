@@ -4,6 +4,7 @@
 //! `manifest`) are reusable — `manifest` types are consumed verbatim by
 //! `ll_game` at load time, so they must round-trip through RON.
 
+pub mod bake_laws;
 pub mod cli;
 pub mod cook;
 pub mod manifest;

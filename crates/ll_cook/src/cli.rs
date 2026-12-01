@@ -44,6 +44,10 @@ enum Cli {
         /// Level to cook (default: ZARIA.01).
         #[arg(long, default_value = "ZARIA.01")]
         level: String,
+        /// The cook's law file: authored per-chapter facts its
+        /// records never state (the death tune table, `bake_laws`).
+        #[arg(long, default_value = "assets_cooked/bake_laws.ron")]
+        bake_laws: PathBuf,
     },
 }
 
@@ -52,7 +56,13 @@ pub fn run() -> i32 {
     let result = match cli {
         Cli::Dump { file, block, record } => dump(file, block, record),
         Cli::Cat { file, block, record } => cat(file, block, record),
-        Cli::Cook { data, reference, out, level } => cook_cmd(&data, &reference, &out, &level),
+        Cli::Cook {
+            data,
+            reference,
+            out,
+            level,
+            bake_laws,
+        } => cook_cmd(&data, &reference, &out, &level, &bake_laws),
     };
     match result {
         Ok(()) => 0,
@@ -67,8 +77,9 @@ fn read(file: &PathBuf) -> Result<Vec<u8>> {
     std::fs::read(file).with_context(|| format!("reading {}", file.display()))
 }
 
-fn cook_cmd(data: &Path, reference: &Path, out: &Path, level: &str) -> Result<()> {
-    let summary = pipeline::run(&pipeline::CookOptions { data, reference, out, level })
+fn cook_cmd(data: &Path, reference: &Path, out: &Path, level: &str, laws: &Path) -> Result<()> {
+    let laws = crate::bake_laws::BakeLaws::load(laws)?;
+    let summary = pipeline::run(&pipeline::CookOptions { data, reference, out, level, laws: &laws })
         .map_err(|e| anyhow::anyhow!("{e:#}"))?;
     println!(
         "cooked {} (layers={} sheets={} animations={} objects={} polylines={} regions={} \

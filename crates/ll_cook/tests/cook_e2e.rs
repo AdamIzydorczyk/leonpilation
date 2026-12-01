@@ -7,6 +7,11 @@ fn repo_data() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")
 }
 
+fn bake_laws() -> ll_cook::bake_laws::BakeLaws {
+    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/bake_laws.ron");
+    ll_cook::bake_laws::BakeLaws::load(&p).expect("the shipped law file loads")
+}
+
 fn ref_tree() -> Option<PathBuf> {
     let p = PathBuf::from("/home/aizy/Projects/LL_RECOMPILE/LL_CD");
     p.exists().then_some(p)
@@ -28,6 +33,7 @@ fn zaria() -> Option<&'static ll_cook::manifest::Manifest> {
                 reference: &reference,
                 out: &out,
                 level: "ZARIA.01",
+                laws: &bake_laws(),
             })
             .ok()?;
             let text = std::fs::read_to_string(out.join("zaria-01").join("manifest.ron")).ok()?;
@@ -48,6 +54,7 @@ fn cook_zaria01_end_to_end() {
         reference: &reference,
         out: &out,
         level: "ZARIA.01",
+        laws: &bake_laws(),
     })
     .expect("cook fails");
 

@@ -30,6 +30,11 @@ pub struct CookOptions<'a> {
     pub out: &'a Path,
     /// Level block key, e.g. `ZARIA.01`.
     pub level: &'a str,
+    /// The cook's authored law about the archive (`bake_laws`): what
+    /// to know about a chapter that its records never state. Data,
+    /// not Rust (P6) — the CLI reads `assets_cooked/bake_laws.ron`
+    /// by default.
+    pub laws: &'a crate::bake_laws::BakeLaws,
 }
 
 /// What was produced, for CLI reporting.
@@ -210,8 +215,9 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     summary.sounds = manifest.sounds.len();
 
     // The tune a lost life plays, which no descriptor names: the
-    // archive's own chapter-shaped gaps decide it (see `death_tune`).
-    manifest.death_music = bake_death_music(&level_dir, sound_c.as_ref(), opts.level)?;
+    // law file says which tune each chapter names for itself (P6 made
+    // that table data; `bake_laws`).
+    manifest.death_music = bake_death_music(&level_dir, sound_c.as_ref(), opts.level, opts.laws)?;
 
     // The cutscenes that frame the level: its OWN green title card
     // before play, and the films — a level's named film is that
@@ -841,49 +847,17 @@ fn bake_music_as(
 /// `A_DEAD` does. What identifies it is the archive's own naming. Along
 /// side the tunes levels DO name with `muzyka=` sit ones NO level names,
 /// and they are one per chapter: `SADESDEA`, `TUNGADEA`, `KARADE`,
-/// `LONADE`, `KADMDEAD`, `K2DEAD`, `ENA2ED`. Their abbreviations are the
-/// authors' own (KADMAR.07 → `KADM`, KADMAR2 → `K2`), so this reads as a
-/// table of what the shipped archive holds rather than a rule derived
-/// from a level name. ZARIA has no tune of its kind — neither of its two
-/// levels — and the archive's one chapter-less tune, whose own header
-/// title is `deatd`, is `DEATD.MOD`: the SAME tune answers a lost life
-/// in ZARIA.01 and in ZARIA.02, which is exactly what the user heard
-/// (2026-11-30: "that sound is shared for zaria 1 and zaria 2 death",
-/// and, of the search for it, "it is death music").
-///
-/// The map and the loser screens ride the same mechanism (`MAPKA.MOD`,
-/// `LOOSER.MOD`); this build shows neither — there is no map screen and
-/// no end of the run — so only the death tune is carried.
-fn death_tune(level: &str) -> Option<&'static str> {
-    /// Chapter prefix → the tune that chapter names for itself.
-    const OWNED: &[(&str, &str)] = &[
-        ("SADES", "SADESDEA.MOD"),
-        ("TUNGA", "TUNGADEA.MOD"),
-        ("KARA", "KARADE.MOD"),
-        ("LONA", "LONADE.MOD"),
-        ("KADMAR2", "K2DEAD.MOD"),
-        ("KADMAR", "KADMDEAD.MOD"),
-        ("ENA2", "ENA2ED.MOD"),
-    ];
-    // Longest prefix first: KADMAR2 is not KADMAR.
-    let chapter = level.split('.').next().unwrap_or(level).to_ascii_uppercase();
-    Some(
-        OWNED
-            .iter()
-            .find(|(prefix, _)| chapter.starts_with(prefix))
-            .map_or("DEATD.MOD", |(_, tune)| *tune),
-    )
-}
-
-/// The death tune of this level, copied verbatim into `music/death.mod`.
+/// The death tune of this level, chosen by the law file (`bake_laws`),
+/// copied verbatim into `music/death.mod`. The law's own history — the
+/// chapter tunes, what the user heard — is documented where the table
+/// lives.
 fn bake_death_music(
     level_dir: &Path,
     sound_c: Option<&Container<'_>>,
     level: &str,
+    laws: &crate::bake_laws::BakeLaws,
 ) -> Result<Option<MusicTrack>, CookError> {
-    let Some(tune) = death_tune(level) else {
-        return Ok(None);
-    };
+    let tune = laws.tune_for(level);
     bake_music_as(level_dir, sound_c, level, tune, "death.mod")
 }
 
@@ -2027,12 +2001,46 @@ mod tests {
     /// invented here: seven chapters carry a tune of their own that no
     /// level names, and the rest — both ZARIA levels, ENA.03, RAN.01,
     /// TUNGA.11, JUNCTION — take the one tune with no chapter in its
+    /// The path of the cook's law file, the same one the CLI reads by
+    /// default — the recipe always runs from the workspace root.
+    fn bake_laws_path() -> std::path::PathBuf {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/bake_laws.ron")
+    }
+
+    /// The chapter table is DATA (P6): the law file sits beside the
+    /// game's level registry, and a new chapter owning its tune edits
+    /// that file, not Rust. This pins the file's rows to the shipped
+    /// law — the exact table the Rust `death_tune` held — including
+    /// the longest-prefix order (KADMAR2 before KADMAR) and the
+    /// common tune as its default.
+    #[test]
+    fn the_bake_laws_file_holds_the_shipped_chapter_table() {
+        let laws = bake_laws();
+        assert_eq!(laws.default, "DEATD.MOD", "the chapter-less tune is the default");
+        assert_eq!(
+            laws.owned,
+            [
+                ("SADES".to_string(), "SADESDEA.MOD".to_string()),
+                ("TUNGA".to_string(), "TUNGADEA.MOD".to_string()),
+                ("KARA".to_string(), "KARADE.MOD".to_string()),
+                ("LONA".to_string(), "LONADE.MOD".to_string()),
+                ("KADMAR2".to_string(), "K2DEAD.MOD".to_string()),
+                ("KADMAR".to_string(), "KADMDEAD.MOD".to_string()),
+                ("ENA2".to_string(), "ENA2ED.MOD".to_string()),
+            ],
+            "the same rows, in the same order, the Rust table had"
+        );
+    }
+
     /// name, whose own header title is `deatd`. That is what makes the
     /// SAME tune answer a deflation in ZARIA.01 and in ZARIA.02, which is
     /// what the user hears (2026-11-30). The longest prefix is matched
-    /// first because KADMAR2 is a different chapter from KADMAR.
+    /// first because KADMAR2 is a different chapter from KADMAR — and
+    /// since P6 the table itself is the law FILE, so a new chapter names
+    /// its tune there; this test is the whole behaviour, unchanged.
     #[test]
     fn a_lost_life_plays_its_chapter_s_own_tune_or_the_common_one() {
+        let laws = bake_laws();
         for (level, tune) in [
             ("ZARIA.01", "DEATD.MOD"),
             ("ZARIA.02", "DEATD.MOD"),
@@ -2048,8 +2056,25 @@ mod tests {
             ("RAN.01", "DEATD.MOD"),
             ("JUNCTION", "DEATD.MOD"),
         ] {
-            assert_eq!(death_tune(level), Some(tune), "{level}");
+            assert_eq!(laws.tune_for(level), tune, "{level}");
         }
+    }
+
+    /// A law file that is not there is a stopped cook, not a silent
+    /// default: the recipes name one and the CLI defaults to it, so a
+    /// missing law file is a broken working tree.
+    #[test]
+    fn a_missing_law_file_names_itself() {
+        let e = bake_laws_at(std::path::Path::new("no/such/laws.ron")).unwrap_err();
+        assert!(e.to_string().contains("no/such/laws.ron"), "{e}");
+    }
+
+    fn bake_laws() -> crate::bake_laws::BakeLaws {
+        bake_laws_at(&bake_laws_path()).expect("the shipped law file loads")
+    }
+
+    fn bake_laws_at(path: &std::path::Path) -> anyhow::Result<crate::bake_laws::BakeLaws> {
+        crate::bake_laws::BakeLaws::load(path)
     }
 
     /// The level's `speed=` line is the backdrop's own parallax data,
