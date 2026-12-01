@@ -89,13 +89,17 @@ additions to the schema bump the version and carry `#[serde(default)]`;
 
 ## Inside ll_game: the module families as they are
 
-The refactor's target (phases P1–P3, the archived plan at
-`docs/archive/REFACTOR-PLAN.md`) listed these families as
-**directories** (`app/`, `state/`, `level/`, …). The tree holds
-them as **flat module files** declared from the engine's library
-root, `lib.rs`; the binary root `main.rs` is a launcher that calls
-`ll_game::run()`. The families are real; the directories are not.
-This diagram draws the modules as the directory reads — no aspiration.
+The deep refactor (P1–P3, the archived plan at
+`docs/archive/REFACTOR-PLAN.md`) spelled these families as
+**directories** (`app/`, `state/`, `level/`, …). That spelling was
+retired as the target on 2026-12-01: the target **is** the flat
+module files the tree holds, declared from the engine's library root,
+`lib.rs`; the binary root `main.rs` is a launcher that calls
+`ll_game::run()`. The families below are groupings inside that flat
+set, not directories to create, and keeping the file spelling stable
+while Phase D splits the engine root is the decision's whole point —
+nobody moves these files twice. The diagram draws the families as
+groupings and the files as they are.
 
 ```mermaid
 flowchart TD
@@ -184,7 +188,9 @@ The seams that matter, as the code states them:
 
 The planned moves that have NOT happened yet are described honestly in
 "What is built and what is planned" below: chiefly, lifting `App` /
-`World` / `RunState` out of `lib.rs` into the §5 directories.
+`World` / `RunState` out of `lib.rs` into the modules that own them
+(`state.rs`, `world.rs`, `flow.rs`) — as flat module files, as this
+section states.
 
 ## Game flow: boot chain, title card, menu, level switch
 
@@ -374,11 +380,15 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   Options; configuration, the key map, and the level default as data
   (`config.rs`, `keymap.rs`, `levels.ron`); the menu, the boot chain, and
   the death and level-end hand-backs; the level seam as a green test.
-- Planned, not fact: the §5 **directory** layout. `app/` and `state/` do
-  not exist; `App`, `World`, `Game`, `RunState`, and `Args` still live in
-  `lib.rs`, the engine root, alongside the frame loop and the in-module
-  test suite. The module families the diagram draws are the achieved form
-  of P1–P3, not their final spelling. An options screen and key-rebind UI
+- Planned, not fact: the split of the engine root. `App`, `World`,
+  `Game`, `RunState`, and `Args` still live in `lib.rs`, the engine
+  root, alongside the frame loop and the root test module; moving them
+  out to `config.rs`, `harness.rs`, `state.rs`, `flow.rs`, `world.rs`,
+  and `present.rs` is Phase D, not run yet. It lands as **flat module
+  files** — the old **directory** spelling (`app/`, `state/`, `level/`)
+  was retired as the target on 2026-12-01 (dated JOURNAL entry), and
+  the families this doc draws are its achieved form of P1–P3 plus the
+  Phase D modules, never folders. An options screen and key-rebind UI
   are v0.2 scope, not written. ZARIA.02 is cooked but unregistered until
   v0.3 gives it its animals. This documentation split is itself the phase
   in flight: the README still carries most of the laws, and the sibling

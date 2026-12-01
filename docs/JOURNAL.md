@@ -10,6 +10,26 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-01 — The module layout is flat; the directory spelling is retired
+
+The structure plan's D0 decision, taken before Phase D's split runs. It had
+to be taken first: the plan's boxes write **flat module files** (`config.rs`,
+`state.rs`, `flow.rs`, `world.rs`, `present.rs`), while `docs/architecture.md`
+recorded the target as **directories** (`app/`, `state/`, `level/`) and twice
+called lifting `App` / `World` / `RunState` out of the root an undone move into
+them. Doing D1–D9 without settling that would leave code and docs contradicting
+each other on purpose. **Decided: flat.** The tree already holds the engine as
+flat modules under `ll_game/src`, each named by path somewhere in the docs;
+the §Inside ll_game diagram draws those files; flat keeps every `mod` path
+stable while Phase D runs, and moving these files twice is the only way this
+choice gets more expensive. The directory spelling came from the archived deep
+refactor (P1–P3) and is retired as the target — the families stay, as
+groupings; the folders never existed. D0 rewrites the three passages —
+§Inside ll_game's intro, the seam list's closing pointer, and "What is built
+and what is planned" — to say the flat layout IS the target. Trigger to
+reopen: a family outgrows the size budgets (G1) and wants a folder; that is a
+dated decision again, not a silent move.
+
 ## 2026-12-01 — Four records became fixtures, and three format pins stopped needing the game
 
 Phase J's last box, and the one the others were building toward. Its rule —

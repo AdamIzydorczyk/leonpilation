@@ -316,7 +316,7 @@ Never `#[path]` — the default layout is the convention.
 
 ## Phase D — Split `main.rs` (9,424 → ~300 lines)
 
-- [ ] **D0** **DECIDE — a contradiction this plan would otherwise walk into.**
+- [x] **D0** **DECIDE — a contradiction this plan would otherwise walk into.**
   `docs/architecture.md` records the target layout as **directories**
   (`app/`, `state/`, `level/`) and says twice that lifting `App` / `World` /
   `RunState` out of `main.rs` into them is the planned, undone move — §Inside
@@ -333,6 +333,16 @@ Never `#[path]` — the default layout is the convention.
   target and say the directory spelling was dropped, and date it in the JOURNAL.
   If directories win instead, D1-D9 land under `app/`, `state/`, `level/` and
   the diagram is redrawn in the same commits; nothing else here changes.
+  (Landed 2026-12-01 as decided in §Decisions: **flat**. The three passages
+  were rewritten — the §Inside ll_game intro now states the flat layout as
+  the target and retires the directory spelling with its date; the seam
+  list's closing pointer names the owning modules (`state.rs`, `world.rs`,
+  `flow.rs`); "What is built and what is planned" splits the honest two:
+  the root split is Phase D not-run, the directory spelling is retired.
+  `grep -n 'app/\|level/…' docs/architecture.md` now answers only the
+  retired-spelling sentences. Dated JOURNAL entry at the top of the record.
+  Note: C4 landed before this box (the plan's order), so the passages say
+  `lib.rs` where the box text quotes `main.rs`.)
   Commit: `docs[repo][layout]: name the flat module layout as the target`
 
 With D0 taken, the rest of this phase is the split itself.
