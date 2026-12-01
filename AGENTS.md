@@ -1,0 +1,57 @@
+# AGENTS.md — leo-v2
+
+A faithful Rust recompile of the 1997 platformer "Lew Leon" (Longsoft). Four
+crates: `ll_format` (legacy parsers), `ll_cook` (asset cooking, offline),
+`ll_render` (wgpu renderer), `ll_game` (the engine). **Documentation lives in
+`docs/`** — the engine laws there are decisions, not prose; read
+`docs/engine-conventions.md` and the topic doc for what you are changing.
+
+## Commands — every one runs from the workspace root, as written
+
+- Build: `cargo build --workspace`
+- Test: `cargo test --workspace` (windowed tests skip cleanly without a
+  display; the game holds one window at a time)
+- Lint: `cargo clippy --workspace --all-targets` — must be warning-free
+- Pin check (the picture and logs are byte-identical): `./scripts/golden.sh check`
+- Per-level acceptance: `./scripts/accept.sh check` (clean cook, scripted
+  routes; window-verified feel stays human)
+- Cook a level (never hand-edit `assets_cooked/`):
+  `cargo run -q -p ll_cook -- cook --data data --reference <LL_CD> --out assets_cooked --level ZARIA.01`
+  (`<LL_CD>` = the original game's tree; if absent, harnesses announce skips)
+- Play: `cargo run -q -p ll_game -- --level zaria-01`
+
+## Commit grammar — `.githooks/commit-msg` enforces it
+
+Set up once: `git config core.hooksPath .githooks`
+
+- `type[area][part…]: subject` — whole subject line ≤72 chars, first word
+  lowercase, imperative. Types: `feat`, `fix`, `refactor`, `docs`, `test`,
+  `chore`; areas are crates or `repo`/`harness`.
+- `refactor[…]` changes structure ONLY. Any behaviour change is `feat`/`fix`
+  and carries a verification recipe (`--script`/`--shot` commands and their
+  outcome) in the commit body.
+
+## Invariants (binding)
+
+- Faithfulness > tidiness: behaviour, timing, frame-counted laws and the
+  picture itself are the product.
+- A docs law or a ROADMAP `(live: …)` entry that a change would contradict:
+  write an ADR under `docs/adr/` FIRST (see 0001 for the template).
+- `data/` is read-only. The cook→manifest→load contract keeps
+  `FORMAT_VERSION` discipline: additions bump it and carry `#[serde(default)]`.
+- Never edit `assets_cooked/` by hand — regenerate via `ll_cook`.
+- Determinism law: `--script`/`--steps`/`--frames` runs never see films,
+  title or menu; `--frames N` is a measurement (exits after N presented
+  frames).
+- Every record-not-found fallback in `ll_cook` logs at `warn`; a clean cook
+  has no warn lines — the accept harness depends on that holding.
+- Adding a level = its data + one `assets_cooked/levels.ron` entry + its
+  `scripts/recipes/<slug>.sh` — no `ll_game` changes (pinned by
+  `crates/ll_game/tests/level_seam.rs`).
+
+## Don't
+
+- Don't invent CLI flags — the truth is `Args` in `crates/ll_game/src/main.rs`.
+- Don't touch windowed tests without the one-window convention (`GAME_RUN`
+  mutex) and the no-display skip.
+- Don't branch for feature work; everything lands on `main`.

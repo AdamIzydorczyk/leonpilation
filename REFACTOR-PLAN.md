@@ -682,9 +682,19 @@ Skills: `diataxis-docs` (audit + split), `readme-writing` (new entry README),
       `git tag` exactly (only v0.0 tagged — the ROADMAP answers "what is
       built, what is next"). Player keys kept; every law moved to its
       topic doc with a link, per the inventory.)
-- [ ] AGENTS.md at repo root: build/test/lint commands, commit grammar,
+- [x] AGENTS.md at repo root: build/test/lint commands, commit grammar,
       invariants from §4, "docs live in docs/" (docs-for-ai rules: terse,
       every command runs as written).
+      (59 lines. Every command run as written: build rc=0; test 15 targets
+      green; clippy 0 warnings; golden.sh check and accept.sh check green;
+      `cargo run -q -p ll_game -- --level zaria-01` alive under a bounded
+      probe; the cook recipe verified today. Carries: the grammar the
+      commit-msg hook enforces (it rejected one subject this very phase —
+      it works), the §4 invariants verbatim in spirit (faithfulness first,
+      ADR-before-contradiction, read-only data, FORMAT_VERSION, never
+      hand-edit bundles, the determinism law, warn-is-a-fallback), the
+      P6 level-addition seam with its pinning test, and "documentation
+      lives in docs/".)
 - [ ] ROADMAP: leave the version-goal structure; add cross-links from v0.2 to
       the new menu docs.
 Exit: no doc file > ~500 lines except the journal; every README command runs;
