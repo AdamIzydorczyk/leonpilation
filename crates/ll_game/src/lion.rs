@@ -2240,80 +2240,7 @@ impl Lion {
             return;
         }
 
-        // In the water: `A_WPAD`, then the `A_WYJSCIE` it hands to. Both
-        // are `F=0,0 G=0,0` with their rows under `lock`, so the laws of
-        // the platformer are simply not running — no gravity, no walk, no
-        // jump, no grip; the body stays where the trigger found it and
-        // the art plays its rows. Neither state has any way out but its
-        // own length (`AC_BREAK_NEXT`), and the one that ends hands to
-        // `A_DRAP` — which is what this engine's ordinary ground state
-        // already draws. The caller applies the exit state's commands.
-        if self.dive_ticks > 0 {
-            self.dive_ticks -= 1;
-            self.dive_done += 1;
-            // Taken in by one of the engine's columns, the body goes down
-            // with that column's water until it reaches the pool; taken in
-            // by the level's own region it holds, exactly as the states'
-            // `lock` rows and their `G=0,0` say. See `Water::carries_to`.
-            if let Some(to) = self.dive_carry_to {
-                self.y = if self.y < to {
-                    (self.y + COLUMN_CARRY_PX_PER_S * PHYS_DT).min(to)
-                } else {
-                    self.y
-                };
-            }
-            if self.dive_ticks == 0 {
-                self.dive_done = 0;
-                self.dive_carry_to = None;
-                self.exit_ticks = self.exit_len;
-                // The state's own first rows are commands, not art, and
-                // they run before its first frame: `pos 1020,692` puts the
-                // lion back at the near bank of its pool. Nothing in the
-                // engine chose that place.
-                if let Some((px, py)) = self.water.and_then(|w| w.exit_pos) {
-                    // The authored point is at the left edge of the pool,
-                    // over water: the level's own ground lines do not reach
-                    // there — the bank's polyline ends at (984,686), 36 px
-                    // to the left — and the state's frames are the lion
-                    // hauling himself out. ENGINE READING: stand him on the
-                    // nearest authored ground; if the level's ground is not
-                    // that close, `pos` is applied exactly as written and
-                    // physics answers the rest.
-                    let (sx, sy) = match terrain.nearest_surface(px, py, EXIT_GROUND_REACH) {
-                        Some((gx, gy)) if (gx - px, gy - py) != (0.0, 0.0) => {
-                            log::info!(
-                                "A_WYJSCIE's exit ({px:.0},{py:.0}) has no ground at its own x: standing on the authored bank at ({gx:.0},{gy:.0})"
-                            );
-                            (gx, gy)
-                        }
-                        _ => {
-                            log::info!("A_WYJSCIE puts the lion at its authored exit ({px:.0},{py:.0})");
-                            (px, py)
-                        }
-                    };
-                    self.x = sx;
-                    self.y = sy;
-                }
-                // That state's other command is the turn: `A_WYJSCIE`
-                // writes `ldir`, and the way out always leaves him facing
-                // left — the level's near bank is the only ground its own
-                // lines reach from that point. `A_WPAD`, the fall in,
-                // writes no direction at all and keeps whichever way he was
-                // going: see `Water::exit_left`.
-                if self.water.is_some_and(|w| w.exit_left) {
-                    self.facing = Facing::Left;
-                }
-            }
-            return;
-        }
-        if self.exit_ticks > 0 {
-            self.exit_ticks -= 1;
-            self.dive_done += 1;
-            if self.exit_ticks == 0 {
-                // Both water states are over: the next body of water he
-                // is taken into asks for its own cost. See `dive_paid`.
-                self.dive_paid = false;
-            }
+        if self.step_swim(terrain) {
             return;
         }
 
@@ -2953,6 +2880,86 @@ impl Lion {
     /// sheet: the two of them, gone.
     fn step_departed(&mut self) -> bool {
         self.departed
+    }
+
+    /// In the water: `A_WPAD`, then the `A_WYJSCIE` it hands to. Both
+    /// are `F=0,0 G=0,0` with their rows under `lock`, so the laws of
+    /// the platformer are simply not running — no gravity, no walk, no
+    /// jump, no grip; the body stays where the trigger found it and
+    /// the art plays its rows. Neither state has any way out but its
+    /// own length (`AC_BREAK_NEXT`), and the one that ends hands to
+    /// `A_DRAP` — which is what this engine's ordinary ground state
+    /// already draws. The caller applies the exit state's commands.
+    fn step_swim(&mut self, terrain: &Terrain) -> bool {
+        if self.dive_ticks > 0 {
+            self.dive_ticks -= 1;
+            self.dive_done += 1;
+            // Taken in by one of the engine's columns, the body goes down
+            // with that column's water until it reaches the pool; taken in
+            // by the level's own region it holds, exactly as the states'
+            // `lock` rows and their `G=0,0` say. See `Water::carries_to`.
+            if let Some(to) = self.dive_carry_to {
+                self.y = if self.y < to {
+                    (self.y + COLUMN_CARRY_PX_PER_S * PHYS_DT).min(to)
+                } else {
+                    self.y
+                };
+            }
+            if self.dive_ticks == 0 {
+                self.dive_done = 0;
+                self.dive_carry_to = None;
+                self.exit_ticks = self.exit_len;
+                // The state's own first rows are commands, not art, and
+                // they run before its first frame: `pos 1020,692` puts the
+                // lion back at the near bank of its pool. Nothing in the
+                // engine chose that place.
+                if let Some((px, py)) = self.water.and_then(|w| w.exit_pos) {
+                    // The authored point is at the left edge of the pool,
+                    // over water: the level's own ground lines do not reach
+                    // there — the bank's polyline ends at (984,686), 36 px
+                    // to the left — and the state's frames are the lion
+                    // hauling himself out. ENGINE READING: stand him on the
+                    // nearest authored ground; if the level's ground is not
+                    // that close, `pos` is applied exactly as written and
+                    // physics answers the rest.
+                    let (sx, sy) = match terrain.nearest_surface(px, py, EXIT_GROUND_REACH) {
+                        Some((gx, gy)) if (gx - px, gy - py) != (0.0, 0.0) => {
+                            log::info!(
+                                "A_WYJSCIE's exit ({px:.0},{py:.0}) has no ground at its own x: standing on the authored bank at ({gx:.0},{gy:.0})"
+                            );
+                            (gx, gy)
+                        }
+                        _ => {
+                            log::info!("A_WYJSCIE puts the lion at its authored exit ({px:.0},{py:.0})");
+                            (px, py)
+                        }
+                    };
+                    self.x = sx;
+                    self.y = sy;
+                }
+                // That state's other command is the turn: `A_WYJSCIE`
+                // writes `ldir`, and the way out always leaves him facing
+                // left — the level's near bank is the only ground its own
+                // lines reach from that point. `A_WPAD`, the fall in,
+                // writes no direction at all and keeps whichever way he was
+                // going: see `Water::exit_left`.
+                if self.water.is_some_and(|w| w.exit_left) {
+                    self.facing = Facing::Left;
+                }
+            }
+            return true;
+        }
+        if self.exit_ticks > 0 {
+            self.exit_ticks -= 1;
+            self.dive_done += 1;
+            if self.exit_ticks == 0 {
+                // Both water states are over: the next body of water he
+                // is taken into asks for its own cost. See `dive_paid`.
+                self.dive_paid = false;
+            }
+            return true;
+        }
+        false
     }
 }
 
