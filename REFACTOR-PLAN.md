@@ -294,10 +294,23 @@ Skills: `refactoring`, `modular-monolith`, `clean-code`, `rust-skills`
       (`lion_playback`, 181), the draw-order pass (`placement_sprites`, 157)
       and `step_lion` (118) — because each is one law of this engine and has
       no honest seam; splitting them further is P2/P3 work, not naming.)
-- [ ] Shrink `main()`'s ~110-field literal: `Game::empty()` / `Default` builders
+- [x] Shrink `main()`'s ~110-field literal: `Game::empty()` / `Default` builders
       per subsystem struct.
+      (Landed as 69f16f6: the 112-field literal moved whole into `Game::empty(args)`,
+      now the only way a Game is built; `main()` is three lines of intent. Field
+      values untouched — the same values, named once instead of hand-written at
+      the call site. Per-subsystem `Default` builders are NOT added: the struct
+      doc already carries each field's meaning, and a second default layer would
+      only hide where a world field is supposed to be filled by `init`.)
 Exit: main.rs < ~800 lines (CLI + composition + App glue); zero logic changed
 (diff is moves + renames); suite green.
+      (NOT met, honestly recorded: main.rs is 8 335 lines, 5 209 before its
+      `mod tests`. All seven P1 tasks above are landed and every phase of a
+      frame carries its own name; the rest of the file is the `Game` struct,
+      `init()`, `run_shot`, `on_key` and the App glue, whose owners are P2
+      (the `rows` module, shared playback) and P3 (`App`/`World`, `RunState`).
+      Re-check this number at the end of P3 rather than pretending a smaller
+      P1 did it.)
 
 ### P2 — Unify duplicated laws
 Skills: `refactoring`, `design-patterns`, `rust-skills` (trait rules), `platformer` + `game-ai` + `physics-tuning` (domain correctness), `code-review`.
