@@ -175,6 +175,10 @@ The seams that matter, as the code states them:
   `--config` file, then the command line. `keymap.rs` is the data table of
   what a key can mean; `inputs.rs` feeds the same step input the keyboard
   would for `--script` scenarios.
+- `harness.rs` is the measurement path out of the frame loop: the settle
+  a scripted scenario ends with, the step a run stops ON (`sim_target`,
+  named once so the loop and the exit check cannot answer apart), the
+  windowless `--shot` still, and the exit condition (`Game::done`).
 - `levels.rs` is the catalog (which levels exist, which one is the
   default); `assets.rs` loads one bundle into GPU textures behind the
   version gate; `level_build.rs` is the one classification pass that turns
@@ -384,9 +388,9 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
 - Planned, not fact: the split of the engine root. `App`, `World`,
   `Game`, and `RunState` still live in `lib.rs`, the engine
   root, alongside the frame loop and the root test module; moving them
-  out to `harness.rs`, `state.rs`, `flow.rs`, `world.rs`,
+  out to `state.rs`, `flow.rs`, `world.rs`,
   and `present.rs` is Phase D, not run yet (`config.rs` took the launch
-  surface on 2026-12-01). It lands as **flat module
+  surface and `harness.rs` the measurement path on 2026-12-01). It lands as **flat module
   files** — the old **directory** spelling (`app/`, `state/`, `level/`)
   was retired as the target on 2026-12-01 (dated JOURNAL entry), and
   the families this doc draws are its achieved form of P1–P3 plus the

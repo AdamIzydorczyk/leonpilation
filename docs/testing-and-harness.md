@@ -441,6 +441,10 @@ The truth is `Args` in `crates/ll_game/src/config.rs`; flags marked
 *hidden* are hidden from `--help` but real and documented here. Underscores
 in a field name become dashes (`dry_falls` → `--dry-falls`). Precedence
 for anything a `--config` file can also name: code default → file → flag.
+The code of the measurement path itself — the step a run stops ON
+(`sim_target` and the scenario settle), the windowless `--shot` still,
+and the run's exit condition (`done`) — lives in
+`crates/ll_game/src/harness.rs`.
 
 ### The level and the launch
 

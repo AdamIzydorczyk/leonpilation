@@ -360,9 +360,15 @@ With D0 taken, the rest of this phase is the split itself.
   home changed — behaviour none). AGENTS.md and the flag table now name
   `config.rs`; architecture.md's seam list moves the launch-surface
   sentence to the `config.rs` bullet. 398 tests before and after.)
-- [ ] **D2** `sim_target`, `run_shot`, `done` → `harness.rs`;
+- [x] **D2** `sim_target`, `run_shot`, `done` → `harness.rs`;
   `docs/testing-and-harness.md` names the new home. ~200 lines.
   `refactor[game][harness]: the measurement path out of the frame loop`
+  (Landed 2026-12-01: `SCRIPT_SETTLE_TICKS` moved with `sim_target`, the
+  constant it feeds, and `a_scripted_scenario_ends_on_one_exact_step`
+  moved with the code it tests. `sim_target`, `run_shot`, `done` gained
+  the `pub(crate)` the new distance needs — behaviour none. The flag
+  reference now names `harness.rs` as the measurement path's code home.
+  398 tests before and after.)
 - [ ] **D3** `RunState` (1417), `Game` struct (1331), `MenuFrame`, `TitleShow`
   → `state.rs`; the flow diagram note in `docs/architecture.md` §Game flow.
   ~150 lines. `refactor[game][state]: the run-state table out of main`

@@ -37,6 +37,7 @@ pub mod gadgets;
 pub mod inputs;
 pub mod films;
 pub mod follow;
+pub mod harness;
 pub mod items;
 pub mod keymap;
 pub mod level_build;
@@ -63,6 +64,7 @@ use entities::{
     start_wind,
 };
 use gadgets::Gadget;
+use harness::{run_shot, sim_target};
 use inputs::Script;
 use items::{Inventory, ItemKind, WorldItem};
 use keymap::{KeyAction, KeyMap};
@@ -3882,189 +3884,6 @@ impl Game {
             self.world.sound.play_music();
         }
     }
-
-    fn done(&self) -> bool {
-        // A level that is winning plays its own ending out: no
-        // frame count or step target cuts the departure short.
-        if self.ending_level() {
-            return false;
-        }
-        if self.app.args.frames.is_some_and(|max| self.frame_count >= max) {
-            return true;
-        }
-        // The step boundary is the loop's to hold (`sim_target`), so by
-        // the time this is read the count is exactly the target, and a
-        // second capture of the same state draws the same picture.
-        self.phys_steps >= sim_target(self.app.args.steps.as_ref(), self.script.as_ref())
-    }
-}
-
-/// The settle after a scripted scenario, in physics ticks.
-///
-/// Two seconds of the fixed step, said AS a count and not as
-/// `2.0 / PHYS_DT`: that division runs at f32, which answers
-/// 240.00000003, and the plain `as u64` cast then truncates it back to
-/// 239 — one tick of the scenario's own end decided by a rounding
-/// error.
-const SCRIPT_SETTLE_TICKS: u64 = 240;
-
-/// The step a run stops ON — its end of the simulation.
-///
-/// Named once on purpose: two places each answering "have we reached the
-/// end?" from their own comparison let the run stop one step SHORT of
-/// the scripted end on some frames and exactly on it on others, so two
-/// runs of one `--script` scenario ended a step apart — the lion a fifth
-/// of a pixel elsewhere, the water of a fall on another row — and their
-/// `--shot` files got different hashes. A free function of two fields
-/// rather than a method: `frame` must read it before the simulation's
-/// field borrows begin.
-fn sim_target(steps: Option<&u64>, script: Option<&Script>) -> u64 {
-    match steps {
-        Some(&max) => max,
-        // A scripted scenario ends on its own: scenario + settle.
-        None => script.map_or(u64::MAX, |sc| sc.end_tick() + SCRIPT_SETTLE_TICKS),
-    }
-}
-
-/// Offscreen full-world still: draws the whole level once and saves it,
-/// so placements can be checked without a window or a playtest.
-fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
-    let mut renderer = pollster::block_on(Renderer::new())?;
-    let level = assets::load(&mut renderer, args.bundle())?;
-    let (ww, wh) = world_size(&level);
-    let (sx, sy) = spawn_point(args, &level);
-    let lion = Lion::new(sx, sy);
-
-    let mut sprites: Vec<Sprite> = Vec::new();
-    if !args.no_bg {
-        // Same placement math as the window: a camera covering the whole
-        // world is exactly what the still shows.
-        let shot_cam = FollowCam::new(ww * 0.5, wh * 0.5, ww, wh, ww, wh);
-        for layer in &level.manifest.layers {
-            let Some(tex) = level.layers.get(&layer.name) else { continue };
-            let (lw, lh) = (layer.size.w, layer.size.h);
-            for [x, y] in backdrop_tiles(layer, &shot_cam, wh) {
-                sprites.push(Sprite {
-                    tex: *tex,
-                    src: [0, 0, lw, lh],
-                    dst: [x, y, lw as f32, lh as f32],
-                    mode: SpriteMode::Normal,
-                });
-            }
-        }
-    }
-    // Optional headless simulation: advance every creature on the fixed
-    // step before capturing, so movement can be verified without a
-    // window (`--sim 12`).
-    let water_tracks = build_water_tracks(&level);
-    let mut ground = level.manifest.ground.polylines.clone();
-    ground.extend(palm_platforms(&level));
-    let terrain = {
-        let mut t = terrain::Terrain::from_polylines(
-            &ground,
-            level.manifest.level.world_size.h as f32,
-        );
-        t.add_walls(&level_walls(&level));
-        t
-    };
-    // The same one build pass the window runs: ownership once, animals
-    // through it.
-    let owners = ownership(&level.manifest.objects);
-    let mut creatures = actors(&level, &owners);
-    let lion_pos = (lion.x, lion.y);
-    let ticks = (args.sim / PHYS_DT).round() as u64;
-    for t in 0..ticks {
-        for c in &mut creatures {
-            c.step(PHYS_DT, &terrain, lion_pos, true, wh);
-            if let Some(obj) = level.manifest.objects.get(c.src_index) {
-                c.advance_playback(obj, PHYS_DT);
-            }
-        }
-        if t % 120 == 0 {
-            log::debug!("sim t={:.1}s creatures={}", t as f32 * PHYS_DT, creature_states(&creatures, &level.manifest.objects));
-        }
-    }
-    log::info!("sim done t={}s {}", args.sim, creature_states(&creatures, &level.manifest.objects));
-
-    let order = draw_order(&level.manifest.objects);
-    for &i in &order {
-        let obj = &level.manifest.objects[i];
-        if obj.attached_to.is_some() {
-            // A picture authored inside an animal's own record belongs to
-            // the end of that animal. Nothing is defeated in this headless
-            // view — no lion, no blows — so nothing has been left behind.
-            continue;
-        }
-        if args.no_bg && is_decor(obj) {
-            continue; // the test view draws no painted scenery
-        }
-        if owners[i] == Owner::Actor {
-            // Live body once simulated (`--sim`); the rest pose at the
-            // authored position otherwise — the bottom-line anchor
-            // reproduces the authored placement exactly.
-            let c = creatures.iter().find(|c| c.src_index == i);
-            let (anim_i, frame, mirrored, x, y) = match c {
-                Some(c) => {
-                    let (a, f, m) = c.current_frame(obj);
-                    (a, f, m, c.x, c.y)
-                }
-                None => {
-                    let anim_i = obj.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
-                    let frame = creatures::rest_frame(obj);
-                    let h = sheet_frame(&level, &obj.anims[anim_i].sheet, frame).map_or(0, |f| f.h);
-                    // Rest pose faces left (the authored `-n` natural
-                    // pose): drawn unflipped. Swimmers draw as
-                    // authored, never flipped.
-                    let mirrored = !creatures::is_swimmer(obj) && !obj.anims[anim_i].mirrored;
-                    let foot = obj.pos.y as f32 + h as f32;
-                    (anim_i, frame, mirrored, obj.pos.x as f32, foot)
-                }
-            };
-            if creatures::is_swimmer(obj) {
-                // Swimmers are pinned to the pond line through their
-                // water track; `y` equals pos.y for a resting swimmer.
-                let origin_y = c.map_or(obj.pos.y as f32, |_| y);
-                let sheet = &obj.anims[anim_i].sheet;
-                let ring = water_tracks
-                    .get(sheet)
-                    .and_then(|t| t.get(frame))
-                    .copied()
-                    .unwrap_or(0);
-                sprites.extend(swimmer_sprites(&level, ring, sheet, frame, mirrored, x, origin_y));
-                continue;
-            }
-            if let Some(spr) = actor_sprite(&level, &obj.anims[anim_i].sheet, frame, mirrored, x, y)
-            {
-                sprites.push(spr);
-            }
-            continue;
-        }
-        let anim = obj.anims.first();
-        let (frame, mirrored) =
-            anim.map_or((0, false), |a| (a.frame as usize, a.mirrored));
-        if let Some(spr) = object_sprite(&level, obj, frame, mirrored) {
-            sprites.push(spr);
-        }
-    }
-    // Same test view as the window: with the backdrops off (or with
-    // --ground asked for), the ground draws as solid lines.
-    if args.no_bg || args.ground {
-        let dtex = renderer.upload_rgba("debug-px", 1, 1, &[255, 60, 60, 255]);
-        sprites.extend(ground_line_sprites(&ground, dtex));
-    }
-    // A whole-level picture has no effects running: it simulates nothing.
-    if let Some(spr) = lion_sprite(&level, &lion, 0, None, SpriteMode::Normal) {
-        sprites.push(spr);
-    }
-
-    let (pw, ph) = (ww as u32, wh as u32);
-    let target = renderer.create_render_target("shot", pw, ph);
-    let camera = Camera::new(0.0, 0.0, ww, wh);
-    renderer.draw(&target, &camera, &sprites);
-    let rgba = renderer.read_rgba(&target)?;
-    image::save_buffer(path, &rgba, pw, ph, image::ColorType::Rgba8)?;
-    log::info!("wrote {}/{}", path.display(), pw);
-    Ok(())
 }
 
 fn world_size(level: &LevelAssets) -> (f32, f32) {
@@ -8680,32 +8499,6 @@ mod tests {
         // A frame shorter than the repeat still draws its whole box.
         let short = column_pieces(4, P, 13.0);
         assert_eq!(short.iter().map(|p| p.1).sum::<u32>(), 4);
-    }
-
-    /// A scripted scenario ends on exactly one step — the end of its
-    /// last segment plus the 2 s settle — and the loop and `done()` read
-    /// that same number. They used to answer the question separately,
-    /// and the run then stopped one step short of the scripted end on
-    /// some frames: two runs of one scenario, same `--steps`, ended with
-    /// the lion 0.2 px apart.
-    #[test]
-    fn a_scripted_scenario_ends_on_one_exact_step() {
-        let sc = Script::parse("e,e,x1.2,i0.2,x,i2").unwrap();
-        let end = sc.end_tick();
-        assert_eq!(SCRIPT_SETTLE_TICKS, 2 * 120, "2 s of the fixed step");
-        assert_eq!(
-            sim_target(None, Some(&sc)),
-            end + SCRIPT_SETTLE_TICKS,
-            "the settle is 2 s of the fixed step — a COUNT, and this is \
-             the ONLY stop (the float form `2.0 / PHYS_DT as u64` truncates \
-             to 239 and cut the scenario a tick short)"
-        );
-        assert_eq!(
-            sim_target(Some(&1100), Some(&sc)),
-            1100,
-            "--steps wins, and it is the step the run stops ON"
-        );
-        assert_eq!(sim_target(None, None), u64::MAX, "playing has no end");
     }
 
     /// Which row of the strip's repeat a column tiling shows at height
