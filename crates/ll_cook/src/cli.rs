@@ -61,7 +61,9 @@ enum Cli {
     },
     /// Write every named record of a container into its own file, with a
     /// MANIFEST.ron recording the original, its SHA-256, and what each
-    /// record is (J2a: the record-level inputs, vendored byte-for-byte).
+    /// record is. With `--slice`, write ONE record (or one inside an
+    /// index block) instead, for a test fixture, and record it in
+    /// FIXTURES.ron with the container, the offset and the length.
     Extract {
         /// The container to read (e.g. the original's LEVELDES).
         #[arg(long)]
@@ -69,6 +71,14 @@ enum Cli {
         /// Output root for the records and the manifest.
         #[arg(long, default_value = "data/original")]
         out: PathBuf,
+        /// `RECORD=OUT_PATH` — the record's name, or `BLOCK/RECORD` for
+        /// one inside an index block, and the file to write it under the
+        /// output root. Repeatable. The bytes are the record verbatim;
+        /// `FIXTURES.ron` beside them says which container, which offset
+        /// and what length, so the file can be re-made and checked
+        /// against the original instead of trusted.
+        #[arg(long = "slice", value_name = "RECORD=OUT")]
+        slice: Vec<String>,
     },
 }
 
@@ -95,7 +105,7 @@ pub fn run() -> i32 {
             &level,
             &bake_laws,
         ),
-        Cli::Extract { container, out } => extract_cmd(&container, &out),
+        Cli::Extract { container, out, slice } => extract_cmd(&container, &out, &slice),
     };
     match result {
         Ok(()) => 0,
@@ -144,7 +154,29 @@ fn cook_cmd(
     Ok(())
 }
 
-fn extract_cmd(container: &Path, out: &Path) -> Result<()> {
+fn extract_cmd(container: &Path, out: &Path, slices: &[String]) -> Result<()> {
+    if !slices.is_empty() {
+        let specs: Vec<crate::extract::SliceSpec> =
+            slices.iter().map(|s| crate::extract::parse_slice_spec(s)).collect::<Result<_>>()?;
+        let m = crate::extract::extract_slices(container, out, &specs)?;
+        let name = crate::extract::container_name(container);
+        let source = m
+            .sources
+            .iter()
+            .find(|s| s.container == name)
+            .ok_or_else(|| anyhow::anyhow!("no source for {name} in the fixture manifest"))?;
+        let n = specs.len();
+        println!(
+            "sliced {n} record{} from {} ({} bytes, sha256 {}) under {}; they are named in {}",
+            if n == 1 { "" } else { "s" },
+            source.container,
+            source.size,
+            source.sha256,
+            out.display(),
+            out.join(crate::extract::FIXTURES_FILE).display(),
+        );
+        return Ok(());
+    }
     let m = crate::extract::extract(container, out)?;
     println!(
         "extracted {} records from {} ({} bytes, sha256 {}) to {}",
@@ -157,7 +189,8 @@ fn extract_cmd(container: &Path, out: &Path) -> Result<()> {
     Ok(())
 }
 
-fn cat(file: PathBuf, block: String, record: String) -> Result<()> {    let bytes = read(&file)?;
+fn cat(file: PathBuf, block: String, record: String) -> Result<()> {
+    let bytes = read(&file)?;
     let c = llrs::Container::parse(&bytes).context("parsing container")?;
     let slot = cook::find_record(&c, &block, &record).map_err(|e| anyhow::anyhow!("{e}"))?;
     let payload = cook::payload(&c, &slot).map_err(|e| anyhow::anyhow!("{e}"))?;
