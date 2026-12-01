@@ -274,9 +274,13 @@ Skills: `refactoring`, `modular-monolith`, `clean-code`, `rust-skills`
       picture, not entity. object_animator, power_effects/grant and
       animal_left_behind stay until their owners (P2 playback, powers, combat)
       are drawn.)
-- [ ] `level_build` module: `init()`'s per-world construction + the
+- [x] `level_build` module: `init()`'s per-world construction + the
       classification predicates → one ownership pass producing owned entities
       (kills the `machine_owns` scatter).
+      (Landed as f9a1e7e: level_build.rs holds the builders and ONE table,
+      Owner::owner_of/ownership, computed once per level and asked by name
+      everywhere; machinery_of/machine_owns fold into its arms, both docs
+      preserved. Behaviour proven unchanged by the suite + golden anchors.)
 - [ ] `Game::frame()` → named phases (`physics_tick`, `advance_playback`,
       `follow_camera`, `build_frame`, `present`, `check_run_end`); each ≤ ~120 lines.
 - [ ] Shrink `main()`'s ~110-field literal: `Game::empty()` / `Default` builders
