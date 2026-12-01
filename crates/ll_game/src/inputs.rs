@@ -26,6 +26,12 @@
 //! Example — ride the opening catapult and get thrown to the ladder:
 //! `w0.4,i0.2,j0.55,i2.5,w1.5` (approach the plant, stop, hop onto
 //! it, stand through the catch and release, walk left).
+//!
+//! The intent each verb names is the same list the keyboard binds to
+//! keys: [`crate::keymap::KeyAction`], whose every variant names the
+//! verb that carries it. What both copies must feed — the `StepInput`
+//! footprint per intent — is pinned by the shared-contract test
+//! `every_verb_moves_exactly_the_fields_the_keyboard_moves` below.
 
 use crate::lion::{StepInput, PHYS_DT};
 

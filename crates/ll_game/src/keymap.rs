@@ -1,0 +1,452 @@
+//! The key map as data (REFACTOR-PLAN P4): one table names what a key
+//! can MEAN and which physical keys mean it. `on_key` asks this map for
+//! the intent a key carries and applies it to the run's state; the
+//! `--script` DSL (`inputs.rs`) is the OTHER half of the same law — its
+//! verbs feed the `StepInput` contract every verb's footprint is pinned
+//! by (`inputs::tests::every_verb_moves_exactly_the_fields_the_keyboard_moves`)
+//! — and each action below names the verb that carries the same intent,
+//! so the two copies can be read against one vocabulary.
+//!
+//! The shipped bindings are the `DEFAULT_BINDINGS` table; a `--config`
+//! file may rebind any action (the file replaces an action's keys
+//! whole, and everything it does not name keeps the shipped default).
+//! What an action DOES — which latch or held flag it sets — stays in
+//! `on_key`, at the state it changes; this module owns only what a key
+//! MEANS.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::Path;
+
+use winit::keyboard::KeyCode;
+
+/// What a physical key can MEAN, named by intent and never by key
+/// (`input-systems` skill: gameplay reads named actions, bindings are
+/// the data). Each doc says what the key does in the run and, where
+/// one exists, the `--script` verb that carries the same intent.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
+pub enum KeyAction {
+    /// Walk left; the key's STATE is all the fixed step reads.
+    /// DSL verb: `a`.
+    MoveLeft,
+    /// Walk right; the key's STATE is all the fixed step reads.
+    /// DSL verb: `w`.
+    MoveRight,
+    /// The climb grip on an extended ladder/rope, and the look-up
+    /// pose elsewhere (`Lion::up_intent` → `A_LOOKUP`). Space is the
+    /// ONLY jump key. DSL verbs: `u` (and the climb half of `j`).
+    MoveUp,
+    /// The way down a ladder/rope. DSL verb: `d`.
+    MoveDown,
+    /// The jump: a press, and the key held while down (a short hold
+    /// taps a low hop). DSL verb: `j`.
+    Jump,
+    /// The equipment cycle is an edge action: one switch per press,
+    /// so held-key auto-repeat must not blur it. Tab is the primary
+    /// key; E/Q are there in case the window manager takes Tab away
+    /// from the game. DSL verb: `e`.
+    Equip,
+    /// Using the held tool: a press is an edge action, so a held key
+    /// cannot fire the level's switch over and over — but the key's
+    /// STATE is kept, because the records raise their attack chains
+    /// at EVERY row on `K_FIRE` and the reference build matches those
+    /// against the live key (`ll_play.c::live_bits_with`): held = the
+    /// asking goes on. DSL verb: `x`, and the held direction key of
+    /// the capital verbs `W`/`A` is this law's asking half.
+    Use,
+    /// The throw key (`K_ALT` of his records): a press only. The
+    /// state that answers it is one gesture with its own rows, so
+    /// holding the key asks for one gesture, not a longer one.
+    /// DSL verb: `t`.
+    Throw,
+    /// Show/hide the ground-polyline overlay — a debug switch.
+    ToggleGround,
+    /// Backdrop layers off/on — the test switch the user asked for,
+    /// so the level can be judged with nothing painted behind it.
+    ToggleBackdrop,
+    /// Zoom out one step (the picture's shape and the 16:9 frame are
+    /// untouched; only the world pixels per screen pixel changes).
+    ZoomOut,
+    /// Zoom in one step. Idle under `--world-view`: the frame IS the
+    /// level there (see `Args::world_view`).
+    ZoomIn,
+    /// Put the lion back at the level's spawn (the scenario switch).
+    ResetLion,
+    /// Fullscreen. What changes here is the WINDOW's shape and
+    /// nothing else: the picture keeps ITS 16:9 shape and takes
+    /// black margin on a panel of another one, so fullscreen cannot
+    /// stretch the game (2026-11-30, the user: "full screen not
+    /// works propertly it change proportion of screen, by default it
+    /// should be static").
+    ToggleFullscreen,
+    /// The music key: one press hushes the level's tune, the next
+    /// brings it back at its own start. Nothing else moves — the
+    /// tune is sound, and sound never touches the simulation.
+    ToggleMusic,
+    /// Let go of the window.
+    Quit,
+}
+
+impl KeyAction {
+    /// The config file's name for this action — one word per concept,
+    /// snake_case like every other config key in this engine.
+    fn config_name(self) -> &'static str {
+        match self {
+            Self::MoveLeft => "move_left",
+            Self::MoveRight => "move_right",
+            Self::MoveUp => "move_up",
+            Self::MoveDown => "move_down",
+            Self::Jump => "jump",
+            Self::Equip => "equip",
+            Self::Use => "use_tool",
+            Self::Throw => "throw",
+            Self::ToggleGround => "toggle_ground",
+            Self::ToggleBackdrop => "toggle_backdrop",
+            Self::ZoomOut => "zoom_out",
+            Self::ZoomIn => "zoom_in",
+            Self::ResetLion => "reset_lion",
+            Self::ToggleFullscreen => "toggle_fullscreen",
+            Self::ToggleMusic => "toggle_music",
+            Self::Quit => "quit",
+        }
+    }
+}
+
+/// The shipped map: every key `on_key` answered before the map became
+/// data (REFACTOR-PLAN P4), and the law each group carries. The
+/// characterization table `tests::the_default_map_is_the_shipped_key_law`
+/// pins exactly these pairs; changing one is a deliberate change of
+/// the shipped key law.
+const DEFAULT_BINDINGS: &[(KeyAction, &[KeyCode])] = &[
+    // Walk and climb keys: arrows and WASD — physical positions, so
+    // the layout's letters (AZERTY's A is QWERTY's) cannot move the
+    // lion to another direction.
+    (KeyAction::MoveLeft, &[KeyCode::ArrowLeft, KeyCode::KeyA]),
+    (KeyAction::MoveRight, &[KeyCode::ArrowRight, KeyCode::KeyD]),
+    (KeyAction::MoveUp, &[KeyCode::ArrowUp, KeyCode::KeyW]),
+    (KeyAction::MoveDown, &[KeyCode::ArrowDown, KeyCode::KeyS]),
+    // Space is the ONLY jump key (see `KeyAction::Jump`).
+    (KeyAction::Jump, &[KeyCode::Space]),
+    (KeyAction::Equip, &[KeyCode::Tab, KeyCode::KeyE, KeyCode::KeyQ]),
+    (KeyAction::Use, &[KeyCode::KeyX]),
+    (KeyAction::Throw, &[KeyCode::KeyT]),
+    (KeyAction::ToggleGround, &[KeyCode::KeyG]),
+    (KeyAction::ToggleBackdrop, &[KeyCode::KeyB]),
+    (KeyAction::ZoomOut, &[KeyCode::Minus]),
+    (KeyAction::ZoomIn, &[KeyCode::Equal, KeyCode::NumpadAdd]),
+    (KeyAction::ResetLion, &[KeyCode::KeyR]),
+    (KeyAction::ToggleFullscreen, &[KeyCode::F11]),
+    (KeyAction::ToggleMusic, &[KeyCode::KeyM]),
+    (KeyAction::Quit, &[KeyCode::Escape]),
+];
+
+/// The built map: which intent a physical key carries.
+#[derive(Clone)]
+pub struct KeyMap {
+    by_key: HashMap<KeyCode, KeyAction>,
+}
+
+impl KeyMap {
+    /// The shipped defaults.
+    #[must_use]
+    pub fn defaults() -> Self {
+        let mut by_key = HashMap::new();
+        for (action, keys) in DEFAULT_BINDINGS {
+            for &key in *keys {
+                by_key.insert(key, *action);
+            }
+        }
+        Self { by_key }
+    }
+
+    /// What this physical key MEANS, if it means anything.
+    #[must_use]
+    pub fn action(&self, code: KeyCode) -> Option<KeyAction> {
+        self.by_key.get(&code).copied()
+    }
+
+    /// Replace the keys of the actions named in `overrides` WHOLE:
+    /// their shipped bindings go away, the listed ones take their
+    /// place. A key two actions then claim is refused with both names
+    /// — the map stays one intent per key, whatever the file said —
+    /// and a refusal changes nothing at all, so a bad config cannot
+    /// half-apply.
+    pub fn rebind(&mut self, overrides: BTreeMap<KeyAction, Vec<KeyCode>>) -> Result<(), String> {
+        let mut next = self.by_key.clone();
+        next.retain(|_, action| !overrides.contains_key(action));
+        for (action, keys) in overrides {
+            for key in keys {
+                if let Some(taken_by) = next.insert(key, action) {
+                    return Err(format!(
+                        "{} and {} would both answer {} ({})",
+                        action.config_name(),
+                        taken_by.config_name(),
+                        key_name(key),
+                        action.config_name()
+                    ));
+                }
+            }
+        }
+        self.by_key = next;
+        Ok(())
+    }
+}
+
+/// The config file's shape (P4): a `bindings` section naming actions
+/// by their config name and giving the physical keys that mean them.
+/// Unknown names are refused at the boundary, nothing half-applied
+/// runs (`api-parse-dont-validate`, `serde-deny-unknown-fields`).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BindingsFile {
+    #[serde(default)]
+    bindings: BTreeMap<String, Vec<String>>,
+}
+
+/// Read and parse a `--config` file into whole rebindings, ready for
+/// `KeyMap::rebind`. The file is RON naming this module's struct:
+/// `BindingsFile(bindings: { "jump": ["Space", "KeyJ"] })` — action
+/// names from `KeyAction::config_name`, key names as `key_name`
+/// prints them.
+pub fn load_overrides(path: &Path) -> Result<BTreeMap<KeyAction, Vec<KeyCode>>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    parse_overrides(&text)
+}
+
+/// Parse the config text itself — the file read is separate so the
+/// whole vocabulary is testable without touching a disk.
+pub fn parse_overrides(text: &str) -> Result<BTreeMap<KeyAction, Vec<KeyCode>>, String> {
+    let file: BindingsFile = ron::from_str(text).map_err(|e| format!("config: {e}"))?;
+    let mut out = BTreeMap::new();
+    for (name, keys) in file.bindings {
+        let action = parse_action_name(&name)
+            .ok_or_else(|| format!("unknown key action '{name}' in the config"))?;
+        if keys.is_empty() {
+            // An action with no key is unreachable — the rebinding
+            // screen (P6+) will make unbinding a thing on purpose;
+            // a config file doing it by silence is not that.
+            return Err(format!("{} has no keys listed", action.config_name()));
+        }
+        let mut parsed = Vec::with_capacity(keys.len());
+        for k in &keys {
+            parsed.push(
+                parse_key_name(k).ok_or_else(|| format!("unknown key name '{k}' for {}", action.config_name()))?,
+            );
+        }
+        out.insert(action, parsed);
+    }
+    Ok(out)
+}
+
+fn parse_action_name(name: &str) -> Option<KeyAction> {
+    // The config names ARE `KeyAction::config_name` — matched through
+    // the table, so a variant can never be added without a name.
+    ALL_ACTIONS
+        .into_iter()
+        .find(|a| a.config_name() == name)
+}
+
+/// Every action, for the config vocabulary and its tests.
+const ALL_ACTIONS: [KeyAction; 16] = [
+    KeyAction::MoveLeft,
+    KeyAction::MoveRight,
+    KeyAction::MoveUp,
+    KeyAction::MoveDown,
+    KeyAction::Jump,
+    KeyAction::Equip,
+    KeyAction::Use,
+    KeyAction::Throw,
+    KeyAction::ToggleGround,
+    KeyAction::ToggleBackdrop,
+    KeyAction::ZoomOut,
+    KeyAction::ZoomIn,
+    KeyAction::ResetLion,
+    KeyAction::ToggleFullscreen,
+    KeyAction::ToggleMusic,
+    KeyAction::Quit,
+];
+
+/// The name a config file writes for a physical key: winit's own key
+/// name, the one every log line and `--config` file uses.
+fn key_name(code: KeyCode) -> String {
+    format!("{code:?}")
+}
+
+/// Parse a config key name. The names are winit's `KeyCode` variants
+/// (`KeyA`, `Space`, `ArrowLeft`, `F11`, `Minus`, `Equal`,
+/// `NumpadAdd`, `Tab`, `Escape`) — the names every key log line this
+/// engine prints already shows — matched case-insensitively.
+fn parse_key_name(name: &str) -> Option<KeyCode> {
+    let n = name.to_ascii_uppercase();
+    let n = n.as_str();
+    Some(match n {
+        "KEYA" => KeyCode::KeyA,
+        "KEYB" => KeyCode::KeyB,
+        "KEYC" => KeyCode::KeyC,
+        "KEYD" => KeyCode::KeyD,
+        "KEYE" => KeyCode::KeyE,
+        "KEYF" => KeyCode::KeyF,
+        "KEYG" => KeyCode::KeyG,
+        "KEYH" => KeyCode::KeyH,
+        "KEYI" => KeyCode::KeyI,
+        "KEYJ" => KeyCode::KeyJ,
+        "KEYK" => KeyCode::KeyK,
+        "KEYL" => KeyCode::KeyL,
+        "KEYM" => KeyCode::KeyM,
+        "KEYN" => KeyCode::KeyN,
+        "KEYO" => KeyCode::KeyO,
+        "KEYP" => KeyCode::KeyP,
+        "KEYQ" => KeyCode::KeyQ,
+        "KEYR" => KeyCode::KeyR,
+        "KEYS" => KeyCode::KeyS,
+        "KEYT" => KeyCode::KeyT,
+        "KEYU" => KeyCode::KeyU,
+        "KEYV" => KeyCode::KeyV,
+        "KEYW" => KeyCode::KeyW,
+        "KEYX" => KeyCode::KeyX,
+        "KEYY" => KeyCode::KeyY,
+        "KEYZ" => KeyCode::KeyZ,
+        "DIGIT0" => KeyCode::Digit0,
+        "DIGIT1" => KeyCode::Digit1,
+        "DIGIT2" => KeyCode::Digit2,
+        "DIGIT3" => KeyCode::Digit3,
+        "DIGIT4" => KeyCode::Digit4,
+        "DIGIT5" => KeyCode::Digit5,
+        "DIGIT6" => KeyCode::Digit6,
+        "DIGIT7" => KeyCode::Digit7,
+        "DIGIT8" => KeyCode::Digit8,
+        "DIGIT9" => KeyCode::Digit9,
+        "SPACE" => KeyCode::Space,
+        "TAB" => KeyCode::Tab,
+        "ESCAPE" => KeyCode::Escape,
+        "MINUS" => KeyCode::Minus,
+        "EQUAL" => KeyCode::Equal,
+        "NUMPADADD" => KeyCode::NumpadAdd,
+        "ARROWLEFT" => KeyCode::ArrowLeft,
+        "ARROWRIGHT" => KeyCode::ArrowRight,
+        "ARROWUP" => KeyCode::ArrowUp,
+        "ARROWDOWN" => KeyCode::ArrowDown,
+        "F1" => KeyCode::F1,
+        "F2" => KeyCode::F2,
+        "F3" => KeyCode::F3,
+        "F4" => KeyCode::F4,
+        "F5" => KeyCode::F5,
+        "F6" => KeyCode::F6,
+        "F7" => KeyCode::F7,
+        "F8" => KeyCode::F8,
+        "F9" => KeyCode::F9,
+        "F10" => KeyCode::F10,
+        "F11" => KeyCode::F11,
+        "F12" => KeyCode::F12,
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The keyboard half of the key law, pinned as a table (P0 pinned
+    /// only the DSL side — REFACTOR-PLAN P4 names this gap by hand).
+    /// Every pair is what `on_key` answered before the map became
+    /// data; the map must hold EXACTLY these, so a later edit to
+    /// `DEFAULT_BINDINGS` is a deliberate change to the shipped keys
+    /// and this table says so in a failing test.
+    #[test]
+    fn the_default_map_is_the_shipped_key_law() {
+        let expected: Vec<(KeyCode, KeyAction)> = vec![
+            (KeyCode::ArrowLeft, KeyAction::MoveLeft),
+            (KeyCode::KeyA, KeyAction::MoveLeft),
+            (KeyCode::ArrowRight, KeyAction::MoveRight),
+            (KeyCode::KeyD, KeyAction::MoveRight),
+            (KeyCode::ArrowUp, KeyAction::MoveUp),
+            (KeyCode::KeyW, KeyAction::MoveUp),
+            (KeyCode::ArrowDown, KeyAction::MoveDown),
+            (KeyCode::KeyS, KeyAction::MoveDown),
+            (KeyCode::Space, KeyAction::Jump), // the ONLY jump key
+            (KeyCode::Tab, KeyAction::Equip),
+            (KeyCode::KeyE, KeyAction::Equip),
+            (KeyCode::KeyQ, KeyAction::Equip),
+            (KeyCode::KeyX, KeyAction::Use),
+            (KeyCode::KeyT, KeyAction::Throw),
+            (KeyCode::KeyG, KeyAction::ToggleGround),
+            (KeyCode::KeyB, KeyAction::ToggleBackdrop),
+            (KeyCode::Minus, KeyAction::ZoomOut),
+            (KeyCode::Equal, KeyAction::ZoomIn),
+            (KeyCode::NumpadAdd, KeyAction::ZoomIn),
+            (KeyCode::KeyR, KeyAction::ResetLion),
+            (KeyCode::F11, KeyAction::ToggleFullscreen),
+            (KeyCode::KeyM, KeyAction::ToggleMusic),
+            (KeyCode::Escape, KeyAction::Quit),
+        ];
+        let map = KeyMap::defaults();
+        for (key, action) in &expected {
+            assert_eq!(map.action(*key), Some(*action), "{} carries its action", key_name(*key));
+        }
+        assert_eq!(
+            map.by_key.len(),
+            expected.len(),
+            "and nothing else is bound"
+        );
+        // An unbound key means nothing (the `F12` no version binds).
+        assert_eq!(map.action(KeyCode::F12), None);
+    }
+
+    /// The names a config file writes are the names the map prints —
+    /// every bound key round-trips through `parse_key_name`, so an
+    /// error message and a config file speak the same vocabulary.
+    #[test]
+    fn every_bound_key_names_itself_back() {
+        for (action, keys) in DEFAULT_BINDINGS {
+            for &key in *keys {
+                let name = key_name(key);
+                assert_eq!(parse_key_name(&name), Some(key), "{action:?}: {name} parses back");
+                assert_eq!(parse_key_name(&name.to_ascii_lowercase()), Some(key), "case does not matter");
+            }
+        }
+    }
+
+    /// A config file replaces an action's keys WHOLE: the shipped
+    /// ones stop meaning it, the listed ones take over — and the
+    /// actions it never mentions keep everything.
+    #[test]
+    fn a_config_rebinds_the_actions_it_names_and_only_those() {
+        let mut map = KeyMap::defaults();
+        let overrides = parse_overrides(
+            r#"BindingsFile(bindings: { "jump": ["KeyJ"], "use_tool": ["KeyX", "KeyC"] })"#,
+        )
+        .expect("a well-shaped config parses");
+        map.rebind(overrides).expect("no clash: C is free, X stays its own");
+        assert_eq!(map.action(KeyCode::KeyJ), Some(KeyAction::Jump), "the new jump key");
+        assert_eq!(map.action(KeyCode::Space), None, "and Space means nothing now");
+        assert_eq!(map.action(KeyCode::KeyC), Some(KeyAction::Use), "a second tool key");
+        assert_eq!(map.action(KeyCode::KeyX), Some(KeyAction::Use), "the shipped one may stay");
+        assert_eq!(map.action(KeyCode::KeyM), Some(KeyAction::ToggleMusic), "unnamed actions keep");
+    }
+
+    /// The config vocabulary says no, out loud, to everything it
+    /// cannot honour: an unknown action, an unknown key, an action
+    /// left with no keys, and two actions claiming one key.
+    #[test]
+    fn a_config_that_cannot_be_honoured_says_so() {
+        assert!(parse_overrides(r#"BindingsFile(bindings: { "fly": ["KeyJ"] })"#).is_err());
+        assert!(parse_overrides(r#"BindingsFile(bindings: { "jump": ["Banana"] })"#).is_err());
+        assert!(parse_overrides(r#"BindingsFile(bindings: { "jump": [] })"#).is_err());
+        assert!(parse_overrides(r#"BindingsFile(keys: 1)"#).is_err(), "no unknown sections");
+        let mut map = KeyMap::defaults();
+        let clash = parse_overrides(r#"BindingsFile(bindings: { "move_left": ["Space"] })"#).unwrap();
+        let err = map.rebind(clash).unwrap_err();
+        assert!(err.contains("jump"), "and names who else holds the key: {err}");
+        assert_eq!(map.action(KeyCode::Space), Some(KeyAction::Jump), "the refusal changes nothing");
+    }
+
+    /// Every action has a config name, and every config name parses
+    /// back — the vocabulary has no holes a file could fall through.
+    #[test]
+    fn the_config_vocabulary_is_closed() {
+        for action in ALL_ACTIONS {
+            let name = action.config_name();
+            assert_eq!(parse_action_name(name), Some(action), "{name} parses back");
+        }
+        assert_eq!(ALL_ACTIONS.len(), 16, "every action is listed");
+    }
+}

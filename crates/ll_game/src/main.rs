@@ -19,7 +19,7 @@ use ll_render::{
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::keyboard::PhysicalKey;
 use winit::window::{Window, WindowAttributes, WindowId};
 
 mod assets;
@@ -31,6 +31,7 @@ mod inputs;
 mod films;
 mod follow;
 mod items;
+mod keymap;
 mod level_build;
 mod lion;
 mod mechanics;
@@ -54,6 +55,7 @@ use entities::{
 use gadgets::Gadget;
 use inputs::Script;
 use items::{Inventory, ItemKind, WorldItem};
+use keymap::{KeyAction, KeyMap};
 use follow::FollowCam;
 use lion::{
     Action, ChiselZone, ClimbZone, Facing, FightSpec, Lion,
@@ -83,6 +85,14 @@ struct Args {
     /// Cooked level bundle directory.
     #[arg(long, default_value = "assets_cooked/zaria-01")]
     assets: PathBuf,
+    /// Key-map file (RON): rebinds the game's key actions by name —
+    /// the actions and their shipped defaults are the data table in
+    /// `keymap`, and an action the file does not name keeps its
+    /// default binding. (P4: the key map is data, and this file is
+    /// the door; more launch configuration arrives through the same
+    /// one.)
+    #[arg(long, value_name = "PATH")]
+    config: Option<PathBuf>,
     /// Exit after this many FRAMES shown (automated verification). The
     /// frame loop is driven by the window, so this is a wall-clock
     /// bound: what it runs is a scenario's worth of physics, give or
@@ -302,6 +312,11 @@ struct App {
     /// cache, kept between cuts like the shared textures above; which
     /// film is standing, if any, is `RunState`'s to say.
     film_tex: Option<(TexId, usize, usize)>,
+    /// The key map: what a physical key MEANS (`keymap` is the data
+    /// table of the shipped bindings; `--config` rebinds the actions
+    /// it names). Like the rest of this side it outlives every level:
+    /// keys are the launch's, not a level's.
+    keys: KeyMap,
 }
 
 impl App {
@@ -317,6 +332,7 @@ impl App {
             debug_tex: None,
             black_tex: None,
             film_tex: None,
+            keys: KeyMap::defaults(),
         }
     }
 
@@ -358,6 +374,7 @@ impl App {
             debug_tex: Some(debug_tex),
             black_tex: Some(black_tex),
             film_tex: None,
+            keys: KeyMap::defaults(),
         })
     }
 }
@@ -1378,6 +1395,16 @@ impl Game {
             .map(Script::parse)
             .transpose()
             .map_err(|e| anyhow::anyhow!("--script: {e}"))?;
+        // The key map is data (`keymap`): a `--config` file replaces
+        // the keys of the actions it names, whole, and every action
+        // it never mentions keeps the shipped binding. A file that
+        // cannot be honoured stops the launch with its own words,
+        // before a window exists.
+        if let Some(path) = &app.args.config {
+            let overrides = keymap::load_overrides(path)
+                .map_err(|e| anyhow::anyhow!("--config: {e}"))?;
+            app.keys.rebind(overrides).map_err(|e| anyhow::anyhow!("--config: {e}"))?;
+        }
         let renderer = app
             .renderer
             .as_mut()
@@ -1477,10 +1504,22 @@ impl Game {
             }
             _ => {}
         }
-        match code {
-            KeyCode::ArrowLeft | KeyCode::KeyA => self.left_held = down,
-            KeyCode::ArrowRight | KeyCode::KeyD => self.right_held = down,
-            KeyCode::Space => {
+        // The map, as data (`keymap`): this answers what the physical
+        // key MEANS; what an intent DOES stays here, at the state it
+        // changes. Every condition below is exactly the one the old
+        // `match code` arm carried for that key — held, edge
+        // (`!event.repeat`), or press-and-latch.
+        let Some(action) = self.app.keys.action(code) else {
+            return;
+        };
+        match action {
+            // Walk and climb keys: the key's STATE is everything the
+            // fixed step reads.
+            KeyAction::MoveLeft => self.left_held = down,
+            KeyAction::MoveRight => self.right_held = down,
+            KeyAction::MoveUp => self.up_held = down,
+            KeyAction::MoveDown => self.down_held = down,
+            KeyAction::Jump => {
                 self.jump_held = down;
                 // Latch the press for the fixed step to consume: winit
                 // delivers events between frames, physics runs in ticks
@@ -1489,43 +1528,69 @@ impl Game {
                     self.jump_latch = true;
                 }
             }
-            // Space is the ONLY jump key: Up is the climb grip on an
-            // extended ladder/rope, and the look-up pose elsewhere
-            // (`Lion::up_intent` → `A_LOOKUP`).
-            KeyCode::ArrowUp | KeyCode::KeyW => self.up_held = down,
-            KeyCode::ArrowDown | KeyCode::KeyS => self.down_held = down,
-            KeyCode::KeyG if down => self.app.show_ground = !self.app.show_ground,
-            // Backdrop off/on — the test switch the user asked for, so
-            // the level can be judged with nothing painted behind it.
-            KeyCode::KeyB if down => {
-                self.app.show_bg = !self.app.show_bg;
-                log::info!("background layers: {}", if self.app.show_bg { "on" } else { "off" });
+            // The equipment cycle is an edge action (see
+            // `KeyAction::Equip`): one switch per press.
+            KeyAction::Equip => {
+                if down && !event.repeat {
+                    self.equip_latch = true;
+                }
             }
-            KeyCode::Minus if down => {
-                self.app.zoom = match self.app.zoom {
-                    z if z > 4.0 => 4.0,
-                    z if z > 2.0 => 2.0,
-                    _ => 1.0,
-                };
-                self.set_view();
+            // The tool key: a press edge, and the hand stays on the
+            // key (see `KeyAction::Use` — the `K_FIRE` law).
+            KeyAction::Use => {
+                self.use_held = down;
+                if down && !event.repeat {
+                    self.use_latch = true;
+                }
             }
-            KeyCode::Equal | KeyCode::NumpadAdd if down => {
-                self.app.zoom = match self.app.zoom {
-                    z if z < 2.0 => 2.0,
-                    z if z < 4.0 => 4.0,
-                    _ => 6.0,
-                };
-                self.set_view();
+            // The throw key: a press only (see `KeyAction::Throw`).
+            KeyAction::Throw => {
+                if down && !event.repeat {
+                    self.throw_latch = true;
+                }
             }
-            KeyCode::KeyR if down => self.reset_lion(),
-            // Fullscreen (F11). What changes here is the WINDOW's shape
-            // and nothing else: the picture keeps ITS 16:9 shape and
-            // takes black margin on a panel of another one, so
-            // fullscreen cannot stretch the game (2026-11-30, the user:
-            // "full screen not works propertly it change proportion of
-            // screen, by default it should be static").
-            KeyCode::F11 if down && !event.repeat => {
-                if let Some(window) = self.app.window.as_ref() {
+            KeyAction::ToggleGround => {
+                if down {
+                    self.app.show_ground = !self.app.show_ground;
+                }
+            }
+            KeyAction::ToggleBackdrop => {
+                if down {
+                    self.app.show_bg = !self.app.show_bg;
+                    log::info!("background layers: {}", if self.app.show_bg { "on" } else { "off" });
+                }
+            }
+            KeyAction::ZoomOut => {
+                if down {
+                    self.app.zoom = match self.app.zoom {
+                        z if z > 4.0 => 4.0,
+                        z if z > 2.0 => 2.0,
+                        _ => 1.0,
+                    };
+                    self.set_view();
+                }
+            }
+            KeyAction::ZoomIn => {
+                if down {
+                    self.app.zoom = match self.app.zoom {
+                        z if z < 2.0 => 2.0,
+                        z if z < 4.0 => 4.0,
+                        _ => 6.0,
+                    };
+                    self.set_view();
+                }
+            }
+            KeyAction::ResetLion => {
+                if down {
+                    self.reset_lion();
+                }
+            }
+            // The WINDOW's shape and nothing else (see
+            // `KeyAction::ToggleFullscreen`).
+            KeyAction::ToggleFullscreen => {
+                if down && !event.repeat
+                    && let Some(window) = self.app.window.as_ref()
+                {
                     let go = window.fullscreen().is_none();
                     window.set_fullscreen(
                         go.then_some(winit::window::Fullscreen::Borderless(None)),
@@ -1533,50 +1598,23 @@ impl Game {
                     log::info!("fullscreen: {}", if go { "on" } else { "off" });
                 }
             }
-            // The equipment cycle is an edge action: one switch per
-            // press, so held-key auto-repeat must not blur it. Tab
-            // is the primary key; E/Q are there in case the window
-            // manager takes Tab away from the game.
-            KeyCode::Tab | KeyCode::KeyE | KeyCode::KeyQ if down && !event.repeat => {
-                self.equip_latch = true;
-            }
-            // Using the held tool: an edge action too, so a held key
-            // cannot fire the level's switch over and over.
-            // Using the held tool: a press is an edge action, so a held
-            // key cannot fire the level's switch over and over — but
-            // the key's STATE is kept, because the records raise their
-            // attack chains at EVERY row on `K_FIRE` and the reference
-            // build matches those against the live key
-            // (`ll_play.c::live_bits_with`): held = the asking goes on.
-            KeyCode::KeyX => {
-                self.use_held = down;
+            // The tune's own switch — sound, and sound never touches
+            // the simulation (see `KeyAction::ToggleMusic`).
+            KeyAction::ToggleMusic => {
                 if down && !event.repeat {
-                    self.use_latch = true;
+                    self.music_on = !self.music_on;
+                    if !self.world.sound.has_music() {
+                        log::info!("music: this level names no tune");
+                    } else if self.music_on {
+                        self.world.sound.play_music();
+                        log::info!("music: the level's tune plays again");
+                    } else {
+                        self.world.sound.stop_music();
+                        log::info!("music: the level's tune is hushed");
+                    }
                 }
             }
-            // The throw key (`K_ALT` of his records): a press only. The
-            // state that answers it is one gesture with its own rows, so
-            // holding the key asks for one gesture, not a longer one.
-            KeyCode::KeyT if down && !event.repeat => {
-                self.throw_latch = true;
-            }
-            // The music key: one press hushes the level's tune, the next
-            // brings it back at its own start. Nothing else moves — the
-            // tune is sound, and sound never touches the simulation.
-            KeyCode::KeyM if down && !event.repeat => {
-                self.music_on = !self.music_on;
-                if !self.world.sound.has_music() {
-                    log::info!("music: this level names no tune");
-                } else if self.music_on {
-                    self.world.sound.play_music();
-                    log::info!("music: the level's tune plays again");
-                } else {
-                    self.world.sound.stop_music();
-                    log::info!("music: the level's tune is hushed");
-                }
-            }
-            KeyCode::Escape => event_loop.exit(),
-            _ => {}
+            KeyAction::Quit => event_loop.exit(),
         }
     }
 
