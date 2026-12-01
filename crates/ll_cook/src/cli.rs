@@ -35,7 +35,13 @@ enum Cli {
         /// Directory holding the original CD containers (ANIMACJE, ETAPY, …).
         #[arg(long)]
         data: PathBuf,
-        /// Reference tree with the HD-install text records (LEVELDES + HD ANIMACJE/ETAPY).
+        /// This repository's own text layer: the `des/` records and `hd/`
+        /// twins vendored under `data/original/` by `extract` (J2a).
+        /// Read first; the reference tree answers only what is missing.
+        #[arg(long, default_value = "data/original")]
+        originals: PathBuf,
+        /// The original game's tree, for what the records above do not
+        /// carry and for re-verifying them against real media.
         #[arg(long)]
         reference: PathBuf,
         /// Output directory for the cooked bundle.
@@ -49,6 +55,17 @@ enum Cli {
         #[arg(long, default_value = "assets_cooked/bake_laws.ron")]
         bake_laws: PathBuf,
     },
+    /// Write every named record of a container into its own file, with a
+    /// MANIFEST.ron recording the original, its SHA-256, and what each
+    /// record is (J2a: the record-level inputs, vendored byte-for-byte).
+    Extract {
+        /// The container to read (e.g. the original's LEVELDES).
+        #[arg(long)]
+        container: PathBuf,
+        /// Output root for the records and the manifest.
+        #[arg(long, default_value = "data/original")]
+        out: PathBuf,
+    },
 }
 
 pub fn run() -> i32 {
@@ -58,11 +75,13 @@ pub fn run() -> i32 {
         Cli::Cat { file, block, record } => cat(file, block, record),
         Cli::Cook {
             data,
+            originals,
             reference,
             out,
             level,
             bake_laws,
-        } => cook_cmd(&data, &reference, &out, &level, &bake_laws),
+        } => cook_cmd(&data, &originals, &reference, &out, &level, &bake_laws),
+        Cli::Extract { container, out } => extract_cmd(&container, &out),
     };
     match result {
         Ok(()) => 0,
@@ -77,10 +96,24 @@ fn read(file: &PathBuf) -> Result<Vec<u8>> {
     std::fs::read(file).with_context(|| format!("reading {}", file.display()))
 }
 
-fn cook_cmd(data: &Path, reference: &Path, out: &Path, level: &str, laws: &Path) -> Result<()> {
+fn cook_cmd(
+    data: &Path,
+    originals: &Path,
+    reference: &Path,
+    out: &Path,
+    level: &str,
+    laws: &Path,
+) -> Result<()> {
     let laws = crate::bake_laws::BakeLaws::load(laws)?;
-    let summary = pipeline::run(&pipeline::CookOptions { data, reference, out, level, laws: &laws })
-        .map_err(|e| anyhow::anyhow!("{e:#}"))?;
+    let summary = pipeline::run(&pipeline::CookOptions {
+        data,
+        originals,
+        reference,
+        out,
+        level,
+        laws: &laws,
+    })
+    .map_err(|e| anyhow::anyhow!("{e:#}"))?;
     println!(
         "cooked {} (layers={} sheets={} animations={} objects={} polylines={} regions={} \
          walls={} sounds={})",
@@ -93,6 +126,19 @@ fn cook_cmd(data: &Path, reference: &Path, out: &Path, level: &str, laws: &Path)
         summary.regions,
         summary.walls,
         summary.sounds,
+    );
+    Ok(())
+}
+
+fn extract_cmd(container: &Path, out: &Path) -> Result<()> {
+    let m = crate::extract::extract(container, out)?;
+    println!(
+        "extracted {} records from {} ({} bytes, sha256 {}) to {}",
+        m.records.len(),
+        m.container,
+        m.size,
+        m.sha256,
+        out.display(),
     );
     Ok(())
 }

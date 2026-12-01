@@ -7,6 +7,12 @@ fn repo_data() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")
 }
 
+/// The text layer this repository carries (J2a). Absent until the
+/// records are vendored, which the cook answers by falling through.
+fn repo_originals() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/original")
+}
+
 fn bake_laws() -> ll_cook::bake_laws::BakeLaws {
     let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/bake_laws.ron");
     ll_cook::bake_laws::BakeLaws::load(&p).expect("the shipped law file loads")
@@ -30,6 +36,7 @@ fn zaria() -> Option<&'static ll_cook::manifest::Manifest> {
             let out = std::env::temp_dir().join("leo-cook-test-e2e-manifest");
             ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
                 data: &repo_data(),
+                originals: &repo_originals(),
                 reference: &reference,
                 out: &out,
                 level: "ZARIA.01",
@@ -51,6 +58,7 @@ fn cook_zaria01_end_to_end() {
     let out = std::env::temp_dir().join("leo-cook-test-e2e");
     let summary = ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
         data: &repo_data(),
+        originals: &repo_originals(),
         reference: &reference,
         out: &out,
         level: "ZARIA.01",

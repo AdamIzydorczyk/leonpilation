@@ -1,10 +1,15 @@
 //! The `cook` pipeline: locate the original assets of one level, bake them
 //! to PNG, and describe everything in a RON manifest for the engine.
 //!
-//! Layout of the input trees:
+//! Layout of the input trees, in the order the cook asks:
 //! - `--data` (CD): image/bitmaps — ETAPY (layers), ANIMACJE (sprite SEQs).
-//! - `--reference` (HD install): the text layer — LEVELDES wiring, and the
-//!   HD ETAPY/ANIMACJE holding `.DES`, `.PAL`, `.PLT`, `.MOV` records.
+//! - `--originals` (this repository, `data/original/`): the text layer it
+//!   carries itself — `des/<NAME>.DES` records extracted from `LEVELDES`,
+//!   and the `hd/ETAPY`/`hd/ANIMACJE` twins holding `.DES`, `.PAL`,
+//!   `.PLT`, `.MOV` records (J2a; hashed in `docs/provenance.md`).
+//! - `--reference` (the original tree): the same text layer on real media
+//!   — `LEO/LEVELDES`, the `LEO_HDD/` twins — asked only for what the
+//!   records above do not carry, which is what re-verification means.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -26,6 +31,15 @@ use crate::objects;
 /// What to cook and where to read/write.
 pub struct CookOptions<'a> {
     pub data: &'a Path,
+    /// The text layer this repository carries: `des/<NAME>.DES`
+    /// records and the `hd/{ETAPY,ANIMACJE}` twins, vendored
+    /// byte-for-byte under `data/original/` (J2a) and identified by
+    /// hash in `docs/provenance.md`. Searched FIRST: this repo is
+    /// authoritative for the records.
+    pub originals: &'a Path,
+    /// The original game's tree (the disc copy): `LEO/`, `LEO_HDD/`.
+    /// Answers what `originals` does not carry, and re-verifies a
+    /// vendored record when it is pointed at real media.
     pub reference: &'a Path,
     pub out: &'a Path,
     /// Level block key, e.g. `ZARIA.01`.
@@ -61,18 +75,19 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     })?;
 
     // Load every input container once. (Files are small; the CD trees are
-    // a few MiB.)
-    let des_raw = load_first(&[
-        opts.reference.join("LEO/LEVELDES"),
-        opts.reference.join("LEO_HDD/LEVELDES"),
-    ])?;
+    // a few MiB.) The text layer is read from THIS repo first — the
+    // vendored records and HD twins under `originals` (J2a) — and the
+    // `reference` tree answers only what they do not carry, so a cook
+    // with real media re-verifies and a cook without still runs.
     let etapy_cd = read_file(&opts.data.join("ETAPY"))?;
     let etapy_hd = load_first(&[
+        opts.originals.join("hd/ETAPY"),
         opts.reference.join("LEO_HDD/ETAPY"),
         opts.reference.join("LEO/ETAPY"),
     ])?;
     let anim_cd = read_file(&opts.data.join("ANIMACJE"))?;
     let anim_hd = load_first(&[
+        opts.originals.join("hd/ANIMACJE"),
         opts.reference.join("LEO_HDD/ANIMACJE"),
         opts.reference.join("LEO/ANIMACJE"),
     ])?;
@@ -91,7 +106,6 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     .map(|p| read_file(&p))
     .transpose()?;
 
-    let des_c = Container::parse(&des_raw).map_err(fmt_err("LEVELDES"))?;
     let etapy_cd = Container::parse(&etapy_cd).map_err(fmt_err("ETAPY (CD)"))?;
     let etapy_hd = Container::parse(&etapy_hd).map_err(fmt_err("ETAPY (HD)"))?;
     let anim_cd = Container::parse(&anim_cd).map_err(fmt_err("ANIMACJE (CD)"))?;
@@ -102,7 +116,7 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
         .transpose()
         .map_err(fmt_err("SOUND"))?;
 
-    let (chapter_stem, level_des) = find_level_des(&des_c, opts.level)?;
+    let (chapter_stem, level_des) = find_level(opts)?;
     let mut manifest = Manifest::new(opts.level);
 
     let palette = bake_palette(&etapy_hd, opts.level, &level_des)?;
@@ -268,10 +282,49 @@ fn load_first(candidates: &[PathBuf]) -> Result<Vec<u8>, CookError> {
     })
 }
 
-/// Locate the DES whose `dir=` key matches the requested level, and
-/// return its record name's stem with it: the shipped game names a
-/// chapter's film exactly after its descriptor (`ZARIA1.DES` ↔
-/// `ZARIA1.IS`), and the film search needs that name.
+/// Locate the level's descriptor, with its chapter stem: the shipped
+/// game names a chapter's film exactly after its descriptor
+/// (`ZARIA1.DES` ↔ `ZARIA1.IS`), and the film search needs that name.
+/// This repository's own records are read FIRST — `originals/des/
+/// <NAME>.DES`, vendored one file per record by `ll-cook extract`
+/// (J2a), the file named by the record's own key — and the original's
+/// `LEVELDES` container answers only what is not carried here.
+fn find_level(opts: &CookOptions<'_>) -> Result<(String, des::LevelDes), CookError> {
+    let dir = opts.originals.join("des");
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        let mut files: Vec<PathBuf> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("des")))
+            .collect();
+        files.sort();
+        for path in files {
+            let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            let bytes = read_file(&path)?;
+            let Ok(parsed) = des::LevelDes::parse(&decode_text(&bytes)) else { continue };
+            if parsed.get("dir").is_some_and(|d| d.eq_ignore_ascii_case(opts.level)) {
+                return Ok((stem, parsed));
+            }
+        }
+        // A level this repo has no record for is a degraded path, said
+        // out loud like every other one: the descriptor is then read
+        // from the reference tree, which is exactly what that flag is
+        // for — and a cook on a bare clone stops below, naming it.
+        log::warn!(
+            "{} has no descriptor in this repository's records: reading it from {}/des",
+            opts.level,
+            opts.reference.display(),
+        );
+    }
+    let des_raw = load_first(&[
+        opts.reference.join("LEO/LEVELDES"),
+        opts.reference.join("LEO_HDD/LEVELDES"),
+    ])?;
+    let des_c = Container::parse(&des_raw).map_err(fmt_err("LEVELDES"))?;
+    find_level_des(&des_c, opts.level)
+}
+
+/// The same answer from the original's `LEVELDES` container.
 fn find_level_des(
     des_c: &Container<'_>,
     level: &str,
@@ -2472,5 +2525,39 @@ mod tests {
             "atk:0",
             "and the first state it has, when there is no A_RUN"
         );
+    }
+
+    /// The descriptor is read from the records THIS repository carries,
+    /// and the chapter stem comes from the record's own name — the same
+    /// naming the shipped game uses for the chapter's film. No disc, no
+    /// reference tree: the path is unreachable and the cook never asks.
+    #[test]
+    fn the_level_descriptor_is_read_from_the_vendored_records() {
+        let root = std::env::temp_dir().join("leo-pipeline-test-vendored-des");
+        let _ = std::fs::remove_dir_all(&root);
+        let des = root.join("originals/des");
+        std::fs::create_dir_all(&des).expect("a staged record dir");
+        // Two records: the level's, and a sibling it must not answer with.
+        std::fs::write(
+            des.join("ZARIA1.DES"),
+            "dir=zaria.01\npozycja=50,640\nplatformy=zaria_a.plt\n",
+        )
+        .unwrap();
+        std::fs::write(des.join("KARA.DES"), "dir=kara.07\npozycja=1,2\n").unwrap();
+
+        let laws = crate::bake_laws::BakeLaws { default: "DEATD.MOD".into(), owned: Vec::new() };
+        let opts = CookOptions {
+            data: &root,
+            originals: &root.join("originals"),
+            // Unreachable on purpose: the record is here, so it is not asked for.
+            reference: &root.join("no-such-disc"),
+            out: &root.join("out"),
+            level: "ZARIA.01",
+            laws: &laws,
+        };
+        let (stem, level_des) = find_level(&opts).expect("the staged record answers");
+        assert_eq!(stem, "ZARIA1", "the record's name is the chapter stem");
+        assert_eq!(level_des.get("pozycja"), Some("50,640"));
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

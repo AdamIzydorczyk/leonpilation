@@ -13,6 +13,8 @@
 pub mod bake_laws;
 pub mod cli;
 pub mod cook;
+pub mod extract;
 pub mod manifest;
 pub mod objects;
 pub mod pipeline;
+pub mod sha256;

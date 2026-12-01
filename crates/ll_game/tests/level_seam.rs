@@ -33,6 +33,7 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
         .expect("the shipped law file loads");
     ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
         data: &data,
+        originals: &root.join("data/original"),
         reference: &reference,
         out: &bundles,
         level: "ZARIA.02",

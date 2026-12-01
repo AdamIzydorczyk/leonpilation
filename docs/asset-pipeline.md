@@ -172,24 +172,36 @@ stderr, exit 1.
 |---|---|---|
 | `dump` | `FILE` [`--block BLOCK`] [`--record RECORD`] | Parses an llrs container and prints its slot table. `--block` lists one block's records (leaf tables nest one level deeper and are listed too). `--record` decodes and summarizes one record by its type suffix: `pcx` w×h, `pcm` size/painted pixels, `seq` per-frame geometry, `pal` dialect, `plt` polyline count, `mov` state count, `des` kind and key count. |
 | `cat` | `FILE` [`--block BLOCK`] `RECORD` | Prints a text record's payload verbatim. The block is searched first; all blocks as fallback. |
-| `cook` | `--data DIR --reference DIR --out DIR [--level KEY] [--bake-laws FILE]` | Bakes one level bundle (PNG + RON manifest). `--level` defaults to `ZARIA.01`; `--bake-laws` defaults to `assets_cooked/bake_laws.ron`. Prints the summary line described above. |
+| `cook` | `--data DIR [--originals DIR] [--reference DIR] --out DIR [--level KEY] [--bake-laws FILE]` | Bakes one level bundle (PNG + RON manifest). `--originals` defaults to `data/original` — the text layer this repository carries (see the input trees below); `--reference` is the original tree, asked only for what those records do not carry. `--level` defaults to `ZARIA.01`; `--bake-laws` defaults to `assets_cooked/bake_laws.ron`. Prints the summary line described above. |
+| `extract` | `--container FILE [--out DIR]` | Writes every named record of an llrs container into its own file under `--out` (default `data/original`): `.DES` records to `des/`, everything else to `records/`. Payloads are copied byte-for-byte — no re-encoding. Also writes `MANIFEST.ron`: the container's path, size and SHA-256, and for each record its original key, its file here, its length, and a one-line reading of what it is (a level descriptor by its `dir=`, a nested index block by the records it names). This is how the record-level inputs are vendored (J2a). |
 
 ## Input trees reference
 
-The cook reads two trees — it is deliberate that the shipped data is split:
+The cook reads three places, in the order it asks — and it is deliberate
+that the shipped data is split:
 
 - `--data` — the CD. The image/bitmap containers `ETAPY` and `ANIMACJE`,
   the `SOUND` archive, and bare `.IS` films at the root.
-- `--reference` — the HD install. The text layer: `LEVELDES` (wiring and
-  level descriptors), the HD `ETAPY`/`ANIMACJE` twins holding the `.DES`,
-  `.PAL`, `.PLT`, `.MOV` records, `LEO/*.IS` films, optionally `SOUND`.
+- `--originals` — what THIS repository carries of the text layer
+  (`data/original/`, J2a): the `des/` records, one file per `LEVELDES`
+  record, and the `hd/ETAPY`, `hd/ANIMACJE` HD twins. Their provenance,
+  with SHA-256s, is `docs/provenance.md`; `ll-cook extract` wrote them.
+- `--reference` — the original game's tree, the disc copy. The text
+  layer as it ships: `LEVELDES` (wiring and level descriptors), the HD
+  `ETAPY`/`ANIMACJE` twins, `LEO/*.IS` films, optionally `SOUND`. Asked
+  only for what the records above do not carry — which is what keeping
+  it means: re-verification against real media, and the films a level
+  needs before its bundle exists.
 
-Search order inside `--reference` (from `pipeline::run`): `LEVELDES`
-tries `LEO/` then `LEO_HDD/`; the HD `ETAPY`/`ANIMACJE` twins try
-`LEO_HDD/` then `LEO/`; the `SOUND` archive tries `--data/SOUND`, then
-`LEO/SOUND`, then `LEO_HDD/SOUND`; a film tries `--data/<X>.IS`, then
-`LEO/<X>.IS`, then `LEO_HDD/<X>.IS`. `SOUND` is optional on purpose: a
-level whose tree carries no archive still cooks, with no sounds.
+Search order (from `pipeline::run`): the level descriptor is looked for
+in `--originals/des/*.DES` first, then in `LEVELDES` at `--reference/LEO/`
+or `LEO_HDD/` (a level with no record here warns, because a record this
+repo has not vendored is a degraded path like any other); the HD
+`ETAPY`/`ANIMACJE` twins try `--originals/hd/`, then `LEO_HDD/`, then
+`LEO/`; the `SOUND` archive tries `--data/SOUND`, then `LEO/SOUND`, then
+`LEO_HDD/SOUND`; a film tries `--data/<X>.IS`, then `LEO/<X>.IS`, then
+`LEO_HDD/<X>.IS`. `SOUND` is optional on purpose: a level whose tree
+carries no archive still cooks, with no sounds.
 
 ## Level descriptor reference
 
