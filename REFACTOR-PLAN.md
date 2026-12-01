@@ -293,7 +293,13 @@ Skills: `refactoring`, `modular-monolith`, `clean-code`, `rust-skills`
       Three moved blocks stay above the ~120-line guide — the action row-map
       (`lion_playback`, 181), the draw-order pass (`placement_sprites`, 157)
       and `step_lion` (118) — because each is one law of this engine and has
-      no honest seam; splitting them further is P2/P3 work, not naming.)
+      no honest seam; splitting them further is P2/P3 work, not naming.
+      Phase review over `e2cc690..HEAD` found one real behaviour break in this
+      task and it is fixed: the frame read `lion.action()` after the sit
+      trigger instead of before it, which drew the sit's first row a frame
+      early (c40ff64), anchored by a new 1 800-step flow test plus the level's
+      own wait pinned from `[A_DRAP]`'s rows (aff44a6); the review's other
+      findings were applied as 6777943 and b339fbf.)
 - [x] Shrink `main()`'s ~110-field literal: `Game::empty()` / `Default` builders
       per subsystem struct.
       (Landed as 69f16f6: the 112-field literal moved whole into `Game::empty(args)`,
