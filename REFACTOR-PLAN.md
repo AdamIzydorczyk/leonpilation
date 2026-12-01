@@ -753,8 +753,22 @@ Skills: `naming-conventions`, `clean-code`, `dead-code-removal`,
       legacy unsuffixed px constants (~15 doc citations, no comprehension
       gain). Verified: full workspace 15 targets green, clippy warning-free,
       golden anchors byte-identical, accept recipes ok.)
-- [ ] Remove dead code left by the refactor; run the full quality gates + one
+- [x] Remove dead code left by the refactor; run the full quality gates + one
       live playthrough of the opening route.
+      (7ead253, deletions only — 23 lines: ll_game's wgpu+glam deps (0 name
+      sites since the P3 renderer port — compile-without-them is the proof;
+      pollster kept, it boots the renderer) and ll_render's debug_render
+      example (API covered by tests/offscreen.rs, cited nowhere). The dead
+      hunt also PROVED the refactor left nothing else: every is_* predicate
+      feeds the live classification chain, exactly one row-clock pair
+      (loop_rows/span_loop — the dualism ADR 0001 keeps), no Option state
+      flags survive, every manifest field has a reader or a test, zero
+      orphan modules, every ll_format module consumed. The census examples
+      stay (docs cite them). Gates after removal: 15 targets green, clippy
+      warning-free, goldens byte-identical, accept recipes ok, and a live
+      opening-route playthrough — the scripted walk-fling-crouch-walk at
+      seed 0 through the real window, its throw-law line holding to the
+      tick.)
 - [ ] Write the last ADR if any decision still isn't recorded.
 - [ ] **Delete `REFACTOR-PLAN.md`** in a `docs[repo]` commit. ✅ done marker:
       the file no longer exists in `git ls-files`.
