@@ -382,12 +382,25 @@ With D0 taken, the rest of this phase is the split itself.
   as the table's home, the seam list names the module, and the
   still-planned list shrinks to `App`/`World`. 398 tests before and
   after.)
-- [ ] **D4** Screen flow: `init`, `frame_boot`/`next_boot`/`skip_boot`/`start_boot_screens`,
+- [x] **D4** Screen flow: `init`, `frame_boot`/`next_boot`/`skip_boot`/`start_boot_screens`,
   `frame_title`/`show_title`/`finish_title`, `frame_menu`/`show_menu`/`menu_cursor`/`start_selected`,
   `start_film`/`frame_film`/`finish_film`, `start_level`/`level_chain_on`/`ending_level`/`plays_films`
   → `flow.rs`, beside the existing `menu.rs`/`films.rs`; the architecture
   diagram's `screens` family gains the node. ~520 lines.
   `refactor[game][flow]: one module per screen of the run`
+  (Landed 2026-12-01: all 19 methods — 665 lines as they stood in the
+  root's `impl Game`, `init` included — moved verbatim into `flow.rs`,
+  re-wrapped in an `impl Game` block there; each gained `pub(crate)`,
+  the cross-module distance only — the moved text diffed byte-identical
+  against the root minus those prefixes. `sync_run_state` stayed at the
+  root: it derives the mirror states every entry reads, and D8 places
+  the dispatch. The root's now-unused imports (`is`, `Script`,
+  `MenuFrame`, `TitleShow`) went with the code that used them. The
+  seam list names `flow.rs`; the diagram node lands with the Phase D
+  redraw, as the phase's last box. A missed C4 citation in
+  `docs/audio.md` §The deflation's tune (`main.rs::row_clock_seconds`
+  → `rows::row_clock_seconds`) was fixed in passing. 398 tests before
+  and after.)
 - [ ] **D5** `World` struct (441) + `impl World` (695-1331) → `world.rs`; the
   classification inside `World::load` (385 NLOC, CCN 38) → `level_build.rs`,
   the module the docs already call "the one classification pass". Update the

@@ -181,6 +181,13 @@ The seams that matter, as the code states them:
   a scripted scenario ends with, the step a run stops ON (`sim_target`,
   named once so the loop and the exit check cannot answer apart), the
   windowless `--shot` still, and the exit condition (`Game::done`).
+- `flow.rs` is the screen flow: `init` and one `start_*`/`frame_*`/
+  `finish_*` path per state `RunState` names — boot chain, title card,
+  menu, ending film — plus the level switch (`start_level`,
+  `level_chain_on`) and the two questions the flow asks before it
+  moves (`plays_films`, `ending_level`). The dispatch itself
+  (`frame`/`on_key`) is still at the root; distributing it is a later
+  Phase D box.
 - `levels.rs` is the catalog (which levels exist, which one is the
   default); `assets.rs` loads one bundle into GPU textures behind the
   version gate; `level_build.rs` is the one classification pass that turns
@@ -390,10 +397,10 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
 - Planned, not fact: the split of the engine root. `App` and `World`
   still live in `lib.rs`, the engine
   root, alongside the frame loop and the root test module; moving them
-  out to `flow.rs`, `world.rs`,
+  out to `world.rs`
   and `present.rs` is Phase D, not run yet (`config.rs` took the launch
-  surface, `harness.rs` the measurement path, and `state.rs` the run-state
-  table on 2026-12-01). It lands as **flat module
+  surface, `harness.rs` the measurement path, `state.rs` the run-state
+  table, and `flow.rs` the screen flow on 2026-12-01). It lands as **flat module
   files** — the old **directory** spelling (`app/`, `state/`, `level/`)
   was retired as the target on 2026-12-01 (dated JOURNAL entry), and
   the families this doc draws are its achieved form of P1–P3 plus the

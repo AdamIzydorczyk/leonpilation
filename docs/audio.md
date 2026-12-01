@@ -321,7 +321,7 @@ takes out a radio. That clock IS `[A_DRAP]`'s row list: 31 rows, which the
 idle art cycles whole, so the wait the level states is one pass of them —
 14.5 s at their own pacing — and nothing else counts toward it, because
 standing is `[A_DRAP]` and walking, climbing, fighting or looking about are
-other states' rows (`main.rs::row_clock_seconds`). `time=350` on the same
+other states' rows (`rows::row_clock_seconds`). `time=350` on the same
 header is not it: at the row clock that would sit him down inside his own
 first standing row.
 
