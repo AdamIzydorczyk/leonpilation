@@ -104,7 +104,7 @@ flowchart TD
         KEYMAP["keymap.rs"]
         INPUTS["inputs.rs"]
     end
-    subgraph leveldata ["Level data and registry"]
+    subgraph leveldata ["Level data and catalog"]
         LEVELS["levels.rs"]
         ASSETS["assets.rs"]
         LEVEL_BUILD["level_build.rs"]
@@ -205,8 +205,8 @@ stateDiagram-v2
     Deflating --> Menu: the last life is spent - a framed run
     Playing --> LevelEnd: the lion departs
     Deflating --> LevelEnd: the lion departs
-    LevelEnd --> TitleCard: the registry names a next level
-    LevelEnd --> Menu: the registry names none
+    LevelEnd --> TitleCard: the catalog names a next level
+    LevelEnd --> Menu: the catalog names none
     LevelEnd --> Ended: a measured run lets go of the window
     Ended --> [*]
 ```
@@ -272,10 +272,10 @@ How the chain is entered and walked, end to end:
   asked exactly once, the level's own ending film: the bundle's `.IS` for
   the role `ll_cook::manifest::FILM_LEVEL_END` borrows the window, and it
   must be seen for `config::Launch::ending_beat` before a key may cut it.
-  When the film stands down, `level_chain_on()` asks the registry:
+  When the film stands down, `level_chain_on()` asks the catalog:
   `levels::next` walks the catalog's order — the authored `.NN` suffixes
   read as stage numbers — and a next entry is started by the same
-  `start_level`; where the registry lists none (today: only `zaria-01` is
+  `start_level`; where the catalog lists none (today: only `zaria-01` is
   registered), the menu takes the run. A measured run never frames an
   ending film: it records the ending and enters `Ended`, letting go of the
   window.
@@ -317,7 +317,7 @@ coming down. These are characterization tests: they describe what the
 engine does, and only a deliberate `feat`/`fix` may change what they
 expect.
 
-## The registry seam: a level is data plus one entry plus a recipe
+## The catalog seam: a level is data plus one entry plus a recipe
 
 The extension seam for new levels is stated as the P6 exit bar in
 `REFACTOR-PLAN.md`, verbatim:
@@ -327,10 +327,10 @@ The extension seam for new levels is stated as the P6 exit bar in
 
 And it is not prose: the sentence **is a passing test**, `level_seam.rs`
 (`crates/ll_game/tests/level_seam.rs`), test
-`one_registry_entry_carries_a_new_level_to_the_game`. The test runs every
+`one_catalog_entry_carries_a_new_level_to_the_game`. The test runs every
 half of the sentence: it cooks ZARIA.02 with the ordinary pipeline and the
 shipped `bake_laws.ron` (the data), writes the shipped `levels.ron` with
-exactly one `Level` entry added (the one registry entry), and runs the
+exactly one `Level` entry added (the one catalog entry), and runs the
 real `ll-game` binary from that staged tree with `--level zaria-02
 --shot` — then asserts the game logs `loaded level ZARIA.02` and draws
 the level it had never heard of. No engine code changed for it.
@@ -349,7 +349,7 @@ special case; the exit bar prohibits changes to **`ll_game` internals**,
 and a parser learning a new fact about the original's files is the kind of
 edit that stays allowed. Second, ZARIA.02 is deliberately **not** in the
 shipped `levels.ron`: the menu lists only accepted levels, and its
-animals wait for v0.3's gameplay. The registry order is also the game's
+animals wait for v0.3's gameplay. The catalog order is also the game's
 order — which is what makes "finishing a level starts the next, else
 returns to the menu" answerable from data alone.
 

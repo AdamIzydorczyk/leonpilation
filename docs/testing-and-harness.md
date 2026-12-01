@@ -164,7 +164,7 @@ the lion's armor ends the sep2 at (2120,258): it reached him
 the lion has beaten the level's last sep2: it takes him and flies away
 the film zaria1 starts: 243 presentations over 27.8 s of film
 …
-the level's end has played: the game asks the registry for the next
+the level's end has played: the game asks the catalog for the next
 the game's menu: ZARIA.01
 ```
 

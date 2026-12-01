@@ -160,7 +160,7 @@ it.
 
 The rule: **a new chapter owning its own tune edits this file, not
 Rust.** (Adding a level itself is data plus one `assets_cooked/levels.ron`
-registry entry plus its accept recipe — no `ll_game` changes; see the
+catalog entry plus its accept recipe — no `ll_game` changes; see the
 level-seam test in AGENTS.md.)
 
 ## `ll-cook` CLI reference

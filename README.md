@@ -18,7 +18,7 @@ cargo run -q -p ll_game
 
 A window opens with the boot chain, then the menu; the default level is
 ZARIA.01 (`--level zaria-01` names it explicitly; the menu lists exactly
-what the registry has accepted). The picture is a fixed 16:9 whatever
+what the catalog has accepted). The picture is a fixed 16:9 whatever
 shape the window takes — the law, and the knobs:
 [docs/rendering-and-camera.md](docs/rendering-and-camera.md).
 
@@ -56,7 +56,7 @@ the manifest contract, and the level-descriptor grammar:
 
 | Doc | What it answers |
 |---|---|
-| [docs/architecture.md](docs/architecture.md) | the four crates, the game flow (boot → menu → level), the level-registry seam, ADRs |
+| [docs/architecture.md](docs/architecture.md) | the four crates, the game flow (boot → menu → level), the level-catalog seam, ADRs |
 | [docs/asset-pipeline.md](docs/asset-pipeline.md) | cooking levels, formats, the manifest contract |
 | [docs/gameplay-mechanics.md](docs/gameplay-mechanics.md) | the laws of the game: combat, water, walls, animals, lives, crowns |
 | [docs/rendering-and-camera.md](docs/rendering-and-camera.md) | the picture's shape, the camera, render modes |

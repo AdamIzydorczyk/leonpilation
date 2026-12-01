@@ -217,7 +217,7 @@ parachute (`Tempo::LegacyLoopFrom`); cycling the whole list put the bird back on
 
 AN ANIMAL'S RECORD CAN CARRY ITS OWN PICTURE, and the list shape says such a line is the ENTRY'S CHILD, not a placement: `PICT,panc.seq,20,29` inside the rhino's record is kept with the entry that
 carried it (`Placement::attached_to`, cooked position = parent + offset, FORMAT_VERSION 18). It belongs to the animal's END, not its back: never drawn while it walks, never at the coordinates its line
-names — it is drawn where the animal is DEFEATED and stays there (`Game::left_behind`). WHERE is answered by the animal's own art: its `A_DEAD` ends by throwing the body off and leaving the armour on
+names — it is drawn where the animal is DEFEATED and stays there (`World.left_behind`). WHERE is answered by the animal's own art: its `A_DEAD` ends by throwing the body off and leaving the armour on
 the ground, and the picture's art fits pixel-for-pixel into frame 9, the LAST frame that still draws it; the picture anchors bottom-centre at the creature's feet line, offset and mirrored as those
 death frames orient it for the face it died in — −20 unmirrored facing left, +20 mirrored facing right, the record's `PICT,…,20,29` measured for the face it was authored in. **ENGINE LAW** is only the
 reading: the picture belongs to the end of the animal's art. The bird's `POCISK` child (FORMAT_VERSION 23) is ammunition, not a picture — `attached_pictures` is scoped to `PICT`, because a bird that

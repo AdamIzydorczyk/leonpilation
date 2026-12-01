@@ -18,7 +18,7 @@ PRAWA.IS in that order, then a MENU whose rows are exactly the level
 catalog (`levels.ron`), each level presenting itself by its OWN title
 card; Space starts, Escape quits. And the two ends hand back: at the
 count's zero the last deflation takes him to the MAIN MENU, and a level
-whose ending has been seen asks the registry for the entry after the
+whose ending has been seen asks the catalog for the entry after the
 running bundle — where none is listed, the menu takes the run. The user
 had set that chain's shape on 2026-11-30:
 
@@ -29,7 +29,7 @@ had set that chain's shape on 2026-11-30:
 2026-12-01: the menu half of that sentence now stands — both ends answer
 as written; ZARIA.02 is still unregistered, so a finished level returns
 to the menu, which is what "starts the NEXT level" means when the
-registry lists no next. A measured run frames nothing, so every pinned
+catalog lists no next. A measured run frames nothing, so every pinned
 scenario and golden stays byte-for-byte the picture it was. The full
 entry — its tests (`the_boot_chain_is_the_named_screens_that_exist`,
 `the_last_deflation_hands_the_window_to_the_main_menu`, …) and its
