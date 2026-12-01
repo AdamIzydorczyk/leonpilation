@@ -24,9 +24,10 @@ launch flag of `ll-game`, mirroring `Args` in `crates/ll_game/src/main.rs`.
   the launch.
 - **One game at a time.** The windowed harness holds a GPU device and a
   display connection; two windowed runs at once make each other flaky —
-  in the test suite this is the `GAME_RUN` mutex (§Windowed test
-  conventions states its scope and its limits), in the shell it is a
-  habit. Windowed tests skip cleanly with no display.
+  in the test suite this is the `GAME_RUN` mutex and the cross-process
+  lockfile under `target/` (§Windowed test conventions states the
+  scope of both), in the shell it is a habit. Windowed tests skip
+  cleanly with no display.
 - **The accept bar, per level** (`scripts/accept.sh record|check`): the
   cook is clean — with `RUST_LOG=warn` any line the cook emits starting
   with `[` is an unknown-record fallback and fails the bar — a `--script`
@@ -43,10 +44,11 @@ where a scenario's end position is read.
 ### Windowed test conventions
 
 - One game at a time: the windowed scenarios drive the game behind the
-  `GAME_RUN` mutex in `crates/ll_game/tests/common/mod.rs` — one
-  shared harness (repo root, display check, running the built binary,
-  the teardown wait) that every process-boundary test now uses. The
-  same law holds the shell: do not run two windowed recipes at once.
+  `GAME_RUN` mutex and the `target/` lockfile of the one shared
+  harness, `crates/ll_game/tests/common/mod.rs` (repo root, display
+  check, running the built binary, the teardown wait — every
+  process-boundary test uses it). The same law holds the shell: do
+  not run two windowed recipes at once.
 - No display, no test: `has_display()` checks `WAYLAND_DISPLAY`/`DISPLAY`
   and the test prints its skip and passes — windowed tests never fail a
   headless CI, they announce what they could not characterize.
@@ -74,9 +76,14 @@ an IDE runner, or a second windowed test binary runs test binaries in
 parallel, and the one-window rule then breaks silently — the flakiness
 arrives as unexplained reds, not as a guard that refused. A windowed
 test binary must therefore not lean on `GAME_RUN` alone: the guard has
-to cross processes, and every windowed run must take it. Until it
-does, the suite's one window is held only by `cargo test`'s
-serialization — a dependence `cargo nextest run` would break quietly.
+to cross processes, and every windowed run must take it. So it does
+not: through the shared harness every windowed run also claims a
+lockfile under `target/` (`ll-game-windowed-test.lock`) —
+create-new is the claim, the file names the holding PID, and a PID
+whose `/proc` entry is gone is reclaimed, so a killed or crashed run
+cannot lock the suite out forever. The windowless legs claim nothing:
+the `--shot` legs of `level_seam.rs`, `ll_render`'s offscreen tests
+and arguments refused before a window opens — no window, no lock.
 
 ## Running a scenario
 

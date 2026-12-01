@@ -15,7 +15,10 @@ use std::sync::Mutex;
 
 /// The windowed harness holds a GPU device and an X connection; several
 /// of these runs at once make each other flaky, so the tests drive the
-/// game one at a time (like every README recipe does).
+/// game one at a time (like every README recipe does). Process-local
+/// by nature — the cross-process half of the guard is `lock_windowed`
+/// below, and the scope of both is the law in `docs/testing-and-harness.md`
+/// §Windowed test conventions.
 pub static GAME_RUN: Mutex<()> = Mutex::new(());
 
 /// The windowed harness (`--steps`, and any `--script` that ends by
@@ -56,6 +59,7 @@ pub fn run_game_debug(args: &[&str]) -> Output {
 
 fn run_game_logging(args: &[&str], log_level: &str) -> Output {
     let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _window = lock_windowed();
     let out = Command::new(env!("CARGO_BIN_EXE_ll_game"))
         .current_dir(repo_root())
         .args(args)
@@ -71,6 +75,7 @@ fn run_game_logging(args: &[&str], log_level: &str) -> Output {
 /// and return its output.
 pub fn run_until_stopped(args: &[&str], seen: std::time::Duration) -> Output {
     let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _window = lock_windowed();
     let mut child = Command::new(env!("CARGO_BIN_EXE_ll_game"))
         .current_dir(repo_root())
         .args(args)
@@ -82,4 +87,59 @@ pub fn run_until_stopped(args: &[&str], seen: std::time::Duration) -> Output {
     std::thread::sleep(seen);
     let _ = child.kill();
     child.wait_with_output().expect("collect the launched run")
+}
+
+/// A held window: one windowed run's worth of exclusivity, released
+/// when that run ends.
+pub struct WindowedLock(PathBuf);
+
+impl Drop for WindowedLock {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// The cross-process half of the one-window rule. `GAME_RUN` holds
+/// inside one test binary only, and no runner is promised to run test
+/// binaries one at a time (docs/testing-and-harness.md §Windowed test
+/// conventions), so every windowed run also claims a lockfile under
+/// `target/`: create-new is the claim, the file names the holding
+/// PID, and a PID whose `/proc` entry is gone is reclaimed — a killed
+/// or crashed run must not lock the suite out forever. An empty file
+/// claims nothing, so it is reclaimed too: the window between creating
+/// the file and naming the PID is a single `write`, and the cost of
+/// guessing wrong there is one extra flaky pair, never a hang.
+fn lock_windowed() -> WindowedLock {
+    let dir = repo_root().join("target");
+    std::fs::create_dir_all(&dir).expect("a target directory to hold the window lock");
+    let path = dir.join("ll-game-windowed-test.lock");
+    for _ in 0..600 {
+        match std::fs::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(&path)
+        {
+            Ok(mut claim) => {
+                use std::io::Write as _;
+                writeln!(claim, "{}", std::process::id()).expect("name this run in the lock");
+                return WindowedLock(path);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                let holder = std::fs::read_to_string(&path).unwrap_or_default();
+                let holder = match holder.trim().parse::<u32>() {
+                    // The PID is alive when its proc entry stands; this
+                    // is the one platform the suite runs on.
+                    Ok(pid) => Path::new(&format!("/proc/{pid}")).exists(),
+                    Err(_) => false,
+                };
+                if holder {
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                } else {
+                    let _ = std::fs::remove_file(&path); // stale-PID reclaim
+                }
+            }
+            Err(e) => panic!("claim the window lock at {}: {e}", path.display()),
+        }
+    }
+    panic!("another windowed run still holds the lock at {}", path.display());
 }

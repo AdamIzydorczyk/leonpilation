@@ -228,7 +228,7 @@ rename is a `docs`+`test` commit that fixes the citations too.
   window and no repo root, so its adapter check has nothing shared to
   replace.)
   Commit: `test[game][harness]: one shared harness for the windowed scenarios`
-- [ ] **C2** State the scope of the one-window guard, then widen it. Today
+- [x] **C2** State the scope of the one-window guard, then widen it. Today
   `GAME_RUN` is per-test-binary and that is sufficient only because
   `opening_flow.rs` is the only windowed binary (`level_seam.rs` runs
   `--shot`, `ll_render/tests/offscreen.rs` needs a GPU adapter but no
@@ -240,6 +240,25 @@ rename is a `docs`+`test` commit that fixes the citations too.
   exist yet), then take a cross-process lock (a lockfile under `target/`,
   cross-process lock (a lockfile under `target/`, stale-PID reclaim, ~25 lines,
   no new dependency) used by every windowed run.
+  (Landed 2026-12-01, two commits as planned. The tree corrected this
+  box: the "Windowed test conventions" section DID exist, as a
+  top-level section rather than the named subsection — the section was
+  moved under §The rules every harness run follows, not duplicated,
+  and this box's own text has a doubled clause ("cross-process lock
+  (a lockfile under `target/`" appears twice) noted for whoever reads
+  it next. The guard's scope — `GAME_RUN` is process-local, and the
+  one window today holds only because `opening_flow.rs` is the only
+  windowed binary and `cargo test` serializes binaries — is stated in
+  the subsection. `lock_windowed()` in the C1 harness claims
+  `target/ll-game-windowed-test.lock`: create-new is the claim, the
+  file names the holder PID, a PID with no `/proc` entry is
+  reclaimed, and every windowed run (`run_game`, `run_game_debug`,
+  `run_until_stopped`) takes it; no new dependency. Verification
+  note: `the_last_life_brings_up_the_main_menu` (a wall-clock 8 s
+  hand-off budget) flaked twice in four full-suite runs with this in
+  the tree, passed in isolation and in other full runs, and its
+  8-second window is unchanged by the move; the windowed suite's known
+  flakiness, said out loud rather than hidden.)
   Commits: `docs[game]: state the scope of the one-window guard`,
   `test[game][harness]: a cross-process lock for the windowed runs`
 - [ ] **C3** Split oversized inline test modules into a submodule file:
