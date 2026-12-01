@@ -362,3 +362,183 @@ pub(crate) fn split_in_the_water<T>(
     }
     (dry, wet)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use ll_cook::manifest::Manifest;
+    use std::path::Path;
+    use crate::entities::{Crown, level_crowns};
+    use crate::thrown::ThrowRecord;
+    /// The cooked level, read the way the game reads it: a crown's
+    /// contract is its own record, not this engine's invention, so the
+    /// test reads that record off the shipped bundle.
+    fn zaria() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron"))
+            .expect("cooked ZARIA.01 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+    /// The level writes ammunition: both its birds end their own records
+    /// with `POCISK,jajo.ani,jajo.mov,0,0`, and the cook keeps such a
+    /// line AT the animal that wrote it, with `attached_to` naming that
+    /// animal. The class is the fruit's — same three states, same `F
+    /// 1200,-300` flight word — but the art and the script are the
+    /// egg's own, and the free-placed fruit the trees hang stays what
+    /// the lion's throw reads.
+    #[test]
+    fn the_level_s_birds_carry_their_own_eggs() {
+        let m = zaria();
+        for kind in ["SEP", "SEP2"] {
+            let bird = m
+                .objects
+                .iter()
+                .find(|o| o.kind == kind)
+                .unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
+            let egg = ThrowRecord::carried_by(&m.objects, "POCISK", bird.pos)
+                .unwrap_or_else(|| panic!("{kind}'s own record carries a POCISK line"));
+            let obj = &m.objects[egg.src_index];
+            assert_eq!(obj.attached_to, Some(bird.pos), "it belongs to that bird");
+            assert_eq!((obj.pos.x, obj.pos.y), (bird.pos.x, bird.pos.y), "…and stands with it");
+            assert!(
+                obj.anims.iter().any(|a| a.sheet == "pocisk_jajo"),
+                "drawn from the egg art its own line names, not the coconut's"
+            );
+            assert_eq!(egg.launch, (1200.0, -300.0), "the flight word of the class");
+            assert!(egg.smoke_seconds > 0.0, "and its own smoke: this JAJO.MOV writes it");
+        }
+        let fruit = ThrowRecord::find(&m.objects, "POCISK").expect("the trees hang fruit");
+        assert!(
+            m.objects[fruit.src_index].anims.iter().any(|a| a.sheet == "pocisk_kokos"),
+            "the lion's throw still reads the free-placed record"
+        );
+        assert_eq!(
+            m.objects
+                .iter()
+                .filter(|o| o.attached_to.is_some() && o.kind == "POCISK")
+                .count(),
+            2,
+            "and only the two ammunition lines of the animals' records were re-parented"
+        );
+    }
+    /// …and no machine may run the crown. Its rest state really IS
+    /// gated, so the data reads it as a wound set piece — but the
+    /// machine draws the rest frame and waits, so the twist `entities::Crown`
+    /// had started on the placement's own animator was never drawn:
+    /// the crown marked its spot, said so in the log, and stood there
+    /// still for the whole six seconds. One owner per placement, and
+    /// its own record says the crown's is the body that raises
+    /// `A_TWIST` on `K_GEN1`.
+    #[test]
+    fn the_crown_belongs_to_its_own_body_and_never_to_the_machine() {
+        let m = zaria();
+        let crown = &level_crowns(&m.objects)[0];
+        let obj = &m.objects[crown.src_index];
+        assert_eq!(
+            obj.anims[crown.showing(obj)].gate.as_deref(),
+            Some("K_NEVER"),
+            "its standing state IS gated — that is why the machine claimed it"
+        );
+        assert!(
+            level_gadgets(&m.objects, &ownership(&m.objects))
+                .iter()
+                .all(|g| g.src_index != crown.src_index),
+            "and the machine does not have it"
+        );
+
+        // And nothing takes the crown back: the turning state is the
+        // last state this placement has.
+        let reached = Crown {
+            turned: true,
+            ..crown.clone()
+        };
+        assert_eq!(
+            obj.anims[reached.showing(obj)].state,
+            "A_TWIST",
+            "reached, it is turning — and stays turning"
+        );
+    }
+    /// What drives a placement is decided by its record. The level's
+    /// last vulture is the case that shows the difference: `SEP2`
+    /// gates ONE row — its `A_DEAD`, behind `K_NEVER`, the death that
+    /// holds — and the earlier reading, "any gated state makes a
+    /// machine", claimed it for the set-piece machine. The draw path
+    /// then asked the machine for a frame instead of the animal: the
+    /// vulture stood on one still picture all through its own fight
+    /// while its body went on hitting the lion. A machine is a
+    /// placement whose REST state is gated, which is every real
+    /// machine of this level and none of its animals.
+    #[test]
+    fn the_level_s_last_animal_is_never_run_as_a_machine() {
+        let m = zaria();
+        let machines = level_gadgets(&m.objects, &ownership(&m.objects));
+        let armed = |kind: &str| {
+            m.objects
+                .iter()
+                .enumerate()
+                .any(|(i, o)| o.kind == kind && machines.iter().any(|g| g.src_index == i))
+        };
+        for kind in ["PALMA", "KATAPULT", "DRABINKA", "LINA", "POCISK"] {
+            assert!(armed(kind), "{kind} rests behind a gate: a machine");
+        }
+        for kind in ["SEP", "SEP2", "NOSOROG", "RYBA", "PAJAK", "LICHA"] {
+            assert!(!armed(kind), "{kind} answers through its own animal body");
+        }
+        let sep2 = m.objects.iter().find(|o| o.kind == "SEP2").expect("the level's last animal");
+        assert!(creatures::is_actor(sep2), "and it is an animal the level placed");
+        assert_eq!(
+            sep2.anims.iter().find(|a| a.state == "A_ATAK").map(|a| a.timeline.len()),
+            Some(12),
+            "whose attack art exists and must be the thing drawn"
+        );
+    }
+    fn palm_at(x: i32, crown: [(i32, i32); 2]) -> ll_cook::manifest::PlacedObject {
+        let pt = |p: (i32, i32)| ll_cook::manifest::PointI32 { x: p.0, y: p.1 };
+        ll_cook::manifest::PlacedObject {
+            kind: "PALMA".into(),
+            pos: ll_cook::manifest::PointI32 { x, y: 0 },
+            raw: false,
+            collision: crown.map(pt).to_vec(),
+            anims: Vec::new(),
+            bounds: None,
+            scope: Vec::new(),
+            damage: None,
+            energy: None,
+            power: None,
+            sound: None,
+            physics: None,
+            group: None,
+            attached_to: None,
+            plane: None,
+            params: vec![],
+        }
+    }
+    #[test]
+    fn every_authored_palm_crown_is_ground() {
+        // All THREE ZARIA.01 palms carry authored crown lines, and
+        // all three hold the lion — the crowns ARE the pond route
+        // (549 rock -> 475 -> 380 -> 320).
+        let objects = [
+            palm_at(820, [(838, 475), (900, 475)]),
+            palm_at(965, [(885, 380), (947, 380)]),
+            palm_at(1010, [(930, 320), (992, 320)]),
+        ];
+        let crowns = palm_crowns(&objects);
+        assert_eq!(crowns.len(), 3, "every authored crown becomes terrain");
+        assert_eq!(
+            crowns[1],
+            vec![
+                ll_cook::manifest::PointI32 { x: 885, y: 380 },
+                ll_cook::manifest::PointI32 { x: 947, y: 380 },
+            ]
+        );
+        // A palm without an authored line contributes no platform.
+        let mut bare = palm_at(700, [(1, 2), (3, 4)]);
+        bare.collision = Vec::new();
+        assert!(
+            palm_crowns(std::slice::from_ref(&bare)).is_empty(),
+            "no crown line, no platform"
+        );
+    }
+}

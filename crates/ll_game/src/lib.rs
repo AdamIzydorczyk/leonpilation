@@ -1751,8 +1751,7 @@ mod tests {
     use crate::config::Audio;
     use crate::entities::is_surprise_box;
     use crate::level_build::{
-        is_crown, level_falls, level_gadgets, object_animator, owner_of, ownership, palm_crowns,
-        split_in_the_water,
+        is_crown, level_falls, object_animator, owner_of, split_in_the_water,
     };
     use crate::playback::{
         find_timeline, object_state_timeline, stretch_deflation,
@@ -1770,7 +1769,7 @@ mod tests {
     use crate::playback::Animator;
     use crate::rows::Tempo;
     use crate::entities::{
-        Crown, SurpriseBox, balloon_pop_seconds, box_pop_seconds, chisel_pass, crown_twist_seconds,
+        SurpriseBox, balloon_pop_seconds, box_pop_seconds, chisel_pass, crown_twist_seconds,
         level_balloons, level_crowns, level_surprises, load_wind_ups,
     };
     use crate::lion::ENERGY_AT_START;
@@ -2054,49 +2053,6 @@ mod tests {
         assert!(
             band.contains(&31.0) && band.contains(&58.8),
             "the level's ladder and rope climbs are still climbs"
-        );
-    }
-
-    /// The level writes ammunition: both its birds end their own records
-    /// with `POCISK,jajo.ani,jajo.mov,0,0`, and the cook keeps such a
-    /// line AT the animal that wrote it, with `attached_to` naming that
-    /// animal. The class is the fruit's — same three states, same `F
-    /// 1200,-300` flight word — but the art and the script are the
-    /// egg's own, and the free-placed fruit the trees hang stays what
-    /// the lion's throw reads.
-    #[test]
-    fn the_level_s_birds_carry_their_own_eggs() {
-        let m = zaria();
-        for kind in ["SEP", "SEP2"] {
-            let bird = m
-                .objects
-                .iter()
-                .find(|o| o.kind == kind)
-                .unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
-            let egg = ThrowRecord::carried_by(&m.objects, "POCISK", bird.pos)
-                .unwrap_or_else(|| panic!("{kind}'s own record carries a POCISK line"));
-            let obj = &m.objects[egg.src_index];
-            assert_eq!(obj.attached_to, Some(bird.pos), "it belongs to that bird");
-            assert_eq!((obj.pos.x, obj.pos.y), (bird.pos.x, bird.pos.y), "…and stands with it");
-            assert!(
-                obj.anims.iter().any(|a| a.sheet == "pocisk_jajo"),
-                "drawn from the egg art its own line names, not the coconut's"
-            );
-            assert_eq!(egg.launch, (1200.0, -300.0), "the flight word of the class");
-            assert!(egg.smoke_seconds > 0.0, "and its own smoke: this JAJO.MOV writes it");
-        }
-        let fruit = ThrowRecord::find(&m.objects, "POCISK").expect("the trees hang fruit");
-        assert!(
-            m.objects[fruit.src_index].anims.iter().any(|a| a.sheet == "pocisk_kokos"),
-            "the lion's throw still reads the free-placed record"
-        );
-        assert_eq!(
-            m.objects
-                .iter()
-                .filter(|o| o.attached_to.is_some() && o.kind == "POCISK")
-                .count(),
-            2,
-            "and only the two ammunition lines of the animals' records were re-parented"
         );
     }
 
@@ -2415,105 +2371,6 @@ mod tests {
                 "the top of the stone he stands on is not a wall"
             );
         }
-    }
-
-    /// …and no machine may run the crown. Its rest state really IS
-    /// gated, so the data reads it as a wound set piece — but the
-    /// machine draws the rest frame and waits, so the twist `entities::Crown`
-    /// had started on the placement's own animator was never drawn:
-    /// the crown marked its spot, said so in the log, and stood there
-    /// still for the whole six seconds. One owner per placement, and
-    /// its own record says the crown's is the body that raises
-    /// `A_TWIST` on `K_GEN1`.
-    #[test]
-    fn the_crown_belongs_to_its_own_body_and_never_to_the_machine() {
-        let m = zaria();
-        let crown = &level_crowns(&m.objects)[0];
-        let obj = &m.objects[crown.src_index];
-        assert_eq!(
-            obj.anims[crown.showing(obj)].gate.as_deref(),
-            Some("K_NEVER"),
-            "its standing state IS gated — that is why the machine claimed it"
-        );
-        assert!(
-            level_gadgets(&m.objects, &ownership(&m.objects))
-                .iter()
-                .all(|g| g.src_index != crown.src_index),
-            "and the machine does not have it"
-        );
-
-        // And nothing takes the crown back: the turning state is the
-        // last state this placement has.
-        let reached = Crown {
-            turned: true,
-            ..crown.clone()
-        };
-        assert_eq!(
-            obj.anims[reached.showing(obj)].state,
-            "A_TWIST",
-            "reached, it is turning — and stays turning"
-        );
-    }
-
-    /// The balloons the level placed in its own water wait for the supply
-    /// to be cut — the same law, the same predicate, the same release as
-    /// the fish of its pool and the spider at the foot of its falls (the
-    /// user, 2026-11-30: "baloon below water should appears after water
-    /// dissapears same way like fishes and spider"). Two of this level's
-    /// six hang there: the near edge of the lake at (990,608) and the
-    /// column of its middle fall at (1270,460).
-    #[test]
-    fn the_balloons_under_the_lake_wait_for_the_supply_with_the_rest_of_its_water() {
-        let m = zaria();
-        // The lake and its falls, built the way `init` builds them.
-        let water = m
-            .objects
-            .iter()
-            .enumerate()
-            .find(|(_, o)| Supply::is_water(o))
-            .and_then(|(i, o)| {
-                let sheet = m.sheets.iter().find(|s| s.name == o.anims[0].sheet)?;
-                let f = sheet.frames.first()?;
-                Supply::from_placed(i, o, (f.w, f.h))
-            })
-            .expect("the level places its own supply");
-        let falls = level_falls(&m);
-        assert_eq!(falls.len(), 3, "the level's three falls are its water's heads");
-        let mut hidden = Vec::new();
-        let (dry, wet) = split_in_the_water(
-            level_balloons(&m.objects),
-            |b: &Balloon| b.src_index,
-            &m.objects,
-            &water,
-            &falls,
-            &mut hidden,
-        );
-        let waiting: Vec<(i32, i32)> = wet.iter().map(|b| (b.x as i32, b.y as i32)).collect();
-        assert_eq!(waiting, vec![(1270, 460), (990, 608)], "in the water, they wait");
-        assert_eq!(dry.len(), 4, "the four that hang in the air hang there");
-        assert_eq!(
-            hidden.len(),
-            waiting.len(),
-            "and the object pipeline is told to stop drawing them"
-        );
-        // The supply is cut: the water lets go of what it held, in the
-        // level's own order, and their placements draw again.
-        let mut balloons = dry;
-        let mut waiting = wet;
-        lake_answers_what_it_held(
-            &mut Vec::new(),
-            &mut Vec::new(),
-            &mut balloons,
-            &mut waiting,
-            &mut hidden,
-        );
-        assert_eq!(balloons.len(), 6, "all six are hanging again");
-        assert!(waiting.is_empty(), "nothing is left waiting");
-        assert!(hidden.is_empty(), "and nothing is left hidden");
-        assert!(
-            balloons.windows(2).all(|w| w[0].src_index < w[1].src_index),
-            "in the level's own order"
-        );
     }
 
     /// A balloon of this level, popped: the burst is the placement's
@@ -2994,41 +2851,6 @@ mod tests {
                 Some(a.y as f32 + t * (b.y - a.y) as f32)
             })
             .collect()
-    }
-
-    /// What drives a placement is decided by its record. The level's
-    /// last vulture is the case that shows the difference: `SEP2`
-    /// gates ONE row — its `A_DEAD`, behind `K_NEVER`, the death that
-    /// holds — and the earlier reading, "any gated state makes a
-    /// machine", claimed it for the set-piece machine. The draw path
-    /// then asked the machine for a frame instead of the animal: the
-    /// vulture stood on one still picture all through its own fight
-    /// while its body went on hitting the lion. A machine is a
-    /// placement whose REST state is gated, which is every real
-    /// machine of this level and none of its animals.
-    #[test]
-    fn the_level_s_last_animal_is_never_run_as_a_machine() {
-        let m = zaria();
-        let machines = level_gadgets(&m.objects, &ownership(&m.objects));
-        let armed = |kind: &str| {
-            m.objects
-                .iter()
-                .enumerate()
-                .any(|(i, o)| o.kind == kind && machines.iter().any(|g| g.src_index == i))
-        };
-        for kind in ["PALMA", "KATAPULT", "DRABINKA", "LINA", "POCISK"] {
-            assert!(armed(kind), "{kind} rests behind a gate: a machine");
-        }
-        for kind in ["SEP", "SEP2", "NOSOROG", "RYBA", "PAJAK", "LICHA"] {
-            assert!(!armed(kind), "{kind} answers through its own animal body");
-        }
-        let sep2 = m.objects.iter().find(|o| o.kind == "SEP2").expect("the level's last animal");
-        assert!(creatures::is_actor(sep2), "and it is an animal the level placed");
-        assert_eq!(
-            sep2.anims.iter().find(|a| a.state == "A_ATAK").map(|a| a.timeline.len()),
-            Some(12),
-            "whose attack art exists and must be the thing drawn"
-        );
     }
 
     /// What "answers through its own animal body" costs for the fish:
@@ -3566,34 +3388,6 @@ mod tests {
             plane: None,
             params: vec![],
         }
-    }
-
-    #[test]
-    fn every_authored_palm_crown_is_ground() {
-        // All THREE ZARIA.01 palms carry authored crown lines, and
-        // all three hold the lion — the crowns ARE the pond route
-        // (549 rock -> 475 -> 380 -> 320).
-        let objects = [
-            palm_at(820, [(838, 475), (900, 475)]),
-            palm_at(965, [(885, 380), (947, 380)]),
-            palm_at(1010, [(930, 320), (992, 320)]),
-        ];
-        let crowns = palm_crowns(&objects);
-        assert_eq!(crowns.len(), 3, "every authored crown becomes terrain");
-        assert_eq!(
-            crowns[1],
-            vec![
-                ll_cook::manifest::PointI32 { x: 885, y: 380 },
-                ll_cook::manifest::PointI32 { x: 947, y: 380 },
-            ]
-        );
-        // A palm without an authored line contributes no platform.
-        let mut bare = palm_at(700, [(1, 2), (3, 4)]);
-        bare.collision = Vec::new();
-        assert!(
-            palm_crowns(std::slice::from_ref(&bare)).is_empty(),
-            "no crown line, no platform"
-        );
     }
 
     fn plan(w: u32, h: u32, scroll: [u32; 2]) -> BakedLayer {
@@ -4272,4 +4066,66 @@ mod tests {
             "the rest picture comes from the placement's own state sheet"
         );
     }
+
+    /// The balloons the level placed in its own water wait for the supply
+    /// to be cut — the same law, the same predicate, the same release as
+    /// the fish of its pool and the spider at the foot of its falls (the
+    /// user, 2026-11-30: "baloon below water should appears after water
+    /// dissapears same way like fishes and spider"). Two of this level's
+    /// six hang there: the near edge of the lake at (990,608) and the
+    /// column of its middle fall at (1270,460).
+    #[test]
+    fn the_balloons_under_the_lake_wait_for_the_supply_with_the_rest_of_its_water() {
+        let m = zaria();
+        // The lake and its falls, built the way `init` builds them.
+        let water = m
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, o)| Supply::is_water(o))
+            .and_then(|(i, o)| {
+                let sheet = m.sheets.iter().find(|s| s.name == o.anims[0].sheet)?;
+                let f = sheet.frames.first()?;
+                Supply::from_placed(i, o, (f.w, f.h))
+            })
+            .expect("the level places its own supply");
+        let falls = level_falls(&m);
+        assert_eq!(falls.len(), 3, "the level's three falls are its water's heads");
+        let mut hidden = Vec::new();
+        let (dry, wet) = split_in_the_water(
+            level_balloons(&m.objects),
+            |b: &Balloon| b.src_index,
+            &m.objects,
+            &water,
+            &falls,
+            &mut hidden,
+        );
+        let waiting: Vec<(i32, i32)> = wet.iter().map(|b| (b.x as i32, b.y as i32)).collect();
+        assert_eq!(waiting, vec![(1270, 460), (990, 608)], "in the water, they wait");
+        assert_eq!(dry.len(), 4, "the four that hang in the air hang there");
+        assert_eq!(
+            hidden.len(),
+            waiting.len(),
+            "and the object pipeline is told to stop drawing them"
+        );
+        // The supply is cut: the water lets go of what it held, in the
+        // level's own order, and their placements draw again.
+        let mut balloons = dry;
+        let mut waiting = wet;
+        lake_answers_what_it_held(
+            &mut Vec::new(),
+            &mut Vec::new(),
+            &mut balloons,
+            &mut waiting,
+            &mut hidden,
+        );
+        assert_eq!(balloons.len(), 6, "all six are hanging again");
+        assert!(waiting.is_empty(), "nothing is left waiting");
+        assert!(hidden.is_empty(), "and nothing is left hidden");
+        assert!(
+            balloons.windows(2).all(|w| w[0].src_index < w[1].src_index),
+            "in the level's own order"
+        );
+    }
+
 }
