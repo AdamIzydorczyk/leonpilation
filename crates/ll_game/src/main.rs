@@ -1329,6 +1329,12 @@ impl Game {
         lion.respawn(sx, sy);
     }
 
+    /// One frame of the run, in the order the parts already had it:
+    /// a title card or a film standing in front of the window IS the
+    /// frame; otherwise the fixed step runs, a spent life's audio
+    /// edges are answered, the picture advances on the step's clock,
+    /// the camera follows, the sprites are built, the window is given
+    /// them, and a finished run does its last thing with the picture.
     fn frame(&mut self) {
         let dt = self.last.elapsed().as_secs_f32().min(0.05);
         self.last = Instant::now();
@@ -1354,12 +1360,6 @@ impl Game {
             return;
         }
 
-        // Field-by-field borrows: input flags and world state are disjoint.
-        let dir = if self.args.auto_walk {
-            1
-        } else {
-            (self.right_held as i32) - (self.left_held as i32)
-        };
         // Read before the field borrows below, and ONCE: the step the
         // run stops on must be the same number the loop stops at and
         // `done()` reports (see `sim_target`). One exception, said
@@ -1372,16 +1372,56 @@ impl Game {
         } else {
             sim_target(self.args.steps.as_ref(), self.script.as_ref())
         };
-        let (Some(level), Some(lion), Some(cam)) =
-            (&self.level, &mut self.lion, &mut self.cam)
-        else {
+        if self.level.is_none() || self.lion.is_none() || self.cam.is_none() {
             return;
-        };
-        let (ww, wh) = world_size(level);
+        }
 
+        // The phases of one frame, each asked of the state it owns.
         // --- simulate on the fixed 120 Hz step (`physics-tuning` skill:
         // forces and collisions only ever run at the fixed dt; rendering
         // presents once per vsync and never feeds the simulation).
+        let before_steps = self.phys_steps;
+        self.physics_tick(dt, sim_stop);
+        self.death_music_audio();
+        // Everything below this line — the lion's rows, every animal's,
+        // the water of a fall, the armor's lens, the camera — belongs to
+        // the world the loop above just ran, so it advances by exactly how
+        // far that loop got. This is NOT a detail: paced by the wall
+        // clock of the frame loop, the same scenario animated at the
+        // frame rate of the machine, so two runs of one `--steps`
+        // scenario ended on different pictures (which quietly broke the
+        // promise `--steps` makes in its own help text — "what the
+        // picture shows at step N is the same in every run" — and made
+        // a hitch or a 144 Hz panel change how the game looks: the walk
+        // tempo, a boulder's roll, a struck animal's blink among them).
+        // On this clock the picture is a function of the simulation, and
+        // `dt` keeps exactly one job: feeding the accumulator above.
+        // Counted off `phys_steps`, not off `steps`: one float multiply
+        // of the whole count is exact where summing `PHYS_DT` per step
+        // drifts, so one frame of 6 steps and two frames of 3 give the
+        // identical animation time to the bit.
+        let sim_dt = (self.phys_steps - before_steps) as f32 * PHYS_DT;
+        let Some((action, frame_idx)) = self.advance_playback(sim_dt) else {
+            return;
+        };
+        self.follow_camera(sim_dt, action);
+        let Some((camera, sprites, armor_lens)) = self.build_frame(action, frame_idx, sim_dt)
+        else {
+            return;
+        };
+        if !self.present(&camera, &sprites, &armor_lens) {
+            return;
+        }
+
+        self.frame_count += 1;
+        self.check_run_end(&camera, &sprites, &armor_lens);
+    }
+
+    /// The fixed step, as many ticks as this frame's time and the
+    /// run's bound allow. Each tick reads the one-shot keys, steps the
+    /// lion into the level, steps everything the world answers to, and
+    /// only then counts the tick.
+    fn physics_tick(&mut self, dt: f32, sim_stop: u64) -> u64 {
         self.phys_acc += dt;
         let before_steps = self.phys_steps;
         let mut steps = 0;
@@ -1393,8 +1433,11 @@ impl Game {
             // the whole step). The step counter still moves: the cut
             // costs a measured run its real seconds, which is what
             // the README's scenario notes say to budget for.
-            if lion.deflating() {
-                if let Some(terrain) = &mut self.terrain {
+            if self.lion.as_ref().is_some_and(|l| l.deflating()) {
+                if let (Some(level), Some(lion), Some(terrain)) =
+                    (&self.level, &mut self.lion, &mut self.terrain)
+                {
+                    let (ww, _) = world_size(level);
                     lion.step(&StepInput::default(), terrain, ww);
                 }
                 self.phys_steps += 1;
@@ -1402,12 +1445,34 @@ impl Game {
                 steps += 1;
                 continue;
             }
-            // `--steps` stops the simulation on a step, not on a frame:
-            // with `--script` that is what makes a scenario's picture
-            // reproducible, and the frame drawn below is the one it
-            // asks for.
-            //
-            // Read and clear the one-shot keys for this tick (see
+            let input = self.tick_input();
+            self.step_lion(&input);
+            self.step_bodies();
+            self.step_verbs(&input);
+            self.step_machines();
+            self.tick_audio_edges();
+            self.phys_steps += 1;
+            self.phys_acc -= PHYS_DT;
+            steps += 1;
+        }
+        if steps == 8 {
+            // After a long hitch, drop time rather than spiral into it.
+            self.phys_acc = 0.0;
+        }
+        steps
+    }
+
+    /// Which way the keys point THIS tick: the one-shot latches read
+    /// and cleared, the held flags read as they are, the scripted
+    /// run's own record answering when there is one.
+    fn tick_input(&mut self) -> StepInput {
+
+        // Field-by-field borrows: input flags and world state are disjoint.
+        let dir = if self.args.auto_walk {
+            1
+        } else {
+            (self.right_held as i32) - (self.left_held as i32)
+        };
             // `take_presses`). They are read here, not stored: the use key
             // once stayed latched, and one press of X then worked every
             // stone the lion walked up to.
@@ -1445,6 +1510,22 @@ impl Game {
                     use_held: self.use_held,
                 }
             };
+            // Which way those keys point. Answered once, here, before
+            // anything reads them, and nowhere else (`steer_input`).
+        steer_input(&self.powers, input)
+    }
+
+    /// The lion into the level: the climbable, the water and the
+    /// chisel box offered first, then his own step, then the level's
+    /// word for each state the step opened, then the shore the flow
+    /// keeps out of reach.
+    fn step_lion(&mut self, input: &StepInput) {
+        let (Some(level), Some(lion), Some(terrain)) =
+            (&self.level, &mut self.lion, &mut self.terrain)
+        else {
+            return;
+        };
+        let (ww, _) = world_size(level);
             if input.equip_pressed {
                 let before = self.inventory.selected();
                 self.inventory.cycle_selected();
@@ -1457,10 +1538,6 @@ impl Game {
                 }
                 log::info!("equipment: {}", self.inventory.selected().map_or("none", ItemKind::label));
             }
-            // Which way those keys point. Answered once, here, before
-            // anything reads them, and nowhere else (`steer_input`).
-            let input = steer_input(&self.powers, input);
-            if let Some(terrain) = &mut self.terrain {
                 let from_x = lion.x;
                 // The climbable is offered WITH the clock of the pose that
                 // draws it: the climb then rises one pull per cycle of
@@ -1496,7 +1573,7 @@ impl Game {
                 // decides whether a verb happened. Captured before the
                 // step because the step is what changes them.
                 let was = (lion.in_jump(), lion.diving(), lion.diving_out());
-                lion.step(&input, terrain, ww);
+                lion.step(input, terrain, ww);
                 // And answered with the level's OWN word for each, which
                 // is the row its sound list names: row 1 is `jump.wav`;
                 // row 4 is `wpad.wav` — "fall in", the same word the
@@ -1559,7 +1636,19 @@ impl Game {
                     lion.x = from_x;
                     lion.vx = 0.0;
                 }
-                let lion_pos = (lion.x, lion.y);
+    }
+
+    /// The bodies that answer to the lion's position: his animals,
+    /// what they carry, what is in the air, the level's machinery and
+    /// what the ground hands over.
+    fn step_bodies(&mut self) {
+        let (Some(level), Some(lion), Some(terrain)) =
+            (&self.level, &mut self.lion, &mut self.terrain)
+        else {
+            return;
+        };
+        let lion_pos = (lion.x, lion.y);
+        let (_, wh) = world_size(level);
                 // The level's ending is a cutscene: while the departure
                 // runs, no animal chases or bites a lion who has left the
                 // level. Only `Lion::start_departure` opens that window,
@@ -1625,6 +1714,15 @@ impl Game {
                         );
                     }
                 }
+    }
+
+    /// His verbs, answered in the level's own order: the use key
+    /// (attack, then the rock, then a stone, then the tool held out),
+    /// the throw key, and the boulder coming loose at its row.
+    fn step_verbs(&mut self, input: &StepInput) {
+        let (Some(level), Some(lion)) = (&self.level, &mut self.lion) else {
+            return;
+        };
                 // The level's own machinery, last: it answers what the
                 // lion did this tick. The use key starts the authored
                 // stone gesture; the boulder comes loose at the row of
@@ -1733,6 +1831,15 @@ impl Game {
                         self.pry_target = None;
                     }
                 }
+    }
+
+    /// The level's machinery: falls, the lake, the boulders rolling,
+    /// and what the lake answers when it stops flowing.
+    fn step_machines(&mut self) {
+        let (Some(level), Some(terrain)) = (&self.level, &mut self.terrain) else {
+            return;
+        };
+        let (_, wh) = world_size(level);
                 if step_machinery(
                     &mut self.boulders,
                     &mut self.falls,
@@ -1751,7 +1858,15 @@ impl Game {
                         &mut self.hidden_objects,
                     );
                 }
-            }
+    }
+
+    /// The level heard and answered where it stands: the falls by
+    /// distance, the power-ups' clocks, the fight's blow, the blade's
+    /// row, and a life spent at the bottom of the map.
+    fn tick_audio_edges(&mut self) {
+        let (Some(level), Some(lion)) = (&self.level, &mut self.lion) else {
+            return;
+        };
             // The level's water, heard WHERE IT IS. There is ONE row for it
             // — `wodospad`, "waterfall", and `ZWODOSPD` is the class this
             // level places — for three authored columns, so it is one
@@ -1847,14 +1962,12 @@ impl Game {
                     self.death_ticks,
                 );
             }
-            self.phys_steps += 1;
-            self.phys_acc -= PHYS_DT;
-            steps += 1;
-        }
-        if steps == 8 {
-            // After a long hitch, drop time rather than spiral into it.
-            self.phys_acc = 0.0;
-        }
+    }
+
+    fn death_music_audio(&mut self) {
+        let Some(lion) = &mut self.lion else {
+            return;
+        };
         // THE EDGES OF A SPENT LIFE OWN THE SPEAKERS (the user,
         // 2026-11-30: the deflation "should mute all other and play
         // own"). The tune a lost life plays starts the frame a life is
@@ -1904,26 +2017,34 @@ impl Game {
                 }
             }
         }
-        // Everything below this line — the lion's rows, every animal's,
-        // the water of a fall, the armor's lens, the camera — belongs to
-        // the world the loop above just ran, so it advances by exactly how
-        // far that loop got. This is NOT a detail: paced by the wall
-        // clock of the frame loop, the same scenario animated at the
-        // frame rate of the machine, so two runs of one `--steps`
-        // scenario ended on different pictures (which quietly broke the
-        // promise `--steps` makes in its own help text — "what the
-        // picture shows at step N is the same in every run" — and made
-        // a hitch or a 144 Hz panel change how the game looks: the walk
-        // tempo, a boulder's roll, a struck animal's blink among them).
-        // On this clock the picture is a function of the simulation, and
-        // `dt` keeps exactly one job: feeding the accumulator above.
-        // Counted off `phys_steps`, not off `steps`: one float multiply
-        // of the whole count is exact where summing `PHYS_DT` per step
-        // drifts, so one frame of 6 steps and two frames of 3 give the
-        // identical animation time to the bit.
-        let sim_dt = (self.phys_steps - before_steps) as f32 * PHYS_DT;
+    }
 
+    /// The picture of the world the step just ran: the lion's authored
+    /// rows, then every animal's playback, on the step's clock. Returns
+    /// the ACTION the step left him in and the animator's row — the
+    /// draw pass draws THAT action's picture, whatever the sit trigger
+    /// below may have started since.
+    fn advance_playback(&mut self, sim_dt: f32) -> Option<(Action, usize)> {
+        if self.lion.is_none() || self.level.is_none() {
+            return None;
+        }
         // --- animation follows the physical state
+        self.tick_sit_trigger(sim_dt);
+        self.tick_radio();
+        let action = self.lion.as_ref().map(|l| l.action()).unwrap_or(Action::Idle);
+        self.restart_fresh_pose(action);
+        let (timeline, anim_dt) = self.lion_playback(action, sim_dt);
+        let frame_idx = self.set_lion_playback(action, timeline, anim_dt);
+        self.tick_creature_playback(action, sim_dt);
+        Some((action, frame_idx))
+    }
+
+    /// `[A_DRAP]`'s own rows ending is what starts the sit: the
+    /// standing state's clock running out raises `A_TO_BOR`.
+    fn tick_sit_trigger(&mut self, sim_dt: f32) {
+        let Some(lion) = &mut self.lion else {
+            return;
+        };
         let action = lion.action();
         // ENGINE LAW, with the level's own number in it: `[A_DRAP]` raises
         // `A_TO_BOR` on `AC_TIME` — the standing state's clock running out
@@ -1940,7 +2061,15 @@ impl Game {
         } else {
             self.standing_for = 0.0;
         }
-        // …and the radio itself: `[A_BORRING sample=2]` writes `smpauto`
+    }
+
+    /// The radio: one ask at the row its own list names, then ONE
+    /// standing voice while the sit runs, and the level's tune back up
+    /// when it is put away.
+    fn tick_radio(&mut self) {
+        let Some(lion) = &self.lion else {
+            return;
+        };
         // on its SECOND row, which is row 2 of this level's list,
         // `metal.wav`. It is asked at the tick that row begins, on the
         // clock the state's art plays at, so the sound starts on the frame
@@ -1992,6 +2121,15 @@ impl Game {
                 self.sound.stand_index(n, 1.0);
             }
         }
+    }
+
+    /// A fresh state — or a fresh blow of the same attack — replays
+    /// its rows from row 0, and the ARMED blow is copied here so the
+    /// animator plays exactly the rows the state is running.
+    fn restart_fresh_pose(&mut self, action: Action) {
+        let Some(lion) = &mut self.lion else {
+            return;
+        };
         // A fresh attack replays from row 0 even when it is the pose he
         // is already holding: two presses of X are two attacks, and his
         // own state — not the animator's clock — says when one ends.
@@ -2048,6 +2186,18 @@ impl Game {
         // version without it after — is copied here so the animator
         // plays exactly the rows the state is running.
         self.armed_blow = lion.fight_blow_rows().cloned();
+    }
+
+        // The picture follows the ARMED blow, not the spec's index:
+        // whatever `arm_blow` picked — the full first blow with its
+        // weapon-drawing opening on the first press, the cycle
+        // version without it after — is copied here so the animator
+        // plays exactly the rows the state is running.
+    fn lion_playback(&mut self, action: Action, sim_dt: f32)
+        -> (Option<(StateTimeline, Tempo)>, f32) {
+        let Some(lion) = &mut self.lion else {
+            return (None, 0.0);
+        };
         let timeline = match action {
             Action::Walk => self
                 .walk_timeline
@@ -2221,6 +2371,22 @@ impl Game {
         } else {
             sim_dt
         };
+        let owned = timeline.map(|(tl, tempo)| (tl.clone(), tempo));
+        (owned, anim_dt)
+    }
+
+    fn set_lion_playback(
+        &mut self,
+        action: Action,
+        timeline: Option<(StateTimeline, Tempo)>,
+        anim_dt: f32,
+    ) -> usize {
+        let Some(lion) = &mut self.lion else {
+            return 0;
+        };
+        if let Some((tl, tempo)) = timeline {
+            lion.animator().set_timeline(&tl, tempo);
+        }
         let frame_idx = lion.animator().advance(anim_dt);
         if self.frame_count.is_multiple_of(60) {
             log::debug!(
@@ -2232,6 +2398,35 @@ impl Game {
                 action
             );
         }
+        frame_idx
+    }
+
+    /// The level's animals advance their authored rows on the same
+    /// clock the lion's just ran on. A spent life holds all of them:
+    /// the cutscene pauses the level, and its animals stand where the
+    /// lion left them. (His OWN animator is NOT held here — the
+    /// deflation is the one picture that runs.)
+    fn tick_creature_playback(&mut self, action: Action, sim_dt: f32) {
+        if action == Action::Death {
+            return;
+        }
+        let Some(level) = &self.level else {
+            return;
+        };
+            for c in &mut self.creatures {
+                if let Some(obj) = level.manifest.objects.get(c.src_index) {
+                    c.advance_playback(obj, sim_dt);
+                }
+            }
+    }
+
+    fn follow_camera(&mut self, sim_dt: f32, action: Action) {
+        let (Some(level), Some(lion), Some(cam)) =
+            (&self.level, &self.lion, &mut self.cam)
+        else {
+            return;
+        };
+        let (ww, wh) = world_size(level);
         // The camera follows, and when he LOOKS — the authored
         // look-up/look-down states — it shifts its top toward what he
         // is looking at, so the answer to the look is on screen. The
@@ -2244,22 +2439,17 @@ impl Game {
             _ => 0,
         };
         cam.update(sim_dt, lion.x, lion.y, lion.vx, look, ww, wh);
+    }
 
-        // --- advance object + creature playback on the same clock the
-        // world just ran on (`sim_dt`), exactly like the lion's own
-        // animator above. A spent life holds all of them: the cutscene
-        // pauses the level, and its animals stand where the lion left
-        // them. (His OWN animator is NOT held here — the deflation is
-        // the one picture that runs.)
-        if !lion.deflating() {
-            for c in &mut self.creatures {
-                if let Some(obj) = level.manifest.objects.get(c.src_index) {
-                    c.advance_playback(obj, sim_dt);
-                }
-            }
-        }
-
-        // --- build the sprite list
+    /// The whole picture for this frame, back to front, and the camera
+    /// it is seen through. Every pass below asks the same state for
+    /// its sprites in the order the original draws them.
+    fn build_frame(
+        &mut self,
+        action: Action,
+        frame_idx: usize,
+        sim_dt: f32,
+    ) -> Option<(Camera, Vec<Sprite>, Option<Lens>)> {
         let mut sprites: Vec<Sprite> = Vec::new();
         // A body that was just hit is drawn every OTHER step: the blink
         // is what this engine shows of the countdown that keeps the next
@@ -2268,6 +2458,28 @@ impl Game {
         // that countdown is counted on. Without it a hit is invisible
         // except in the interface.
         let blink_off = self.phys_steps % (2 * BLINK_TICKS) >= BLINK_TICKS;
+        self.backdrop_sprites(&mut sprites, sim_dt);
+        self.placement_sprites(&mut sprites, blink_off, sim_dt);
+        self.air_and_ground_sprites(&mut sprites);
+        let (armor_lens, death_cut) =
+            self.figure_and_interface(&mut sprites, action, frame_idx, blink_off);
+        let Some(cam) = &self.cam else {
+            return None;
+        };
+        let camera = if death_cut {
+            Camera::new(0.0, 0.0, cam.view_w, cam.view_h)
+        } else {
+            Camera::new(cam.left, cam.top, cam.view_w, cam.view_h)
+        };
+        Some((camera, sprites, armor_lens))
+    }
+
+    /// The painted planes, and the level's animals that RIDE one.
+    fn backdrop_sprites(&mut self, sprites: &mut Vec<Sprite>, sim_dt: f32) {
+        let (Some(level), Some(cam)) = (&self.level, &self.cam) else {
+            return;
+        };
+        let (_, wh) = world_size(level);
         if self.show_bg {
             for (z, layer) in level.manifest.layers.iter().enumerate() {
                 let Some(tex) = level.layers.get(&layer.name) else { continue };
@@ -2301,7 +2513,15 @@ impl Game {
                 }
             }
         }
+    }
 
+    /// Every placement of the level, in the original's order
+    /// (`draw_order`), each drawn through whatever body of this engine
+    /// owns it (`level_build::Owner` answers who).
+    fn placement_sprites(&mut self, sprites: &mut Vec<Sprite>, blink_off: bool, sim_dt: f32) {
+        let Some(level) = &self.level else {
+            return;
+        };
         // Backdrop scenery first, interactive props/actors after
         // (see `draw_order`); within each group, manifest order.
         // Actors draw through their live Creature body; everything
@@ -2454,7 +2674,14 @@ impl Game {
                 sprites.push(spr);
             }
         }
+    }
 
+    /// What is in the air, and the ground as solid lines when the
+    /// debug view asks for them.
+    fn air_and_ground_sprites(&mut self, sprites: &mut Vec<Sprite>) {
+        let Some(level) = &self.level else {
+            return;
+        };
         // What is in the air: the fruit the lion let go, flying the
         // record its own class carries, and the smoke it turned into
         // where it stopped. Drawn after the level and its animals so a
@@ -2476,7 +2703,22 @@ impl Game {
         {
             sprites.extend(ground_line_sprites(&self.ground_lines, dtex));
         }
+    }
 
+    /// The figure himself — or the armor's lens — and the authored
+    /// interface, then the picture of a spent life, which replaces
+    /// everything above it.
+    fn figure_and_interface(
+        &mut self,
+        sprites: &mut Vec<Sprite>,
+        action: Action,
+        frame_idx: usize,
+        blink_off: bool,
+    ) -> (Option<Lens>, bool) {
+        let (Some(level), Some(lion), Some(cam)) = (&self.level, &mut self.lion, &self.cam)
+        else {
+            return (None, false);
+        };
         // The figure himself — unless the armor is worn. Then he is not
         // drawn at all: his silhouette becomes a lens, and the world
         // behind him shows through it, pulled along the shape's edge.
@@ -2539,7 +2781,7 @@ impl Game {
                             lion.deflation_seconds() - way_in_seconds(&t.timeline[..]),
                         )
                     });
-            sprites = death_screen_sprites(
+            *sprites = death_screen_sprites(
                 level,
                 self.black_tex,
                 rows,
@@ -2549,15 +2791,15 @@ impl Game {
                 cam.view_h,
             );
         }
-        let camera = if death_cut {
-            Camera::new(0.0, 0.0, cam.view_w, cam.view_h)
-        } else {
-            Camera::new(cam.left, cam.top, cam.view_w, cam.view_h)
-        };
+        (armor_lens, death_cut)
+    }
 
+    /// Hand the picture to the window. `false` = no surface to draw on,
+    /// and the frame is over: no count, no end check.
+    fn present(&mut self, camera: &Camera, sprites: &[Sprite], armor_lens: &Option<Lens>) -> bool {
         // --- present
         let (Some(renderer), Some(surface)) = (&mut self.renderer, &self.surface) else {
-            return;
+            return false;
         };
         match renderer.begin_frame(surface) {
             Ok(frame) => {
@@ -2570,22 +2812,25 @@ impl Game {
                 );
                 match &armor_lens {
                     Some(lens) => {
-                        renderer.draw_to_window_with_lens(&frame, &rect, &camera, &sprites, lens)
+                        renderer.draw_to_window_with_lens(&frame, &rect, camera, sprites, lens)
                     }
-                    None => renderer.draw_to_window(&frame, &rect, &camera, &sprites),
+                    None => renderer.draw_to_window(&frame, &rect, camera, sprites),
                 }
                 renderer.end_frame(frame);
             }
             Err(FrameUnavailable::Outdated | FrameUnavailable::Lost) => {
                 let size = self.window.as_ref().unwrap().inner_size();
-                let Some(surface) = &mut self.surface else { return };
+                let Some(surface) = &mut self.surface else { return false };
                 renderer.configure(surface, size.width, size.height);
             }
             Err(FrameUnavailable::Skipped) => {}
         }
+        true
+    }
 
-        self.frame_count += 1;
-
+    /// What a finished run does with its last picture: the `--shot`
+    /// capture it asked for, and the level's own ending.
+    fn check_run_end(&mut self, camera: &Camera, sprites: &[Sprite], armor_lens: &Option<Lens>) {
         // Last frame of a `--frames`/`--script` run with --shot:
         // save what the simulation ended looking like (visible check
         // of time-relative states, e.g. a mid-throw frame). A run that
@@ -2613,14 +2858,14 @@ impl Game {
                 );
                 match &armor_lens {
                     Some(lens) => renderer.draw_window_into_with_lens(
-                        &target, &rect, &camera, &sprites, lens,
+                        &target, &rect, camera, sprites, lens,
                     ),
-                    None => renderer.draw_window_into(&target, &rect, &camera, &sprites),
+                    None => renderer.draw_window_into(&target, &rect, camera, sprites),
                 }
             } else {
                 match &armor_lens {
-                    Some(lens) => renderer.draw_with_lens(&target, &camera, &sprites, lens),
-                    None => renderer.draw(&target, &camera, &sprites),
+                    Some(lens) => renderer.draw_with_lens(&target, camera, sprites, lens),
+                    None => renderer.draw(&target, camera, sprites),
                 }
             }
             match renderer.read_rgba(&target) {
