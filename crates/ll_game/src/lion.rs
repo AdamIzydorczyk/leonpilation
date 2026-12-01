@@ -2252,28 +2252,7 @@ impl Lion {
             return;
         }
 
-        // Being hit (`A_DOSTAL`) is counted here; the laws below keep
-        // running through it — the state writes its own gravity pair
-        // (`G=-50,55`), which this engine's laws approximate — and the
-        // throw-back (`I -320,-250`) was already applied by `hit_from`.
-        if self.hit_ticks > 0 {
-            self.hit_ticks -= 1;
-        }
-        // A blow that landed AT THE ROCK OR THE BOULDER is answered by no
-        // reaction, so its window is the act itself: it does not run out
-        // while that pose is still playing — the pickaxe's climb re-arms
-        // a pass at its own `AC_RECT,K_GEN1` row, and the player asked
-        // for the whole animation to be the i-frame window (the user,
-        // 2026-12-01: "for whole animation character should have
-        // i-frame(be immortal)"). Only a blow arms it: a tool held out
-        // at nothing has no window to hold (`hit_from`).
-        let at_the_tool = self.chisel_ticks > 0 || self.pry_ticks > 0;
-        let armed = self.hurt_cd > 0.0;
-        self.hurt_cd = (self.hurt_cd - PHYS_DT).max(0.0);
-        if armed && at_the_tool {
-            self.hurt_cd = PHYS_DT;
-        }
-        self.blink_cd = (self.blink_cd - PHYS_DT).max(0.0);
+        self.step_hit();
 
         // Fighting: the state's own row list runs at the caller's
         // clock (the windows it armed were converted at the same one),
@@ -2974,6 +2953,31 @@ impl Lion {
             return true;
         }
         false
+    }
+
+    /// Being hit (`A_DOSTAL`) is counted here; the laws below keep
+    /// running through it — the state writes its own gravity pair
+    /// (`G=-50,55`), which this engine's laws approximate — and the
+    /// throw-back (`I -320,-250`) was already applied by `hit_from`.
+    fn step_hit(&mut self) {
+        if self.hit_ticks > 0 {
+            self.hit_ticks -= 1;
+        }
+        // A blow that landed AT THE ROCK OR THE BOULDER is answered by no
+        // reaction, so its window is the act itself: it does not run out
+        // while that pose is still playing — the pickaxe's climb re-arms
+        // a pass at its own `AC_RECT,K_GEN1` row, and the player asked
+        // for the whole animation to be the i-frame window (the user,
+        // 2026-12-01: "for whole animation character should have
+        // i-frame(be immortal)"). Only a blow arms it: a tool held out
+        // at nothing has no window to hold (`hit_from`).
+        let at_the_tool = self.chisel_ticks > 0 || self.pry_ticks > 0;
+        let armed = self.hurt_cd > 0.0;
+        self.hurt_cd = (self.hurt_cd - PHYS_DT).max(0.0);
+        if armed && at_the_tool {
+            self.hurt_cd = PHYS_DT;
+        }
+        self.blink_cd = (self.blink_cd - PHYS_DT).max(0.0);
     }
 }
 
