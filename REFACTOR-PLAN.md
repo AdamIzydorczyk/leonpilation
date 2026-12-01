@@ -1,0 +1,370 @@
+# Deep refactor plan — leo-v2
+
+> **TEMPORARY WORKING DOCUMENT — DELETE THIS FILE when every phase below is done.**
+> It exists to be handed to a fresh AI session: it is self-contained (analysis +
+> plan + which skill to load per step). Do the phases in order, tick the
+> checklist, and record decisions that must outlive this file as ADRs
+> (`docs/adr/`) — then remove the file in a final `docs[repo]` commit.
+>
+> **How to drive it:** in a fresh session, send the `/goal` prompt below
+> (kept in the chat/handoff notes, not in this repo) — it makes the agent
+> read this file, find the first unchecked task, load that phase's skills and
+> run one phase cycle. Keep ticking the checklist as work lands.
+
+Prepared: 2026-12-01 (HEAD `6cc0c9d`, tag `v0.0`, v0.1 in progress per ROADMAP).
+Uncommitted at writing time: `opencode.json` (skill catalogs) and
+`.opencode/skills/docs-for-ai/` — commit these first as `chore[repo][skills]: …`.
+
+---
+
+## 1. Goals (from the owner)
+
+1. Restructure components to be smaller and more reusable, with a real seam for
+   implementing new levels (v0.3…v0.9 add 11 more levels).
+2. Add a **main menu** (its scope is already defined in ROADMAP v0.2
+   "frame around the game": title/menu screen, boot films, level select gated to
+   implemented levels, losing all lives returns to the menu).
+3. **Externalize configuration** — global settings and per-level settings out of
+   Rust constants.
+4. Improve code quality and naming.
+5. Reorganize the documentation: smaller, topic-split files.
+
+Hard constraint from the project itself: **this is a faithful re-creation of Lew
+Leon (Longsoft, 1997)**. Refactor commits must preserve behaviour (`refactor[...]`
+commit type), and the "engine law" decisions recorded in README.md/ROADMAP.md are
+load-bearing. Quality gates stay green throughout:
+`cargo clippy --workspace --all-targets` (warning-free) + `cargo test --workspace`
++ live window verification per CONTRIBUTING.md ("the history doubles as the
+verification log" — put reproduction recipes in commit bodies).
+
+---
+
+## 2. Skills available in this repository
+
+Loaded automatically (opencode.json catalogs + `.opencode/skills/`). Load the
+one named by a phase before starting that phase.
+
+| Skill | Source | Use for |
+|---|---|---|
+| `refactoring` | catalog code-quality | behaviour-preserving restructuring, smells, small commits |
+| `clean-code` | catalog code-quality | function size, guard clauses, naming at code level |
+| `naming-conventions` | catalog code-quality | final naming pass, vocabulary consistency |
+| `code-review` | catalog code-quality | review pass per phase before moving on |
+| `dead-code-removal` | catalog code-quality | removing left-overs after splits |
+| `sharp-edges` | catalog code-quality | footgun check on touched code |
+| `rust-idioms` + local `rust-skills` (rules/ incl. `proj-mod-by-feature`, `serde-*`, `name-*`) | local | everything Rust |
+| `modular-monolith` | catalog architecture | module boundaries + public API per module |
+| `solid-principles`, `design-patterns` | catalog architecture | choosing the lightest idiomatic structure |
+| `state-machines` | catalog architecture | app/RunState FSM (model first, then Rust) |
+| `feature-flags` | catalog architecture | optional per-level toggles |
+| `technical-debt` | catalog workflow | P0 debt register, prioritisation |
+| `spec-driven-development` | catalog workflow | keeping this plan a working spec |
+| `epic-planning`, `ticket-execution` | catalog workflow | slicing a phase into one-session tickets |
+| `tdd-workflow` | catalog workflow | characterization tests before touching flows |
+| `systematic-debugging` | catalog workflow | when a refactor breaks a green suite |
+| `contextual-commits`, `git-workflow` | catalog workflow | commit messages carrying the why |
+| `diataxis-docs` | catalog documentation | P7 docs split by topic (the four doc types) |
+| `readme-writing` | catalog documentation | new short README as entry point |
+| `docs-for-ai` | local `.opencode/skills/` | AGENTS.md, docs that next sessions can consume |
+| `adr-records` | catalog documentation | record refactor decisions that outlive this plan |
+| `c4-model`, `mermaid-diagrams` | catalog documentation | architecture diagrams in the new docs |
+| `codebase-onboarding` | catalog workflow | a fresh session re-orienting at phase start |
+| local game skills: `platformer`, `physics-tuning`, `camera-systems`, `input-systems`, `game-ai`, `performance-optimization` | local | domain-correct handling when moving that code (jump feel laws, camera law, key-map-as-data, creature AI, budgets) |
+
+---
+
+## 3. Current state (analysis snapshot)
+
+Line numbers drift after every commit — treat them as anchors for finding things,
+not as truth.
+
+### 3.1 Shape
+
+Workspace: `ll_format` (legacy format readers) → `ll_cook` (offline asset bake,
+produces `assets_cooked/<level-slug>/manifest.ron` + PNGs, `FORMAT_VERSION = 34`)
+→ `ll_render` (wgpu renderer, letterbox law) → `ll_game` (the game). ~36.7k LOC.
+
+| file | LOC | role |
+|---|---|---|
+| `crates/ll_game/src/main.rs` | 10 334 | CLI (~30 flags), the `Game` god-object, all per-frame systems, HUD, title/film flow, sprite builders, 67 tests |
+| `lion.rs` | 5 892 | player: physics body + authored `.MOV` state player, `Lion::step()` ~730 lines |
+| `creatures.rs` | 2 601 | animals: patrol/fight/death (~55-field `Creature`) |
+| `sound.rs` | 1 408 | hand-rolled mixer + MOD music + film audio |
+| `mechanics.rs` | 1 372 | lake / waterfalls / boulders machinery |
+| `thrown/gadgets/powerups/items/follow/terrain/inputs/films/assets` | 70–793 | coherent small subsystems — these are the pattern to expand toward |
+| `ll_cook/pipeline.rs` | 2 444 | one bake step per asset kind; level-name `static` tables (`death_tune`) |
+| `ll_cook/manifest.rs` | 886 | the RON schema — already the designed data seam |
+
+### 3.2 Concrete problems (the "why" of the refactor)
+
+1. **`Game` god-object** — `main.rs` `struct Game` ~105 fields: window, renderer,
+   bundle, lion, terrain, camera, ~20 animation timelines, fight kit, balloons,
+   surprises, crowns, water supply, creatures, gadgets, items, film player, title,
+   run flags. `main()` hand-writes ~110 `None` initializers. `Game::frame()` is
+   one ~1 335-line function (physics loop → animation-follows-physics → camera →
+   sprite list → present → win chain).
+2. **No app state machine.** Flow is `Option` fields + flags with precedence
+   early-returns in `frame()` (`title.is_some()` → `film.is_some()` → …) and
+   matching interrupt branches in `on_key()`. A menu must join this; today a menu
+   has no legal home.
+3. **Domain entities live in `main.rs`** (`Balloon`, `SurpriseBox`, `Crown`,
+   `WindUp`, `ChiselPass`, `SwimmerPart`, `FightKit`, `step_fight` ~450 lines)
+   while their effect halves live in `powerups.rs`/`items.rs` — split-brain.
+4. **Scattered ownership predicates** over placements: `is_gadget`, `is_crown`,
+   `is_decor`, `is_backdrop`, `is_swimmer`, `is_actor`, `is_surprise_box`,
+   `machine_owns`, `Supply::is_water`, `Boulder::is_boulder` — with code comments
+   noting past bugs from a placement having two owners. No single classification
+   pass.
+5. **Duplicated laws**: five separate "how long do these rows take"
+   implementations (lion `Animator`, creatures `row_clock`, gadgets
+   `state_seconds`, main `row_clock_*`/`loop_rows`) with two feed scales; the
+   GOTO/loop-range law exists in cook, lion, and main (README notes creatures
+   intentionally still use the old span law — unify deliberately); the
+   one-blow-per-fight-window law implemented twice (lion vs creature mirror);
+   every entity re-implements "advance my animator, give me a frame + mirror"
+   (~6 near-copies); `MAX_FALL` defined twice (lion.rs, creatures.rs).
+6. **Configuration is code**: 122 `const`s in ll_game + 7 in ll_render
+   (jump/physics/camera/HUD/timing/tunings, e.g. `JUMP_VELOCITY`, `START_LIVES`,
+   `TITLE_BEAT`, `MASTER` volume, zoom ladder). **Key bindings are hardcoded
+   twice** (in `on_key` and in the scenario DSL `inputs.rs`) — no key-map data
+   structure exists.
+7. **Single-level assumption**: `--assets` defaults to `assets_cooked/zaria-01`;
+   `ll_cook --level` defaults `ZARIA.01`; cooker has level-name tables
+   (`death_tune()`), music/film discovery by level name. The game *logic* is
+   already data-driven (terrain/objects all come from the manifest) — what's
+   missing is a level registry and per-level config beyond the manifest.
+8. **Presentation mixed into logic**: ~2 800 lines of sprite-builder free
+   functions in `main.rs` read world state directly; the letterbox/zoom law
+   (`draw_rect`/`view_size`/`cam_view`/`frame_for`) is re-inlined in
+   `frame_title`/`frame_film`/`run_shot`. (ll_render itself is a clean seam —
+   only 3 ll_game files touch it.)
+9. **Docs**: README.md is 3 289 lines in 10 flat sections; its ~2 400-line
+   "Live test scenarios" block is an append-only design journal (mechanics law +
+   recipe + expected log + dated quotes), with more journal entries inside
+   "Engine conventions" (some un-fenced, leaking stray H1s). ROADMAP.md is
+   version-goal driven and healthy. No `docs/` folder, no AGENTS.md.
+
+### 3.3 Safety net (what tests protect)
+
+~260 tests. Protected: authored row semantics, jump feel (apex/coyote/buffer),
+terrain support/walls, water/supply law, blink parity, camera letterbox
+invariants, script DSL determinism, sheet-name integrity vs the cooked bundle,
+full cook e2e + RON round-trip schema guard. **Unprotected**: window lifecycle
+(`resumed`/`init`), key bindings, title→film→level *sequencing*, sprite/draw
+ordering, the headless harness itself, everything multi-level. Unit tests build
+hand-made manifests via fixture helpers — a `FORMAT_VERSION` bump will touch
+several fixture builders.
+
+---
+
+## 4. Invariants to preserve (read before touching anything)
+
+- **Faithfulness > tidiness.** Behaviour, timing, frame-counted laws and the
+  picture itself are the product. `refactor[...]` commits change structure only;
+  behaviour changes are `feat`/`fix` with the usual `--script`/`--shot` recipes
+  in the commit body.
+- The README "Engine conventions" and ROADMAP `(live: …)` entries are decisions,
+  not prose — if a phase contradicts one, write an ADR first.
+- `data/` stays read-only; the cook→manifest→load contract keeps `FORMAT_VERSION`
+  discipline (bump + `#[serde(default)]` for additions).
+- Commits follow CONTRIBUTING.md (`type[area]…`, ≤72 chars, imperative,
+  verification recipe in body); everything on `main`.
+- Never edit `assets_cooked/` by hand — regenerate via `ll_cook`.
+
+---
+
+## 5. Target architecture
+
+```
+ll_game/src
+  main.rs            # CLI + composition only (App::new, run_app)
+  app/               # winit event loop, window, App vs World separation
+  state/             # RunState FSM: Boot→Title/Menu→Playing→Death→LevelEnd→…
+  menu/              # menu screen, level select, options (later)
+  config/            # global config + key-map-as-data loading (file/CLI)
+  level/             # level registry; build world from manifest; ONE
+                     # classification pass → owned entities (replaces is_*)
+  rows/              # ONE row-clock/loop/tempo implementation (fixes 5-way dup)
+  playback/          # shared "advance animator → frame + mirror" component
+  combat/            # FightKit + fight step (lion half + creature half, one law)
+  entities/          # balloon, surprise, crown, wind-up, chisel (domain-
+                     # aligned, merged with powerups/items where they pair)
+  present/           # sprite builders, HUD, letterbox/view law (one copy)
+  lion/ terrain/ follow/ sound/ mechanics/ inputs/ films/ assets/   # keep, tidy
+```
+
+- `App` owns window/renderer/bundle/registry; `World` owns one level's state
+  (lion, terrain, creatures, …). Menu/screens never see level internals.
+- `RunState` enum replaces `title: Option` / `film: Option` / `run_ended` flags;
+  `frame()` dispatches on it (this is what the current Option early-returns
+  already are — make it explicit, don't invent new behaviour).
+- Config split:
+  - **global**: key bindings, window/zoom ladder, audio (master/voices),
+    title beat lengths, HUD scale — loaded from a config file (RON, like the
+    manifest) with code defaults; CLI overrides.
+  - **per-level**: engine-law knobs that differ per level (spawn, death line,
+    climb pace bounds, water speed, death tune, music/film choice) → new
+    sections of the cooked `manifest.ron` (authored in ll_cook, version-bumped);
+    a `levels.ron` registry enumerates implemented levels for the menu and the
+    `--level` flag.
+- One row/tempo implementation shared by lion, creatures, gadgets and objects
+  (first check the README note about creatures' deliberately old span law and
+  decide via ADR whether to unify it).
+
+---
+
+## 6. Phases
+
+Work one phase per session chunk; commit per task. Exit criteria apply to every
+phase: clippy+tests green, no behaviour change unless the phase says otherwise,
+short ADR if a decision is non-obvious. Update this file's checklist as you go.
+
+### P0 — Baseline & characterization tests (safety first)
+Skills: `technical-debt`, `tdd-workflow`, `codebase-onboarding` (fresh sessions), `systematic-debugging`.
+- [ ] Commit the pending `opencode.json` + `docs-for-ai` additions (`chore[repo][skills]`).
+- [ ] Debt register: copy §3.2 items into tasks below (that's mostly this doc — keep, don't duplicate).
+- [ ] Add characterization tests for the unprotected flows: title→film→level
+      sequencing via the headless harness; key-binding behaviour as a table
+      test over a to-be-extracted key map; draw-order invariants of
+      `hud_sprites`/`object_sprite` on a pinned scripted step.
+- [ ] Record a golden log + `--shot` hashes for the standard opening script
+      (cheap regression anchor for P1–P3).
+Exit: new tests green against unmodified code; golden anchors recorded.
+
+### P1 — Split `main.rs` into modules (pure moves first)
+Skills: `refactoring`, `modular-monolith`, `clean-code`, `rust-skills`
+(`proj-mod-by-feature`, `proj-pub-crate-internal`), `contextual-commits`.
+- [ ] `view` module: viewport/letterbox/zoom law (main.rs ~4474–4580) — then
+      delete the re-inlined copies in `frame_title`/`frame_film`/`run_shot`.
+- [ ] `present` module: sprite builders (~6246–7084: objects, actors, water
+      tracks, swimmer, HUD, death screen).
+- [ ] `combat` module: `FightKit`, `load_fight`, `step_fight`, blow spans.
+- [ ] `entities` module: `Balloon`, `SurpriseBox`, `Crown`, `WindUp`,
+      `ChiselPass`, `SwimmerPart` out of main.rs (pair with `powerups`/`items`).
+- [ ] `level_build` module: `init()`'s per-world construction + the
+      classification predicates → one ownership pass producing owned entities
+      (kills the `machine_owns` scatter).
+- [ ] `Game::frame()` → named phases (`physics_tick`, `advance_playback`,
+      `follow_camera`, `build_frame`, `present`, `check_run_end`); each ≤ ~120 lines.
+- [ ] Shrink `main()`'s ~110-field literal: `Game::empty()` / `Default` builders
+      per subsystem struct.
+Exit: main.rs < ~800 lines (CLI + composition + App glue); zero logic changed
+(diff is moves + renames); suite green.
+
+### P2 — Unify duplicated laws
+Skills: `refactoring`, `design-patterns`, `rust-skills` (trait rules), `platformer` + `game-ai` + `physics-tuning` (domain correctness), `code-review`.
+- [ ] One `rows` module for row timing/loops/tempos (replaces lion `Animator`
+      row-sums, creatures `row_clock`, gadgets `state_seconds`, main
+      `row_clock_*`); feed scale becomes an explicit parameter, not a caller law.
+      ADR on the creatures-span divergence first.
+- [ ] Shared playback component (`frame + mirror + advance`) used by creatures,
+      thrown, gadgets, objects, boulders (kills ~6 near-copies).
+- [ ] One implementation of the one-blow-per-window fight law (used by both
+      sides), one `MAX_FALL`.
+Exit: grep for the removed duplicates returns nothing; suite green.
+
+### P3 — App vs World, `RunState` FSM
+Skills: `state-machines` (model it on paper first), `design-patterns`, `solid-principles`, `systematic-debugging`.
+- [ ] Introduce `App` (window/renderer/bundle/config) and `World` (one level);
+      `init()` splits into `App::new` and `World::load(manifest)`.
+- [ ] `RunState` enum (Boot, TitleCard, [Menu], Playing, Deflating, LevelEnd,
+      Ended) replacing `title/film/run_ended` Options/flags; `frame()` and
+      `on_key()` dispatch from the state table. Keep current transitions exactly.
+Exit: menu can now exist as one state; switching `World` in and out works
+headless (level reload without window recreation).
+
+### P4 — Externalize configuration
+Skills: `input-systems` (key-map-as-data + later rebinding), `feature-flags`,
+`clean-code`, `naming-conventions` (config key vocabulary), `rust-skills`
+(`serde-*` rules: `serde-default-compat`, `serde-deny-unknown-fields`,
+`api-parse-dont-validate`), `ticket-execution`.
+- [ ] Key map → data (single source for `on_key` **and** the `inputs.rs` DSL);
+      keyboard bindings configurable through a config file, defaults preserved.
+- [ ] Global config file (RON) → window/zoom, audio master/voices, HUD scale,
+      title/film beats; CLI flags override; everything else keeps code defaults.
+- [ ] Per-level config: move `Args` engine knobs (`--easy`, `--water-speed`,
+      `--dry-falls`, `--climbs-down`, `--energy`) and the module constants that
+      are per-level law (death line offset, climb pace bounds) into a new
+      `manifest.ron` section authored in ll_cook (`FORMAT_VERSION` bump +
+      `#[serde(default)]`); fix the fixture builders.
+- [ ] `levels.ron` registry + `--level` selecting a slug from it; drop the
+      `zaria-01` default from `Args`.
+Exit: `grep 'const JUMP_VELOCITY' crates/ll_game/src/lion.rs` stays (engine
+feel constants stay in code — they are law, not config), but bindings, audio,
+window and per-level knobs are data; both levels' e2e tests pass unchanged.
+
+### P5 — Main menu (ROADMAP v0.2 scope)
+Skills: `state-machines`, `input-systems`, `tdd-workflow`, `code-review`;
+check ROADMAP v0.2 acceptance criteria before closing.
+- [ ] Menu state with keyboard navigation; "start level" → `World::load`.
+- [ ] Level select gated to implemented levels (the registry makes this honest).
+- [ ] Boot chain: `LOGO.IS` / `INTRO_P.IS` / `PRAWA.IS` films before the menu
+      (already cooked/available as raw `.IS`), skip-on-key law as the title's.
+- [ ] Losing all lives returns to the main menu; finishing a level starts the
+      next from the registry when it exists, else returns to the menu (match
+      ROADMAP wording exactly; update the v0.2 journal entries).
+Exit: ROADMAP v0.2 acceptance list verifiable end-to-end (boot → menu → level;
+death-out → menu), window-verified per convention.
+
+### P6 — New-level extension seam
+Skills: `modular-monolith`, `epic-planning`, `tdd-workflow`.
+- [ ] Make ll_cook's level tables data (`death_tune` etc.) so a new `--level`
+      bakes without Rust edits.
+- [ ] A per-level accept recipe harness: cook → scripted route → expected log
+      (codify the "accept per level" the ROADMAP demands for v0.3+).
+- [ ] Prove the seam: run ZARIA.02 through cook + the harness as far as its
+      content allows (it is the next level in the plan — do NOT implement its
+      gameplay here; that's v0.3's job).
+Exit: adding a level = data + one registry entry + its accept recipe; no
+changes to ll_game internals.
+
+### P7 — Documentation reorganization
+Skills: `diataxis-docs` (audit + split), `readme-writing` (new entry README),
+`docs-for-ai` (AGENTS.md + self-contained sections), `adr-records`,
+`c4-model` + `mermaid-diagrams` (architecture diagrams).
+- [ ] Inventory README/ROADMAP headings → assign every block to a quadrant
+      (tutorial / how-to / reference / explanation) per Diátaxis.
+- [ ] Create `docs/` split by topic: `architecture.md` (with C4/mermaid
+      diagrams + ADRs kept under `docs/adr/`), `asset-pipeline.md`,
+      `rendering-and-camera.md`, `audio.md`, `gameplay-mechanics.md` (the laws),
+      `testing-and-harness.md` (the runnable recipes only), `engine-conventions.md`,
+      and **`CHANGELOG.md` (or `docs/JOURNAL.md`) holding the append-only dated
+      journal entries** currently inside README's giant block.
+- [ ] README becomes a short entry point: what this is, quickstart, links
+      (readme-writing checklist: verified commands only).
+- [ ] AGENTS.md at repo root: build/test/lint commands, commit grammar,
+      invariants from §4, "docs live in docs/" (docs-for-ai rules: terse,
+      every command runs as written).
+- [ ] ROADMAP: leave the version-goal structure; add cross-links from v0.2 to
+      the new menu docs.
+Exit: no doc file > ~500 lines except the journal; every README command runs;
+no stray H1 leaks from un-fenced blocks.
+
+### P8 — Final quality & naming sweep, then delete this file
+Skills: `naming-conventions`, `clean-code`, `dead-code-removal`,
+`sharp-edges`, `code-review`, `git-workflow`.
+- [ ] Naming pass over the new module APIs (domain vocabulary: the docs' words —
+      "row", "timeline", "placement", "supply", "offer" — should be the code's
+      words).
+- [ ] Remove dead code left by the refactor; run the full quality gates + one
+      live playthrough of the opening route.
+- [ ] Write the last ADR if any decision still isn't recorded.
+- [ ] **Delete `REFACTOR-PLAN.md`** in a `docs[repo]` commit. ✅ done marker:
+      the file no longer exists in `git ls-files`.
+
+---
+
+## 7. Risks & watch-outs
+
+- Fixture churn: P4's `FORMAT_VERSION` bump touches hand-built manifest fixtures
+  in many test modules — do it in one commit, use the `schema.rs` round-trip as
+  the contract.
+- The five row-clock implementations differ subtly (4× vs 1× feed); unify only
+  after diffing behaviour against the golden anchors from P0.
+- Tests couple to `assets_cooked/zaria-01/manifest.ron` (sheet-name integrity,
+  e2e) — regenerate the bundle whenever ll_cook changes, never hand-edit it.
+- Docs are a verification log: when P1–P6 change structure, journal entries
+  remain true (they describe behaviour, not files) — but fix file references.
+- Keep each phase's commits small (`refactor[game][<area>]` …); one task per
+  commit, verification recipe in each body. If a session ends mid-phase, tick
+  the checklist so the next session resumes cleanly.
