@@ -170,6 +170,28 @@ Count an announcement per message, not per line: a `--nocapture` run
 writes a test's own output onto the harness's `test <name> …` line, so
 `grep -o 'skip:'` finds them and `grep '^skip:'` misses most.
 
+## Where tests live
+
+- A unit test lives **inside the module it tests**: `#[cfg(test)] mod
+  tests` at the foot of the source file, `use super::*` seeing private
+  items. That privacy is the point — the pins that matter here are
+  exact tick and float values of engine internals, and an external
+  test would trade that privacy for a wider `pub` surface nobody
+  owns. `crates/*/tests/` stays the process boundary: the flow and
+  characterization scenarios that drive the built binary
+  (§Windowed test conventions).
+- Size decides the spelling, not taste: an inline test module over
+  ~600 lines becomes a submodule file — `#[cfg(test)] mod tests;` in
+  the module, the body in `<module>/tests.rs`. The moved file is the
+  **same module**: `use super::*` still sees the same private items,
+  so the move is pure — identical names, counts and output is the
+  check. Past ~1k lines, split it by subject (`lion/tests/verbs.rs`,
+  `lion/tests/water.rs`). Never `#[path]` — the default layout is the
+  convention.
+- Test function names are citable API: docs, code comments and
+  JOURNAL entries quote them. A rename is a `docs`+`test` commit that
+  fixes every citation of the old name too.
+
 ## Running a scenario
 
 A scenario is `--script` (see the DSL below), aimed with `--spawn` at the

@@ -1,0 +1,2746 @@
+#[test]
+fn a_temporary_support_stands_him_and_a_throw_faces_its_aim() {
+    let mut lion = Lion::new(300.0, 610.0);
+    assert!(matches!(lion.action(), Action::Air), "unsupported: the flying pose");
+    lion.set_temp_ground();
+    assert!(lion.grounded(), "a gadget's surface grounds him");
+    assert!(matches!(lion.action(), Action::Idle), "grounded: the standing pose");
+    lion.launch(420.0, -260.0);
+    assert!(matches!(lion.facing, Facing::Left), "the throw turns him toward its target");
+    assert!(matches!(lion.action(), Action::Air), "and he flies off it");
+}
+
+/// ENGINE LAW, not the original's number — the readable data spends
+/// the lion's energy in three places only and none of them is the
+/// water (`WATER_DIVE_DAMAGE`). What is tested is the shape of the
+/// rule: the level's water takes him, the cost is paid for that
+/// taking, and it is paid once however long the plunge runs.
+#[test]
+fn being_taken_into_the_water_costs_him_life_once_per_plunge() {
+    let ground = Terrain::from_polylines(&[vec![pt(736, 694), pt(984, 686)]], 700.0);
+    let mut pool = Water::from_rect([988, 645, 1340, 750], 30, 5);
+    pool.exit_pos = Some((1020.0, 692.0));
+    let pool = pool;
+    let still = StepInput::default();
+    let mut lion = Lion::new(1100.0, 620.0);
+    let mut paid = 0.0;
+    let mut before = lion.energy();
+    let mut dived = false;
+    for _ in 0..120 {
+        lion.set_water(Some(pool));
+        lion.step(&still, &ground, 2240.0);
+        dived |= lion.diving();
+        if lion.energy() < before {
+            paid += before - lion.energy();
+        }
+        before = lion.energy();
+    }
+    assert!(dived, "the level's box took him");
+    assert_eq!(paid, WATER_DIVE_DAMAGE, "one cost for one plunge");
+    // …and the size is the level's own number for being hurt — the
+    // spider, the sep and the rhino all write `damage=10`, and ten is
+    // exactly one frame of the ten-frame `hud_energia` face the HUD
+    // draws (5 was half a frame and rounded to no frame at all, which
+    // is why it read as nothing: the user, 2026-11-30, "falling to
+    // water should give demage").
+    assert_eq!(
+        lion.energy(),
+        ENERGY_AT_START - 10.0,
+        "one taking moves the meter one whole frame"
+    );
+}
+
+/// The same money at the top of a fall: the column takes him, the
+/// column carries him down to the pool, and the way out runs — one
+/// state's work end to end, so one cost, not one at the crest and
+/// another at the water.
+#[test]
+fn a_fall_takes_him_at_its_head_and_asks_for_its_cost_once() {
+    let ground = Terrain::from_polylines(
+        &[vec![pt(1322, 283), pt(1460, 284)], vec![pt(736, 694), pt(984, 686)]],
+        700.0,
+    );
+    let mut water = Water::from_rect([988, 645, 1340, 750], 30, 5);
+    water.exit_pos = Some((1020.0, 692.0));
+    assert!(water.push_column(1275.0, 302.0, 1325.0, 608.0));
+    let still = StepInput::default();
+    let mut lion = Lion::new(1320.0, 283.0);
+    let mut paid = 0.0;
+    let mut before = lion.energy();
+    let mut carried = false;
+    for _ in 0..200 {
+        lion.set_water(Some(water));
+        lion.step(&still, &ground, 2240.0);
+        carried |= lion.diving() && lion.y > 400.0;
+        if lion.energy() < before {
+            paid += before - lion.energy();
+        }
+        before = lion.energy();
+    }
+    assert!(carried, "the column took him at its head and carried him down it");
+    assert_eq!(paid, WATER_DIVE_DAMAGE, "and asked for it once");
+}
+
+#[test]
+fn the_water_takes_him_only_where_the_level_puts_its_box() {
+    // ZARIA.01's pool where it matters: the bank shelf at y≈506 with
+    // its 30 px hole at x 1141..1171 (that is how the lion gets DOWN
+    // into the pool), and the floor stones at x 1115..1183 he hops
+    // between. Open water is what has no floor: the near side,
+    // x 985..1114, and past the stones, x 1184..1340.
+    let ground = Terrain::from_polylines(
+        &[
+            vec![pt(993, 506), pt(1141, 507)],
+            vec![pt(1171, 506), pt(1305, 503)],
+            vec![pt(1115, 662), pt(1183, 655)],
+            vec![pt(736, 694), pt(984, 686)],
+            vec![pt(1007, 646), pt(1051, 633)],
+        ],
+        700.0,
+    );
+    // The level's own numbers: `DRECT,988,645;1340,750`, the rows of
+    // its two water states, and what the exit state commands.
+    let mut pool = Water::from_rect([988, 645, 1340, 750], 10, 5);
+    pool.exit_pos = Some((1020.0, 692.0));
+    pool.exit_left = true;
+    let pool = pool;
+    let still = StepInput::default();
+
+    // Down the hole in the shelf, box offered: the level's floor
+    // stones catch the fall before his body is in the box, so he
+    // stands at the bottom of the pool — the crossing is walkable.
+    let mut lion = Lion::new(1156.0, 400.0);
+    for _ in 0..120 {
+        lion.set_water(Some(pool));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(lion.grounded() && !lion.diving(), "the level's own ground answers first");
+    assert!(lion.y > 650.0 && lion.y < 663.0, "stood on the pool floor: {:.0}", lion.y);
+
+    // Off the end of the rising shore ledge and into the near side of
+    // the pool, with no box offered: nothing is under him, and he goes
+    // through the bottom of the world — what the engine did before.
+    let mut lion = Lion::new(1055.0, 630.0);
+    for _ in 0..120 {
+        lion.set_water(None);
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(
+        !lion.diving() && lion.y > 700.0,
+        "no box offered: an ordinary fall through everything (x={:.0}, y={:.0})",
+        lion.x,
+        lion.y
+    );
+
+    // Off the ledge going LEFT with the box offered: he is falling
+    // inside the level's box — `AC_ONAIR,AC_DRECT`, the entry condition
+    // seven of his states declare — and the dive takes him there.
+    let left = StepInput { dir: -1, push: -1, ..still };
+    let mut lion = Lion::new(1055.0, 630.0);
+    for _ in 0..120 {
+        lion.set_water(Some(pool));
+        lion.step(&left, &ground, 2240.0);
+        if lion.diving() {
+            break;
+        }
+    }
+    assert!(lion.diving(), "the open water IS the mechanism");
+    let taken = (lion.x, lion.y);
+    assert!(taken.0 > 988.0 && taken.0 < 1114.0, "taken in the near side of the pool: {taken:?}");
+    assert!(matches!(lion.facing, Facing::Left), "A_WPAD writes no direction: the fall in keeps its own");
+    for _ in 0..8 {
+        lion.step(&left, &ground, 2240.0);
+    }
+    assert_eq!((lion.x, lion.y), taken, "A_WPAD holds the body: only the art runs");
+    assert!(matches!(lion.action(), Action::Dive));
+
+    // Its rows end on their own, and the state it hands to runs its
+    // commands first: the level's exit point.
+    for _ in 0..2 {
+        lion.step(&left, &ground, 2240.0);
+    }
+    assert!(lion.diving_out(), "A_WYJSCIE runs next");
+    // Its command is `pos 1020,692`, at the left edge of the pool: no
+    // polyline crosses there, and its bank ends 36 px to the left. The
+    // engine stands him on that authored ground (see `EXIT_GROUND_REACH`).
+    assert_eq!(
+        (lion.x, lion.y),
+        (984.0, 686.0),
+        "the authored exit point, on the level's own bank"
+    );
+    // The state's other command is its own turn: `A_WYJSCIE` writes
+    // `ldir` and the way out leaves him facing left. Here that is the
+    // way he came; the case below is the one that shows the turn.
+    assert!(matches!(lion.facing, Facing::Left), "the way out turns left");
+    for _ in 0..5 {
+        lion.step(&left, &ground, 2240.0);
+    }
+    assert!(!lion.diving(), "both states end at their own length");
+
+    // The other way round, which is the case that says what each state
+    // owns: `A_WPAD` writes no direction, so the fall in keeps the way
+    // he was going; `A_WYJSCIE` then turns him left.
+    let right = StepInput { dir: 1, push: 1, ..still };
+    let mut lion = Lion::new(1055.0, 630.0);
+    for _ in 0..120 {
+        lion.set_water(Some(pool));
+        lion.step(&right, &ground, 2240.0);
+        if lion.diving() {
+            break;
+        }
+    }
+    assert!(lion.diving() && matches!(lion.facing, Facing::Right), "the fall in keeps its direction");
+    for _ in 0..12 {
+        lion.set_water(Some(pool));
+        lion.step(&right, &ground, 2240.0);
+    }
+    assert!(lion.diving_out(), "A_WYJSCIE runs next");
+    assert!(matches!(lion.facing, Facing::Left), "and the way out turns him left");
+}
+
+#[test]
+fn the_stone_gesture_is_planted_and_runs_its_own_length() {
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+    let stand = |dir: i32| StepInput {
+        dir,
+        push: dir,
+        jump_pressed: false,
+        jump_held: false,
+        up: false,
+        down: false,
+        equip_pressed: false,
+        use_pressed: false,
+        throw_pressed: false,
+        use_held: false,
+    };
+    let mut lion = Lion::new(300.0, 599.0);
+    for _ in 0..4 {
+        lion.step(&stand(0), &ground, 2000.0);
+    }
+    assert!(lion.grounded());
+    assert!(!lion.start_pry(0), "a gesture with no rows is not a gesture");
+    assert!(lion.start_pry(20));
+    assert!(matches!(lion.action(), Action::Pry), "the stone pose, not the walk");
+    let x = lion.x;
+    for _ in 0..10 {
+        lion.step(&stand(1), &ground, 2000.0);
+    }
+    assert_eq!(lion.x, x, "the feet stay planted at the stone");
+    assert_eq!(lion.pry_done(), 10, "and the gesture counts the rows it played");
+    for _ in 0..10 {
+        lion.step(&stand(0), &ground, 2000.0);
+    }
+    assert!(!lion.prying(), "it ends on its own, at its own length");
+    // Losing the ground ends it too: nothing works on a stone in the air.
+    assert!(lion.start_pry(20));
+    lion.step(&stand(0), &Terrain::from_polylines(&[], 700.0), 2000.0);
+    lion.step(&stand(0), &Terrain::from_polylines(&[], 700.0), 2000.0);
+    assert!(!lion.prying(), "off the ground, the gesture is over");
+}
+
+/// The Walkman is his own three states in his own order: `[A_TO_BOR]`
+/// sits him down, `[A_BORRING]` is the wait, `[A_BOR_END]` stands him
+/// up. The two states around the wait run exactly the rows the caller
+/// read from them; the wait has no length in the level's records, so
+/// the player's key is the way out — and the stand-up, not the walk,
+/// is what follows a key, because the frames he is on have him sitting.
+#[test]
+fn the_walkman_sits_him_down_holds_until_asked_and_stands_him_up() {
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+    let still = StepInput::default();
+    let walking = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    let mut lion = Lion::new(300.0, 599.0);
+    for _ in 0..4 {
+        lion.step(&still, &ground, 2000.0);
+    }
+    assert!(matches!(lion.action(), Action::Idle), "standing is the state this comes out of");
+    assert!(!lion.start_walkman(0, 5), "a sitting state with no rows is no state");
+    assert!(lion.start_walkman(4, 3), "a lion on his feet, doing nothing, may begin it");
+    assert!(matches!(lion.action(), Action::Walkman), "the sitting, not the walk");
+    for _ in 0..3 {
+        lion.step(&still, &ground, 2000.0);
+    }
+    assert!(matches!(lion.action(), Action::Walkman), "three rows of it, and one to go");
+    lion.step(&still, &ground, 2000.0);
+    assert!(matches!(lion.action(), Action::Boring), "the wait, when the sitting is done");
+    assert_eq!(lion.walkman_elapsed(), 0, "the wait starts at its first row");
+    for _ in 0..50 {
+        lion.step(&still, &ground, 2000.0);
+    }
+    assert!(matches!(lion.action(), Action::Boring), "its rows are a loop with no end written");
+    assert_eq!(
+        lion.walkman_elapsed(),
+        50,
+        "and the caller asks its row at a tick of that count"
+    );
+    let x = lion.x;
+    lion.step(&walking, &ground, 2000.0);
+    assert!(
+        matches!(lion.action(), Action::BoringEnd),
+        "a key stands him up: the pose he was in does not"
+    );
+    for _ in 0..2 {
+        lion.step(&walking, &ground, 2000.0);
+    }
+    assert!(matches!(lion.action(), Action::BoringEnd), "three rows of stand-up, his own");
+    lion.step(&walking, &ground, 2000.0);
+    for _ in 0..10 {
+        lion.step(&walking, &ground, 2000.0);
+    }
+    assert!(!matches!(lion.action(), Action::Walkman | Action::Boring | Action::BoringEnd));
+    assert!(lion.x > x, "and then he goes: the wait did not keep him parked");
+}
+
+/// The tool key at nothing is not nothing: the level's script answers
+/// the same press with the tool held out (`A_KAMIEN_PR` for the
+/// stick, `A_KILOF_PR` for the pickaxe) and lets go of it when the
+/// key or the tool goes.
+#[test]
+fn the_tool_key_at_nothing_holds_the_tool_out_until_the_key_is_let_go() {
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+    let let_go = StepInput::default();
+    let held = StepInput { use_held: true, ..StepInput::default() };
+
+    let mut lion = Lion::new(300.0, 599.0);
+    for _ in 0..4 {
+        lion.step(&let_go, &ground, 2000.0);
+    }
+    assert!(lion.grounded(), "standing on the level's floor");
+    assert!(
+        !lion.start_wind(ItemKind::Machete),
+        "a weapon in hand answers with his attack: neither wind-up's \
+         raiser carries K_F1 or K_F2"
+    );
+    assert!(lion.start_wind(ItemKind::Stick), "`A_KAMIEN_PR(1)=K_FIRE,K_F3` — the stick");
+    assert!(lion.wind_tool().is_some(), "the pose is running");
+    assert!(matches!(lion.action(), Action::Wind), "the tool pose, not the idle");
+    assert_eq!(
+        lion.wind_tool(),
+        Some(ItemKind::Stick),
+        "and the state knows which tool it is drawn with (`seq=stone`)"
+    );
+
+    // Planted work, like the gesture it stands in for: the state's
+    // record names no arrow key and no jump among its exits at all.
+    let x = lion.x;
+    let walking = StepInput { dir: 1, push: 1, use_held: true, ..StepInput::default() };
+    for _ in 0..20 {
+        lion.step(&walking, &ground, 2000.0);
+    }
+    assert!(
+        lion.wind_tool().is_some() && lion.x == x,
+        "the feet stay planted, however hard the arrow is held"
+    );
+    let jumping = StepInput {
+        jump_pressed: true,
+        jump_held: true,
+        use_held: true,
+        ..StepInput::default()
+    };
+    lion.step(&jumping, &ground, 2000.0);
+    assert!(
+        lion.grounded() && lion.wind_tool().is_some(),
+        "and no jump comes out of a state that names none"
+    );
+
+    // The key let go is the first exit its record writes, `!K_FIRE`.
+    lion.step(&let_go, &ground, 2000.0);
+    assert!(lion.wind_tool().is_none(), "the key up ends it, on that tick");
+    assert!(matches!(lion.action(), Action::Idle), "and he is standing normally again");
+
+    // The other exit, the tool out of his hand (`!K_F3`/`!K_F4`),
+    // belongs to the kit, so it is the caller's to call.
+    assert!(lion.start_wind(ItemKind::Pickaxe), "`A_KILOF_PR(1)=K_FIRE,K_F4` — the pickaxe");
+    assert_eq!(lion.wind_tool(), Some(ItemKind::Pickaxe), "drawn from `seq=use`");
+    lion.end_wind();
+    assert!(lion.wind_tool().is_none(), "the tool gone, the pose is over");
+
+    // A blow ends it as well, and does not hand it back afterwards:
+    // `[A_DOSTAL]` is raised out of EVERY state, and neither wind-up
+    // names a way back into itself.
+    assert!(lion.start_wind(ItemKind::Stick));
+    lion.hit_from(lion.x + 40.0, 10.0, 20);
+    lion.step(&held, &ground, 2000.0);
+    assert!(lion.hit_ticks > 0, "the reaction is running");
+    for _ in 0..30 {
+        lion.step(&held, &ground, 2000.0);
+    }
+    assert!(
+        lion.wind_tool().is_none(),
+        "and the pose is not waiting when he stands back up"
+    );
+
+    // Not off the ground, and not back from a fall: his script raises
+    // both states out of `[A_DRAP]` — standing still — and writes no
+    // air form of either.
+    let mut lion = Lion::new(300.0, 400.0);
+    assert!(!lion.start_wind(ItemKind::Stick), "not on air");
+    let mut lion = Lion::new(300.0, 599.0);
+    for _ in 0..4 {
+        lion.step(&let_go, &ground, 2000.0);
+    }
+    assert!(lion.start_wind(ItemKind::Stick));
+    lion.respawn(300.0, 599.0);
+    assert!(lion.wind_tool().is_none(), "a pose cut short by a fall is over");
+}
+
+#[test]
+fn a_leap_across_a_running_fall_is_not_the_water_and_a_step_off_is() {
+    // The same fall as `the_top_of_a_running_fall_is_the_same_water`
+    // and the level's own route along its top: the cliff at
+    // (1322,283)-(1460,284), the head its ground makes at
+    // (1261,313)-(1338,313) — a rock that spans the column at
+    // x 1275..1325 — and the pool below. ZARIA.01 puts no wall and no
+    // water region anywhere above a fall's head: its one column wall
+    // (`1299,341,118`) begins 28 px under it. So the top is crossed,
+    // and only a body that comes down IN the column is taken.
+    let ground = Terrain::from_polylines(
+        &[
+            vec![pt(1322, 283), pt(1460, 284)],
+            vec![pt(1261, 313), pt(1338, 313)],
+            vec![pt(736, 694), pt(984, 686)],
+        ],
+        700.0,
+    );
+    let mut water = Water::from_rect([988, 645, 1340, 750], 300, 5);
+    water.exit_pos = Some((1020.0, 692.0));
+    water.exit_left = true;
+    assert!(water.push_column(1275.0, 302.0, 1325.0, 608.0));
+
+    // A HOP across the column — the level's own route along the tops
+    // of its falls. He walks left along the cliff and taps the jump
+    // key at its edge (the ledge ends at x=1322): a short hop over the
+    // falling water. What the test holds to is the arc: above the
+    // crest of a running fall he is never the water, and he passes all
+    // the way across the column in the air. Where the arc comes down is
+    // the other test's business.
+    let mut lion = Lion::new(1380.0, 283.0);
+    let mut jumped = false;
+    let mut over_the_column = false;
+    for _ in 0..120 {
+        let press = !jumped && lion.x <= 1340.0;
+        jumped |= press;
+        let input = StepInput {
+
+            dir: -1,
+
+            push: -1,
+            jump_pressed: press,
+            jump_held: false,
+            ..StepInput::default()
+        };
+        lion.set_water(Some(water));
+        lion.step(&input, &ground, 2240.0);
+        if lion.y < 312.0 {
+            assert!(
+                !lion.diving(),
+                "above the crest of a running fall the arc is his own: taken at ({:.0},{:.0})",
+                lion.x,
+                lion.y
+            );
+        }
+        if !lion.grounded() && lion.x > 1275.0 && lion.x < 1325.0 {
+            over_the_column = true;
+        }
+        if lion.diving() || (jumped && lion.grounded()) {
+            break; // the crossing is made either way: this is where it ends
+        }
+    }
+    assert!(over_the_column, "he was in the air over the column itself");
+
+    // The same cliff, no jump: he walks off it into falling water, and
+    // that is the level's way in.
+    let mut lion = Lion::new(1420.0, 283.0);
+    let walk = StepInput { dir: -1, push: -1, ..StepInput::default() };
+    for _ in 0..130 {
+        lion.set_water(Some(water));
+        lion.step(&walk, &ground, 2240.0);
+        if lion.diving() {
+            break;
+        }
+    }
+    assert!(lion.diving(), "a step off the top of a running fall is the water");
+}
+
+/// A fall's column is water, not a surface: what lands in it, and what
+/// stands in it, is taken.
+#[test]
+fn he_cannot_stand_in_the_water_of_a_running_fall() {
+    // The third fall's head exactly as the level makes it: its rock at
+    // (1261,313)-(1338,313), its column at x 1275..1325 pouring from
+    // y=302. Feet first, straight down the middle of the column: the
+    // level's ground answers there at y=313, and that is the one place
+    // a body would otherwise be left standing IN falling water with
+    // nothing to answer it.
+    let ground = Terrain::from_polylines(&[vec![pt(1261, 313), pt(1338, 313)]], 700.0);
+    let mut water = Water::from_rect([988, 645, 1340, 750], 300, 5);
+    water.exit_pos = Some((1020.0, 692.0));
+    water.exit_left = true;
+    assert!(water.push_column(1275.0, 302.0, 1325.0, 608.0));
+
+    let mut lion = Lion::new(1300.0, 313.0);
+    for _ in 0..20 {
+        lion.set_water(Some(water));
+        lion.step(&StepInput::default(), &ground, 2240.0);
+    }
+    assert!(
+        lion.diving(),
+        "a running fall takes what its column stands on: ({:.0},{:.0})",
+        lion.x,
+        lion.y
+    );
+
+    // The same rock with that fall closed — its column is not offered,
+    // which is what planting the boulder does — is the level's own
+    // ground, and nothing answers.
+    let mut dry = Water::from_rect([988, 645, 1340, 750], 300, 5);
+    dry.exit_pos = water.exit_pos;
+    dry.exit_left = water.exit_left;
+    let mut lion = Lion::new(1300.0, 313.0);
+    for _ in 0..20 {
+        lion.set_water(Some(dry));
+        lion.step(&StepInput::default(), &ground, 2240.0);
+    }
+    assert!(
+        lion.grounded() && !lion.diving(),
+        "the head of a closed fall is stood on: ({:.0},{:.0})",
+        lion.x,
+        lion.y
+    );
+}
+
+/// The level's `KILOF_PL` place: the pickaxe into the rock, the
+/// state's own rows up it, its own `RECT` band out of it.
+#[test]
+fn the_pickaxe_place_carries_him_up_the_rock_and_out() {
+    // ZARIA.01's numbers, all three authored: the platform
+    // `(1755,626)-(1814,619)` under the `KILOF_PL,1760,590;1832,620`
+    // box, the ledge `(1838,371)-(1925,347)` at the top, and the
+    // `RECT,1820,380;1970,410` band whose top the state reads. What a
+    // pass is worth comes from its rows — the `m 9,-40` inside the
+    // loop it writes — and is handed over as the caller hands it.
+    let ground = Terrain::from_polylines(
+        &[vec![pt(1755, 626), pt(1814, 619)], vec![pt(1838, 371), pt(1925, 347)]],
+        700.0,
+    );
+    let zone = ChiselZone {
+        x1: 1760.0,
+        y1: 590.0,
+        x2: 1832.0,
+        y2: 620.0,
+        end_y: 380.0,
+        step: (9.0, -40.0),
+        pass_ticks: 45,
+        chop_ticks: 0,
+    };
+    let still = StepInput::default();
+    let mut lion = Lion::new(1790.0, 620.0);
+    for _ in 0..20 {
+        lion.set_chisel(Some(zone));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(lion.grounded() && lion.chisel_here(), "on the rock, in the box, facing it");
+    assert!(lion.start_chisel(), "and the state takes him");
+
+    let mut launched = None;
+    for _ in 0..400 {
+        lion.step(&still, &ground, 2240.0);
+        if !lion.chiselling() {
+            launched = Some(lion.vy);
+            break;
+        }
+    }
+    let vy = launched.expect("the climb ends at the level's own band");
+    assert!(lion.y <= 380.0 + 0.01, "up to the band the state reads: {:.0}", lion.y);
+    assert!(vy < 0.0, "and out through `A_JUMP_S`, his own jump: vy={vy:.0}");
+
+    // The ledge the level draws there is the landing: the state's
+    // exit hops straight up out of the cut, and the rock at the top
+    // answers the fall. Nothing about the height, the place or the
+    // exit is the engine's.
+    for _ in 0..200 {
+        lion.set_chisel(Some(zone));
+        lion.step(&still, &ground, 2240.0);
+        if lion.grounded() {
+            break;
+        }
+    }
+    assert!(lion.grounded(), "he comes down on the rock at the top");
+    assert!(
+        (347.0..=371.0).contains(&lion.y) && lion.x > 1838.0 && lion.x < 1925.0,
+        "on the authored ledge: ({:.0},{:.0})",
+        lion.x,
+        lion.y
+    );
+}
+
+/// The place answers on the level's terms and the lion's: inside the
+/// box, facing the rock, feet on something.
+#[test]
+fn only_the_rock_he_faces_answers_the_pickaxe() {
+    let ground = Terrain::from_polylines(&[vec![pt(1755, 626), pt(1814, 619)]], 700.0);
+    let zone = ChiselZone {
+        x1: 1760.0,
+        y1: 590.0,
+        x2: 1832.0,
+        y2: 620.0,
+        end_y: 380.0,
+        step: (9.0, -40.0),
+        pass_ticks: 45,
+        chop_ticks: 0,
+    };
+    let still = StepInput::default();
+    let settle = |lion: &mut Lion| {
+        for _ in 0..20 {
+            lion.set_chisel(Some(zone));
+            lion.step(&still, &ground, 2240.0);
+        }
+    };
+
+    let mut lion = Lion::new(1790.0, 620.0);
+    settle(&mut lion);
+    lion.facing = Facing::Left;
+    assert!(!lion.chisel_here() && !lion.start_chisel(), "the rock is the other way");
+
+    let mut lion = Lion::new(1700.0, 620.0);
+    settle(&mut lion);
+    assert!(!lion.chisel_here(), "no authored box reaches him here");
+    assert!(!lion.start_chisel(), "so nothing answers");
+
+    // The box the level authors sits on a platform: it is the level's
+    // own ground that answers him there, so nothing is asked of a body
+    // in the air.
+    let mut lion = Lion::new(1790.0, 500.0);
+    for _ in 0..5 {
+        lion.set_chisel(Some(zone));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(!lion.grounded(), "in the air at the box");
+    assert!(!lion.chisel_here(), "and the state is not raised on air");
+}
+
+#[test]
+fn the_top_of_a_running_fall_is_the_same_water() {
+    // ZARIA.01's third fall as its own records place it: the head its
+    // ground line makes at (1261,313)-(1338,313), the bank shelf under
+    // it at y≈503, the column its `wodospad` members draw at x
+    // 1275..1325 with its crest at y=302, and the pool it falls into —
+    // the level's one authored box, whose surface its own WODA art
+    // puts at y=608.
+    let ground = Terrain::from_polylines(
+        &[
+            vec![pt(1261, 313), pt(1338, 313)],
+            vec![pt(1171, 506), pt(1305, 503)],
+            vec![pt(736, 694), pt(984, 686)],
+        ],
+        700.0,
+    );
+    let mut water = Water::from_rect([988, 645, 1340, 750], 300, 5);
+    water.exit_pos = Some((1020.0, 692.0));
+    water.exit_left = true;
+    assert!(water.push_column(1275.0, 302.0, 1325.0, 608.0), "a running fall offers its column");
+
+    // BESIDE the water the head is still the level's ground: its rock
+    // runs from 1261 to 1338 and its column only from 1275 to 1325, so
+    // the strip at either end is stood on and walked along — that is
+    // the level's route along the tops of its falls.
+    let still = StepInput::default();
+    let mut lion = Lion::new(1265.0, 313.0);
+    for _ in 0..5 {
+        lion.set_water(Some(water));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(lion.grounded() && !lion.diving(), "the rock beside a fall is walked on");
+
+    // IN it is not: the column is water, not a surface, and that is the
+    // one place the level's ground and its falling water are the same
+    // place. See `he_cannot_stand_in_the_water_of_a_running_fall`.
+
+    // A fall INTO that column — over the lip, off the ledge above — is
+    // the same water: `AC_ONAIR,AC_DRECT`, `A_WPAD`, and he never
+    // stands on the head's ground under him.
+    let mut lion = Lion::new(1300.0, 250.0);
+    let mut taken = None;
+    for _ in 0..60 {
+        lion.set_water(Some(water));
+        lion.step(&still, &ground, 2240.0);
+        if lion.diving() {
+            taken = Some(lion.y);
+            break;
+        }
+    }
+    let taken = taken.expect("falling into the column takes him into the water");
+    assert!(taken < 313.0, "taken in the falling water, not on the head: {taken:.0}");
+
+    // And he goes DOWN it, with that column's own water, to the pool
+    // the level's box covers — the authored states put no force on the
+    // body, so this is the engine carrying him, not the platformer.
+    for _ in 0..299 {
+        lion.set_water(Some(water));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(lion.diving(), "A_WPAD still running its rows");
+    assert!(
+        (lion.y - 608.0).abs() < 0.01,
+        "carried to the pool's own surface and no further: {:.0}",
+        lion.y
+    );
+
+    // The way out then runs where the level puts it, exactly as from
+    // the lake: its `pos` and its turn.
+    lion.set_water(Some(water));
+    lion.step(&still, &ground, 2240.0);
+    assert!(lion.diving_out());
+    assert_eq!(
+        (lion.x, lion.y),
+        (984.0, 686.0),
+        "the way out of the column is the level's own exit"
+    );
+    assert!(matches!(lion.facing, Facing::Left), "the way out turns left");
+}
+
+#[test]
+fn the_level_walls_stop_the_walk_at_their_faces_and_are_crossed_above() {
+    use crate::terrain::Wall;
+    // ZARIA.01's `zar.blk` through the engine's load path. The record
+    // `1299,341,118` stands inside the third waterfall's column: the
+    // bank shelf the level draws under it runs at y≈503..506, and the
+    // head it pours from is its ground at y=313 — 28 px above the
+    // wall's top. So the wall stops the walk along the bank and the
+    // top of the fall is walked across.
+    let mut ground = Terrain::from_polylines(
+        &[
+            vec![pt(1171, 506), pt(1305, 503)],
+            vec![pt(1261, 313), pt(1338, 313)],
+        ],
+        700.0,
+    );
+    ground.add_walls(&[Wall { x: 1299.0, top: 341.0, bottom: 459.0 }]);
+    let walk = StepInput { dir: 1, push: 1, ..StepInput::default() };
+
+    let mut lion = Lion::new(1240.0, 504.0);
+    for _ in 0..200 {
+        lion.step(&walk, &ground, 2240.0);
+    }
+    assert!(
+        lion.x <= 1299.0 - BODY_HALF + 0.01,
+        "stopped at the wall's face, not through it: {}",
+        lion.x
+    );
+
+    // Above its top the wall is not in the way: the level's own route
+    // along the heads of its falls. A third of a second of walking
+    // right, and he is over the column and still on the head's rock.
+    let mut lion = Lion::new(1270.0, 313.0);
+    for _ in 0..60 {
+        lion.step(&walk, &ground, 2240.0);
+    }
+    assert!(lion.x > 1299.0, "walked over it, on the head's rock: {}", lion.x);
+    assert!(lion.grounded(), "and still standing on it");
+}
+use super::*;
+use crate::rows::Tempo;
+use ll_cook::manifest::PointI32;
+
+fn pt(x: i32, y: i32) -> PointI32 {
+    PointI32 { x, y }
+}
+
+fn flat_terrain() -> Terrain {
+    Terrain::from_polylines(&[vec![pt(-100, 680), pt(5000, 680)]], 700.0)
+}
+
+fn settle(lion: &mut Lion, terrain: &Terrain) {
+    let input = StepInput::default();
+    for _ in 0..60 {
+        lion.step(&input, terrain, 2240.0);
+    }
+    assert!(lion.grounded(), "settle failed at x={}, y={}, vy={}", lion.x, lion.y, lion.vy);
+}
+
+#[test]
+fn lands_and_walks_on_the_ground() {
+    let mut lion = Lion::new(100.0, 640.0); // spawn slightly above ground
+    let terrain = flat_terrain();
+    settle(&mut lion, &terrain);
+    assert!((lion.y - 680.0).abs() < 0.01);
+
+    let input = StepInput {
+ dir: 1,
+ push: 1,
+ jump_pressed: false,
+ jump_held: false,
+ up: false,
+ down: false,
+ equip_pressed: false,
+ use_pressed: false,
+ use_held: false,
+ throw_pressed: false,
+ };
+    for _ in 0..30 {
+        lion.step(&input, &terrain, 2240.0);
+    }
+    // 0.25 s at 100 px/s from rest: 10-tick accel ramp, then top
+    // speed → ~21 px of travel.
+    assert!((lion.x - 120.7).abs() < 2.0);
+    assert!(lion.grounded());
+    assert_eq!(lion.action(), Action::Walk);
+}
+
+#[test]
+fn full_jump_reaches_the_designed_apex() {
+    let mut lion = Lion::new(500.0, 680.0);
+    let terrain = flat_terrain();
+    settle(&mut lion, &terrain);
+    let start_y = lion.y;
+    let mut apex = start_y;
+    for i in 0..230 {
+        let input = StepInput {
+
+            dir: 0,
+
+            push: 0,
+            jump_pressed: i == 0,
+            jump_held: true,
+            up: false,
+            down: false,
+            equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
+        };
+        lion.step(&input, &terrain, 2240.0);
+        apex = apex.min(lion.y);
+    }
+    let height = start_y - apex;
+    // Design target ~131 px apex (the authored shore→rock-terrace
+    // hop demands a ~128 px rise — this is the floor plus a
+    // landable margin); ±5% tolerance.
+    assert!((124.0..=138.0).contains(&height), "apex height was {height}");
+    assert!(lion.grounded(), "lands back on the floor");
+}
+
+#[test]
+fn tap_hop_is_about_a_quarter_of_the_full_jump() {
+    let mut lion = Lion::new(500.0, 680.0);
+    let terrain = flat_terrain();
+    settle(&mut lion, &terrain);
+    let start_y = lion.y;
+
+    let mut apex = start_y;
+    for i in 0..140 {
+        let input = StepInput {
+
+            dir: 0,
+
+            push: 0,
+            jump_pressed: i == 0,
+            jump_held: i == 0, // released immediately: tap hop
+            up: false,
+            down: false,
+            equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
+        };
+        lion.step(&input, &terrain, 2240.0);
+        apex = apex.min(lion.y);
+    }
+    let height = start_y - apex;
+    assert!((18.0..34.0).contains(&height), "tap hop was {height} px");
+}
+
+#[test]
+fn coyote_time_graces_the_ledge_escape_for_12_ticks() {
+    let edge = Terrain::from_polylines(&[vec![pt(-100, 680), pt(400, 680)]], 700.0);
+
+    let try_after = |grace_ticks: i64| {
+        let mut lion = Lion::new(300.0, 680.0);
+        // last grounded step, then press exactly `grace_ticks` after
+        // the last ground refresh — measuring against the same stamp
+        // the physics uses.
+        let mut last_g: Option<i64> = None;
+        let mut press_at: Option<i64> = None;
+        let mut apex = 680.0f32;
+        for i in 0..300 {
+            if lion.grounding.is_some() {
+                last_g = Some(i as i64);
+            }
+            let press = lion.grounding.is_none()
+                && last_g.is_some_and(|g| i as i64 - g == grace_ticks)
+                && press_at.is_none();
+            if press {
+                press_at = Some(i as i64);
+            }
+            let held = press_at.is_some_and(|p| i as i64 <= p + 40);
+            let input = StepInput {
+ dir: 1,
+ push: 1,
+ jump_pressed: press,
+ jump_held: held,
+ up: false,
+ down: false,
+ equip_pressed: false,
+ use_pressed: false,
+ use_held: false,
+ throw_pressed: false,
+ };
+            lion.step(&input, &edge, 2240.0);
+            if press_at.is_some() {
+                apex = apex.min(lion.y);
+            }
+        }
+        680.0 - apex
+    };
+
+    assert!(try_after(10) > 40.0, "10 ticks after the ledge: jump must work");
+    assert!(try_after(12) > 40.0, "12 ticks (the exact window): jump must work");
+    assert!(try_after(13) < 1.0, "13 ticks: grace is over, no jump");
+}
+
+#[test]
+fn buffered_press_fires_on_landing() {
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(500.0, 500.0); // falling from a height
+
+    let mut pressed = false;
+    let mut landed_y = 0.0;
+    let mut min_y_after_landing = f32::MAX;
+    for _ in 0..400 {
+        // Press a few ticks before contact: the buffer must survive
+        // the remaining fall and fire on the landing tick.
+        let press = !pressed && lion.vy > 0.0 && (680.0 - lion.y) <= 10.0;
+        let input = StepInput {
+ dir: 0,
+ push: 0,
+ jump_pressed: press,
+ jump_held: true,
+ up: false,
+ down: false,
+ equip_pressed: false,
+ use_pressed: false,
+ use_held: false,
+ throw_pressed: false,
+ };
+        lion.step(&input, &terrain, 2240.0);
+        pressed |= press;
+        if landed_y == 0.0 && lion.grounded() {
+            landed_y = lion.y;
+        } else if landed_y > 0.0 {
+            min_y_after_landing = min_y_after_landing.min(lion.y);
+        }
+    }
+    assert!(pressed, "the press should have fired near contact");
+    assert!(landed_y > 0.0, "the lion should have landed");
+    let rise = landed_y - min_y_after_landing;
+    // Held through the buffer window → full jump, not the cut hop.
+    assert!(rise > 60.0, "buffered press must jump after landing (rose {rise})");
+}
+
+#[test]
+fn falling_below_the_world_is_death() {
+    let pit = Terrain::from_polylines(&[], 700.0);
+    let mut lion = Lion::new(500.0, 600.0);
+    let input = StepInput::default();
+    for _ in 0..60 {
+        lion.step(&input, &pit, 2240.0);
+    }
+    assert!(lion.fell_out_of_the_world(700.0));
+}
+
+#[test]
+fn walk_timeline_uses_source_frame_order() {
+    let mut a = Animator::new();
+    a.set_timeline(&walk(), Tempo::Cycle(0.4));
+    assert_eq!(a.advance(0.0), 9);
+    assert_eq!(a.advance(0.1), 10);
+    assert_eq!(a.advance(0.1), 11);
+    assert_eq!(a.advance(0.2), 9); // exactly one cycle later: wraps
+}
+
+#[test]
+fn legacy_tempos_use_source_durations() {
+    // 0.1s, 0.1s, 0.3s per entry (units are milliseconds).
+    let tl = StateTimeline {
+        state: "A_TEST".into(),
+        sheet: "x".into(),
+        timeline: vec![(4, 100), (5, 100), (6, 300)],
+        art: Vec::new(),
+        commands: Vec::new(),
+        moves: Vec::new(),
+        loops: Vec::new(),
+        transitions: Vec::new(),
+        atc: Vec::new(),
+        // The level's own word for what this state sounds like; these
+        // fixtures are about the body, not the sound.
+        sound: None,
+        // The `time=` word is the box's own open-for; these fixtures are
+        // about the body. (The schema fixture pins it below.)
+        time: None,
+        pull: Vec::new(),
+    };
+    let mut a = Animator::new();
+    a.set_timeline(&tl, Tempo::LegacyHold);
+    assert_eq!(a.advance(0.05), 4); // t=0.05, entry 1 [0, 0.1)
+    assert_eq!(a.advance(0.05), 5); // t=0.10, entry 2 [0.1, 0.2)
+    assert_eq!(a.advance(0.10), 6); // t=0.20, entry 3 [0.2, 0.5)
+    assert_eq!(a.advance(5.0), 6); // holds the last entry, never replays
+
+    let mut b = Animator::new();
+    b.set_timeline(&tl, Tempo::LegacyLoop);
+    b.advance(0.5); // completes the cycle exactly → wraps to the start
+    assert_eq!(b.advance(0.01), 4);
+}
+
+#[test]
+fn playback_is_frame_rate_independent() {
+    let clock_at = |dt: f32| {
+        let mut a = Animator::new();
+        a.set_timeline(&walk(), Tempo::Cycle(0.8));
+        let steps = (1.2 / dt).round() as usize;
+        for _ in 0..steps {
+            a.advance(dt);
+        }
+        a.clock()
+    };
+    let (slow, fast) = (clock_at(1.0 / 30.0), clock_at(1.0 / 120.0));
+    let raw = (slow - fast).abs();
+    let circ = raw.min(0.8 - raw);
+    assert!(circ < 1e-3, "cycle position diverges: {slow} vs {fast}");
+}
+
+fn timeline() -> Vec<(usize, u32)> {
+    vec![(9, 6), (10, 6), (11, 6), (12, 6)]
+}
+
+fn walk() -> StateTimeline {
+    StateTimeline {
+        state: "A_WALK".into(),
+        sheet: "walk".into(),
+        timeline: timeline(),
+        art: Vec::new(),
+        commands: Vec::new(),
+        moves: Vec::new(),
+        loops: Vec::new(),
+        transitions: Vec::new(),
+        atc: Vec::new(),
+        // The level's own word for what this state sounds like; these
+        // fixtures are about the body, not the sound.
+        sound: None,
+        // The `time=` word is the box's own open-for; these fixtures are
+        // about the body. (The schema fixture pins it below.)
+        time: None,
+        pull: Vec::new(),
+    }
+}
+
+// A ladder column over the flat floor: rungs x 190..232, y 510..680.
+/// The climb's pace, handed over with the zone exactly as the game
+/// does it: the pull the pose's frames draw over the clock of those
+/// rows. What the pose draws is the level's art, not this module's
+/// business — `main::offered_climb_pace` reads it; the lion only
+/// ever rises at the number he is given.
+const CLIMB_PACE: f32 = 80.0;
+
+fn ladder_zone() -> ClimbZone {
+    ClimbZone { left: 190.0, right: 232.0, top: 510.0, bottom: 680.0, rope: false }
+}
+
+#[test]
+fn a_climb_rises_at_the_pace_its_pose_is_given() {
+    let mut lion = Lion::new(210.0, 680.0);
+    let terrain = flat_terrain();
+    settle(&mut lion, &terrain);
+    let up =
+        StepInput {
+            dir: 0,
+            push: 0,
+            jump_pressed: false,
+            jump_held: false,
+            up: true,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+            use_held: false,
+            throw_pressed: false,
+        };
+    for _ in 0..60 {
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+        lion.step(&up, &terrain, 2240.0);
+    }
+    // 0.5 s of the grip at the pace he was given: 40 px, hand over
+    // hand, on the rungs — never a jump arc, and never the 75 px this
+    // climb moved while its speed and its animation were two unrelated
+    // numbers, which put the lion past his own hands twice over.
+    assert!(
+        (lion.y - (680.0 - CLIMB_PACE * 0.5)).abs() < 3.0,
+        "y={}",
+        lion.y
+    );
+    assert_eq!(lion.action(), Action::Climb);
+    assert_eq!(lion.x, 211.0, "gripped to the rung column centre");
+    assert!(!lion.grounded());
+    // Half a second MORE of the same grip is half a pull more: the
+    // rise is the pace over the time, so a pose cannot be outrun and
+    // a climb cannot be stalled by a frame boundary.
+    for _ in 0..60 {
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+        lion.step(&up, &terrain, 2240.0);
+    }
+    assert!(
+        (lion.y - (680.0 - CLIMB_PACE)).abs() < 4.0,
+        "a whole second of the grip is one whole pace: y={}",
+        lion.y
+    );
+}
+
+/// Space is a jump OFF a rung even while the climb key is held down.
+/// A player holding Up on a ladder presses Space with the other hand
+/// and means it, and the record agrees: `[A_WSP]` names
+/// `A_PRE_JUMP(1)=K_JUMP`, the climb state's own jump exit. The engine
+/// used to require the direction keys to be UP, which swallowed the
+/// press entirely (the user, 2026-11-30: "when lion catch ladder/rope
+/// i cant jump when is pressed up or down button"). What that guard
+/// really had to stop — the same Up re-grabbing the rung on the very
+/// next tick — is now answered where the grip is asked for: no grip
+/// while the hop he just left it for is still rising. Coming down
+/// inside the column with Up still held, he takes the rung again.
+#[test]
+fn a_jump_off_a_rung_works_with_the_climb_key_held() {
+    for climb_key_held in [true, false] {
+        let mut lion = Lion::new(210.0, 680.0);
+        let terrain = flat_terrain();
+        settle(&mut lion, &terrain);
+        let grip =
+            StepInput {
+                dir: 0,
+                push: 0,
+                jump_pressed: false,
+                jump_held: false,
+                up: true,
+                down: false,
+                equip_pressed: false,
+                use_pressed: false,
+                use_held: false,
+                throw_pressed: false,
+            };
+        for _ in 0..30 {
+            lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+            lion.step(&grip, &terrain, 2240.0);
+        }
+        assert!(lion.climbing, "the grip is what a climb key does");
+        let held_y = lion.y;
+        // The press, with the climb key still down (the reported case)
+        // and with it released (the case that worked before).
+        let press =
+            StepInput {
+                jump_pressed: true,
+                jump_held: true,
+                up: climb_key_held,
+                ..grip
+            };
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+        lion.step(&press, &terrain, 2240.0);
+        assert!(
+            !lion.climbing && lion.vy < 0.0,
+            "the press must leave the rung and rise, with Up held = {climb_key_held}: \
+             climbing={} vy={}",
+            lion.climbing,
+            lion.vy
+        );
+        let launched = lion.vy;
+        // Rising, the rung does not take him back: he is off it.
+        for _ in 0..12 {
+            lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+            lion.step(&grip, &terrain, 2240.0);
+        }
+        assert!(
+            !lion.climbing && lion.y < held_y - 10.0,
+            "a hop off a rung is a hop, not a shiver on the same rung: \
+             y={} from {} climbing={}",
+            lion.y,
+            held_y,
+            lion.climbing
+        );
+        assert!(
+            launched.abs() > JUMP_VELOCITY * 0.5,
+            "the hop is a jump off the rung, not a climb: vy={launched}"
+        );
+    }
+}
+
+#[test]
+fn the_top_of_a_climb_ends_with_a_climb_out_onto_the_platform() {
+    // Ladders/ropes top out exactly on the platform they belong to;
+    // pushing up at the top ENDS the climb with a plain little rise
+    // over the edge (no gesture) — never the climb pose cycling in
+    // mid-air, never a re-grip bounce while the key stays held.
+    let mut lion = Lion::new(210.0, 520.0);
+    let terrain = Terrain::from_polylines(
+        &[
+            vec![pt(-100, 680), pt(5000, 680)],
+            // The platform line sits a few px below the ladder top,
+            // exactly as the real ZARIA upper platform does.
+            vec![pt(150, 520), pt(600, 520)],
+        ],
+        700.0,
+    );
+    let up =
+        StepInput {
+            dir: 0,
+            push: 0,
+            jump_pressed: false,
+            jump_held: false,
+            up: true,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+            use_held: false,
+            throw_pressed: false,
+        };
+    for _ in 0..60 {
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+        lion.step(&up, &terrain, 2240.0);
+    }
+    assert!(!lion.climbing, "the climb ended at the top");
+    assert!(lion.grounded(), "standing on the upper platform");
+    assert!((lion.y - 520.0).abs() < 1.0, "y={}", lion.y);
+    assert_ne!(lion.action(), Action::Climb);
+    // Key stays held: no re-grip, no bounce — the lion simply stands.
+    for _ in 0..120 {
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+        lion.step(&up, &terrain, 2240.0);
+    }
+    assert!(!lion.climbing);
+    assert!((lion.y - 520.0).abs() < 1.0);
+}
+
+#[test]
+fn the_climb_pose_freezes_while_the_grip_hangs_still() {
+    // The climb animation advances only while the grip moves.
+    let mut lion = Lion::new(210.0, 680.0);
+    let terrain = flat_terrain();
+    settle(&mut lion, &terrain);
+    let up =
+        StepInput {
+            dir: 0,
+            push: 0,
+            jump_pressed: false,
+            jump_held: false,
+            up: true,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+            use_held: false,
+            throw_pressed: false,
+        };
+    lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+    lion.step(&up, &terrain, 2240.0);
+    assert!(lion.climbing_moving(), "hand-over-hand while pushing up");
+    for _ in 0..5 {
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+    }
+    assert!(lion.climbing, "still gripping the ladder");
+    assert!(!lion.climbing_moving(), "hanging on still: the pose must hold");
+}
+
+#[test]
+fn a_grip_catches_from_the_offer_window_not_just_the_art_column() {
+    // The game OFFERS the climbable ±18 px around the rungs
+    // (`climb_zone`); the grip in `step` must accept the same
+    // window — a narrower one silently ate grips at the foot.
+    let mut lion = Lion::new(175.0, 680.0); // 15 px left of `left`
+    let terrain = flat_terrain();
+    settle(&mut lion, &terrain);
+    let up =
+        StepInput {
+            dir: 0,
+            push: 0,
+            jump_pressed: false,
+            jump_held: false,
+            up: true,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+            use_held: false,
+            throw_pressed: false,
+        };
+    lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+    lion.step(&up, &terrain, 2240.0);
+    assert_eq!(lion.action(), Action::Climb);
+}
+
+#[test]
+fn up_on_the_ground_is_a_look_up_not_a_jump() {
+    // Jump is the Space key alone. Up held on the ground away from
+    // a climbable plays the authored look-up pose — no lift, no
+    // horizontal change, and it stops the moment the key is released.
+    let mut lion = Lion::new(500.0, 680.0);
+    let terrain = flat_terrain();
+    settle(&mut lion, &terrain);
+    let up =
+        StepInput {
+            dir: 0,
+            push: 0,
+            jump_pressed: false,
+            jump_held: false,
+            up: true,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+            use_held: false,
+            throw_pressed: false,
+        };
+    for _ in 0..20 {
+        lion.step(&up, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::LookUp);
+    assert!(lion.grounded(), "looking up is not a jump");
+    assert_eq!(lion.vy, 0.0);
+    for _ in 0..5 {
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::Idle);
+}
+
+#[test]
+fn down_on_the_ground_is_the_authored_crouch() {
+    // Down held on the ground, away from a climbable, is his own
+    // `A_LOOKDOWN`: he settles, stays, and stands the moment the key
+    // is let go. Nothing moves — the state is `F=0,0 G=0,200`, feet
+    // planted — and it is not a way to walk: a direction key with
+    // Down held walks, because the state has no walk in it.
+    let mut lion = Lion::new(500.0, 680.0);
+    let terrain = flat_terrain();
+    settle(&mut lion, &terrain);
+    let down = StepInput {
+
+        dir: 0,
+
+        push: 0,
+        jump_pressed: false,
+        jump_held: false,
+        up: false,
+        down: true,
+        equip_pressed: false,
+        use_pressed: false,
+        throw_pressed: false,
+        use_held: false,
+    };
+    for _ in 0..20 {
+        lion.step(&down, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::LookDown);
+    assert!(lion.grounded(), "the crouch keeps his feet on the floor");
+    assert_eq!((lion.x, lion.vy), (500.0, 0.0), "and puts him nowhere");
+    for _ in 0..5 {
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::Idle, "the crouch ends with the key");
+    let mut walk = down;
+    walk.dir = 1;
+    for _ in 0..5 {
+        lion.step(&walk, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::Walk, "Down is not a crouch-walk");
+}
+
+#[test]
+fn space_jumps_while_up_never_does() {
+    let mut lion = Lion::new(500.0, 680.0);
+    let terrain = flat_terrain();
+    settle(&mut lion, &terrain);
+    let space =
+        StepInput {
+            dir: 0,
+            push: 0,
+            jump_pressed: true,
+            jump_held: true,
+            up: false,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+            use_held: false,
+            throw_pressed: false,
+        };
+    lion.step(&space, &terrain, 2240.0);
+    assert!(!lion.grounded(), "Space is the jump key");
+    assert!(lion.vy < 0.0);
+}
+
+#[test]
+fn the_authored_lake_crossing_steps_off_the_lake_edge_ledge() {
+    // The AUTHORED lake edge is not the low bank: the shore
+    // steps UP as a ledge — `(953,654)→(994,644)→(1007,646)→
+    // (1051,633)` (the point the user calls 1030,630) — and the
+    // crossing to the mid-lake stone `(1115,662)` is taken from
+    // that ledge. From the low bank the stone is out of range
+    // and is not the authored route.
+    let terrain = Terrain::from_polylines(
+        &[
+            vec![pt(624, 673), pt(984, 686)],                    // low bank
+            vec![pt(953, 654), pt(994, 644), pt(1007, 646), pt(1051, 633)], // lake ledge
+            vec![pt(1115, 662), pt(1183, 655)],                  // mid-lake stone
+        ],
+        700.0,
+    );
+    // Reach the ledge (the level delivers it from the crown side,
+    // hopping down onto it), then hold the run AND the jump
+    // through the whole arc — the natural long jump. `AIR_INTENT`
+    // is what carries the gap; a walk-speed leap lands in the
+    // water short of the stone.
+    let mut lion = Lion::new(1000.0, 600.0);
+    settle(&mut lion, &terrain);
+    assert!(lion.grounded());
+    assert!(lion.y < 650.0, "should be standing on the ledge, y={}", lion.y);
+    for i in 0..160 {
+        let jump = StepInput {
+
+            dir: 1,
+
+            push: 1,
+            jump_pressed: i == 35,
+            jump_held: true,
+            up: false,
+            down: false,
+            equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
+        };
+        lion.step(&jump, &terrain, 2240.0);
+    }
+    for _ in 0..90 {
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+    }
+    assert!(lion.grounded(), "still in the air at x={}", lion.x);
+    assert!(
+        lion.x > 1115.0 && lion.x < 1183.0,
+        "missed the mid-lake stone: x={}",
+        lion.x
+    );
+}
+
+#[test]
+fn one_leap_can_skip_the_mid_lake_stone_into_the_water_but_not_reach_the_next_one() {
+    // The stones are STEPS: the max single leap off the ledge's
+    // edge overshoots the mid-lake stone into the water, but
+    // must never clear the whole lake to `(1214,624)` — that was
+    // the AIR_INTENT=180 window complaint ("even reachable the
+    // next stone on the lake, but shouldn't in one jump").
+    let terrain = Terrain::from_polylines(
+        &[
+            vec![pt(953, 654), pt(994, 644), pt(1007, 646), pt(1051, 633)], // lake ledge
+            vec![pt(1115, 662), pt(1183, 655)],                  // mid-lake stone
+            vec![pt(1214, 624), pt(1249, 623)],                  // next stone
+        ],
+        700.0,
+    );
+    let mut lion = Lion::new(1040.0, 600.0);
+    settle(&mut lion, &terrain);
+    assert!(lion.grounded());
+    for i in 0..170 {
+        let jump = StepInput {
+
+            dir: 1,
+
+            push: 1, // full steering all the way = the maximum leap
+            jump_pressed: i == 12,
+            jump_held: true,
+            up: false,
+            down: false,
+            equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
+        };
+        lion.step(&jump, &terrain, 2240.0);
+        if !lion.grounded() && lion.y > 672.0 {
+            break; // in the water — the leap ended short of the next stone
+        }
+    }
+    assert!(!lion.grounded(), "landed at x={}, y={} — the lake was skipped in one leap", lion.x, lion.y);
+    assert!(lion.x < 1214.0, "reached the next stone in one leap: x={}", lion.x);
+}
+
+#[test]
+fn the_authored_climb_route_hops_shore_to_the_rock_terrace() {
+    // The route as played in the window: from the shore you jump
+    // UP to the rock terrace `(782,555)-(843,549)` — a ~128 px
+    // rise at its right end, which (with the lake-ledge crossing
+    // test above) pins the apex floor. The terrace→crown hops
+    // are in `the_lion_lands_on_a_palm_crown…`.
+    let terrain = Terrain::from_polylines(
+        &[
+            vec![pt(624, 673), pt(984, 686)],                    // shore/bank
+            vec![pt(782, 555), pt(843, 549)],                    // rock terrace
+        ],
+        700.0,
+    );
+    // 1. Shore -> terrace: short run-up, and the direction is
+    //    only HELD for the first part of the arc — the air brake
+    //    drops the rest of it straight onto the terrace.
+    let mut lion = Lion::new(700.0, 640.0);
+    settle(&mut lion, &terrain);
+    assert!(lion.grounded());
+    for i in 0..140 {
+        let step = StepInput {
+            dir: if i < 85 { 1 } else { 0 }, // run 30, steer 55 more
+            push: if i < 85 { 1 } else { 0 },
+            jump_pressed: i == 30,
+            jump_held: true,
+            up: false,
+            down: false,
+            equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
+        };
+        lion.step(&step, &terrain, 2240.0);
+    }
+    assert!(lion.grounded(), "never reached the terrace at x={}, y={}", lion.x, lion.y);
+    assert!((lion.y - 552.0).abs() < 3.0, "not on the terrace: y={}", lion.y);
+    assert!(lion.x > 782.0 && lion.x < 843.0, "terrace landing x={}", lion.x);
+}
+
+#[test]
+fn the_lion_lands_on_a_palm_crown_and_stands_there() {
+    // The AUTHORED pair: the rock terrace `(782,555)-(843,549)`
+    // and the mid-map PALMA's baked crown platform
+    // `(838,475)-(900,475)`. The two overlap in x at 838..843 —
+    // the canonical hop is a near-vertical rise from the rock's
+    // edge with a whisper of rightward drift, then brake.
+    let terrain = Terrain::from_polylines(
+        &[
+            vec![pt(782, 555), pt(843, 549)], // rock terrace
+            vec![pt(838, 475), pt(900, 475)], // palm crown platform
+        ],
+        700.0,
+    );
+    let mut lion = Lion::new(825.0, 549.0);
+    for _ in 0..30 {
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+    }
+    assert!(lion.grounded());
+    // Press once, hold the jump through the rise (releasing early
+    // CUTS it — the variable-height mechanic), steering right for
+    // only its first 10 ticks: the ramp keeps drift ~25 px and
+    // momentum coasts the arc onto the crown's left half.
+    for i in 0..60 {
+        let step = StepInput {
+            dir: if i < 20 { 1 } else { 0 },
+            push: if i < 20 { 1 } else { 0 },
+            jump_pressed: i == 0,
+            jump_held: true,
+            up: false,
+            down: false,
+            equip_pressed: false, use_pressed: false, throw_pressed: false, use_held: false,
+        };
+        lion.step(&step, &terrain, 2240.0);
+    }
+    for _ in 0..120 {
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+    }
+    assert!(lion.grounded(), "not on the palm crown: x={}, y={}", lion.x, lion.y);
+    assert!((lion.y - 475.0).abs() < 1.0, "y={}", lion.y);
+    assert!(lion.x > 838.0 && lion.x < 900.0, "x={}", lion.x);
+}
+
+// (Retired here was `re_pressing_up_keeps_the_grip_a_space_press_hops_off`:
+// it pinned a `jump_pressed` alongside `up: true` never ejecting, because
+// "Up doubles as the jump key". That state cannot occur in this game's
+// mapping — Space is the ONLY jump key (see `main`'s keyboard map) — and
+// a jump press WITH a climb key held is exactly the gesture of a player
+// reaching for a hop off a rung. The record names the gesture too:
+// `[A_WSP]` carries `A_PRE_JUMP(1)=K_JUMP` as its own jump exit. The
+// player reported the swallow it caused (2026-11-30: "when lion catch
+// ladder/rope i cant jump when is pressed up or down button");
+// `a_jump_off_a_rung_works_with_the_climb_key_held` now pins both
+// halves instead — Up alone keeps the grip, the jump key takes him off
+// the rung whatever the climb keys are doing.)
+
+// --- the fight ------------------------------------------------------
+//
+// The clocks below are the tick counts `main.rs` derives from the
+// real `A_FIGHT`/`A_FIGHT_END` row lists; what is under test is the
+// law those numbers carry: the blow is only out at the rows the
+// state armed, the reaction it takes is its own `A_DOSTAL`, and
+// energy moves only through those two.
+
+fn fight_spec(windows: Vec<(i64, i64)>) -> FightSpec {
+    fight_of(vec![blow(24, windows)])
+}
+
+/// One blow of a test attack: `ticks` of rows, its strike open at
+/// `windows`, and no pull of its own.
+fn blow(ticks: i64, windows: Vec<(i64, i64)>) -> Blow {
+    Blow { timeline: walk(), atk_ticks: ticks, windows, pull: Vec::new() }
+}
+
+/// An attack writing those blows, and the 12-tick end its chain
+/// names after them. Nothing chains on a press unless a test says
+/// so — that is the air poses' shape, and the plain fixture keeps
+/// it, so the tests below ask for the chaining states on purpose.
+fn fight_of(blows: Vec<Blow>) -> FightSpec {
+    FightSpec {
+        variant: FightVariant::Ground,
+        blows,
+        end_timeline: Some(walk()),
+        end_ticks: 12,
+        chain_on_press: false,
+        chain_on_hold: false,
+        cycle_replay: None,
+    }
+}
+
+#[test]
+fn his_blow_is_out_only_at_the_rows_his_state_arms_it() {
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    assert_eq!(lion.energy(), ENERGY_AT_START, "the level starts him full");
+    let spec = fight_spec(vec![(5, 10)]);
+    assert!(lion.start_fight(&spec), "feet planted and nothing else running");
+
+    let still = StepInput::default();
+    for _ in 0..4 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::Fight, "the pose his state names");
+    assert!(!lion.fight_hit_open(), "before its `ATC_ON` row the blow is not out");
+    for _ in 0..2 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(lion.fight_hit_open(), "between `ATC_ON` and `ATC_OFF` it is");
+    for _ in 0..18 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::FightEnd, "the state's own end follows the attack");
+    assert!(!lion.fight_hit_open(), "the end is a pose, not a second blow");
+    for _ in 0..13 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::Idle, "and when its rows are done, so is the fight");
+}
+
+#[test]
+fn a_press_inside_a_swing_waits_for_the_sheathe_and_lands_next() {
+    // A state that writes no self-raiser — the shape of the two
+    // air poses, which `[A_FIGHT_UP]` ends at row 9 into the jump
+    // — never drops a press either, but has nothing to chain
+    // into. The press is kept in a buffer and answered the moment
+    // the chain is over: the same answer this engine already
+    // gives the jump key. (For the four ground states, which DO
+    // raise themselves, see `three_presses_in_series_are_three`.)
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    let spec = fight_spec(vec![(5, 10)]);
+    let still = StepInput::default();
+    assert!(lion.start_fight(&spec));
+    for _ in 0..7 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(lion.fight_hit_open(), "the first swing is mid-window");
+    let first = lion.fight_id();
+    assert!(
+        !lion.start_fight(&spec),
+        "the press is remembered, not spent on a swing already running"
+    );
+    assert_eq!(lion.fight_id(), first, "the first swing keeps its rows");
+    assert!(!lion.fight_queued(), "while a swing runs the press cannot land");
+    // The rest of the attack (17 ticks) and the whole sheathe
+    // (12): the chain ends, and the press is still alive.
+    for _ in 0..17 + 12 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(!lion.fighting(), "machete away");
+    assert!(lion.fight_queued(), "the press is still held");
+    assert!(lion.start_fight(&spec), "so now it is answered");
+    assert_ne!(lion.fight_id(), first, "as its own swing");
+    assert!(!lion.fight_queued(), "and answered once, not twice");
+}
+
+#[test]
+fn presses_inside_one_swing_answer_exactly_one_more_swing() {
+    // Mashing during a swing is not lost and not multiplied: the
+    // presses are one intent, kept while the pose runs, and answered
+    // once when the machete is back in the bag. A press made while
+    // nothing runs starts its own swing, as ever.
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    let spec = fight_spec(vec![(5, 10)]);
+    let still = StepInput::default();
+    assert!(lion.start_fight(&spec));
+    let first = lion.fight_id();
+    for _ in 0..5 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    for _ in 0..3 {
+        assert!(!lion.start_fight(&spec), "the press is kept, not spent");
+    }
+    assert_eq!(lion.fight_id(), first, "the first swing keeps its rows");
+    // The rest of the attack and the whole sheathe: one answer.
+    for _ in 0..19 + 12 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(!lion.fighting(), "machete away");
+    assert!(lion.fight_queued(), "the press is held to exactly this moment");
+    assert!(lion.start_fight(&spec), "answered once");
+    assert_ne!(lion.fight_id(), first, "as its own swing");
+    for _ in 0..24 + 12 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(!lion.fighting(), "the second chain ran to its end");
+    assert!(!lion.fight_queued(), "and nothing left over from the mashing");
+}
+
+#[test]
+fn three_presses_in_series_are_three_blows_in_series() {
+    // The four ground states raise THEMSELVES on a press at any
+    // row — `A_FIGHT(x)=K_FIRE` and its three twins — and their
+    // own rows hold a loop continuation (`19,100,GOTO 11`,
+    // `15,200,GOTO 8`). So a press answers the NEXT blow their
+    // rows write, and past that the cycle runs again: the first
+    // blow's animation, then the second's — repeating only the
+    // last is one animal stuck on half its swing. Three presses
+    // in series are three swings in series, no sheathe between,
+    // and the bag comes out only when the pressing stops. (ENGINE
+    // LAW: the record writes the continuation ONCE but the raiser
+    // at EVERY row.)
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    let mut spec = fight_of(vec![blow(24, vec![(5, 10)]), blow(16, vec![(2, 7)])]);
+    spec.chain_on_press = true;
+    let still = StepInput::default();
+    assert!(lion.start_fight(&spec));
+    assert_eq!(lion.fight_blow_runs(), 1, "the first press is the first blow");
+    // Press #2, made mid-swing: kept, never spent on the swing
+    // already running, answered at its end row.
+    for _ in 0..5 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(!lion.start_fight(&spec), "the press is kept, not spent");
+    for _ in 0..19 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(lion.fighting(), "blow one is done, the chain is not");
+    assert_eq!(lion.fight_blow(), 1, "its own rows name the next blow — that one is taken");
+    assert_eq!(lion.action(), Action::Fight, "no sheathe in the middle of a chain");
+    // Press #3, mid its second blow: the rows name no further
+    // blow, but the state raises itself — so the cycle of its own
+    // blows runs again, FROM THE FIRST. The lengths tell which
+    // animation is playing: the first blow is 24 ticks, the second
+    // 16, and at 16 ticks in it must not have changed over yet.
+    assert!(!lion.start_fight(&spec), "kept again, as ever");
+    for _ in 0..16 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(
+        lion.fight_blow_runs(),
+        3,
+        "a third blow in series, past the two its rows write"
+    );
+    assert_eq!(lion.fight_blow(), 0, "cycled back to the FIRST blow's animation");
+    assert_eq!(lion.action(), Action::Fight, "no sheathe in the cycle either");
+    // The lengths say which animation is playing: sixteen ticks in,
+    // a second-animation cycle would already be over.
+    for _ in 0..16 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(
+        lion.fight_blow_runs(),
+        3,
+        "16 ticks in and it has NOT cycled over: its length is the first blow's 24"
+    );
+    // Press #4, made inside the cycled first blow: answered at its
+    // end by the SECOND animation again.
+    assert!(!lion.start_fight(&spec), "kept a fourth time");
+    for _ in 0..8 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.fight_blow_runs(), 4, "the fourth press answers too");
+    assert_eq!(lion.fight_blow(), 1, "and the cycle moves to the second animation");
+    for _ in 0..16 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::FightEnd, "when the pressing stops, the bag comes out");
+    for _ in 0..12 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::Idle, "the hide played whole, and the fight is over");
+}
+
+#[test]
+fn a_held_key_asks_the_chain_on_and_a_release_ends_it() {
+    // The weapon whose spec says holding it asks — the packa. Its
+    // raiser (`A_FG_PACKA(x)=K_FIRE`) is written at EVERY row and the
+    // reference build matches such a line against the LIVE key, not an
+    // edge (`ll_play.c::live_bits_with`), so holding the key down
+    // through the end of a blow is still asking, and the next authored
+    // blow answers. Releasing before the next junction is the asking
+    // stopping: the blow running finishes, the hide runs, done. Same
+    // fixture as the presses-in-series test, one key held instead of
+    // pressed.
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    let mut spec = fight_of(vec![blow(24, vec![(5, 10)]), blow(16, vec![(2, 7)])]);
+    spec.chain_on_press = true;
+    spec.chain_on_hold = true;
+    let held = StepInput {
+        use_held: true,
+        ..StepInput::default()
+    };
+    let still = StepInput::default();
+    // Started by a press (the caller's edge); the key stays down.
+    assert!(lion.start_fight(&spec));
+    for _ in 0..24 + 16 + 16 {
+        lion.step(&held, &terrain, 2240.0);
+    }
+    assert!(lion.fighting(), "the hold keeps the chain running");
+    assert_eq!(
+        lion.fight_blow_runs(),
+        3,
+        "blow one, blow two, the cycle begun — every junction asked by the key itself"
+    );
+    assert_eq!(lion.fight_blow(), 0, "cycled back to the first animation");
+    // Let go mid-cycle, before the next junction: the running blow
+    // finishes and the hide comes. The cycle's first blow is 24
+    // rows and 56 steps in it sits 16 rows deep, so its end row —
+    // the next junction — is 8 steps away: step to it with the
+    // key held, THEN release; the release before any further
+    // junction ends the chain.
+    for _ in 0..8 {
+        lion.step(&held, &terrain, 2240.0);
+    }
+    assert_eq!(lion.fight_blow_runs(), 4, "the held key answers that junction too");
+    // The released blow (16 rows) runs out, its hide (12) starts,
+    // and after the hide the fight is simply over.
+    for _ in 0..16 + 6 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(
+        lion.action(),
+        Action::FightEnd,
+        "released before the next row: the bag comes out"
+    );
+    for _ in 0..6 + 8 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(!lion.fighting(), "and the hide ran whole");
+}
+
+#[test]
+fn a_held_key_does_not_run_the_machete_like_the_packa() {
+    // The other half of the rule above, at the player's word: the
+    // machete answers the same for a long press and for a key stroke,
+    // and it should not run like the packa. A spec that does not
+    // answer a held key (`chain_on_hold` false — what `load_fight`
+    // builds for the machete) plays the ONE attack its rows write and
+    // sheathes it however long the key stays down; a fresh press after
+    // that is a new attack, because presses are never refused.
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    let mut spec = fight_of(vec![blow(24, vec![(5, 10)]), blow(16, vec![(2, 7)])]);
+    spec.chain_on_press = true;
+    let held = StepInput {
+        use_held: true,
+        ..StepInput::default()
+    };
+    assert!(lion.start_fight(&spec), "started by the press edge");
+    for _ in 0..24 {
+        lion.step(&held, &terrain, 2240.0);
+    }
+    assert_eq!(lion.fight_blow_runs(), 1, "its first blow, and no second one");
+    assert_eq!(
+        lion.action(),
+        Action::FightEnd,
+        "the key is still down and the bag comes out anyway"
+    );
+    for _ in 0..12 {
+        lion.step(&held, &terrain, 2240.0);
+    }
+    assert!(!lion.fighting(), "one long press is one attack");
+    assert!(lion.start_fight(&spec), "a press is still a new attack");
+}
+
+#[test]
+fn the_cycles_of_a_chain_drop_the_drawing_of_the_weapon() {
+    // `[A_FIGHT]` opens with the machete coming out of the bag —
+    // `1,300 2,300 3,300` reach behind the lion's back — and that
+    // opening belongs to the FIRST attack only. A cycle back to
+    // that blow plays the state's cycle version (`FightSpec::
+    // cycle_replay`: its strike from its own first `ATC_ON` row),
+    // which here is SHORTER than the full rows. The timings say
+    // which one ran: 24 ticks for the opening press, 8 for every
+    // cycle after it.
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    let mut spec = fight_of(vec![blow(24, vec![(5, 10)]), blow(16, vec![(2, 7)])]);
+    spec.chain_on_press = true;
+    spec.cycle_replay = Some(blow(8, vec![(0, 3)]));
+    let still = StepInput::default();
+    assert!(lion.start_fight(&spec));
+    // First press: the FULL first blow — this is the moment the
+    // weapon leaves the bag, and its rows play.
+    for _ in 0..23 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.fight_blow_runs(), 1, "23 ticks in and the full opening still runs");
+    assert!(!lion.start_fight(&spec), "the second press waits");
+    lion.step(&still, &terrain, 2240.0);
+    assert_eq!(lion.fight_blow_runs(), 2, "answered by the second blow at its end");
+    // Cycle #1 back to the first blow: the cycle version, 8 ticks.
+    assert!(!lion.start_fight(&spec), "the third press waits");
+    for _ in 0..7 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.fight_blow(), 1, "still the second blow, 7 ticks into its 16");
+    for _ in 0..9 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.fight_blow(), 0, "cycled to the first blow");
+    assert_eq!(lion.fight_blow_runs(), 3);
+    for _ in 0..7 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.fight_blow_runs(), 3, "7 ticks into a cycle of the first blow");
+    assert!(!lion.start_fight(&spec), "the fourth press waits");
+    lion.step(&still, &terrain, 2240.0);
+    assert_eq!(
+        lion.fight_blow_runs(),
+        4,
+        "the cycle lasted 8 ticks, not the full 24 — the drawing did not play again"
+    );
+    // And let go: the chain ends with its hide like any other.
+    for _ in 0..16 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::FightEnd, "the bag comes out when the pressing stops");
+}
+
+#[test]
+fn a_press_during_the_sheathe_comes_straight_back_out() {
+    // `[A_FIGHT_END]` writes `A_FIGHT(6)=K_FIRE,K_F1` in its own
+    // header: the sheathe itself raises the attack back. A press
+    // made while the weapon is going back answers from the
+    // sheathe — the chain goes on, and the hide that follows the
+    // new blow plays WHOLE, not with the rows this one left.
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    let mut spec = fight_of(vec![blow(24, vec![(5, 10)])]);
+    spec.chain_on_press = true;
+    let still = StepInput::default();
+    assert!(lion.start_fight(&spec));
+    // One whole blow with NO press waiting at its end: the state
+    // walks past its loop row into the hide.
+    for _ in 0..24 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::FightEnd, "the sheathe runs");
+    for _ in 0..4 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(
+        !lion.start_fight(&spec),
+        "a press inside the sheathe is kept, not spent on a new attack"
+    );
+    lion.step(&still, &terrain, 2240.0);
+    assert_eq!(lion.action(), Action::Fight, "and the sheathe answers it straight back out");
+    assert_eq!(lion.fight_blow_runs(), 2, "one more blow at the loop row");
+    // Let it run out: the hide after the chained blow is the
+    // whole 12-row picture, not the 8 rows the first left.
+    for _ in 0..24 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::FightEnd, "the hide again");
+    for _ in 0..11 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(
+        lion.action(),
+        Action::FightEnd,
+        "eleven ticks in it still runs: re-started whole, not resumed"
+    );
+    for _ in 0..2 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::Idle, "and then the fight is over");
+}
+
+#[test]
+fn one_press_is_one_blow_and_the_next_press_the_blow_after_it() {
+    // His states write more than one blow: `[A_FIGHT]` arms two
+    // strikes (`8,300,ATC_ON … 13,100,ATC_OFF`, then a second
+    // wind-up and `17,100,ATC_ON`) and `A_FG_PACKA` writes
+    // `15,200,GOTO 8` to run its thrust again. One press answers ONE
+    // of them; the rows the state writes after that blow are not
+    // played unless he asks for them. The next press is answered at
+    // the row where the first blow ends — the same pose, no sheathe
+    // stitched between — and a press made after the LAST blow starts
+    // a fresh attack, as ever.
+    let terrain = flat_terrain();
+    let still = StepInput::default();
+    let mut two_blows = fight_of(vec![blow(24, vec![(5, 10)]), blow(16, vec![(2, 7)])]);
+    // The two-blow shapes in this level — `[A_FIGHT]` with its two
+    // armed windows, `[A_FG_PACKA]` with its `GOTO` — are exactly
+    // the four states that also raise themselves (`A_FIGHT(x)=
+    // K_FIRE`), so this fixture carries that too.
+    two_blows.chain_on_press = true;
+
+    // One press: one blow, then the machete away.
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    assert!(lion.start_fight(&two_blows));
+    for _ in 0..24 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.fight_blow(), 0, "one press runs one blow, whatever rows are left");
+    assert_eq!(lion.action(), Action::FightEnd, "and then sheathes");
+
+    // Two presses: the second answers with the state's own next
+    // blow, at the row the first one ended.
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    assert!(lion.start_fight(&two_blows), "the first press starts the first blow");
+    for _ in 0..10 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    let pressed = lion.start_fight(&two_blows);
+    assert!(!pressed, "a press inside a swing waits, it does not start another");
+    assert_eq!(lion.fight_blow(), 0, "the first swing is still running to its end");
+    for _ in 0..14 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    let next = lion.fight_blow();
+    assert_eq!(next, 1, "the press is answered by the next blow of the attack");
+    assert_eq!(lion.action(), Action::Fight, "the pose goes on — no sheathe between blows");
+    assert_eq!(lion.fight_blow_count(), 2, "and this attack writes no third");
+    for _ in 0..3 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(lion.fight_hit_open(), "the second blow is out at the rows IT armed");
+    for _ in 0..13 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.action(), Action::FightEnd, "the last blow is followed by the end");
+    for _ in 0..13 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(!lion.fighting(), "and the fight is over");
+}
+
+#[test]
+fn a_jump_or_a_step_back_answers_out_of_the_swing() {
+    // A swing is not a commitment he cannot leave. His own state
+    // names the way out (`A_FIGHT(1)=K_JUMP` raises `A_JUMP_S`,
+    // `A_FG_PACKA(1)=K_JUMP` the same); this engine answers that
+    // key at any row of the pose, and the direction key on the far
+    // side of his facing with it — the step back. Neither leaves a
+    // sheathe running behind him.
+    let terrain = flat_terrain();
+    let still = StepInput::default();
+    let spec = fight_spec(vec![(5, 10)]);
+
+    // The jump key, in the middle of the rows.
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    assert!(lion.start_fight(&spec));
+    for _ in 0..6 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(lion.fighting(), "the swing is running");
+    let space = StepInput {
+
+        dir: 0,
+
+        push: 0,
+        jump_pressed: true,
+        jump_held: true,
+        up: false,
+        down: false,
+        equip_pressed: false,
+        use_pressed: false,
+        throw_pressed: false,
+        use_held: false,
+    };
+    lion.step(&space, &terrain, 2240.0);
+    assert!(!lion.fighting(), "the jump answers out of the pose");
+    assert!(lion.vy < 0.0, "and he is leaving the ground");
+    assert_eq!(lion.action(), Action::Air);
+
+    // The step back: he faces right, and holds left.
+    let mut lion = Lion::new(300.0, 640.0);
+    let right = StepInput { dir: 1, push: 1, ..still };
+    for _ in 0..10 {
+        lion.step(&right, &terrain, 2240.0);
+    }
+    assert_eq!(lion.facing, Facing::Right, "walking right faces right");
+    let x0 = lion.x;
+    assert!(lion.start_fight(&spec), "the attack plants him");
+    for _ in 0..6 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(lion.fighting() && lion.x == x0, "and holds him there");
+    let back = StepInput { dir: -1, push: -1, ..still };
+    lion.step(&back, &terrain, 2240.0);
+    assert!(!lion.fighting(), "the step back answers out of the pose");
+    for _ in 0..10 {
+        lion.step(&back, &terrain, 2240.0);
+    }
+    assert!(lion.x < x0, "and he walks back the way he faced the swing");
+}
+
+#[test]
+fn a_blow_starts_out_of_the_walk_and_plants_the_feet() {
+    // Both orders of the keys answer, because his script does not
+    // know which came first: `[A_DRAP]` and `[A_WALK]` write the same
+    // raisers (`A_FIGHT(1)=K_FIRE,K_F1`, `A_FG_PACKA(1)=K_FIRE,K_F2`).
+    // So a press while walking starts the ground pose — and the pose is
+    // still planted: the stride's speed goes at the entry, exactly as
+    // a chained next blow drops it, and what moves him through the
+    // swing after that is the state's own `FC` rows
+    // (`the_blow_carries_him_only_while_a_key_toward_it_is_held`).
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    let spec = fight_spec(vec![(5, 10)]);
+    let still = StepInput::default();
+
+    // Walking: past the Idle/Walk line for certain.
+    let forward = StepInput { dir: 1, push: 1, ..still };
+    for _ in 0..20 {
+        lion.step(&forward, &terrain, 2240.0);
+    }
+    assert!(lion.vx.abs() > 5.0, "he is walking: vx {}", lion.vx);
+    assert!(lion.start_fight(&spec), "arrow first, tool second: the blow starts");
+    assert_eq!(lion.action(), Action::Fight);
+    assert_eq!(lion.vx, 0.0, "and the pose plants his feet as it begins");
+}
+
+#[test]
+fn the_air_blow_keeps_its_air_body() {
+    // The `_UP` poses are raised on air by their own records, and the
+    // ground poses plant the feet: an air swing keeps whatever speed
+    // the body already has (`start_fight` zeroes `vx` for the ground
+    // variants only).
+    let mut lion = Lion::new(300.0, 400.0); // mid-jump, falling
+    lion.vx = 30.0; // plainly faster than the standing line
+    let spec = FightSpec {
+        variant: FightVariant::Up,
+        ..fight_spec(vec![(3, 8)])
+    };
+    assert!(!lion.grounded(), "on air");
+    assert!(lion.start_fight(&spec), "the air pose takes the air body");
+    assert_eq!(lion.action(), Action::FightUp);
+    assert_eq!(lion.vx, 30.0, "and none of it is taken away");
+}
+
+#[test]
+fn the_blow_carries_him_only_while_a_key_toward_it_is_held() {
+    // `A_FIGHT` writes its step into its art rows — `9,300,FC 100,0`
+    // `10,500,FC 90,0` `11,500,FC 90,0` `15,300,FC 100,0` `19,200,
+    // FC 120,0` — and a state that writes none (the `_UP` poses, the
+    // pickaxe cut) stands its ground. The engine carries the body on
+    // those rows only, and nowhere else: here the pull is pinned to
+    // eight ticks of a test state, so the distance it adds is those
+    // eight ticks and nothing more. And the carry answers the key:
+    // it runs while a direction toward the facing is HELD, and not
+    // otherwise — "character should go forward during attacking
+    // only when is pressed directional arrow" — so the same rows
+    // that slide him with the key held plant him feet-fast without
+    // it.
+    let terrain = flat_terrain();
+    let still = StepInput::default();
+    fn walking_right(terrain: &Terrain) -> Lion {
+        // Faces him right first, so the right key is the key TOWARD
+        // the blow and the left key is the step back.
+        let mut lion = Lion::new(300.0, 640.0);
+        settle(&mut lion, terrain);
+        let key = StepInput { dir: 1, push: 1, ..StepInput::default() };
+        for _ in 0..10 {
+            lion.step(&key, terrain, 2240.0);
+        }
+        assert_eq!(lion.facing, Facing::Right, "walking right faces right");
+        lion
+    }
+
+    let mut walk_in = walking_right(&terrain);
+    settle(&mut walk_in, &terrain); // stand him, but keep the facing
+    assert_eq!(walk_in.facing, Facing::Right);
+    let x_at = walk_in.x;
+    let planted = fight_spec(vec![(5, 10)]);
+    assert!(walk_in.start_fight(&planted), "a standing body may start");
+    let mut lion = walk_in;
+    for _ in 0..24 + 11 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.fight_phase, 2, "the plain pose ran to its last row");
+    assert_eq!(lion.x, x_at, "a state with no `FC` row does not step");
+
+    let mut stepping = fight_spec(vec![(5, 10)]);
+    // The units are the state's own: 100 of `FC` is half a walk.
+    stepping.blows[0].pull = vec![(5, 12, FC_PX_PER_UNIT * 100.0)];
+
+    // No key at all: the rows run, the feet stay down.
+    let mut lion = walking_right(&terrain);
+    settle(&mut lion, &terrain);
+    let x_at = lion.x;
+    assert!(lion.start_fight(&stepping));
+    for _ in 0..24 + 11 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert_eq!(lion.fight_phase, 2, "the pose ran its rows to the last one");
+    assert_eq!(
+        lion.x, x_at,
+        "unasked, the blow plants him: no press, no carry"
+    );
+
+    // The key toward the facing: now the rows carry him their full
+    // length — and nothing beyond it, because the pose's planted
+    // shadow still owns the keys while its rows run. Measured at
+    // the pose's own last row: a step PAST it is ordinary walking
+    // again, and this is the test of what the pose carries.
+    let mut lion = walking_right(&terrain);
+    settle(&mut lion, &terrain);
+    let x_at = lion.x;
+    assert!(lion.start_fight(&stepping));
+    let toward = StepInput { dir: 1, push: 1, ..still };
+    // The fixture's rows: 24 ticks of the blow, and its end's
+    // first 11. The LAST end step is then a step with the body
+    // still inert (the pose ends mid-step on it) — one step more
+    // would be ordinary walking on the still-held key, and this
+    // measures the pose's carry alone.
+    for _ in 0..24 + 11 {
+        lion.step(&toward, &terrain, 2240.0);
+    }
+    assert_eq!(lion.fight_phase, 2, "the end pose is on its last row");
+    let carried = lion.x - x_at;
+    let expected = FC_PX_PER_UNIT * 100.0 * 8.0 * PHYS_DT;
+    assert!(
+        (carried - expected).abs() < 0.05,
+        "the `FC` rows carry him exactly their length: {carried} vs {expected}"
+    );
+}
+
+#[test]
+fn an_air_attack_ends_at_itself_and_not_in_the_ground_recovery() {
+    // The `_UP` poses name no end state: `[A_FIGHT_UP]`'s last rows
+    // hand back to the jump (`A_FIGHT_UP(9)=AC_BREAK_NEXT` → A_JUMP).
+    // Playing the ground `A_FIGHT_END` there was the air attack
+    // holding a crouching pose in mid-air.
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(300.0, 400.0); // mid-jump, falling
+    let spec = FightSpec {
+        variant: FightVariant::Up,
+        ..fight_spec(vec![(3, 8)])
+    };
+    let still = StepInput::default();
+    assert!(lion.start_fight(&spec));
+    assert_eq!(lion.action(), Action::FightUp, "the air pose his state names");
+    for _ in 0..24 {
+        lion.step(&still, &terrain, 2240.0);
+    }
+    assert!(lion.vy > 0.0, "the air body keeps falling through the pose");
+    assert!(!lion.fighting(), "and the state ends at its own last row");
+    assert_ne!(lion.action(), Action::FightEnd, "no ground recovery follows it");
+}
+
+#[test]
+fn a_hit_takes_energy_and_answers_with_his_own_dostal() {
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(300.0, 640.0);
+    settle(&mut lion, &terrain);
+    // The authored `damage=` of a rhino standing at his right hand.
+    assert!(lion.hit_from(340.0, 10.0, 24), "a strike that reaches him lands");
+    assert_eq!(lion.energy(), 90.0);
+    assert_eq!(lion.action(), Action::Hit, "and his script's answer is the reaction");
+    assert!(lion.vx < 0.0, "the `I -320,-250` throws him away from the striker");
+
+    // The reference build's own gate (PR-539's `hit_cd`): while the
+    // reaction runs, no second hit lands — one blow, one loss.
+    let mut steps = 0;
+    while steps < 20 {
+        assert!(!lion.hit_from(340.0, 10.0, 24), "step {steps}: the grace holds");
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+        steps += 1;
+    }
+    assert_eq!(lion.energy(), 90.0, "one blow takes one bite");
+
+    // The window's length is the reaction's own rows, not a feel:
+    // this engine arms the immunity for exactly the `len_ticks` its
+    // `A_DOSTAL` art is counted on, and the blink spans that one
+    // window (2026-11-30, the user; the shipped game counted a
+    // separate 30-iteration gate there, but the readable data
+    // records no visual for it).
+    let mut extra = 0;
+    while !lion.hit_from(340.0, 10.0, 24) {
+        assert!(lion.blinking(), "the blink is the same window");
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+        extra += 1;
+        assert!(extra < 200, "the window is the reaction's rows, not longer");
+    }
+    let held = (steps + extra) as f32 * PHYS_DT;
+    assert!(
+        (held - 24.0 * PHYS_DT).abs() < 2.0 * PHYS_DT,
+        "it holds exactly the reaction's 24 ticks: {held:.3}s"
+    );
+    assert_eq!(lion.energy(), 80.0, "and out of it the next bite lands");
+}
+
+    /// The level's `kilof` row is one chip of 0.1 s and `A_KILOF`'s rows
+/// loop: a climb is MANY pulls at the rock, so the sound is asked once
+/// per pass of those rows. Playing it at the press and nowhere else made
+/// a six-pull climb sound like one tap. And it is asked at the pass's
+/// BLOW — `chop_ticks` in, where the state's `m` word commands the
+/// lift and its art is fully extended into the rock — not at the pass
+/// opening: the ear heard the chip before the picture hit the wall
+/// (2026-11-30).
+#[test]
+fn every_pull_at_the_rock_is_heard() {
+    let ground = Terrain::from_polylines(
+        &[vec![pt(1755, 626), pt(1814, 619)], vec![pt(1838, 371), pt(1925, 347)]],
+        700.0,
+    );
+    let zone = ChiselZone {
+        x1: 1760.0,
+        y1: 590.0,
+        x2: 1832.0,
+        y2: 620.0,
+        end_y: 380.0,
+        step: (9.0, -40.0),
+        pass_ticks: 45,
+        // The authored figure for ZARIA.01 is 96 of 120 — the ninth row
+        // of the ten its loop keeps — but this fixture is the generic
+        // zone, so any offset must be honored the same way.
+        chop_ticks: 18,
+    };
+    let still = StepInput::default();
+    let mut lion = Lion::new(1790.0, 620.0);
+    for _ in 0..20 {
+        lion.set_chisel(Some(zone));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(lion.start_chisel(), "the cut begins");
+    let mut at: Vec<i64> = Vec::new();
+    for tick in 0..400_i64 {
+        lion.step(&still, &ground, 2240.0);
+        if lion.just_chopped() {
+            at.push(tick);
+        }
+        if !lion.chiselling() {
+            break;
+        }
+    }
+    assert!(at.len() >= 5, "this climb is {} pulls at the rock", at.len());
+    // Not the press: the press arms nothing. The first chip is the
+    // first pass's blow, 18 ticks into it, and every pass after it
+    // asks at the same place in itself — exact, not approximate,
+    // because the arming is one piece of arithmetic per pass.
+    assert_eq!(at[0], zone.chop_ticks, "asked at the blow of the first pull");
+    let gaps: Vec<i64> = at.windows(2).map(|w| w[1] - w[0]).collect();
+    assert!(
+        gaps.iter().all(|g| *g == zone.pass_ticks),
+        "one sound per pass of its rows, at its blow: {gaps:?}"
+    );
+}
+
+#[test]
+fn the_pickaxe_climb_goes_on_while_the_rhino_takes_its_bite() {
+    // The reference build measured the original doing exactly this:
+    // "damage 10 -> lion energy 90" mid-climb, the climb unbroken.
+    // `[A_KILOF]` is the one lion state that writes no `A_DOSTAL`
+    // exit, and this engine reads that as the climb not stopping.
+    let ground = Terrain::from_polylines(
+        &[vec![pt(1755, 626), pt(1814, 619)], vec![pt(1838, 371), pt(1925, 347)]],
+        700.0,
+    );
+    let zone = ChiselZone {
+        x1: 1760.0,
+        y1: 590.0,
+        x2: 1832.0,
+        y2: 620.0,
+        end_y: 380.0,
+        step: (9.0, -40.0),
+        pass_ticks: 45,
+        chop_ticks: 0,
+    };
+    let still = StepInput::default();
+    let mut lion = Lion::new(1790.0, 620.0);
+    for _ in 0..20 {
+        lion.set_chisel(Some(zone));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(lion.start_chisel(), "the cut begins");
+    for _ in 0..10 {
+        lion.set_chisel(Some(zone));
+        lion.step(&still, &ground, 2240.0);
+    }
+    let (y0, energy0) = (lion.y, lion.energy());
+    assert!(lion.chiselling() && y0 < 620.0, "and he is up the rock");
+    assert!(lion.hit_from(1790.0, 10.0, 24), "the rhino's bite lands");
+    assert_eq!(lion.energy(), energy0 - 10.0, "the number moves as the original's line says");
+    assert!(lion.chiselling() && !lion.hurting(), "the climb does not stop");
+    // …and there is NO blink at the rock: his climb pose is the only
+    // thing on screen and the player asked for that pose and nothing
+    // over it (the user, 2026-12-01: "in case of using kilof on wall
+    // blink should dissapeard"). What the bite leaves him instead is
+    // the invisible half — the immunity, for the whole of the
+    // animation that hid the reaction ("for whole animation
+    // character should have i-frame(be immortal)").
+    let left = lion.chisel_ticks;
+    assert!(left > 24, "this test needs a climb outlasting the reaction: {left} ticks left");
+    let mut rows = 0;
+    while lion.chiselling() && rows < left + 3 * zone.pass_ticks {
+        assert!(!lion.blinking(), "row {rows} of the climb, and blinking");
+        assert!(lion.in_hit_window(), "row {rows}: the climb is the i-frame window");
+        assert!(
+            !lion.hit_from(1790.0, 10.0, 24),
+            "row {rows}: and no second bite reaches him up the rock"
+        );
+        rows += 1;
+        lion.set_chisel(Some(zone));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(
+        rows > left + zone.pass_ticks,
+        "the window held past the pass it was armed in: {rows} of {} rows",
+        left + 3 * zone.pass_ticks
+    );
+    assert!(lion.chiselling(), "and the climb outlasted the reaction it was paid for");
+    for _ in 0..6 {
+        lion.set_chisel(Some(zone));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(!lion.blinking(), "no blink at the rock, at all");
+    for _ in 0..20 {
+        lion.set_chisel(Some(zone));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(lion.y < y0, "still climbing: y={} was {}", lion.y, y0);
+}
+
+/// The same answer in the water. A bite there can only ever come
+/// from what lives there — the level's fish — and `A_WPAD` runs
+/// `F=0,0 G=0,0` with its rows under `lock`: no other state may
+/// take the body while it does. So the energy is paid and the
+/// plunge goes on, exactly as mid-climb.
+#[test]
+fn a_bite_in_the_water_is_paid_for_and_never_cuts_the_plunge() {
+    let ground = Terrain::from_polylines(&[vec![pt(736, 694), pt(984, 686)]], 700.0);
+    let mut pool = Water::from_rect([988, 645, 1340, 750], 300, 5);
+    pool.exit_pos = Some((1020.0, 692.0));
+    let still = StepInput::default();
+    let mut lion = Lion::new(1090.0, 620.0);
+    for _ in 0..40 {
+        lion.set_water(Some(pool));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(lion.diving(), "the pool takes him: A_WPAD is running");
+    let before = lion.energy();
+    assert!(lion.hit_from(1090.0, 20.0, 24), "the fish's authored 20 lands");
+    assert_eq!(lion.energy(), before - 20.0, "and it is paid for");
+    assert!(!lion.hurting(), "the water keeps the body: no throw-back");
+    // Under water the window IS still shown: the dive pose is his own
+    // art and carries no other signal that a bite landed, so the
+    // blink spans the rest of the plunge (`hit_from`,
+    // `holds_body_ticks`) — the answer the player asked for at the
+    // rock and the boulder, where the tool pose says the act itself,
+    // is the opposite one (no blink), and a ladder or a rope keeps
+    // the ordinary one.
+    let left = lion.dive_ticks.max(lion.exit_ticks);
+    assert!(left > 24, "the plunge outlasts the reaction: {left} rows left");
+    for row in 0..left {
+        assert!(lion.blinking(), "row {row} of the {left} under water, and not blinking");
+        lion.set_water(Some(pool));
+        lion.step(&still, &ground, 2240.0);
+    }
+    assert!(lion.diving() || lion.diving_out(), "the plunge is not cut short by the bite");
+}
+
+/// The stick's gesture at a boulder answers a blow the way the
+/// pickaxe's climb at the rock does — the work goes on, the pose is
+/// shown without a blink over it, and the rest of the gesture is the
+/// i-frame window (the user, 2026-12-01: "same behaviour like with
+/// kilof should be with stick"). `[A_KAMIEN]` does name an
+/// `A_DOSTAL` exit at its first row; the player's eye over the two
+/// tools outranks that record here.
+#[test]
+fn the_stick_gesture_at_a_boulder_answers_a_blow_like_the_pickaxe() {
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+    let still = StepInput::default();
+    let mut lion = Lion::new(300.0, 599.0);
+    for _ in 0..4 {
+        lion.step(&still, &ground, 2000.0);
+    }
+    let gesture = 100;
+    assert!(lion.start_pry(gesture), "the stick is in the stone");
+    let energy0 = lion.energy();
+    assert!(lion.hit_from(340.0, 10.0, 24), "the blow lands");
+    assert_eq!(lion.energy(), energy0 - 10.0, "and is paid for");
+    for row in 0..lion.pry_ticks {
+        assert!(lion.prying(), "row {row}: the work on the boulder goes on");
+        assert!(!lion.blinking(), "row {row} of the work, and blinking");
+        assert!(lion.in_hit_window(), "row {row}: the gesture is the i-frame window");
+        assert!(
+            !lion.hit_from(340.0, 10.0, 24),
+            "row {row}: no second blow reaches him at the stone"
+        );
+        lion.step(&still, &ground, 2000.0);
+    }
+    // Out of the gesture he answers a blow as anywhere else — the
+    // window went with the gesture it was measured on, so a few more
+    // ticks and the next one lands.
+    assert!(!lion.prying(), "the gesture ended at its own length");
+    assert!(!lion.blinking(), "and no blink was seen at the stone");
+    for _ in 0..6 {
+        lion.step(&still, &ground, 2000.0);
+    }
+    assert!(!lion.in_hit_window(), "and the window ended with the gesture");
+    assert!(lion.hit_from(340.0, 10.0, 24), "the next one lands");
+    assert_eq!(lion.action(), Action::Hit, "the reaction, as on open ground");
+    assert!(lion.blinking(), "and its blink");
+}
+
+/// A tool held out at NOTHING is not an act on anything, so it buys
+/// no i-frames and its pose does not hide the hit reaction: the blow
+/// is answered as on open ground, with the reaction and its blink,
+/// and the window is the reaction's rows and no longer (the user,
+/// 2026-12-01: "this behavious should only touch case when item is
+/// used in proper places, using it in air not giving effect of
+/// immortality nor cancel blinking").
+#[test]
+fn a_tool_held_out_at_nothing_is_hit_like_anything_else() {
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+    let still = StepInput::default();
+    let mut lion = Lion::new(300.0, 599.0);
+    for _ in 0..4 {
+        lion.step(&still, &ground, 2000.0);
+    }
+    // The pose is held by the key — `A_KILOF_PR(1)=!K_FIRE` is its
+    // first way out, so the caller's held key is what keeps it up.
+    let hold = StepInput {
+        use_held: true,
+        ..StepInput::default()
+    };
+    assert!(lion.start_wind(ItemKind::Pickaxe), "the pickaxe out at nothing");
+    for _ in 0..10 {
+        lion.step(&hold, &ground, 2000.0);
+    }
+    assert!(lion.wind_tool().is_some(), "the pose is still running");
+    let energy0 = lion.energy();
+    assert!(lion.hit_from(340.0, 10.0, 24), "the blow lands");
+    assert_eq!(lion.energy(), energy0 - 10.0);
+    assert_eq!(lion.action(), Action::Hit, "and his answer is the reaction");
+    assert!(lion.blinking(), "the blink, as anywhere else");
+    let mut steps = 0;
+    while !lion.hit_from(340.0, 10.0, 24) {
+        lion.step(&hold, &ground, 2000.0);
+        steps += 1;
+        assert!(steps < 200, "the window is the reaction's rows");
+    }
+    // The gesture's own length (40 ticks here) is not a window: the
+    // second blow landed well before it would have run out.
+    assert!(steps < 40, "the tool at nothing bought him nothing: {steps} ticks");
+    assert!(lion.wind_tool().is_none(), "and a blow ends the tool held out");
+}
+
+#[test]
+fn a_balloon_fills_him_to_full_and_never_past_it() {
+    // The reference build's shipped pickup path (PR-536): at full
+    // energy the balloon is skipped outright, and the +32 it gives
+    // stops at the full 100.
+    let mut lion = Lion::new(300.0, 600.0);
+    assert!(!lion.heal(32.0), "full already: the pickup does not happen");
+    assert!(lion.hit_from(340.0, 60.0, 24));
+    assert_eq!(lion.energy(), 40.0);
+    assert!(lion.heal(32.0));
+    assert_eq!(lion.energy(), 72.0);
+    assert!(lion.heal(32.0));
+    assert_eq!(lion.energy(), ENERGY_AT_START, "and never past the full");
+    assert!(!lion.heal(32.0), "full again: skipped again");
+}
+
+/// The level's ending: `A_ODLOT` runs the platformer out. Every row
+/// of it is under `lock` with `G=0,0` and `T=30,30`, so while the
+/// animal carries him off nothing of his own is answered — no walk,
+/// no jump, no swing, no falling — and the only way out is the
+/// length of those rows. `2,300,RDIR` turns the pair right.
+#[test]
+fn the_departure_runs_the_platformer_out() {
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2000, 600)]], 700.0);
+    let still = StepInput::default();
+    let left = StepInput { dir: -1, push: -1, ..still };
+    let mut lion = Lion::new(400.0, 599.0);
+    for _ in 0..30 {
+        lion.step(&left, &ground, 2000.0);
+    }
+    assert!(lion.grounded() && lion.vx < 0.0, "walking when the animal takes him");
+
+    // The level's last animal raises this one; no key of his does.
+    assert!(lion.start_departure(93));
+    assert_eq!(lion.action(), Action::Departure);
+    assert!(matches!(lion.facing, Facing::Right), "`2,300,RDIR`: the pair turns right");
+
+    // Held down through every row: the body is being carried.
+    let carried = StepInput {
+        dir: 1,
+        push: 1,
+        jump_pressed: true,
+        jump_held: true,
+        ..still
+    };
+    let taken = (lion.x, lion.y);
+    for _ in 0..92 {
+        lion.step(&carried, &ground, 2000.0);
+        assert_eq!((lion.x, lion.y), taken, "no key and no weight runs here");
+        assert_eq!(lion.action(), Action::Departure);
+    }
+    assert!(!lion.start_fight(&fight_spec(vec![(6, 12)])), "no swing either");
+    lion.step(&carried, &ground, 2000.0);
+    assert!(lion.departed(), "the state's own length is the only way out");
+
+    // What is left after it: the last picture, held. The shipped
+    // script ends at `A_DEAD`, and this engine has no end-of-level
+    // to hand him to, so nothing is asked of him any more.
+    for _ in 0..600 {
+        lion.step(&carried, &ground, 2000.0);
+    }
+    assert_eq!((lion.x, lion.y), taken, "the two of them, gone");
+    assert_eq!(lion.action(), Action::Departure);
+    assert!(!lion.start_departure(93), "and it is not asked twice");
+}
+
+/// What a life costs, as the user asked to see it (2026-11-30):
+/// "Air is escaping from the lion side like from a balloon". That
+/// is the authored `A_DEAD`: its rows run, the platformer answers
+/// none of them, and the state's own length — the caller's count
+/// up to `AC_TIME` — is the only way out, with a key (the record's
+/// `|K_ANY`) cutting it short.
+#[test]
+fn a_lost_life_deflates_him_before_the_next_one_runs() {
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2000, 600)]], 700.0);
+    let still = StepInput::default();
+    let mut lion = Lion::new(400.0, 599.0);
+    let run = StepInput { dir: 1, push: 1, jump_held: true, ..still };
+    for _ in 0..30 {
+        lion.step(&run, &ground, 2000.0);
+    }
+    assert!(lion.grounded() && lion.vx > 0.0, "running when the life is spent");
+
+    lion.start_deflating(60);
+    assert!(lion.deflating());
+    assert_eq!(lion.action(), Action::Death, "the picture is the deflation");
+    let flat = (lion.x, lion.y);
+    for _ in 0..59 {
+        lion.step(&run, &ground, 2000.0);
+        assert_eq!((lion.x, lion.y), flat, "no key and no weight runs here");
+        assert_eq!(lion.action(), Action::Death);
+    }
+    lion.step(&run, &ground, 2000.0);
+    assert!(!lion.deflating(), "the state's own length is one way out");
+
+    // And the next life runs again.
+    for _ in 0..10 {
+        lion.step(&run, &ground, 2000.0);
+    }
+    assert_ne!((lion.x, lion.y), flat, "he is asked to move again");
+    assert_ne!(lion.action(), Action::Death);
+}
+
+/// `A_DEAD(33)=|K_ANY`: the state names any key as its way out.
+#[test]
+fn a_key_skips_the_deflation() {
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2000, 600)]], 700.0);
+    let still = StepInput::default();
+    let mut lion = Lion::new(400.0, 599.0);
+    lion.start_deflating(600);
+    assert!(lion.deflating());
+    lion.skip_deflation();
+    assert!(!lion.deflating(), "the key is the record's own exit");
+    lion.step(&still, &ground, 2000.0);
+    assert_ne!(lion.action(), Action::Death, "and the next life answers right away");
+}
+
+/// `A_RZUT` is a gesture with a row list of its own: it runs exactly
+/// those rows, with the feet planted and the body nowhere nearer the
+/// target than it was, and then his arm is back. The caller watches
+/// `throw_done` for the row it lets go at, so the count is part of
+/// the contract, not an implementation detail.
+#[test]
+fn the_throw_gesture_runs_the_rows_its_record_writes() {
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(400.0, 640.0);
+    settle(&mut lion, &terrain);
+    let (x0, y0) = (lion.x, lion.y);
+
+    assert!(lion.start_throw(72), "on the ground, asked once, it starts");
+    assert_eq!(lion.action(), Action::Throw);
+    let mut steps = 0;
+    while lion.throwing() && steps < 400 {
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+        steps += 1;
+        assert_eq!(lion.throw_done(), steps, "the count is the rows it has played");
+        assert!(lion.grounded(), "the gesture never leaves the ground");
+    }
+    assert_eq!(steps, 72, "the rows the record writes are the rows it runs");
+    assert!(!lion.throwing());
+    assert_eq!(lion.action(), Action::Idle, "then his arm is back");
+    assert_eq!((lion.x, lion.y), (x0, y0), "he throws standing still");
+    lion.step(&StepInput::default(), &terrain, 2240.0);
+    assert_eq!(lion.throw_done(), 0, "a finished gesture keeps no count");
+
+    // Asked again while it is running, it is not a longer gesture.
+    assert!(lion.start_throw(72));
+    assert!(!lion.start_throw(72), "one gesture at a time");
+    lion.step(&StepInput::default(), &terrain, 2240.0);
+    assert!(lion.throwing());
+
+    // Off the ground his script keeps a different record (`A_RZUT_UP`)
+    // and the ground pose hands itself to `A_FALL_DOWN` on air, so
+    // the walk-and-throw ask is refused rather than answered wrong.
+    let mut air = Lion::new(400.0, 640.0);
+    settle(&mut air, &terrain);
+    let jump = StepInput {
+        dir: 1,
+        push: 1,
+        jump_pressed: true,
+        jump_held: true,
+        up: false,
+        down: false,
+        equip_pressed: false,
+        use_pressed: false,
+        throw_pressed: false,
+        use_held: false,
+    };
+    for _ in 0..20 {
+        air.step(&jump, &terrain, 2240.0);
+    }
+    assert!(!air.grounded(), "he is off the ground");
+    assert!(!air.start_throw(72), "and the throw is refused");
+}
+
+/// A blow is raised over every state (`AC_ENEMY_ATC` out of `A_RZUT`
+/// in his own record): the gesture stops, and its release count goes
+/// with it — the fruit was never let go, so it is still in the bag.
+#[test]
+fn a_blow_cancels_a_throw_before_the_hand_opens() {
+    let terrain = flat_terrain();
+    let mut lion = Lion::new(400.0, 640.0);
+    settle(&mut lion, &terrain);
+    assert!(lion.start_throw(72));
+    for _ in 0..30 {
+        lion.step(&StepInput::default(), &terrain, 2240.0);
+    }
+    assert_eq!(lion.throw_done(), 30, "the count is where the caller can see it");
+    assert!(lion.hit_from(500.0, LION_CONTACT_DAMAGE, 24));
+    assert!(!lion.throwing(), "the blow answers the gesture");
+    assert_eq!(lion.action(), Action::Hit);
+    assert_eq!(lion.throw_done(), 0, "so no later tick can let go of anything");
+
+    // The other states answer the same way: a throw is not asked for
+    // in the middle of another one, and does not start over a blow.
+    assert!(!lion.start_throw(72), "not while he is reeling");
+}
+
+#[test]
+fn zero_energy_is_the_spent_life_and_the_next_one_starts_full() {
+    let mut lion = Lion::new(300.0, 600.0);
+    assert!(lion.hit_from(340.0, LION_CONTACT_DAMAGE * 3.0, 24));
+    assert!(lion.out_of_energy(), "past the full 100 is out");
+    lion.restore_energy();
+    assert_eq!(lion.energy(), ENERGY_AT_START, "a new life starts as the level began");
+    assert!(!lion.out_of_energy());
+}
