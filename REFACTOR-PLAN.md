@@ -734,9 +734,25 @@ non-heading `#` lines outside fences.
 ### P8 — Final quality & naming sweep, then delete this file
 Skills: `naming-conventions`, `clean-code`, `dead-code-removal`,
 `sharp-edges`, `code-review`, `git-workflow`.
-- [ ] Naming pass over the new module APIs (domain vocabulary: the docs' words —
+- [x] Naming pass over the new module APIs (domain vocabulary: the docs' words —
       "row", "timeline", "placement", "supply", "offer" — should be the code's
       words).
+      (Audited read-only in both directions, then verified by the orchestrator:
+      ALL ~130 backticked identifiers in the docs exist in code; every log line
+      the docs quote verbatim exists verbatim (18 checked, incl. the water line,
+      the grip line, the refusal line); rows/playback/combat/level-build/menu/
+      config vocabulary is one-word across docs↔code ("row", "timeline", "tempo",
+      "blow", "wind-up", "grace", "offer", "supply", "placement"). Findings all
+      fixed: the level list was "registry" in one log line + comments and
+      "Catalog" everywhere else in the engine — one word now, catalog, in code
+      (951c4db) and every doc paraphrase (f85dc8a), with the plan's P6 sentence
+      kept verbatim inside its block quote; the one BLOCKER was a doc citation
+      of a nonexistent `Game::left_behind` — fixed to the real `World` field;
+      `way_in_seconds` renamed to `deflation_way_in_seconds` (f97a325). Two
+      nits kept as-is on purpose: `ROW_MS_IN_S`'s documented feed bake, and
+      legacy unsuffixed px constants (~15 doc citations, no comprehension
+      gain). Verified: full workspace 15 targets green, clippy warning-free,
+      golden anchors byte-identical, accept recipes ok.)
 - [ ] Remove dead code left by the refactor; run the full quality gates + one
       live playthrough of the opening route.
 - [ ] Write the last ADR if any decision still isn't recorded.
