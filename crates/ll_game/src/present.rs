@@ -672,7 +672,7 @@ pub(crate) fn deflation_carry(elapsed: f32) -> f32 {
 /// rows, at the clock they are played at. The picture is framed by that
 /// and not by a count of rows, because the list this cut plays is longer
 /// than the state's own and a row number is not a clock.
-pub(crate) fn way_in_seconds(rows: &[(usize, u32)]) -> f32 {
+pub(crate) fn deflation_way_in_seconds(rows: &[(usize, u32)]) -> f32 {
     rows.iter()
         .take_while(|(frame, _)| *frame < DEFLATION_STREAK_FRAME)
         .map(|(_, d)| *d as f32)

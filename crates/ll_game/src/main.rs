@@ -75,7 +75,7 @@ use powerups::{Draw, Effect, Powers};
 use present::{
     actor_sprite, build_water_tracks, column_sprites, death_screen_sprites, hud_sprites,
     left_behind_sprite, lion_sprite, object_sprite, object_state_sprite, plane_object_sprite,
-    sheet_frame, shown_state_sprite, swimmer_sprites, way_in_seconds,
+    sheet_frame, shown_state_sprite, swimmer_sprites, deflation_way_in_seconds,
 };
 use playback::Animator;
 use rows::Tempo;
@@ -3317,7 +3317,7 @@ impl Game {
                         (
                             &t.timeline[..],
                             lion.animator().row().min(t.timeline.len().saturating_sub(1)),
-                            lion.deflation_seconds() - way_in_seconds(&t.timeline[..]),
+                            lion.deflation_seconds() - deflation_way_in_seconds(&t.timeline[..]),
                         )
                     });
             *sprites = death_screen_sprites(
@@ -6654,7 +6654,7 @@ mod tests {
         // game's picture is framed by.
         let clock = |rows: &[(usize, u32)], row: usize| {
             let written: f32 = rows[..row].iter().map(|(_, d)| *d as f32).sum();
-            written / rows::ROW_MS_IN_S - way_in_seconds(rows)
+            written / rows::ROW_MS_IN_S - deflation_way_in_seconds(rows)
         };
         // Where the row a cut is on stands — his own centre line in the
         // picture.
