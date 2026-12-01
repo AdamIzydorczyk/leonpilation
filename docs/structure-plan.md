@@ -207,7 +207,7 @@ external tests would force `pub` on engine internals and turn a binary's
 innards into an interface. Also: test function names are citable API, so a
 rename is a `docs`+`test` commit that fixes the citations too.
 
-- [ ] **C1** `crates/ll_game/tests/common/mod.rs`: one harness for the
+- [x] **C1** `crates/ll_game/tests/common/mod.rs`: one harness for the
   process-boundary tests. Measured 2026-12-01: `repo_root()` is defined once,
   at `level_seam.rs:14`, while `opening_flow.rs` repeats the same expression
   `Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")` **inline at seven
@@ -216,6 +216,17 @@ rename is a `docs`+`test` commit that fixes the citations too.
   has its own inline "skip: no GPU adapter" convention at three sites. One
   helper per concept — repo root, display/adapter check, run-the-binary, and the
   teardown wait — so the code and `docs/testing-and-harness.md` cannot drift.
+  (Landed 2026-12-01: the seven inline repo-root expressions and
+  `level_seam.rs`'s `repo_root()` and inline teardown sleep now come from
+  `crates/ll_game/tests/common/mod.rs`; the three spawn-then-kill sites in
+  `opening_flow.rs` run through one `run_until_stopped` helper. Test names,
+  counts and output unchanged: 383 `#[test]` functions before and after
+  (`grep -rn '#\[test\]' crates -r --include='*.rs' | wc -l`), all suites
+  green, golden and accept diffs empty. The docs' harness bullet now names
+  the shared home. `ll_render/tests/offscreen.rs` was left alone: a
+  different crate cannot read this one's test module, and it needs no
+  window and no repo root, so its adapter check has nothing shared to
+  replace.)
   Commit: `test[game][harness]: one shared harness for the windowed scenarios`
 - [ ] **C2** State the scope of the one-window guard, then widen it. Today
   `GAME_RUN` is per-test-binary and that is sufficient only because

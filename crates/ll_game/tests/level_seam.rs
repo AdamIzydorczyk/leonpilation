@@ -8,12 +8,11 @@
 //! elsewhere (the menu lists only what has been accepted — ZARIA.02's animals
 //! are v0.3's).
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+mod common;
 
-fn repo_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
+use common::{repo_root, teardown_wait};
+use std::path::PathBuf;
+use std::process::Command;
 
 #[test]
 fn one_catalog_entry_carries_a_new_level_to_the_game() {
@@ -63,7 +62,7 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
         .expect("run the game binary");
     // The GPU device tears down asynchronously behind the process exit
     // (the flow harness' convention).
-    std::thread::sleep(std::time::Duration::from_millis(300));
+    teardown_wait();
     let log: Vec<String> = String::from_utf8_lossy(&out.stderr)
         .lines()
         .filter(|line| line.contains("ll_game"))

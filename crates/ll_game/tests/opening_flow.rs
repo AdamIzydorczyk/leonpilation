@@ -13,44 +13,10 @@
 //! Like ll_render's offscreen tests, they skip cleanly on a machine
 //! with no display.
 
-use std::path::Path;
-use std::process::{Command, Output, Stdio};
-use std::sync::Mutex;
+mod common;
 
-/// The windowed harness holds a GPU device and an X connection; several
-/// of these runs at once make each other flaky, so this test binary
-/// drives the game one at a time (like every README recipe does).
-static GAME_RUN: Mutex<()> = Mutex::new(());
-
-/// The windowed harness (`--steps`, and any `--script` that ends by
-/// itself) needs a display server; without one there is nothing to
-/// characterize, exactly as ll_render skips without an adapter.
-fn has_display() -> bool {
-    std::env::var_os("WAYLAND_DISPLAY").is_some() || std::env::var_os("DISPLAY").is_some()
-}
-
-/// Run the game headless-style with `RUST_LOG=info` and return its
-/// output. The scenario must terminate on its own (a step target),
-/// never on a wall clock, so the log and the picture are the same in
-/// every run.
-fn run_game(args: &[&str]) -> Output {
-    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let bin = env!("CARGO_BIN_EXE_ll_game");
-    // The level an un-named run loads is the catalog's answer, relative
-    // to the working directory: from the workspace root, as every README
-    // recipe runs, that is the cooked bundle (`assets_cooked/levels.ron`).
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new(bin)
-        .current_dir(&root)
-        .args(args)
-        .env("RUST_LOG", "info")
-        .output()
-        .expect("run the game binary");
-    // The window and GPU device tear down asynchronously behind the
-    // process exit; let them go before the next run asks for them.
-    std::thread::sleep(std::time::Duration::from_millis(300));
-    out
-}
+use common::{has_display, repo_root, run_game, run_game_debug, run_until_stopped, GAME_RUN};
+use std::process::{Command, Output};
 
 /// The engine's own log lines, timestamps and logger prefixes off —
 /// what a scenario says, not when the wall clock saw it say it.
@@ -68,24 +34,6 @@ fn game_log(out: &Output) -> Vec<String> {
 fn log_contains(log: &[String], needle: &str) -> bool {
     log.iter().any(|line| line.contains(needle))
 }
-
-/// The same harness with the engine's DEBUG voice on: the once-a-second
-/// state line (`frame N: lion … action=… frame=R`) that the picture
-/// question is asked with.
-fn run_game_debug(args: &[&str]) -> Output {
-    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let bin = env!("CARGO_BIN_EXE_ll_game");
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new(bin)
-        .current_dir(&root)
-        .args(args)
-        .env("RUST_LOG", "debug")
-        .output()
-        .expect("run the game binary");
-    std::thread::sleep(std::time::Duration::from_millis(300));
-    out
-}
-
 
 fn line_index(log: &[String], needle: &str) -> Option<usize> {
     log.iter().position(|line| line.contains(needle))
@@ -232,20 +180,7 @@ fn a_bare_launch_opens_on_the_menu() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
-    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let bin = env!("CARGO_BIN_EXE_ll_game");
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut child = Command::new(bin)
-        .current_dir(&root)
-        .args(["--mute"])
-        .env("RUST_LOG", "info")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("run the game binary");
-    std::thread::sleep(std::time::Duration::from_secs(3));
-    let _ = child.kill();
-    let out = child.wait_with_output().expect("collect the launched run");
+    let out = run_until_stopped(&["--mute"], std::time::Duration::from_secs(3));
     let log = game_log(&out);
     assert!(
         log_contains(&log, "the film logo starts: the game's own boot screen"),
@@ -271,22 +206,12 @@ fn a_launch_without_boot_screens_opens_on_the_menu() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
-    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let bin = env!("CARGO_BIN_EXE_ll_game");
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let empty = std::env::temp_dir().join("leo-no-boot-here");
     std::fs::create_dir_all(&empty).expect("an empty data dir");
-    let mut child = Command::new(bin)
-        .current_dir(&root)
-        .args(["--mute", "--data", empty.to_str().unwrap()])
-        .env("RUST_LOG", "info")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("run the game binary");
-    std::thread::sleep(std::time::Duration::from_secs(3));
-    let _ = child.kill();
-    let out = child.wait_with_output().expect("collect the launched run");
+    let out = run_until_stopped(
+        &["--mute", "--data", empty.to_str().unwrap()],
+        std::time::Duration::from_secs(3),
+    );
     let log = game_log(&out);
     assert!(
         log_contains(&log, "the game's menu: ZARIA.01"),
@@ -310,15 +235,7 @@ fn a_bounded_frames_run_still_exits() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
-    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let bin = env!("CARGO_BIN_EXE_ll_game");
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new(bin)
-        .current_dir(&root)
-        .args(["--mute", "--spawn", "900,600", "--frames", "120"])
-        .env("RUST_LOG", "info")
-        .output()
-        .expect("run the game binary to its bound");
+    let out = run_game(&["--mute", "--spawn", "900,600", "--frames", "120"]);
     assert!(out.status.success(), "the bounded run lets go of the window");
     let log = game_log(&out);
     assert!(
@@ -342,16 +259,14 @@ fn the_last_life_brings_up_the_main_menu() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
-    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let bin = env!("CARGO_BIN_EXE_ll_game");
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let cfg_dir = std::env::temp_dir().join("leo-last-life");
     std::fs::create_dir_all(&cfg_dir).expect("a temp config dir");
     let cfg = cfg_dir.join("fast-title.ron");
     std::fs::write(&cfg, "ConfigFile(title_beat: Some(0.0))").expect("write the config");
-    let mut child = Command::new(bin)
-        .current_dir(&root)
-        .args([
+    // The deflation belongs to the lion and runs its own length;
+    // the harness only waits long enough to see the hand-off.
+    let out = run_until_stopped(
+        &[
             "--mute",
             "--level",
             "zaria-01",
@@ -361,17 +276,9 @@ fn the_last_life_brings_up_the_main_menu() {
             "1",
             "--config",
             cfg.to_str().unwrap(),
-        ])
-        .env("RUST_LOG", "info")
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("run the game binary");
-    // The deflation belongs to the lion and runs its own length;
-    // the harness only waits long enough to see the hand-off.
-    std::thread::sleep(std::time::Duration::from_secs(8));
-    let _ = child.kill();
-    let out = child.wait_with_output().expect("collect the launched run");
+        ],
+        std::time::Duration::from_secs(8),
+    );
     let log = game_log(&out);
     assert!(
         log_contains(&log, "the lion is down out of the level: 0 lives left"),
@@ -395,7 +302,7 @@ fn the_last_life_brings_up_the_main_menu() {
 fn an_unanswerable_level_is_refused_before_the_window() {
     let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let bin = env!("CARGO_BIN_EXE_ll_game");
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = repo_root();
     let out = Command::new(bin)
         .current_dir(&root)
         .args(["--steps", "1", "--mute", "--level", "zaria-99"])

@@ -433,9 +433,11 @@ opening anchors as its accepted routes — the golden IS that level's route.
 
 ## Windowed test conventions
 
-- One game at a time: `crates/ll_game/tests/opening_flow.rs` drives its
-  windowed runs behind the `GAME_RUN` mutex. The same law holds the
-  shell: do not run two windowed recipes at once.
+- One game at a time: the windowed scenarios drive the game behind the
+  `GAME_RUN` mutex in `crates/ll_game/tests/common/mod.rs` — one
+  shared harness (repo root, display check, running the built binary,
+  the teardown wait) that every process-boundary test now uses. The
+  same law holds the shell: do not run two windowed recipes at once.
 - No display, no test: `has_display()` checks `WAYLAND_DISPLAY`/`DISPLAY`
   and the test prints its skip and passes — windowed tests never fail a
   headless CI, they announce what they could not characterize.
