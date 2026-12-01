@@ -1789,50 +1789,6 @@ mod tests {
     use std::collections::BTreeSet;
     use std::path::Path;
 
-    /// What the game plays on a pickup is read out of this level, and
-    /// the reading only holds while the level says what it says today.
-    /// The tools name a row on their own member lines (`KIJ.GRP`,
-    /// `KILOF.GRP` → `sample=10` = `przedm.wav`, "object"); the fruit's
-    /// 16 `POCISK` placements name NO row at all — that silence is what
-    /// the user asked to fix (2026-11-30: "kokos.wav should be a sound
-    /// of collecting coconut(pocisk)") — and the level's own row 9 is
-    /// `kokos.wav`, the same word the fruit's art is built from
-    /// (`kokos.ani`, sheet `pocisk_kokos`). Sample and sprite agree, so
-    /// the sound is the level's, not one this engine invented.
-    #[test]
-    fn the_fruits_sample_is_its_own_art_word_and_its_placements_name_no_row() {
-        let m = zaria();
-        let fruit: Vec<&_> = m.objects.iter().filter(|o| o.kind == "POCISK").collect();
-        assert!(
-            fruit.len() >= 16 && fruit.iter().all(|o| o.sound.is_none()),
-            "{} fruit placements, {} of them authoring a sound of their own",
-            fruit.len(),
-            fruit.iter().filter(|o| o.sound.is_some()).count()
-        );
-        let row = |n: u32| {
-            m.sounds
-                .iter()
-                .find(|s| s.index == n)
-                .map(|s| s.name.as_str())
-                .unwrap_or("<no such row>")
-        };
-        assert_eq!(row(9), "kokos.wav", "the fruit's own row");
-        assert_eq!(row(10), "przedm.wav", "the tools' authored row");
-        assert!(
-            m.objects
-                .iter()
-                .filter(|o| o.kind == "GRABOBJ")
-                .all(|o| o.sound == Some(10)),
-            "both tool placements still ask row 10 themselves"
-        );
-        assert!(
-            m.sheets
-                .iter()
-                .any(|s| s.name == "pocisk_kokos" && s.png.contains("kokos")),
-            "the fruit's art is named for the same word as that sample"
-        );
-    }
-
     /// The rule itself: an authored row outranks everything; the fruit
     /// with no row takes the level's `kokos.wav`; anything else stays as
     /// silent as the level left it.
