@@ -10,6 +10,86 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-01 — The structure plan's decisions, all of them, taken before its work
+
+The ask was the plan's §Decisions and nothing else: put every box the
+structure plan marks **DECIDE** to its owner, record the answers,
+implement nothing. The eight marked boxes — and the H6/H7 pair §Decisions
+settles as one item — were read out with their measured numbers; the user
+answered in order, in §Decisions order. The answers are in
+`docs/structure-plan.md` §Decisions as `DECIDED 2026-12-01` lines; each
+decision now gets its dated record here, as the plan itself demands
+("Every one of these, when answered, gets a dated JOURNAL entry — that is
+the mechanism that replaced the ADR"). What each decision decides, in one
+line, and the trigger that would reopen it:
+
+- **D0 — flat module files, not `app/`/`state/`/`level/` directories.**
+  The tree, the architecture diagram and the docs' module names already
+  spell it flat, and the cost of a layout is paid once only while
+  `main.rs` still holds the pieces. Reopens: never — D0 rewrites the
+  three architecture.md passages the directories live in.
+- **C4 — `ll_game` gets a library target**; `main.rs` keeps only the
+  launcher. In-process engine tests and one `$LL_CD`-honouring input
+  helper over the four hardcoded reference-tree paths are harness needs;
+  the wider `pub` surface is the named, accepted price. Reopens if the
+  engine's internals can no longer stay out of the public surface without
+  contortion.
+- **F1 — the roadmap splits by version under `docs/roadmap/`** behind a
+  short index (1,543 lines / 101 KB / 129 commits at the root is what
+  every planning session pays for). AGENTS.md says docs live in `docs/`.
+  Reopens: not expected.
+- **F3 — no git-lfs.** `git gc` first (73 MiB of `.git` is loose,
+  never-gc'd objects), then J6 removes the six originals — 54.4 MiB, 95%
+  of the 57.2 MiB pack — and a mechanism for the ~3 MiB left would be
+  decoration. Reopens if cooked-film growth (~25 MB in the bundle now,
+  ~83 MB more as levels land) makes a full checkout a harness problem —
+  the goldens and `accept.sh check` read those files, so LFS-on-them
+  buys a checkout prerequisite.
+- **H1 — H1a: the authored `catalog.ron`/`bake_laws.ron` move out of
+  `assets_cooked/`,** rather than the never-hand-edit rule carrying an
+  exception: "generated" is only true of a purely generated directory,
+  and eleven levels arrive on that sentence in v0.3. The named cost is
+  the ~10 code/script/test paths and four docs the move touches.
+- **J2 — J2a: vendor `LEO_HDD/ETAPY`+`ANIMACJE` (2.2 MB) and extract
+  the 17 `LEVELDES` records (~9 KB) byte-for-byte under
+  `data/original/`, hashed by a MANIFEST;** `--reference` stays for
+  re-verification. The genuinely missing input is 2.2 MB + 9 KB, and a
+  fresh clone must run the record-level cook and tests with no skipped
+  fidelity pins. Reopens if the redistribution question J1 records as
+  open rules the vendored originals out — J7's byte-slice fixtures then
+  carry the pins.
+- **J6 — yes, deep removal: the six originals leave the history too** —
+  once, early, on the `main`-only history, after B1/J2a/J3. Accepted
+  out loud: every SHA changes (this JOURNAL's own citations of
+  `27b16b9` and `e34959a` stay followable through filter-repo's import
+  map, archived under `docs/archive/`), one re-clone, and a cook that
+  runs only where the originals are — with the skip ANNOUNCED, never
+  silent. Reopens: nothing; the rewrite is irreversible by design.
+- **H6 — the catalog is found by resolving upward from the running
+  executable.** This is the one answer that declined a path the plan
+  leaned toward: with C4 decided yes, a root-parameterised loader
+  (`ll_game::run(root, args)`) would have been the easy road; it was
+  declined, as was a new CLI flag ("don't invent CLI flags" — a flag
+  moves the flag table and the `Args` rule), because the game should run
+  from wherever it is launched and the CLI keeps exactly the surface it
+  has. Reopens if the upward walk proves fragile in a real deployment
+  (a packaged binary, an installed tree) — the root parameter stays a
+  named alternative, cheap under C4.
+- **H7 — the format gate stays exact:** one engine, one format, a
+  version mismatch refused loudly and re-cooked. With a one-level tree
+  the honest rule is the one `assets.rs` already enforces; a supported
+  RANGE would promise a floor nobody has measured. Reopens the moment
+  shipped bundles must outlive an engine version (installed builds
+  reading old cooked trees).
+
+One pre-existing flake surfaced while confirming the base:
+`a_standing_lion_sits_when_the_levels_own_rows_run_out` failed twice
+under machine load and passed standalone, in rerun, and by manual
+reproduction — a truncated child process under window/GPU contention,
+with the test not checking its child's exit status. It is the fragility
+the plan's own C2 names; it is not a defect at HEAD, and no golden or
+accept byte moved.
+
 ## 2026-12-01 — The frame around the game: boot chain, menu, the ends handing back
 
 A launch that starts the GAME itself — no level named, no scenario

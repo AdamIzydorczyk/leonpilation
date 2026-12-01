@@ -727,31 +727,57 @@ go in I3 — anything else becomes another Phase B. Cite the docs law instead.
    hatch stays open.
 2. **D0** — flat module files or the `app/`/`state/`/`level/` directories the
    docs name as the target. Everything in Phase D assumes flat; the docs
-   currently say directories and call the move undone. Recommend flat, with the
-   three passages rewritten. A change of layout is cheap only while `main.rs` is
-   still the only file that holds the pieces.
+   currently say directories and call the move undone. **DECIDED 2026-12-01:
+   flat** — D1–D9 land as flat module files and D0 rewrites the three
+   architecture.md passages, because flat is what the tree, the diagram and the
+   docs' module names already are, and moving these files twice is the only way
+   this choice gets more expensive.
 3. **C4** — does `ll_game` get a library target? Gates H6 and makes the four
-   hardcoded reference-tree paths one helper. Recommend yes.
-4. **F1** — where the roadmap lives: `docs/roadmap/` (recommended, AGENTS.md
-   says docs live in `docs/`) or root.
+   hardcoded reference-tree paths one helper. **DECIDED 2026-12-01: yes** —
+   for harness portability, not tidiness, because in-process engine tests and
+   one `$LL_CD`-honouring input helper are what the harnesses need and the
+   wider `pub` surface is the accepted cost.
+4. **F1** — where the roadmap lives: `docs/roadmap/` or root. **DECIDED
+   2026-12-01: `docs/roadmap/`** — a short index plus per-version files,
+   because AGENTS.md says documentation lives in `docs/` and a 101 KB root
+   file is what every planning session pays for.
 5. **F3** — git-lfs, yes/no, decided only after `git gc` and a re-measure, and
-   before more levels land.
-6. **H1** — authored files out of `assets_cooked/` (H1a, recommended) or the
-   documented exception (H1b).
+   before more levels land. **DECIDED 2026-12-01: no** — decided with J6: gc
+   plus the removal of the six originals leaves no large thing for LFS to help
+   with; reopen only if cooked-film growth makes a full checkout painful for the
+   harness, since the goldens and `accept.sh check` read those files.
+6. **H1** — authored files out of `assets_cooked/` (H1a) or the documented
+   exception (H1b). **DECIDED 2026-12-01: H1a** — `catalog.ron` and
+   `bake_laws.ron` move out of the generated tree, because "never hand-edit"
+   is only true of a purely generated directory, and eleven levels arrive on
+   that sentence in v0.3.
 7. **J2** — the shape of the in-repo inputs: extract the 9 KB of `LEVELDES`
-   records and vendor the 2.2 MB of HD containers (J2a, recommended), vendor the
-   whole 600 MB tree (J2b), or keep the neighbour external and only scrub its
-   name (J2c, leaves the cook unable to run on a fresh clone).
+   records and vendor the 2.2 MB of HD containers (J2a), vendor the whole
+   600 MB tree (J2b), or keep the neighbour external and only scrub its name
+   (J2c). **DECIDED 2026-12-01: J2a** — vendor the HD containers and extract
+   the 17 records byte-for-byte under `data/original/` with a hashed MANIFEST,
+   because the genuinely missing input is 2.2 MB plus 9 KB and a fresh clone
+   must run the record-level cook and tests without another checkout.
 8. **J6** — deep removal: do the six original blobs leave the repository's
    history as well as its working tree? Measured, they are 95% of the pack, and
    one version each, so the rewrite takes the repo from 57 MiB to about 3 MiB.
    Cost: new SHAs everywhere (the JOURNAL's two commit citations are kept
    followable by filter-repo's import map), one re-clone, and a cook that runs
    only where the originals are — with J7's byte-slice fixtures keeping the
-   format pins honest. Recommend yes, once, early, on a `main`-only history.
-   Decides F3 with it: after J6 there is nothing for git-lfs to help with.
+   format pins honest. **DECIDED 2026-12-01: yes** — once, early, on a
+   `main`-only history after B1/J2a/J3, because this is the cheapest the
+   rewrite will ever be and the accepted costs are bounded. It decides F3 with
+   it: after J6 there is nothing for git-lfs to help with.
 9. **H6/H7** — catalog location resolution strategy, and exact vs ranged format
-   gate. Both end in a docs sentence, not code alone.
+   gate. Both end in a docs sentence, not code alone. **DECIDED 2026-12-01,
+   H6: resolve upward from the running executable** to the tree holding
+   `levels.ron` — not the root parameter C4 would make easy, and not a new
+   CLI flag, because the game should run from wherever it is launched while the
+   CLI's truth stays `Args` with nothing added to it. **DECIDED 2026-12-01,
+   H7: the gate stays exact** — one engine, one format, a mismatched bundle is
+   refused loudly and re-cooked, because with a one-level tree the honest rule
+   is the one the loader already enforces and an unmeasured floor is a promise
+   nobody has earned.
 
 Every one of these, when answered, gets a dated JOURNAL entry — that is the
 mechanism that replaced the ADR (A2), so the rule applies to this plan too.
