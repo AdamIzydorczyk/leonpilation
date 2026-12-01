@@ -316,7 +316,15 @@ Exit: main.rs < ~800 lines (CLI + composition + App glue); zero logic changed
       `init()`, `run_shot`, `on_key` and the App glue, whose owners are P2
       (the `rows` module, shared playback) and P3 (`App`/`World`, `RunState`).
       Re-check this number at the end of P3 rather than pretending a smaller
-      P1 did it.)
+      P1 did it.
+      (Re-checked at end of P3: NOT met — main.rs is 8 447 lines. P3 gave
+      the rest of the file the owners the plan named (`App`/`World`/
+      `RunState`, 68eea78 + 3fc8d51), but the frame phases and free
+      helpers still sit in `impl World`/`impl Game` inside main.rs;
+      physically moving them into their modules is a separate,
+      behaviour-preserving move this plan never scheduled as its own
+      task. Flagged for the P7/P8 docs-and-clean-up pass to record
+      where each module actually lives.)
 
 ### P2 — Unify duplicated laws
 Skills: `refactoring`, `design-patterns`, `rust-skills` (trait rules), `platformer` + `game-ai` + `physics-tuning` (domain correctness), `code-review`.
@@ -365,13 +373,31 @@ Exit: grep for the removed duplicates returns nothing; suite green.
 
 ### P3 — App vs World, `RunState` FSM
 Skills: `state-machines` (model it on paper first), `design-patterns`, `solid-principles`, `systematic-debugging`.
-- [ ] Introduce `App` (window/renderer/bundle/config) and `World` (one level);
+- [x] Introduce `App` (window/renderer/bundle/config) and `World` (one level);
       `init()` splits into `App::new` and `World::load(manifest)`.
-- [ ] `RunState` enum (Boot, TitleCard, [Menu], Playing, Deflating, LevelEnd,
+      (Landed as 68eea78: `App` = window/renderer/shared textures/launch
+      config, `App::new` is init's window section; `World` = every field
+      read from the level's records, `World::load` is init's level
+      section; `Game` keeps only the run-flow fields. Field split was
+      parser-checked 9/81/22, every doc moved with its field, every
+      default taken from `Game::empty`'s literals.)
+- [x] `RunState` enum (Boot, TitleCard, [Menu], Playing, Deflating, LevelEnd,
       Ended) replacing `title/film/run_ended` Options/flags; `frame()` and
       `on_key()` dispatch from the state table. Keep current transitions exactly.
+      (Landed as 3fc8d51: one `Game::run` table, both dispatch sites open
+      with the same `sync_run_state`; `Deflating`/`LevelEnd` are derived
+      mirrors of the lion's own state — the clock law is unmoved, the
+      impossible flag-combinations become unrepresentable; the ending
+      film's `asked` flag and the `END_FILM_SEEN` beat kept clause for
+      clause; `film_tex` moved to `App` as the renderer cache it is.
+      `[Menu]` is a variant P6 adds — the enum and dispatch are ready.)
 Exit: menu can now exist as one state; switching `World` in and out works
 headless (level reload without window recreation).
+      (Exit met: 9d3ad06 adds `a_level_comes_and_goes_with_the_window_nowhere_in_it`
+      — ZARIA.01 loaded, dropped, loaded again through one renderer with no
+      window anywhere, `World::load(args, zoom, renderer)` needing nothing
+      of the window side; flow test for the title-card sequence unchanged;
+      suite+clippy+golden green at every P3 commit.)
 
 ### P4 — Externalize configuration
 Skills: `input-systems` (key-map-as-data + later rebinding), `feature-flags`,
