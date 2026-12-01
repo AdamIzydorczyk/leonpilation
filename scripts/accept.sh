@@ -17,13 +17,14 @@
 # judgement and stays one.
 #
 # The cook step runs into a temp dir — a recipe checks the COOK, it
-# does not stage bundles. Its inputs are this repository's own (the CD's
-# containers under data/, the records under data/original/); $LL_CD is
-# the original game's tree, named by that variable and by no path in
-# this file. Setting it points the cook at real media as well, which is
-# how a carried record is re-verified and a level's films get carried;
-# leaving it unset cooks from this repo alone and the cook says, at
-# warn, which films it could not carry — see cook_clean below.
+# does not stage bundles. Its inputs follow the harness's one order
+# (§Input roots in docs/testing-and-harness.md): the level's records from
+# data/original/, which this repository carries; the CD's containers from
+# the local copy under data/ or, on a clone, from the tree named by
+# $LL_CD; and $LL_CD for the films too, which ride a bundle verbatim.
+# No path of another checkout is written into this file. A gap is said:
+# no containers anywhere skips the cook leg, and no disc named lets the
+# cook's own film warn stand — see cook_clean below.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -50,6 +51,24 @@ else
 fi
 [ "${#recipes[@]}" -gt 0 ] || { echo "no recipes under scripts/recipes/" >&2; exit 1; }
 
+# The CD's own containers (ETAPY, ANIMACJE, SOUND), in the one order the
+# harness is honest about (§Input roots in docs/testing-and-harness.md):
+# the local copy under data/, else the disc named by $LL_CD. A clone has
+# no data/ — the originals are gitignored there and their hashes are in
+# docs/provenance.md — so on a clone the disc is the only answer, and no
+# answer is said out loud, never guessed at.
+data_root() {
+    if [ -e data/ETAPY ]; then
+        printf '%s\n' data
+        return 0
+    fi
+    if [ -n "$LL_CD" ] && [ -e "$LL_CD/LEO/ETAPY" ]; then
+        printf '%s\n' "$LL_CD/LEO"
+        return 0
+    fi
+    return 1
+}
+
 # cook_clean LEVEL — the clean-cook half of the bar: the cook runs, and
 # no unknown-record fallback is heard. With RUST_LOG=warn every line
 # the cook emits at that level is a record it looked for and did not
@@ -59,19 +78,31 @@ fi
 # in the catalog has no other home); `needs_bundle=1` marks those
 # recipes, and their routes skip, announced, when there is no cook.
 #
-# The one warn a no-disc run is allowed is the film line: a level's
-# films are the single input this repository does not carry as an input
-# (they ride bundles verbatim from the disc's .IS files, per
-# docs/asset-pipeline.md), so with no $LL_CD the cook has nowhere to
-# read them from. It still says so, and the line below says it too —
-# the bar is that the gap is named, never that it is quiet.
+# Two gaps a run may have, and each is said, never passed over:
+#
+#  * no CD containers anywhere — the cook cannot run at all. This is the
+#    state of a fresh clone with no disc named: the leg announces its
+#    skip (the harness's standing rule for an input that is not there)
+#    and the rest of the recipe still runs against the shipped bundle.
+#  * no disc named — the films. A level's films are the single input
+#    this repository does not carry as an input (they ride bundles
+#    verbatim from the disc's .IS files, per docs/asset-pipeline.md), so
+#    the cook's two `carries no film` warns are allowed, and the line
+#    below says it too.
+#
+# Any other warn, and a cook that does not finish, still fails the bar.
 WORK=""
 COOKED_BUNDLE=""
 cook_clean() {
     local level="$1"
+    local cd_dir
+    if ! cd_dir="$(data_root)"; then
+        echo "skip clean-cook $level: the CD's containers are in neither data/ nor the tree named by \$LL_CD (docs/provenance.md has their hashes)"
+        return 0
+    fi
     local raw
     WORK="$(mktemp -d)"
-    local -a cook_args=(cook --data data --originals data/original --out "$WORK" --level "$level")
+    local -a cook_args=(cook --data "$cd_dir" --originals data/original --out "$WORK" --level "$level")
     if [ -n "$LL_CD" ]; then
         cook_args+=(--reference "$LL_CD")
     fi
@@ -95,9 +126,9 @@ cook_clean() {
     slug="${slug//./-}"
     COOKED_BUNDLE="$WORK/$slug"
     if [ -z "$LL_CD" ]; then
-        echo "clean cook: $level (this repo's inputs; with \$LL_CD unset the films cannot be carried, and the cook said so)"
+        echo "clean cook: $level (containers from $cd_dir, records from data/original; with \$LL_CD unset the films cannot be carried, and the cook said so)"
     else
-        echo "clean cook: $level (records from data/original, films from the tree in \$LL_CD)"
+        echo "clean cook: $level (containers from $cd_dir, records from data/original, films from the tree in \$LL_CD)"
     fi
 }
 
@@ -118,7 +149,7 @@ for slug in "${recipes[@]}"; do
     echo "== accept ${slug} =="
     cook_clean "$cook_level"
     if [ "$needs_bundle" = 1 ] && [ -z "$COOKED_BUNDLE" ]; then
-        echo "skip routes for $slug: they run against the cooked bundle, and no tree means no cook"
+        echo "skip routes for $slug: they run against the cooked bundle, and the cook could not run"
     else
         for route in "${log_routes[@]}"; do
             name="${route%%|*}"; args="${route#*|}"

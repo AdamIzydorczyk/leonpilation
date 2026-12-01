@@ -470,7 +470,7 @@ reminded, never run:
 
 ```text
 == accept zaria-01 ==
-clean cook: ZARIA.01
+clean cook: ZARIA.01 (containers from data, records from data/original; with $LL_CD unset the films cannot be carried, and the cook said so)
 ok opening-cat
 ok opening-climb
 ok opening-rest
@@ -480,23 +480,24 @@ all accept recipes checkd
 ```
 
 How the cook half is judged: the level is cooked into a temp dir with
-`RUST_LOG=warn`, from this repository's own inputs (`--data data
---originals data/original`), so every line the cook emits is a record it
-looked for and did not find — any line starting with `[` fails the bar,
-and the run must finish with its `cooked ` line. The one exception is
-named in the harness and here: with no disc named, the level's films
-cannot be carried (they are the single input this repository does not
-carry as an input — `docs/asset-pipeline.md`), so the two `carries no
-film` lines are allowed, and the harness says so in its own line. A
-successful cook leaves the bundle for routes that run against it; a
-recipe names it as `$COOKED_BUNDLE` (the harness substitutes it
-literally). `$LL_CD` is the original game's tree, named by that variable
-and by no path in this file: set it to re-verify the carried records
-against real media and to carry the films; unset, the run is the
-no-disc cook above and says which half it could not carry.
-`needs_bundle=1` marks the recipes whose routes run against that cooked
-bundle; their skip line is only heard when the cook itself could not
-run at all.
+`RUST_LOG=warn`, so every line the cook emits is a record it looked for
+and did not find — any line starting with `[` fails the bar, and the run
+must finish with its `cooked ` line. Its inputs are §Input roots' order:
+the level's records from `data/original/`, the CD's containers from the
+local copy under `data/` or, where there is none, from `$LL_CD/LEO`. Two
+gaps are named, not hidden: with no containers anywhere the cook leg announces
+its skip and the rest of the recipe still runs against the shipped
+bundle (that is the state of a clone with no disc named — after J6 the
+originals are gitignored, so a clone has no `data/`); and with no disc
+named the level's films cannot be carried, so the two `carries no film`
+warns are allowed — the films are the single input this repository does
+not carry as an input (`docs/asset-pipeline.md`) — and the harness says
+so in its own line. A successful cook leaves the bundle for routes that
+run against it; a recipe names it as `$COOKED_BUNDLE` (the harness
+substitutes it literally). `$LL_CD` is the original game's tree, named by
+that variable and by no path in the script. `needs_bundle=1` marks the
+recipes whose routes run against that cooked bundle; their skip line is
+only heard when the cook itself could not run at all.
 
 ### Add a level's recipe
 
