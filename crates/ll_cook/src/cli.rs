@@ -40,10 +40,14 @@ enum Cli {
         /// Read first; the reference tree answers only what is missing.
         #[arg(long, default_value = "data/original")]
         originals: PathBuf,
-        /// The original game's tree, for what the records above do not
-        /// carry and for re-verifying them against real media.
+        /// The original game's tree (the disc copy: `LEO/`, `LEO_HDD/`),
+        /// for what the records above do not carry — the chapter films
+        /// before their bundle exists, a level this repo has no record
+        /// for — and for re-verifying the records against real media.
+        /// Omit it to cook from this repository alone: what is not
+        /// carried here is announced, never silently invented.
         #[arg(long)]
-        reference: PathBuf,
+        reference: Option<PathBuf>,
         /// Output directory for the cooked bundle.
         #[arg(long)]
         out: PathBuf,
@@ -76,11 +80,21 @@ pub fn run() -> i32 {
         Cli::Cook {
             data,
             originals,
+            // No `--reference` means no disc: an empty root, which
+            // `pipeline` treats as "the disc's copies are not
+            // candidates" rather than as cwd-relative paths.
             reference,
             out,
             level,
             bake_laws,
-        } => cook_cmd(&data, &originals, &reference, &out, &level, &bake_laws),
+        } => cook_cmd(
+            &data,
+            &originals,
+            reference.as_deref().unwrap_or(std::path::Path::new("")),
+            &out,
+            &level,
+            &bake_laws,
+        ),
         Cli::Extract { container, out } => extract_cmd(&container, &out),
     };
     match result {

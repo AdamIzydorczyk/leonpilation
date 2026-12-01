@@ -603,7 +603,7 @@ and `zaria1_the_chapter_film_decodes_frame_for_frame` (`is.rs:63`) and
 `zaria1_level_descriptor_from_leveldes` (`zaria.rs:216`) **skip silently** when
 the neighbour is absent — fidelity tests that can go quiet on another machine.
 
-- [ ] **J1** `docs/provenance.md` — the map, and the only place the original's
+- [x] **J1** `docs/provenance.md` — the map, and the only place the original's
   paths appear: for every file this repo carries or needs, its path in the
   original game (CD vs HD install — say what those two trees *are*), a one-line
   description of what it is, its sha256, and where it lives here (`data/…`,
@@ -653,6 +653,33 @@ the neighbour is absent — fidelity tests that can go quiet on another machine.
   does not carry them; it carries their hashes and their derived output.*
   Commits: `feat[cook]: the cook reads its level records from this repo`, then
   `chore[repo]: the HD containers and the level records are vendored, by hash`
+  (Landed 2026-12-01, J2a, in those two commits — `b3d143c` and the one that
+  ticks this box). `ll-cook extract --container … --out data/original` writes
+  every named record into its own file with `MANIFEST.ron` (container name,
+  size, SHA-256, and what each record reads as — the four `ENG`/`GER`/`POL`/
+  `POL.ORG` records are nested index blocks pointing at per-language *copies*
+  of the descriptors, which is where the 431 MB went; `POL.ORG` matches the
+  top-level set byte for byte, `ENG`/`GER` differ in authored words like
+  `intro=zaria1a.pcx`, `POL` additionally names `KADMAR1.CD` and `LONA.CD`).
+  Carried, measured after the fact: `data/original/hd/` 2,213,494 B (the two
+  LEO_HDD twins, hashes equal), `data/original/des/` 13 files 5,902 B,
+  `data/original/records/` 4 files 6,162 B, `MANIFEST.ron` 3,676 B — 2,229,234 B
+  for what this repo used to read 431 MB and 2.2 MB outside itself for.
+  `pipeline::run` reads `--originals` first (descriptors by `dir=`, the `hd/`
+  twins) and the disc only for what is not carried; `--reference` became
+  **optional**, which the plan did not say and is the honest consequence of
+  J2a: with no disc the disc paths are not candidates at all, and each input's
+  own gap is announced (warn for a film, stop for a level with no record).
+  Verified byte-identical: `golden.sh check` and `accept.sh check` pass with
+  the records read from `data/original`; `ll-cook cook --data data --level
+  ZARIA.01` with no `--reference` writes 122 files, every one identical to the
+  matching file in `assets_cooked/zaria-01`, and its manifest differs only in
+  `films:` — the films are the one input still outside. Two findings for later
+  boxes, measured the same way: `assets_cooked/zaria-01` tracks 167 files of
+  which 45 (`sheets/0001.png`, `sheets/move.png`, `hud/.big_*.png`, …) are not
+  written by the current cook — stale output that no manifest names; and J3's
+  clean-cook leg will need the disc or the film warn, so its announced-skip
+  design has to say which warn it accepts.)
 - [ ] **J3** Point the code at what this repo keeps. `ll_cook`'s `--reference`
   default (`cli.rs:40`) becomes the vendored path for the small records
   (`--reference` still takes a real disc copy for re-verification, and `--data`

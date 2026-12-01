@@ -27,11 +27,13 @@ use crate::sha256;
 
 /// The record written beside the vendored files:
 /// `<out>/MANIFEST.ron`. Every field is a measured fact about the
-/// original container as it was read, not a hand-kept note.
+/// original container as it was read, not a hand-kept note. The
+/// container is named by its file name only — `docs/provenance.md` is
+/// the only place a path into the original game is written.
 #[derive(Debug, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub struct ExtractManifest {
-    /// The container as it was addressed when read.
+    /// The container's file name, as it is named in the original game.
     pub container: String,
     pub size: u64,
     pub sha256: String,
@@ -58,7 +60,10 @@ pub fn extract(container: &Path, out: &Path) -> Result<ExtractManifest> {
     let c = llrs::Container::parse(&raw).with_context(|| format!("parsing {}", container.display()))?;
 
     let mut manifest = ExtractManifest {
-        container: container.display().to_string(),
+        container: container
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| container.display().to_string()),
         size: raw.len() as u64,
         sha256: sha256::hex(&raw),
         what: format!("llrs container, {} records", c.actual()),

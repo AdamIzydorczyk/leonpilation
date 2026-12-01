@@ -8,6 +8,14 @@ data/ANIMACJE binary
 data/ETAPY binary
 data/SOUND binary
 
+# The vendored originals under data/original/ (J2a) are the game's own
+# bytes, CRLF included, and their SHA-256 is the whole point — so no
+# line-ending conversion, whatever the extension suggests. The manifest
+# beside them is ours (RON, LF) and stays text.
+data/original/des/* binary
+data/original/records/* binary
+data/original/hd/* binary
+
 # .opencode/ is intentionally tracked (project skills/config): all of
 # it is plain text and covered by text=auto. The skill checkout at
 # .opencode/skills/rust-skills is a git submodule (see .gitmodules).

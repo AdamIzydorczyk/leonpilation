@@ -21,7 +21,11 @@ lands it is deleted and its outcome goes to `docs/JOURNAL.md`.
   routes; window-verified feel stays human)
 - Cook a level (never hand-edit `assets_cooked/`):
   `cargo run -q -p ll_cook -- cook --data data --reference <LL_CD> --out assets_cooked --level ZARIA.01`
-  (`<LL_CD>` = the original game's tree; if absent, harnesses announce skips)
+  (`<LL_CD>` = the original game's tree, and only its films or a level
+  this repo has no record for need it — the text layer is carried here,
+  see below; with no tree, the cook says what it could not read)
+- Vendor an original input (the one way anything enters `data/`):
+  `cargo run -q -p ll_cook -- extract --container <LL_CD>/LEO/LEVELDES --out data/original`
 - Play: `cargo run -q -p ll_game -- --level zaria-01`
 
 ## Commit grammar — `.githooks/commit-msg` enforces it
@@ -46,7 +50,11 @@ Set up once: `git config core.hooksPath .githooks`
 - A docs law or a ROADMAP `(live: …)` entry that a change would contradict:
   the law's doc carries the why; if the why is new, write it there and add
   a dated `docs/JOURNAL.md` entry.
-- `data/` is read-only. The cook→manifest→load contract keeps
+- `data/` holds the original game's bytes and no file in it is ever
+  edited: what is there is unmodified, and a new vendored input is a
+  `chore` that records its SHA-256 in `docs/provenance.md` (the
+  record-level ones are written by `ll-cook extract`, never by hand).
+  The cook→manifest→load contract keeps
   `FORMAT_VERSION` discipline: additions bump it and carry `#[serde(default)]`.
 - Never edit `assets_cooked/` by hand — regenerate via `ll_cook`.
 - Determinism law: `--script`/`--steps`/`--frames` runs never see films,

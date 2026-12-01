@@ -10,6 +10,9 @@
 //! - `--reference` (the original tree): the same text layer on real media
 //!   — `LEO/LEVELDES`, the `LEO_HDD/` twins — asked only for what the
 //!   records above do not carry, which is what re-verification means.
+//!   Empty means no disc: those paths are not looked for at all, and the
+//!   level still cooks — what is missing is each input's own announced
+//!   fallback. The exact order per input is in docs/asset-pipeline.md.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -39,7 +42,9 @@ pub struct CookOptions<'a> {
     pub originals: &'a Path,
     /// The original game's tree (the disc copy): `LEO/`, `LEO_HDD/`.
     /// Answers what `originals` does not carry, and re-verifies a
-    /// vendored record when it is pointed at real media.
+    /// vendored record when it is pointed at real media. Empty means
+    /// no reference tree: those paths are not looked for, and each
+    /// input's own fallback (warn, or nothing) applies.
     pub reference: &'a Path,
     pub out: &'a Path,
     /// Level block key, e.g. `ZARIA.01`.
@@ -80,31 +85,28 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     // `reference` tree answers only what they do not carry, so a cook
     // with real media re-verifies and a cook without still runs.
     let etapy_cd = read_file(&opts.data.join("ETAPY"))?;
-    let etapy_hd = load_first(&[
-        opts.originals.join("hd/ETAPY"),
-        opts.reference.join("LEO_HDD/ETAPY"),
-        opts.reference.join("LEO/ETAPY"),
-    ])?;
+    // The text layer, in the order this repository is honest about: its
+    // own `data/original/hd` copy first, the disc copy only as a
+    // fallback, and no disc path at all when no reference was given.
+    let mut etapy_candidates = vec![opts.originals.join("hd/ETAPY")];
+    etapy_candidates.extend(disc_paths(opts, &["LEO_HDD/ETAPY", "LEO/ETAPY"]));
+    let etapy_hd = load_first(&etapy_candidates)?;
     let anim_cd = read_file(&opts.data.join("ANIMACJE"))?;
-    let anim_hd = load_first(&[
-        opts.originals.join("hd/ANIMACJE"),
-        opts.reference.join("LEO_HDD/ANIMACJE"),
-        opts.reference.join("LEO/ANIMACJE"),
-    ])?;
+    let mut anim_candidates = vec![opts.originals.join("hd/ANIMACJE")];
+    anim_candidates.extend(disc_paths(opts, &["LEO_HDD/ANIMACJE", "LEO/ANIMACJE"]));
+    let anim_hd = load_first(&anim_candidates)?;
 
     // The sound bank, if the tree has one: NOT part of a level's own
     // data — the CD's `SOUND` archive, which each level's sample list
     // indexes into by name. Optional on purpose: cooking a level whose
     // tree carries no archive (or which names no sounds) must still work.
-    let sound_raw = [
-        opts.data.join("SOUND"),
-        opts.reference.join("LEO/SOUND"),
-        opts.reference.join("LEO_HDD/SOUND"),
-    ]
-    .into_iter()
-    .find(|p| p.exists())
-    .map(|p| read_file(&p))
-    .transpose()?;
+    let mut sound_candidates = vec![opts.data.join("SOUND")];
+    sound_candidates.extend(disc_paths(opts, &["LEO/SOUND", "LEO_HDD/SOUND"]));
+    let sound_raw = sound_candidates
+        .into_iter()
+        .find(|p| p.exists())
+        .map(|p| read_file(&p))
+        .transpose()?;
 
     let etapy_cd = Container::parse(&etapy_cd).map_err(fmt_err("ETAPY (CD)"))?;
     let etapy_hd = Container::parse(&etapy_hd).map_err(fmt_err("ETAPY (HD)"))?;
@@ -282,46 +284,70 @@ fn load_first(candidates: &[PathBuf]) -> Result<Vec<u8>, CookError> {
     })
 }
 
+/// Paths under the reference tree — and NO paths at all when no
+/// reference was given. An empty `--reference` must not become
+/// cwd-relative paths that could match something by accident: with no
+/// disc, the disc's copies simply are not candidates.
+fn disc_paths(opts: &CookOptions<'_>, rels: &[&str]) -> Vec<PathBuf> {
+    if opts.reference.as_os_str().is_empty() {
+        return Vec::new();
+    }
+    rels.iter().map(|rel| opts.reference.join(rel)).collect()
+}
+
 /// Locate the level's descriptor, with its chapter stem: the shipped
 /// game names a chapter's film exactly after its descriptor
 /// (`ZARIA1.DES` ↔ `ZARIA1.IS`), and the film search needs that name.
 /// This repository's own records are read FIRST — `originals/des/
 /// <NAME>.DES`, vendored one file per record by `ll-cook extract`
 /// (J2a), the file named by the record's own key — and the original's
-/// `LEVELDES` container answers only what is not carried here.
+/// `LEVELDES` container answers only what is not carried here, which is
+/// a fallback and says so.
 fn find_level(opts: &CookOptions<'_>) -> Result<(String, des::LevelDes), CookError> {
-    let dir = opts.originals.join("des");
-    if let Ok(entries) = std::fs::read_dir(&dir) {
-        let mut files: Vec<PathBuf> = entries
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("des")))
-            .collect();
-        files.sort();
-        for path in files {
-            let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-            let bytes = read_file(&path)?;
-            let Ok(parsed) = des::LevelDes::parse(&decode_text(&bytes)) else { continue };
-            if parsed.get("dir").is_some_and(|d| d.eq_ignore_ascii_case(opts.level)) {
-                return Ok((stem, parsed));
-            }
-        }
-        // A level this repo has no record for is a degraded path, said
-        // out loud like every other one: the descriptor is then read
-        // from the reference tree, which is exactly what that flag is
-        // for — and a cook on a bare clone stops below, naming it.
-        log::warn!(
-            "{} has no descriptor in this repository's records: reading it from {}/des",
-            opts.level,
-            opts.reference.display(),
-        );
+    if let Some(found) = find_vendored_level(opts) {
+        return found;
     }
-    let des_raw = load_first(&[
-        opts.reference.join("LEO/LEVELDES"),
-        opts.reference.join("LEO_HDD/LEVELDES"),
-    ])?;
+    log::warn!(
+        "{} is not one of this repository's records: reading its descriptor from {}",
+        opts.level,
+        if opts.reference.as_os_str().is_empty() {
+            "no reference tree — pass --reference, or vendor the record with `ll-cook extract`"
+        } else {
+            "the reference tree"
+        },
+    );
+    let candidates = disc_paths(opts, &["LEO/LEVELDES", "LEO_HDD/LEVELDES"]);
+    let des_raw = load_first(&candidates)?;
     let des_c = Container::parse(&des_raw).map_err(fmt_err("LEVELDES"))?;
     find_level_des(&des_c, opts.level)
+}
+
+/// The descriptor among the records this repository carries, matched by
+/// its own `dir=` line. `None` means "no such record here" — including
+/// when there is no record directory at all, which is the same answer.
+fn find_vendored_level(
+    opts: &CookOptions<'_>,
+) -> Option<Result<(String, des::LevelDes), CookError>> {
+    let dir = opts.originals.join("des");
+    let entries = std::fs::read_dir(&dir).ok()?;
+    let mut files: Vec<PathBuf> = entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("des")))
+        .collect();
+    files.sort();
+    for path in files {
+        let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        let bytes = match read_file(&path) {
+            Ok(bytes) => bytes,
+            Err(e) => return Some(Err(e)),
+        };
+        let Ok(parsed) = des::LevelDes::parse(&decode_text(&bytes)) else { continue };
+        if parsed.get("dir").is_some_and(|d| d.eq_ignore_ascii_case(opts.level)) {
+            return Some(Ok((stem, parsed)));
+        }
+    }
+    None
 }
 
 /// The same answer from the original's `LEVELDES` container.
@@ -941,11 +967,11 @@ fn bake_films(
     let mut out = Vec::new();
     for (role, stem) in wanted {
         let upper = format!("{}.IS", stem.to_ascii_uppercase());
-        let candidates = [
-            opts.data.join(&upper),
-            opts.reference.join("LEO").join(&upper),
-            opts.reference.join("LEO_HDD").join(&upper),
-        ];
+        let mut candidates = vec![opts.data.join(&upper)];
+        candidates.extend(disc_paths(opts, &[
+            &format!("LEO/{upper}"),
+            &format!("LEO_HDD/{upper}"),
+        ]));
         let Some(path) = candidates.iter().find(|p| p.exists()) else {
             log::warn!("{} carries no film {upper}: the game frames it with nothing", opts.level);
             continue;

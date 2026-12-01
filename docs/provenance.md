@@ -65,25 +65,86 @@ second copy in this repository. The films' bytes also stand in `data/`
 until J6's history removal; after it, the bundle copy above is where
 this repository carries them.
 
+## What the cook reads, and from where
+
+The three tables above ARE the input inventory; this is only the map from
+the cook's flags to them, because the order is a decision:
+
+| `ll-cook` asks for | Answered by | Where that is |
+|---|---|---|
+| the CD's `ETAPY`, `ANIMACJE`, the boot films | `--data` | `data/` — carried |
+| the level's descriptor, the level's `.PLT`/`.PAL`/`.MOV`/`.DES` text layer | `--originals` (default `data/original`) | carried (J2a), read FIRST |
+| the same text layer as it ships, `LEVELDES`, the other chapters' films, `SOUND` | `--reference` | the disc copy, only when something above is not carried |
+
+Reading the carried records first is what makes a bare clone able to
+cook: measured 2026-12-01, `ll-cook cook --data data --out /tmp/x
+--level ZARIA.01` with no `--reference` at all writes the same 122 art,
+sound and manifest-record files as `assets_cooked/zaria-01`, every one
+of them byte-identical; the manifest differs only in its `films:` list,
+which is empty because the films are the one input this repository does
+not carry as *input* (they ride bundles, and a cook with no disc says
+so: `carries no film ZARIA1.IS`).
+
+That identity is what "the cook's output is reproducible from `data/`"
+means in this project: the same bytes in, the same bytes out. `accept.sh
+check` re-cooks the shipped levels and diffs the whole tree, so a drift
+in any input above fails the harness — and every input is a file whose
+hash is in the tables above, so a file that drifts from the original is
+findable by `sha256sum` against this page.
+
 ## The text layer — LEVELDES and the HD twins
 
 `CD/LEO/LEVELDES` is a 431 MB container holding almost nothing: its
-slot table reports `actual=17` records — 13 level/chapter `.DES`
-descriptors (0x1b2–0x1f2 bytes each) and 4 language text records
-(`ENG`, `GER`, `POL`, `POL.ORG`) — 12,064 bytes of content in 431 MB of
-gap (`data@0x19b9b194`). Measured with `ll-cook dump` on 2026-12-01.
+top-level table reports `actual=17` records — 13 level descriptors
+(0x1b2–0x1f2 bytes each) and 4 nested index blocks (`ENG`, `GER`, `POL`,
+`POL.ORG`) — 12,064 bytes of content in 431 MB of gap
+(`data@0x19b9b194`). Measured with `ll-cook dump` on 2026-12-01.
 
 | Original path | What it is | Size (bytes) | SHA-256 | Here |
 |---|---|---|---|---|
-| `CD/LEO/LEVELDES` | the level-wiring container: every level descriptor, one record each | 431,636,667 | `b575566a1517bfe8dad5a13b551916cd2f0868381efb271e4c17751ab7b0aebd` | not carried as a file; its 17 records are vendored byte-for-byte (decision J2a) |
-| `CD/LEO_HDD/ETAPY` | the level blocks' text layer: `sample.des`, `belka.des`, `.PLT`, `.PAL`, region and wall records, per level block | 252,414 | `be5d8b92b3ffd699bb3ad5fb3b8c5910c2f84baac9e5793a92d665b664dff8ee` | to be vendored `data/original/hd/ETAPY` (decision J2a) |
-| `CD/LEO_HDD/ANIMACJE` | the object/actor text layer: the `.MOV` state machines (`LEW.MOV`, …) per class leaf | 1,961,080 | `bc19506b2f69aaed46f5292b6dd06218953dd9f7f1bcfa99d8bde8cd0a058bfc` | to be vendored `data/original/hd/ANIMACJE` (decision J2a) |
+| `CD/LEO/LEVELDES` | the level-wiring container: every level descriptor, one record each | 431,636,667 | `b575566a1517bfe8dad5a13b551916cd2f0868381efb271e4c17751ab7b0aebd` | not carried as a file — too much padding for 12 KB; its 17 records are carried, one file each (below) |
+| `CD/LEO_HDD/ETAPY` | the level blocks' text layer: `sample.des`, `belka.des`, `.PLT`, `.PAL`, region and wall records, per level block | 252,414 | `be5d8b92b3ffd699bb3ad5fb3b8c5910c2f84baac9e5793a92d665b664dff8ee` | `data/original/hd/ETAPY` — byte-identical (verified 2026-12-01) |
+| `CD/LEO_HDD/ANIMACJE` | the object/actor text layer: the `.MOV` state machines (`LEW.MOV`, …) per class leaf | 1,961,080 | `bc19506b2f69aaed46f5292b6dd06218953dd9f7f1bcfa99d8bde8cd0a058bfc` | `data/original/hd/ANIMACJE` — byte-identical (verified 2026-12-01) |
 
-The `.DES` records themselves (ZARIA1.DES and its 12 siblings, plus the
-four language texts) are vendored one file per record with their
-container's hash beside them, per decision J2a — the record bytes are
-what the cook reads; the 431 MB file stays where it is, identified by
-the hash above.
+The 17 records were written by `ll-cook extract --container …/LEVELDES
+--out data/original` on 2026-12-01: `data/original/des/<NAME>.DES` for
+the descriptors (13 files, 5,902 bytes) and `data/original/records/`
+for the four index blocks (6,162 bytes). Each byte is the container's
+own — no re-encoding, CRLF and all — and `data/original/MANIFEST.ron`
+(3,676 bytes) records the container's name, size, SHA-256, and each
+record's key, file, length and what it reads as. Re-run that command
+against a disc copy and the files come back byte-identical.
+
+The 13 descriptors are the whole level set the shipped game wired:
+`ena.03`, `ena2`, `junction`, `kadmar.07`, `kadmar2`, `kara.07`,
+`lona.05`, `ran.01`, `sades.06`, `tunga.11`, `tunga2.12`, `zaria.01`,
+`zaria.02` — read from each record's own `dir=` line. ZARIA.01's
+descriptor is `des/ZARIA1.DES` (439 bytes), and its record name is the
+chapter stem that names its title card and its film.
+
+**What the four index blocks are.** `ENG`, `GER`, `POL` and `POL.ORG`
+are not text: they are nested index blocks (llrs id 2) whose records
+point, by absolute offset, at *other copies* of the same 13
+descriptors — one set per language, which is where the 431 MB mostly
+went. Measured 2026-12-01 against the carried top-level copies:
+
+- `POL.ORG` — all 13 of its copies are byte-identical to the carried
+  ones. The top-level table is the original Polish set.
+- `POL` — 11 identical, 2 different (both ZARIA records), and it names
+  two records the top-level table does not carry at all: `KADMAR1.CD`,
+  `LONA.CD`.
+- `ENG` and `GER` — 12 of 13 differ, and the difference is authored,
+  not corrupt: the English ZARIA descriptor names `intro=zaria1a.pcx`
+  and the German `intro=zaria1g.pcx` where the Polish one names
+  `zaria1.pcx` (a localized title card per language), and the Polish
+  `POL` set's ZARIA records name `lew=…,lewpl.mov` where the others
+  name `lew.mov` (a localized lion script).
+
+Only the top-level set — the `POL.ORG`-identical one — is carried here,
+because that is the set `ll-cook` reads and the picture the goldens
+pin. The localized copies are not carried; if a language switch ever
+becomes a feature, their offsets and lengths are in the four blocks this
+repo does carry.
 
 ## Not carried yet — the other chapters' films
 
