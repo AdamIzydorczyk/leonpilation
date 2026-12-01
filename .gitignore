@@ -1,1 +1,19 @@
 target/
+
+# The original game's raw containers (J6, 2026-12-01). These six are the
+# CD's own bytes: unmodified, 84 MB, read once by `ll-cook` and by the
+# format tests, and never edited here. They left the repository's history
+# as well as its tree; what stays is their SHA-256 in
+# docs/provenance.md and the cooked bundles they produced. A local copy
+# lives here when someone has a copy of the game; a clone does not have
+# one and says so (§Input roots in docs/testing-and-harness.md).
+#
+# Named one by one, NOT as `data/`: what this repository DOES carry is
+# under data/original/ — the level records and the HD twins `ll-cook
+# extract` wrote there, tracked by hash, and those are not ignorable.
+data/ANIMACJE
+data/ETAPY
+data/SOUND
+data/INTRO_P.IS
+data/LOGO.IS
+data/PRAWA.IS

@@ -10,6 +10,78 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-01 — The originals left the history: what the repository is now
+
+The structure plan's J6, taken yes on 2026-12-01 and landed the same day:
+the six raw containers (`ETAPY`, `ANIMACJE`, `SOUND`, `INTRO_P.IS`,
+`LOGO.IS`, `PRAWA.IS`, 83.9 MiB of the CD's own bytes) are out of this
+repository's history as well as its tree, gitignored, and what this
+project keeps of them is their SHA-256 in `docs/provenance.md` plus the
+bundles they produced. The law they served is unchanged — the originals
+are unmodified, or they are not here — and `data/original/` (the level
+records and the HD twins, 2.2 MB, J2a) stays tracked, which is why the
+ignore names six paths and not `data/`.
+
+Mechanics, because a rewrite is the kind of thing nobody should re-derive:
+`git filter-branch -f --prune-empty --tag-name-filter cat --index-filter
+'git rm -r --cached --ignore-unmatch <the six>' -- --all`, then delete
+`refs/original`, `git reflog expire --expire=now --all`, `git gc
+--prune=now`. `git filter-repo` is not installed here; the built-in path
+works. The annotated tag `v0.0` needed the `--tag-name-filter cat` pass —
+without it the tag keeps pointing at the OLD commit, which keeps 54 MB of
+unreachable-but-reachable objects alive after gc.
+
+Measured, the same day, `git count-objects -vH`: `size-pack` 57.22 MiB →
+**28.64 MiB**, loose objects 2,948 → 0, and `git log -- <the six>` empty.
+The plan priced the six as "54.4 MiB — 95% of the pack" and they were
+**28.58 MiB — half of it**: that figure counted the unpacked copies that
+were loose in `.git` when it was measured. And the "roughly 3 MiB" after
+number was never reachable, for a reason the plan itself states two
+sections later: the two chapter films riding the ZARIA.01 bundle verbatim
+are **21.64 MiB of the 28.18 MiB of blob bytes left (77%)**, and the plan
+keeps them — "the game plays those bytes and the goldens read them". So
+the honest after-number is 28.64 MiB, of which those two films are 77% and
+everything that is this project — source, records, docs, the rest of the
+cooked art — is 5.2 MiB. If the repository ever needs to be small again,
+the thing to decide is the films, not the originals, and that decision is
+already made and dated.
+
+Every SHA changed: 279 commits rewritten, none added or dropped. The map
+is `docs/archive/j6-sha-map.tsv` (old, new, subject), and it was verified,
+not assumed — re-cloning the pre-rewrite bundle and diffing
+`git ls-tree -r` for all 279 pairs shows file lists identical apart from
+the six paths. Records that cite the old SHAs (`docs/JOURNAL.md` inline,
+the ROADMAP) are read through that map; the JOURNAL's entries are never
+edited, so the map is their handle, not an edit.
+
+What the rewrite broke first, in the one place the GAME (not the cook)
+reads those bytes: the boot chain — `LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS`
+are the game's own raw films, belonging to no level, so no bundle carries
+them and `--data` (default `data`) is where the launch finds them. A
+fresh clone answered `the_boot_chain_is_the_named_screens_that_exist` with
+an empty chain, because that test had been proving the order by reading
+the shipped files. The pin is now a fixture of NAMES in a temp directory
+— the three named screens plus one film the game does not boot with,
+written out of order — which pins the actual law (the chain is the name
+list; a file that is not there is passed over, not fatal) and runs with no
+disc anywhere. The windowed half aims `--data` at whatever root has the
+files by `docs/testing-and-harness.md` §Input roots, and says so when
+neither root has them; a launch with no boot screens is already a pinned,
+accepted state, so a clone still starts, it just starts unframed.
+
+Verified on the fresh clone, which is where the plan said to verify:
+build, `cargo clippy --workspace --all-targets` clean, `cargo test
+--workspace` green at 393 with **no disc named** (the legs that need the
+big containers announce their skip and the rest run: every record,
+descriptor and bundle-film pin runs), green at 393 with `$LL_CD` named
+and nothing skipped, and `./scripts/golden.sh check` /
+`./scripts/accept.sh check` — the accept harness cooking from the
+disc's `LEO/` when `data/` is empty, and announcing that it cannot when
+neither is there. Migration cost for anyone else: re-clone, and re-run
+`git config core.hooksPath .githooks`. The law as shipped:
+`docs/asset-pipeline.md` §What is not in this repository, and
+`docs/provenance.md` for which bytes are which.
+
 ## 2026-12-01 — A test that goes quiet is a pin that stopped pinning
 
 The structure plan's J3: point the record-level tests and the accept

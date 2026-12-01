@@ -91,37 +91,51 @@ A test that reads the original game's bytes resolves them in one order,
 and it is the order `ll-cook` uses (`--originals`, then `--data`, then
 `--reference`) and `scripts/accept.sh` follows:
 
-1. **what this repository carries** — `data/` for the CD's own
-   containers, `data/original/` for the level records and the two HD
-   twins vendored there (`ll-cook extract` wrote them, and
-   `docs/provenance.md` holds their SHA-256s), `assets_cooked/…` for
-   what a cooked bundle carries verbatim (a chapter film is
-   byte-identical to the disc's `.IS` by the verbatim-or-baked law in
-   `docs/asset-pipeline.md`, so reading it from the bundle is reading
-   the original by the shorter path). A carried input that is missing
-   is a broken checkout, not a missing disc: the helper asserts and
-   says where its provenance is written.
+1. **what this repository carries** — `data/original/` for the level
+   records and the two HD twins vendored there (`ll-cook extract` wrote
+   them, and `docs/provenance.md` holds their SHA-256s), and
+   `assets_cooked/…` for what a cooked bundle carries verbatim (a chapter
+   film is byte-identical to the disc's `.IS` by the verbatim-or-baked
+   law in `docs/asset-pipeline.md`, so reading it from the bundle is
+   reading the original by the shorter path). A carried input that is
+   missing is a broken checkout, not a missing disc: the helper asserts
+   and says where its provenance is written.
+   The CD's own containers (`ETAPY`, `ANIMACJE`, `SOUND`) and the three
+   boot films are **not carried**: since 2026-12-01 they are gitignored
+   and out of the history, so this step is "a local copy under `data/`,
+   if someone put one there", and a test treats a missing one as step 2
+   or 3, never as a broken checkout.
 2. **the tree named by `$LL_CD`** — the original game's install, by
    that variable and by no path written into this repository. It answers
-   what is not carried here (the films of a level whose bundle does not
-   exist yet, the big containers once J6 gitignores them) and lets a
-   carried copy be re-verified against real media.
+   what is not carried here (the CD's containers, the films of a level
+   whose bundle does not exist yet) and lets a carried copy be
+   re-verified against real media.
 3. **not present** — the test prints `skip: <what> is not there, and
    why` and passes. Silence is the forbidden outcome: a test that goes
-   quiet is a pin that stopped pinning.
+   quiet is a pin that stopped pinning. The message goes to the test's
+   captured output, so `cargo test -- --nocapture` (or a failing run) is
+   where it is read — the same way the display-skip announcements of
+   §Windowed test conventions have always been read.
 
 The helpers live in each crate's `tests/common/mod.rs` (`repo_root`,
-`carried`, `ll_cd`, `data_root`, `input`, `reference_root`,
-`disc_file`): a test binary is not a library, so one crate cannot read
-another's module, and the copies hold the same three steps. What must
-not drift is the order above — that is this section's job, not theirs.
+`carried`, `ll_cd`, `data_root`, `boot_root`, `input`, `reference_root`,
+`disc_file` — `boot_root` and `data_root` are `ll_game`'s and `ll_cook`'s
+where each has the shape its own runs need): a test binary is not a
+library, so one crate cannot read another's module, and the copies hold
+the same three steps. What must not drift is the order above — that is
+this section's job, not theirs.
 
-The consequence, measured 2026-12-01: the record-level pins are
-**unconditional**. `data/original/` is 2.2 MB of tracked bytes, so the
-level-descriptor pin, the `.PLT`/`.PAL`/`.MOV` and sound-list pins, and
-the chapter-film decode pins run on a fresh clone with no disc anywhere.
-Only the whole-container legs and the disc re-verification leg can skip,
-and each says which root it looked in.
+The consequence, measured on a fresh clone on 2026-12-01: the
+record-level pins are **unconditional**. `data/original/` is 2.2 MB of
+tracked bytes, so the level-descriptor pin, the `.PLT`/`.PAL`/`.MOV` and
+belt pins, the sound-list pin and the chapter-film decode pins (which
+read the bundle's verbatim copies) run on a clone with no disc anywhere.
+With no `data/` and no `$LL_CD`, `cargo test --workspace` is green with
+the legs that need the CD's own containers announcing their skip — the
+whole-container parser legs in `ll_format`, the cook's end-to-end suite,
+`level_seam`, and the windowed boot-screen leg — and with `$LL_CD` named
+nothing is skipped. Either way the suite says which case it is in; the
+fixture work that would shrink the first case is the next step.
 
 ## Running a scenario
 
@@ -487,7 +501,8 @@ the level's records from `data/original/`, the CD's containers from the
 local copy under `data/` or, where there is none, from `$LL_CD/LEO`. Two
 gaps are named, not hidden: with no containers anywhere the cook leg announces
 its skip and the rest of the recipe still runs against the shipped
-bundle (that is the state of a clone with no disc named — after J6 the
+bundle (that is the state of a clone with no disc named — since
+2026-12-01 the
 originals are gitignored, so a clone has no `data/`); and with no disc
 named the level's films cannot be carried, so the two `carries no film`
 warns are allowed — the films are the single input this repository does

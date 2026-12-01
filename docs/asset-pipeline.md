@@ -19,25 +19,29 @@ in the JOURNAL, not here.
 The cook's inputs are three, in this order (the same order the tests and
 `scripts/accept.sh` use, written as a law in
 `docs/testing-and-harness.md` §Input roots): `--data` for the CD's own
-containers (`ETAPY`, `ANIMACJE`, `SOUND` — here, under `data/`),
-`--originals` for the text layer this repository carries (the `.DES`
-records and the `LEO_HDD` twins under `data/original/`, written by
+containers (`ETAPY`, `ANIMACJE`, `SOUND` — a **local copy**, under `data/`
+where one has been made, else `<LL_CD>/LEO`; see §What is not in this
+repository), `--originals` for the text layer this repository carries (the
+`.DES` records and the `LEO_HDD` twins under `data/original/`, written by
 `ll-cook extract`; the default is `data/original`, so the flag is
-normally left out), and `--reference` for the original game's tree — the
-one input that is not carried here. `--reference` is **optional**: the
-only things it can answer are a level this repository has no descriptor
-for and the chapter films, which ride a bundle verbatim from the disc's
-`.IS` files. Ask for no tree and the cook says so — at `warn` for the
-films, by stopping for a level with no record — instead of inventing a
-picture. The recipe, exactly as it runs today:
+normally left out), and `--reference` for the original game's tree.
+`--reference` is **optional**: the only things it can answer are a level
+this repository has no descriptor for and the chapter films, which ride a
+bundle verbatim from the disc's `.IS` files. Ask for no tree and the cook
+says so — at `warn` for the films, by stopping for a level with no
+record — instead of inventing a picture. The recipe, exactly as it runs:
 
 ```sh
 cargo run -q -p ll_cook -- cook \
     --data data \
-    --reference /home/aizy/Projects/LL_RECOMPILE/LL_CD \
+    --reference <LL_CD> \
     --out assets_cooked \
     --level ZARIA.01
 ```
+
+`<LL_CD>` is a placeholder, not a path: name the original game's tree (or
+export `$LL_CD`, which is what `scripts/accept.sh` reads) and no checkout
+of anyone else's is written into this repository's commands.
 
 Re-cooking into `assets_cooked/` **without** `--reference` is a real
 change, not a no-op: the manifest then names no films and the cooked
@@ -81,7 +85,10 @@ missing record is named by block and record.
 ## Inspect the original data first
 
 Before cooking anything, read what the archives actually hold. These two
-commands run against the trees the cook reads.
+commands run against the trees the cook reads — the ones this repository
+carries, and, where a command needs the CD's own bytes, the local copy
+under `data/` or the tree named by `$LL_CD` (they answer the same thing;
+`docs/provenance.md` has the hashes that prove it).
 
 List a container's blocks and records:
 
@@ -102,11 +109,17 @@ PCX dimensions, SEQ frame list, PAL dialect, polyline counts, MOV state
 counts, descriptor key counts.)
 
 Print a text record verbatim — the level descriptor, exactly as the
-level authored it:
+level authored it. This repository carries the record as a plain file,
+so the shell is enough and no disc is needed:
 
 ```sh
-cargo run -q -p ll_cook -- cat /home/aizy/Projects/LL_RECOMPILE/LL_CD/LEO/LEVELDES ZARIA1.DES
+cat data/original/des/ZARIA1.DES
 ```
+
+(`ll-cook cat "$LL_CD/LEO/LEVELDES" ZARIA1.DES` prints the same text
+from the disc's own container — that is where the carried copy came
+from, and `data/original/MANIFEST.ron` records the container's SHA-256
+beside each record's name and byte count.)
 
 ```text
 dir=zaria.01
@@ -132,11 +145,12 @@ belka=belka.des
 
 The same works for the belt the `belka=` key names — but only against
 the **HD** tree (see input trees below): the CD's `ETAPY` holds no text
-records, so `cat data/ETAPY --block ZARIA.01 belka.des` ends with
-`error: record belka.des (block ZARIA.01) not found`.
+records, so `ll-cook cat data/ETAPY --block ZARIA.01 belka.des` ends
+with `error: record belka.des (block ZARIA.01) not found`. The HD twin
+is carried here, so this needs no disc:
 
 ```sh
-cargo run -q -p ll_cook -- cat /home/aizy/Projects/LL_RECOMPILE/LL_CD/LEO_HDD/ETAPY --block ZARIA.01 belka.des
+cargo run -q -p ll_cook -- cat data/original/hd/ETAPY --block ZARIA.01 belka.des
 ```
 
 ```text
@@ -220,6 +234,50 @@ repo has not vendored is a degraded path like any other); the HD
 `LEO_HDD/SOUND`; a film tries `--data/<X>.IS`, then `LEO/<X>.IS`, then
 `LEO_HDD/<X>.IS`. `SOUND` is optional on purpose: a level whose tree
 carries no archive still cooks, with no sounds.
+
+### What is not in this repository (measured 2026-12-01)
+
+The six raw containers — `ETAPY`, `ANIMACJE`, `SOUND`, `INTRO_P.IS`,
+`LOGO.IS`, `PRAWA.IS`, 83.9 MiB of the CD's own bytes — are **gitignored
+and out of this repository's history**. They were used once, to cook, and
+what remains of them here is their SHA-256 in `docs/provenance.md` and
+the bundles they produced. Measured before and after the rewrite
+(`git count-objects -vH`): `size-pack` 57.22 MiB → **28.64 MiB**, loose
+objects 2,948 → 0. The plan priced the six as "54.4 MiB — 95% of the pack"
+and they were in fact **28.58 MiB, half of it**: that estimate counted the
+unpacked copies sitting loose in `.git` the day it was written. The other
+half of the old pack is what this project keeps on purpose — the two
+chapter films riding the ZARIA.01 bundle verbatim are **21.64 MiB of the
+28.18 MiB of blob bytes left (77%)**. So "a few MiB" was never reachable
+while the bundle carries its films, which the plan decides to keep ("the
+game plays those bytes and the goldens read them"); everything that is
+source, records, docs and cooked art apart from those two films is
+**5.2 MiB**. Said as a number: this repository is now 28.6 MiB, 77% of it
+two films that are the product.
+
+What that costs, said plainly:
+
+- **Every commit SHA changed** — 279 commits rewritten, none added or
+  dropped, each pair's file list identical apart from the six paths. The
+  old→new map is `docs/archive/j6-sha-map.tsv`, so the SHAs cited in
+  `docs/JOURNAL.md` and the ROADMAP stay followable. The annotated tag
+  `v0.0` was retargeted with `--tag-name-filter cat`.
+- **Everyone re-clones**, and `git config core.hooksPath .githooks` is
+  per-clone — AGENTS.md's setup line is the whole migration cost.
+- **A cook needs the originals from somewhere.** On a machine with a
+  local copy under `data/`, `--data data` works as before; on a clone,
+  `--data "$LL_CD/LEO"` (which is what `scripts/accept.sh` falls back to,
+  and what it announces when neither place has them). The same is true of
+  the three boot films, the one place the *game* reads these bytes
+  directly: without them a launch opens without its boot screens, which
+  is a documented, pinned state
+  (`a_launch_without_boot_screens_opens_on_the_menu`).
+- **What still runs anywhere**: everything that reads `data/original/` —
+  the records, the HD twins — and the film decode pins, which read the
+  bundle's verbatim copies. The tests that need the big containers skip,
+  with the reason named (`docs/testing-and-harness.md` §Input roots);
+  byte-slice fixtures are the next step, so that a format pin's substance
+  stops depending on a 20 MB file.
 
 ## Level descriptor reference
 

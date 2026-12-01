@@ -14,16 +14,22 @@ lands it is deleted and its outcome goes to `docs/JOURNAL.md`.
 
 - Build: `cargo build --workspace`
 - Test: `cargo test --workspace` (windowed tests skip cleanly without a
-  display; the game holds one window at a time)
+  display; the game holds one window at a time. A test whose input is
+  not here says so and passes — §Input roots in
+  `docs/testing-and-harness.md` is the order and the wording)
 - Lint: `cargo clippy --workspace --all-targets` — must be warning-free
 - Pin check (the picture and logs are byte-identical): `./scripts/golden.sh check`
 - Per-level acceptance: `./scripts/accept.sh check` (clean cook, scripted
   routes; window-verified feel stays human)
 - Cook a level (never hand-edit `assets_cooked/`):
   `cargo run -q -p ll_cook -- cook --data data --reference <LL_CD> --out assets_cooked --level ZARIA.01`
-  (`<LL_CD>` = the original game's tree, and only its films or a level
+  (`<LL_CD>` = the original game's tree — `scripts/accept.sh` names it
+  by the `$LL_CD` variable and by no path in this repo. `--data` is a
+  directory holding the CD's own containers, which are a local copy:
+  `<LL_CD>/LEO` answers the same thing where `data/` was not
+  filled in. `--reference` is optional and only the films or a level
   this repo has no record for need it — the text layer is carried here,
-  see below; with no tree the cook carries no films, its manifest names
+  see below; with no disc the cook carries no films, its manifest names
   none, and at `RUST_LOG=warn` it says what it could not read)
 - Vendor an original input (the one way anything enters `data/`):
   `cargo run -q -p ll_cook -- extract --container <LL_CD>/LEO/LEVELDES --out data/original`
@@ -51,10 +57,16 @@ Set up once: `git config core.hooksPath .githooks`
 - A docs law or a ROADMAP `(live: …)` entry that a change would contradict:
   the law's doc carries the why; if the why is new, write it there and add
   a dated `docs/JOURNAL.md` entry.
-- `data/` holds the original game's bytes and no file in it is ever
-  edited: what is there is unmodified, and a new vendored input is a
-  `chore` that records its SHA-256 in `docs/provenance.md` (the
-  record-level ones are written by `ll-cook extract`, never by hand).
+- `data/` is a **gitignored local copy** of the original game's six raw
+  containers (`ANIMACJE ETAPY SOUND INTRO_P.IS LOGO.IS PRAWA.IS`, 83.9
+  MiB): this repository does not carry them in its history — it carries
+  their SHA-256s in `docs/provenance.md` and the bundles they produced
+  (2026-12-01). What IS tracked is `data/original/`: the level records
+  and the two HD containers `ll-cook extract` wrote there. Nothing under
+  `data/` is ever hand-edited — what is there is unmodified — and a new
+  vendored input is a `chore` that records its SHA-256 in
+  `docs/provenance.md` (the record-level ones are written by
+  `ll-cook extract`, never by hand).
   The cook→manifest→load contract keeps
   `FORMAT_VERSION` discipline: additions bump it and carry `#[serde(default)]`.
 - Never edit `assets_cooked/` by hand — regenerate via `ll_cook`.

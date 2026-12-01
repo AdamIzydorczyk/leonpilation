@@ -8,10 +8,12 @@ the assets it needs, in its own shape, with provenance documented — and
 never depends on, or names, a sibling working copy.**
 
 **The game.** *Lew Leon*, Longsoft, 1997, Poland — a 2D platformer for
-DOS. Every byte described under “carried here” is an **unmodified
-original**: no re-encoding, no repair, no tool touched it. The hashes
-are the proof, and they are re-computable: compare `sha256sum` over
-`data/` against this page at any time.
+DOS. Every original byte this repository reads — the ones it carries
+under `data/original/`, the ones that ride a bundle verbatim, and the
+six it keeps only as a gitignored local copy — is **unmodified**: no
+re-encoding, no repair, no tool touched it. The hashes are the proof,
+and they are re-computable: compare `sha256sum` over `data/` and
+`assets_cooked/` against this page at any time.
 
 ## The two original trees
 
@@ -30,24 +32,36 @@ CD's content:
 An input the cook needs from outside this repository is named by
 `$LL_CD`, never by a path into anyone's checkout.
 
-## Carried here — the CD containers and boot films (`data/`)
+## The CD containers and boot films (`data/`) — a local copy, not carried
 
 Paths under `data/` are byte-for-byte the originals at the `CD/` paths
-named beside them (verified by SHA-256 on 2026-12-01). `data/` is a
-local working copy the cook reads and never writes; the decision recorded
-in `docs/structure-plan.md` §Decisions (J6) takes these six blobs out of
-this repository's git history, after which the hashes below are what
-this repo carries for them, and the bytes live only in the local
-gitignored copy.
+named beside them (verified by SHA-256 on 2026-12-01, and re-verified
+after the history rewrite the same day). These six are **not in this
+repository**: the rewrite on 2026-12-01 took them out of its history as
+well as its tree. So `data/` is a gitignored local copy that the cook
+reads and never writes, and the hashes below are all this project carries
+of them. A clone has no `data/`; `--data <CD>/LEO` (or `$LL_CD/LEO`)
+says where the bytes are when they are somewhere else, and a run that
+cannot find them says so (`docs/testing-and-harness.md` §Input roots).
+Filling `data/` in is a
+`cp`, never an edit: nothing here is re-encoded, repaired or rewritten.
 
 | Original path | What it is | Size (bytes) | SHA-256 | Here |
 |---|---|---|---|---|
-| `CD/LEO/ETAPY` | per-level blocks: background `.PCX`/`.PCM` layers, `.SEQ` sprite art, the level art leaf tables | 20,100,773 | `b6d7fe658ca70dc081b5e8e934e412bd14127344432c7ba99e259c56b90df323` | `data/ETAPY` |
-| `CD/LEO/ANIMACJE` | the animation containers: sprite `.SEQ` blobs in per-class leaf tables (`LEW.ZAR`, …) | 21,143,066 | `f7a9cb3edc9d9d617cbd57b3ae58867b927819c750b3d6d0200303f428f6b8a7` | `data/ANIMACJE` |
-| `CD/LEO/SOUND` | the sound bank: 291 records — 269 RIFF/WAVE effects, 22 Amiga `.MOD` tracks | 7,454,188 | `42e3a779d8260e6b36a426541fada76ac8c13d4c8ee9c6cfa7768327baab8df5` | `data/SOUND` |
-| `CD/LEO/INTRO_P.IS` | the intro film (boot chain) | 36,502,850 | `94380145a3563e7183fa284bb052191a39126c4be3f6f3c60ec38c26817dc19a` | `data/INTRO_P.IS` |
-| `CD/LEO/LOGO.IS` | the Longsoft logo film (boot chain, stereo) | 1,437,387 | `674477439f3cb359df6e344936cd0c63eddb381d986b38b0c053a49f9a8184cf` | `data/LOGO.IS` |
-| `CD/LEO/PRAWA.IS` | the rights-notice film (boot chain, no audio at all) | 1,299,947 | `bd33dbf12329904ed3b27a9108b9a610c67dd073dd11d517487e7e43bfbe32e2` | `data/PRAWA.IS` |
+| `CD/LEO/ETAPY` | per-level blocks: background `.PCX`/`.PCM` layers, `.SEQ` sprite art, the level art leaf tables | 20,100,773 | `b6d7fe658ca70dc081b5e8e934e412bd14127344432c7ba99e259c56b90df323` | `data/ETAPY` — local copy, gitignored |
+| `CD/LEO/ANIMACJE` | the animation containers: sprite `.SEQ` blobs in per-class leaf tables (`LEW.ZAR`, …) | 21,143,066 | `f7a9cb3edc9d9d617cbd57b3ae58867b927819c750b3d6d0200303f428f6b8a7` | `data/ANIMACJE` — local copy, gitignored |
+| `CD/LEO/SOUND` | the sound bank: 291 records — 269 RIFF/WAVE effects, 22 Amiga `.MOD` tracks | 7,454,188 | `42e3a779d8260e6b36a426541fada76ac8c13d4c8ee9c6cfa7768327baab8df5` | `data/SOUND` — local copy, gitignored |
+| `CD/LEO/INTRO_P.IS` | the intro film (boot chain) | 36,502,850 | `94380145a3563e7183fa284bb052191a39126c4be3f6f3c60ec38c26817dc19a` | `data/INTRO_P.IS` — local copy, gitignored |
+| `CD/LEO/LOGO.IS` | the Longsoft logo film (boot chain, stereo) | 1,437,387 | `674477439f3cb359df6e344936cd0c63eddb381d986b38b0c053a49f9a8184cf` | `data/LOGO.IS` — local copy, gitignored |
+| `CD/LEO/PRAWA.IS` | the rights-notice film (boot chain, no audio at all) | 1,299,947 | `bd33dbf12329904ed3b27a9108b9a610c67dd073dd11d517487e7e43bfbe32e2` | `data/PRAWA.IS` — local copy, gitignored |
+
+The three boot films are the one case where the **game itself**, not the
+cook, reads these bytes: they belong to the GAME rather than to a level,
+so no bundle carries them (`ll_game`'s hidden `--data` points at them,
+default `data`). With no local copy a launch opens without its boot
+screens — a documented state, pinned by
+`a_launch_without_boot_screens_opens_on_the_menu` — and `--data <CD>/LEO`
+brings them back.
 
 ## Riding a bundle verbatim — the chapter films
 
@@ -61,8 +75,8 @@ those bytes is, is recorded here, not there:
 | `CD/LEO/KONIEC.IS` | the game's end film | 18,789,872 | `4a1a0514637f748f4aca2dac02e97245637e53ff4b6dfce939eff544ca15d4ce` | `assets_cooked/zaria-01/films/koniec.is` — byte-identical (verified 2026-12-01) |
 
 A cooked level carries its own chapter's film, so the film needs no
-second copy in this repository. The films' bytes also stand in `data/`
-until J6's history removal; after it, the bundle copy above is where
+second copy in this repository. The same bytes stood in `data/` until the
+history rewrite of 2026-12-01; after it, the bundle copy above is where
 this repository carries them.
 
 ## What the cook reads, and from where
@@ -175,7 +189,12 @@ abandonware — but no licence text granting the right to redistribute
 these binaries in source control has been found, and none is invented
 here. The project's owner should decide the redistribution status —
 ideally by asking Longsoft's successors — before this repository is made
-public with the vendored originals in it. If the answer is “not
-carriable”, the shape is already decided by J2/J7: hashes stay, the
-vendored originals and byte-slice fixtures carry the pins, and the full
-originals stay outside, named by `$LL_CD`.
+public with these binaries in it. If the answer is “not carriable”, the
+shape to move to is already decided: the hashes and this page stay, the
+bytes that cannot be carried leave — `data/original/` and the films
+riding a bundle included, which is the expensive part and worth knowing
+before the question is asked, not after — the full originals stay
+outside, named by `$LL_CD`, and the pins that read them move to
+byte-slice fixtures: verbatim slices with their file, offset and length
+recorded, the same rule as everything here, a few KB instead of a few
+MB.

@@ -746,7 +746,7 @@ the neighbour is absent — fidelity tests that can go quiet on another machine.
   which is the same seam `level_seam.rs` already pins.
   `docs[cook]: cooked bundles are the only shipped asset form`
 
-- [ ] **J6** **DECIDE — take the originals out of the history, not just the
+- [x] **J6** **DECIDE — take the originals out of the history, not just the
   working tree.** Payoff, measured: those six blobs are **54.4 MiB compressed —
   95% of the 57.2 MiB pack** — with exactly one version of each in history, so
   removing the path from history takes the pack to roughly **3 MiB**, and this
@@ -782,6 +782,65 @@ the neighbour is absent — fidelity tests that can go quiet on another machine.
   because AGENTS.md forbids feature branches: cheap now, expensive after twelve
   levels of history have landed.
   `chore[repo]: the original game's raw blobs leave this repository's history`
+  (Landed 2026-12-01, and three of this box's numbers were wrong — the work
+  was right, the arithmetic was not, and the corrections are the record.
+  **Mechanics:** no `git-filter-repo` and no `bfg` here, so the built-in
+  fallback ran — with `--tag-name-filter cat`, which this box does not name
+  and which is not optional: without it the annotated tag `v0.0` still points
+  at its OLD commit and keeps tens of MiB of otherwise-dead objects in the
+  pack after gc. The six paths, not `data`, in the index filter.
+  **`.gitignore` names six paths, not `data/`:** this box lists J2a as a
+  precondition, and J2a's `data/original/` (2.2 MB of records and HD twins) is
+  tracked and must stay so — `git add data/` after ignoring `data/` would
+  have silently untracked it. The empty-log check is therefore scoped to the
+  six paths, and it is empty: `git log -- data/ANIMACJE data/ETAPY data/SOUND
+  data/INTRO_P.IS data/LOGO.IS data/PRAWA.IS` prints nothing, while
+  `git ls-files data/` lists only `data/original/…`.
+  **Payoff, measured:** `size-pack` 57.22 MiB → **28.64 MiB**, loose objects
+  2,948 → 0, so the six were **28.58 MiB — half the pack, not 54.4 MiB and
+  not 95%**: that number counted the copies that were loose in `.git` on the
+  day it was written. "A few MiB" was never reachable while the bundle carries
+  its films: the two chapter films riding ZARIA.01 are **21.64 MiB of the
+  28.18 MiB of blob bytes left (77%)**, and this plan decides twice to keep
+  them. Everything that is this project — source, records, docs, the rest of
+  the cooked art — is 5.2 MiB. F3 stays closed: 5.2 MiB of working bytes is
+  nothing for LFS to carry.
+  **The map:** no `import_map` exists without filter-repo, so it was built and
+  verified instead of assumed — 279 pairs matched on author-date and subject
+  (each key unique), and for every pair the pre-rewrite `git ls-tree -r` (from
+  the kept `git bundle --all`, re-cloned into a scratch dir) matches the new
+  commit's file list apart from those six paths. Committed at
+  `docs/archive/j6-sha-map.tsv`; `27b16b9` → `ea48e364`, `e34959a` →
+  `4e27cb54`. `main` `f845ddb` → `7b13973`; `v0.0` retargeted.
+  **Verified on a fresh clone** (the bundle kept until this passed): build,
+  `cargo clippy --workspace --all-targets` warning-free, and `cargo test
+  --workspace` green at 393 **with no disc named** — 21 announced skips,
+  counted (`ll_format/zaria` 9, `cook_e2e` 9, `ll_format/is` 2, `level_seam`
+  1) — and every record/descriptor/`.PLT`/`.PAL`/`.MOV`/belt/sound-list/
+  bundle-film pin running, in that case and in the other; with `$LL_CD` named,
+  nothing is skipped. `./scripts/golden.sh check` byte-identical there;
+  `./scripts/accept.sh check` clean with the cook reading `$LL_CD/LEO` (its own
+  line says so: `containers from …/LEO, records from data/original, films from
+  the tree in $LL_CD`, then every anchor `ok`); with neither, it announces
+  `skip clean-cook …: the CD's containers are in neither data/ nor the tree
+  named by $LL_CD`, still runs ZARIA.01's routes against the shipped bundle,
+  skips ZARIA.02's with the reason, and exits 0. One thing worth knowing: the
+  first accept run there aborted with no message at a route's 120 s `timeout`
+  while three heavy jobs shared the machine — `anchor.sh` fails fast and says
+  nothing under `set -e`. Run alone, it passes; do not blame the tree before
+  ruling out the load. One test had to be re-pinned first, because the rewrite
+  removed the file it read to prove its claim —
+  `the_boot_chain_is_the_named_screens_that_exist` is now a fixture of names;
+  see the JOURNAL entry for that day. Docs, as the §row requires: AGENTS.md
+  (the `data/` invariant and the cook command), README.md (its cook recipe and
+  its "read-only original data" sentence), `docs/testing-and-harness.md`
+  §Input roots (step 1 now separates a carried input from a local copy),
+  `docs/asset-pipeline.md` §What is not in this repository, `docs/provenance.md`
+  (the six marked local-copy, and what changes if redistribution is refused),
+  `.gitignore`, the map under `docs/archive/`, and the dated JOURNAL entry.
+  The doc examples' absolute path to a neighbour's checkout went with the
+  cook-command change rather than waiting for J4; J4 keeps the two test-file
+  citations and the AGENTS.md invariant.)
 - [ ] **J7** Keep the fidelity pins alive without the originals: derived
   **fixtures**, a few KB each, committed under the crate that consumes them
   (`crates/ll_format/tests/fixtures/`, `crates/ll_cook/tests/fixtures/`). The
