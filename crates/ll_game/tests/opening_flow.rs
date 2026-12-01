@@ -126,7 +126,8 @@ fn a_framed_launch_holds_the_title_before_the_level() {
     );
 }
 
-/// "A film borrows the window, not the world" (main.rs:2840): framing
+/// "A film borrows the window, not the world" (the law `finish_film`
+/// and the title/film early-returns in `frame` keep): framing
 /// the game must not move the measured state. The same scenario —
 /// framed and unframed, same seed, same step target — must run the
 /// same world: every step-counted line (the animals' positions and
@@ -173,6 +174,7 @@ fn framing_never_moves_the_measured_world() {
         "the framed run did frame: {framed:?}"
     );
     let world: Vec<String> = framed
+        .clone()
         .into_iter()
         .filter(|line| !line.contains("title card"))
         .collect();
@@ -180,6 +182,17 @@ fn framing_never_moves_the_measured_world() {
         plain, world,
         "the title card borrows the window, not the world — the same \
          step target ends on the same state"
+    );
+    // And the world WAITS for the card: `frame` early-returns while a
+    // title stands, so no physics line can precede the card coming
+    // down (the simulation never runs a tick behind the still).
+    let down = line_index(&framed, "the level's title card has been read")
+        .expect("the card came down");
+    let first_world =
+        line_index(&framed, "gadget katapult triggered").expect("the opening ran");
+    assert!(
+        down < first_world,
+        "the world waits for the card: {framed:?}"
     );
 }
 
@@ -193,7 +206,9 @@ fn the_same_script_runs_to_the_same_log() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
-    let scenario = ["--mute", "--steps", "600", "--script", "i0.5,w1.0"];
+    let scenario = [
+        "--mute", "--seed", "0", "--steps", "600", "--script", "i0.5,w1.0",
+    ];
     let first = game_log(&run_game(&scenario));
     let second = game_log(&run_game(&scenario));
     assert!(
