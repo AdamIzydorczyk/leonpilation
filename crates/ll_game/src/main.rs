@@ -1651,7 +1651,12 @@ impl Game {
     /// The lion into the level: the climbable, the water and the
     /// chisel box offered first, then his own step, then the level's
     /// word for each state the step opened, then the shore the flow
-    /// keeps out of reach.
+    /// keeps out of reach. The equip edge is answered here too, since
+    /// that is where `lion` is borrowed to take the tool out of his
+    /// hand. (Asking terrain here and not in `step_verbs` matches how
+    /// the old loop body was nested; `init` sets level, lion, terrain
+    /// and camera together or the run never draws a frame, so the two
+    /// guards are one condition in practice.)
     fn step_lion(&mut self, input: &StepInput) {
         let (Some(level), Some(lion), Some(terrain)) =
             (&self.level, &mut self.lion, &mut self.terrain)
@@ -2156,15 +2161,20 @@ impl Game {
     /// rows, then every animal's playback, on the step's clock. Returns
     /// the ACTION the step left him in and the animator's row — the
     /// draw pass draws THAT action's picture, whatever the sit trigger
-    /// below may have started since.
+    /// below may have started since: the sit's own rows begin on the
+    /// NEXT frame, exactly as the one `action` read had it before this
+    /// was split into phases.
     fn advance_playback(&mut self, sim_dt: f32) -> Option<(Action, usize)> {
         if self.lion.is_none() || self.level.is_none() {
             return None;
         }
         // --- animation follows the physical state
+        // ONE read, before anything here may change a state: the sit
+        // trigger starts `A_TO_BOR` and the radio answers the sit, but
+        // neither may decide which picture THIS frame draws.
+        let action = self.lion.as_ref().map(|l| l.action()).unwrap_or(Action::Idle);
         self.tick_sit_trigger(sim_dt);
         self.tick_radio();
-        let action = self.lion.as_ref().map(|l| l.action()).unwrap_or(Action::Idle);
         self.restart_fresh_pose(action);
         let (timeline, anim_dt) = self.lion_playback(action, sim_dt);
         let frame_idx = self.set_lion_playback(action, timeline, anim_dt);
@@ -2321,11 +2331,11 @@ impl Game {
         self.armed_blow = lion.fight_blow_rows().cloned();
     }
 
-        // The picture follows the ARMED blow, not the spec's index:
-        // whatever `arm_blow` picked — the full first blow with its
-        // weapon-drawing opening on the first press, the cycle
-        // version without it after — is copied here so the animator
-        // plays exactly the rows the state is running.
+    /// The action → authored-row-list map: which timeline and which
+    /// clock each state asks for; `set_lion_playback` is what feeds
+    /// them to the animator. The picture follows the ARMED blow, not
+    /// the spec's index — `restart_fresh_pose` copied exactly the rows
+    /// the state is running, and this plays those.
     fn lion_playback(&mut self, action: Action, sim_dt: f32)
         -> (Option<(StateTimeline, Tempo)>, f32) {
         let Some(lion) = &mut self.lion else {
@@ -2493,9 +2503,6 @@ impl Game {
             .as_ref()
             .map(|t| (t, Tempo::StateFeedFrom(0))),
         };
-        if let Some((tl, tempo)) = timeline {
-            lion.animator().set_timeline(tl, tempo);
-        }
         // Climb poses advance only while the grip actually MOVES:
         // hanging still (or topping out) holds the pose instead of
         // cycling it — the animation runs when the lion climbs.
