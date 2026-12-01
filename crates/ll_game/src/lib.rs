@@ -1755,7 +1755,7 @@ mod tests {
     use crate::entities::is_surprise_box;
     use crate::level_build::{
         is_crown, level_falls, level_gadgets, object_animator, owner_of, ownership, palm_crowns,
-        split_in_the_water, throw_state_ticks,
+        split_in_the_water,
     };
     use crate::playback::{
         climb_pace_px_per_s, find_timeline, look_timeline, object_state_timeline,
@@ -1788,47 +1788,6 @@ mod tests {
     use crate::powerups::EFFECT_SECONDS;
     use std::collections::BTreeSet;
     use std::path::Path;
-
-    /// The fruit is let go at the picture, not at the keypress: the tick
-    /// the game releases on is the tick the window starts drawing the
-    /// LAST frame of the `throw` sheet. Measured off the sheet, frames
-    /// 0..6 of the gesture still carry the 12×13 fruit in the hand (it
-    /// is the same sprite the level's trees hang), and the last two draw
-    /// the arm finished with nothing in it — so the row the art opens
-    /// the hand and the row the physics lets go are one row.
-    #[test]
-    fn the_fruit_is_let_go_as_the_last_picture_of_the_throw_begins() {
-        let m = zaria();
-        let tl = find_timeline(&m.animations, "A_RZUT", "throw")
-            .cloned()
-            .expect("A_RZUT rows");
-        let (rows, release) = throw_state_ticks(&tl);
-        assert_eq!(tl.timeline.len(), 8, "the authored gesture is eight rows");
-        assert!(tl.timeline.iter().all(|(_, d)| *d == 300), "eight rows of 300 ms");
-        assert_eq!(rows, 72, "…played at the state-feed scale this engine uses");
-        assert!(
-            (rows - 9..rows).contains(&release),
-            "the hand opens inside the last row — the empty arm — and not before it"
-        );
-
-        // Driven exactly as the draw path drives a state, frame 7 — the
-        // first empty hand — is on screen from precisely that tick and
-        // from no earlier one. The release is read off the same row
-        // clock on purpose: the two cannot drift apart.
-        let mut a = Animator::new();
-        a.set_timeline(&tl, Tempo::Cycle(rows as f32 * PHYS_DT));
-        let mut first_empty_hand = None;
-        for tick in 1..=rows {
-            if a.advance(PHYS_DT) == tl.timeline.len() - 1 && first_empty_hand.is_none() {
-                first_empty_hand = Some(tick);
-            }
-        }
-        assert_eq!(
-            first_empty_hand,
-            Some(release),
-            "the picture opens the hand at the tick the physics lets go"
-        );
-    }
 
     /// What the game plays on a pickup is read out of this level, and
     /// the reading only holds while the level says what it says today.
@@ -2356,6 +2315,17 @@ mod tests {
     /// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),
     /// arming `atc` and writing `loops` — the shapes the lion's own
     /// attack states write, without their art.
+    /// The cooked level, read the way the game reads it: a crown's
+    /// contract is its own record, not this engine's invention, so the
+    /// test reads that record off the shipped bundle.
+    fn zaria() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron"))
+            .expect("cooked ZARIA.01 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+
     fn attack_rows(n: usize, atc: &[(usize, usize)], loops: &[(usize, usize)]) -> StateTimeline {
         StateTimeline {
             state: "A_TEST".to_string(),
@@ -2566,16 +2536,6 @@ mod tests {
             "a share of the picture a second is a walk, not a crawl: {}",
             crossed / ran
         );
-    }
-
-    /// The cooked level, read the way the game reads it: a crown's
-    /// contract is its own record, not this engine's invention, so the
-    /// test reads that record off the shipped bundle.
-    fn zaria() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
     }
 
     /// P4's data path, pinned at the shipped bundle: the level RECORDS

@@ -642,6 +642,10 @@ pub(crate) fn thrown_box(level: &LevelAssets, t: &Thrown) -> (f32, f32, f32, f32
 mod tests {
     use super::*;
     use crate::lion::PHYS_DT;
+    use crate::level_build::throw_state_ticks;
+    use crate::playback::find_timeline;
+    use ll_cook::manifest::Manifest;
+    use std::path::Path;
     use ll_cook::manifest::PointI32;
 
     fn pt(x: i32, y: i32) -> PointI32 {
@@ -971,5 +975,55 @@ mod tests {
             "and a bird whose record wrote none carries nothing"
         );
     }
-}
 
+    /// The fruit is let go at the picture, not at the keypress: the tick
+    /// the game releases on is the tick the window starts drawing the
+    /// LAST frame of the `throw` sheet. Measured off the sheet, frames
+    /// 0..6 of the gesture still carry the 12×13 fruit in the hand (it
+    /// is the same sprite the level's trees hang), and the last two draw
+    /// the arm finished with nothing in it — so the row the art opens
+    /// the hand and the row the physics lets go are one row.
+    #[test]
+    fn the_fruit_is_let_go_as_the_last_picture_of_the_throw_begins() {
+        let m = zaria();
+        let tl = find_timeline(&m.animations, "A_RZUT", "throw")
+            .cloned()
+            .expect("A_RZUT rows");
+        let (rows, release) = throw_state_ticks(&tl);
+        assert_eq!(tl.timeline.len(), 8, "the authored gesture is eight rows");
+        assert!(tl.timeline.iter().all(|(_, d)| *d == 300), "eight rows of 300 ms");
+        assert_eq!(rows, 72, "…played at the state-feed scale this engine uses");
+        assert!(
+            (rows - 9..rows).contains(&release),
+            "the hand opens inside the last row — the empty arm — and not before it"
+        );
+
+        // Driven exactly as the draw path drives a state, frame 7 — the
+        // first empty hand — is on screen from precisely that tick and
+        // from no earlier one. The release is read off the same row
+        // clock on purpose: the two cannot drift apart.
+        let mut a = Animator::new();
+        a.set_timeline(&tl, Tempo::Cycle(rows as f32 * PHYS_DT));
+        let mut first_empty_hand = None;
+        for tick in 1..=rows {
+            if a.advance(PHYS_DT) == tl.timeline.len() - 1 && first_empty_hand.is_none() {
+                first_empty_hand = Some(tick);
+            }
+        }
+        assert_eq!(
+            first_empty_hand,
+            Some(release),
+            "the picture opens the hand at the tick the physics lets go"
+        );
+    }
+
+    /// The cooked level, read the way the game reads it: a crown's
+    /// contract is its own record, not this engine's invention, so the
+    /// test reads that record off the shipped bundle.
+    fn zaria() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron"))
+            .expect("cooked ZARIA.01 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+}
