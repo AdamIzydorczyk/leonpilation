@@ -10,6 +10,43 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-01 — Phase D ran: the engine root emptied into its modules
+
+The structure plan's Phase D (C3–C4, D0–D9) landed as 32 commits — thirty
+`refactor` moves and two `docs` ticks — one box per
+move-set, every one verified green: 398 `#[test]` functions before and
+after each commit, clippy warning-free, `golden.sh` and `accept.sh` diffs
+empty, and — the check this phase actually hung on — each moved block
+diffed byte-identical against a saved copy of the pre-move root, apart
+from `pub(crate)` visibility. The order the plan set: `lib.rs` became the
+library root with `main.rs` a nine-line launcher (C4); `config.rs` took
+the launch surface, `harness.rs` the measurement path, `state.rs` the
+run-state table, `flow.rs` the nineteen flow methods, `world.rs` the
+level's ownership, `level_build.rs` the record readers, `present.rs` the
+frame assembly (D1–D6); the simulation methods and their constants moved
+to the modules that own them in six commits (`[verbs]` `[thrown]`
+`[gadgets]` `[powerups]` `[playback]` `[combat]`) while `physics_tick`,
+`tick_input`, `step_bodies` and `step_machines` stayed with the frame
+loop, because the loop's order is the root's own law (D7); `on_key`'s
+handlers moved to their owners — `lion_key`, `view_key`, `toggle_music` —
+while the dispatch stayed with the state that owns the window and
+`keymap.rs` stayed the table of what a key can mean (D8); sixty-five of
+the root's seventy-eight tests moved to the modules under test, thirteen
+staying where the free helpers they pin are root-owned (D9). Two honest
+deviations, recorded here because the plan asked for them to be said:
+the plan's "~250 lines left behind" was written against the retired
+directory spelling, and the root is ~2.3k lines — the frame loop, `App`,
+the scheduler and the helper tier it names are larger than the plan
+assumed, every one of them listed in `architecture.md`'s seam sentence
+rather than hidden; and `World::load` stayed one constructor (D5's
+splitting clause landed as the six record readers moving, since one
+interleaved constructor cannot be split without rewriting it). The
+`--script`/`--frames` determinism law, the one-window convention and the
+level seam were untouched by every move; the law that the picture and
+the logs are byte-identical is what says so. Outcome docs:
+`architecture.md` §Inside ll_game now states what the root holds and the
+test-module sentence in `testing-and-harness.md` holds as written.
+
 ## 2026-12-01 — The module layout is flat; the directory spelling is retired
 
 The structure plan's D0 decision, taken before Phase D's split runs. It had

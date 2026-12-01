@@ -169,6 +169,22 @@ The seams that matter, as the code states them:
   fixed 120 Hz step; the picture advances by steps counted off the
   simulation, never by wall clock (that frame-rate law is stated once, in
   `engine-conventions.md`).
+  What the scheduler calls lives in the simulation modules — the
+  lion's steps at `lion.rs`'s side, the throw at `thrown.rs`, the
+  machines at `gadgets.rs`, the pushes at `combat.rs`, the supplies
+  and water at `mechanics.rs` (structure plan D7). The root keeps
+  the scheduler itself (`physics_tick`, `tick_input`, `step_bodies`,
+  `step_machines`, `step_animal_throws`, `step_machinery`,
+  `lake_answers_what_it_held`, `lose_a_life`) because the loop's
+  order IS its law, and the short tier of free helpers the plan
+  never assigned an owner — the draw-order and decor laws
+  (`draw_order`, `is_backdrop`, `is_decor`), the pickup-sound
+  reading, the picture-box readers (`frame_box`, `object_picture_box`,
+  `attached_pictures`, `lion_strike_box`), the record readings
+  (`kind_of`, `rides_a_plane`, `creature_states`), `pickup_sound`,
+  `take_presses`, `opens_with_the_frame`, `PRY_PUSH_ROW`. The root's
+  own test module pins exactly those; every other test sits with the
+  module it tests (D9).
 - `world.rs` owns one level's state — the lion, terrain, camera, creatures,
   gadgets, items, sound — and is the unit that loads and unloads whole
   (`World::load`, `World::boot`); the record readers a load asks
@@ -210,11 +226,13 @@ The seams that matter, as the code states them:
   shape (letterbox/zoom); `follow.rs` the follow camera. The physics owns
   where things *are*; these three own what they *look like*.
 
-The planned moves that have NOT happened yet are described honestly in
-"What is built and what is planned" below: chiefly, lifting the frame
-builders still in `lib.rs` into the modules that own them
-(`present.rs`) — as flat module files, as this
-section states.
+The engine-root split of structure plan Phase D is RUN (2026-12-01):
+the launch surface, the run-state table, the screen flow, the level
+ownership, the measurement path, the presentation, the simulation
+methods, the key handlers and the test modules all live where that
+plan put them. What still sits in `lib.rs` is named exactly above —
+the loop, `App`, the scheduler, and the helper tier — and it is the
+root's own law, not a move waiting to happen.
 
 ## Game flow: boot chain, title card, menu, level switch
 
@@ -403,13 +421,25 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   `RunState` table that replaced the old `title`/`film`/`run_ended`
   Options; configuration, the key map, and the level default as data
   (`config.rs`, `keymap.rs`, `levels.ron`); the menu, the boot chain, and
-  the death and level-end hand-backs; the level seam as a green test.
-- Planned, not fact: the split of the engine root. `App` and the frame
-  loop with its dispatch still live in `lib.rs`, the engine
-  root, alongside the root test module; distributing the loop's
-  simulation and key handlers into their owning modules is Phase D, not run yet (`config.rs` took the launch
-  surface, `harness.rs` the measurement path, `state.rs` the run-state
-  table, `flow.rs` the screen flow, `world.rs` the level's ownership, and `present.rs` the frame assembly on 2026-12-01). It lands as **flat module
+  the death and level-end hand-backs; the level seam as a green test;
+  and Phase D (2026-12-01): the engine root emptied into those modules —
+  the library target with a launcher `main.rs`, `config`/`harness`/
+  `state`/`flow`/`world`/`level_build`/`present` taking their named
+  parts, the simulation methods and key handlers to their owners, and
+  sixty-five of the root's seventy-eight tests to the modules they
+  test.
+- Planned, not fact: the two hot functions (`step_fight`, `Lion::step`)
+  and the length ratchet — Phases E and G of the structure plan, not
+  run yet. The engine root itself is not on that list: what still
+  lives in `lib.rs` (the frame loop and `App`, the fixed-step
+  scheduler and its dispatch, the helper tier the seams name above)
+  is the loop's own law; the plan's "~250 lines" target was written
+  against the old directory spelling and, honestly read, means the
+  loop and `App` — which is what is there. The root is ~2.3k lines,
+  not ~250: the frame loop, the scheduler and the root-pinned
+  helpers are larger than the plan assumed, and every one of them
+  is named in the seam list above rather than hidden. It lands as
+  **flat module
   files** — the old **directory** spelling (`app/`, `state/`, `level/`)
   was retired as the target on 2026-12-01 (dated JOURNAL entry), and
   the families this doc draws are its achieved form of P1–P3 plus the
