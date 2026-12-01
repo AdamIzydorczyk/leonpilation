@@ -618,8 +618,39 @@ changes to ll_game internals.
 Skills: `diataxis-docs` (audit + split), `readme-writing` (new entry README),
 `docs-for-ai` (AGENTS.md + self-contained sections), `adr-records`,
 `c4-model` + `mermaid-diagrams` (architecture diagrams).
-- [ ] Inventory README/ROADMAP headings → assign every block to a quadrant
+- [x] Inventory README/ROADMAP headings → assign every block to a quadrant
       (tutorial / how-to / reference / explanation) per Diátaxis.
+      (Audited by a read-only pass, then VERIFIED mechanically (fence-aware
+      scan agrees with every count): README = 10 real headings (H1 + 9 H2 at
+      1,13,22,47,124,192,2602,2697,3265,3272), 6 fence pairs — the giant
+      ```sh fence spans 196→2585 and wraps ~2,300 lines of journal prose as
+      shell comments; 50 stray `#`-prose lines outside fences in runs
+      2902–2904, 3199–3212, 3226–3251, 3255–3263 — these ARE the P7 Exit's
+      "stray H1 leaks", they die with the split. ROADMAP = 7 real headings,
+      zero fences. Spot-check of 10 README commands against Args/cli: none
+      stale, but README never documents `--level/--assets/--config` (the
+      P4/P6 launch surface). The inventory map (kind → destination):
+        R1–12 landing → short README; R13–21 workspace ref → architecture.md
+        R22–46 cook how-to+manifest ref → asset-pipeline.md; R47–68 run+keys
+        → README quickstart; R69–123 harness-flag ref → testing-and-harness.md
+        R124–191 picture-shape law (dated) → rendering-and-camera.md + JOURNAL
+        R192–2585 giant fence: 196–239 recipes → testing-and-harness; the
+        laws (collectibles/water/walls/pickaxe/fight/throw/animals/boxes/
+        lives 241–1633, 2322–2540) → gameplay-mechanics.md; audio laws
+        (Walkman 953–1014, samples/rates/standing 1634–2168, sounds table
+        2602–2696) → audio.md; IS codec 2169–2252 → asset-pipeline;
+        outline/lens 2253–2321 + parallax 2541–2584 + camera 3133–3212 →
+        rendering-and-camera; dated narrative (30 dated lines) → JOURNAL
+        R2586–2601 --script DSL ref → testing-and-harness.md
+        R2697–3132+3213–3225 construction conventions → engine-conventions.md
+        R3226–3263 frame-rate law (duplicated 3×: also 2786–2792) → ONE copy
+        in engine-conventions; R3265–3271 gates/grammar → AGENTS.md
+        RM v0.1/v0.2 dated entries (15–1439) = README duplicates — laws live
+        ONCE in the topic docs, the dated story ONCE in JOURNAL, ROADMAP
+        keeps goals + pointers; RM v0.3+ tables and P5 entry stay.
+      Also noted: the deflation-tempo "built then REJECTED" decision
+      (R2449–2458) reads like ADR material — JOURNAL holds it; no new ADR
+      required by this plan.)
 - [ ] Create `docs/` split by topic: `architecture.md` (with C4/mermaid
       diagrams + ADRs kept under `docs/adr/`), `asset-pipeline.md`,
       `rendering-and-camera.md`, `audio.md`, `gameplay-mechanics.md` (the laws),
