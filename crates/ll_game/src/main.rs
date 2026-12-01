@@ -359,8 +359,9 @@ struct Game {
     walkman_song: Option<u32>,
     /// How long he has stood still doing nothing, and the length of one
     /// pass of `[A_DRAP]`'s own rows — the wait `AC_TIME` ends. The level
-    /// states the number (31 rows of standing and breathing at their own
-    /// pacing); this engine only reads it.
+    /// states the number — `[A_DRAP]`'s row list, whose sum
+    /// `the_levels_stand_is_a_measured_wait_in_fixed_steps` pins — and
+    /// this engine only reads it.
     standing_for: f32,
     standing_cycle: f32,
     /// The lion's authored stone gesture (A_KAMIEN, `seq=stone`) and
@@ -786,9 +787,10 @@ impl Game {
         // The Walkman, and the wait it comes out of. `[A_DRAP]` writes
         // `A_TO_BOR(1)=AC_TIME`: when its own clock runs out and nothing
         // else has asked him for anything, he sits down with a radio. That
-        // clock IS its row list — 31 rows of standing and breathing, which
+        // clock IS its row list — 30 rows of standing and breathing, which
         // the idle art cycles whole — so the wait the level states is one
-        // pass of them, 13.6 s at their own pacing. `[A_TO_BOR]` and
+        // pass of them, 14.5 s at their own pacing (pinned by
+        // `the_levels_stand_is_a_measured_wait_in_fixed_steps`). `[A_TO_BOR]` and
         // `[A_BOR_END]` are art and nothing else (`F=0,0 G=0,0` on every
         // row), so their states run exactly as long as their rows play.
         self.walkman_sit =
@@ -2192,7 +2194,7 @@ impl Game {
         // ENGINE LAW, with the level's own number in it: `[A_DRAP]` raises
         // `A_TO_BOR` on `AC_TIME` — the standing state's clock running out
         // — and that clock is its rows, so the wait is one pass of
-        // `[A_DRAP]`'s own 31 rows (`self.standing_cycle`). Nothing else
+        // `[A_DRAP]`'s own rows (`self.standing_cycle`, 14.5 s at their pacing). Nothing else
         // counts: `[A_DRAP]` is the STANDING state, and walking, climbing,
         // fighting or looking about is some other state's rows.
         if action == Action::Idle {
@@ -2200,6 +2202,21 @@ impl Game {
             if self.standing_cycle > 0.0 && self.standing_for >= self.standing_cycle {
                 self.standing_for = 0.0;
                 lion.start_walkman(self.walkman_sit_ticks, self.walkman_end_ticks);
+                // Said out loud because the frame this happens ON is not
+                // the frame that draws it: `advance_playback` read the
+                // action before this trigger, so THIS frame still shows
+                // the stand and the sit's rows begin on the next one.
+                // The step count is the frame's (the step loop has run
+                // its full batch by now), and the flow test
+                // `a_standing_lion_sits_when_the_levels_own_rows_run_out`
+                // reads this line against the state line of that same
+                // frame to prove the order.
+                log::debug!(
+                    "the level's own wait ends at step {} on frame {}: the sit's \
+                     rows begin next frame",
+                    self.phys_steps,
+                    self.frame_count
+                );
             }
         } else {
             self.standing_for = 0.0;
@@ -2517,7 +2534,7 @@ impl Game {
 
     fn set_lion_playback(
         &mut self,
-        action: Action,
+        picture_action: Action,
         timeline: Option<(StateTimeline, Tempo)>,
         anim_dt: f32,
     ) -> usize {
@@ -2528,14 +2545,19 @@ impl Game {
             lion.animator().set_timeline(&tl, tempo);
         }
         let frame_idx = lion.animator().advance(anim_dt);
-        if self.frame_count.is_multiple_of(60) {
+        // The log names the PICTURE, every frame, not every 60th: the
+        // frame a transition lands on is the interesting one, and
+        // 60-frame sampling walked past the sit's first picture and
+        // reported the STATE instead (P1 review; read by
+        // `a_standing_lion_sits_when_the_levels_own_rows_run_out`).
+        {
             log::debug!(
                 "frame {}: lion x={:.1} y={:.1} vy={:.0} action={:?} frame={frame_idx}",
                 self.frame_count,
                 lion.x,
                 lion.y,
                 lion.vy,
-                action
+                picture_action
             );
         }
         frame_idx
@@ -6018,6 +6040,29 @@ mod tests {
         let text = std::fs::read_to_string(dir.join("manifest.ron"))
             .expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    /// The wait the sit starts on, pinned from the level's own rows
+    /// (P1 review: the frame's picture must be the action the STEP left
+    /// him in, and the only scenario long enough to show that — a lion
+    /// standing past `[A_DRAP]`'s clock — is 14.5 s of standing, which
+    /// no pinned scenario reaches). `init` sets `standing_cycle` from
+    /// exactly this list and `tick_sit_trigger` fires when the
+    /// step-counted standing reaches it; `row_clock_ticks` is the same
+    /// rounding the level's other one-shot states use. The flow test
+    /// `a_standing_lion_sits_when_the_levels_own_rows_run_out` walks up
+    /// to this number.
+    #[test]
+    fn the_levels_stand_is_a_measured_wait_in_fixed_steps() {
+        let m = zaria();
+        let idle = find_timeline(&m.animations, "A_DRAP", "idle")
+            .expect("A_DRAP is the standing state (there is no A_IDLE)");
+        assert_eq!(
+            (idle.timeline.len(), row_clock_seconds(idle)),
+            (30, 14.5),
+            "30 rows of standing and breathing: the level's own number"
+        );
+        assert_eq!(row_clock_ticks(idle), 1_740, "14.5 s at the fixed 120 Hz step");
     }
 
     /// The level writes ammunition: both its birds end their own records

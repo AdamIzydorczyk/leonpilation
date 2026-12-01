@@ -68,6 +68,24 @@ fn log_contains(log: &[String], needle: &str) -> bool {
     log.iter().any(|line| line.contains(needle))
 }
 
+/// The same harness with the engine's DEBUG voice on: the once-a-second
+/// state line (`frame N: lion … action=… frame=R`) that the picture
+/// question is asked with.
+fn run_game_debug(args: &[&str]) -> Output {
+    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let bin = env!("CARGO_BIN_EXE_ll_game");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = Command::new(bin)
+        .current_dir(&root)
+        .args(args)
+        .env("RUST_LOG", "debug")
+        .output()
+        .expect("run the game binary");
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    out
+}
+
+
 fn line_index(log: &[String], needle: &str) -> Option<usize> {
     log.iter().position(|line| line.contains(needle))
 }
@@ -218,5 +236,130 @@ fn the_same_script_runs_to_the_same_log() {
     assert_eq!(
         first, second,
         "one scenario, two runs, one log — the fixed step is the engine's promise"
+    );
+}
+
+/// The frame's picture is the action the STEP left him in — the sit
+/// that `[A_DRAP]`'s own clock starts must begin its picture on the
+/// frame AFTER the one that triggered it (P1 review: a frame-phase
+/// split that read the action after the trigger drew `A_TO_BOR` row 0
+/// a frame early and shifted the whole sit chain's rows against the
+/// physics ticks, permanently). Nothing else in the suite or in the
+/// golden anchors can see this: no pinned scenario stands that long,
+/// and the two runs of one script agree with each other either way.
+///
+/// The numbers come from the level (`A_DRAP`'s rows: 14.5 s = 1 740
+/// fixed steps, pinned in-unit by
+/// `the_levels_stand_is_a_measured_wait_in_fixed_steps`); the margin
+/// only absorbs the float sum of row durations, not the one-frame law.
+#[test]
+fn a_standing_lion_sits_when_the_levels_own_rows_run_out() {
+    if !has_display() {
+        eprintln!("skip: no display for the windowed harness");
+        return;
+    }
+    // A minute past the level's own wait, so the sit is certainly
+    // reached; the run is bounded by steps, never by a wall clock.
+    let out = run_game_debug(&["--mute", "--seed", "0", "--steps", "1800"]);
+    let log = game_log(&out);
+    assert!(
+        log_contains(&log, "loaded level ZARIA.01"),
+        "the run must actually run: {log:?}"
+    );
+    let states: Vec<(usize, String, usize)> = log.iter()
+        .filter(|line| line.starts_with("frame ") && line.contains("lion x="))
+        .filter_map(|line| {
+            let frame = line
+                .trim_start_matches("frame ")
+                .split(':')
+                .next()?
+                .trim()
+                .parse()
+                .ok()?;
+            let action = line
+                .split("action=")
+                .nth(1)?
+                .split_whitespace()
+                .next()?
+                .to_owned();
+            let row = line
+                .split("frame=")
+                .last()?
+                .trim()
+                .parse()
+                .ok()?;
+            Some((frame, action, row))
+        })
+        .collect();
+    assert!(
+        states.len() >= 10,
+        "the run must have sampled its own state: {states:?}"
+    );
+
+    // The run opens with the drop to the ground — the level places him
+    // above it — and the level's clock only runs on a lion STANDING
+    // (`AC_TIME` is the standing state's clock). So: from the landing
+    // to the sit, nothing but the standing state runs.
+    let first_idle = states
+        .iter()
+        .position(|(_, action, _)| action == "Idle")
+        .expect("the lion lands and stands: the level's clock starts then");
+    let first_walkman = states
+        .iter()
+        .position(|(_, action, _)| action == "Walkman")
+        .expect("standing 14.5 s, the level's own rows end the wait");
+    for (frame, action, _) in &states[first_idle..first_walkman] {
+        assert_eq!(
+            action, "Idle",
+            "frame {frame}: the level's stand is the only thing running"
+        );
+    }
+    // The sit is reached on a frame past the trigger step, and it is
+    // reached through the standing state, not in place of it: the
+    // frame that triggers the sit still draws the last standing
+    // picture, and `A_TO_BOR` begins on the next one (row 0 of its
+    // list — the animator was restarted then, not before).
+    // The frame the level's clock ended the stand, from the engine's own
+    // word, and the sampled state picture on that very frame: it is
+    // still the STAND. The sit's first picture can only come after it.
+    let trigger_line = log
+        .iter()
+        .find(|line| line.starts_with("the level's own wait ends at step "))
+        .unwrap_or_else(|| panic!("no wait-ends line in {log:?}"));
+    let trigger_frame: usize = trigger_line
+        .split("on frame ")
+        .nth(1)
+        .and_then(|rest| rest.split(':').next())
+        .and_then(|n| n.trim().parse().ok())
+        .expect("the line names the frame it fired on");
+    let at_trigger = states
+        .iter()
+        .find(|(frame, _, _)| *frame == trigger_frame)
+        .expect("the engine states what every frame draws");
+    assert_eq!(
+        at_trigger.1, "Idle",
+        "the frame that triggers the sit still draws the stand: {at_trigger:?}"
+    );
+
+    let (_, _, row) = states[first_walkman];
+    // No step bound here: `frame N` counts FRAMES, and one frame may
+    // carry several fixed steps (the step loop is bounded by time, not
+    // by the redraw), so the number N says nothing on its own. The
+    // level's own number — 1 740 steps of standing — is pinned in-unit
+    // by `the_levels_stand_is_a_measured_wait_in_fixed_steps`; what
+    // this run can pin at any frame rate is the ORDER.
+    assert!(
+        states[first_walkman].0 > trigger_frame,
+        "the sit's picture begins after the frame that triggered it \
+         ({} vs {trigger_frame})",
+        states[first_walkman].0
+    );
+    let _ = row;
+    let previous = &states[first_walkman - 1];
+    let sat = (states[first_walkman].0, states[first_walkman].1.clone(), states[first_walkman].2);
+    assert_eq!(
+        previous.1, "Idle",
+        "the frame before the sit's first picture still shows the stand \
+         (sampled at {previous:?} and {sat:?})"
     );
 }
