@@ -157,7 +157,7 @@ commit may leave a citation pointing at a deleted file.
   now hits only this plan's own task text and `docs/archive/`, the dated
   records G2 exempts.)
   Commit: `docs[repo][adr]: retire the ADR record; citations name the law's home`
-- [ ] **A4** `docs/JOURNAL.md`: record why the mechanism is retired (single
+- [x] **A4** `docs/JOURNAL.md`: record why the mechanism is retired (single
   owner; the JOURNAL is already the dated decision trail; a second home for a
   decision duplicates it), and the trigger to bring it back: a decision that
   spans two crates, or an irreversible change to `FORMAT_VERSION` / the cooked

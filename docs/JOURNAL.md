@@ -10,6 +10,35 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-01 — The ADR mechanism retired: a decision has one home
+
+The structure plan's §Decisions item 1: retire the ADR mechanism, re-home
+the one record's live laws, delete the record. Done in one push, in the
+plan's own order A1 → A2 → A3. The two live laws now stand in
+`docs/engine-conventions.md` — the feed scale as an argument with one
+home (`rows::TIME_FEED_SCALE`, every call naming its scale, the
+pickaxe's 3.0 included), and the two cycle windows (`rows::loop_rows`
+closed window, `rows::span_loop` span to end of list) kept unfused,
+fusing either being a behaviour change that needs a re-recorded golden
+anchor — each citing its pinning test by name. AGENTS.md, README.md and
+`docs/architecture.md` §Decision homes replace "write an ADR first"
+with the docs-law rule: the law's doc carries the why, and a why that
+is new gets written there and dated here. The record and its directory
+are gone; every citation was rewritten to name the law's home (the
+plan's count of 16 was a measure short: 19 mentions in 8 files).
+
+Why it is retired: single ownership. A decision with two homes drifts —
+the record's laws were already stated in the topic doc and module docs
+that own them, and this JOURNAL is already the dated decision trail. A
+second record is a duplicate of the trail, and its citation count only
+grows.
+
+The trigger that brings the mechanism back: a decision that spans two
+crates or more, or an irreversible change to `FORMAT_VERSION` / the
+cooked contract — any decision with no single doc owning it. If it
+fires, the form is a dated entry here naming the decision and its
+homes — not a new numbering.
+
 ## 2026-12-01 — The structure plan's decisions, all of them, taken before its work
 
 The ask was the plan's §Decisions and nothing else: put every box the
