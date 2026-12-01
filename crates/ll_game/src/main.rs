@@ -297,6 +297,11 @@ struct App {
     /// A whole-screen black for the life's cutscene (the deflation,
     /// as the original plays it: black background, animation centred).
     black_tex: Option<TexId>,
+    /// The ONE texture a cutscene film re-presents its frames into
+    /// (with its size, so a same-sized film reuses it). The renderer's
+    /// cache, kept between cuts like the shared textures above; which
+    /// film is standing, if any, is `RunState`'s to say.
+    film_tex: Option<(TexId, usize, usize)>,
 }
 
 impl App {
@@ -311,6 +316,7 @@ impl App {
             show_bg: false,
             debug_tex: None,
             black_tex: None,
+            film_tex: None,
         }
     }
 
@@ -351,6 +357,7 @@ impl App {
             surface: Some(surface),
             debug_tex: Some(debug_tex),
             black_tex: Some(black_tex),
+            film_tex: None,
         })
     }
 }
@@ -1256,24 +1263,11 @@ struct Game {
     frame_count: u64,
     /// Parsed `--script` scenario, when given.
     script: Option<Script>,
-    /// A cutscene film standing in front of the window: its player,
-    /// and the ONE texture it re-presents frames into (with its size,
-    /// so a same-sized film reuses it). While this is Some the
-    /// simulation waits and the film is the whole frame (`frame_film`).
-    film: Option<films::FilmPlayer>,
-    film_tex: Option<(TexId, usize, usize)>,
-    /// The level's green title card standing in front of the window
-    /// before the level proper (see `show_title` and [`TitleShow`]):
-    /// the authored still and how long it has been held. While this
-    /// is Some the simulation waits and the card is the whole frame,
-    /// exactly as under a film.
-    title: Option<TitleShow>,
-    /// The level's ending has fully played — the window may go.
-    run_ended: bool,
-    /// The level's ending film has been asked for already: the win
-    /// chain says it once, whatever the film then did (played,
-    /// ended, or was not in the bundle at all).
-    win_film: bool,
+    /// Where the run itself stands — the one answer `frame` and
+    /// `on_key` dispatch from, replacing the `title`/`film`/
+    /// `run_ended` Options and the `win_film` flag (REFACTOR-PLAN
+    /// P3). The `[Menu]` the plan lists arrives with P6.
+    run: RunState,
 }
 
 /// The green title card in view: the cooked still as one texture,
@@ -1286,6 +1280,44 @@ struct TitleShow {
     w: u32,
     h: u32,
     held: f32,
+}
+
+/// Where the run stands — the state table `frame` and `on_key`
+/// dispatch from (REFACTOR-PLAN P3). A state here decides only what
+/// the window belongs to and what a key means. It never owns a
+/// clock: a deflation's and a departure's rows are the lion's own
+/// state, exactly as the engine's law has always had them, and the
+/// `Deflating` and `LevelEnd` arms are a mirror derived from that
+/// fact — `sync_run_state` derives it at the top of every frame and
+/// key, so asking the state and asking the lion answer the same.
+/// The combinations the old Option flags could not reach (a deflation
+/// under a title card or a film, a film before the departure) stay
+/// unreachable: one state at a time IS what they now say.
+enum RunState {
+    /// No window, no level: the shape `Game::empty` stands on until
+    /// `resumed` runs `init`. `frame` and `on_key` do nothing here
+    /// that a worldless run could notice.
+    Boot,
+    /// The level's green title card in front of the window (see
+    /// `show_title` and [`TitleShow`]): the simulation waits and the
+    /// card is the whole frame. A still has no audio to end it, so
+    /// its beat — or any key — is all that says when it is read.
+    TitleCard(TitleShow),
+    /// The level owns the window: keys mean the world.
+    Playing,
+    /// A spent life's deflation holds the world: the fixed step runs
+    /// only its countdown, and any fresh key is the state's own
+    /// named way out (`A_DEAD(33)=|K_ANY`).
+    Deflating,
+    /// The level is ending in its OWN two parts: the departure inside
+    /// the world (`asked` false, `film` None), then — asked once,
+    /// the tick its rows run out — the level's ending film standing
+    /// in front of the window (`film` Some). Nothing is let go until
+    /// both are down.
+    LevelEnd { asked: bool, film: Option<films::FilmPlayer> },
+    /// The ending has fully played (or the run was a measurement and
+    /// never framed one): the window may go.
+    Ended,
 }
 
 impl Game {
@@ -1332,11 +1364,7 @@ impl Game {
             last: Instant::now(),
             frame_count: 0,
             script: None,
-            film: None,
-            film_tex: None,
-            title: None,
-            run_ended: false,
-            win_film: false,
+            run: RunState::Boot,
         }
     }
 
@@ -1362,6 +1390,9 @@ impl Game {
             self.world.sound.play_music();
         }
         self.last = Instant::now();
+        // The level exists: the run is standing on it. The title
+        // gate below may raise the card over it.
+        self.run = RunState::Playing;
         // A player who starts this game for real sees the level's OWN
         // green title card first — "ZARIA I pierwsze kroki", authored
         // in the level's own block and cooked into the bundle — and
@@ -1391,35 +1422,53 @@ impl Game {
         // A spent life is deflating (`A_DEAD(33)=|K_ANY`): the state's
         // own named way out is any key at all, and it belongs to the
         // deflation alone — the key that skips it is not also a jump.
-        if self.world.lion.as_ref().is_some_and(|l| l.deflating()) {
-            if fresh && let Some(lion) = &mut self.world.lion {
-                lion.skip_deflation();
+        // The same state table `frame` dispatches from: the state
+        // says what a key MEANS. A deflation's key is its record's
+        // own exit and belongs to it alone — the key that skips a
+        // cut is not also a jump.
+        self.sync_run_state();
+        // The ENDING film's one protection first, while the borrow is
+        // one expression: it must be SEEN for `END_FILM_SEEN` before
+        // any key may take it down (see the chain below).
+        let end_film_unseen = matches!(
+            &self.run,
+            RunState::LevelEnd { asked: true, film: Some(f) }
+                if f.held_secs() < END_FILM_SEEN
+        );
+        match self.run {
+            RunState::Deflating => {
+                if fresh {
+                    if let Some(lion) = &mut self.world.lion {
+                        lion.skip_deflation();
+                    }
+                    self.run = RunState::Playing;
+                }
+                return;
             }
-            return;
-        }
-        // The title card is read or skipped, never watched through
-        // with the world running underneath: any key takes it down,
-        // as the original's chain lets you push through its screens.
-        if self.title.is_some() {
-            if fresh {
-                self.finish_title("skipped");
+            // The title card is read or skipped, never watched through
+            // with the world running underneath: any key takes it down,
+            // as the original's chain lets you push through its screens.
+            RunState::TitleCard(_) => {
+                if fresh {
+                    self.finish_title("skipped");
+                }
+                return;
             }
-            return;
-        }
-        // A film is played or skipped, never watched through with the
-        // world running underneath: any key ends the one that stands,
-        // as the original's chain lets you push through its films —
-        // except the level's ENDING film, which gets seen for at least
-        // a beat first: it starts seconds after a fight the player is
-        // still pressing keys through, and it is the level's last
-        // picture. This engine's number, not a record's.
-        if self.film.is_some() {
-            if fresh && !(self.win_film
-                && self.film.as_ref().is_some_and(|f| f.held_secs() < END_FILM_SEEN))
-            {
-                self.finish_film("skipped");
+            // A film is played or skipped, never watched through with
+            // the world running underneath: any key ends the one that
+            // stands, as the original's chain lets you push through
+            // its films — except the level's ENDING film, which gets
+            // seen for at least a beat first: it starts seconds after
+            // a fight the player is still pressing keys through, and
+            // it is the level's last picture. This engine's number,
+            // not a record's.
+            RunState::LevelEnd { film: Some(_), .. } => {
+                if fresh && !end_film_unseen {
+                    self.finish_film("skipped");
+                }
+                return;
             }
-            return;
+            _ => {}
         }
         match code {
             KeyCode::ArrowLeft | KeyCode::KeyA => self.left_held = down,
@@ -1553,25 +1602,27 @@ impl Game {
         let dt = self.last.elapsed().as_secs_f32().min(0.05);
         self.last = Instant::now();
 
-        // A title card standing in front of the window IS the frame,
-        // exactly as a film's: no input reaches the world, no physics
-        // runs, the level is not drawn. It is a still, so its own
-        // beat (and a key) is all that says when it ends; updating
-        // `last` above keeps the first world frame after it honest
-        // about time, and nothing accumulated while the card spoke.
-        if self.title.is_some() {
-            self.frame_title(dt);
-            return;
-        }
-
-        // A film standing in front of the window IS the frame: no
-        // input reaches the world, no physics runs, the level is not
-        // drawn. Its own audio clock says which frame shows; updating
-        // `last` above keeps the first world frame after it honest
-        // about time, and nothing accumulated while the film spoke.
-        if self.film.is_some() {
-            self.frame_film();
-            return;
+        // The state table. A title card or a film standing in front
+        // of the window IS the frame: no input reaches the world, no
+        // physics runs, the level is not drawn; updating `last` above
+        // keeps the first world frame after a cut honest about time,
+        // and nothing accumulated while the cut spoke. `Playing`,
+        // `Deflating` and `LevelEnd`-without-a-film all fall through
+        // to the world below — deflation's frozen step and the
+        // ending's unhurried one are the fixed step's own business
+        // (`physics_tick`, `sim_stop`), not extra states of the loop.
+        self.sync_run_state();
+        match self.run {
+            RunState::Boot => return,
+            RunState::TitleCard(_) => {
+                self.frame_title(dt);
+                return;
+            }
+            RunState::LevelEnd { film: Some(_), .. } => {
+                self.frame_film();
+                return;
+            }
+            _ => {}
         }
 
         // Read before the field borrows below, and ONCE: the step the
@@ -3124,15 +3175,28 @@ impl Game {
         // run, which never frames itself, without one — the game
         // lets go of the window (ROADMAP: the end-of-run framing
         // comes with the menu and the next level).
-        if self.world.lion.as_ref().is_some_and(|l| l.departed()) && !self.run_ended {
-            if self.plays_films() && !self.win_film {
-                self.win_film = true;
-                self.start_film(FILM_LEVEL_END);
-            } else if !self.plays_films() || self.film.is_none() {
-                log::info!("the level's end has played: the game lets go of the window");
-                self.world.sound.stop_music();
-                self.run_ended = true;
+        // The win chain belongs to the LevelEnd state: `asked` is its
+        // once-only memory (the old `win_film` flag), and no branch
+        // reads it after `Ended`. Same clauses, same frame-by-frame
+        // walk: ask the film once, let go only when it stands down
+        // (or was never in the bundle, or this is a measurement run
+        // that frames nothing).
+        if !self.world.lion.as_ref().is_some_and(|l| l.departed()) {
+            return;
+        }
+        let (asked, film_down) = match &self.run {
+            RunState::LevelEnd { asked, film } => (*asked, film.is_none()),
+            _ => return,
+        };
+        if self.plays_films() && !asked {
+            if let RunState::LevelEnd { asked, .. } = &mut self.run {
+                *asked = true;
             }
+            self.start_film(FILM_LEVEL_END);
+        } else if !self.plays_films() || film_down {
+            log::info!("the level's end has played: the game lets go of the window");
+            self.world.sound.stop_music();
+            self.run = RunState::Ended;
         }
     }
 
@@ -3142,10 +3206,29 @@ impl Game {
     /// under a step target — and no pinned scenario reaches it,
     /// because none of them beats the level's last animal.
     fn ending_level(&self) -> bool {
-        !self.run_ended
-            && self.world.lion
-                .as_ref()
-                .is_some_and(|l| l.departing() || l.departed())
+        matches!(self.run, RunState::LevelEnd { .. })
+    }
+
+    /// Derive `Deflating` and `LevelEnd` from the only clocks they
+    /// describe — the lion's own state — at the top of every frame
+    /// and key, which is exactly when the old code re-probed
+    /// `lion.deflating()` and `lion.departing()`. The mirror is read
+    /// from the fact, never kept beside it: the state owns its rows,
+    /// the run only records what they mean for the window. The
+    /// old code could not reach a deflation under a cut or a
+    /// departure before the end; one state per run says so.
+    fn sync_run_state(&mut self) {
+        let (deflating, departing) = self.world.lion.as_ref().map_or(
+            (false, false),
+            |l| (l.deflating(), l.departing() || l.departed()),
+        );
+        match self.run {
+            RunState::Playing if deflating => self.run = RunState::Deflating,
+            RunState::Deflating if !deflating => self.run = RunState::Playing,
+            RunState::Playing | RunState::Deflating
+                if departing => self.run = RunState::LevelEnd { asked: false, film: None },
+            _ => {}
+        }
     }
 
     /// Whether this launch may frame the game with films: only a
@@ -3186,14 +3269,14 @@ impl Game {
         };
         let tex = renderer.upload_rgba("title", w, h, &img.into_raw());
         log::info!("the level's title card stands: {png} at {w}x{h}");
-        self.title = Some(TitleShow { tex, w, h, held: 0.0 });
+        self.run = RunState::TitleCard(TitleShow { tex, w, h, held: 0.0 });
     }
 
     /// The title card's frame: the still drawn into the whole window
     /// like a film's presentation, and ended when its beat has run —
     /// the only clock a still can have is the wall's.
     fn frame_title(&mut self, dt: f32) {
-        let Some(show) = self.title.as_mut() else { return };
+        let RunState::TitleCard(show) = &mut self.run else { return };
         show.held += dt;
         let (tex, w, h) = (show.tex, show.w, show.h);
         let over = show.held >= TITLE_BEAT;
@@ -3249,7 +3332,8 @@ impl Game {
     /// The title card is down — its beat ran, or a key took it. The
     /// level's tune starts with the level it was holding back.
     fn finish_title(&mut self, how: &str) {
-        if self.title.take().is_some() {
+        if matches!(self.run, RunState::TitleCard(_)) {
+            self.run = RunState::Playing;
             log::info!("the level's title card {how}");
             if self.music_on {
                 self.world.sound.play_music();
@@ -3307,15 +3391,18 @@ impl Game {
         let Some(renderer) = &mut self.app.renderer else {
             return;
         };
-        let tex = match self.film_tex {
+        let tex = match self.app.film_tex {
             Some((t, w, h)) if w == width && h == height => {
                 renderer.update_rgba(t, &first);
                 t
             }
             _ => renderer.upload_rgba(&name, width as u32, height as u32, &first),
         };
-        self.film_tex = Some((tex, width, height));
-        self.film = Some(player);
+        self.app.film_tex = Some((tex, width, height));
+        // The player belongs to the state that can stand a film.
+        if let RunState::LevelEnd { film, .. } = &mut self.run {
+            *film = Some(player);
+        }
     }
 
     /// The film's own frame: re-present as its clock turns, draw it
@@ -3326,19 +3413,21 @@ impl Game {
     /// bundle for the GAME's end, which this build does not reach
     /// (2026-11-30, the user: no end-of-game film after this level).
     fn frame_film(&mut self) {
-        if let Some(player) = &mut self.film
+        let RunState::LevelEnd { film, .. } = &mut self.run else { return };
+        if let Some(player) = film.as_mut()
             && let Some(rgba) = player.next_rgba()
-            && let (Some(renderer), Some((tex, _, _))) = (&mut self.app.renderer, self.film_tex)
+            && let (Some(renderer), Some((tex, _, _))) =
+                (&mut self.app.renderer, self.app.film_tex)
         {
             renderer.update_rgba(tex, &rgba);
         }
-        let over = self.film.as_ref().is_some_and(films::FilmPlayer::finished);
+        let over = film.as_ref().is_some_and(films::FilmPlayer::finished);
         let (Some(window), Some(renderer), Some(surface), Some((tex, _, _)), Some((w, h))) = (
             self.app.window.clone(),
             &mut self.app.renderer,
             &self.app.surface,
-            self.film_tex,
-            self.film.as_ref().map(films::FilmPlayer::size),
+            self.app.film_tex,
+            film.as_ref().map(films::FilmPlayer::size),
         ) else {
             return;
         };
@@ -3376,11 +3465,14 @@ impl Game {
     /// level's OWN ending film: there the game is letting go, and a
     /// frame of tune before the window closes is not a thing to hear.
     fn finish_film(&mut self, how: &str) {
-        if let Some(player) = self.film.take() {
+        let RunState::LevelEnd { asked, film } = &mut self.run else { return };
+        if let Some(player) = film.take() {
             log::info!("the film {} {how}", player.name);
             self.world.sound.stop_film(&player.name);
         }
-        if self.music_on && !self.win_film {
+        // A film that is NOT the level's ending hands the tune back
+        // with the level; after the ending the game is letting go.
+        if self.music_on && !*asked {
             self.world.sound.play_music();
         }
     }
@@ -5122,7 +5214,7 @@ impl ApplicationHandler for Game {
             }
             WindowEvent::RedrawRequested => {
                 self.frame();
-                if self.done() || self.run_ended {
+                if self.done() || matches!(self.run, RunState::Ended) {
                     event_loop.exit();
                 } else if let Some(window) = &self.app.window {
                     // Wayland only sends the next RedrawRequested after we
