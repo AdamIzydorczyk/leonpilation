@@ -397,13 +397,12 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   Options; configuration, the key map, and the level default as data
   (`config.rs`, `keymap.rs`, `levels.ron`); the menu, the boot chain, and
   the death and level-end hand-backs; the level seam as a green test.
-- Planned, not fact: the split of the engine root. `App`, the frame
-  builders and the dispatch still live in `lib.rs`, the engine
-  root, alongside the root test module; moving them
-  out to
-  `present.rs` and the distributed handlers is Phase D, not run yet (`config.rs` took the launch
+- Planned, not fact: the split of the engine root. `App` and the frame
+  loop with its dispatch still live in `lib.rs`, the engine
+  root, alongside the root test module; distributing the loop's
+  simulation and key handlers into their owning modules is Phase D, not run yet (`config.rs` took the launch
   surface, `harness.rs` the measurement path, `state.rs` the run-state
-  table, `flow.rs` the screen flow, and `world.rs` the level's ownership on 2026-12-01). It lands as **flat module
+  table, `flow.rs` the screen flow, `world.rs` the level's ownership, and `present.rs` the frame assembly on 2026-12-01). It lands as **flat module
   files** — the old **directory** spelling (`app/`, `state/`, `level/`)
   was retired as the target on 2026-12-01 (dated JOURNAL entry), and
   the families this doc draws are its achieved form of P1–P3 plus the

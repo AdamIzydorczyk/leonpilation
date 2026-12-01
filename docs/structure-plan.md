@@ -421,12 +421,21 @@ With D0 taken, the rest of this phase is the split itself.
   frame builders; imports followed in `view`/`combat`/`entities`/
   `harness`/`flow`/`state`/tests. Seam list updated. 398 tests
   before and after.)
-- [ ] **D6** Presentation: `lion_playback`, `set_lion_playback`,
+- [x] **D6** Presentation: `lion_playback`, `set_lion_playback`,
   `placement_sprites`, `backdrop_sprites`, `air_and_ground_sprites`,
   `build_frame`, `figure_and_interface`, `backdrop_tiles`/`backdrop_anchor`/`plane_shift`,
   `lion_sheet_name`/`lion_sheet`/`lion_body`/`row_art_state` → `present.rs`
   ("what things look like"). ~700 lines.
   `refactor[game][present]: the frame assembles in present`
+  (Landed 2026-12-01: all fourteen named functions — the seven picture
+  methods of `impl Game`, re-wrapped as an `impl Game` block in
+  `present.rs`, and the seven free sprite/sheet/parallax readers —
+  moved verbatim; byte-pure against the pre-move root apart from
+  `pub(crate)`, as diffed. `BLINK_TICKS` moved with the blink pass
+  that reads it, as `SCRIPT_SETTLE_TICKS` did. The present header now
+  states the frame-assembly home; imports followed in `combat`,
+  `harness` and the root, and the root's test module gained the
+  private readers it tests. 398 tests before and after.)
 - [ ] **D7** Simulation methods and the free functions that already have a
   owner: `step_lion`/`step_verbs`/`step_bodies`/`step_machines`/`physics_tick`/`tick_input`/`restart_fresh_pose`/`reset_lion`;
   `start_throw`/`step_throws`/`thrown_box` → `thrown.rs`;

@@ -23,8 +23,9 @@ use crate::powerups::{ARMOR_TOUCH, Draw, Effect, Powers};
 use crate::sound;
 use crate::level_build::{find_timeline, world_size};
 use crate::rows::{row_start_ticks, state_ticks, Tempo, TIME_FEED_SCALE};
+use crate::present::lion_body;
 use crate::{
-    animal_left_behind, boxes_hit, grant, kind_of, lion_body, lion_strike_box,
+    animal_left_behind, boxes_hit, grant, kind_of, lion_strike_box,
     lose_a_life, object_picture_box, object_state_timeline, power_effects,
     push_lion_off_bodies,
 };

@@ -20,9 +20,8 @@ use crate::present::{
     actor_sprite, build_water_tracks, lion_sprite, object_sprite, sheet_frame, swimmer_sprites,
 };
 use crate::terrain;
-use crate::{
-    Game, backdrop_tiles, creature_states, draw_order, ground_line_sprites, is_decor,
-};
+use crate::present::backdrop_tiles;
+use crate::{Game, creature_states, draw_order, ground_line_sprites, is_decor};
 
 /// The settle after a scripted scenario, in physics ticks.
 ///
