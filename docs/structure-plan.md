@@ -280,7 +280,7 @@ rename is a `docs`+`test` commit that fixes the citations too.
   `docs/testing-and-harness.md`.)
   Commits: `refactor[game][lion]: the lion's tests move to their own file`
   (+ the same for `creatures`)
-- [ ] **C4** **DECIDE.** Library target: `crates/ll_game/src/lib.rs` with
+- [x] **C4** **DECIDE.** Library target: `crates/ll_game/src/lib.rs` with
   `pub mod` for the engine modules, `main.rs` reduced to argument parsing and
   `ll_game::run()`. It buys in-process engine tests and lets the **four**
   hardcoded reference-tree paths (`ll_format/tests/is.rs:58`,
@@ -293,6 +293,17 @@ rename is a `docs`+`test` commit that fixes the citations too.
   wider `pub`
   surface. Do it for harness portability, not for tidiness; if declined, skip
   it and keep the hardcoded paths as a known limitation.
+  (Landed 2026-12-01. `lib.rs` is the engine root: it carries every
+  module as `pub mod`, the whole run frame that sat in `main.rs`
+  (byte-identical apart from `fn main` → `pub fn run`, `struct Args`
+  → `pub struct Args` — the `pub` is required: `levels::bundle` and
+  `config::Launch::resolve` name `Args` in `pub` signatures), and
+  `run()` in exactly the old `main()`'s order — logger, then
+  `Args::parse()`, then the run — so no observable order moved.
+  `main.rs` is 8 lines: `fn main() { ll_game::run() }`. The only
+  `pub` at the root is `run` and `Args`; modules keep their own
+  surfaces. The AGENTS.md "truth is `Args`" line and the flag table's
+  home now name `lib.rs` — D1 moves it again to `config.rs`.)
   Commit: `refactor[game]: a library target for the engine, main as the launcher`
 
 C3 is pure movement: identical test names, counts and output is the check. The

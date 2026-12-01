@@ -39,7 +39,7 @@ fn line_index(log: &[String], needle: &str) -> Option<usize> {
     log.iter().position(|line| line.contains(needle))
 }
 
-/// The measurement law (main.rs `plays_films`): a `--script`/`--steps`
+/// The measurement law (the library root's `plays_films`): a `--script`/`--steps`
 /// run is a measurement of the level — no title card stands, no film
 /// frames it. The README's whole scenario catalog relies on the pinned
 /// pictures NOT moving; this is that promise as a test.

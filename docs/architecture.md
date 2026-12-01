@@ -92,14 +92,15 @@ additions to the schema bump the version and carry `#[serde(default)]`;
 The refactor's target (phases P1–P3, the archived plan at
 `docs/archive/REFACTOR-PLAN.md`) listed these families as
 **directories** (`app/`, `state/`, `level/`, …). The tree holds
-them as **flat module files** declared from `main.rs`. The families are
-real; the directories are not. This diagram draws the modules as the
-directory reads — no aspiration.
+them as **flat module files** declared from the engine's library
+root, `lib.rs`; the binary root `main.rs` is a launcher that calls
+`ll_game::run()`. The families are real; the directories are not.
+This diagram draws the modules as the directory reads — no aspiration.
 
 ```mermaid
 flowchart TD
     subgraph runframe ["Run frame"]
-        MAIN["main.rs"]
+        MAIN["lib.rs — run frame"]
     end
     subgraph launch ["Launch and input as data"]
         CONFIG["config.rs"]
@@ -152,7 +153,8 @@ flowchart TD
 
 The seams that matter, as the code states them:
 
-- `main.rs` holds three cooperating structures and the state table.
+- `lib.rs`, the engine's root, holds three cooperating structures and
+  the state table.
   `Args` is the launch surface (the truth of every flag — invent no
   others). `App` owns the window, the renderer, the shared textures, the
   `KeyMap`, and the resolved `config::Launch`; it outlives every level.
@@ -182,13 +184,13 @@ The seams that matter, as the code states them:
 
 The planned moves that have NOT happened yet are described honestly in
 "What is built and what is planned" below: chiefly, lifting `App` /
-`World` / `RunState` out of `main.rs` into the §5 directories.
+`World` / `RunState` out of `lib.rs` into the §5 directories.
 
 ## Game flow: boot chain, title card, menu, level switch
 
 A run's flow is a state machine with an unusual law: **a state owns only
 who holds the window and what a key means — it never owns a clock.** The
-`RunState` enum in `main.rs` is the table `frame()` and `on_key()`
+`RunState` enum in `lib.rs` is the table `frame()` and `on_key()`
 dispatch from; `Deflating` and `LevelEnd` are *mirrors* derived by
 `sync_run_state()` at the top of every frame and key from the lion's own
 rows, so asking the state and asking the lion always answer the same.
@@ -374,13 +376,13 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   the death and level-end hand-backs; the level seam as a green test.
 - Planned, not fact: the §5 **directory** layout. `app/` and `state/` do
   not exist; `App`, `World`, `Game`, `RunState`, and `Args` still live in
-  `main.rs` alongside the frame loop and the in-module test suite. The
-  module families the diagram draws are the achieved form of P1–P3, not
-  their final spelling. An options screen and key-rebind UI are v0.2
-  scope, not written. ZARIA.02 is cooked but unregistered until v0.3 gives
-  it its animals. This documentation split is itself the phase in flight:
-  the README still carries most of the laws, and the sibling topic docs
-  are being written now.
+  `lib.rs`, the engine root, alongside the frame loop and the in-module
+  test suite. The module families the diagram draws are the achieved form
+  of P1–P3, not their final spelling. An options screen and key-rebind UI
+  are v0.2 scope, not written. ZARIA.02 is cooked but unregistered until
+  v0.3 gives it its animals. This documentation split is itself the phase
+  in flight: the README still carries most of the laws, and the sibling
+  topic docs are being written now.
 
 ## Decision homes
 

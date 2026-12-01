@@ -80,7 +80,7 @@ not come round with the cycle), while `rows::span_loop` spans to the END of the 
 water, boulders — their authored trailing rest rows ARE the pause between cycles). The two cycle
 windows stay unfused; fusing one is a behaviour change that needs a re-recorded golden anchor.
 Each window is pinned by its own test: `the_walkman_wait_cycles_only_the_rows_its_own_jump_asks`
-(`ll_game`'s `main.rs` test module) holds the closed window, and
+(`ll_game`'s library-root test module) holds the closed window, and
 `a_dying_body_repeats_the_rows_its_own_death_asks_for` (`creatures.rs`'s test module) holds the
 span — the bird stays under its parachute, never standing and tumbling mid-fall.
 
