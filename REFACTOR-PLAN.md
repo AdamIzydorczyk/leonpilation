@@ -267,8 +267,13 @@ Skills: `refactoring`, `modular-monolith`, `clean-code`, `rust-skills`
       anchors unchanged. What serves bodies rather than blows stayed in
       main.rs (lion_body, boxes_hit, push_lion_off_bodies, row clocks —
       P2 homes those).)
-- [ ] `entities` module: `Balloon`, `SurpriseBox`, `Crown`, `WindUp`,
+- [x] `entities` module: `Balloon`, `SurpriseBox`, `Crown`, `WindUp`,
       `ChiselPass`, `SwimmerPart` out of main.rs (pair with `powerups`/`items`).
+      (Landed as a378fd6, verified pure move — 22 blocks diff-check visibility
+      only. SwimmerPart went with `present` (5c1a608): its water-line split is
+      picture, not entity. object_animator, power_effects/grant and
+      animal_left_behind stay until their owners (P2 playback, powers, combat)
+      are drawn.)
 - [ ] `level_build` module: `init()`'s per-world construction + the
       classification predicates → one ownership pass producing owned entities
       (kills the `machine_owns` scatter).
