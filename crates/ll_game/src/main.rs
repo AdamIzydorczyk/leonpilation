@@ -706,15 +706,12 @@ impl World {
     }
 
     /// Everything `init` built from the level's records — the whole
-    /// load of one level, asked through the window side's renderer.
-    /// A level reload is one call: build a new `World`, swap it in,
-    /// the window and the renderer stand (REFACTOR-PLAN P3).
-    fn load(app: &mut App) -> Result<Self> {
-        let args = &app.args;
-        let renderer = app
-            .renderer
-            .as_mut()
-            .ok_or_else(|| anyhow::anyhow!("World::load wants App::new first"))?;
+    /// load of one level. It asks for a renderer and a zoom, not for
+    /// a window: a level reload is one call, build a new `World` and
+    /// swap it in, and the window stands (REFACTOR-PLAN P3 — the
+    /// offscreen load test `a_level_comes_and_goes...` proves the
+    /// headless half).
+    fn load(args: &Args, zoom: f32, renderer: &mut Renderer) -> Result<Self> {
         let mut wd = World::boot(args);
         let level = assets::load(renderer, &args.assets)?;
         wd.water_tracks = build_water_tracks(&level);
@@ -1212,7 +1209,7 @@ impl World {
         // about.
         wd.sound = sound::Sound::open(&args.assets, &level.manifest, args.mute);
         let (ww, wh) = world_size(&level);
-        let (vw, vh) = cam_view(args.world_view, app.zoom, (ww, wh));
+        let (vw, vh) = cam_view(args.world_view, zoom, (ww, wh));
         let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh);
 
         wd.level = Some(level);
@@ -1379,7 +1376,13 @@ impl Game {
             .map(Script::parse)
             .transpose()
             .map_err(|e| anyhow::anyhow!("--script: {e}"))?;
-        self.world = World::load(&mut self.app)?;
+        let renderer = self
+            .app
+            .renderer
+            .as_mut()
+            .ok_or_else(|| anyhow::anyhow!("init: App::new first"))?;
+        let (args, zoom) = (&self.app.args, self.app.zoom);
+        self.world = World::load(args, zoom, renderer)?;
         // The level's tune starts with the level — and the level
         // starts when its title card comes down: a launch that will
         // open with the card holds the tune back until the card is
@@ -8288,6 +8291,32 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
         let level = assets::load(&mut renderer, &dir).expect("the cooked bundle loads");
         Some((renderer, level))
+    }
+
+    /// P3's Exit, made checkable: a level comes and goes while the
+    /// window is nowhere in the picture. `World::load` asks a
+    /// renderer and a zoom — not an `App`, not a window — and the
+    /// second load is the point: the first `World` owned nothing the
+    /// next one needs. A level switch (P6's menu) is exactly these
+    /// two calls with the window standing outside them.
+    #[test]
+    fn a_level_comes_and_goes_with_the_window_nowhere_in_it() {
+        let Ok(mut renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
+        let args = Args::parse_from(["ll-game", "--assets", dir.to_str().unwrap()]);
+        let first =
+            World::load(&args, args.zoom, &mut renderer).expect("the level loads offscreen");
+        assert!(first.level.is_some() && first.lion.is_some() && first.terrain.is_some());
+        assert!(!first.creatures.is_empty(), "the level's animals come with it");
+        let animals = first.creatures.len();
+        drop(first);
+        let again = World::load(&args, args.zoom, &mut renderer)
+            .expect("a second load through the SAME renderer");
+        assert_eq!(again.creatures.len(), animals, "one level reads the same every time");
+        // And the renderer stands on, ready for the next picture.
+        let _keep = renderer.upload_rgba("the-renderer-stands", 1, 1, &[0, 0, 0, 255]);
     }
 
     /// The belt law as a list (P0 characterization for the present
