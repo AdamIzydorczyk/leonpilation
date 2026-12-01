@@ -1,0 +1,279 @@
+//! The one time a level becomes a world: everything the engine builds
+//! from the cooked manifest before the first tick, and the single
+//! classification that says who drives each placement (REFACTOR-PLAN
+//! P1: `level_build`, absorbing the `machine_owns` scatter).
+
+use std::collections::BTreeSet;
+
+use ll_cook::manifest::{Manifest, PlacedObject, Region, StateTimeline};
+
+use crate::assets::{self, LevelAssets};
+use crate::creatures::{self, Creature};
+use crate::entities::is_surprise_box;
+use crate::gadgets::{self, Gadget};
+use crate::lion::{Animator, Tempo, Water};
+use crate::mechanics::{Boulder, Supply, Waterfall};
+use crate::present;
+use crate::terrain::Wall;
+use crate::{find_timeline, row_ticks};
+
+/// Who drives a placement — the ONE answer, computed once when the
+/// level is built (REFACTOR-PLAN P1: this is what replaces the
+/// `machine_owns` scatter). Every builder, animator and draw pass
+/// below asks this same table, so a placement can never be driven
+/// twice or not at all. The two questions the fold answers are the
+/// ones these docs state:
+/// Which of the level's machines owns a placement, if any: the lake or
+/// one of its boulders. Those answer to `mechanics`, not to the
+/// generic object playback.
+/// Whether the set-piece machine owns this placement — the one answer
+/// to who drives it, asked both when the machines are built and when
+/// the plain object animator is kept away from what they drive. The
+/// lake, the boulders and the animals have bodies of their own, and so
+/// does a crown: leaving it to the machine armed the machine (its
+/// `A_IDLE` is gated) and then nothing moved it, so the crown's twist
+/// ran on an animator the placement never had.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Owner {
+    /// An animal: its `Creature` body drives it.
+    Actor,
+    /// The lake: `mechanics::Supply` drives it.
+    Lake,
+    /// A boulder of the cliff head: `mechanics::Boulder` drives it.
+    Boulder,
+    /// A set-piece machine: a `Gadget` — the answer `machine_owns`
+    /// used to give, now stated once.
+    Machine,
+    /// A crown: `Crown` is its owner, but it draws through the
+    /// placement's own animator — its `A_TWIST` IS that list's rows.
+    Crown,
+    /// Everything else: its baked idle loop, when it has one.
+    Plain,
+}
+
+pub(crate) fn owner_of(obj: &PlacedObject) -> Owner {
+    if creatures::is_actor(obj) {
+        Owner::Actor
+    } else if Supply::is_water(obj) {
+        Owner::Lake
+    } else if Boulder::is_boulder(obj) {
+        Owner::Boulder
+    } else if is_crown(obj) {
+        Owner::Crown
+    } else if gadgets::is_gadget(obj) {
+        Owner::Machine
+    } else {
+        Owner::Plain
+    }
+}
+
+pub(crate) fn ownership(objects: &[PlacedObject]) -> Vec<Owner> {
+    objects.iter().map(owner_of).collect()
+}
+
+/// The animals, read off the placements at load — the one pass both
+/// the window and the `--shot` view build through.
+pub(crate) fn actors(level: &assets::LevelAssets) -> Vec<Creature> {
+    level
+        .manifest
+        .objects
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| owner_of(o) == Owner::Actor)
+        .filter_map(|(i, o)| {
+            let anim_i = o.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
+            let frame = present::sheet_frame(level, &o.anims[anim_i].sheet, creatures::rest_frame(o))?;
+            Creature::from_placed(i, o, (frame.w as i32, frame.h as i32))
+        })
+        .collect()
+}
+
+
+/// The level's set-piece machines, read off its placements: everything
+/// whose REST state waits behind a gate (`gadgets::is_gadget`) and
+/// that no other body of this engine already owns — the lake and the
+/// boulders answer to `mechanics`, an animal's gated death row
+/// belongs to its own `Creature` body (see `is_gadget` for why that
+/// one is not a machine), and a crown is driven by `Crown` below.
+pub(crate) fn level_gadgets(objects: &[PlacedObject], owners: &[Owner]) -> Vec<Gadget> {
+    objects
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| owners[*i] == Owner::Machine)
+        .filter_map(|(i, o)| Gadget::from_placed(i, o))
+        .collect()
+}
+
+/// The level's crown placements (`KORONA`). A crown's `A_IDLE` really
+/// IS gated — `K_NEVER`, held until the engine says — so the data
+/// alone reads it as a wound machine, and the machine is exactly what
+/// kept it from moving: it draws the rest frame and waits for a
+/// contact its families have no handler for, while `Crown` below ran
+/// the twist on the placement's own animator. One owner per placement:
+/// the crown's is `Crown`, which is what its record describes —
+/// `A_IDLE`'s only transition is `A_TWIST` raised by `K_GEN1`.
+pub(crate) fn is_crown(obj: &PlacedObject) -> bool {
+    obj.kind.eq_ignore_ascii_case("KORONA")
+}
+
+/// The walls this level's physics asks of every mover: the records of the
+/// file its own `blokady=` entry names (`zar.blk` for ZARIA.01 — the
+/// world's two faces, one wall inside the third waterfall's column from
+/// y=341 to 459, and three at the cliff top behind the boulders). What
+/// each covers is the record's own arithmetic: `x`, its top `y`, and how
+/// far down it runs. The engine has no walls of its own; a level that
+/// names no file has none.
+pub(crate) fn level_walls(level: &LevelAssets) -> Vec<Wall> {
+    level
+        .manifest
+        .walls
+        .iter()
+        .map(|b| {
+            let (x, top, bottom) = ll_format::blk::face(&ll_format::blk::Blockade {
+                x: b.x,
+                y: b.y,
+                len: b.len,
+            });
+            Wall { x: x as f32, top: top as f32, bottom: bottom as f32 }
+        })
+        .collect()
+}
+
+/// The authored crown lines of every PALMA placement. Split out so
+/// the selection rule is testable without loaded assets.
+pub(crate) fn palm_crowns(
+    objects: &[PlacedObject],
+) -> Vec<Vec<ll_cook::manifest::PointI32>> {
+    objects
+        .iter()
+        .filter(|o| o.kind.eq_ignore_ascii_case("PALMA") && o.collision.len() >= 2)
+        .map(|o| o.collision.clone())
+        .collect()
+}
+
+/// Palms are platforms in the original — literally: each placement
+/// carries an authored `1 x,y;x,y` collision line (the crown surface),
+/// resolved to world coordinates by the cook. Every PALMA here has
+/// one, so its crown is exactly what the lion stands on — plain
+/// one-way surfaces, jumped onto like every other terrace here. The
+/// authored crowns chain the pond (549 rock → 475 → 380 → 320):
+/// all of them hold the lion; the jump is tuned to clear those
+/// authored 95 px rises (see `lion` module docs).
+pub(crate) fn palm_platforms(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::PointI32>> {
+    palm_crowns(&level.manifest.objects)
+}
+
+/// The animator a placement draws itself with while nothing else owns it
+/// — an animal, a machine or a piece of the level's machinery has its own
+/// state machine (`creatures::is_actor`, `machine_owns`, `machinery_of`).
+/// Its first state is its rest state and its row list is its picture.
+///
+/// ONE EXCEPTION, and it is a shared clock. A question-mark box TURNS:
+/// its `A_IDLE` is 31 rows of 200 at the row clock — row for row what
+/// the level's crown writes for the turn it makes once the lion reaches
+/// it (`A_TWIST`, `Crown`) — and a crown's turn is run at the state-feed
+/// clock (`crown_twist_seconds`, `creatures::anim_seconds`) while a prop's
+/// rest loop plays the milliseconds exactly as written. Read that way the
+/// box turned four times slower than the crown whose picture it is (the
+/// user, 2026-11-30: "increasing rotation of question mark suprise box,
+/// to pace like activated checkpoint crown"). One turn clock for both: the
+/// box cycles its own rows in exactly the seconds the crown's twist comes
+/// to, and neither number is invented — both are sums of the rows the
+/// level wrote.
+pub(crate) fn object_animator(obj: &PlacedObject, owner: Owner) -> Option<Animator> {
+    if !matches!(owner, Owner::Crown | Owner::Plain) {
+        return None; // their own state machines drive them (`Owner`)
+    }
+    let anim = obj.anims.first()?;
+    if anim.timeline.is_empty() {
+        return None;
+    }
+    let tl = StateTimeline {
+        state: anim.state.clone(),
+        sheet: anim.sheet.clone(),
+        timeline: anim.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
+        art: Vec::new(),
+        commands: Vec::new(),
+        moves: Vec::new(),
+        loops: Vec::new(),
+        transitions: Vec::new(),
+        atc: Vec::new(),
+        sound: anim.sound.clone(),
+        time: anim.time,
+        pull: Vec::new(),
+    };
+    let tempo = if is_surprise_box(obj) {
+        Tempo::Cycle(creatures::anim_seconds(anim))
+    } else {
+        Tempo::LegacyLoop
+    };
+    let mut a = Animator::new();
+    a.set_timeline(&tl, tempo);
+    Some(a)
+}
+
+/// The level's waterfalls, gathered the way the level placed them: every
+/// `ZWODOSPD,…,wodospad.grp` header's members are one authored set — the
+/// column, the flow over its head, the splash at its foot — and their
+/// column is where that set's art is drawn, so the boulder that lies
+/// across it is the one that closes it. `init` builds the level's falls
+/// with this; the test asks the same question of the same manifest.
+pub(crate) fn level_falls(manifest: &Manifest) -> Vec<Waterfall> {
+    let placed = &manifest.objects;
+    let heads: BTreeSet<(i32, i32)> = placed
+        .iter()
+        .filter(|o| Waterfall::is_member(o))
+        .filter_map(|o| o.group.map(|g| (g.x, g.y)))
+        .collect();
+    heads
+        .iter()
+        .filter_map(|(hx, hy)| {
+            let members: Vec<usize> = placed
+                .iter()
+                .enumerate()
+                .filter(|(_, o)| o.group.is_some_and(|g| (g.x, g.y) == (*hx, *hy)))
+                .map(|(i, _)| i)
+                .collect();
+            Waterfall::from_members(&members, placed, |i| {
+                let o = placed.get(i)?;
+                let anim = o.anims.first()?;
+                let sheet = manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
+                // The same clamp `sheet_frame` applies: a frame index past
+                // the end of the sheet draws its last frame.
+                let f = sheet
+                    .frames
+                    .get(anim.frame as usize)
+                    .or_else(|| sheet.frames.last())?;                Some((
+                    o.pos.x as f32 - f.source_anchor.x as f32,
+                    o.pos.y as f32 - f.source_anchor.y as f32,
+                    f.w as f32,
+                    f.h as f32,
+                ))
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option<Water> {
+    let region = regions.iter().find(|r| r.kind == "DRECT")?;
+    let dive = find_timeline(anims, "A_WPAD", "wet")?;
+    let out = find_timeline(anims, "A_WYJSCIE", "dry")?;
+    let ticks = |tl: &StateTimeline| tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum();
+    let mut w = Water::from_rect(region.rect, ticks(dive), ticks(out));
+    // The exit state's commands, read as written. `pos` is absolute — the
+    // same world coordinates the placements and ground lines use — and
+    // `ldir` is the way out's own turn: `A_WYJSCIE` always leaves him
+    // facing left, while `A_WPAD`, which writes no direction, keeps the
+    // direction of the fall.
+    for cmd in &out.commands {
+        if let Some(rest) = cmd.strip_prefix("pos ")
+            && let Some((x, y)) = rest.split_once(',')
+            && let (Ok(x), Ok(y)) = (x.trim().parse::<f32>(), y.trim().parse::<f32>())
+        {
+            w.exit_pos = Some((x, y));
+        } else if cmd == "ldir" {
+            w.exit_left = true;
+        }
+    }
+    Some(w)
+}

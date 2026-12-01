@@ -5,13 +5,13 @@
 //! R resets the lion; +/- change zoom; M hushes or restores the level's
 //! tune; Esc quits.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Instant;
 
 use anyhow::Result;
 use clap::Parser;
-use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, Region, StateTimeline, FILM_LEVEL_END};
+use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, StateTimeline, FILM_LEVEL_END};
 use ll_format::is;
 use ll_render::{
     Camera, FrameUnavailable, Lens, Renderer, Sprite, SpriteMode, TexId, WindowBinding,
@@ -31,6 +31,7 @@ mod inputs;
 mod films;
 mod follow;
 mod items;
+mod level_build;
 mod lion;
 mod mechanics;
 mod powerups;
@@ -44,7 +45,7 @@ use assets::LevelAssets;
 use combat::{FightKit, load_fight, start_fight, step_fight};
 use creatures::{Creature, Phase};
 use entities::{
-    BALLOON_ENERGY, Balloon, Crown, SurpriseBox, WindUp, chisel_pass, is_surprise_box,
+    BALLOON_ENERGY, Balloon, Crown, SurpriseBox, WindUp, chisel_pass,
     level_balloons, level_chisel, level_crowns, level_surprises, load_wind_ups, start_chisel,
     start_wind,
 };
@@ -57,6 +58,10 @@ use lion::{
     StepInput,
     Tempo, Water, LION_CONTACT_DAMAGE, MAX_WATER_BOXES, PHYS_DT,
 };
+use level_build::{
+    Owner, actors, level_falls, level_gadgets, level_walls, level_water, object_animator,
+    ownership, palm_platforms,
+};
 use mechanics::{Boulder, Supply, Waterfall, body_push, solid_word};
 use powerups::{Draw, Effect, Powers};
 use present::{
@@ -64,7 +69,7 @@ use present::{
     left_behind_sprite, lion_sprite, object_sprite, object_state_sprite, plane_object_sprite,
     sheet_frame, shown_state_sprite, swimmer_sprites, way_in_seconds,
 };
-use terrain::{Terrain, Wall};
+use terrain::Terrain;
 use thrown::{FLIGHT_GUARD, THROW_ARM, ThrowRecord, Thrown};
 use view::{cam_view, frame_for, whole_level};
 
@@ -511,6 +516,10 @@ struct Game {
     /// Per-object playback state, parallel to `manifest.objects`
     /// (None for static pictures and for creatures — those own their
     /// `Creature` state, whose animator covers playback).
+    /// Who drives each placement, computed once with the level
+    /// (`level_build::ownership`): actors, machines, the lake, the
+    /// boulders, crowns, plain — the one answer every pass below asks.
+    object_owners: Vec<Owner>,
     object_anims: Vec<Option<Animator>>,
     /// Living creatures (bounds + BY_X physics placements), in manifest
     /// order of `src_index`.
@@ -902,27 +911,18 @@ impl Game {
             self.exit_seconds = w.exit_ticks as f32 * PHYS_DT;
         }
         // Placed objects animate their own baked idle loops in place;
-        // creatures (actors) are excluded — their Creature state drives
-        // playback along with their physics — and so is anything a
-        // machine or another body drives (`machine_owns`).
+        // whatever another body of this engine drives is kept away from
+        // the generic playback by the one `Owner` table — computed
+        // here, once, and asked by name everywhere else.
+        self.object_owners = ownership(&level.manifest.objects);
         self.object_anims = level
             .manifest
             .objects
             .iter()
-            .map(object_animator)
+            .zip(&self.object_owners)
+            .map(|(o, owner)| object_animator(o, *owner))
             .collect();
-        self.creatures = level
-            .manifest
-            .objects
-            .iter()
-            .enumerate()
-            .filter(|(_, o)| creatures::is_actor(o))
-            .filter_map(|(i, o)| {
-                let anim_i = o.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
-                let frame = sheet_frame(&level, &o.anims[anim_i].sheet, creatures::rest_frame(o))?;
-                Creature::from_placed(i, o, (frame.w as i32, frame.h as i32))
-            })
-            .collect();
+        self.creatures = actors(&level);
         // Which of them the level gave something to throw. ZARIA.01 ends
         // both its bird records with `POCISK,jajo.ani,jajo.mov,0,0` — a
         // body of the fruit class, in that class's own egg art, standing
@@ -955,7 +955,7 @@ impl Game {
                     .join(", ")
             );
         }
-        self.gadgets = level_gadgets(&level.manifest.objects);
+        self.gadgets = level_gadgets(&level.manifest.objects, &self.object_owners);
         // `--climbs-down`: the level's ladders and ropes, already let down
         // to the state their own trigger parks them in. Nothing else is
         // arranged by hand — the grip window, the pose and the climb are
@@ -2412,7 +2412,7 @@ impl Game {
                 }
                 continue;
             }
-            let creature = match creatures::is_actor(obj) {
+            let creature = match self.object_owners.get(i) == Some(&Owner::Actor) {
                 true => self.creatures.binary_search_by_key(&i, |c| c.src_index).ok(),
                 false => None,
             };
@@ -3014,18 +3014,10 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
         t.add_walls(&level_walls(&level));
         t
     };
-    let mut creatures: Vec<Creature> = level
-        .manifest
-        .objects
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| creatures::is_actor(o))
-        .filter_map(|(i, o)| {
-            let anim_i = o.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
-            let frame = sheet_frame(&level, &o.anims[anim_i].sheet, creatures::rest_frame(o))?;
-            Creature::from_placed(i, o, (frame.w as i32, frame.h as i32))
-        })
-        .collect();
+    // The same one build pass the window runs: ownership once, animals
+    // through it.
+    let owners = ownership(&level.manifest.objects);
+    let mut creatures = actors(&level);
     let lion_pos = (lion.x, lion.y);
     let ticks = (args.sim / PHYS_DT).round() as u64;
     for t in 0..ticks {
@@ -3053,7 +3045,7 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
         if args.no_bg && is_decor(obj) {
             continue; // the test view draws no painted scenery
         }
-        if creatures::is_actor(obj) {
+        if owners[i] == Owner::Actor {
             // Live body once simulated (`--sim`); the rest pose at the
             // authored position otherwise — the bottom-line anchor
             // reproduces the authored placement exactly.
@@ -3194,57 +3186,6 @@ fn draw_order(objects: &[ll_cook::manifest::PlacedObject]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..objects.len()).collect();
     order.sort_by_key(|&i| !is_backdrop(&objects[i])); // stable sort
     order
-}
-
-/// Which of the level's machines owns a placement, if any: the lake or
-/// one of its boulders. Those answer to `mechanics`, not to the
-/// generic object playback.
-fn machinery_of(obj: &PlacedObject) -> Option<&'static str> {
-    if Supply::is_water(obj) {
-        Some("lake")
-    } else if Boulder::is_boulder(obj) {
-        Some("boulder")
-    } else {
-        None
-    }
-}
-
-/// Whether the set-piece machine owns this placement — the one answer
-/// to who drives it, asked both when the machines are built and when
-/// the plain object animator is kept away from what they drive. The
-/// lake, the boulders and the animals have bodies of their own, and so
-/// does a crown: leaving it to the machine armed the machine (its
-/// `A_IDLE` is gated) and then nothing moved it, so the crown's twist
-/// ran on an animator the placement never had.
-fn machine_owns(obj: &PlacedObject) -> bool {
-    machinery_of(obj).is_none() && !is_crown(obj) && gadgets::is_gadget(obj)
-}
-
-/// The level's set-piece machines, read off its placements: everything
-/// whose REST state waits behind a gate (`gadgets::is_gadget`) and
-/// that no other body of this engine already owns — the lake and the
-/// boulders answer to `mechanics`, an animal's gated death row
-/// belongs to its own `Creature` body (see `is_gadget` for why that
-/// one is not a machine), and a crown is driven by `Crown` below.
-fn level_gadgets(objects: &[PlacedObject]) -> Vec<Gadget> {
-    objects
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| machine_owns(o))
-        .filter_map(|(i, o)| Gadget::from_placed(i, o))
-        .collect()
-}
-
-/// The level's crown placements (`KORONA`). A crown's `A_IDLE` really
-/// IS gated — `K_NEVER`, held until the engine says — so the data
-/// alone reads it as a wound machine, and the machine is exactly what
-/// kept it from moving: it draws the rest frame and waits for a
-/// contact its families have no handler for, while `Crown` below ran
-/// the twist on the placement's own animator. One owner per placement:
-/// the crown's is `Crown`, which is what its record describes —
-/// `A_IDLE`'s only transition is `A_TWIST` raised by `K_GEN1`.
-fn is_crown(obj: &PlacedObject) -> bool {
-    obj.kind.eq_ignore_ascii_case("KORONA")
 }
 
 /// Painted decoration that is not part of the level's gameplay: static
@@ -3671,29 +3612,6 @@ fn step_machinery(
     changed
 }
 
-/// The walls this level's physics asks of every mover: the records of the
-/// file its own `blokady=` entry names (`zar.blk` for ZARIA.01 — the
-/// world's two faces, one wall inside the third waterfall's column from
-/// y=341 to 459, and three at the cliff top behind the boulders). What
-/// each covers is the record's own arithmetic: `x`, its top `y`, and how
-/// far down it runs. The engine has no walls of its own; a level that
-/// names no file has none.
-fn level_walls(level: &LevelAssets) -> Vec<Wall> {
-    level
-        .manifest
-        .walls
-        .iter()
-        .map(|b| {
-            let (x, top, bottom) = ll_format::blk::face(&ll_format::blk::Blockade {
-                x: b.x,
-                y: b.y,
-                len: b.len,
-            });
-            Wall { x: x as f32, top: top as f32, bottom: bottom as f32 }
-        })
-        .collect()
-}
-
 /// The lake answers its own creatures. With the supply cut, the ones it
 /// placed under the water come out — the two fish of the head and the
 /// spider at the foot of its falls — and are drawn and walk about from
@@ -3893,18 +3811,6 @@ fn frame_box(
     (l, y - ay, l + f.w as f32, y - ay + f.h as f32)
 }
 
-/// Palms are platforms in the original — literally: each placement
-/// carries an authored `1 x,y;x,y` collision line (the crown surface),
-/// resolved to world coordinates by the cook. Every PALMA here has
-/// one, so its crown is exactly what the lion stands on — plain
-/// one-way surfaces, jumped onto like every other terrace here. The
-/// authored crowns chain the pond (549 rock → 475 → 380 → 320):
-/// all of them hold the lion; the jump is tuned to clear those
-/// authored 95 px rises (see `lion` module docs).
-fn palm_platforms(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::PointI32>> {
-    palm_crowns(&level.manifest.objects)
-}
-
 /// The ground drawn as SOLID lines: the rectangles to draw, in world
 /// coordinates. A segment is walked along its longer axis, one 1px cell
 /// per step — the renderer draws axis-aligned rectangles, so a slanted
@@ -3948,18 +3854,6 @@ fn ground_line_sprites(polylines: &[Vec<ll_cook::manifest::PointI32>], tex: TexI
             dst,
             mode: SpriteMode::Normal,
         })
-        .collect()
-}
-
-/// The authored crown lines of every PALMA placement. Split out so
-/// the selection rule is testable without loaded assets.
-fn palm_crowns(
-    objects: &[ll_cook::manifest::PlacedObject],
-) -> Vec<Vec<ll_cook::manifest::PointI32>> {
-    objects
-        .iter()
-        .filter(|o| o.kind.eq_ignore_ascii_case("PALMA") && o.collision.len() >= 2)
-        .map(|o| o.collision.clone())
         .collect()
 }
 
@@ -4491,55 +4385,6 @@ fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
     )
 }
 
-/// The animator a placement draws itself with while nothing else owns it
-/// — an animal, a machine or a piece of the level's machinery has its own
-/// state machine (`creatures::is_actor`, `machine_owns`, `machinery_of`).
-/// Its first state is its rest state and its row list is its picture.
-///
-/// ONE EXCEPTION, and it is a shared clock. A question-mark box TURNS:
-/// its `A_IDLE` is 31 rows of 200 at the row clock — row for row what
-/// the level's crown writes for the turn it makes once the lion reaches
-/// it (`A_TWIST`, `Crown`) — and a crown's turn is run at the state-feed
-/// clock (`crown_twist_seconds`, `creatures::anim_seconds`) while a prop's
-/// rest loop plays the milliseconds exactly as written. Read that way the
-/// box turned four times slower than the crown whose picture it is (the
-/// user, 2026-11-30: "increasing rotation of question mark suprise box,
-/// to pace like activated checkpoint crown"). One turn clock for both: the
-/// box cycles its own rows in exactly the seconds the crown's twist comes
-/// to, and neither number is invented — both are sums of the rows the
-/// level wrote.
-fn object_animator(obj: &PlacedObject) -> Option<Animator> {
-    if creatures::is_actor(obj) || machinery_of(obj).is_some() || machine_owns(obj) {
-        return None; // their own state machines drive them
-    }
-    let anim = obj.anims.first()?;
-    if anim.timeline.is_empty() {
-        return None;
-    }
-    let tl = StateTimeline {
-        state: anim.state.clone(),
-        sheet: anim.sheet.clone(),
-        timeline: anim.timeline.iter().map(|(f, d, _)| (*f, *d)).collect(),
-        art: Vec::new(),
-        commands: Vec::new(),
-        moves: Vec::new(),
-        loops: Vec::new(),
-        transitions: Vec::new(),
-        atc: Vec::new(),
-        sound: anim.sound.clone(),
-        time: anim.time,
-        pull: Vec::new(),
-    };
-    let tempo = if is_surprise_box(obj) {
-        Tempo::Cycle(creatures::anim_seconds(anim))
-    } else {
-        Tempo::LegacyLoop
-    };
-    let mut a = Animator::new();
-    a.set_timeline(&tl, tempo);
-    Some(a)
-}
-
 /// What a box may hand over HERE, read off the level's own roster:
 /// flight belongs to a propeller the level must place (`SMIGLO`, the
 /// class the game's book draws as a prop on his head), and the shipped
@@ -4838,72 +4683,6 @@ fn water_this_tick(
     Some(w)
 }
 
-/// The level's waterfalls, gathered the way the level placed them: every
-/// `ZWODOSPD,…,wodospad.grp` header's members are one authored set — the
-/// column, the flow over its head, the splash at its foot — and their
-/// column is where that set's art is drawn, so the boulder that lies
-/// across it is the one that closes it. `init` builds the level's falls
-/// with this; the test asks the same question of the same manifest.
-fn level_falls(manifest: &Manifest) -> Vec<Waterfall> {
-    let placed = &manifest.objects;
-    let heads: BTreeSet<(i32, i32)> = placed
-        .iter()
-        .filter(|o| Waterfall::is_member(o))
-        .filter_map(|o| o.group.map(|g| (g.x, g.y)))
-        .collect();
-    heads
-        .iter()
-        .filter_map(|(hx, hy)| {
-            let members: Vec<usize> = placed
-                .iter()
-                .enumerate()
-                .filter(|(_, o)| o.group.is_some_and(|g| (g.x, g.y) == (*hx, *hy)))
-                .map(|(i, _)| i)
-                .collect();
-            Waterfall::from_members(&members, placed, |i| {
-                let o = placed.get(i)?;
-                let anim = o.anims.first()?;
-                let sheet = manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
-                // The same clamp `sheet_frame` applies: a frame index past
-                // the end of the sheet draws its last frame.
-                let f = sheet
-                    .frames
-                    .get(anim.frame as usize)
-                    .or_else(|| sheet.frames.last())?;                Some((
-                    o.pos.x as f32 - f.source_anchor.x as f32,
-                    o.pos.y as f32 - f.source_anchor.y as f32,
-                    f.w as f32,
-                    f.h as f32,
-                ))
-            })
-        })
-        .collect()
-}
-
-fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option<Water> {
-    let region = regions.iter().find(|r| r.kind == "DRECT")?;
-    let dive = find_timeline(anims, "A_WPAD", "wet")?;
-    let out = find_timeline(anims, "A_WYJSCIE", "dry")?;
-    let ticks = |tl: &StateTimeline| tl.timeline.iter().map(|(_, d)| row_ticks(*d)).sum();
-    let mut w = Water::from_rect(region.rect, ticks(dive), ticks(out));
-    // The exit state's commands, read as written. `pos` is absolute — the
-    // same world coordinates the placements and ground lines use — and
-    // `ldir` is the way out's own turn: `A_WYJSCIE` always leaves him
-    // facing left, while `A_WPAD`, which writes no direction, keeps the
-    // direction of the fall.
-    for cmd in &out.commands {
-        if let Some(rest) = cmd.strip_prefix("pos ")
-            && let Some((x, y)) = rest.split_once(',')
-            && let (Ok(x), Ok(y)) = (x.trim().parse::<f32>(), y.trim().parse::<f32>())
-        {
-            w.exit_pos = Some((x, y));
-        } else if cmd == "ldir" {
-            w.exit_left = true;
-        }
-    }
-    Some(w)
-}
-
 /// The pictures one placement's own record carried, with the index each
 /// is known by to the draw path. The level writes the rhino as
 /// `NOSOROG,dummy,nos.mov,1700,600` followed by `damage=`, `bounds=`,
@@ -5124,6 +4903,7 @@ fn main() -> std::process::ExitCode {
         prev_action: None,
         prev_fight_id: 0,
         prev_hit_open: false,
+        object_owners: Vec::new(),
         object_anims: Vec::new(),
         creatures: Vec::new(),
         waiting_creatures: Vec::new(),
@@ -5165,6 +4945,8 @@ fn main() -> std::process::ExitCode {
 mod tests {
     use super::*;
     use crate::combat::{attack_blows, fight_end, own_hide, state_blow_spans};
+    use crate::entities::is_surprise_box;
+    use crate::level_build::{is_crown, ownership, palm_crowns};
     use crate::entities::{
         balloon_pop_seconds, box_pop_seconds, crown_twist_seconds,
     };
@@ -5175,6 +4957,7 @@ mod tests {
         left_behind_at, lion_mirrored, swimmer_lift_px, swimmer_parts, water_track,
     };
     use crate::powerups::EFFECT_SECONDS;
+    use std::collections::BTreeSet;
     use std::path::Path;
 
     /// The fruit is let go at the picture, not at the keypress: the tick
@@ -6678,7 +6461,7 @@ mod tests {
             "its standing state IS gated — that is why the machine claimed it"
         );
         assert!(
-            level_gadgets(&m.objects)
+            level_gadgets(&m.objects, &ownership(&m.objects))
                 .iter()
                 .all(|g| g.src_index != crown.src_index),
             "and the machine does not have it"
@@ -6840,7 +6623,8 @@ mod tests {
         // The box as the game builds it now, the crown as `step_crowns`
         // builds it, and the box as this file built it before: the
         // milliseconds as written.
-        let mut box_turns = object_animator(boxed).expect("a box turns on its own");
+        let mut box_turns = object_animator(boxed, Owner::Plain)
+            .expect("a box turns on its own");
         let box_tl = object_state_timeline(boxed, "A_IDLE").expect("a box writes its turn");
         let mut box_slow = Animator::new();
         box_slow.set_timeline(&box_tl, Tempo::LegacyLoop);
@@ -7251,7 +7035,7 @@ mod tests {
     #[test]
     fn the_level_s_last_animal_is_never_run_as_a_machine() {
         let m = zaria();
-        let machines = level_gadgets(&m.objects);
+        let machines = level_gadgets(&m.objects, &ownership(&m.objects));
         let armed = |kind: &str| {
             m.objects
                 .iter()

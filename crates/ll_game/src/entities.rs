@@ -12,7 +12,8 @@ use ll_cook::manifest::{PlacedObject, Region, StateTimeline};
 use crate::creatures;
 use crate::items::{Inventory, ItemKind};
 use crate::lion::{ChiselZone, Lion, PHYS_DT};
-use crate::{find_timeline, is_crown, state_ticks};
+use crate::level_build::is_crown;
+use crate::{find_timeline, state_ticks};
 
 /// One of the tool wind-ups (`A_KAMIEN_PR` / `A_KILOF_PR`): the state's
 /// own rows and the wall-clock length they run at, read the same way as
