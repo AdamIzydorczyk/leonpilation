@@ -10,6 +10,27 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — E1: the fight's state travels as one kit, not nineteen arguments
+
+`combat.rs::step_fight` carried the world's fighting state as nineteen
+named parameters (lizard's count: 22) behind an
+`#[allow(clippy::too_many_arguments)]`. Structure plan E1 asked for a
+Parameter Object standing on the existing `FightKit`, branches verbatim,
+and that is what landed: `combat::FightState<'a>` borrows the kit
+(`Option<&FightKit>`, the same one `load_fight` wrote at level load)
+plus the eighteen other fields the fight reads and answers, and the
+single call site builds it from the world's disjoint fields — the same
+disjointness the old argument list already relied on, since `frame`
+holds `self.lion` borrowed and no `&mut self` can reach this code. The
+function opens by naming its fields back, so every branch below is
+byte-for-byte the old body: the two bodies diff clean apart from the
+preamble. Measured after: 276 NLOC, CCN 70 — unchanged, by design; E1
+pays the argument debt, and E2 is where a CCN moves. 398 tests, clippy
+clean, `golden.sh` and `accept.sh` diffs empty. A `lion.rs` comment
+that still said `main.rs::FightKit` (a Phase D leftover) now names
+`combat::FightKit`. `architecture.md`'s planned-list shrinks to
+`Lion::step`.
+
 ## 2026-12-01 — Phase D ran: the engine root emptied into its modules
 
 The structure plan's Phase D (C3–C4, D0–D9) landed as 32 commits — thirty

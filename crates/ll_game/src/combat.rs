@@ -459,31 +459,57 @@ pub(crate) fn start_fight(
 /// record: WHICH ones are bodies is the authored SOLID word
 /// (`mechanics::solid_word`), and where there is one the way past an
 /// animal is over it.
-// The world's fighting state is passed field by field, as the other
-// step helpers here do: `frame` holds `self.lion` borrowed, so no
-// `&mut self` can reach this code.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn step_fight(
-    lion: &mut Lion,
-    creatures: &mut Vec<Creature>,
-    fight: Option<&FightKit>,
-    active: &mut Option<FightSpec>,
-    balloons: &mut [Balloon],
-    surprises: &mut [SurpriseBox],
-    draw: &mut Draw,
-    powers: &mut Powers,
-    crowns: &mut [Crown],
-    inventory: &mut Inventory,
-    object_anims: &mut [Option<Animator>],
-    hidden: &mut Vec<usize>,
-    left_behind: &mut Vec<(usize, f32, f32, Facing)>,
-    lives: &mut u32,
-    checkpoint: &mut (f32, f32),
-    departure_ticks: i64,
-    death_ticks: i64,
-    sound: &sound::Sound,
-    level: &LevelAssets,
-) {
+/// The world's half of one fight tick, as ONE KIT: the state the
+/// fight reads and answers, carried to `step_fight` together instead
+/// of field by field. The kit's own part is `FightKit`, the level's
+/// authored attacks — this borrows it and every other field the
+/// fight touches, because `frame` holds `self.lion` borrowed and no
+/// `&mut self` can reach this code; the caller builds it from the
+/// world's disjoint fields, one borrow per field, nothing owned and
+/// nothing reordered.
+pub(crate) struct FightState<'a> {
+    pub(crate) creatures: &'a mut Vec<Creature>,
+    /// The level's authored attacks, if its lion's records carried
+    /// any — the same kit `load_fight` wrote at level load.
+    pub(crate) fight: Option<&'a FightKit>,
+    /// The attack the running swing runs, left by `start_fight`.
+    pub(crate) active: &'a mut Option<FightSpec>,
+    pub(crate) balloons: &'a mut [Balloon],
+    pub(crate) surprises: &'a mut [SurpriseBox],
+    pub(crate) draw: &'a mut Draw,
+    pub(crate) powers: &'a mut Powers,
+    pub(crate) crowns: &'a mut [Crown],
+    pub(crate) inventory: &'a mut Inventory,
+    pub(crate) object_anims: &'a mut [Option<Animator>],
+    pub(crate) hidden: &'a mut Vec<usize>,
+    pub(crate) left_behind: &'a mut Vec<(usize, f32, f32, Facing)>,
+    pub(crate) lives: &'a mut u32,
+    pub(crate) checkpoint: &'a mut (f32, f32),
+    pub(crate) departure_ticks: i64,
+    pub(crate) death_ticks: i64,
+    pub(crate) sound: &'a sound::Sound,
+    pub(crate) level: &'a LevelAssets,
+}
+
+pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
+    // The fields keep the names the parameters had, so every branch
+    // below is the code that ran when they were nineteen arguments.
+    let fight = state.fight;
+    let (sound, level) = (state.sound, state.level);
+    let (departure_ticks, death_ticks) = (state.departure_ticks, state.death_ticks);
+    let creatures = &mut *state.creatures;
+    let active = &mut *state.active;
+    let balloons = &mut *state.balloons;
+    let surprises = &mut *state.surprises;
+    let draw = &mut *state.draw;
+    let powers = &mut *state.powers;
+    let crowns = &mut *state.crowns;
+    let inventory = &mut *state.inventory;
+    let object_anims = &mut *state.object_anims;
+    let hidden = &mut *state.hidden;
+    let left_behind = &mut *state.left_behind;
+    let lives = &mut *state.lives;
+    let checkpoint = &mut *state.checkpoint;
     let held = inventory.selected();
     let hit_len = fight.map_or(1, |f| f.hit_len);
     let objects = &level.manifest.objects;

@@ -707,7 +707,7 @@ impl Blow {
 
 /// One attack as read off the state: the blows its rows write, in the
 /// order they write them, and the authored end the state hands to. The
-/// caller builds the kit once per level at load (see `main.rs::FightKit`)
+/// caller builds the kit once per level at load (see `combat::FightKit`)
 /// and hands a spec to `Lion::start_fight`; press N answers blow N.
 #[derive(Clone, Debug)]
 pub struct FightSpec {

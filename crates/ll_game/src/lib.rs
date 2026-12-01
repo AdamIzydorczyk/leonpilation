@@ -57,7 +57,7 @@ pub mod world;
 pub mod thrown;
 pub mod view;
 
-use combat::step_fight;
+use combat::{FightState, step_fight};
 use config::{Args, Launch};
 use creatures::Creature;
 use entities::{Balloon};
@@ -736,24 +736,26 @@ impl Game {
             }
             step_fight(
                 lion,
-                &mut self.world.creatures,
-                self.world.fight.as_ref(),
-                &mut self.world.active_fight,
-                &mut self.world.balloons,
-                &mut self.world.surprises,
-                &mut self.world.draw,
-                &mut self.world.powers,
-                &mut self.world.crowns,
-                &mut self.world.inventory,
-                &mut self.world.object_anims,
-                &mut self.world.hidden_objects,
-                &mut self.world.left_behind,
-                &mut self.world.lives,
-                &mut self.world.checkpoint,
-                self.world.departure_ticks,
-                self.world.death_ticks,
-                &self.world.sound,
-                level,
+                &mut FightState {
+                    creatures: &mut self.world.creatures,
+                    fight: self.world.fight.as_ref(),
+                    active: &mut self.world.active_fight,
+                    balloons: &mut self.world.balloons,
+                    surprises: &mut self.world.surprises,
+                    draw: &mut self.world.draw,
+                    powers: &mut self.world.powers,
+                    crowns: &mut self.world.crowns,
+                    inventory: &mut self.world.inventory,
+                    object_anims: &mut self.world.object_anims,
+                    hidden: &mut self.world.hidden_objects,
+                    left_behind: &mut self.world.left_behind,
+                    lives: &mut self.world.lives,
+                    checkpoint: &mut self.world.checkpoint,
+                    departure_ticks: self.world.departure_ticks,
+                    death_ticks: self.world.death_ticks,
+                    sound: &self.world.sound,
+                    level,
+                },
             );
             // The swing, at the row the state armed it. `Lion::fight_hit_open`
             // is the window the original's one law of damage opens

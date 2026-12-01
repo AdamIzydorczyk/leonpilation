@@ -498,9 +498,29 @@ Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
 
 ## Phase E — The two hot functions
 
-- [ ] **E1** `combat.rs::step_fight` — 280 NLOC, CCN 70, 22 parameters:
+- [x] **E1** `combat.rs::step_fight` — 280 NLOC, CCN 70, 22 parameters:
   Introduce Parameter Object into the existing `FightKit`; the branches stay
   verbatim. `refactor[game][combat]: the fight's state is one kit, not twenty-two arguments`
+  (Landed 2026-12-02. The plan's quoted subject is 78 chars, so the landed
+  one reads "pass the fight's state as one kit" to satisfy the 72-char hook.
+  The parameter object is `combat::FightState<'a>`: it stands on the
+  existing `FightKit` — the kit's own part is the borrowed
+  `Option<&FightKit>` field — and carries the world's other eighteen
+  fields as one borrow each, disjoint at the single call site
+  (`tick_audio_edges`), nothing owned, nothing reordered. `step_fight`
+  opens by naming its fields back, so the body is verbatim: the old and
+  new bodies diff byte-identical apart from the parameter preamble.
+  Measured after (`uvx lizard`): `step_fight` 276 NLOC, CCN 70 unchanged
+  (the branches were not touched — that is E1's ask, not a miss),
+  parameters 22 → 2 by lizard's count (19 names → `lion` + the kit);
+  the `#[allow(clippy::too_many_arguments)]` is gone. One stale
+  citation fixed in passing: a `lion.rs` comment naming
+  `main.rs::FightKit` now names `combat::FightKit`. 398 tests before
+  and after (the known-flaky `the_last_life_brings_up_the_main_menu`
+  failed once in three full-suite runs, passed in isolation and in the
+  other two — the C2 box's recorded flakiness, unchanged by this
+  commit); clippy warning-free; golden and accept diffs empty.
+  `architecture.md`'s "Planned, not fact" now names only `Lion::step`.)
 - [ ] **E2** `lion.rs::Lion::step` — 390 NLOC, CCN 131, the worst function in
   the repo. First confirm every verb has a pin among the 61 lion tests and the
   golden anchors, and add characterization pins where one is missing; then
