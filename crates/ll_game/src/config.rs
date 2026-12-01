@@ -586,4 +586,33 @@ mod tests {
         assert!(parse_xy("940").is_err());
         assert!(parse_xy("a,b").is_err());
     }
+
+    #[test]
+    fn the_engine_knobs_are_asks_not_answers() {
+        let asked = Args::parse_from([
+            "ll-game",
+            "--dry-falls",
+            "--climbs-down",
+            "--easy",
+            "--energy",
+            "30",
+            "--water-speed",
+            "90",
+        ]);
+        assert_eq!(asked.dry_falls, Some(true));
+        assert_eq!(asked.climbs_down, Some(true));
+        assert_eq!(asked.easy, Some(true));
+        assert_eq!(asked.energy, Some(30.0));
+        assert_eq!(asked.water_speed, Some(90.0));
+        let declined =
+            Args::parse_from(["ll-game", "--dry-falls", "false", "--easy", "false"]);
+        assert_eq!(declined.dry_falls, Some(false), "a level that said yes can be declined");
+        assert_eq!(declined.easy, Some(false));
+        let quiet = Args::parse_from(["ll-game"]);
+        assert_eq!(quiet.dry_falls, None, "silent: the level's word answers");
+        assert_eq!(quiet.climbs_down, None);
+        assert_eq!(quiet.easy, None);
+        assert_eq!(quiet.energy, None);
+        assert_eq!(quiet.water_speed, None);
+    }
 }

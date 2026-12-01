@@ -2268,9 +2268,6 @@ mod tests {
         );
     }
 
-    /// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),
-    /// arming `atc` and writing `loops` — the shapes the lion's own
-    /// attack states write, without their art.
     /// The cooked level, read the way the game reads it: a crown's
     /// contract is its own record, not this engine's invention, so the
     /// test reads that record off the shipped bundle.
@@ -2282,6 +2279,9 @@ mod tests {
     }
 
 
+    /// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),
+    /// arming `atc` and writing `loops` — the shapes the lion's own
+    /// attack states write, without their art.
     fn attack_rows(n: usize, atc: &[(usize, usize)], loops: &[(usize, usize)]) -> StateTimeline {
         StateTimeline {
             state: "A_TEST".to_string(),
@@ -2516,40 +2516,6 @@ mod tests {
             band.contains(&31.0) && band.contains(&58.8),
             "the level's ladder and rope climbs are still climbs"
         );
-    }
-
-    /// The engine knobs are ASKS (P4): a present flag asks for that
-    /// run, `--flag false` declines a level whose `manifest.gameplay`
-    /// said otherwise, and silence leaves `None` for the level's own
-    /// word to answer. The bare flag still means yes — the golden
-    /// scenarios pass it exactly that way.
-    #[test]
-    fn the_engine_knobs_are_asks_not_answers() {
-        let asked = Args::parse_from([
-            "ll-game",
-            "--dry-falls",
-            "--climbs-down",
-            "--easy",
-            "--energy",
-            "30",
-            "--water-speed",
-            "90",
-        ]);
-        assert_eq!(asked.dry_falls, Some(true));
-        assert_eq!(asked.climbs_down, Some(true));
-        assert_eq!(asked.easy, Some(true));
-        assert_eq!(asked.energy, Some(30.0));
-        assert_eq!(asked.water_speed, Some(90.0));
-        let declined =
-            Args::parse_from(["ll-game", "--dry-falls", "false", "--easy", "false"]);
-        assert_eq!(declined.dry_falls, Some(false), "a level that said yes can be declined");
-        assert_eq!(declined.easy, Some(false));
-        let quiet = Args::parse_from(["ll-game"]);
-        assert_eq!(quiet.dry_falls, None, "silent: the level's word answers");
-        assert_eq!(quiet.climbs_down, None);
-        assert_eq!(quiet.easy, None);
-        assert_eq!(quiet.energy, None);
-        assert_eq!(quiet.water_speed, None);
     }
 
     /// The wait the sit starts on, pinned from the level's own rows
