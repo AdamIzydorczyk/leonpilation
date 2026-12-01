@@ -526,6 +526,32 @@ check ROADMAP v0.2 acceptance criteria before closing.
       the "Skipped until…" paragraph updated to say the menu half now
       stands. Pinned in a real window: one life below the level's line →
       deflation ends on the menu listing the registered levels.)
+
+Review outcome (reviewer over 895b1ae..HEAD, code-review skill): the chain
+works and the determinism law was verified BY RUNNING (suite + goldens
+green at the reviewer's hand too); three blockers, all fixed and pinned in
+5e1d944 — (1) `--frames N` was missing from the framed-launch test, so a
+bounded run opened the frame forever instead of exiting (README law; now
+`opens_with_the_frame`, pinned by a unit test over every aimed/bounded form
+and the flow `a_bounded_frames_run_still_exits`); (2) the last life's audio
+followed him into the menu (level tune restarted after the hand-off;
+deflation tune never stopped on the skip path) — the hand-off stops both and
+clears the edge; (3) "Space AND Enter" was not the shipped map — the map
+says Space is the ONLY jump key, and the wording (module docs, key comment,
+journal, plan note) now says so. Suggestions taken: bracket drawn on the
+picture's own edges (it was off-screen/black-on-black), `start_level` clears
+held keys and latches, an unreadable catalog lets go of the window instead
+of looping, and the boot chain's END→menu is pinned (`the_end_of_the_boot_
+chain_is_the_menu`). Nits taken: dead `Entry.card` dropped, no per-frame
+clone, `--lives` bound documented, letterbox choice commented.
+Exit: MET — "boot → menu → level": boot's front and chain-less menu are
+window-pinned (`a_bare_launch_opens_on_the_menu`,
+`a_launch_without_boot_screens_opens_on_the_menu`), chain end → menu is
+unit-pinned, and menu → level is pinned on the real renderer with the real
+`World::load` — the windowed harness has no key-injection, the same
+convention P3's level-switch test used. "death-out → menu": window-pinned
+(`the_last_life_brings_up_the_main_menu`). Measured runs provably
+untouched: 379 tests green, clippy warning-free, goldens byte-identical.
 Exit: ROADMAP v0.2 acceptance list verifiable end-to-end (boot → menu → level;
 death-out → menu), window-verified per convention.
 
