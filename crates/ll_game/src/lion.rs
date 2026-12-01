@@ -2256,65 +2256,7 @@ impl Lion {
 
         self.step_fight_hand(input, raw_use_held);
 
-        // Working on something with a tool in hand (`A_KAMIEN`): the
-        // authored state is `BY_TIME` — the gesture runs its rows while
-        // the feet stay planted at the stone. No walk, no jump, no
-        // look-up; losing the ground ends it, as every `CHECK_ALL`
-        // state does. The caller watches `pry_done` for the moment the
-        // work is actually done.
-        let planted = StepInput {
-
-            dir: 0,
-
-            push: 0,
-            jump_pressed: false,
-            jump_held: false,
-            up: false,
-            down: false,
-            equip_pressed: false,
-            use_pressed: false,
-            throw_pressed: false,
-            use_held: false,
-        };
-        let input = if self.pry_ticks > 0 && self.grounded() && !self.climbing {
-            self.pry_ticks -= 1;
-            self.pry_done += 1;
-            &planted
-        } else if self.throw_ticks > 0 && self.grounded() && !self.climbing {
-            // His arm is out and his feet are planted: the same
-            // neutrality as the stone gesture. Losing the ground ends it
-            // (`CHECK_ALL`), and the fruit was never let go.
-            self.throw_ticks -= 1;
-            self.throw_done += 1;
-            &planted
-        } else if self.hit_ticks > 0 || self.fighting() {
-            // The hit throws the body and the attack plants the feet:
-            // while either runs, the keys do not steer the lion. His
-            // script says the same — the reaction is raised over every
-            // state, and a fight state has no walk or jump in it.
-            if self.fight_phase == 1
-                && self.fight_variant != FightVariant::Up
-                && self.grounded()
-            {
-                self.vx = 0.0;
-            }
-            &planted
-        } else if self.wind_tool.is_some() {
-            // Standing there with the tool out: planted work, like the
-            // gesture it stands in for — no walk, no jump, no look-up.
-            // His records for these two states name no arrow key and no
-            // jump among their exits at all, only the key let go and the
-            // tool out of his hand, so the keys may not steer him here.
-            &planted
-        } else {
-            self.pry_ticks = 0;
-            self.throw_ticks = 0;
-            // A gesture that is over keeps no row count: the count is
-            // the caller's way of watching a live one, and a stale value
-            // must never look like a release row.
-            self.throw_done = 0;
-            input
-        };
+        let input = self.step_gestures(input);
 
         // Climb-pose bookkeeping: the pose advances only while the
         // grip actually moves.
@@ -2981,6 +2923,68 @@ impl Lion {
                 }
             },
             _ => {}
+        }
+    }
+
+    /// Working on something with a tool in hand (`A_KAMIEN`): the
+    /// authored state is `BY_TIME` — the gesture runs its rows while
+    /// the feet stay planted at the stone. No walk, no jump, no
+    /// look-up; losing the ground ends it, as every `CHECK_ALL`
+    /// state does. The caller watches `pry_done` for the moment the
+    /// work is actually done.
+    fn step_gestures(&mut self, input: &StepInput) -> StepInput {
+        let planted = StepInput {
+
+            dir: 0,
+
+            push: 0,
+            jump_pressed: false,
+            jump_held: false,
+            up: false,
+            down: false,
+            equip_pressed: false,
+            use_pressed: false,
+            throw_pressed: false,
+            use_held: false,
+        };
+        if self.pry_ticks > 0 && self.grounded() && !self.climbing {
+            self.pry_ticks -= 1;
+            self.pry_done += 1;
+            planted
+        } else if self.throw_ticks > 0 && self.grounded() && !self.climbing {
+            // His arm is out and his feet are planted: the same
+            // neutrality as the stone gesture. Losing the ground ends it
+            // (`CHECK_ALL`), and the fruit was never let go.
+            self.throw_ticks -= 1;
+            self.throw_done += 1;
+            planted
+        } else if self.hit_ticks > 0 || self.fighting() {
+            // The hit throws the body and the attack plants the feet:
+            // while either runs, the keys do not steer the lion. His
+            // script says the same — the reaction is raised over every
+            // state, and a fight state has no walk or jump in it.
+            if self.fight_phase == 1
+                && self.fight_variant != FightVariant::Up
+                && self.grounded()
+            {
+                self.vx = 0.0;
+            }
+            planted
+        } else if self.wind_tool.is_some() {
+            // Standing there with the tool out: planted work, like the
+            // gesture it stands in for — no walk, no jump, no look-up.
+            // His records for these two states name no arrow key and no
+            // jump among their exits at all, only the key let go and the
+            // tool out of his hand, so the keys may not steer him here.
+            planted
+        } else {
+            self.pry_ticks = 0;
+            self.throw_ticks = 0;
+            // A gesture that is over keeps no row count: the count is
+            // the caller's way of watching a live one, and a stale value
+            // must never look like a release row.
+            self.throw_done = 0;
+            *input
         }
     }
 }
