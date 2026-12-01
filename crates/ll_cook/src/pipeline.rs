@@ -2008,10 +2008,6 @@ fn contact_row(
 mod tests {
     use super::*;
 
-    /// Which tune a lost life plays is the archive's naming, not a rule
-    /// invented here: seven chapters carry a tune of their own that no
-    /// level names, and the rest — both ZARIA levels, ENA.03, RAN.01,
-    /// TUNGA.11, JUNCTION — take the one tune with no chapter in its
     /// The path of the cook's law file, the same one the CLI reads by
     /// default — the recipe always runs from the workspace root.
     fn bake_laws_path() -> std::path::PathBuf {
@@ -2043,7 +2039,11 @@ mod tests {
         );
     }
 
-    /// name, whose own header title is `deatd`. That is what makes the
+    /// Which tune a lost life plays is the archive's naming, not a rule
+    /// invented here: seven chapters carry a tune of their own that no
+    /// level names, and the rest — both ZARIA levels, ENA.03, RAN.01,
+    /// JUNCTION — take the one tune with no chapter in its name, whose
+    /// own header title is `deatd`. That is what makes the
     /// SAME tune answer a deflation in ZARIA.01 and in ZARIA.02, which is
     /// what the user hears (2026-11-30). The longest prefix is matched
     /// first because KADMAR2 is a different chapter from KADMAR — and

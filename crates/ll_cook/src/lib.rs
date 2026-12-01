@@ -1,5 +1,11 @@
 //! Asset cooker: reads legacy Lew Leon formats and writes PNG + RON manifests.
 //!
+//! One convention carries the accept harness (`scripts/accept.sh`):
+//! every degraded fallback here — a record the level names that the
+//! trees do not hold — logs at `warn`. A clean cook is a cook with no
+//! warn lines; that is the ROADMAP's "cook clean (no unknown-record
+//! fallbacks)", and the harness depends on it holding.
+//!
 //! The binary (`ll-cook`) is the CLI surface; the pieces here (`cook`,
 //! `manifest`) are reusable — `manifest` types are consumed verbatim by
 //! `ll_game` at load time, so they must round-trip through RON.
