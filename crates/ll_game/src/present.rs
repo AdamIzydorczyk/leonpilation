@@ -488,7 +488,8 @@ pub(crate) fn sheet_frame<'a>(
 /// scales with that picture and hangs at its authored distance from
 /// the picture's bottom corners — identical proportion and layout at
 /// any window size or zoom. The screen it is measured against is HALF
-/// the authored 320x200 one (see `HUD_HALF` in the body): at the
+/// the authored 320x200 one (the caller passes the launch's
+/// `hud_scale`; its default is `config::DEFAULT_HUD_SCALE`): at the
 /// playing zooms the authored size filled a third of the picture, and
 /// the user asked for it scaled down (2026-11-30). The head and the
 /// digits are live: the `energia` sheet IS the energy meter (its ten
@@ -502,25 +503,22 @@ pub(crate) fn hud_sprites(
     cam: &FollowCam,
     energy: f32,
     lives: u32,
+    hud_scale: f32,
 ) -> Vec<Sprite> {
     const SCREEN_W: f32 = 320.0;
     const SCREEN_H: f32 = 200.0;
-    // The belt is authored for the original's full 320-px screen, but
-    // this game's view shows 320 world px at 6× zoom only — at the
-    // playing zooms the belt at 1:1 with that screen fills a third of
-    // the picture. The user, 2026-11-30: "hud is too big in current
-    // resolution, should be scaled down" — so the screen the belt is
-    // measured against is HALF the authored one: the panel and the
-    // head keep their authored shape and proportions, at half their
-    // authored share of the picture, the same at every window size
-    // and zoom.
-    const HUD_HALF: f32 = 0.5;
+    // `hud_scale` is the belt's share of the 320-px screen it was
+    // authored for — the default, and the user story behind it
+    // ("hud is too big in current resolution, should be scaled down",
+    // 2026-11-30), is `config::DEFAULT_HUD_SCALE`. The panel and the
+    // head keep their authored shape and proportions at that share,
+    // the same at every window size and zoom.
     let mut out = Vec::new();
 
     // Art px -> world px for the CURRENT view; positions are kept
     // at their authored distance from the bottom edge and the near
     // side (the view may show less than the full 200 rows).
-    let s = cam.view_w / SCREEN_W * HUD_HALF;
+    let s = cam.view_w / SCREEN_W * hud_scale;
     let place = |x: i32, y: i32| -> (f32, f32) {
         let sx = if (x as f32) < SCREEN_W / 2.0 {
             cam.left + x as f32 * s

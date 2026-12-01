@@ -15,7 +15,6 @@
 //! MEANS.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::Path;
 
 use winit::keyboard::KeyCode;
 
@@ -191,34 +190,20 @@ impl KeyMap {
     }
 }
 
-/// The config file's shape (P4): a `bindings` section naming actions
-/// by their config name and giving the physical keys that mean them.
-/// Unknown names are refused at the boundary, nothing half-applied
-/// runs (`api-parse-dont-validate`, `serde-deny-unknown-fields`).
-#[derive(serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BindingsFile {
-    #[serde(default)]
-    bindings: BTreeMap<String, Vec<String>>,
-}
-
-/// Read and parse a `--config` file into whole rebindings, ready for
-/// `KeyMap::rebind`. The file is RON naming this module's struct:
-/// `BindingsFile(bindings: { "jump": ["Space", "KeyJ"] })` — action
-/// names from `KeyAction::config_name`, key names as `key_name`
-/// prints them.
-pub fn load_overrides(path: &Path) -> Result<BTreeMap<KeyAction, Vec<KeyCode>>, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    parse_overrides(&text)
-}
-
-/// Parse the config text itself — the file read is separate so the
-/// whole vocabulary is testable without touching a disk.
-pub fn parse_overrides(text: &str) -> Result<BTreeMap<KeyAction, Vec<KeyCode>>, String> {
-    let file: BindingsFile = ron::from_str(text).map_err(|e| format!("config: {e}"))?;
+/// Turn a config file's `bindings` section (the raw string names)
+/// into whole rebindings, ready for `KeyMap::rebind`. The FILE and
+/// its other sections are `config`'s; this is the vocabulary
+/// boundary: unknown names are refused out loud, nothing
+/// half-applied runs (`api-parse-dont-validate`).
+///
+/// Names accepted: actions by `KeyAction::config_name`, keys by
+/// `key_name`'s spelling — winit's own key names, case-insensitive.
+pub fn parse_binding_map(
+    entries: &BTreeMap<String, Vec<String>>,
+) -> Result<BTreeMap<KeyAction, Vec<KeyCode>>, String> {
     let mut out = BTreeMap::new();
-    for (name, keys) in file.bindings {
-        let action = parse_action_name(&name)
+    for (name, keys) in entries {
+        let action = parse_action_name(name)
             .ok_or_else(|| format!("unknown key action '{name}' in the config"))?;
         if keys.is_empty() {
             // An action with no key is unreachable — the rebinding
@@ -227,9 +212,10 @@ pub fn parse_overrides(text: &str) -> Result<BTreeMap<KeyAction, Vec<KeyCode>>, 
             return Err(format!("{} has no keys listed", action.config_name()));
         }
         let mut parsed = Vec::with_capacity(keys.len());
-        for k in &keys {
+        for k in keys {
             parsed.push(
-                parse_key_name(k).ok_or_else(|| format!("unknown key name '{k}' for {}", action.config_name()))?,
+                parse_key_name(k)
+                    .ok_or_else(|| format!("unknown key name '{k}' for {}", action.config_name()))?,
             );
         }
         out.insert(action, parsed);
@@ -405,16 +391,27 @@ mod tests {
         }
     }
 
-    /// A config file replaces an action's keys WHOLE: the shipped
-    /// ones stop meaning it, the listed ones take over — and the
-    /// actions it never mentions keep everything.
+    /// Read a binding section as strings, the way a config file says it.
+    fn binding_map(entries: &[(&str, &[&str])]) -> BTreeMap<String, Vec<String>> {
+        entries
+            .iter()
+            .map(|(action, keys)| {
+                (action.to_string(), keys.iter().map(|k| k.to_string()).collect())
+            })
+            .collect()
+    }
+
+    /// A config's binding map replaces an action's keys WHOLE: the
+    /// shipped ones stop meaning it, the listed ones take over — and
+    /// the actions it never mentions keep everything.
     #[test]
     fn a_config_rebinds_the_actions_it_names_and_only_those() {
         let mut map = KeyMap::defaults();
-        let overrides = parse_overrides(
-            r#"BindingsFile(bindings: { "jump": ["KeyJ"], "use_tool": ["KeyX", "KeyC"] })"#,
-        )
-        .expect("a well-shaped config parses");
+        let overrides = parse_binding_map(&binding_map(&[
+            ("jump", &["KeyJ"]),
+            ("use_tool", &["KeyX", "KeyC"]),
+        ]))
+        .expect("a well-shaped binding map parses");
         map.rebind(overrides).expect("no clash: C is free, X stays its own");
         assert_eq!(map.action(KeyCode::KeyJ), Some(KeyAction::Jump), "the new jump key");
         assert_eq!(map.action(KeyCode::Space), None, "and Space means nothing now");
@@ -425,15 +422,17 @@ mod tests {
 
     /// The config vocabulary says no, out loud, to everything it
     /// cannot honour: an unknown action, an unknown key, an action
-    /// left with no keys, and two actions claiming one key.
+    /// left with no keys, and two actions claiming one key. (A whole
+    /// unknown SECTION is refused by `config`, where the file shape
+    /// lives.)
     #[test]
     fn a_config_that_cannot_be_honoured_says_so() {
-        assert!(parse_overrides(r#"BindingsFile(bindings: { "fly": ["KeyJ"] })"#).is_err());
-        assert!(parse_overrides(r#"BindingsFile(bindings: { "jump": ["Banana"] })"#).is_err());
-        assert!(parse_overrides(r#"BindingsFile(bindings: { "jump": [] })"#).is_err());
-        assert!(parse_overrides(r#"BindingsFile(keys: 1)"#).is_err(), "no unknown sections");
+        assert!(parse_binding_map(&binding_map(&[("fly", &["KeyJ"])])).is_err());
+        assert!(parse_binding_map(&binding_map(&[("jump", &["Banana"])])).is_err());
+        assert!(parse_binding_map(&binding_map(&[("jump", &[])]))
+            .is_err());
         let mut map = KeyMap::defaults();
-        let clash = parse_overrides(r#"BindingsFile(bindings: { "move_left": ["Space"] })"#).unwrap();
+        let clash = parse_binding_map(&binding_map(&[("move_left", &["Space"])])).unwrap();
         let err = map.rebind(clash).unwrap_err();
         assert!(err.contains("jump"), "and names who else holds the key: {err}");
         assert_eq!(map.action(KeyCode::Space), Some(KeyAction::Jump), "the refusal changes nothing");

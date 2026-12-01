@@ -24,6 +24,7 @@ use winit::window::{Window, WindowAttributes, WindowId};
 
 mod assets;
 mod combat;
+mod config;
 mod entities;
 mod creatures;
 mod gadgets;
@@ -46,6 +47,7 @@ mod view;
 
 use assets::LevelAssets;
 use combat::{FightKit, load_fight, start_fight, step_fight};
+use config::{Audio, Launch};
 use creatures::{Creature, Phase};
 use entities::{
     BALLOON_ENERGY, Balloon, Crown, SurpriseBox, WindUp, chisel_pass,
@@ -105,9 +107,11 @@ struct Args {
     /// picture shows at step N is the same in every run.
     #[arg(long)]
     steps: Option<u64>,
-    /// Initial zoom: screen pixels per world pixel.
-    #[arg(long, default_value_t = 2.0)]
-    zoom: f32,
+    /// Initial zoom: screen pixels per world pixel. The default is
+    /// `config::DEFAULT_ZOOM`; the config file's `zoom` sits between
+    /// the two — a flag always wins (see `config::Launch`).
+    #[arg(long)]
+    zoom: Option<f32>,
     /// Start with the ground overlay visible.
     #[arg(long)]
     ground: bool,
@@ -317,6 +321,12 @@ struct App {
     /// it names). Like the rest of this side it outlives every level:
     /// keys are the launch's, not a level's.
     keys: KeyMap,
+    /// Everything the run runs by, already resolved through
+    /// default → file → flag (`config::Launch`): window shape, zoom,
+    /// audio, HUD scale, the cut beats. Read by the parts that
+    /// honour them; the live state those seed (this side's `zoom`)
+    /// is above, this is what the run ASKED for.
+    launch: Launch,
 }
 
 impl App {
@@ -333,6 +343,7 @@ impl App {
             black_tex: None,
             film_tex: None,
             keys: KeyMap::defaults(),
+            launch: Launch::default(),
         }
     }
 
@@ -341,11 +352,12 @@ impl App {
     /// and the configuration copies. This is what survives a level
     /// reload — `World::load` below paints new textures through the
     /// renderer and never touches any of this.
-    fn new(event_loop: &ActiveEventLoop, args: Args) -> Result<Self> {
-        // The default frame is 1280×720 — exactly the picture's shape,
-        // so normally no margin is ever drawn. `--window` asks for
-        // another shape, which is how the letterbox is checked.
-        let (win_w, win_h) = args.window.unwrap_or((1280, 720));
+    fn new(event_loop: &ActiveEventLoop, args: Args, launch: &Launch) -> Result<Self> {
+        // The frame the launch asked for — its shape, or the default
+        // that is exactly the picture's shape, so normally no margin
+        // is ever drawn (`config::DEFAULT_WINDOW`). A window of
+        // another shape is how the letterbox is checked.
+        let (win_w, win_h) = launch.window.unwrap_or(config::DEFAULT_WINDOW);
         let window = std::sync::Arc::new(
             event_loop
                 .create_window(
@@ -364,7 +376,7 @@ impl App {
         Ok(App {
             // config copies first: reading `args` would come after its
             // own move into the struct otherwise.
-            zoom: args.zoom,
+            zoom: launch.zoom,
             show_ground: args.ground,
             show_bg: !args.no_bg,
             args,
@@ -375,6 +387,7 @@ impl App {
             black_tex: Some(black_tex),
             film_tex: None,
             keys: KeyMap::defaults(),
+            launch: launch.clone(),
         })
     }
 }
@@ -727,8 +740,9 @@ impl World {
     /// a window: a level reload is one call, build a new `World` and
     /// swap it in, and the window stands (REFACTOR-PLAN P3 — the
     /// offscreen load test `a_level_comes_and_goes...` proves the
-    /// headless half).
-    fn load(args: &Args, zoom: f32, renderer: &mut Renderer) -> Result<Self> {
+    /// headless half). `audio` is the launch's mix — the only sound
+    /// a level load starts, through the bank its bundle names.
+    fn load(args: &Args, zoom: f32, audio: &Audio, renderer: &mut Renderer) -> Result<Self> {
         let mut wd = World::boot(args);
         let level = assets::load(renderer, &args.assets)?;
         wd.water_tracks = build_water_tracks(&level);
@@ -1224,7 +1238,7 @@ impl World {
         // list is the level's — and never fatal: no device, or `--mute`,
         // leaves a quiet level the simulation cannot tell the difference
         // about.
-        wd.sound = sound::Sound::open(&args.assets, &level.manifest, args.mute);
+        wd.sound = sound::Sound::open(&args.assets, &level.manifest, args.mute, audio);
         let (ww, wh) = world_size(&level);
         let (vw, vh) = cam_view(args.world_view, zoom, (ww, wh));
         let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh);
@@ -1345,10 +1359,10 @@ impl Game {
     ///
     /// Every value here is a field's own default or a documented
     /// constant; the ones that look like choices are not choices:
-    /// `zoom` is taken from `args.zoom` by `App::new` (the real
-    /// default is clap's), the clocks and cycles are filled from the
-    /// level by `World::load`, and `music_on` is the player's
-    /// intention, which a muted run simply never acts on.
+    /// `zoom` is the launch's, resolved by `config::Launch` and
+    /// handed over by `App::new`, the clocks and cycles are filled
+    /// from the level by `World::load`, and `music_on` is the
+    /// player's intention, which a muted run simply never acts on.
     fn empty(args: Args) -> Self {
         // Boot is the three parts' empty states: `App::boot` has no
         // window yet, `World::boot` has no level, and the run-flow
@@ -1387,7 +1401,13 @@ impl Game {
         // leaves no half-built window standing behind the error,
         // exactly as the single-body `init` this replaced never
         // committed anything until everything had been built.
-        let mut app = App::new(event_loop, self.app.args.clone())?;
+        // Everything the run runs by, resolved ONCE in one order —
+        // code default, then the `--config` file, then the command
+        // line (`config::Launch`). A file that cannot be honoured
+        // stops the launch here, before a window exists.
+        let args = self.app.args.clone();
+        let launch = Launch::resolve(&args).map_err(|e| anyhow::anyhow!("config: {e}"))?;
+        let mut app = App::new(event_loop, args, &launch)?;
         let script = app
             .args
             .script
@@ -1395,22 +1415,20 @@ impl Game {
             .map(Script::parse)
             .transpose()
             .map_err(|e| anyhow::anyhow!("--script: {e}"))?;
-        // The key map is data (`keymap`): a `--config` file replaces
-        // the keys of the actions it names, whole, and every action
-        // it never mentions keeps the shipped binding. A file that
-        // cannot be honoured stops the launch with its own words,
-        // before a window exists.
-        if let Some(path) = &app.args.config {
-            let overrides = keymap::load_overrides(path)
-                .map_err(|e| anyhow::anyhow!("--config: {e}"))?;
-            app.keys.rebind(overrides).map_err(|e| anyhow::anyhow!("--config: {e}"))?;
+        // The launch's rebindings replace the keys of the actions
+        // they name, whole; every action they never mention keeps
+        // the shipped binding (`keymap`).
+        if !launch.rebindings.is_empty() {
+            app.keys
+                .rebind(launch.rebindings.clone())
+                .map_err(|e| anyhow::anyhow!("config: {e}"))?;
         }
         let renderer = app
             .renderer
             .as_mut()
             .ok_or_else(|| anyhow::anyhow!("init: App::new first"))?;
         let (args, zoom) = (&app.args, app.zoom);
-        let world = World::load(args, zoom, renderer)?;
+        let world = World::load(args, zoom, &launch.audio, renderer)?;
         self.app = app;
         self.script = script;
         self.world = world;
@@ -1462,12 +1480,13 @@ impl Game {
         // cut is not also a jump.
         self.sync_run_state();
         // The ENDING film's one protection first, while the borrow is
-        // one expression: it must be SEEN for `END_FILM_SEEN` before
-        // any key may take it down (see the chain below).
+        // one expression: it must be SEEN for the launch's ending
+        // beat (`config::Launch::ending_beat`) before any key may
+        // take it down (see the chain below).
         let end_film_unseen = matches!(
             &self.run,
             RunState::LevelEnd { asked: true, film: Some(f) }
-                if f.held_secs() < END_FILM_SEEN
+                if f.held_secs() < self.app.launch.ending_beat
         );
         match self.run {
             RunState::Deflating => {
@@ -3084,7 +3103,14 @@ impl Game {
         // position from this level's `belka.des` belt (see
         // `present::hud_sprites`).
         if action != Action::Death {
-            sprites.extend(hud_sprites(&self.world.inventory, level, cam, lion.energy(), self.world.lives));
+            sprites.extend(hud_sprites(
+                &self.world.inventory,
+                level,
+                cam,
+                lion.energy(),
+                self.world.lives,
+                self.app.launch.hud_scale,
+            ));
         }
 
         // THE PICTURE OF A SPENT LIFE — as the original game shows it
@@ -3165,14 +3191,15 @@ impl Game {
         // Last frame of a `--frames`/`--script` run with --shot:
         // save what the simulation ended looking like (visible check
         // of time-relative states, e.g. a mid-throw frame). A run that
-        // asked for a window of another shape (`--window`) saves the
+        // asked for a window of another shape (`--window`, or the config
+        // file's `window` section) saves the
         // WHOLE window instead: on such a surface the margin beside the
         // picture is part of what the player sees, and it is the thing
         // that check is about.
         if self.done()
             && let (Some(path), Some(renderer)) = (self.app.args.shot.clone(), &mut self.app.renderer)
         {
-            let whole_window = self.app.args.window.is_some();
+            let whole_window = self.app.launch.window.is_some();
             let (pw, ph) = if whole_window {
                 let s = self.app.window.as_ref().unwrap().inner_size();
                 (s.width.max(1), s.height.max(1))
@@ -3337,7 +3364,7 @@ impl Game {
         let RunState::TitleCard(show) = &mut self.run else { return };
         show.held += dt;
         let (tex, w, h) = (show.tex, show.w, show.h);
-        let over = show.held >= TITLE_BEAT;
+        let over = show.held >= self.app.launch.title_beat;
         let (Some(window), Some(renderer), Some(surface)) =
             (self.app.window.clone(), &mut self.app.renderer, &self.app.surface)
         else {
@@ -3550,19 +3577,6 @@ impl Game {
         self.phys_steps >= sim_target(self.app.args.steps.as_ref(), self.script.as_ref())
     }
 }
-
-/// The least time the level's ENDING film stays up before a key may
-/// end it. It begins seconds after a fight the player is still keyed
-/// up in, and it is the level's last picture, so it gets seen for a
-/// beat first. This engine's number, not a record's.
-const END_FILM_SEEN: f64 = 2.0;
-
-/// The beat the green title card is held before the level is handed
-/// the window — long enough to read the chapter's name. This
-/// engine's number, not a record's (nothing in the data says how
-/// long the original held its card); any key cuts it short, as it
-/// does every authored cut here.
-const TITLE_BEAT: f32 = 4.0;
 
 /// The settle after a scripted scenario, in physics ticks.
 ///
@@ -8392,12 +8406,13 @@ mod tests {
         let args =
             Args::parse_from(["ll-game", "--assets", dir.to_str().unwrap(), "--mute"]);
         let first =
-            World::load(&args, args.zoom, &mut renderer).expect("the level loads offscreen");
+            World::load(&args, Launch::default().zoom, &Audio::default(), &mut renderer)
+                .expect("the level loads offscreen");
         assert!(first.level.is_some() && first.lion.is_some() && first.terrain.is_some());
         assert!(!first.creatures.is_empty(), "the level's animals come with it");
         let animals = first.creatures.len();
         drop(first);
-        let again = World::load(&args, args.zoom, &mut renderer)
+        let again = World::load(&args, Launch::default().zoom, &Audio::default(), &mut renderer)
             .expect("a second load through the SAME renderer");
         assert_eq!(again.creatures.len(), animals, "one level reads the same every time");
         // And the renderer stands on, ready for the next picture.
@@ -8410,8 +8425,9 @@ mod tests {
     /// for the right half of the screen forms a suffix. The head is the
     /// energy meter (first frame at full, last at empty), lives are one
     /// frame per digit, the bowl is one more entry of the equipment
-    /// cycle. And the HUD_HALF law: authored px against HALF the
-    /// authored screen, identical at any view size.
+    /// cycle. And the launch's default share: authored px against
+    /// HALF the authored screen (`config::DEFAULT_HUD_SCALE`),
+    /// identical at any view size.
     #[test]
     fn the_belt_draws_head_lives_then_the_slot_at_half_the_authored_share() {
         let Some((_device, level)) = belt_bundle() else {
@@ -8421,7 +8437,7 @@ mod tests {
         let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0);
         let scale = cam.view_w / 320.0 * 0.5;
         let inv = Inventory::starting();
-        let sprites = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5);
+        let sprites = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
         assert!(!sprites.is_empty(), "the belt draws from the real bundle");
         let right = |s: &Sprite| s.dst[0] >= cam.left + cam.view_w / 2.0;
         let flags: Vec<bool> = sprites.iter().map(right).collect();
@@ -8451,14 +8467,14 @@ mod tests {
             [energia.frames[0].x, energia.frames[0].y, energia.frames[0].w, energia.frames[0].h],
             "full energy is the sheet's first frame"
         );
-        let drained = hud_sprites(&inv, &level, &cam, 0.0, 5);
+        let drained = hud_sprites(&inv, &level, &cam, 0.0, 5, config::DEFAULT_HUD_SCALE);
         let last = energia.frames.last().expect("the meter has frames");
         assert_eq!(
             drained[0].src,
             [last.x, last.y, last.w, last.h],
             "an empty lion is the meter's last frame"
         );
-        let twelve = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 12);
+        let twelve = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 12, config::DEFAULT_HUD_SCALE);
         assert_eq!(
             twelve.iter().filter(|s| !right(s)).count(),
             1 + 2,
@@ -8477,12 +8493,38 @@ mod tests {
             Some(ItemKind::Coconut),
             "the bowl is one more entry of the cycle, never an override"
         );
-        let with_fruit = hud_sprites(&fruit, &level, &cam, ENERGY_AT_START, 5);
+        let with_fruit = hud_sprites(&fruit, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
         assert_eq!(
             with_fruit.iter().filter(|s| right(s)).count(),
             1 + 2,
             "the slot is the bowl plus its zero-padded count"
         );
+    }
+
+    /// The launch's `hud_scale` IS the belt's share of the screen:
+    /// at double the share every piece measures twice as wide —
+    /// its distance from its corner doubles with it, because the
+    /// whole placement math runs through one scale.
+    #[test]
+    fn a_launch_hud_scale_scales_the_belt() {
+        let Some((_device, level)) = belt_bundle() else {
+            eprintln!("skip: no GPU adapter for the belt art");
+            return;
+        };
+        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0);
+        let inv = Inventory::starting();
+        let base = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
+        let big =
+            hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE * 2.0);
+        assert_eq!(base.len(), big.len(), "the same belt, only bigger");
+        for (a, b) in base.iter().zip(&big) {
+            assert_eq!(a.src, b.src, "every piece stays itself");
+            assert!(
+                (b.dst[2] - a.dst[2] * 2.0).abs() < 0.01
+                    && (b.dst[3] - a.dst[3] * 2.0).abs() < 0.01,
+                "measure and corner-distance both double"
+            );
+        }
     }
 
     /// The deflated life's list: black the WHOLE view first, then the

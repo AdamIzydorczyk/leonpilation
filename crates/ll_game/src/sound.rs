@@ -51,13 +51,16 @@ use ll_format::{is, modmusic, wav};
 /// What every mixed sample is multiplied by. The bank's peaks sit at full
 /// scale, so two of them landing together would clip: this is the
 /// head-room that keeps a pair of them clean. ENGINE LAW — no volume is
-/// authored anywhere in the shipped data.
-const MASTER: f32 = 0.55;
+/// authored anywhere in the shipped data. This is the DEFAULT; a launch
+/// may ask another master through the config file's `audio` section
+/// (`config`), which is a player's speaker choice, not a level's word.
+pub(crate) const MASTER: f32 = 0.55;
 
 /// Concurrent voices before the oldest gives way. A level this small
 /// never gets near it; it is the bound that keeps a pile of overlapping
-/// sounds from filling the mix.
-const MAX_VOICES: usize = 12;
+/// sounds from filling the mix. DEFAULT — the config's `audio.voices`
+/// may raise the mixer's own bound.
+pub(crate) const MAX_VOICES: usize = 12;
 
 /// A standing sound is heard FULL within this many px of the water (or
 /// whatever made it), and not at all past this many. ENGINE LAW, and the
@@ -140,6 +143,24 @@ struct Mixer {
     /// deflation starts ([`Sound::play_death_music`]), cleared when it
     /// ends ([`Sound::stop_death_music`]).
     solo: Option<String>,
+    /// The launch's master gain and voice bound (`config::Audio`);
+    /// `Mixer::new` starts both at the module's defaults.
+    master: f32,
+    max_voices: usize,
+}
+
+impl Mixer {
+    /// A mixer for a device of `channels` channels, at the shipped
+    /// defaults; `Sound::open` hands it the launch's audio instead.
+    fn new(channels: usize) -> Self {
+        Self {
+            voices: Vec::new(),
+            channels,
+            solo: None,
+            master: MASTER,
+            max_voices: MAX_VOICES,
+        }
+    }
 }
 
 /// Whether a voice named `name` may go on the speakers now. While one
@@ -207,7 +228,7 @@ impl Mixer {
                 } else {
                     sums[c % 2]
                 };
-                let mixed = (side * MASTER).clamp(-0.999_5, 0.999_5);
+                let mixed = (side * self.master).clamp(-0.999_5, 0.999_5);
                 *channel = <T as cpal::Sample>::from_sample(mixed);
             }
             for v in &mut self.voices {
@@ -274,7 +295,15 @@ impl Sound {
     /// names. Never fails: no device, or `--mute`, gives a quiet level
     /// and one log line saying so.
     #[must_use]
-    pub fn open(bundle: &Path, manifest: &Manifest, muted: bool) -> Self {
+    /// `audio` is the launch's mix (`config::Audio`): the master
+    /// gain and the voice bound. Without it every value sits at the
+    /// module's shipped defaults.
+    pub fn open(
+        bundle: &Path,
+        manifest: &Manifest,
+        muted: bool,
+        audio: &crate::config::Audio,
+    ) -> Self {
         if muted {
             log::info!("sound: --mute — the level runs silent");
             return Self::default();
@@ -310,9 +339,9 @@ impl Sound {
         // asked at a deflation, by `play_death_music`.
         let death = load_music(bundle, manifest.death_music.as_ref(), rate);
         let mixer = Arc::new(Mutex::new(Mixer {
-            voices: Vec::new(),
-            channels: usize::from(config.channels()).max(1),
-            solo: None,
+            master: audio.master,
+            max_voices: audio.voices,
+            ..Mixer::new(usize::from(config.channels()).max(1))
         }));
         match start(&device, &config, &mixer) {
             Ok(stream) => {
@@ -410,7 +439,7 @@ impl Sound {
             }
         }
         let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
-        if mixer.voices.iter().filter(|v| !v.standing).count() >= MAX_VOICES {
+        if mixer.voices.iter().filter(|v| !v.standing).count() >= mixer.max_voices {
             // The level's standing sounds are never among the ones dropped
             // to make room: they say what is running, and dropping one
             // would be a lie about the world. If every live voice stands,
@@ -964,7 +993,7 @@ mod tests {
 
     #[test]
     fn a_voice_is_read_once_per_device_frame_and_dropped_on_the_next_callback() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
+        let mut mixer = Mixer::new(1);
         mixer.voices.push(shot(Arc::from(tone(1_000, 50.0, 1_000))));
         let mut out = vec![0.0f32; 1_000];
         mixer.fill(&mut out);
@@ -988,7 +1017,7 @@ mod tests {
         // The case the first version of `fill` got wrong: a real callback
         // is a block of frames, and sounds end in the middle of one. The
         // audio thread panicked on the frame past the end.
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
+        let mut mixer = Mixer::new(1);
         mixer.voices.push(shot(Arc::from(vec![0.5f32; 4])));
         let mut out = vec![0.0f32; 10];
         mixer.fill(&mut out);
@@ -1002,7 +1031,7 @@ mod tests {
 
     #[test]
     fn mono_reaches_every_channel_of_a_stereo_device_at_one_gain() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 2, solo: None };
+        let mut mixer = Mixer::new(2);
         mixer.voices.push(shot(Arc::from(vec![0.5f32; 8])));
         let mut out = vec![0.0f32; 10];
         mixer.fill(&mut out);
@@ -1018,7 +1047,7 @@ mod tests {
 
     #[test]
     fn voices_add_up_and_never_wrap_past_the_device() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
+        let mut mixer = Mixer::new(1);
         let loud: Buffer = Arc::from(vec![1.0f32; 8]);
         for _ in 0..4 {
             mixer.voices.push(shot(Arc::clone(&loud)));
@@ -1037,7 +1066,7 @@ mod tests {
     /// still no wrap.
     #[test]
     fn the_same_mix_reaches_a_16_bit_device_in_its_own_scale() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
+        let mut mixer = Mixer::new(1);
         mixer.voices.push(shot(Arc::from(vec![0.5f32; 4])));
         let mut out = vec![0i16; 4];
         mixer.fill(&mut out);
@@ -1088,11 +1117,7 @@ mod tests {
         let bank = bank(names);
         Sound {
             by_name: bank.by_name,
-            mixer: Some(Arc::new(Mutex::new(Mixer {
-                voices: Vec::new(),
-                channels: 1,
-                solo: None,
-            }))),
+            mixer: Some(Arc::new(Mutex::new(Mixer::new(1)))),
             ..Sound::default()
         }
     }
@@ -1138,7 +1163,7 @@ mod tests {
     /// is heard as running rather than as one clip.
     #[test]
     fn a_standing_voice_starts_again_rather_than_ending() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
+        let mut mixer = Mixer::new(1);
         mixer.voices.push(standing(Arc::from(vec![0.5f32; 4])));
         let mut out = vec![0.0f32; 10];
         mixer.fill(&mut out);
@@ -1176,6 +1201,46 @@ mod tests {
         assert!(s.mixer.as_ref().unwrap().lock().unwrap().voices.iter().all(|v| !v.standing));
     }
 
+    /// The master gain belongs to the mixer now — the launch's
+    /// `audio.master` (`config::Audio`) rules the peak, not the
+    /// module's constant. The constant is only the default.
+    #[test]
+    fn a_launch_master_rules_the_mix() {
+        let mut mixer = Mixer {
+            master: 0.25,
+            ..Mixer::new(1)
+        };
+        mixer.voices.push(shot(Arc::from(tone(1_000, 50.0, 1_000))));
+        let mut out = vec![0.0f32; 50];
+        mixer.fill(&mut out);
+        let peak = out.iter().fold(0.0f32, |m, s| m.max(s.abs()));
+        assert!(
+            peak > 0.0 && peak <= 0.25 + 1e-3,
+            "the launch's master caps the peak, not the shipped one"
+        );
+    }
+
+    /// The voice bound belongs to the mixer too: the launch's
+    /// `audio.voices` is what holds the crowd, and it is honoured
+    /// over the module default.
+    #[test]
+    fn a_launch_voice_bound_is_what_holds_the_crowd() {
+        let s = stage(&["au.wav"]);
+        {
+            let mut live = s.mixer.as_ref().unwrap().lock().unwrap();
+            live.max_voices = 2;
+        }
+        for _ in 0..6 {
+            s.play("au.wav");
+        }
+        let live = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert_eq!(
+            live.voices.iter().filter(|v| !v.standing).count(),
+            2,
+            "capped at the launch's number, not the shipped one"
+        );
+    }
+
     /// A bank answers every name question even when it is the silent kind,
     /// and a row the level does not have is never invented.
     #[test]
@@ -1191,7 +1256,7 @@ mod tests {
     /// sound still reaches both ears, which is what it always did.
     #[test]
     fn a_stereo_voice_keeps_its_pan_and_a_mono_one_reaches_both_ears() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 2, solo: None };
+        let mut mixer = Mixer::new(2);
         let mut v = shot(Arc::from(vec![0.5f32; 2]));
         v.channels = 2;
         v.data = Arc::from(vec![0.5f32, 0.0, 0.5, 0.0]); // all left
@@ -1210,7 +1275,7 @@ mod tests {
     /// sides is what mono output means.
     #[test]
     fn a_mono_device_gets_the_mean_not_the_left_half() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
+        let mut mixer = Mixer::new(1);
         let mut v = shot(Arc::from(vec![0.5f32; 2]));
         v.channels = 2;
         v.data = Arc::from(vec![0.5f32, 0.1, 0.5, 0.1]);
@@ -1225,7 +1290,7 @@ mod tests {
     /// an intro plays once, the body round again.
     #[test]
     fn a_music_voice_loops_at_its_seam_not_at_the_start() {
-        let mut mixer = Mixer { voices: Vec::new(), channels: 1, solo: None };
+        let mut mixer = Mixer::new(1);
         // Samples that name their own frame, so the wrap is readable.
         // `as` because 0..4 is exactly representable — there is nothing to lose.
         let data: Vec<f32> = (0..4).map(|i| i as f32 / 10.0).collect();
