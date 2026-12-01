@@ -24,7 +24,8 @@ launch flag of `ll-game`, mirroring `Args` in `crates/ll_game/src/main.rs`.
   the launch.
 - **One game at a time.** The windowed harness holds a GPU device and a
   display connection; two windowed runs at once make each other flaky —
-  in the test suite this is the `GAME_RUN` mutex, in the shell it is a
+  in the test suite this is the `GAME_RUN` mutex (§Windowed test
+  conventions states its scope and its limits), in the shell it is a
   habit. Windowed tests skip cleanly with no display.
 - **The accept bar, per level** (`scripts/accept.sh record|check`): the
   cook is clean — with `RUST_LOG=warn` any line the cook emits starting
@@ -38,6 +39,44 @@ The engine keeps quiet unless asked: set `RUST_LOG=info` to hear what a
 run says (every harness script does). `RUST_LOG=ll_game=debug` adds the
 once-a-second state line `frame N: lion x=… y=… vy=… action=…` — that is
 where a scenario's end position is read.
+
+### Windowed test conventions
+
+- One game at a time: the windowed scenarios drive the game behind the
+  `GAME_RUN` mutex in `crates/ll_game/tests/common/mod.rs` — one
+  shared harness (repo root, display check, running the built binary,
+  the teardown wait) that every process-boundary test now uses. The
+  same law holds the shell: do not run two windowed recipes at once.
+- No display, no test: `has_display()` checks `WAYLAND_DISPLAY`/`DISPLAY`
+  and the test prints its skip and passes — windowed tests never fail a
+  headless CI, they announce what they could not characterize.
+- Windowed tests run the built binary (`CARGO_BIN_EXE_ll_game`) from the
+  workspace root with `RUST_LOG=info`, and sleep 300 ms after each run —
+  the window and GPU device tear down asynchronously behind the exit.
+- A scenario must terminate on its own (a step target), never on a wall
+  clock, or its log and picture are not the same in every run.
+- What framed runs may be compared: the step-counted log lines, with the
+  framing lines off — never windowed end-pictures, which ride the
+  wall-clock frame clock (that is why the goldens hash only the
+  windowless rest shot).
+- `crates/ll_game/tests/level_seam.rs` deliberately uses the windowless
+  rest shot: loading the level IS its question, and a window would add
+  only flakiness. Pure unit tests use `Game::empty` and never open one.
+
+**The scope of the one-window guard.** The `GAME_RUN` mutex is
+process-local: it guarantees one window at a time *inside one test
+binary*. That is sufficient today only because `opening_flow.rs` is the
+only windowed test binary — `level_seam.rs` runs the windowless
+`--shot`, and `ll_render/tests/offscreen.rs` wants a GPU adapter but
+opens no window — **and** because plain `cargo test` runs test binaries
+one at a time. Neither fact is a contract for the next tool: nextest,
+an IDE runner, or a second windowed test binary runs test binaries in
+parallel, and the one-window rule then breaks silently — the flakiness
+arrives as unexplained reds, not as a guard that refused. A windowed
+test binary must therefore not lean on `GAME_RUN` alone: the guard has
+to cross processes, and every windowed run must take it. Until it
+does, the suite's one window is held only by `cargo test`'s
+serialization — a dependence `cargo nextest run` would break quietly.
 
 ## Running a scenario
 
@@ -430,29 +469,6 @@ words. Routes share the golden anchors' mechanism and files
 (`scripts/anchor.sh`, anchors under `scripts/golden/`): one set of pinned
 words, one way of pinning them. The ZARIA.01 recipe reuses the P0
 opening anchors as its accepted routes — the golden IS that level's route.
-
-## Windowed test conventions
-
-- One game at a time: the windowed scenarios drive the game behind the
-  `GAME_RUN` mutex in `crates/ll_game/tests/common/mod.rs` — one
-  shared harness (repo root, display check, running the built binary,
-  the teardown wait) that every process-boundary test now uses. The
-  same law holds the shell: do not run two windowed recipes at once.
-- No display, no test: `has_display()` checks `WAYLAND_DISPLAY`/`DISPLAY`
-  and the test prints its skip and passes — windowed tests never fail a
-  headless CI, they announce what they could not characterize.
-- Windowed tests run the built binary (`CARGO_BIN_EXE_ll_game`) from the
-  workspace root with `RUST_LOG=info`, and sleep 300 ms after each run —
-  the window and GPU device tear down asynchronously behind the exit.
-- A scenario must terminate on its own (a step target), never on a wall
-  clock, or its log and picture are not the same in every run.
-- What framed runs may be compared: the step-counted log lines, with the
-  framing lines off — never windowed end-pictures, which ride the
-  wall-clock frame clock (that is why the goldens hash only the
-  windowless rest shot).
-- `crates/ll_game/tests/level_seam.rs` deliberately uses the windowless
-  rest shot: loading the level IS its question, and a window would add
-  only flakiness. Pure unit tests use `Game::empty` and never open one.
 
 ## Related
 
