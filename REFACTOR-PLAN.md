@@ -320,10 +320,17 @@ Exit: main.rs < ~800 lines (CLI + composition + App glue); zero logic changed
 
 ### P2 — Unify duplicated laws
 Skills: `refactoring`, `design-patterns`, `rust-skills` (trait rules), `platformer` + `game-ai` + `physics-tuning` (domain correctness), `code-review`.
-- [ ] One `rows` module for row timing/loops/tempos (replaces lion `Animator`
+- [x] One `rows` module for row timing/loops/tempos (replaces lion `Animator`
       row-sums, creatures `row_clock`, gadgets `state_seconds`, main
       `row_clock_*`); feed scale becomes an explicit parameter, not a caller law.
       ADR on the creatures-span divergence first.
+      (Landed as c5f1a87 (ADR 0001: unify the arithmetic vocabulary, keep the
+      two cycle-window laws and the per-row-vs-summed rounding named at the
+      call — the span law and the Walkman window are separate engine decisions)
+      and 6c6d5b5 (rows.rs: one ÷4 name, chisel's ÷3 passed as an argument,
+      `span_loop` beside `loop_rows`, Tempo moved out of lion). Verified:
+      suite green first run, clippy clean, golden anchors byte-identical,
+      duplicate greps empty.)
 - [ ] Shared playback component (`frame + mirror + advance`) used by creatures,
       thrown, gadgets, objects, boulders (kills ~6 near-copies).
 - [ ] One implementation of the one-blow-per-window fight law (used by both
