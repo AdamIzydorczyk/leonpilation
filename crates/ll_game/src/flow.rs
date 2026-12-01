@@ -733,3 +733,151 @@ impl Game {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use std::path::Path;
+    use ll_render::Renderer;
+    use clap::Parser;
+    use crate::config::{Args, Audio};
+    /// The menu is the catalog (P5 task 2, the catalog law): the
+    /// rows are exactly the listed levels — names, bundles, cards —
+    /// in the order the file has them, and the cursor's law is the
+    /// `menu` module's. Built through the real renderer only to
+    /// upload the cards; the list itself never touches them.
+    #[test]
+    fn the_menu_rows_are_exactly_the_registered_levels() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // the card uploads need an adapter, like `belt_bundle`
+        };
+        // The catalog is read where it stands — the workspace root,
+        // the same cwd every recipe and the game itself run from.
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let catalog = levels::Catalog::load().expect("the shipped catalog loads");
+        let expected: Vec<(&str, &str)> =
+            catalog.levels.iter().map(|l| (l.slug.as_str(), l.name.as_str())).collect();
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        game.show_menu();
+        let RunState::Menu(m) = &game.run else {
+            panic!("a bare launch stands on the menu");
+        };
+        let got: Vec<(&str, &str)> =
+            m.entries.iter().map(|e| (e.slug.as_str(), e.name.as_str())).collect();
+        assert_eq!(got, expected, "implemented means listed");
+        assert!(m.cards.iter().all(|c| c.is_some()), "the shipped levels carry their own pictures");
+        // And the cursor walks them (the `menu` law, on the real list):
+        // wrapping the list's length exactly once stands back at the start.
+        game.menu_cursor(false);
+        game.menu_cursor(true);
+        let RunState::Menu(m) = &game.run else { panic!("still the menu") };
+        assert_eq!(m.cursor, 0, "wrapping an equal number of times is standing still");
+    }
+    /// P5 task 1's promise end to end (offscreen, real renderer):
+    /// the menu's answer to its confirm key is a PLAYING level —
+    /// `World::load` through the standing window side, and the run
+    /// put on it, exactly the two calls `a_level_comes_and_goes…`
+    /// pinned as the level switch.
+    #[test]
+    fn a_menu_confirmation_starts_a_playing_level() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        game.show_menu();
+        assert!(matches!(game.run, RunState::Menu(_)), "no level yet");
+        game.start_selected();
+        assert!(
+            matches!(game.run, RunState::TitleCard(_) | RunState::Playing),
+            "the asked level stands, framed by its own card"
+        );
+        assert!(game.world.level.is_some() && game.world.lion.is_some(), "the level is the run's now");
+    }
+    /// The chain edge of a win, with only one level registered (P5):
+    /// the ending has been seen, the catalog lists nothing after
+    /// ZARIA.01, so the MAIN MENU takes the run — the journal's
+    /// "Skipped until the menu and ZARIA.02 exist", now answered by
+    /// the half that exists. (The catalog's ORDER itself — next for
+    /// first, none for last — is the `levels::next` unit test.)
+    #[test]
+    fn a_finished_level_with_no_next_returns_to_the_menu() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        assert!(game.start_level("ZARIA.01", std::path::Path::new("assets_cooked/zaria-01")));
+        game.level_chain_on();
+        assert!(
+            matches!(game.run, RunState::Menu(_)),
+            "no next in the catalog: the menu lists what CAN be played"
+        );
+        // And the menu it returns to still works: the same level the
+        // run just finished stands there, startable again.
+        game.start_selected();
+        assert!(
+            matches!(game.run, RunState::TitleCard(_) | RunState::Playing),
+            "the menu a win returns to is a real menu"
+        );
+    }
+    /// The chain's END is the menu (the exit phrase's middle edge,
+    /// not a dead file): with a `--data` whose one boot screen does
+    /// not parse, the screen is passed over with a word and the
+    /// chain's end stands the menu over the catalog.
+    #[test]
+    fn the_end_of_the_boot_chain_is_the_menu() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let dir = std::env::temp_dir().join("leo-bogus-boot-chain");
+        std::fs::create_dir_all(&dir).expect("a temp data dir");
+        std::fs::write(dir.join("LOGO.IS"), b"not a film").expect("write the bogus screen");
+        let mut game = Game::empty(Args::parse_from([
+            "ll-game",
+            "--mute",
+            "--data",
+            dir.to_str().unwrap(),
+        ]));
+        game.start_boot_screens();
+        assert!(
+            matches!(game.run, RunState::Menu(_)),
+            "the unparseable screen is passed over and the menu stands"
+        );
+    }
+    /// P3's Exit, made checkable: a level comes and goes while the
+    /// window is nowhere in the picture. `World::load` asks a
+    /// renderer and a zoom — not an `App`, not a window — and the
+    /// second load is the point: the first `World` owned nothing the
+    /// next one needs. A level switch (the menu, P5) is exactly these
+    /// two calls with the window standing outside them.
+    #[test]
+    fn a_level_comes_and_goes_with_the_window_nowhere_in_it() {
+        let Ok(mut renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
+        // `--mute`: loading a level opens its sound bank like the
+        // game does; a unit test has no business asking for a device.
+        let args =
+            Args::parse_from(["ll-game", "--assets", dir.to_str().unwrap(), "--mute"]);
+        let first =
+            World::load(&args, Launch::default().zoom, &Audio::default(), &mut renderer)
+                .expect("the level loads offscreen");
+        assert!(first.level.is_some() && first.lion.is_some() && first.terrain.is_some());
+        assert!(!first.creatures.is_empty(), "the level's animals come with it");
+        let animals = first.creatures.len();
+        drop(first);
+        let again = World::load(&args, Launch::default().zoom, &Audio::default(), &mut renderer)
+            .expect("a second load through the SAME renderer");
+        assert_eq!(again.creatures.len(), animals, "one level reads the same every time");
+        // And the renderer stands on, ready for the next picture.
+        let _keep = renderer.upload_rgba("the-renderer-stands", 1, 1, &[0, 0, 0, 255]);
+    }
+}
