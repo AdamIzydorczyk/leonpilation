@@ -49,6 +49,7 @@ pub mod playback;
 pub mod powerups;
 pub mod present;
 pub mod rows;
+pub mod state;
 pub mod sound;
 pub mod terrain;
 pub mod thrown;
@@ -87,6 +88,7 @@ use present::{
 };
 use playback::Animator;
 use rows::Tempo;
+use state::{Game, MenuFrame, RunState, TitleShow};
 use terrain::Terrain;
 use thrown::{FLIGHT_GUARD, THROW_ARM, ThrowRecord, Thrown};
 use view::{cam_view, frame_for, whole_level};
@@ -1082,137 +1084,6 @@ impl World {
         wd.cam = Some(cam);
         Ok(wd)
     }
-}
-
-/// The run: the window side (`app`), the level it plays (`world`),
-/// and the state of the run itself (`run`) — the player's held keys
-/// and pending presses, the loop's clocks, the music intentions, and
-/// where the run stands: title card, level, ending, through
-/// [`RunState`]. `frame` and `on_key` dispatch on that state.
-struct Game {
-    app: App,
-    world: World,
-    /// Whether the player wants the level's tune (the `M` key). An
-    /// intention, not a world state: a level with no module or a run
-    /// with `--mute` simply never starts anything, and the key still
-    /// records what the player wants for the levels that can.
-    music_on: bool,
-    /// Whether the deflation's OWN tune is on the speakers. A world
-    /// state, not an intention like `music_on`: it is the edge between
-    /// one frame of a deflation and the next that starts and stops that
-    /// tune, and remembering the edge is what makes it exactly one ask
-    /// (see [`sound::Sound::play_death_music`]).
-    death_music: bool,
-    left_held: bool,
-    up_held: bool,
-    down_held: bool,
-    right_held: bool,
-    jump_held: bool,
-    /// X key currently down (the fight chain reads it, see
-    /// `StepInput::use_held`).
-    use_held: bool,
-    jump_latch: bool,
-    /// Tab press awaiting the next physics tick (equipment cycle).
-    equip_latch: bool,
-    /// X press awaiting the next physics tick (use the held tool).
-    use_latch: bool,
-    /// T press awaiting the next physics tick (let go with the fruit).
-    throw_latch: bool,
-    phys_acc: f32,
-    phys_steps: u64,
-    last: Instant,
-    frame_count: u64,
-    /// Parsed `--script` scenario, when given.
-    script: Option<Script>,
-    /// Where the run itself stands — the one answer `frame` and `on_key`
-    /// dispatch from, replacing the `title`/`film`/`run_ended` Options and the
-    /// `win_film` flag (docs/archive/REFACTOR-PLAN.md P3); `RunState::Menu`
-    /// (P5) is the state a framed launch stands on before and between levels.
-    run: RunState,
-    /// Recorded ONCE by `main`, before anything can move: this launch
-    /// is the game starting itself — no level named, no scenario
-    /// measured, no picture asked for. That is what opens with the
-    /// frame (ROADMAP v0.2's chain: start → intro screens → menu →
-    /// level); every other launch keeps the chain it always had,
-    /// which is why a run through `Game::empty` (the tests) says no.
-    framed_start: bool,
-}
-
-/// The green title card in view: the cooked still as one texture,
-/// its authored size (the original's 320×200 — the shape the card
-/// keeps in any window), and the seconds it has held. A still has
-/// no audio to end it, so the card's beat is this engine's, and
-/// any key cuts it short like every authored cut does.
-/// The menu in view: the entries the catalog lists (implemented =
-/// listed), each with its OWN picture uploaded where it carries one
-/// (`None` rows draw the game's black screen — index 0 of a card,
-/// the screen black itself), the cursor, and the seconds it has
-/// held: a still frame's only clock is the wall's, the same a title
-/// card keeps.
-struct MenuFrame {
-    entries: Vec<menu::Entry>,
-    cards: Vec<Option<(TexId, u32, u32)>>,
-    cursor: usize,
-    held: f32,
-}
-
-struct TitleShow {
-    tex: TexId,
-    w: u32,
-    h: u32,
-    held: f32,
-}
-
-/// Where the run stands — the state table `frame` and `on_key` dispatch from
-/// (docs/archive/REFACTOR-PLAN.md P3). A state here decides only what the
-/// window belongs to and what a key means. It never owns a clock: a deflation's
-/// and a departure's rows are the lion's own state, exactly as the engine's law
-/// has always had them, and the `Deflating` and `LevelEnd` arms are a mirror
-/// derived from that fact — `sync_run_state` derives it at the top of every
-/// frame and key, so asking the state and asking the lion answer the same. The
-/// combinations the old Option flags could not reach (a deflation under a title
-/// card or a film, a film before the departure) stay unreachable: one state at
-/// a time IS what they now say.
-enum RunState {
-    /// No window, no level: the shape `Game::empty` stands on until
-    /// `resumed` runs `init`. `frame` and `on_key` do nothing here
-    /// that a worldless run could notice.
-    Boot,
-    /// The GAME's own boot screens stand in front of the window,
-    /// before the first level: `queue` is what remains of the chain
-    /// (`menu::chain`) and `film` the one in view, if any. Any fresh
-    /// key takes down the screen it stands on — the skip-on-key law
-    /// of every authored cut, the title card's exactly (no
-    /// seen-first beat: these open the game, they do not follow a
-    /// fight). When the queue runs out the menu takes the window.
-    BootScreens {
-        queue: Vec<std::path::PathBuf>,
-        film: Option<films::FilmPlayer>,
-    },
-    /// The menu owns the window, before the first level and between
-    /// them (see [`MenuFrame`] and the `menu` module): the list is
-    /// the catalog, and keys mean the selection, not the world.
-    Menu(MenuFrame),
-    /// The level's green title card in front of the window (see
-    /// `show_title` and [`TitleShow`]): the simulation waits and the
-    /// card is the whole frame. A still has no audio to end it, so
-    /// its beat — or any key — is all that says when it is read.
-    TitleCard(TitleShow),
-    /// The level owns the window: keys mean the world.
-    Playing,
-    /// A spent life's deflation holds the world: the fixed step runs
-    /// only its countdown, and any fresh key is the state's own
-    /// named way out (`A_DEAD(33)=|K_ANY`).
-    Deflating,
-    /// The level is ending in its OWN two parts: the departure inside
-    /// the world (`asked` false, `film` None), then — asked once,
-    /// the tick its rows run out — the level's ending film standing
-    /// in front of the window (`film` Some). Nothing is let go until
-    /// both are down.
-    LevelEnd { asked: bool, film: Option<films::FilmPlayer> },
-    /// The ending has fully played (or the run was a measurement and
-    /// never framed one): the window may go.
-    Ended,
 }
 
 impl Game {

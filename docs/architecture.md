@@ -165,7 +165,9 @@ The seams that matter, as the code states them:
   gadgets, items, sound — and is the unit that loads and unloads whole
   (`World::load`, `World::boot`). `Game` holds the run: the held keys and
   one-shot latches, the physics accumulator, the parsed `--script`, and the
-  `RunState`. `frame()` dispatches on the state; `physics_tick` runs the
+  `RunState` — that table, with `Game` itself, `MenuFrame` and `TitleShow`,
+  is `state.rs`: the run's state as data, owning no clock.
+  `frame()` dispatches on the state; `physics_tick` runs the
   fixed 120 Hz step; the picture advances by steps counted off the
   simulation, never by wall clock (that frame-rate law is stated once, in
   `engine-conventions.md`).
@@ -193,15 +195,15 @@ The seams that matter, as the code states them:
 
 The planned moves that have NOT happened yet are described honestly in
 "What is built and what is planned" below: chiefly, lifting `App` /
-`World` / `RunState` out of `lib.rs` into the modules that own them
-(`state.rs`, `world.rs`, `flow.rs`) — as flat module files, as this
+`World` out of `lib.rs` into the modules that own them
+(`world.rs`, `flow.rs`) — as flat module files, as this
 section states.
 
 ## Game flow: boot chain, title card, menu, level switch
 
 A run's flow is a state machine with an unusual law: **a state owns only
 who holds the window and what a key means — it never owns a clock.** The
-`RunState` enum in `lib.rs` is the table `frame()` and `on_key()`
+`RunState` enum in `state.rs` is the table `frame()` and `on_key()`
 dispatch from; `Deflating` and `LevelEnd` are *mirrors* derived by
 `sync_run_state()` at the top of every frame and key from the lion's own
 rows, so asking the state and asking the lion always answer the same.
@@ -385,12 +387,13 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   Options; configuration, the key map, and the level default as data
   (`config.rs`, `keymap.rs`, `levels.ron`); the menu, the boot chain, and
   the death and level-end hand-backs; the level seam as a green test.
-- Planned, not fact: the split of the engine root. `App`, `World`,
-  `Game`, and `RunState` still live in `lib.rs`, the engine
+- Planned, not fact: the split of the engine root. `App` and `World`
+  still live in `lib.rs`, the engine
   root, alongside the frame loop and the root test module; moving them
-  out to `state.rs`, `flow.rs`, `world.rs`,
+  out to `flow.rs`, `world.rs`,
   and `present.rs` is Phase D, not run yet (`config.rs` took the launch
-  surface and `harness.rs` the measurement path on 2026-12-01). It lands as **flat module
+  surface, `harness.rs` the measurement path, and `state.rs` the run-state
+  table on 2026-12-01). It lands as **flat module
   files** — the old **directory** spelling (`app/`, `state/`, `level/`)
   was retired as the target on 2026-12-01 (dated JOURNAL entry), and
   the families this doc draws are its achieved form of P1–P3 plus the

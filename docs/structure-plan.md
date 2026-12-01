@@ -369,9 +369,19 @@ With D0 taken, the rest of this phase is the split itself.
   the `pub(crate)` the new distance needs — behaviour none. The flag
   reference now names `harness.rs` as the measurement path's code home.
   398 tests before and after.)
-- [ ] **D3** `RunState` (1417), `Game` struct (1331), `MenuFrame`, `TitleShow`
+- [x] **D3** `RunState` (1417), `Game` struct (1331), `MenuFrame`, `TitleShow`
   → `state.rs`; the flow diagram note in `docs/architecture.md` §Game flow.
   ~150 lines. `refactor[game][state]: the run-state table out of main`
+  (Landed 2026-12-01: the four blocks — 131 lines as they stood in the
+  root — moved verbatim into `state.rs`; the struct/enum declarations
+  and every field of the three structs gained `pub(crate)` because the
+  frame loop still dispatches from the root — behaviour none; the
+  frame loop and `impl Game` stay at the root until D4/D7/D8 move
+  them. `state.rs`'s header states the no-clock law where the table
+  now lives. architecture.md's §Game flow note now names `state.rs`
+  as the table's home, the seam list names the module, and the
+  still-planned list shrinks to `App`/`World`. 398 tests before and
+  after.)
 - [ ] **D4** Screen flow: `init`, `frame_boot`/`next_boot`/`skip_boot`/`start_boot_screens`,
   `frame_title`/`show_title`/`finish_title`, `frame_menu`/`show_menu`/`menu_cursor`/`start_selected`,
   `start_film`/`frame_film`/`finish_film`, `start_level`/`level_chain_on`/`ending_level`/`plays_films`
