@@ -516,11 +516,11 @@ struct Game {
     /// Per-object playback state, parallel to `manifest.objects`
     /// (None for static pictures and for creatures — those own their
     /// `Creature` state, whose animator covers playback).
+    object_anims: Vec<Option<Animator>>,
     /// Who drives each placement, computed once with the level
     /// (`level_build::ownership`): actors, machines, the lake, the
     /// boulders, crowns, plain — the one answer every pass below asks.
     object_owners: Vec<Owner>,
-    object_anims: Vec<Option<Animator>>,
     /// Living creatures (bounds + BY_X physics placements), in manifest
     /// order of `src_index`.
     creatures: Vec<Creature>,
@@ -1055,7 +1055,7 @@ impl Game {
             .zip(&self.object_owners)
             .map(|(o, owner)| object_animator(o, *owner))
             .collect();
-        self.creatures = actors(&level);
+        self.creatures = actors(&level, &self.object_owners);
         // Which of them the level gave something to throw. ZARIA.01 ends
         // both its bird records with `POCISK,jajo.ani,jajo.mov,0,0` — a
         // body of the fruit class, in that class's own egg art, standing
@@ -3395,7 +3395,7 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
     // The same one build pass the window runs: ownership once, animals
     // through it.
     let owners = ownership(&level.manifest.objects);
-    let mut creatures = actors(&level);
+    let mut creatures = actors(&level, &owners);
     let lion_pos = (lion.x, lion.y);
     let ticks = (args.sim / PHYS_DT).round() as u64;
     for t in 0..ticks {
@@ -5210,7 +5210,7 @@ mod tests {
     use super::*;
     use crate::combat::{attack_blows, fight_end, own_hide, state_blow_spans};
     use crate::entities::is_surprise_box;
-    use crate::level_build::{is_crown, ownership, palm_crowns};
+    use crate::level_build::{is_crown, owner_of, ownership, palm_crowns};
     use crate::entities::{
         balloon_pop_seconds, box_pop_seconds, crown_twist_seconds,
     };
@@ -6887,8 +6887,8 @@ mod tests {
         // The box as the game builds it now, the crown as `step_crowns`
         // builds it, and the box as this file built it before: the
         // milliseconds as written.
-        let mut box_turns = object_animator(boxed, Owner::Plain)
-            .expect("a box turns on its own");
+        let mut box_turns = object_animator(boxed, owner_of(boxed))
+            .expect("the game's own classification hands a box an animator");
         let box_tl = object_state_timeline(boxed, "A_IDLE").expect("a box writes its turn");
         let mut box_slow = Animator::new();
         box_slow.set_timeline(&box_tl, Tempo::LegacyLoop);

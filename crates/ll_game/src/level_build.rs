@@ -19,10 +19,17 @@ use crate::{find_timeline, row_ticks};
 
 /// Who drives a placement — the ONE answer, computed once when the
 /// level is built (REFACTOR-PLAN P1: this is what replaces the
-/// `machine_owns` scatter). Every builder, animator and draw pass
-/// below asks this same table, so a placement can never be driven
-/// twice or not at all. The two questions the fold answers are the
-/// ones these docs state:
+/// `machine_owns` scatter). The actor pass, the machine pass and the
+/// animator pass ask this same table, so a placement can never be
+/// driven twice or not at all. (The lake, boulder and crown BODIES
+/// are still built from the raw predicates beside them — routing
+/// those through the `Lake`/`Boulder`/`Crown` arms is P2's work, and
+/// until then the equivalence below is what keeps the two answers the
+/// same.) The arms are asked IN THE ORDER THEY ARE DECLARED, and that
+/// order is behaviour: a crown is also a gated prop (`KORONA`) and a
+/// boulder is a gated `KAMIEN`, so `Crown` and `Boulder` must precede
+/// `Machine` or the machine would claim them. The two questions the
+/// fold answers are the ones these docs state:
 /// Which of the level's machines owns a placement, if any: the lake or
 /// one of its boulders. Those answer to `mechanics`, not to the
 /// generic object playback.
@@ -41,12 +48,12 @@ pub(crate) enum Owner {
     Lake,
     /// A boulder of the cliff head: `mechanics::Boulder` drives it.
     Boulder,
-    /// A set-piece machine: a `Gadget` — the answer `machine_owns`
-    /// used to give, now stated once.
-    Machine,
     /// A crown: `Crown` is its owner, but it draws through the
     /// placement's own animator — its `A_TWIST` IS that list's rows.
     Crown,
+    /// A set-piece machine: a `Gadget` — the answer `machine_owns`
+    /// used to give, now stated once.
+    Machine,
     /// Everything else: its baked idle loop, when it has one.
     Plain,
 }
@@ -72,14 +79,15 @@ pub(crate) fn ownership(objects: &[PlacedObject]) -> Vec<Owner> {
 }
 
 /// The animals, read off the placements at load — the one pass both
-/// the window and the `--shot` view build through.
-pub(crate) fn actors(level: &assets::LevelAssets) -> Vec<Creature> {
+/// the window and the `--shot` view build through, and it answers
+/// from the same table as everything else here.
+pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner]) -> Vec<Creature> {
     level
         .manifest
         .objects
         .iter()
         .enumerate()
-        .filter(|(_, o)| owner_of(o) == Owner::Actor)
+        .filter(|(i, _)| owners[*i] == Owner::Actor)
         .filter_map(|(i, o)| {
             let anim_i = o.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
             let frame = present::sheet_frame(level, &o.anims[anim_i].sheet, creatures::rest_frame(o))?;
@@ -165,7 +173,7 @@ pub(crate) fn palm_platforms(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::
 
 /// The animator a placement draws itself with while nothing else owns it
 /// — an animal, a machine or a piece of the level's machinery has its own
-/// state machine (`creatures::is_actor`, `machine_owns`, `machinery_of`).
+/// state machine (the `Owner` arms: `Actor`, `Machine`, `Lake`, `Boulder`).
 /// Its first state is its rest state and its row list is its picture.
 ///
 /// ONE EXCEPTION, and it is a shared clock. A question-mark box TURNS:
