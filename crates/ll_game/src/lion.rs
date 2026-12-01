@@ -2223,13 +2223,14 @@ impl Lion {
         // 20, `G=0,0` and `T=30,30`, so no part of the platformer is
         // running — the body here is being carried, and it has one way
         // out, its own length (`A_DEAD(32)=AC_BREAK_NEXT`).
-        if self.departure_ticks > 0 {
-            self.departure_ticks -= 1;
-            self.vx = 0.0;
-            self.vy = 0.0;
-            if self.departure_ticks == 0 {
-                self.departed = true;
-            }
+        // One verb answers one tick: the first state that owns the tick
+        // answers it alone, in the order the records raise them. The
+        // clock and the rows stay out here — every step below counts
+        // only the caller's ticks, and none of them converts a row
+        // count itself (the feed-scale law of `docs/engine-conventions.md`
+        // keeps every `rows::` call naming its scale, and every such
+        // call is the caller's).
+        if self.step_departure() {
             return;
         }
         if self.death_ticks > 0 {
@@ -2922,6 +2923,25 @@ impl Lion {
                 self.start_dive();
             }
         }
+    }
+
+    /// The departure (`A_ODLOT`, `seq=end`) — the level's ending, and
+    /// the only state of his that no key of his own raises. Its rows
+    /// say what it is: `lock` on every row until the `unlock` at row
+    /// 20, `G=0,0` and `T=30,30`, so no part of the platformer is
+    /// running — the body here is being carried, and it has one way
+    /// out, its own length (`A_DEAD(32)=AC_BREAK_NEXT`).
+    fn step_departure(&mut self) -> bool {
+        if self.departure_ticks > 0 {
+            self.departure_ticks -= 1;
+            self.vx = 0.0;
+            self.vy = 0.0;
+            if self.departure_ticks == 0 {
+                self.departed = true;
+            }
+            return true;
+        }
+        false
     }
 }
 
