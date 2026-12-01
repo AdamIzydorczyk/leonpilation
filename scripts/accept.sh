@@ -87,9 +87,15 @@ cook_clean() {
 for slug in "${recipes[@]}"; do
     recipe="scripts/recipes/$slug.sh"
     [ -e "$recipe" ] || { echo "no recipe: $recipe" >&2; exit 1; }
-    # The recipe is plain data.
+    # The recipe is plain data; nothing carries over from the last
+    # one — a recipe that names no shot routes must not run the
+    # previous level's under its own name.
     needs_bundle=0
     COOKED_BUNDLE=""
+    cook_level=""
+    feel_cmd=""
+    log_routes=()
+    shot_routes=()
     # shellcheck disable=SC1090
     source "$recipe"
     echo "== accept ${slug} =="
