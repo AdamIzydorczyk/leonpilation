@@ -34,6 +34,7 @@ mod follow;
 mod items;
 mod keymap;
 mod level_build;
+mod levels;
 mod lion;
 mod mechanics;
 mod playback;
@@ -84,9 +85,19 @@ use view::{cam_view, frame_for, whole_level};
 #[derive(Clone, Parser)]
 #[command(name = "ll-game", about = "Lew Leon engine — ZARIA.01 vertical slice")]
 struct Args {
-    /// Cooked level bundle directory.
-    #[arg(long, default_value = "assets_cooked/zaria-01")]
-    assets: PathBuf,
+    /// Cooked level bundle directory, raw: a bundle registered or
+    /// not (the harness's door). The one level this game used to
+    /// default to lives in the catalog now — `--level` picks a slug
+    /// from `assets_cooked/levels.ron`, and silence takes that
+    /// file's own default (`levels`). An `--assets` given here wins
+    /// over both.
+    #[arg(long)]
+    assets: Option<PathBuf>,
+    /// Which registered level to run: a slug from
+    /// `assets_cooked/levels.ron`. Unknown slugs are refused with
+    /// the names the catalog does have.
+    #[arg(long, value_name = "SLUG")]
+    level: Option<String>,
     /// Key-map file (RON): rebinds the game's key actions by name —
     /// the actions and their shipped defaults are the data table in
     /// `keymap`, and an action the file does not name keeps its
@@ -760,7 +771,7 @@ impl World {
     /// a level load starts, through the bank its bundle names.
     fn load(args: &Args, zoom: f32, audio: &Audio, renderer: &mut Renderer) -> Result<Self> {
         let mut wd = World::boot(args);
-        let level = assets::load(renderer, &args.assets)?;
+        let level = assets::load(renderer, args.bundle())?;
         wd.water_tracks = build_water_tracks(&level);
         // The level's water, at the level's own pace — its word
         // first, the command's for one run (`Args::water_speed`).
@@ -1263,7 +1274,7 @@ impl World {
         // list is the level's — and never fatal: no device, or `--mute`,
         // leaves a quiet level the simulation cannot tell the difference
         // about.
-        wd.sound = sound::Sound::open(&args.assets, &level.manifest, args.mute, audio);
+        wd.sound = sound::Sound::open(args.bundle(), &level.manifest, args.mute, audio);
         let (ww, wh) = world_size(&level);
         let (vw, vh) = cam_view(args.world_view, zoom, (ww, wh));
         let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh);
@@ -1371,6 +1382,17 @@ enum RunState {
     /// The ending has fully played (or the run was a measurement and
     /// never framed one): the window may go.
     Ended,
+}
+
+impl Args {
+    /// The bundle this run loads, always resolved by the time
+    /// anything reads it: `--assets` as given, or the catalog's
+    /// answer (`levels`) stamped into `main`.
+    fn bundle(&self) -> &std::path::Path {
+        self.assets
+            .as_deref()
+            .expect("the launch resolves the level before anything loads one")
+    }
 }
 
 impl Game {
@@ -3368,7 +3390,7 @@ impl Game {
             log::info!("no title card in the bundle: the game opens unframed");
             return;
         };
-        let path = self.app.args.assets.join(&png);
+        let path = self.app.args.bundle().join(&png);
         let img = match image::open(&path) {
             Ok(img) => img.to_rgba8(),
             Err(e) => {
@@ -3468,7 +3490,7 @@ impl Game {
             log::info!("no {role} film in the bundle: the game runs unframed");
             return;
         };
-        let path = self.app.args.assets.join(&file);
+        let path = self.app.args.bundle().join(&file);
         let Ok(bytes) = std::fs::read(&path) else {
             log::warn!("the film {file} is not where the bundle says: playing nothing");
             return;
@@ -3637,7 +3659,7 @@ fn sim_target(steps: Option<&u64>, script: Option<&Script>) -> u64 {
 /// so placements can be checked without a window or a playtest.
 fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
     let mut renderer = pollster::block_on(Renderer::new())?;
-    let level = assets::load(&mut renderer, &args.assets)?;
+    let level = assets::load(&mut renderer, args.bundle())?;
     let (ww, wh) = world_size(&level);
     let (sx, sy) = spawn_point(args, &level);
     let lion = Lion::new(sx, sy);
@@ -5327,7 +5349,21 @@ impl ApplicationHandler for Game {
 
 fn main() -> std::process::ExitCode {
     env_logger::init();
-    let args = Args::parse();
+    let mut args = Args::parse();
+    // Which level the run loads is the catalog's answer, not a
+    // string baked into `Args` (P4): `--assets` already names a raw
+    // bundle; otherwise `--level`'s slug, or the registry's own
+    // default, decides — once, here, so every consumer downstream
+    // (the offscreen `--shot` included) sees the same bundle.
+    if args.assets.is_none() {
+        match levels::Catalog::load().and_then(|c| levels::bundle(&args, &c)) {
+            Ok(dir) => args.assets = Some(dir),
+            Err(e) => {
+                eprintln!("error: {e}");
+                return std::process::ExitCode::FAILURE;
+            }
+        }
+    }
     if let Some(path) = &args.shot
         && args.frames.is_none()
         && args.script.is_none()

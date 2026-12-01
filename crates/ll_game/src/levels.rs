@@ -1,0 +1,133 @@
+//! The game's level catalog (REFACTOR-PLAN P4): WHICH levels exist,
+//! where each bundle lives, and which one a run loads when the
+//! command names none. Until this, `zaria-01` was a string in `Args`
+//! — the one level stood in for the definition of the game, and a
+//! level select (P6) can only be honest over a list: implemented
+//! means listed here.
+//!
+//! The file is `assets_cooked/levels.ron`, beside the bundles it
+//! indexes; the relative path is the same spelling the old baked-in
+//! `--assets` default had, so the README's recipes — run from the
+//! workspace root — are unchanged.
+
+use std::path::PathBuf;
+
+use serde::Deserialize;
+
+/// One level a run can be told to load.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Level {
+    /// The name `--level` and a future menu pick by: the bundle
+    /// directory's own name, lowercase — the slug is the directory.
+    pub slug: String,
+    /// The level's name as the original wrote it (`ZARIA.01`): what
+    /// `ll-cook --level` takes, and what a menu shows.
+    pub name: String,
+    /// The cooked bundle directory, relative to the working directory
+    /// — the same spelling `--assets` takes.
+    pub path: PathBuf,
+}
+
+/// The whole catalog. Unknown names are refused at the boundary
+/// (`serde-deny-unknown-fields`); nothing half-read runs.
+#[derive(Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Catalog {
+    /// The level a run starts when the command names none — the
+    /// default, moved out of `Args` and into data (P4).
+    pub default: String,
+    pub levels: Vec<Level>,
+}
+
+impl Catalog {
+    /// The shipped catalog, beside the bundles it indexes.
+    pub const FILE: &'static str = "assets_cooked/levels.ron";
+
+    pub fn load() -> Result<Self, String> {
+        let text = std::fs::read_to_string(Self::FILE)
+            .map_err(|e| format!("{}: {e}", Self::FILE))?;
+        ron::from_str(&text).map_err(|e| format!("{}: {}", Self::FILE, e))
+    }
+
+    pub fn find(&self, slug: &str) -> Option<&Level> {
+        self.levels.iter().find(|l| l.slug == slug)
+    }
+}
+
+/// Which bundle a run loads: an explicit `--assets` path — a raw
+/// bundle, registered or not, the harness's door — else the
+/// `--level` slug, else the catalog's own default. A named slug the
+/// registry doesn't have is refused with what IS known, not run as a
+/// guess (`api-parse-dont-validate`).
+pub fn bundle(args: &crate::Args, catalog: &Catalog) -> Result<PathBuf, String> {
+    if let Some(path) = &args.assets {
+        return Ok(path.clone());
+    }
+    let slug = match &args.level {
+        Some(s) => s.clone(),
+        None => catalog.default.clone(),
+    };
+    catalog.find(&slug).map(|l| l.path.clone()).ok_or_else(|| {
+        let known: Vec<&str> = catalog.levels.iter().map(|l| l.slug.as_str()).collect();
+        format!("no level '{slug}' — the catalog knows: {}", known.join(", "))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Args;
+    use clap::Parser;
+
+    fn catalog() -> Catalog {
+        ron::from_str(
+            r#"Catalog(
+                default: "zaria-01",
+                levels: [
+                    Level(slug: "zaria-01", name: "ZARIA.01", path: "assets_cooked/zaria-01"),
+                ],
+            )"#,
+        )
+        .expect("the catalog shape parses")
+    }
+
+    /// The shipped catalog IS valid: it parses, its default names a
+    /// level it lists, and that level's bundle is where it says,
+    /// relative to the workspace root the README runs from.
+    #[test]
+    fn the_shipped_catalog_names_what_exists() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let text = std::fs::read_to_string(root.join(Catalog::FILE))
+            .expect("the shipped catalog is in the tree");
+        let catalog: Catalog = ron::from_str(&text).expect("it parses");
+        assert!(!catalog.levels.is_empty(), "the game lists its levels");
+        let dflt = catalog
+            .find(&catalog.default)
+            .expect("the default is one of the listed levels");
+        assert!(root.join(&dflt.path).join("manifest.ron").is_file(), "the listed bundle is there");
+    }
+
+    /// The asks in order: `--assets` raw, `--level` by slug, silence
+    /// through the catalog's default — and an unlisted slug refused
+    /// with the names that ARE known.
+    #[test]
+    fn a_level_is_asked_for_by_path_or_by_slug() {
+        let cat = catalog();
+        let raw = Args::parse_from(["ll-game", "--assets", "/tmp/some-bundle"]);
+        assert_eq!(bundle(&raw, &cat).unwrap(), PathBuf::from("/tmp/some-bundle"));
+        let by_slug = Args::parse_from(["ll-game", "--level", "zaria-01"]);
+        assert_eq!(
+            bundle(&by_slug, &cat).unwrap(),
+            PathBuf::from("assets_cooked/zaria-01")
+        );
+        let quiet = Args::parse_from(["ll-game"]);
+        assert_eq!(
+            bundle(&quiet, &cat).unwrap(),
+            PathBuf::from("assets_cooked/zaria-01"),
+            "the default is the catalog's, not `Args`'"
+        );
+        let unknown = Args::parse_from(["ll-game", "--level", "zaria-02"]);
+        let err = bundle(&unknown, &cat).unwrap_err();
+        assert!(err.contains("zaria-02") && err.contains("zaria-01"), "refused, naming what exists: {err}");
+    }
+}
