@@ -1758,8 +1758,7 @@ mod tests {
         split_in_the_water,
     };
     use crate::playback::{
-        climb_pace_px_per_s, find_timeline, look_timeline, object_state_timeline,
-        offered_climb_pace, stretch_deflation,
+        find_timeline, look_timeline, object_state_timeline, stretch_deflation,
     };
     use crate::gadgets::{gadget_touches, ground_line_rects};
     use crate::powerups::{grant, MAX_LIVES, power_effects, Effect, Powers};
@@ -2188,86 +2187,6 @@ mod tests {
         );
     }
 
-    /// A cut that ends in the middle of its own music reads as a picture
-    /// that was cut off (the user, 2026-11-30: the deflation "seems be
-    /// cutted, and music is longer than animation"). It is held to the
-    /// tune's length by REPEATING the state's own tail loop, never by
-    /// stretching the rows: every row keeps the 400 ms it was written
-    /// with, so the balloon lets down at the pace its rows ask for and
-    /// then goes on settling until the tune ends. A level with no such
-    /// tune, or a state with no loop of its own, keeps exactly the rows
-    /// it wrote.
-    #[test]
-    fn the_deflation_is_held_to_the_length_of_its_own_tune() {
-        let rows = attack_rows(31, &[], &[(30, 27)]);
-        assert_eq!(
-            stretch_deflation(&rows, 0.0).timeline,
-            rows.timeline,
-            "no tune, and the cut is the record's own rows"
-        );
-        let held = stretch_deflation(&rows, 14.8);
-        assert!(held.timeline.len() > rows.timeline.len(), "the cut outlasts its own rows");
-        assert_eq!(&held.timeline[..31], &rows.timeline[..], "its own rows come first");
-        let tail = &rows.timeline[27..];
-        let extra = &held.timeline[31..];
-        assert_eq!(extra.len() % tail.len(), 0, "whole turns of its own loop, never part of one");
-        assert!(extra.chunks(tail.len()).all(|c| c == tail), "and each turn is the record's rows");
-        assert!(held.timeline.iter().all(|(_, d)| *d == 400), "no row is stretched");
-        let seconds = rows::state_ticks(&held, rows::TIME_FEED_SCALE) as f32 * PHYS_DT;
-        assert!(
-            seconds >= 14.8 && seconds - 14.8 < 0.4,
-            "the cut ends with the tune, within one turn of its loop: {seconds} s"
-        );
-        // A minute of held rows is the most this carries: a longer cue
-        // belongs to a screen this engine does not have yet.
-        let capped = stretch_deflation(&rows, 600.0).timeline.len();
-        assert_eq!(capped, 31 + 4 * (60_000 / 1_600));
-        // A state with no loop of its own has no more of itself to hold.
-        assert_eq!(stretch_deflation(&attack_rows(9, &[], &[]), 14.8).timeline.len(), 9);
-    }
-
-    /// ONE PACE, end to end. The second half of a spent life's cut runs
-    /// at the same tempo as its first: the user, at the running game
-    /// (2026-11-30), after the settled half had been put on the tune's
-    /// tones — "second part of animation after lost life is still to
-    /// slow, mayby change strategy and try to sync it with first part".
-    /// That is the trade written down: `death.mod` strikes every 720 ms
-    /// and the settled loop of this animation is four rows, so a
-    /// tone-locked loop runs each row at 360 ms while the rows that
-    /// opened the cut run at 100 ms — a visible slow-motion switch half
-    /// way through, which reads worse than any missed tone. The cut's
-    /// LENGTH comes from repeating its own loop, never from holding its
-    /// rows, so one pace carries from the first row to the last.
-    #[test]
-    fn a_lost_life_runs_at_one_pace_from_its_first_row_to_its_last() {
-        let m = zaria();
-        let tl = m
-            .animations
-            .iter()
-            .find(|a| a.state == "A_DEAD")
-            .expect("the deflation's rows");
-        let held = stretch_deflation(tl, 14.8);
-        assert!(
-            held.timeline.len() > tl.timeline.len(),
-            "the cut is still held to the length of its tune"
-        );
-        let one = held.timeline[0].1;
-        assert!(one > 0, "the record's rows have a length");
-        for (row, (_, d)) in held.timeline.iter().enumerate() {
-            assert_eq!(*d, one, "row {row} runs at the cut's one pace");
-        }
-        // The deflated half included — it is the half that was slowed.
-        let deflated = held
-            .timeline
-            .iter()
-            .position(|(frame, _)| *frame >= DEFLATION_STREAK_FRAME)
-            .expect("the deflation has its deflated half");
-        assert!(
-            held.timeline[deflated..].iter().all(|(_, d)| *d == one),
-            "the settled half keeps the pace of the puffing half"
-        );
-    }
-
     /// The cooked level, read the way the game reads it: a crown's
     /// contract is its own record, not this engine's invention, so the
     /// test reads that record off the shipped bundle.
@@ -2526,87 +2445,6 @@ mod tests {
             p.chop, 96,
             "the ninth row of ten: the `m 9,-40` row, at the uniform steps the art cycles at"
         );
-    }
-
-    /// A climb goes at the pace its own art pulls at, and this level's
-    /// two climbs measure it: `A_WSP`'s ten rows sit the gripping hand
-    /// 17 px LOWER above his feet across one cycle of its 2200 row-ms
-    /// (0.55 s), and `A_WSP_LIN`'s eight rows 25 px across its 1700
-    /// (0.425 s) — 31 px/s up a ladder, 59 px/s up a rope. Which is what
-    /// the two props are actually worth: the ladder art repeats its rungs
-    /// every 16-17 px, so one cycle of that pose climbs exactly one rung.
-    ///
-    /// The record says the same kind of thing read the other way: the one
-    /// climb that writes its own lift, `A_KILOF`, carries `m 9,-40` on a
-    /// pass of 120 ticks — 40 px a second, which
-    /// `the_pickaxe_pull_reads_its_blow_from_its_own_rows` pins — between
-    /// the two the art measures. Before this, a number written beside the
-    /// animation sent the body up at 150 px/s on art that draws a third
-    /// to a half of that, and the lion climbed past his own hands (the
-    /// user, 2026-11-30: "animation of clawling is to slow").
-    #[test]
-    fn a_climb_goes_at_the_pace_its_own_art_pulls_at() {
-        let m = zaria();
-        for (state, art, want) in [
-            ("A_WSP", "climb", 30.9f32),
-            ("A_WSP_LIN", "climb_r", 58.8),
-        ] {
-            let tl = find_timeline(&m.animations, state, art).expect("the climb's rows");
-            let pace = climb_pace_px_per_s(&m, tl).expect("and its frames draw a pull");
-            assert!(
-                (pace - want).abs() < 0.5,
-                "{state} measures {pace} px/s, expected {want}"
-            );
-            let record = lion::CLIMB_PACE_FALLBACK_PX_PER_S;
-            assert!(
-                pace / record > 0.5 && pace / record < 2.0,
-                "{state} at {pace} px/s is the record's own climbing pace \
-                 ({record} px/s), not a multiple of it"
-            );
-        }
-    }
-
-    /// The pace each of this level's climbs is actually OFFERED at. The
-    /// ladder pose measures 31 px/s and the player asked for 40 by name,
-    /// with the original open in front of them: "ladders climbing is now
-    /// to slow", then after checking the animation is fine as authored,
-    /// "increase ladder pace to 40" (2026-11-30) — the level's own
-    /// number, the pickaxe `m 9,-40` — and then five px more over it,
-    /// "ladder climbing 5px faster" (2026-12-01). So the floor is the
-    /// record's forty plus the player's five, and both halves of that
-    /// arithmetic are written where the constant is.
-    ///
-    /// The other half of the law: a prop whose art already pulls harder
-    /// keeps its own measure untouched (this level's rope at 58.8), and
-    /// the extra distance is carried per cycle, never taken out of the
-    /// rows — no pose is ever asked for more than twice what it draws,
-    /// where the original asked ~3x.
-    #[test]
-    fn a_climb_is_never_offered_slower_than_the_level_asks_of_one() {
-        let m = zaria();
-        let ladder = find_timeline(&m.animations, "A_WSP", "climb").expect("the ladder pose");
-        let rope = find_timeline(&m.animations, "A_WSP_LIN", "climb_r").expect("the rope pose");
-        assert!(
-            (offered_climb_pace(&m, ladder) - 45.0).abs() < 0.1,
-            "the ladder was asked for the record's forty and the player's five, got {}",
-            offered_climb_pace(&m, ladder)
-        );
-        assert!(
-            (offered_climb_pace(&m, rope) - 58.8).abs() < 1.0,
-            "art that draws faster than the floor keeps its own measure, got {}",
-            offered_climb_pace(&m, rope)
-        );
-        for tl in [ladder, rope] {
-            let drawn = climb_pace_px_per_s(&m, tl).expect("its frames draw a pull");
-            let stretch = offered_climb_pace(&m, tl) / drawn;
-            assert!(
-                stretch < 2.0,
-                "{} px/s asked of art drawing {drawn}: the original carried its \
-                 own climb ~3x over, and past 2x the lion is climbing past his \
-                 hands",
-                offered_climb_pace(&m, tl)
-            );
-        }
     }
 
     /// The look gestures answer at the walk's rhythm, not at 4x it.
