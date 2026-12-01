@@ -10,7 +10,7 @@
 //! `--assets` default had, so the README's recipes — run from the
 //! workspace root — are unchanged.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
@@ -54,6 +54,21 @@ impl Catalog {
     pub fn find(&self, slug: &str) -> Option<&Level> {
         self.levels.iter().find(|l| l.slug == slug)
     }
+}
+
+/// The next level after the one a run is standing on: the catalog's
+/// order IS the level order (the authored `.NN` suffixes read as
+/// stage numbers, ROADMAP v0.3), so the next level is the entry
+/// after the one whose bundle is running. `None` when the registry
+/// has none after it — which is what makes "finishing a level
+/// starts the next … else returns to the menu" answerable from
+/// data: with only ZARIA.01 registered, a finished level returns
+/// to the menu, because there is no next to start (ROADMAP:
+/// "Skipped until the menu and ZARIA.02 exist"). A run on a raw
+/// `--assets` bundle is not in the list and so has no next either.
+pub fn next<'a>(catalog: &'a Catalog, current: &Path) -> Option<&'a Level> {
+    let at = catalog.levels.iter().position(|l| l.path == current)?;
+    catalog.levels.get(at + 1)
 }
 
 /// Which bundle a run loads: an explicit `--assets` path — a raw
@@ -131,6 +146,27 @@ mod tests {
         let unknown = Args::parse_from(["ll-game", "--level", "zaria-02"]);
         let err = bundle(&unknown, &cat).unwrap_err();
         assert!(err.contains("zaria-02") && err.contains("zaria-01"), "refused, naming what exists: {err}");
+    }
+
+    /// The next level is the order of the file: second after
+    /// first, none after last, none for a bundle that is not
+    /// listed (the raw `--assets` door).
+    #[test]
+    fn the_next_level_is_the_catalogs_order() {
+        let mut cat = catalog();
+        assert!(next(&cat, Path::new("assets_cooked/zaria-01")).is_none(), "one level: no next");
+        cat.levels.push(Level {
+            slug: "zaria-02".into(),
+            name: "ZARIA.02".into(),
+            path: "assets_cooked/zaria-02".into(),
+        });
+        assert_eq!(
+            next(&cat, Path::new("assets_cooked/zaria-01")).map(|l| l.slug.as_str()),
+            Some("zaria-02"),
+            "the entry after the running one"
+        );
+        assert!(next(&cat, Path::new("assets_cooked/zaria-02")).is_none(), "last has no next");
+        assert!(next(&cat, Path::new("/tmp/raw-bundle")).is_none(), "a raw bundle is not in the order");
     }
 
     /// The boundary refuses at every level of the file: a name the

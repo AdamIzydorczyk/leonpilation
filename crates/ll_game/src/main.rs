@@ -189,6 +189,12 @@ struct Args {
     /// like every other scenario here.
     #[arg(long, value_name = "ENERGY", hide = true)]
     energy: Option<f32>,
+    /// Test aid: start the level with this many of the lives the
+    /// interface counts (the shipped count is the level's, 5), so
+    /// the LAST life and the frame that follows it (P5: the main
+    /// menu) are a scenario and not an errand through the level.
+    #[arg(long, value_name = "LIVES", hide = true)]
+    lives: Option<u32>,
     /// Test aid: frame the game with its title film even for a
     /// `--script`/`--steps` run, so the opening can be walked from
     /// one command without a player at the keys.
@@ -1003,7 +1009,12 @@ impl World {
         }
         wd.crowns = level_crowns(&level.manifest.objects);
         wd.checkpoint = spawn_point(args, &level);
-        wd.lives = START_LIVES;
+        // The count the interface shows starts at the shipped number
+        // (5) — or at the launch's test aid, which exists so the LAST
+        // life and the frame that follows it (P5: the main menu) are
+        // a scenario, not an errand through the level. Same shape as
+        // `--energy` beside the level's own `energy_at_start`.
+        wd.lives = args.lives.unwrap_or(START_LIVES);
         // The water, from the level's own records: the `DRECT` it places
         // over its pool, the two lion states that run there, and what the
         // exit state commands. A level that places no box has no dive.
@@ -1646,7 +1657,12 @@ impl Game {
                     if let Some(lion) = &mut self.world.lion {
                         lion.skip_deflation();
                     }
-                    self.run = RunState::Playing;
+                    // The hand-off goes through the mirror, not around
+                    // it: the end of the last deflation means the MAIN
+                    // MENU (P5), and the mirror is the one place that
+                    // knows whether the lion's state still says
+                    // deflating.
+                    self.sync_run_state();
                 }
                 return;
             }
@@ -3441,10 +3457,34 @@ impl Game {
                 *asked = true;
             }
             self.start_film(FILM_LEVEL_END);
-        } else if !self.plays_films() || film_down {
+        } else if !self.plays_films() {
             log::info!("the level's end has played: the game lets go of the window");
             self.world.sound.stop_music();
             self.run = RunState::Ended;
+        } else if film_down {
+            self.level_chain_on();
+        }
+    }
+
+    /// The level is over and its ending has been seen — and a game
+    /// that frames its levels keeps its chain (ROADMAP v0.2, the
+    /// user's shape of 2026-11-30): the NEXT level the registry
+    /// lists after this one starts, and where the registry lists
+    /// none, the MAIN MENU takes the run. With only ZARIA.01
+    /// registered there is no next today — the journal's own
+    /// "Skipped until the menu and ZARIA.02 exist", now answered by
+    /// the menu half of that sentence.
+    fn level_chain_on(&mut self) {
+        log::info!("the level's end has played: the game asks the registry for the next");
+        self.world.sound.stop_music();
+        let next = levels::Catalog::load()
+            .ok()
+            .and_then(|c| levels::next(&c, self.app.args.bundle()).cloned());
+        match next {
+            Some(level) if self.start_level(&level.name, &level.path) => {}
+            // No next, or a next that would not load: the menu,
+            // which lists what CAN be played and says so.
+            _ => self.show_menu(),
         }
     }
 
@@ -3472,7 +3512,26 @@ impl Game {
         );
         match self.run {
             RunState::Playing if deflating => self.run = RunState::Deflating,
-            RunState::Deflating if !deflating => self.run = RunState::Playing,
+            RunState::Deflating if !deflating => {
+                if self.world.lives == 0 && self.plays_films() {
+                    // The last life the interface counts is spent and
+                    // its deflation has run its own length (the cut
+                    // belongs to the lion and outlives no one): the
+                    // MAIN MENU takes him (ROADMAP v0.2, the shape
+                    // the user set 2026-11-30: "losing ALL lives
+                    // brings up the MAIN MENU"). A measured run has
+                    // no frame to stand on and keeps its old law —
+                    // the count simply stops — so every pinned
+                    // scenario stays exactly the picture it was.
+                    log::info!(
+                        "the last life is spent: the game hands him to the main menu"
+                    );
+                    self.world.sound.stop_music();
+                    self.show_menu();
+                } else {
+                    self.run = RunState::Playing;
+                }
+            }
             RunState::Playing | RunState::Deflating
                 if departing => self.run = RunState::LevelEnd { asked: false, film: None },
             _ => {}
@@ -3777,20 +3836,32 @@ impl Game {
     fn start_selected(&mut self) {
         let RunState::Menu(m) = &self.run else { return };
         let Some(e) = m.entries.get(m.cursor).cloned() else { return };
-        self.app.args.assets = Some(e.bundle.clone());
+        if self.start_level(&e.name, &e.bundle) {
+            log::info!("the menu starts: {}", e.name);
+        }
+    }
+
+    /// The one way a NEW level is started — from the menu or from
+    /// the previous level's end, the same two calls P3 pinned as
+    /// the level switch — and whether it stood. The run puts itself
+    /// on it and opens it the way the game opens one: its own title
+    /// card, its tune with the card down.
+    fn start_level(&mut self, name: &str, bundle: &std::path::Path) -> bool {
+        self.app.args.assets = Some(bundle.to_path_buf());
         let loaded = {
-            let Some(renderer) = &mut self.app.renderer else { return };
+            let Some(renderer) = &mut self.app.renderer else { return false };
             World::load(&self.app.args, self.app.zoom, &self.app.launch.audio, renderer)
         };
         match loaded {
             Ok(world) => {
-                log::info!("the menu starts: {}", e.name);
                 self.world = world;
                 self.run = RunState::Playing;
                 self.show_title();
+                true
             }
             Err(err) => {
-                log::error!("{} does not load: {err:#}", e.name);
+                log::error!("{name} does not load: {err:#}");
+                false
             }
         }
     }
@@ -4242,8 +4313,11 @@ fn death_line(level: &LevelAssets) -> f32 {
 /// this over (the step that notices, the next step that spends) land in
 /// the same tick here — one frame of this engine IS one step. What the
 /// original does at the count's zero is its loop's exit into its own
-/// game-over routine; this engine has no such frame yet (v0.2), so at zero
-/// the count simply stops, which is the honest half and says so in the log.
+/// game-over routine — and this engine now has that frame (P5): a run that
+/// frames its levels hands the last deflation to the MAIN MENU (see
+/// `sync_run_state`), so the count reaching zero is where the run's end
+/// begins. A measured run frames nothing and keeps the old honest half:
+/// the count simply stops, and the log says so.
 /// Both ways out of a life are this one law: running out of energy, and
 /// falling past the level's line. A pit is not free in this level.
 fn lose_a_life(
@@ -4255,8 +4329,9 @@ fn lose_a_life(
 ) {
     if *lives == 0 {
         log::warn!(
-            "the lion is {cause} with no lives left: the count stops here, \
-             and this engine has no end of the run to hand him to yet"
+            "the lion is {cause} with no lives left: the count stops here; \
+             his last deflation ends on the main menu (a measured run just \
+             stops the count)"
         );
     } else {
         *lives -= 1;
@@ -8993,6 +9068,80 @@ mod tests {
             "the asked level stands, framed by its own card"
         );
         assert!(game.world.level.is_some() && game.world.lion.is_some(), "the level is the run's now");
+    }
+
+    /// The chain edge of a death-out (P5, the v0.2 acceptance): the
+    /// LAST deflation the interface counts ends on the MAIN MENU —
+    /// the mirror, not a bypass. And the other law, kept on purpose:
+    /// a measured run frames nothing and just stops the count, so
+    /// every pinned scenario stays the picture it was.
+    #[test]
+    fn the_last_deflation_hands_the_window_to_the_main_menu() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        assert!(
+            game.start_level("ZARIA.01", std::path::Path::new("assets_cooked/zaria-01")),
+            "the level stands"
+        );
+        // The last life is spent and its cut has run its length: the
+        // mirror's `Deflating → !deflating` edge with the count at zero.
+        game.world.lives = 0;
+        game.run = RunState::Deflating;
+        game.sync_run_state();
+        assert!(
+            matches!(game.run, RunState::Menu(_)),
+            "losing ALL lives brings up the MAIN MENU"
+        );
+        // And the measured half of the law: a run with a step target
+        // frames no menu — the count simply stops and the run goes on.
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return;
+        };
+        let mut measured = Game::empty(Args::parse_from(["ll-game", "--mute", "--steps", "10"]));
+        measured.app.renderer = Some(renderer);
+        assert!(measured.start_level("ZARIA.01", std::path::Path::new("assets_cooked/zaria-01")));
+        measured.world.lives = 0;
+        measured.run = RunState::Deflating;
+        measured.sync_run_state();
+        assert!(
+            matches!(measured.run, RunState::Playing),
+            "a measured run keeps its old honest half"
+        );
+    }
+
+    /// The chain edge of a win, with only one level registered (P5):
+    /// the ending has been seen, the registry lists nothing after
+    /// ZARIA.01, so the MAIN MENU takes the run — the journal's
+    /// "Skipped until the menu and ZARIA.02 exist", now answered by
+    /// the half that exists. (The registry's ORDER itself — next for
+    /// first, none for last — is the `levels::next` unit test.)
+    #[test]
+    fn a_finished_level_with_no_next_returns_to_the_menu() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        assert!(game.start_level("ZARIA.01", std::path::Path::new("assets_cooked/zaria-01")));
+        game.level_chain_on();
+        assert!(
+            matches!(game.run, RunState::Menu(_)),
+            "no next in the registry: the menu lists what CAN be played"
+        );
+        // And the menu it returns to still works: the same level the
+        // run just finished stands there, startable again.
+        game.start_selected();
+        assert!(
+            matches!(game.run, RunState::TitleCard(_) | RunState::Playing),
+            "the menu a win returns to is a real menu"
+        );
     }
 
     /// P3's Exit, made checkable: a level comes and goes while the

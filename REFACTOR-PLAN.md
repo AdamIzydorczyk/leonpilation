@@ -501,8 +501,18 @@ check ROADMAP v0.2 acceptance criteria before closing.
       over the real list. The menu invents no text: no letter sheet
       exists in the authored art, so it presents each level by its own
       card — the title-card law, and no invented glyphs.)
-- [ ] Boot chain: `LOGO.IS` / `INTRO_P.IS` / `PRAWA.IS` films before the menu
+- [x] Boot chain: `LOGO.IS` / `INTRO_P.IS` / `PRAWA.IS` films before the menu
       (already cooked/available as raw `.IS`), skip-on-key law as the title's.
+      (Landed as fd323a3: `menu::chain` — the ROADMAP's three, in its order,
+      raw in the source tree because they belong to the GAME, not a level;
+      the same pinned `ll_format::is` reader and the same `FilmPlayer` block
+      clock; `--data DIR` mirrors `ll-cook --data`, empty dir = no screens.
+      `RunState::BootScreens` with the title card's skip law (fresh key, no
+      seen-first beat — they open the game, they don't follow a fight); a
+      screen that won't parse is passed with a word; silent before any level
+      mixer exists, said plainly in the code. Pinned at the process boundary
+      both ways: bare launch = LOGO first, no menu yet; empty `--data` =
+      menu at once.)
 - [ ] Losing all lives returns to the main menu; finishing a level starts the
       next from the registry when it exists, else returns to the menu (match
       ROADMAP wording exactly; update the v0.2 journal entries).

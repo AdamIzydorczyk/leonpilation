@@ -1437,6 +1437,49 @@ water floating 15 px above the pond. That is the whole of what the player
 saw. Test:
 `the_fish_s_own_splash_stays_at_the_water_while_its_body_rises`.
 
+THE FRAME AROUND THE GAME — BOOT SCREENS, THE MENU, AND WHAT THE
+ENDS HAND BACK (REFACTOR-PLAN P5, 2026-12-01). A launch that starts
+the GAME itself — no level named, no scenario measured, no picture
+asked for — now opens with the frame instead of a level. First the
+three screens the v0.2 naming has always had: LOGO.IS, INTRO_P.IS,
+PRAWA.IS, in that order. They belong to the GAME and not to a level,
+so the cook never carried them: they stay raw in `data/` and ride the
+same pinned `.IS` reader and the same audio-block clock the level
+films do (`menu::chain`, `ll_format::is`, `FilmPlayer`); any NEW key
+takes the standing screen down — the skip law of every authored cut,
+the title card's exactly, with no seen-first beat because these open
+the game rather than follow a fight — and an empty chain opens on the
+menu directly. Then the MENU: its rows are exactly the level catalog
+(`levels.ron`) — implemented means listed, no level the menu can name
+that cannot be played, none it can hide that can — and each level
+presents itself by its OWN title card, the same self-contained
+picture that stands in front of the level, bracketed by a thin frame
+at a one-second beat; there is no letter sheet in the authored art, so
+the menu invents no text. The keys are the shipped map read by the
+state: the move keys move the cursor (wrapping the list), the jump
+key — Space AND Enter, both already bound — starts, Escape quits.
+Starting a level IS the level switch P3 pinned as two calls:
+`World::load` through the standing window, and the level opens the
+way the game opens one — its own card, its tune with the card down.
+And the two ends hand back now: at the count's zero the LAST
+deflation does not start another life — MAIN MENU takes him (this
+engine's first answer to the original's game-over exit; a measured
+run frames nothing and keeps the old honest half, the count simply
+stopping, so every pinned scenario and golden stays byte-for-byte the
+picture it was); and a level whose ending has been seen asks the
+registry for the entry after the running bundle — where none is
+listed, the menu takes the run. Tests: `the_cursor_stays_on_the_list_
+and_wraps`, `the_boot_chain_is_the_named_screens_that_exist`,
+`the_menu_rows_are_exactly_the_registered_levels`,
+`a_menu_confirmation_starts_a_playing_level`,
+`the_last_deflation_hands_the_window_to_the_main_menu`,
+`a_finished_level_with_no_next_returns_to_the_menu`,
+`the_next_level_is_the_catalogs_order`; at the process boundary, in a
+real window: `a_bare_launch_opens_on_the_menu` (LOGO first, no menu
+before the chain is down), `a_launch_without_boot_screens_opens_on_
+the_menu`, `the_last_life_brings_up_the_main_menu` (one life, placed
+below the level's line: the deflation ends on the menu).
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 
@@ -1445,6 +1488,10 @@ one-level build ends by the SEP flight: losing ALL lives brings up
 the MAIN MENU; finishing a level — after its SEP departure animation
 plays out — starts the NEXT level (ZARIA.02 for this one). Skipped
 until the menu and ZARIA.02 exist; until then the window lets go.
+2026-12-01: the menu half of that sentence now stands — both ends
+above answer it as written. ZARIA.02 is still not registered, so a
+finished level returns to the menu today, which is what "starts the
+NEXT level" means when the registry lists no next.
 
 ## v0.3 … v0.9 — the remaining 11 levels, grouped by world
 

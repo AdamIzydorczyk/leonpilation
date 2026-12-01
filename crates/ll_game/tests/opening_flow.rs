@@ -298,6 +298,66 @@ fn a_launch_without_boot_screens_opens_on_the_menu() {
     );
 }
 
+/// Death-out in the real window (P5, the v0.2 acceptance "losing
+/// ALL lives brings up the MAIN MENU"): a run aimed straight at its
+/// level, given ONE life and placed below the level's line, spends
+/// it, plays its deflation to the end, and hands the window to the
+/// menu — which lists the registered levels. The title card's beat
+/// comes from a `--config` file (0.0): the P4 law that a config
+/// moves the law it names, dogfooded here to keep the run short.
+/// No `--script`/`--steps`: those make a measurement, which frames
+/// nothing and keeps the old count-stops law.
+#[test]
+fn the_last_life_brings_up_the_main_menu() {
+    if !has_display() {
+        eprintln!("skip: no display for the windowed harness");
+        return;
+    }
+    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let bin = env!("CARGO_BIN_EXE_ll_game");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let cfg_dir = std::env::temp_dir().join("leo-last-life");
+    std::fs::create_dir_all(&cfg_dir).expect("a temp config dir");
+    let cfg = cfg_dir.join("fast-title.ron");
+    std::fs::write(&cfg, "ConfigFile(title_beat: Some(0.0))").expect("write the config");
+    let mut child = Command::new(bin)
+        .current_dir(&root)
+        .args([
+            "--mute",
+            "--level",
+            "zaria-01",
+            "--spawn",
+            "300,1250", // below the level's line: the first step falls out
+            "--lives",
+            "1",
+            "--config",
+            cfg.to_str().unwrap(),
+        ])
+        .env("RUST_LOG", "info")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("run the game binary");
+    // The deflation belongs to the lion and runs its own length;
+    // the harness only waits long enough to see the hand-off.
+    std::thread::sleep(std::time::Duration::from_secs(8));
+    let _ = child.kill();
+    let out = child.wait_with_output().expect("collect the launched run");
+    let log = game_log(&out);
+    assert!(
+        log_contains(&log, "the lion is down out of the level: 0 lives left"),
+        "the run spends its one and only life: {log:?}"
+    );
+    assert!(
+        log_contains(&log, "the last life is spent: the game hands him to the main menu"),
+        "the last deflation ends on the menu, not on another life: {log:?}"
+    );
+    assert!(
+        log_contains(&log, "the game's menu: ZARIA.01"),
+        "the MAIN MENU stands over the registered levels: {log:?}"
+    );
+}
+
 /// The level door answers out loud at the process boundary (P4): an
 /// unregistered slug is refused with the names the catalog HAS, and a
 /// launch where the catalog is not asks for its file by name. Neither
