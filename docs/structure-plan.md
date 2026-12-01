@@ -472,10 +472,25 @@ With D0 taken, the rest of this phase is the split itself.
   window's and the flow's and stay in the dispatch. Edge conditions read
   the dispatch's own `fresh`; bodies otherwise byte-identical apart from
   `pub(crate)`. 398 tests, before and after.)
-- [ ] **D9** `mod tests` (5951-9425, 3,475 lines, 80 tests) distributed to the
+- [x] **D9** `mod tests` (5951-9425, 3,475 lines, 80 tests) distributed to the
   modules under test, most of it into the `tests.rs` files D1-D8 created;
   `docs/architecture.md` "each carrying its own tests" stays true. One commit
   per receiving module.
+  (Landed 2026-12-01 as fourteen per-module commits — thrown, sound, config,
+  harness, playback, combat, lion, level_build, entities, powerups, creatures,
+  gadgets, present, flow. Sixty-five tests moved, bodies verbatim; thirteen
+  stay at the root because the free helpers they test (`take_presses`,
+  `pickup_sound`, `draw_order`, `is_decor`, `rides_a_plane`, `frame_box`,
+  `object_picture_box`, `step_machinery`, `lake_answers_what_it_held`, the
+  loop's own `done`/`framed_start` law) are root-owned and were never
+  assigned a home by D7/D8. Fixtures moved with their tests
+  (`attack_rows`/`hands_off_rows`, `lion_on_ladder`+`LADDER`, `wf`, `plan`,
+  `column_row_at`, `belt_bundle`, `ground_at`, `palm_at`); `zaria()` is a
+  per-module copy, the pattern `items.rs` already kept. Two root helpers
+  became `pub(crate)` so their modules' tests can ask them
+  (`object_picture_box`, `attached_pictures`); `START_LIVES` moved to
+  `powerups.rs` beside `MAX_LIVES`, one law. 398 tests, before, after
+  each.)
 
 Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
 (~250 lines). Then update architecture.md: the diagram, the seam list, and the
