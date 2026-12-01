@@ -271,4 +271,160 @@ mod tests {
         assert!(Script::parse("wabc").is_err());
         assert!(Script::parse("").is_err());
     }
+
+    /// The whole key law as one table (P0 characterization, REFACTOR-PLAN):
+    /// every verb's exact field footprint at its first tick and in its
+    /// middle, and nothing else. The keyboard reaches the same fields
+    /// through the latches `on_key` keeps; these two copies of the key law
+    /// are what P4 extracts into one data map, and this table is the
+    /// contract that extraction must keep. Each row says what the matching
+    /// keyboard binding does: `w`/`a` = the walk keys, `j` = Space (the
+    /// only jump key: press once, held while down), `u`/`d` = the climb
+    /// keys, `e` = Tab (E/Q), one press per press, `x` = X (press edge +
+    /// hand on the key), `W`/`A` = a direction key held without walking
+    /// plus the tool press, `t` = T (one press, nothing held).
+    #[test]
+    fn every_verb_moves_exactly_the_fields_the_keyboard_moves() {
+        let walked = StepInput {
+            dir: 1,
+            push: 1,
+            ..StepInput::default()
+        };
+        let walked_left = StepInput {
+            dir: -1,
+            push: -1,
+            ..StepInput::default()
+        };
+        let held_right = StepInput {
+            push: 1,
+            use_held: true,
+            ..StepInput::default()
+        };
+        let held_left = StepInput {
+            push: -1,
+            use_held: true,
+            ..StepInput::default()
+        };
+        // (verb, the first tick, the middle of the step)
+        let table: Vec<(&str, StepInput, StepInput)> = vec![
+            ("w", walked, walked),
+            ("a", walked_left, walked_left),
+            ("i", StepInput::default(), StepInput::default()),
+            (
+                "j",
+                StepInput {
+                    jump_pressed: true,
+                    jump_held: true,
+                    ..StepInput::default()
+                },
+                StepInput {
+                    jump_held: true,
+                    ..StepInput::default()
+                },
+            ),
+            (
+                "u",
+                StepInput {
+                    up: true,
+                    ..StepInput::default()
+                },
+                StepInput {
+                    up: true,
+                    ..StepInput::default()
+                },
+            ),
+            (
+                "d",
+                StepInput {
+                    down: true,
+                    ..StepInput::default()
+                },
+                StepInput {
+                    down: true,
+                    ..StepInput::default()
+                },
+            ),
+            (
+                "e",
+                StepInput {
+                    equip_pressed: true,
+                    ..StepInput::default()
+                },
+                StepInput::default(),
+            ),
+            (
+                "x",
+                StepInput {
+                    use_pressed: true,
+                    use_held: true,
+                    ..StepInput::default()
+                },
+                StepInput {
+                    use_held: true,
+                    ..StepInput::default()
+                },
+            ),
+            (
+                "t",
+                StepInput {
+                    throw_pressed: true,
+                    ..StepInput::default()
+                },
+                StepInput::default(),
+            ),
+            (
+                "W",
+                StepInput {
+                    use_pressed: true,
+                    ..held_right
+                },
+                held_right,
+            ),
+            (
+                "A",
+                StepInput {
+                    use_pressed: true,
+                    ..held_left
+                },
+                held_left,
+            ),
+        ];
+        for (verb, first, middle) in table {
+            let sc = Script::parse(&format!("{verb}1")).expect("the verb parses");
+            assert_eq!(sc.input_at(0), first, "{verb}: its first tick");
+            assert_eq!(sc.input_at(60), middle, "{verb}: the step's middle");
+            assert_eq!(
+                sc.input_at(120),
+                StepInput::default(),
+                "{verb}: the key comes up when the step ends"
+            );
+        }
+    }
+
+    /// A jump is taken inside the gesture before it — the running
+    /// direction, and the climb keys (hopping off a rung is one gesture
+    /// with both hands, 2026-11-30). No other verb carries anything, and
+    /// the direction KEY itself is not carried: the player let go of it
+    /// when he left the rung.
+    #[test]
+    fn a_jump_carries_the_gesture_of_the_step_before_it() {
+        let running = Script::parse("w0.5,j0.4").unwrap();
+        assert_eq!(running.input_at(60).dir, 1, "a run-up jump keeps running");
+        let off_a_rung = Script::parse("u0.5,j0.4").unwrap();
+        let hop = off_a_rung.input_at(60);
+        assert!(hop.up && hop.jump_pressed, "Space while Up is held");
+        let down_rung = Script::parse("d0.5,j0.4").unwrap();
+        assert!(down_rung.input_at(60).down, "the same going down");
+        let idle_after = Script::parse("u0.5,i0.4").unwrap();
+        assert!(
+            !idle_after.input_at(60).up,
+            "only a jump carries the gesture"
+        );
+        let key_released = Script::parse("W0.5,j0.4").unwrap();
+        assert_eq!(
+            key_released.input_at(60).push,
+            0,
+            "the held key does not ride into the jump"
+        );
+    }
 }
