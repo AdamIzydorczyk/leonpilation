@@ -2244,58 +2244,7 @@ impl Lion {
             return;
         }
 
-        // Cutting holds in the rock (`A_KILOF`). Like the water states this
-        // one runs `F=0,0 G=0,0`: the platformer's laws are not running,
-        // and the motion is entirely in the rows — `10,300,m 9,-40`, which
-        // the caller carries from the manifest as `ChiselZone::step`. The
-        // state's own rows loop (`1,300,GOTO_REL 3`) and its last row
-        // reads `AC_RECT,K_GEN1` against the `RECT` band the level places
-        // at the top of the rock; what follows that exit in the script is
-        // `A_JUMP_S(2)=AC_BREAK_NEXT`, the hop out. ENGINE READING: the
-        // loop runs until his feet reach that band — that is the level's
-        // own test, at this engine's clock for the rows, and the
-        // displacement of one pass spread across the pass instead of in
-        // one jump at its row. Nothing here chooses the height, the step
-        // or the exit.
-        if self.chisel_ticks > 0 {
-            let Some(z) = self.chisel else {
-                // The place was withdrawn mid-climb; a `CHECK_ALL` state
-                // with nothing to answer it ends, like every other.
-                self.chisel_ticks = 0;
-                return;
-            };
-            let pass = z.pass_ticks as f32;
-            self.x += z.step.0 / pass;
-            self.y += z.step.1 / pass;
-            self.chisel_ticks -= 1;
-            // The blow of this pass: the tick at which the animator is on
-            // the row the state's `m` word commands the lift — fully
-            // extended into the rock, which is what the player sees hit.
-            // The clamp only keeps an out-of-range zone honest; the
-            // loader clamps `chop` inside the pass.
-            let into_pass = z.pass_ticks - 1 - self.chisel_ticks;
-            if into_pass == z.chop_ticks.clamp(0, z.pass_ticks - 1) {
-                self.chisel_chop = true;
-            }
-            if self.y <= z.end_y {
-                self.chisel_ticks = 0;
-                // `A_JUMP_S`: his own jump, and the only way out the
-                // state has at the top. Physics resumes; the ledge the
-                // level draws there answers the landing.
-                self.grounding = None;
-                self.vy = -JUMP_VELOCITY;
-                self.in_jump = true;
-                log::info!(
-                    "the lion cuts his way up the rock to ({:.0},{:.0}) and jumps out",
-                    self.x,
-                    self.y
-                );
-            } else if self.chisel_ticks == 0 {
-                // One pass of the rows done: `GOTO_REL 3`, again — and
-                // another pull at the rock, whose blow the next pass will
-                // arm at its own `m` word.
-                self.chisel_ticks = z.pass_ticks;
-            }
+        if self.step_chisel() {
             return;
         }
 
@@ -2956,6 +2905,64 @@ impl Lion {
                 // Both water states are over: the next body of water he
                 // is taken into asks for its own cost. See `dive_paid`.
                 self.dive_paid = false;
+            }
+            return true;
+        }
+        false
+    }
+
+    /// Cutting holds in the rock (`A_KILOF`). Like the water states this
+    /// one runs `F=0,0 G=0,0`: the platformer's laws are not running,
+    /// and the motion is entirely in the rows — `10,300,m 9,-40`, which
+    /// the caller carries from the manifest as `ChiselZone::step`. The
+    /// state's own rows loop (`1,300,GOTO_REL 3`) and its last row
+    /// reads `AC_RECT,K_GEN1` against the `RECT` band the level places
+    /// at the top of the rock; what follows that exit in the script is
+    /// `A_JUMP_S(2)=AC_BREAK_NEXT`, the hop out. ENGINE READING: the
+    /// loop runs until his feet reach that band — that is the level's
+    /// own test, at this engine's clock for the rows, and the
+    /// displacement of one pass spread across the pass instead of in
+    /// one jump at its row. Nothing here chooses the height, the step
+    /// or the exit.
+    fn step_chisel(&mut self) -> bool {
+        if self.chisel_ticks > 0 {
+            let Some(z) = self.chisel else {
+                // The place was withdrawn mid-climb; a `CHECK_ALL` state
+                // with nothing to answer it ends, like every other.
+                self.chisel_ticks = 0;
+                return true;
+            };
+            let pass = z.pass_ticks as f32;
+            self.x += z.step.0 / pass;
+            self.y += z.step.1 / pass;
+            self.chisel_ticks -= 1;
+            // The blow of this pass: the tick at which the animator is on
+            // the row the state's `m` word commands the lift — fully
+            // extended into the rock, which is what the player sees hit.
+            // The clamp only keeps an out-of-range zone honest; the
+            // loader clamps `chop` inside the pass.
+            let into_pass = z.pass_ticks - 1 - self.chisel_ticks;
+            if into_pass == z.chop_ticks.clamp(0, z.pass_ticks - 1) {
+                self.chisel_chop = true;
+            }
+            if self.y <= z.end_y {
+                self.chisel_ticks = 0;
+                // `A_JUMP_S`: his own jump, and the only way out the
+                // state has at the top. Physics resumes; the ledge the
+                // level draws there answers the landing.
+                self.grounding = None;
+                self.vy = -JUMP_VELOCITY;
+                self.in_jump = true;
+                log::info!(
+                    "the lion cuts his way up the rock to ({:.0},{:.0}) and jumps out",
+                    self.x,
+                    self.y
+                );
+            } else if self.chisel_ticks == 0 {
+                // One pass of the rows done: `GOTO_REL 3`, again — and
+                // another pull at the rock, whose blow the next pass will
+                // arm at its own `m` word.
+                self.chisel_ticks = z.pass_ticks;
             }
             return true;
         }
