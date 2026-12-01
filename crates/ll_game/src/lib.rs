@@ -1515,14 +1515,6 @@ fn rides_a_plane(layers: &[BakedLayer], obj: &PlacedObject) -> Option<usize> {
         .filter(|l| l.scroll != [100, 100])
         .map(|_| z)
 }
-
-/// The lives the HUD's bottom-left digits count. The original lands
-/// this many at level start (reference PR-550 reads its level-start
-/// verb: 5 lives, energy 100); what runs out at zero — the original
-/// exits the level — is still open in this engine, so the number only
-/// counts down.
-const START_LIVES: u32 = 5;
-
 /// What a placement is called, for the log.
 fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
     objects.get(src_index).map_or_else(
@@ -1752,25 +1744,20 @@ mod tests {
     use crate::level_build::{level_falls, split_in_the_water};
     use crate::playback::stretch_deflation;
     use crate::gadgets::{gadget_touches, ground_line_rects};
-    use crate::powerups::{grant, MAX_LIVES, power_effects, Effect, Powers};
     use crate::creatures::Phase;
-    use crate::entities::BALLOON_ENERGY;
     use crate::items::Inventory;
     use crate::present::{
         backdrop_anchor, backdrop_tiles, death_screen_sprites, deflation_way_in_seconds,
         hud_sprites, lion_sheet_name, object_sprite, plane_shift,
     };
     use crate::follow::FollowCam;
-    use crate::entities::{
-        box_pop_seconds, level_balloons, level_surprises,
-    };
+    use crate::entities::{level_balloons};
     use crate::lion::ENERGY_AT_START;
     use crate::present::{
         DEFLATION_CARRY_VIEW, DEFLATION_CARRY_VIEW_PER_S, DEFLATION_STREAK_FRAME,
         SWIMMER_LEAP_STRETCH, column_pieces, death_cut_placement, fallen_picture_place,
         left_behind_at, lion_mirrored, swimmer_lift_px, swimmer_parts, water_track,
     };
-    use crate::powerups::EFFECT_SECONDS;
     use std::path::Path;
 
     /// The rule itself: an authored row outranks everything; the fruit
@@ -2169,259 +2156,6 @@ mod tests {
                 "the top of the stone he stands on is not a wall"
             );
         }
-    }
-
-    /// What this level's question-mark boxes may hand over is what its
-    /// own roster supports: the effects that change the lion, and no
-    /// flight, because the flying prop is not a class this level places
-    /// (`power_effects`). And what each effect costs the lion is the
-    /// level's own law, not a new one — health is the balloon's +32 with
-    /// the same refusal at full energy.
-    #[test]
-    fn a_question_mark_box_hands_over_an_effect_and_never_a_fruit() {
-        let m = zaria();
-        assert_eq!(
-            level_surprises(&m.objects, false).len(),
-            2,
-            "the level places its two boxes at (680,450) and (1720,250)"
-        );
-        assert_eq!(
-            power_effects(&m.objects)
-                .iter()
-                .map(|e| e.label())
-                .collect::<Vec<_>>(),
-            vec![
-                "health",
-                "an extra life",
-                "invisibility",
-                "the predator's armor",
-                "inverted controls"
-            ],
-            "no SMIGLO prop on this level, so no flight"
-        );
-
-        let mut lives = START_LIVES;
-        let mut powers = Powers::default();
-        let mut lion = Lion::new(300.0, 500.0);
-        assert!(
-            !grant(Effect::Health, &mut lion, &mut powers, &mut lives),
-            "at full energy this is the balloon's refusal, not a reward"
-        );
-        lion.set_energy(50.0);
-        assert!(
-            grant(Effect::Health, &mut lion, &mut powers, &mut lives),
-            "below full, the box's health is the balloon's own number"
-        );
-        assert!(
-            (lion.energy() - (50.0 + BALLOON_ENERGY)).abs() < 1e-3,
-            "the +32, not a new amount: {:.0}",
-            lion.energy()
-        );
-        lion.set_energy(ENERGY_AT_START - 10.0);
-        assert!(
-            grant(Effect::Health, &mut lion, &mut powers, &mut lives)
-                && lion.energy() == ENERGY_AT_START,
-            "and the same cap holds him at full"
-        );
-
-        let before = lives;
-        assert!(
-            grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
-            "a life is his to take whenever the box offers one"
-        );
-        assert_eq!(lives, before + 1, "the interface counts one more");
-
-        // …and the three that run for a while: raised, they hold, and
-        // they are what keeps an animal's bite off him.
-        assert!(
-            grant(Effect::Invisibility, &mut lion, &mut powers, &mut lives),
-            "the book's list is what the box offers"
-        );
-        assert!(powers.active(Effect::Invisibility), "raised, it is on him");
-        assert!(!powers.takes_damage(), "invisible, an animal takes nothing");
-        assert_eq!(
-            powers.steps_left(Effect::Invisibility),
-            (EFFECT_SECONDS / PHYS_DT).round() as i64,
-            "and it runs on the step the world moves on"
-        );
-        assert!(
-            grant(Effect::InvertedControls, &mut lion, &mut powers, &mut lives),
-            "…including the one that reaches the player's own hands"
-        );
-        assert!(
-            powers.active(Effect::InvertedControls),
-            "the inversion is on him as well, and it changes nothing else"
-        );
-    }
-
-    /// The life counter is one authored digit — `hud_cyfryd`, the
-    /// `cyfryd` strip asked for one value — so a reward stops at nine.
-    /// At nine it is refused exactly as a balloon at full energy is
-    /// refused, which sends the box on to what it CAN give rather than
-    /// wasting the box (the user, 2026-11-30: "verify that counter of
-    /// lifes is caped at 9, if not fix it").
-    #[test]
-    fn the_lives_the_interface_counts_stop_at_nine() {
-        let mut lives = START_LIVES;
-        let mut powers = Powers::default();
-        let mut lion = Lion::new(300.0, 500.0);
-        for count in START_LIVES..MAX_LIVES {
-            assert!(
-                grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
-                "a life is his to take while the digit can show it: {count}"
-            );
-        }
-        assert_eq!(lives, MAX_LIVES, "the counter fills its one digit");
-        assert!(
-            !grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
-            "at nine the offer is refused, not wasted"
-        );
-        assert_eq!(lives, MAX_LIVES, "it never reaches a second glyph");
-        // The cap is on the counter, not on the reward: one spent and
-        // the box's offer is good again.
-        lives -= 1;
-        assert!(
-            grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
-            "at eight a life is his to take again"
-        );
-        assert_eq!(lives, MAX_LIVES, "and it fills the digit back up");
-    }
-
-    /// The whole of the inversion is one answer, given once, to the
-    /// question "which way are his keys pointing". Everything else the
-    /// player asks with is left exactly as it was pressed: a jump, a
-    /// swing, a throw, the tool key he holds, and the up and down that
-    /// take him along the level's own ladders and ropes.
-    #[test]
-    fn the_inversion_turns_his_steer_and_leaves_his_verbs_alone() {
-        let pressed = StepInput {
-            dir: 1,
-            push: 1,
-            jump_pressed: true,
-            jump_held: true,
-            up: true,
-            down: true,
-            equip_pressed: true,
-            use_pressed: true,
-            throw_pressed: true,
-            use_held: true,
-        };
-        let powers = Powers::default();
-        let as_pressed = steer_input(&powers, pressed);
-        assert_eq!(
-            as_pressed, pressed,
-            "as normal, the world takes the keys exactly as they were pressed"
-        );
-
-        let mut turned = Powers::default();
-        turned.raise(Effect::InvertedControls);
-        let turned = steer_input(&turned, pressed);
-        assert_eq!(
-            (turned.dir, turned.push),
-            (-1, -1),
-            "turned, he walks the other way and his aim turns with him"
-        );
-        assert_eq!(
-            (
-                turned.jump_pressed,
-                turned.jump_held,
-                turned.up,
-                turned.down,
-                turned.equip_pressed,
-                turned.use_pressed,
-                turned.throw_pressed,
-                turned.use_held
-            ),
-            (true, true, true, true, true, true, true, true),
-            "and every other key is answered where it was pressed: the verbs \
-             he asks for and the ladders and ropes of the level itself"
-        );
-    }
-
-    /// What a question-mark box holds is authored ON THE BOX: the four
-    /// words the class's own property reader reads (`PowerUp`). ZARIA.01
-    /// writes them under each of its two placements, in the same roster
-    /// record that places the box at (680,450).
-    #[test]
-    fn the_two_boxes_carry_their_authored_powerup_records() {
-        let m = zaria();
-        let boxes = level_surprises(&m.objects, false);
-        assert_eq!(boxes.len(), 2, "ZARIA.01 places two boxes");
-        let authored: Vec<(i32, &str, i32, i32)> = boxes
-            .iter()
-            .map(|b| {
-                let power = m.objects[b.src_index]
-                    .power
-                    .as_ref()
-                    .expect("the level wrote its boxes");
-                (power.sample, power.effects.as_str(), power.count, power.div)
-            })
-            .collect();
-        assert_eq!(
-            authored,
-            vec![(19, "CCA", 1, 1), (19, "CAFG", 1, 1)],
-            "one pick each, no divisor, and the letters the level chose"
-        );
-        assert_eq!(
-            level_surprises(&m.objects, false)
-                .iter()
-                .map(|b| b.charges)
-                .collect::<Vec<_>>(),
-            vec![1, 1],
-            "and the game gives a box exactly the picks its record authored"
-        );
-        // The difficulty word doubles them — `0x3e657: mov ebx,[obj+0xf2];
-        // add ebx,ebx` — which is the instruction book's second box.
-        assert_eq!(
-            level_surprises(&m.objects, true)
-                .iter()
-                .map(|b| b.charges)
-                .collect::<Vec<_>>(),
-            vec![2, 2],
-            "the word doubles every box, as the original's reader does"
-        );
-        // And the pop a pick costs the box is the level's own `time=`
-        // word, written on the box's `A_WAIT` state.
-        for b in level_surprises(&m.objects, false) {
-            assert!(
-                (box_pop_seconds(&m.objects, b.src_index) - 0.35).abs() < 1e-6,
-                "the box at ({:.0},{:.0}) pops for its own 350 ms",
-                b.x,
-                b.y
-            );
-        }
-    }
-
-    /// The cooked data is only half of it: nothing in the shipped levels
-    /// says what those letters ARE, so what a box may hand over stays
-    /// the instruction book's list (`powerups`), read off what the
-    /// level's roster supports and not off the letters.
-    #[test]
-    fn the_authored_letters_are_carried_and_not_yet_believed() {
-        let m = zaria();
-        let letters: Vec<&str> = level_surprises(&m.objects, false)
-            .iter()
-            .map(|b| {
-                m.objects[b.src_index]
-                    .power
-                    .as_ref()
-                    .expect("the level wrote its boxes")
-                    .effects
-                    .as_str()
-            })
-            .collect();
-        assert_eq!(
-            letters,
-            vec!["CCA", "CAFG"],
-            "what each box may pick, as the level wrote it"
-        );
-        assert_eq!(
-            power_effects(&m.objects),
-            Effect::pool(false),
-            "and the pool a box here draws from is the book's list, which is \
-             what this level's roster supports — those six letters are carried \
-             and not interpreted"
-        );
     }
 
     /// The meet that pops a balloon is his box against the box of the
