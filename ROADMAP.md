@@ -1413,6 +1413,30 @@ says no new art was drawn, only the same frames higher.
 the level's own two swimmer sheets and pins both ends of that rule:
 nothing at the surface, a fifth of the rise at the top.
 
+THE FISH'S OWN SPLASH STAYS ON THE WATER (the user, 2026-12-01, on that
+first version: "after change with fish high water discharge point is
+above water"). Lifting the whole frame lifted the surface it paints: the
+`water_line` row is not a registration mark, it is the row of art where
+the artist painted the bright-teal ellipse at the pond surface — the same
+pixels the cook reads to FIND the row. So a swimmer frame is now split
+there (`swimmer_parts`): its rows above the ring are the fish and they
+are lifted with the leap, its ring row and everything painted below it
+stay exactly where the placement pinned them. A ring is inside its own
+frame's rows exactly when that frame paints a surface, so the ring-less
+dive frames — whose virtual ring from `water_track` stands past their
+foot — have nothing to leave behind and draw as one piece, exactly as
+before, lifted by the rise that ring stands at: one row of one frame is
+never drawn twice or lost, which the level test now checks over both of
+the level's sheets frame by frame. Measured over the drained lake at the
+same steps as the entry above: the fish's green body still rises (top y
+595 → 574 at step 440, 620 → 605 at 400, 669 → 666 at 520) while its
+teal ellipse does not move at all — 40 px at y 680..685 at step 400 and
+40 at y 680..686 at step 520, identical on both builds. Before this
+correction that same ellipse read y 665..670 at step 400: the fish's
+water floating 15 px above the pond. That is the whole of what the player
+saw. Test:
+`the_fish_s_own_splash_stays_at_the_water_while_its_body_rises`.
+
 Accept: from process start, through intro/menu, into a
 level, with sound.
 

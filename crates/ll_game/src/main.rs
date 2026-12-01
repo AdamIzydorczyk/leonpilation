@@ -2406,7 +2406,7 @@ impl Game {
                     continue; // the animal's own answer to a blow that landed
                 }
                 let (anim_i, frame, mirrored) = c.current_frame(obj);
-                let spr = if creatures::is_swimmer(obj) {
+                if creatures::is_swimmer(obj) {
                     let sheet = &obj.anims[anim_i].sheet;
                     let ring = self
                         .water_tracks
@@ -2414,11 +2414,14 @@ impl Game {
                         .and_then(|t| t.get(frame))
                         .copied()
                         .unwrap_or(0);
-                    swimmer_sprite(level, ring, sheet, frame, mirrored, c.x, c.y)
-                } else {
+                    sprites.extend(swimmer_sprites(
+                        level, ring, sheet, frame, mirrored, c.x, c.y,
+                    ));
+                    continue;
+                }
+                if let Some(spr) =
                     actor_sprite(level, &obj.anims[anim_i].sheet, frame, mirrored, c.x, c.y)
-                };
-                if let Some(spr) = spr {
+                {
                     sprites.push(spr);
                 }
                 continue;
@@ -3057,7 +3060,7 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
                     (anim_i, frame, mirrored, obj.pos.x as f32, foot)
                 }
             };
-            let spr = if creatures::is_swimmer(obj) {
+            if creatures::is_swimmer(obj) {
                 // Swimmers are pinned to the pond line through their
                 // water track; `y` equals pos.y for a resting swimmer.
                 let origin_y = c.map_or(obj.pos.y as f32, |_| y);
@@ -3067,11 +3070,11 @@ fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
                     .and_then(|t| t.get(frame))
                     .copied()
                     .unwrap_or(0);
-                swimmer_sprite(&level, ring, sheet, frame, mirrored, x, origin_y)
-            } else {
-                actor_sprite(&level, &obj.anims[anim_i].sheet, frame, mirrored, x, y)
-            };
-            if let Some(spr) = spr {
+                sprites.extend(swimmer_sprites(&level, ring, sheet, frame, mirrored, x, origin_y));
+                continue;
+            }
+            if let Some(spr) = actor_sprite(&level, &obj.anims[anim_i].sheet, frame, mirrored, x, y)
+            {
                 sprites.push(spr);
             }
             continue;
@@ -6618,6 +6621,16 @@ fn water_track(frames: &[ll_cook::manifest::SpriteFrame]) -> Vec<i32> {
 /// untouched — the same licence the climb takes on travel per cycle,
 /// and the one the physics does NOT take: the fish's body stays exactly
 /// where the placement and its own numbers put it, this is the picture.
+///
+/// And the lift never touches the water itself. The ring row IS the
+/// surface — the splash the artist painted at it, the same ellipse the
+/// cook read as `water_line` — so a frame is drawn in two parts, the
+/// art above that row lifted and the row and what it paints pinned
+/// where the placement pinned it (the user, same day, on the first
+/// version of this: "with fish high water discharge point is above
+/// water"). The leap's own art already separates the fish from its
+/// splash, so nothing is cut: what rises is the fish, what stays is the
+/// water.
 const SWIMMER_LEAP_STRETCH: f32 = 0.25;
 
 /// The lift one swimmer frame asks for, in world px above the line its
@@ -6627,11 +6640,63 @@ fn swimmer_lift_px(ring: i32) -> f32 {
     ring.max(0) as f32 * SWIMMER_LEAP_STRETCH
 }
 
+/// One part of a swimmer frame: the rows it takes from the sheet and
+/// the world point its anchor is placed at.
+struct SwimmerPart {
+    src: [u32; 4],
+    anchor: [i32; 2],
+    x: f32,
+    y: f32,
+}
+
+/// Split a swimmer frame at its water line: the body ABOVE the row the
+/// frame is pinned by, lifted with the leap, and the surface itself —
+/// that row and the art painted at it — left exactly where it stands.
+///
+/// A frame whose ring does not fall inside its own rows (a ring-less
+/// dive frame, which `water_track` gives a virtual ring that can stand
+/// past its foot) paints no surface at all, so there is nothing here to
+/// leave at the water: it is drawn as one piece, exactly as before, and
+/// lifted by the rise its virtual ring stands at.
+fn swimmer_parts(
+    frame: &ll_cook::manifest::SpriteFrame,
+    ring: i32,
+    x: f32,
+    water_y: f32,
+) -> Vec<SwimmerPart> {
+    let h = frame.h as i32;
+    let lift = swimmer_lift_px(ring);
+    if !(0..h).contains(&ring) {
+        return vec![SwimmerPart {
+            src: [frame.x, frame.y, frame.w, frame.h],
+            anchor: [frame.source_anchor.x, ring],
+            x,
+            y: water_y - lift,
+        }];
+    }
+    let mut parts = Vec::with_capacity(2);
+    if ring > 0 {
+        parts.push(SwimmerPart {
+            src: [frame.x, frame.y, frame.w, ring as u32],
+            anchor: [frame.source_anchor.x, ring],
+            x,
+            y: water_y - lift,
+        });
+    }
+    parts.push(SwimmerPart {
+        src: [frame.x, frame.y + ring as u32, frame.w, (h - ring) as u32],
+        anchor: [frame.source_anchor.x, 0],
+        x,
+        y: water_y,
+    });
+    parts
+}
+
 /// Render of a swimmer: pin the frame's (possibly interpolated)
 /// water-line row to the pond line at the placed spot — the whole
 /// loop then reads as one continuous piece of water: fish leaping
 /// out of a fixed hole, diving back in, settling.
-fn swimmer_sprite(
+fn swimmer_sprites(
     level: &LevelAssets,
     ring: i32,
     sheet_name: &str,
@@ -6639,16 +6704,18 @@ fn swimmer_sprite(
     mirrored: bool,
     x: f32,
     water_y: f32,
-) -> Option<Sprite> {
-    let f = sheet_frame(level, sheet_name, frame_idx)?;
-    Some(Sprite::anchored(
-        *level.sheets.get(sheet_name)?,
-        [f.x, f.y, f.w, f.h],
-        [f.source_anchor.x, ring],
-        x,
-        water_y - swimmer_lift_px(ring),
-        mirrored,
-    ))
+) -> Vec<Sprite> {
+    let Some(f) = sheet_frame(level, sheet_name, frame_idx) else {
+        return Vec::new();
+    };
+    let Some(tex) = level.sheets.get(sheet_name) else {
+        return Vec::new();
+    };
+    let tex = *tex;
+    swimmer_parts(f, ring, x, water_y)
+        .into_iter()
+        .map(|p| Sprite::anchored(tex, p.src, p.anchor, p.x, p.y, mirrored))
+        .collect()
 }
 
 fn sheet_frame<'a>(
@@ -9611,6 +9678,83 @@ mod tests {
         assert!(sheets >= 2, "both of the level's fish are checked");
         assert_eq!(swimmer_lift_px(0), 0.0, "a frame with no rise above the line lifts nothing");
         assert_eq!(swimmer_lift_px(-4), 0.0, "and one drawn below it lifts nothing");
+    }
+
+    /// And the taller leap must not lift the water with it (the user,
+    /// same day, on the first version of this: "with fish high water
+    /// discharge point is above water"). The ring row IS the surface —
+    /// the splash the artist painted at it, the very ellipse the cook read
+    /// as `water_line` — so the frame is split there: everything above the
+    /// row rises with the leap, the row and what it paints stay exactly
+    /// where the placement put them.
+    #[test]
+    fn the_fish_s_own_splash_stays_at_the_water_while_its_body_rises() {
+        let f = wf(Some(94), 100);
+        let parts = swimmer_parts(&f, 94, 10.0, 680.0);
+        assert_eq!(parts.len(), 2, "the body and the surface are drawn apart");
+        assert_eq!(parts[0].src, [0, 0, 10, 94], "the body is the rows above the ring");
+        assert!(
+            (parts[0].y - (680.0 - 94.0 * SWIMMER_LEAP_STRETCH)).abs() < 0.01,
+            "and it is lifted with the leap: {}",
+            parts[0].y
+        );
+        assert_eq!(parts[1].src, [0, 94, 10, 6], "the surface is the ring row and below it");
+        assert_eq!(parts[1].anchor, [5, 0], "placed by its own top row, the ring itself");
+        assert_eq!(parts[1].y, 680.0, "and that row never moves");
+
+        // A frame at the surface has nothing above the line to lift, and
+        // a frame whose ring is at its foot is all body: the split keeps
+        // every one of its rows exactly once.
+        let flat = swimmer_parts(&wf(Some(0), 13), 0, 0.0, 680.0);
+        assert_eq!(flat.len(), 1, "nothing above the line to lift");
+        assert_eq!(flat[0].src, [0, 0, 10, 13], "the whole frame at the line");
+        assert_eq!(flat[0].y, 680.0, "and the surface never moves");
+        let deep = swimmer_parts(&wf(None, 13), 20, 0.0, 680.0);
+        assert_eq!(deep.len(), 1, "a ring past the foot: no surface slice to leave");
+        assert_eq!(deep[0].src, [0, 0, 10, 13], "such a frame is drawn as one piece");
+        assert_eq!(deep[0].anchor, [5, 20], "pinned by the virtual ring, as it always was");
+        assert!(
+            (deep[0].y - (680.0 - 20.0 * SWIMMER_LEAP_STRETCH)).abs() < 0.01,
+            "and lifted by the rise that ring stands at, not by its own height: {}",
+            deep[0].y
+        );
+
+        // Over the level's own fish: every row of every frame is still
+        // drawn exactly once, and the row that paints the surface stays
+        // on the water in every one of its frames.
+        let m = zaria();
+        let mut ringed = 0;
+        for obj in m.objects.iter().filter(|o| creatures::is_swimmer(o)) {
+            for anim in &obj.anims {
+                let Some(sheet) = m.sheets.iter().find(|s| s.name == anim.sheet) else {
+                    continue;
+                };
+                let track = water_track(&sheet.frames);
+                for (i, f) in sheet.frames.iter().enumerate() {
+                    let parts = swimmer_parts(f, track[i], 0.0, 680.0);
+                    let mut rows: Vec<(u32, u32)> =
+                        parts.iter().map(|p| (p.src[1], p.src[3])).collect();
+                    rows.sort();
+                    let mut at = f.y;
+                    for (start, len) in rows {
+                        assert_eq!(start, at, "{} frame {i}: rows tiled once, no gap", sheet.name);
+                        at += len;
+                    }
+                    assert_eq!(at, f.y + f.h, "{} frame {i}: every row drawn once", sheet.name);
+                    if f.water_line == Some(track[i]) && track[i] < f.h as i32 {
+                        assert!(
+                            parts.iter().any(|p| p.src[1] == f.y + f.water_line.unwrap() as u32
+                                && p.anchor[1] == 0
+                                && p.y == 680.0),
+                            "{} frame {i}: its own surface row must not move",
+                            sheet.name
+                        );
+                        ringed += 1;
+                    }
+                }
+            }
+        }
+        assert!(ringed >= 20, "the frames that paint the surface are checked: {ringed}");
     }
 
     // A box like the stowed ladder's art at (180, 510).

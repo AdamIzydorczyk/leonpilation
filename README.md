@@ -1378,17 +1378,21 @@ cargo run -p ll_game -q -- --dry-falls --spawn "1090,620" --energy 60 \
 #     "the ryba hits the lion for 20 at (1090,680): energy 40" — and no
 #     `A_DOSTAL`: the plunge runs its rows and the level's own exit puts
 #     him out on the bank at (984,686)
-# THEIR LEAP IS DRAWN 25% TALLER than the frames pack it (see the swimmer
-# law under "Renderer quirks": `swimmer_lift_px`), and the measurement is
-# the top green pixel of the fish over the lake in a `--world-view` still,
-# where world px and image px are the same thing. Same scenario
-# (`--dry-falls --spawn "900,600" --script "i6"`) at the same steps, on
-# this build and the one before it: step 440 the fish's top is y 595 →
-# 574 (+21, its apex frame's ring is 84), step 400 620 → 605 (+15),
-# step 480 620 → 605 (+15); and where the loop holds the fish AT the
-# surface the picture does not move at all — steps 240, 280, 320 all read
-# y 680 on both builds. The green-pixel COUNT is identical at every step
-# (55, 74, 33, 7): the same frames, drawn higher, not new art.
+# THEIR LEAP IS DRAWN 25% TALLER than the frames pack it, and only the
+# fish rises (see the swimmer law under "Renderer quirks":
+# `swimmer_lift_px`, `swimmer_parts`). The measurement is two boxes in a
+# `--world-view --dry-falls` still over the lake, where world px and image
+# px are the same number: the fish's own green body, and the teal ellipse
+# its art paints at the water. Same scenario (`--dry-falls --spawn
+# "900,600" --script "i6"`) at the same steps, on this build and the one
+# before it: the body rises — step 440 its top reads y 595 → 574, step 400
+# 620 → 605, step 520 669 → 666 — while its splash does not move at all:
+# 40 teal px at y 680..685 at step 400 and 40 at y 680..686 at step 520,
+# the same pixels in both builds. The FIRST version of this lifted the
+# whole frame, ring with it, and the ring read y 665..670 at step 400:
+# the fish's own water sitting 15 px above the pond, which is exactly
+# what the player reported. The green and teal pixel COUNTS match the old
+# build at every step — the same frames, the fish higher, no new art.
 # BALLOONS (`BAL`, six on ZARIA.01): the reference's shipped pickup path
 # (PR-536) — the pickup is skipped outright at full energy, it gives +32
 # and never past 100, and its authored `A_DEAD` (`bal_dym`) is the pop.
@@ -2748,16 +2752,22 @@ the level rather than like an engine guessing:
   interpolated between the neighbouring ringed frames, so the fish
   visibly sinks back into the pond instead of teleporting. Their leap is
   drawn a little TALLER than the art packs it (`SWIMMER_LEAP_STRETCH`,
-  25%): the lift is taken off the frame's own rise above that line —
-  `ring` rows of fish above its ring — so stretching the ring stretches
-  the leap and nothing else, and the frames that hold the fish at the
-  surface (this level: `ring` 9, most of the loop) move 2 px, while the
-  apex frames (`ring` 94 / 83) rise 23 / 21 more (the user, 2026-12-01:
-  "fishes should jumb bit higher"). The row clock, the phases and the
-  physics are untouched: the body stays exactly where the placement and
-  its own `F`/`T`/`G` numbers put it, and the picture is what is
-  stretched — the same licence the climb takes on travel per cycle. Test:
-  `the_fish_leap_is_stretched_and_the_frames_at_the_surface_are_not`.
+  25%), and the extra never touches the water: the frame is SPLIT at its
+  ring row (`swimmer_parts`) — the rows above it are the fish and they
+  rise by `ring × 0.25`, while the ring row and the ellipse it paints
+  stay exactly where the placement put them. That row IS the pond's
+  surface at that spot, so lifting it with the fish would float the
+  fish's own splash above the water (the user, same day, on the first
+  version of this: "with fish high water discharge point is above
+  water"). Only a frame that paints a surface has its ring inside its
+  own rows; the ring-less dive frames get a virtual ring standing past
+  their foot, they paint nothing at the water, and they draw as one
+  piece exactly as before, lifted by the rise that ring stands at. The
+  authored curve, the phases and the row clock are untouched: the fish
+  moves, the water does not — the same licence the climb takes on
+  travel per cycle, and the physics takes no part in it. Tests:
+  `the_fish_leap_is_stretched_and_the_frames_at_the_surface_are_not`,
+  `the_fish_s_own_splash_stays_at_the_water_while_its_body_rises`.
   Their loop
   rides the same engine row clock as every other authored object
   script, and every shipped loop's trailing `0,duration` rest row is
