@@ -24,6 +24,7 @@ use winit::window::{Window, WindowAttributes, WindowId};
 
 mod assets;
 mod combat;
+mod entities;
 mod creatures;
 mod gadgets;
 mod inputs;
@@ -42,6 +43,11 @@ mod view;
 use assets::LevelAssets;
 use combat::{FightKit, load_fight, start_fight, step_fight};
 use creatures::{Creature, Phase};
+use entities::{
+    BALLOON_ENERGY, Balloon, Crown, SurpriseBox, WindUp, chisel_pass, is_surprise_box,
+    level_balloons, level_chisel, level_crowns, level_surprises, load_wind_ups, start_chisel,
+    start_wind,
+};
 use gadgets::Gadget;
 use inputs::Script;
 use items::{Inventory, ItemKind, WorldItem};
@@ -4377,43 +4383,6 @@ fn stretch_deflation(tl: &StateTimeline, tune_seconds: f32) -> StateTimeline {
     stretched
 }
 
-/// One of the tool wind-ups (`A_KAMIEN_PR` / `A_KILOF_PR`): the state's
-/// own rows and the wall-clock length they run at, read the same way as
-/// every other authored one-shot here (`state_ticks`). The rows end back
-/// at their first frame, so playing the list once and holding its last
-/// entry IS the pose: the tool out, waiting.
-#[derive(Clone, Debug)]
-struct WindUp {
-    state: &'static str,
-    timeline: StateTimeline,
-    seconds: f32,
-}
-
-/// Read both wind-ups out of the level's own lion script, keyed by the
-/// tool each one's raiser asks for: `A_KAMIEN_PR(1)=K_FIRE,K_F3` is the
-/// stick's and `A_KILOF_PR(1)=K_FIRE,K_F4` the pickaxe's. A level whose
-/// script has neither has no wind-up, and this engine invents no pose
-/// for it — the key stays silent, as it was before.
-fn load_wind_ups(anims: &[StateTimeline]) -> BTreeMap<ItemKind, WindUp> {
-    let mut out = BTreeMap::new();
-    for (state, sheet, tool) in [
-        ("A_KAMIEN_PR", "stone", ItemKind::Stick),
-        ("A_KILOF_PR", "use", ItemKind::Pickaxe),
-    ] {
-        if let Some(tl) = find_timeline(anims, state, sheet) {
-            out.insert(
-                tool,
-                WindUp {
-                    state,
-                    timeline: tl.clone(),
-                    seconds: state_ticks(tl) as f32 * PHYS_DT,
-                },
-            );
-        }
-    }
-    out
-}
-
 /// The lives the HUD's bottom-left digits count. The original lands
 /// this many at level start (reference PR-550 reads its level-start
 /// verb: 5 lives, energy 100); what runs out at zero — the original
@@ -4437,11 +4406,6 @@ const MAX_LIVES: u32 = 9;
 /// long as it is real — the window itself is the hurt reaction's own
 /// rows (`Lion::hit_from`, `Creature::hit_by_lion`).
 const BLINK_TICKS: u64 = (lion::ENGINE_ITERATION / PHYS_DT) as u64;
-
-/// What a balloon gives: the number the reference build read out of
-/// the original's own pickup path, +32 and never past the full 100
-/// (PR-536).
-const BALLOON_ENERGY: f32 = 32.0;
 
 /// Where a lion's own picture's box is: the level asks `lion_body`, a
 /// test answers with a plain box. It is asked again for every body in
@@ -4527,123 +4491,6 @@ fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
     )
 }
 
-/// A balloon: the level's `BAL` placement, and whether it has popped.
-/// Popping is the reference build's shipped pickup rule (PR-536, read
-/// out of the original's own pickup path): the balloon is taken only
-/// when the lion's energy is not already full, and it gives +32, never
-/// past 100 — and its authored `A_DEAD` (`bal_dym`) is the pop.
-#[derive(Clone, Debug)]
-pub struct Balloon {
-    src_index: usize,
-    x: f32,
-    y: f32,
-    /// Whether it has popped, and the ticks of the pop state left to
-    /// draw. The balloon's own hit point is its `pos` + (10,10), the
-    /// offset the original's pickup code puts on it.
-    popped: Option<f32>,
-}
-
-impl Balloon {
-    /// Which of its own authored states it is showing: the `A_DEAD`
-    /// burst while its rows run, the hanging balloon otherwise. The
-    /// same test the step uses when it starts the pop, so the rows
-    /// drawn are the rows the animator holds.
-    fn showing(&self, obj: &PlacedObject) -> usize {
-        if self.popped.is_none() {
-            return 0;
-        }
-        obj.anims.iter().position(|a| a.state == "A_DEAD").unwrap_or(0)
-    }
-}
-
-/// The pop state's wall-clock length, read from its own rows at the
-/// same clock the level's object art plays at: the art and the state
-/// end together.
-fn balloon_pop_seconds(objects: &[PlacedObject], i: usize) -> f32 {
-    objects[i]
-        .anims
-        .iter()
-        .find(|a| a.state == "A_DEAD")
-        .map_or(1.0, creatures::anim_seconds)
-}
-
-/// A question-mark box: the level's `SURPRISE` placement, the picks it
-/// was authored with, and whether one is being used up right now.
-///
-/// The MEET is pinned by the original — the whole pickup verb (0x3db90
-/// `GRABOBJ`/`KORONA`/`GWIAZDKI`) reaches these boxes through the same
-/// `rect_class_answer` test as the fruit and the tools, and the level
-/// places a `GWIAZDKI` sparkle set at each box, which is what its art
-/// shows. So is the CYCLE: the class's own script answers the meet
-/// signal `K_GEN1` from `A_IDLE` with `A_WAIT`, and `A_WAIT` ends at the
-/// level's own `time=350` and goes back to `A_IDLE` — a box that still
-/// has a pick in it is ready again 350 ms later. And so is the COUNT:
-/// `0x3e6b6: cmp [obj+0xf2],0` makes a box with none do nothing, and
-/// `0x3e733: mov [obj+0xf2],edi; dec edi; mov [obj+0xf2],edi` spends
-/// one per pick, and on the last one `0x3e742: movl $-1,[obj+0xad]` —
-/// a `-1` written into the object's own energy field, the same field
-/// the animals' authored `energy=` puts a number into. That is how the
-/// box ends: by the same law any object with no energy ends by.
-///
-/// The REWARD is not in the box's own class: its property reader
-/// (`0x3e5e0`) takes `sample=`, `effects=`, `count=` and `div=`
-/// (`PlacedObject::power`), and what the letters of `effects=` mean is
-/// not readable (see `powerups`). What the boxes give is written in the
-/// game's instruction book, and this engine draws from it: see
-/// `powerups`, and `power_effects` for which of those effects a given
-/// level can honour.
-#[derive(Clone, Debug)]
-pub struct SurpriseBox {
-    src_index: usize,
-    x: f32,
-    y: f32,
-    /// Picks left in this box, exactly as authored (`count=`), doubled
-    /// when the game's difficulty word is set (`0x3e657: add ebx,ebx`).
-    charges: u32,
-    /// Seconds of the box's own `A_WAIT` left. ENGINE LAW in one part
-    /// only: that state's single row is the pacing hold `0,100`, which
-    /// on this engine's rules keeps the picture it was standing on, so a
-    /// box mid-pop is drawn holding still (`NO_ART_FRAME` has no picture
-    /// of its own to draw). The 350 ms and the state are the level's.
-    waiting: Option<f32>,
-}
-
-impl SurpriseBox {
-    /// Whether a pick is being used up: the box neither chooses again
-    /// nor changes picture while its own `A_WAIT` runs.
-    fn popping(&self) -> bool {
-        self.waiting.is_some()
-    }
-
-    /// Use one pick up: the box spends a charge and starts its own
-    /// `A_WAIT`, which is the level's `time=` long.
-    fn spend(&mut self, pop_seconds: f32) {
-        self.charges -= 1;
-        self.waiting = Some(pop_seconds);
-    }
-
-    /// One physics tick of the pop. True when the box has just finished
-    /// its last one with nothing left in it — the point at which the
-    /// original's `-1` in the box's own energy field makes it gone.
-    fn tick(&mut self, dt: f32) -> bool {
-        let Some(left) = &mut self.waiting else {
-            return false;
-        };
-        *left -= dt;
-        if *left > 0.0 {
-            return false;
-        }
-        self.waiting = None;
-        self.charges == 0
-    }
-}
-
-/// The level's question-mark boxes (`SURPRISE`). Their `A_IDLE` rows are
-/// the turning of the box; what a box holds and spends is `SurpriseBox`.
-fn is_surprise_box(obj: &PlacedObject) -> bool {
-    obj.kind.eq_ignore_ascii_case("SURPRISE")
-}
-
 /// The animator a placement draws itself with while nothing else owns it
 /// — an animal, a machine or a piece of the level's machinery has its own
 /// state machine (`creatures::is_actor`, `machine_owns`, `machinery_of`).
@@ -4691,61 +4538,6 @@ fn object_animator(obj: &PlacedObject) -> Option<Animator> {
     let mut a = Animator::new();
     a.set_timeline(&tl, tempo);
     Some(a)
-}
-
-/// How long a box's pop holds it, read off the level's own record: the
-/// `time=` word written on the box's `A_WAIT` state (ZARIA.01's two
-/// boxes both write 350 ms). A box whose state says no time pops for no
-/// time — this engine invents no pacing.
-fn box_pop_seconds(objects: &[PlacedObject], i: usize) -> f32 {
-    objects[i]
-        .anims
-        .iter()
-        .find(|a| a.state == "A_WAIT")
-        .and_then(|a| a.time)
-        .unwrap_or(0) as f32
-        / 1000.0
-}
-
-/// The level's balloons, read off its `BAL` placements. ZARIA.01 places
-/// six; a level that places none has none.
-fn level_balloons(objects: &[PlacedObject]) -> Vec<Balloon> {
-    objects
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| o.kind.eq_ignore_ascii_case("BAL"))
-        .map(|(i, o)| Balloon {
-            src_index: i,
-            x: o.pos.x as f32,
-            y: o.pos.y as f32,
-            popped: None,
-        })
-        .collect()
-}
-
-/// The question-mark boxes, read off the level's `SURPRISE` placements
-/// and the counts those same placements authored. `easy` is the game's
-/// difficulty word: the original doubles every box's authored `count=`
-/// when it is set — `0x3e64e: mov eax,ds:0xa9ab4; test eax,eax; 0x3e657:
-/// mov ebx,[obj+0xf2]; add ebx,ebx; mov [obj+0xf2],ebx` — which is the
-/// instruction book's "a second time on the easy setting". A box that
-/// authored no `count=` has no picks: the engine gives it none.
-fn level_surprises(objects: &[PlacedObject], easy: bool) -> Vec<SurpriseBox> {
-    objects
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| is_surprise_box(o))
-        .map(|(i, o)| {
-            let authored = o.power.as_ref().map_or(0, |p| p.count.max(0) as u32);
-            SurpriseBox {
-                src_index: i,
-                x: o.pos.x as f32,
-                y: o.pos.y as f32,
-                charges: if easy { authored * 2 } else { authored },
-                waiting: None,
-            }
-        })
-        .collect()
 }
 
 /// What a box may hand over HERE, read off the level's own roster:
@@ -4858,83 +4650,6 @@ fn animal_left_behind(
             );
         }
     }
-}
-
-/// A crown: the level's `KORONA` placement. What it does is written in
-/// its own state record — `A_IDLE` is ONE standing frame behind a
-/// `K_NEVER` gate, and its only transition is `A_TWIST` raised by
-/// `K_GEN1`, the signal the original raises when the lion's box meets
-/// the object's (the reference build grounds exactly these four classes
-/// on it: BALONIK, DRABINKA, KATAPULT, KORONA). `A_TWIST` is 31 rows of
-/// 200 ms and — read again for the picture, because the player asked
-/// where its turning had gone — it writes NO gate and NO transition of
-/// its own: the state has no way out, so those rows are simply what a
-/// reached crown does, over and over, at the row clock. `A_DEAD` names no
-/// frame at all, so the crown is never taken and never removed: it hangs
-/// where it hangs, stands until he reaches it, and turns afterwards.
-///
-/// ENGINE LAW: what that marks is a checkpoint. The touch writes the
-/// crown's spot into the game's respawn point, and that is where a
-/// spent life comes back instead of the level start. Nothing in the
-/// crown's data says "checkpoint" — it says the crown answers the touch
-/// with an animation that has no way back out of it, and takes nothing
-/// else, which is what a thing in a level does when its job is to be
-/// reached — and the player's word for it is the one this engine runs
-/// with.
-#[derive(Clone, Debug)]
-pub struct Crown {
-    src_index: usize,
-    x: f32,
-    y: f32,
-    /// Whether he has reached it. The record makes `A_TWIST` a state
-    /// with NO way out — no gate, no transition line of its own — so
-    /// once the meet has raised it, the crown's rows are what it is
-    /// doing, and they run on: 31 frames of 200 at the row clock, over
-    /// and over. A reached crown turns; an unreached one stands.
-    turned: bool,
-}
-
-impl Crown {
-    /// Which of its own authored states it is showing: the `A_TWIST`
-    /// its record raises for the meet, once that meet has happened, and
-    /// the one standing frame it is otherwise. This is the same test the
-    /// step uses to start that state, so the rows drawn and the rows
-    /// the animator holds are always the same rows.
-    fn showing(&self, obj: &PlacedObject) -> usize {
-        if !self.turned {
-            return 0;
-        }
-        obj.anims.iter().position(|a| a.state == "A_TWIST").unwrap_or(0)
-    }
-}
-
-/// The crowns, read off the level's `KORONA` placements. ZARIA.01
-/// places one, at (1510,620), hanging in the leaves above the path at
-/// the foot of the rock.
-fn level_crowns(objects: &[PlacedObject]) -> Vec<Crown> {
-    objects
-        .iter()
-        .enumerate()
-        .filter(|(_, o)| is_crown(o))
-        .map(|(i, o)| Crown {
-            src_index: i,
-            x: o.pos.x as f32,
-            y: o.pos.y as f32,
-            turned: false,
-        })
-        .collect()
-}
-
-/// How long ONE turn of the crown's twist is, read from its own rows at
-/// the clock its art plays at — the same law as the balloon's pop. Its
-/// state names no end, so this is the PERIOD it repeats at, not a
-/// countdown: reached, the crown keeps turning.
-fn crown_twist_seconds(objects: &[PlacedObject], i: usize) -> f32 {
-    objects[i]
-        .anims
-        .iter()
-        .find(|a| a.state == "A_TWIST")
-        .map_or(1.0, creatures::anim_seconds)
 }
 
 /// Two rectangles answering to each other — the same test the original
@@ -5187,134 +4902,6 @@ fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option<Water> {
         }
     }
     Some(w)
-}
-
-/// The clock for one pass: the span's authored milliseconds at a THIRD
-/// of their face value. This one clock runs both the art cycle and the
-/// pull, and they must end together — that is what makes the chop read
-/// as the cause of the rise. Where the number comes from: the ÷4
-/// state-feed scale this engine uses for states whose rows HOLD a pose
-/// gives 53 px/s and reads as a scramble; the face value gives 13 px/s
-/// and reads as a crawl (the reference build's own row grid, 100
-/// row-units per ~28 ms, sits near 48 px/s, but its recorded climb
-/// also hung at the top between pulls, which a face-value-only reading
-/// of the rows cannot show). A third of the authored ms — 1 s a pull,
-/// 40 px/s, the authored rock in ~6 s — is the setting that reads in
-/// the window as the lion pulling himself up hand over hand.
-const KILOF_ROW_MS_SCALE: f32 = 3.0;
-
-/// What one pass of `A_KILOF`'s rows is worth: the loop the state writes
-/// and the `m dx,dy` words inside it. The rows loop (`1,300,GOTO_REL 3`)
-/// and the pull is written on a row of that loop, so a pass IS that span
-/// of rows — rows `from..=to` of the timeline, the cycle the state plays
-/// and re-plays — and the step IS what they command; neither the reach
-/// of a pull nor its place in the cycle is the engine's. The clock is
-/// the one authored figure the engine rescales (see `KILOF_ROW_MS_SCALE`).
-fn chisel_pass(tl: &StateTimeline) -> Option<ChiselPass> {
-    let (at, target) = *tl.loops.iter().find(|(row, target)| {
-        tl.moves.iter().any(|(m, _, _)| *m >= *target && *m <= *row)
-    })?;
-    let (from, to) = (target.min(at), target.max(at));
-    let inside = |m: &(usize, i32, i32)| m.0 >= from && m.0 <= to;
-    let ms: f32 = tl.timeline[from..=to].iter().map(|(_, d)| *d as f32).sum();
-    let ticks = (ms / KILOF_ROW_MS_SCALE / 1000.0 / PHYS_DT).round() as i64;
-    let dx: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, x, _)| *x as f32).sum();
-    let dy: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, _, y)| *y as f32).sum();
-    // WHERE the blow is, in ticks from the pass opening. The state's `m`
-    // word IS the blow: it is the row that commands the displacement into
-    // the rock, and the row its art draws fully extended into it. The
-    // pruned span is played at `Tempo::Cycle` — uniform steps over the
-    // retained rows — so that row begins at its fraction of the pass.
-    // The ear heard the chip before the picture's blow (2026-11-30); the
-    // state says where the blow is, so it is asked there.
-    let rows = (to - from + 1) as i64;
-    let blow = tl.moves.iter().filter(|m| inside(m)).map(|m| m.0).min();
-    let chop = match blow {
-        Some(b) => (((b - from) as f64 * ticks as f64) / rows as f64).round() as i64,
-        None => 0, // no authored blow row: there is nothing to catch up to
-    };
-    (ticks > 0 && dy < 0.0).then_some(ChiselPass { from, to, ticks, chop, step: (dx, dy) })
-}
-
-/// One pass as read off the state: the span of rows the cycle runs, the
-/// clock for that span, the tick of its blow, and the displacement its
-/// `m` words command.
-struct ChiselPass {
-    from: usize,
-    to: usize,
-    ticks: i64,
-    chop: i64,
-    step: (f32, f32),
-}
-
-/// The level's place for the pickaxe: the `KILOF_PL` box its own ANI2
-/// line authors, and the `RECT` band at the top of the rock whose top the
-/// climb ends at — the two boxes `A_KILOF`'s own exits read. A level that
-/// places them has no such place, and its pickaxe is only something to
-/// carry. The step and the clock come from the state's rows, filled in by
-/// the caller.
-fn level_chisel(regions: &[Region]) -> Option<ChiselZone> {
-    let place = regions.iter().find(|r| r.kind == "KILOF_PL")?;
-    let top = regions.iter().find(|r| r.kind == "RECT")?;
-    Some(ChiselZone {
-        x1: place.rect[0] as f32,
-        y1: place.rect[1] as f32,
-        x2: place.rect[2] as f32,
-        y2: place.rect[3] as f32,
-        // `AC_RECT` is the state's own test at its last row: the climb
-        // ends where that band begins.
-        end_y: top.rect[1] as f32,
-        step: (0.0, 0.0),
-        pass_ticks: 0,
-        chop_ticks: 0,
-    })
-}
-
-/// The pickaxe into the rock: the level's box answers, the tool in his
-/// hand is the one the state's raiser names (`K_F4`), and he is facing
-/// the rock. False when nothing about it answers, which is when the same
-/// key would have been the stone gesture instead.
-fn start_chisel(lion: &mut Lion, inventory: &mut Inventory) -> bool {
-    if !lion.chisel_here() {
-        return false;
-    }
-    if inventory.selected() != Some(ItemKind::Pickaxe) {
-        log::debug!(
-            "{} is not the tool for the rock",
-            inventory.selected().map_or("nothing", ItemKind::label)
-        );
-        return false;
-    }
-    if !lion.start_chisel() {
-        return false;
-    }
-    // The sound is NOT here: it is on the BLOW of every pull at the rock,
-    // at the row its own state commands the lift (`Lion::just_chopped`,
-    // and `kilof.wav` below).
-    log::info!("the lion puts the pickaxe into the rock at ({:.0},{:.0})", lion.x, lion.y);
-    true
-}
-
-/// The tool key answered by NOTHING here: the wind-up the level wrote for
-/// the tool in his hand (`A_KAMIEN_PR` for the stick, `A_KILOF_PR` for
-/// the pickaxe), when his script has one. It is asked LAST — after the
-/// attack, the rock and the stone have all refused — which is what the
-/// record's own conditions amount to: those two raisers are written in
-/// the same state as the real gestures, with the same key and the same
-/// tool word, and no target word at all. A level whose lion has no such
-/// state gets nothing here, as before: no invented shrug.
-fn start_wind(lion: &mut Lion, wind: &BTreeMap<ItemKind, WindUp>, inventory: &Inventory) {
-    let Some(tool) = inventory.selected() else { return };
-    let Some(w) = wind.get(&tool) else { return };
-    if lion.start_wind(tool) {
-        log::info!(
-            "nothing here for the {} — the lion holds it out ({}: {} rows over {:.2} s)",
-            tool.label(),
-            w.state,
-            w.timeline.timeline.len(),
-            w.seconds
-        );
-    }
 }
 
 /// The pictures one placement's own record carried, with the index each
@@ -5578,6 +5165,9 @@ fn main() -> std::process::ExitCode {
 mod tests {
     use super::*;
     use crate::combat::{attack_blows, fight_end, own_hide, state_blow_spans};
+    use crate::entities::{
+        balloon_pop_seconds, box_pop_seconds, crown_twist_seconds,
+    };
     use crate::lion::{ENERGY_AT_START, FightVariant};
     use crate::present::{
         DEFLATION_CARRY_VIEW, DEFLATION_CARRY_VIEW_PER_S, DEFLATION_STREAK_FRAME, ROW_MS_IN_S,

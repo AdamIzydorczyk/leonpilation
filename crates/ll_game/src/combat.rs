@@ -9,6 +9,10 @@ use ll_cook::manifest::StateTimeline;
 
 use crate::assets::LevelAssets;
 use crate::creatures::{Creature, Phase};
+use crate::entities::{
+    BALLOON_ENERGY, Balloon, Crown, SurpriseBox, balloon_pop_seconds, box_pop_seconds,
+    crown_twist_seconds,
+};
 use crate::items::{Inventory, ItemKind};
 use crate::lion::{
     self, Animator, Blow, ENERGY_AT_START, FightSpec, FightVariant, Facing, Lion,
@@ -18,9 +22,8 @@ use crate::powerups::{ARMOR_TOUCH, Draw, Effect, Powers};
 use crate::sound;
 use crate::world_size;
 use crate::{
-    Balloon, Crown, SurpriseBox, BALLOON_ENERGY, animal_left_behind, balloon_pop_seconds,
-    box_pop_seconds, boxes_hit, crown_twist_seconds, find_timeline, grant, kind_of, lion_body,
-    lion_strike_box, lose_a_life, object_picture_box, object_state_timeline, power_effects,
+    animal_left_behind, boxes_hit, find_timeline, grant, kind_of, lion_body, lion_strike_box,
+    lose_a_life, object_picture_box, object_state_timeline, power_effects,
     push_lion_off_bodies, row_start_ticks, state_ticks,
 };
 
