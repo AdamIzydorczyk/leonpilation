@@ -30,6 +30,57 @@ use crate::{
 };
 use crate::rows::Tempo;
 
+/// Is a clock position inside one of a state's armed windows? THE
+/// one test both directions of a blow pass through: a blow is out
+/// only at the rows its own state armed with `ATC_ON`…`ATC_OFF`.
+/// The clock and the windows are the caller's and they differ BY
+/// LAW — the lion's blows run on fixed-step ticks
+/// (`state_blow_spans` → `Lion::fight_hit_open`), an animal's on
+/// seconds of its own state (`strike_rows` → `Creature::striking`)
+/// — this is the arithmetic they share and nothing else (ADR 0001
+/// keeps the feeds named at the call).
+pub(crate) fn blow_is_out<T: PartialOrd>(at: T, windows: &[(T, T)]) -> bool {
+    windows.iter().any(|(from, to)| *from <= at && at <= *to)
+}
+
+/// One blow per gesture: the budget every started attack carries,
+/// spent the moment its blow lands and never refilled inside the
+/// same gesture. A clock cannot decide this — a strike window
+/// outliving the reaction it armed re-lands the SAME attack
+/// (the user, 2026-11-30: "spiders and sep can do double hit") —
+/// so what answers is the gesture's identity. Both directions of a
+/// hit keep the same budget, only keyed differently: a struck
+/// creature remembers which of the lion's swings reached it
+/// (`Creature::hit_by_lion`, keyed by his `fight_id`), an animal
+/// counts and spends its own gestures against him
+/// (`Creature::lion_bitten`, keyed by its own `gesture` count).
+#[derive(Clone, Copy)]
+pub(crate) struct BlowBudget {
+    spent: Option<u32>,
+}
+
+impl BlowBudget {
+    /// Nothing spent: any gesture may still aim its blow.
+    pub(crate) const OPEN: Self = Self { spent: None };
+
+    /// Is THIS gesture's blow still unspent?
+    pub(crate) fn open(&self, gesture: u32) -> bool {
+        self.spent != Some(gesture)
+    }
+
+    /// The blow landed: this gesture is spent.
+    pub(crate) fn spend(&mut self, gesture: u32) {
+        self.spent = Some(gesture);
+    }
+
+    /// The blow is armed again — the touch-biter's window opens when
+    /// the touch ENDS, so a lion pressed against one is not drained
+    /// one grace per blink (`Creature::open_touch_window`).
+    pub(crate) fn rearm(&mut self) {
+        self.spent = None;
+    }
+}
+
 /// The lion's attacks, read from his own state records at level load:
 /// both weapons he carries — the machete (`A_FIGHT` family, `seq=fight`)
 /// and the packa (`A_FG_PACKA` family, `seq=fight2`) — each in the

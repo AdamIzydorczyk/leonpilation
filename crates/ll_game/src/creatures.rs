@@ -30,13 +30,11 @@ use ll_cook::manifest::{
     NO_ART_FRAME, ObjectAnim, PlacedObject, StateTimeline,
 };
 
-use crate::lion::{Facing, STEP_TOL, approach};
+use crate::combat::{BlowBudget, blow_is_out};
+use crate::lion::{Facing, MAX_FALL, STEP_TOL, approach};
 use crate::playback::{self, Animator};
 use crate::rows::{self, TIME_FEED_SCALE};
 use crate::terrain::Terrain;
-
-/// Same fall-speed cap as the lion: never tunnel through thin geometry.
-const MAX_FALL: f32 = 700.0;
 
 /// The reference recompile's pinned class attack box (0x61b6e): a
 /// DANGER-flagged object enters A_ATAK when the lion is this close.
@@ -257,20 +255,26 @@ pub struct Creature {
     /// `A_DEAD` once and asks to be removed when it ends.
     phase: Phase,
     phase_seconds: f32,
-    /// Which attack (`Lion::fight_id`) last struck it: one swing lands
-    /// at most one hit per creature.
-    last_hit_fight: u32,
-    /// Whether the blow this body is putting out may still be aimed at
-    /// the lion: armed when an attack starts (and, for a body whose
-    /// bite IS its body — `bites_on_contact` — when a new contact
-    /// starts), spent by the first aim. One started attack puts ONE
-    /// blow on him, exactly as `last_hit_fight` makes one swing of
-    /// his land one hit here — one law, both directions of a hit.
-    /// His own grace was the only thing standing between two aims of
-    /// the SAME strike window, and this level's spiders and bird have
+    /// The per-swing budget against blows reaching THIS body: which
+    /// attack (`Lion::fight_id`, a thrown body's id, the armor's
+    /// fixed touch) last spent its blow on it. One gesture lands at
+    /// most one hit — the shared `combat::BlowBudget`.
+    hit_budget: BlowBudget,
+    /// Counts the attacks this body has started: the identity its own
+    /// gesture carries, which is what `lion_blow` budgets below.
+    gesture: u32,
+    /// The per-gesture budget for the blow this body puts out: armed
+    /// when a NEW attack starts (the count moves past it) or, for a
+    /// body whose bite IS its body — `bites_on_contact` — when a new
+    /// contact ends, spent by the first aim that lands. One started
+    /// attack puts ONE blow on the lion, exactly as `hit_budget`
+    /// makes one swing of the lion's land one hit here — one law,
+    /// both directions of a hit, the same `combat::BlowBudget`. His
+    /// own grace was the only thing standing between two aims of the
+    /// SAME strike window, and this level's spiders and bird have
     /// windows longer than his reaction: "spiders and sep can do
     /// double hit" (the user, 2026-11-30).
-    lion_blow_open: bool,
+    lion_blow: BlowBudget,
     /// The animal's own grace after a blow lands, in seconds: exactly
     /// the length of its `A_DOSTAL` reaction (`hit_len`), the same
     /// window the lion's body keeps over its own reaction
@@ -432,8 +436,9 @@ impl Creature {
             damage: obj.damage.unwrap_or(0) as f32,
             phase: Phase::Alive,
             phase_seconds: 0.0,
-            last_hit_fight: u32::MAX,
-            lion_blow_open: true,
+            hit_budget: BlowBudget::OPEN,
+            gesture: 0,
+            lion_blow: BlowBudget::OPEN,
             hit_cd: 0.0,
             grounding: None,
             run_anim,
@@ -653,11 +658,11 @@ impl Creature {
         // what makes one swing land one hit.
         if self.phase == Phase::Dying
             || self.hit_cd > 0.0
-            || fight_id == self.last_hit_fight
+            || !self.hit_budget.open(fight_id)
         {
             return false;
         }
-        self.last_hit_fight = fight_id;
+        self.hit_budget.spend(fight_id);
         self.hp -= dmg;
         self.attacking = false;
         self.attack_timer = 0.0;
@@ -707,8 +712,10 @@ impl Creature {
             return false;
         }
         let into = self.attack_len - self.attack_timer;
-        let (from, to) = self.strike_bounds();
-        into >= from && into <= to
+        // The same window test the lion's own blow passes through —
+        // this clock runs in seconds of the state, his in fixed
+        // steps, and the bounds stay this record's (ADR 0001).
+        blow_is_out(into, &[self.strike_bounds()])
     }
 
     /// The seconds of its own attack state when the blow is out: the
@@ -748,12 +755,12 @@ impl Creature {
     /// by his grace spends nothing, and the same window may still
     /// reach him once he can take it.
     pub fn lion_bitten(&self) -> bool {
-        !self.lion_blow_open
+        !self.lion_blow.open(self.gesture)
     }
 
-    /// The blow landed: this attack has its one hit.
+    /// The blow landed: this gesture is spent.
     pub fn note_lion_bite(&mut self) {
-        self.lion_blow_open = false;
+        self.lion_blow.spend(self.gesture);
     }
 
     /// A touch-biter's attack is the touching: its blow is armed again
@@ -761,7 +768,7 @@ impl Creature {
     /// drain him one grace per blink. A row-armed animal's window is
     /// its own attack state and re-arms at its start, never mid-way.
     pub fn open_touch_window(&mut self) {
-        self.lion_blow_open = true;
+        self.lion_blow.rearm();
     }
 
     /// Whether this body is inside the window a landed blow armed: its
@@ -988,8 +995,10 @@ impl Creature {
             let (from, to) = self.strike_bounds();
             self.attacking = true;
             // A new attack is a new blow asked: whatever the last one
-            // did to the lion is spent with it (see `lion_bitten`).
-            self.lion_blow_open = true;
+            // did to the lion is spent with it, and this gesture's
+            // budget starts open because its count is new (see
+            // `lion_bitten`).
+            self.gesture += 1;
             self.attack_timer = self.attack_len;
             self.throwing = self.ammo && !self.reach_covers(lion);
             self.threw = false;

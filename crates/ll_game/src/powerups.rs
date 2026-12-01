@@ -95,11 +95,13 @@ pub enum Effect {
 
 /// One hit per animal, ever, for the armor's touch. It is not a swing,
 /// so there is no next swing to answer: the id is what stops the same
-/// body from being ended twice. `u32::MAX` itself is a creature's "no
-/// blow has reached me yet" value (`Creature::last_hit_fight`), so this
-/// sits just below it. ENGINE LAW, and the book's "bosses may still
-/// require few hits" is the open half of it — a boss needs a class that
-/// says it is one, and no readable data does.
+/// body from being ended twice, and the budget it spends against
+/// (`combat::BlowBudget`) remembers it. `Lion::fight_id` counts up
+/// from 0 and never reaches a `u32` edge in a run, so a value up
+/// there is an id no real gesture can carry. ENGINE LAW, and the
+/// book's "bosses may still require few hits" is the open half of
+/// it — a boss needs a class that says it is one, and no readable
+/// data does.
 pub const ARMOR_TOUCH: u32 = u32::MAX - 1;
 
 impl Effect {

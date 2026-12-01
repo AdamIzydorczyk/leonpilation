@@ -36,7 +36,11 @@ pub(crate) const GRAVITY_RISE: f32 = 1200.0;
 pub(crate) const GRAVITY_FALL: f32 = 1800.0; // 1.5x rise
 const APEX_HANG: f32 = 0.5; // half gravity near the apex while held
 const APEX_THRESHOLD: f32 = JUMP_VELOCITY * 0.4;
-const MAX_FALL: f32 = 700.0; // 700 px/s * PHYS_DT = 5.8 px/tick, well under thin geometry
+/// The engine's one terminal fall speed: the lion's body and every
+/// animal's cap their descent HERE (`creatures::step` asks for this
+/// same value — one ceiling, not two). 700 px/s * PHYS_DT = 5.8
+/// px/tick, well under thin geometry.
+pub(crate) const MAX_FALL: f32 = 700.0;
 const JUMP_CUT: f32 = 0.45; // release while rising → tap hop
 
 /// The pace of a climb when the level gives the game nothing to measure
@@ -1746,10 +1750,7 @@ impl Lion {
     /// with `ATC_ON`…`ATC_OFF`: the only ticks a strike may land, the
     /// original's one law of damage ("a bare touch never hurts").
     pub fn fight_hit_open(&self) -> bool {
-        self.fight_phase == 1
-            && self.fight_windows.iter().any(|(a, b)| {
-                self.fight_elapsed >= *a && self.fight_elapsed <= *b
-            })
+        self.fight_phase == 1 && crate::combat::blow_is_out(self.fight_elapsed, &self.fight_windows)
     }
 
     /// Counts every started attack; a struck creature remembers the id
