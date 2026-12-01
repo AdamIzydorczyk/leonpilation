@@ -132,11 +132,11 @@ anchor rule (bottom-line OR source anchor) keeps such a loop in one piece; the r
 
 The dive frames are drawn WITHOUT any ring: their water line is interpolated between the
 neighbouring ringed frames, so the fish visibly sinks back into the pond instead of teleporting.
-Their leap is drawn a little TALLER than the art packs it (`SWIMMER_LEAP_STRETCH`, 25%), and the
-extra never touches the water: the frame is SPLIT at its ring row (`swimmer_parts`) — the rows
-above it are the fish, and they rise by `ring × 0.25`, while the ring row and the ellipse it
-paints stay exactly where the placement put them. That row IS the pond's surface at that spot, so
-lifting it with the fish would float the fish's own splash above the water. Only a frame that
+Every leap frame is anchored at its OWN ring row — the frame is split
+there (`swimmer_parts`) and only the rows above it move with the fish;
+what the leap is stretched by, and why its extra never touches the
+water, is the [fish law in
+gameplay-mechanics](gameplay-mechanics.md). Only a frame that
 paints a surface has its ring inside its own rows; the ring-less dive frames get a virtual ring
 standing past their foot, they paint nothing at the water, and they draw as one piece exactly as
 before, lifted by the rise that ring stands at. The authored curve, the phases and the row clock
@@ -343,15 +343,17 @@ is positive (`rect_class_answer` case 3), and the state's raiser is `K_FIRE,AC_K
 the stone gesture, never this. (What those keys do for the player is
 [gameplay mechanics](gameplay-mechanics.md).)
 
-What a pass of the climb is worth is read, not invented (`chisel_pass`): the state writes its own
-row loop (`1,300,GOTO_REL 3`) and the pull is written on rows of that loop (`10,300,m 9,-40`) —
-so the span of rows IS a pass and their words ARE its step, up an arm's length and a hand's
-width across. In the manifest these rows are kept as `StateTimeline.moves` and `.loops`,
-verbatim; `A_KILOF` and `A_SCIAG` (the rope slide, `m 0,1`) are the only states in any shipped
-level that move their own body. Like the water states it runs `F=0,0 G=0,0`: no gravity, no
-walk, no jump, and the `use` sheet is played once per pass at the rows' own clock — for this one
-state that clock is the authored ms at a third (`KILOF_ROW_MS_SCALE`, named and derived in place:
-÷4 reads as a scramble, face value as a crawl; 1 s a pull, 40 px/s, reads right in the window).
+What a pass of the climb IS is read, not invented (`chisel_pass`): the
+state writes its own row loop and the pull is written on rows of that
+loop — the span of rows IS a pass and their words ARE its step. In the
+manifest those rows ride as `StateTimeline.moves` and `.loops`
+verbatim; `A_KILOF` and `A_SCIAG` (the rope slide) are the only states
+in any shipped level that move their own body, and like the water
+states they run `F=0,0 G=0,0`: no gravity, no walk, no jump, the sheet
+played once per pass at the rows' own scaled clock
+(`KILOF_ROW_MS_SCALE`). The pass's worth, its clock's value and what
+the player does: [the pickaxe law in
+gameplay-mechanics](gameplay-mechanics.md).
 
 ENGINE READING, named in `lion.rs`: the loop runs until the body reaches the top of the `RECT` —
 that is the state's own last row, `A_KILOF(25)=AC_RECT,K_GEN1`, at this clock for its rows —
@@ -377,50 +379,26 @@ throw's aim (`FLING_VELOCITY`/`FLING_DRIFT_X`) is a balanced tuning pair that la
 beside the ladder, never above it; what the fling and the throw mean in play belongs to
 [gameplay mechanics](gameplay-mechanics.md).
 
-## The climb pace is measured off the art that draws it
+## The climb poses play their authored rows and nothing else
 
-A PARKED ladder/rope (its `K_NEVER` gate) offers its extended art box as a `ClimbZone`
-(`climb_zone` → `Lion::set_climb`), with the same ±18 px offer window as the trigger slack.
-Inside it, up/down swaps the platformer laws for a steady hand-over-hand climb — no gravity, the
-body drawn onto the rung column — at a pace MEASURED OFF THE POSE THAT DRAWS IT
-(`climb_pace_px_per_s`): a climbing hand keeps its grip while the body rises to it, so what one
-cycle of the pose climbs is exactly how much lower the gripping hand sits above his feet in the
-frames that follow, summed around the cycle and divided by those same rows' seconds at the ÷4
-state-feed clock. This level measures 31 px/s up a ladder — its ladder art repeats its rungs
-every 16-17 px, so one cycle of that pose climbs exactly one rung — and 59 px/s up a rope. The
-record's own climbing pace sits between them: the pickaxe writes `m 9,-40` on a pass of its
-rows, 40 px a second.
-
-That 40 is the base of the FLOOR under an offered pace (`offered_climb_pace`,
-`OFFERED_CLIMB_FLOOR_PX_PER_S`): a measured pace below it is a climb a player cannot finish in
-time. The player asked for that number by name and then five over it — so the ladders of this
-level are climbed at forty, the speed its own record writes for a climb, plus the five the player
-asked; the rope, drawing more, is left at its measure byte-exact. What gives way for the ladder
-is travel per cycle (1.45× what its hands draw), never its clock: the original used that licence
-harder, ~100 source px/s on this same art per the reverse-engineering record. A measured pace
-outside the level's own band (`manifest.gameplay.climb_pace_min..=max`) is not a climb a player
-can steer, and a level with no climb art at all falls back to that 40 px/s
-(`lion::CLIMB_PACE_FALLBACK_PX_PER_S`).
-
-There is no speed written beside the animation any more, and that is the point: one was — 150
-px/s — and at a pose cycle of half a second the body rose nearly four times as fast as the
-frames pulled, so the lion climbed past his own hands. The pose itself plays its authored rows at
-the state-feed clock, untouched (`A_WSP` 2200 / `A_WSP_LIN` 1700 row-ms, ÷4 = 0.55 s and 0.425 s
-a cycle) — and NO climb pose is ever played faster to reach a pace: an experiment that did was
-exactly the "cut" animation the player reported (rows at 26 ms each do not read as a loop; the
-notes keep that floor, ~40 ms). Poses are the authored climb states: `A_WSP` (sheet `climb`) for
-ladders, `A_WSP_LIN` (sheet `climb_r`) for ropes — chosen by which kind is gripped. Check the
-paces from one command with `--climbs-down`: held Up at (530,650) rises 59 px/s, at (195,640)
-45 — and the grip says which one it took: `lion gripping the ladder at (195,640) at 45 px/s`,
-because a pace is the one number of a climb a player can feel.
-
-Two construction notes ride with the climb, though its release, re-grab and climb-out are game
-law in [gameplay mechanics](gameplay-mechanics.md): the climb animation advances only while the
-grip actually moves — holding still hangs on and the pose FREEZES — and the authored "exit"
-state `A_WYJSCIE` is a water-egest gesture, wrong on a ladder, and stays unused (the climb-out
-is a plain, brief straight rise over the edge with the pose held, then normal physics resumes
-onto the platform the ladder tops into). The authored ends of the climbables sit exactly on the
-floor/platform lines, and `[A_WSP]` itself names `A_PRE_JUMP(1)=K_JUMP` as its own jump exit.
+The climbing body is drawn by the authored climb states — `A_WSP` (sheet
+`climb`) for ladders, `A_WSP_LIN` (sheet `climb_r`) for ropes, the
+gripped kind choosing which — and the engine's construction laws around
+them are strict. The poses play their authored row clocks untouched
+(`A_WSP` 2200 / `A_WSP_LIN` 1700 row-ms at the ÷4 state-feed clock:
+0.55 s and 0.425 s a cycle), and NO climb pose is ever played faster to
+reach a pace: rows at 26 ms each do not read as a loop, and the notes
+keep that floor (~40 ms) — an experiment that sped the pose was exactly
+the "cut" animation the player reported. No speed is written beside the
+animation any more, and that is the point: one was — 150 px/s — and at
+a half-second pose cycle the body rose nearly four times as fast as the
+frames pulled, so the lion climbed past his own hands. What a pace IS
+here — measured off the pose, the forty-plus-five floor under an
+offered one, the travel-per-cycle licence — has ONE home: the
+[climb law in gameplay-mechanics](gameplay-mechanics.md); it is a game
+law, not a construction one. The engine-side knob for checking it:
+`--climbs-down` starts the level with its ladders and ropes already let
+down, and the grip names the pace it took.
 
 ## A held look gesture is played once, then held
 
