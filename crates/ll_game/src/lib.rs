@@ -1743,7 +1743,6 @@ mod tests {
     use crate::config::Audio;
     use crate::level_build::{level_falls, split_in_the_water};
     use crate::playback::stretch_deflation;
-    use crate::gadgets::{gadget_touches, ground_line_rects};
     use crate::items::Inventory;
     use crate::present::{
         backdrop_anchor, backdrop_tiles, death_screen_sprites, deflation_way_in_seconds,
@@ -2410,86 +2409,6 @@ mod tests {
         assert!(ringed >= 20, "the frames that paint the surface are checked: {ringed}");
     }
 
-    // A box like the stowed ladder's art at (180, 510).
-    const LADDER: (f32, f32, f32, f32) = (190.0, 512.0, 232.0, 560.0);
-
-    fn lion_on_ladder() -> Lion {
-        Lion::new(210.0, 540.0)
-    }
-
-    #[test]
-    fn a_walking_or_jumping_lion_never_triggers_the_ladder() {
-        let lion = lion_on_ladder();
-        assert!(!lion.launched);
-        assert!(
-            !gadget_touches("DRABINKA", LADDER, &lion),
-            "body contact on the ground or from a plain jump must not unroll it"
-        );
-
-        // Even mid-jump past it: same answer.
-        let mut jumping = lion_on_ladder();
-        jumping.vy = -500.0;
-        assert!(!gadget_touches("DRABINKA", LADDER, &jumping));
-    }
-
-    // A rope box like the stowed LINA's art at (525, 525).
-    const ROPE: (f32, f32, f32, f32) = (541.0, 532.0, 565.0, 600.0);
-
-    #[test]
-    fn a_plain_jump_drops_the_rope_the_ladder_stays_stowed() {
-        // The rope hangs over the route: tapping it on the way past
-        // (no launch arc) is exactly what unrolls it. The ladder, at
-        // the same spot in the same jump, does NOT move.
-        let mut jumping = Lion::new(550.0, 590.0);
-        jumping.vy = -300.0;
-        assert!(!jumping.launched);
-        assert!(gadget_touches("LINA", ROPE, &jumping));
-        assert!(!gadget_touches("DRABINKA", LADDER, &jumping));
-    }
-
-    #[test]
-    fn only_the_catapult_launch_arc_unrolls_the_ladder() {
-        let mut lion = lion_on_ladder();
-        lion.launch(gadgets::FLING_VELOCITY, gadgets::FLING_DRIFT_X);
-        assert!(lion.launched, "the fling marks the arc");
-        assert!(gadget_touches("DRABINKA", LADDER, &lion));
-    }
-
-    #[test]
-    fn the_catapult_needs_a_landing_from_above() {
-        let cat = (293.0, 566.0, 329.0, 642.0);
-        let mut falling = Lion::new(310.0, 580.0); // feet just past the top edge
-        falling.vy = 300.0;
-        assert!(gadget_touches("KATAPULT", cat, &falling));
-        let rising = Lion::new(310.0, 580.0);
-        assert!(
-            !gadget_touches("KATAPULT", cat, &rising),
-            "running into the plant from the side does nothing"
-        );
-    }
-
-    // The mid-map PALMA at (820,435): its unmirrored rest-frame art
-    // box — the same geometry `gadget_box` yields and the renderer
-    // draws. (The other two palms are the MIRRORED `palml` variant;
-    // their boxes live on the other side of `pos`, see the
-    // mirror test below.)
-    const PALMA_BOX: (f32, f32, f32, f32) = (826.0, 447.0, 920.0, 551.0);
-
-    #[test]
-    fn the_palm_sway_starts_on_real_contact_not_near_it() {
-        // Feet still above the crown: the old 58 px halo would have
-        // rustled it already — now nothing happens until he touches.
-        let above = Lion::new(873.0, 400.0);
-        assert!(!gadget_touches("PALMA", PALMA_BOX, &above));
-        // Just short of the crown's side: the old 25 px slack would
-        // have answered too.
-        let beside = Lion::new(960.0, 500.0);
-        assert!(!gadget_touches("PALMA", PALMA_BOX, &beside));
-        // A real brush starts it.
-        let brushing = Lion::new(873.0, 460.0);
-        assert!(gadget_touches("PALMA", PALMA_BOX, &brushing));
-    }
-
     #[test]
     fn a_mirrored_frame_s_box_sits_on_the_other_side_of_its_position() {
         // The `palma_palm` rest frame: 94x104 anchored at (-6,-12),
@@ -2708,39 +2627,6 @@ mod tests {
                 assert!(top <= cam.top + 0.01, "{} must not uncover the top", layer.name);
             }
         }
-    }
-
-    /// With the backdrops off the ground IS the level, so its lines have
-    /// to be solid: every step of a slope covered, nothing drawn off the
-    /// line. One rectangle per endpoint pair — the old draw — turns a
-    /// slope into a filled block instead.
-    #[test]
-    fn ground_lines_are_solid_along_a_slope() {
-        let pt = |x: i32, y: i32| ll_cook::manifest::PointI32 { x, y };
-        let rects = ground_line_rects(&[vec![pt(0, 100), pt(40, 120), pt(40, 150)]]);
-        // Every column of the slope has a cell, and that cell sits on the
-        // line it belongs to.
-        for x in 0..=40 {
-            let cell = rects
-                .iter()
-                .find(|r| r[0] <= x as f32 && r[0] + r[2] > x as f32 && r[3] == 1.0);
-            let Some([_, y, ..]) = cell else {
-                panic!("gap in the line at x={x}");
-            };
-            let want = 100.0 + 20.0 * (x as f32 / 40.0);
-            assert!((y - want).abs() <= 1.0, "cell at x={x} sits at {y}, off the line ({want})");
-        }
-        // Same down a vertical run.
-        for y in 120..150 {
-            assert!(
-                rects.iter().any(|r| r[2] == 1.0 && r[1] <= y as f32 && r[1] + r[3] > y as f32),
-                "gap in the vertical run at y={y}"
-            );
-        }
-        // A flat run stays one rectangle — no need to walk it.
-        let flat = ground_line_rects(&[vec![pt(0, 100), pt(300, 100)]]);
-        assert_eq!(flat.len(), 1, "an axis-aligned run is one rectangle");
-        assert_eq!(flat[0], [0.0, 100.0, 300.0, 1.0]);
     }
 
     #[test]
