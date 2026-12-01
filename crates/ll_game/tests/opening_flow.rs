@@ -298,6 +298,35 @@ fn a_launch_without_boot_screens_opens_on_the_menu() {
     );
 }
 
+/// A bounded run stays bounded (the review round's first blocker):
+/// `--frames N` is a wall-clock measurement like `--steps`, not the
+/// game starting itself — it must walk its own chain and EXIT, never
+/// open the boot screens and a menu that outlive its bound. The
+/// process exit code is the whole assertion; the harness just gives
+/// it longer than a hung run would need.
+#[test]
+fn a_bounded_frames_run_still_exits() {
+    if !has_display() {
+        eprintln!("skip: no display for the windowed harness");
+        return;
+    }
+    let _hold = GAME_RUN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let bin = env!("CARGO_BIN_EXE_ll_game");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out = Command::new(bin)
+        .current_dir(&root)
+        .args(["--mute", "--spawn", "900,600", "--frames", "120"])
+        .env("RUST_LOG", "info")
+        .output()
+        .expect("run the game binary to its bound");
+    assert!(out.status.success(), "the bounded run lets go of the window");
+    let log = game_log(&out);
+    assert!(
+        !log_contains(&log, "the game's menu:"),
+        "a measurement never frames: {log:?}"
+    );
+}
+
 /// Death-out in the real window (P5, the v0.2 acceptance "losing
 /// ALL lives brings up the MAIN MENU"): a run aimed straight at its
 /// level, given ONE life and placed below the level's line, spends

@@ -489,8 +489,8 @@ check ROADMAP v0.2 acceptance criteria before closing.
       (Landed as 3a9b27c: `RunState::Menu` owns the window like the title
       card does; `framed_start` (recorded once by `main`) frames only the
       game starting itself — measurements, flows and goldens untouched;
-      the shipped key map read per state (move=cursor, jump[Space+Enter]=
-      start, Escape=quit); starting IS the two calls P3 pinned as the
+      the shipped key map read per state (move=cursor, jump[Space]=start,
+      Escape=quit); starting IS the two calls P3 pinned as the
       level switch, and the level opens with its own card. Pinned at the
       process boundary: a real bare launch lists the menu and raises no
       card until answered.)

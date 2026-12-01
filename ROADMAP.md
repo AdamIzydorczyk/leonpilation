@@ -1457,7 +1457,7 @@ picture that stands in front of the level, bracketed by a thin frame
 at a one-second beat; there is no letter sheet in the authored art, so
 the menu invents no text. The keys are the shipped map read by the
 state: the move keys move the cursor (wrapping the list), the jump
-key — Space AND Enter, both already bound — starts, Escape quits.
+key — Space, its only shipped binding — starts, Escape quits.
 Starting a level IS the level switch P3 pinned as two calls:
 `World::load` through the standing window, and the level opens the
 way the game opens one — its own card, its tune with the card down.

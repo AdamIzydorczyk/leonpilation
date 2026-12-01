@@ -193,6 +193,9 @@ struct Args {
     /// interface counts (the shipped count is the level's, 5), so
     /// the LAST life and the frame that follows it (P5: the main
     /// menu) are a scenario and not an errand through the level.
+    /// A count past the shipped maximum (9) is taken as given; past
+    /// it the level's extra-life rewards simply buy nothing, which
+    /// is that law, not this flag's.
     #[arg(long, value_name = "LIVES", hide = true)]
     lives: Option<u32>,
     /// Test aid: frame the game with its title film even for a
@@ -1638,8 +1641,8 @@ impl Game {
             // The menu owns the window and its keys mean the
             // selection — the shipped map read for this state
             // (`menu`): the move keys move the cursor, the jump key
-            // (Space AND Enter, already both bound) starts, Escape
-            // quits. Nothing unmapped is heard here.
+            // (Space, its only shipped binding) starts, Escape quits.
+            // Nothing unmapped is heard here.
             RunState::Menu(_) => {
                 if down && !event.repeat {
                     match self.app.keys.action(code) {
@@ -3527,6 +3530,15 @@ impl Game {
                         "the last life is spent: the game hands him to the main menu"
                     );
                     self.world.sound.stop_music();
+                    // The deflation's OWN tune goes with him, and the
+                    // edge that would bring it back is cleared: the
+                    // same frame's `death_music_audio` would otherwise
+                    // restart the level's tune a line after it was
+                    // stopped, and a key-skipped cut leaves no frame
+                    // to hear its death-music end. Nothing of a dead
+                    // life plays under the menu.
+                    self.world.sound.stop_death_music();
+                    self.death_music = false;
                     self.show_menu();
                 } else {
                     self.run = RunState::Playing;
@@ -3704,10 +3716,13 @@ impl Game {
         let catalog = match levels::Catalog::load() {
             Ok(c) => c,
             Err(e) => {
-                // Unreachable in practice (`main` loaded it); honest
-                // if it ever is not: no list, no menu, the launch
-                // was already aimed at its level.
-                log::warn!("{e}: the game opens without a menu");
+                // Reachable for exactly one launch: `main` reads the
+                // catalog only when `--assets` is absent, so a raw-
+                // bundle win from a tree without `levels.ron` gets
+                // here. No list, no menu to stand on: the window's
+                // law for an end that cannot be framed — let go.
+                log::warn!("{e}: the game lets go of the window instead");
+                self.run = RunState::Ended;
                 return;
             }
         };
@@ -3718,7 +3733,6 @@ impl Game {
                 slug: l.slug.clone(),
                 name: l.name.clone(),
                 bundle: l.path.clone(),
-                card: None,
             })
             .collect();
         // The card path is the level's own word (its manifest names
@@ -3757,7 +3771,6 @@ impl Game {
     fn frame_menu(&mut self, dt: f32) {
         let RunState::Menu(m) = &mut self.run else { return };
         m.held += dt;
-        let entry = m.entries.get(m.cursor).cloned();
         let card = m.cards.get(m.cursor).and_then(|c| *c);
         let (Some(window), Some(renderer), Some(surface)) =
             (self.app.window.clone(), &mut self.app.renderer, &self.app.surface)
@@ -3765,6 +3778,10 @@ impl Game {
             return;
         };
         let size = window.inner_size();
+        // No world to frame: the menu owns the whole window, so the
+        // letterbox follows the window's own shape — deliberately NOT
+        // the level-sized `--world-view` frame the title and films
+        // ask for; there is no level's px here to honour.
         let (rect, (sw, sh)) = frame_for(None, self.app.zoom, size.width, size.height);
         let camera = Camera::new(0.0, 0.0, sw, sh);
         let mut sprites: Vec<Sprite> = Vec::new();
@@ -3775,7 +3792,7 @@ impl Game {
                 dst: [0.0, 0.0, sw, sh],
                 mode: SpriteMode::Normal,
             });
-            if let Some(e) = &entry {
+            if let Some(e) = m.entries.get(m.cursor) {
                 log::trace!("the menu stands on {}", e.name);
             }
         }
@@ -3791,14 +3808,17 @@ impl Game {
             }
             None => films::fit(320.0, 200.0, sw, sh),
         };
-        // The selection bracket: thin black bars over and under the
-        // chosen picture, present half of each second.
+        // The selection bracket: thin black bars ALONG the chosen
+        // picture's own top and bottom edges — inside it, where they
+        // read against the card's own colours in every window shape
+        // (drawn outside, they would fall in the black letterbox,
+        // black on black), present half of each second.
         if let Some(black) = self.app.black_tex
             && m.held.rem_euclid(1.0) < 0.5
         {
-            let [x, y, dw, _] = band;
+            let [x, y, dw, bh] = band;
             let t = (sh * 0.004).max(2.0);
-            for yy in [y - t * 2.0, y + band[3]] {
+            for yy in [y, y + bh - t] {
                 sprites.push(Sprite {
                     tex: black,
                     src: [0, 0, 1, 1],
@@ -3855,6 +3875,22 @@ impl Game {
         match loaded {
             Ok(world) => {
                 self.world = world;
+                // Presses and releases are swallowed while the frame
+                // owns the window, so a key held at a death or at the
+                // menu would still be "held" inside the new level and
+                // a one-shot latch belongs to the run that ended.
+                // Every held key and latch starts clear, exactly as a
+                // fresh launch has them.
+                self.left_held = false;
+                self.up_held = false;
+                self.down_held = false;
+                self.right_held = false;
+                self.jump_held = false;
+                self.use_held = false;
+                self.jump_latch = false;
+                self.equip_latch = false;
+                self.use_latch = false;
+                self.throw_latch = false;
                 self.run = RunState::Playing;
                 self.show_title();
                 true
@@ -5842,17 +5878,27 @@ impl ApplicationHandler for Game {
     }
 }
 
-fn main() -> std::process::ExitCode {
-    env_logger::init();
-    let mut args = Args::parse();
-    // Before anything can move: is this the GAME starting itself? No
-    // level named, no scenario measured, no picture asked for — that
-    // launch opens with the frame (P5); every other keeps its chain.
-    let game_frame = args.level.is_none()
+/// Whether a launch means the GAME starting itself: no level named
+/// (`--level`/`--assets`), no bounded measurement asked — `--script`,
+/// `--steps`, and `--frames` too, whose wall-clock bound is a
+/// measurement like the others (README: "`--frames N` exits after N
+/// presented frames"; the count only advances on the world path, so a
+/// framed run could never reach it) — and no single picture asked
+/// (`--shot`). Only that launch opens with the frame (P5); every
+/// other keeps the chain it has always had.
+fn opens_with_the_frame(args: &Args) -> bool {
+    args.level.is_none()
         && args.assets.is_none()
         && args.shot.is_none()
         && args.script.is_none()
-        && args.steps.is_none();
+        && args.steps.is_none()
+        && args.frames.is_none()
+}
+
+fn main() -> std::process::ExitCode {
+    env_logger::init();
+    let mut args = Args::parse();
+    let game_frame = opens_with_the_frame(&args);
     // Which level the run loads is the catalog's answer, not a
     // string baked into `Args` (P4): `--assets` already names a raw
     // bundle; otherwise `--level`'s slug, or the registry's own
@@ -9141,6 +9187,55 @@ mod tests {
         assert!(
             matches!(game.run, RunState::TitleCard(_) | RunState::Playing),
             "the menu a win returns to is a real menu"
+        );
+    }
+
+    /// The frame belongs to the game starting itself and to nothing
+    /// else: every aimed or bounded launch keeps the chain it has
+    /// always had — including `--frames`, the wall-clock bound, a
+    /// measurement like `--steps` whose counter only advances on the
+    /// world path.
+    #[test]
+    fn only_the_game_starting_itself_opens_with_the_frame() {
+        let framed = |extra: &[&str]| {
+            opens_with_the_frame(&Args::parse_from(
+                std::iter::once("ll-game").chain(extra.iter().copied()),
+            ))
+        };
+        assert!(framed(&[]), "a bare launch is the game starting itself");
+        for aimed in [
+            ["--level", "zaria-01"].as_slice(),
+            &["--assets", "somewhere"],
+            &["--shot", "1,1"],
+            &["--script", "i1"],
+            &["--steps", "1"],
+            &["--frames", "1"],
+        ] {
+            assert!(!framed(aimed), "{aimed:?} names its own chain");
+        }
+    }
+
+    /// The chain's END is the menu (the exit phrase's middle edge,
+    /// not a dead file): with a `--data` whose one boot screen does
+    /// not parse, the screen is passed over with a word and the
+    /// chain's end stands the menu over the catalog.
+    #[test]
+    fn the_end_of_the_boot_chain_is_the_menu() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let dir = std::env::temp_dir().join("leo-bogus-boot-chain");
+        std::fs::create_dir_all(&dir).expect("a temp data dir");
+        std::fs::write(dir.join("LOGO.IS"), b"not a film").expect("write the bogus screen");
+        let mut game = Game::empty(Args::parse_from([
+            "ll-game",
+            "--mute",
+            "--data",
+            dir.to_str().unwrap(),
+        ]));
+        game.start_boot_screens();
+        assert!(
+            matches!(game.run, RunState::Menu(_)),
+            "the unparseable screen is passed over and the menu stands"
         );
     }
 

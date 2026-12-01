@@ -18,15 +18,18 @@
 //! black of the game (index 0 of any card — the game's screen black).
 //!
 //! The KEYS reuse the shipped map (`keymap`) with no new actions:
-//! the move keys move the selection, the jump key — Space AND Enter,
-//! already both bound — starts, and Escape quits. One key law, read
+//! the move keys move the selection, the jump key — Space, its only
+//! shipped binding — starts, and Escape quits. One key law, read
 //! differently by the state that owns the window, exactly as every
 //! other state reads it.
 
 use std::path::{Path, PathBuf};
 
-/// One menu entry: the level, from the catalog, and where its own
-/// picture sits beside it.
+/// One menu entry: the level, from the catalog. Its own picture is
+/// uploaded beside the row by the viewer (`main`), not carried here;
+/// a level without a card keeps its row, drawn as the game's black
+/// screen, because a registered level is playable whatever art it
+/// has.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entry {
     pub slug: String,
@@ -34,10 +37,6 @@ pub struct Entry {
     /// only word this screen owns.
     pub name: String,
     pub bundle: PathBuf,
-    /// The card inside the bundle; `None` when the level carries
-    /// none — the row stays, drawn as the game's black screen,
-    /// because a registered level is playable whatever art it has.
-    pub card: Option<PathBuf>,
 }
 
 /// The boot screens: the ROADMAP v0.2 names them and their order —
