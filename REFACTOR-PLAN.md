@@ -289,7 +289,11 @@ Skills: `refactoring`, `modular-monolith`, `clean-code`, `rust-skills`
       lion_playback/set_lion_playback, backdrop/placement/air-ground/figure) so
       every named phase stays near the cap. Bodies moved verbatim except the
       field borrows and the owned-timeline copy at the lion_playback boundary;
-      behaviour proven by the suite + golden anchors, not claimed as a pure move.)
+      behaviour proven by the suite + golden anchors, not claimed as a pure move.
+      Three moved blocks stay above the ~120-line guide — the action row-map
+      (`lion_playback`, 181), the draw-order pass (`placement_sprites`, 157)
+      and `step_lion` (118) — because each is one law of this engine and has
+      no honest seam; splitting them further is P2/P3 work, not naming.)
 - [ ] Shrink `main()`'s ~110-field literal: `Game::empty()` / `Default` builders
       per subsystem struct.
 Exit: main.rs < ~800 lines (CLI + composition + App glue); zero logic changed
