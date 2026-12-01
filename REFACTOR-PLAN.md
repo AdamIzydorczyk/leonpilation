@@ -673,8 +673,15 @@ Skills: `diataxis-docs` (audit + split), `readme-writing` (new entry README),
       (Exit ~500); fence-aware scan: ZERO stray H1 lines in all eight; the
       duplicated README↔ROADMAP laws live ONCE in the topic docs, dated
       story ONCE in JOURNAL.)
-- [ ] README becomes a short entry point: what this is, quickstart, links
+- [x] README becomes a short entry point: what this is, quickstart, links
       (readme-writing checklist: verified commands only).
+      (75 lines. Every command it prints runs: `cargo run -q -p ll_game`
+      started and stayed up (timeout-124 proof); the cook recipe ran twice
+      today, rc=0, bundle git-clean. Fence scan: zero stray H1s. Every
+      relative link resolves to a file in the tree. Version claim matches
+      `git tag` exactly (only v0.0 tagged — the ROADMAP answers "what is
+      built, what is next"). Player keys kept; every law moved to its
+      topic doc with a link, per the inventory.)
 - [ ] AGENTS.md at repo root: build/test/lint commands, commit grammar,
       invariants from §4, "docs live in docs/" (docs-for-ai rules: terse,
       every command runs as written).
