@@ -3478,7 +3478,7 @@ impl Game {
     /// "Skipped until the menu and ZARIA.02 exist", now answered by
     /// the menu half of that sentence.
     fn level_chain_on(&mut self) {
-        log::info!("the level's end has played: the game asks the registry for the next");
+        log::info!("the level's end has played: the game asks the catalog for the next");
         self.world.sound.stop_music();
         let next = levels::Catalog::load()
             .ok()

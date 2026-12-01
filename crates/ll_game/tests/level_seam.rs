@@ -2,10 +2,10 @@
 //! "adding a level = data + one registry entry + its accept recipe;
 //! no changes to ll_game internals." This test IS that sentence, run:
 //! it cooks ZARIA.02 (its data), writes a CATALOG COPY with one entry
-//! added (the one registry entry), and runs the real game binary from
+//! added (the one catalog entry), and runs the real game binary from
 //! that staged tree — the game answers `--level zaria-02` with the
 //! level, having never heard of it. No engine code changed for it;
-//! the shipped registry keeps its no-zaria-02 law elsewhere (the menu
+//! the shipped catalog keeps its no-zaria-02 law elsewhere (the menu
 //! lists only what has been accepted — ZARIA.02's animals are v0.3's).
 
 use std::path::{Path, PathBuf};
@@ -16,7 +16,7 @@ fn repo_root() -> PathBuf {
 }
 
 #[test]
-fn one_registry_entry_carries_a_new_level_to_the_game() {
+fn one_catalog_entry_carries_a_new_level_to_the_game() {
     let root = repo_root();
     let data = root.join("data");
     let reference = PathBuf::from("/home/aizy/Projects/LL_RECOMPILE/LL_CD");
@@ -40,7 +40,7 @@ fn one_registry_entry_carries_a_new_level_to_the_game() {
         laws: &laws,
     })
     .expect("ZARIA.02 cooks like any level");
-    // The one registry entry: the shipped catalog, one line added.
+    // The one catalog entry: the shipped catalog, one line added.
     let shipped =
         std::fs::read_to_string(root.join("assets_cooked/levels.ron")).expect("the shipped catalog");
     let listed = shipped.replace(
@@ -49,7 +49,7 @@ fn one_registry_entry_carries_a_new_level_to_the_game() {
     );
     assert!(listed != shipped, "the entry was added");
     std::fs::write(bundles.join("levels.ron"), &listed).expect("stage the extended catalog");
-    // The game, from the staged tree, by the registry's answer — the
+    // The game, from the staged tree, by the catalog's answer — the
     // windowless rest shot: loading the level and framing it IS the
     // question here, and a windowed run would only add the flakiness
     // the flow harness fights, not one more fact.

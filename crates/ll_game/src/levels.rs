@@ -59,7 +59,7 @@ impl Catalog {
 /// The next level after the one a run is standing on: the catalog's
 /// order IS the level order (the authored `.NN` suffixes read as
 /// stage numbers, ROADMAP v0.3), so the next level is the entry
-/// after the one whose bundle is running. `None` when the registry
+/// after the one whose bundle is running. `None` when the catalog
 /// has none after it — which is what makes "finishing a level
 /// starts the next … else returns to the menu" answerable from
 /// data: with only ZARIA.01 registered, a finished level returns
@@ -74,7 +74,7 @@ pub fn next<'a>(catalog: &'a Catalog, current: &Path) -> Option<&'a Level> {
 /// Which bundle a run loads: an explicit `--assets` path — a raw
 /// bundle, registered or not, the harness's door — else the
 /// `--level` slug, else the catalog's own default. A named slug the
-/// registry doesn't have is refused with what IS known, not run as a
+/// catalog doesn't have is refused with what IS known, not run as a
 /// guess (`api-parse-dont-validate`).
 pub fn bundle(args: &crate::Args, catalog: &Catalog) -> Result<PathBuf, String> {
     if let Some(path) = &args.assets {
