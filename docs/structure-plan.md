@@ -521,7 +521,7 @@ Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
   other two — the C2 box's recorded flakiness, unchanged by this
   commit); clippy warning-free; golden and accept diffs empty.
   `architecture.md`'s "Planned, not fact" now names only `Lion::step`.)
-- [ ] **E2** `lion.rs::Lion::step` — 390 NLOC, CCN 131, the worst function in
+- [x] **E2** `lion.rs::Lion::step` — 390 NLOC, CCN 131, the worst function in
   the repo. First confirm every verb has a pin among the 61 lion tests and the
   golden anchors, and add characterization pins where one is missing; then
   extract one function per verb (`step_walk`, `step_jump`, `step_climb`,
@@ -529,6 +529,49 @@ Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
   tempo interactions stay in the caller so every `rows::` call keeps naming its
   scale (the law from A1). One commit per verb. Any golden diff: stop.
   `refactor[game][lion][verbs]: one verb per step` ×N — after D7.
+  (Landed 2026-12-02 as fourteen verb commits, no golden or accept diff at any
+  of them. **The pin audit came back complete — no characterization pins were
+  missing**, so no test commit was needed: departure and the post-departure
+  hold by `the_departure_runs_the_platformer_out`; the deflation by
+  `a_lost_life_deflates_him_before_the_next_one_runs` and
+  `a_key_skips_the_deflation`; the water states, their carry, exit point and
+  turn by `being_taken_into_the_water_costs_him_life_once_per_plunge`,
+  `a_fall_takes_him_at_its_head_and_asks_for_its_cost_once` and
+  `the_water_takes_him_only_where_the_level_puts_its_box`; the chisel by
+  `the_pickaxe_place_carries_him_up_the_rock_and_out` with its two siblings;
+  the walkman by `the_walkman_sits_him_down_holds_until_asked_and_stands_him_up`;
+  the hit clocks by `a_hit_takes_energy_and_answers_with_his_own_dostal` and
+  the pickaxe i-frame tests; the swing by twelve chain tests; the planted
+  gestures by `the_stone_gesture_is_planted_and_runs_its_own_length` and
+  `the_throw_gesture_runs_the_rows_its_record_writes`; the climb by five;
+  the jump by `coyote_time_graces_the_ledge_escape_for_12_ticks`,
+  `buffered_press_fires_on_landing` and the apex tests; the walk and move by
+  `lands_and_walks_on_the_ground`, `the_level_walls_stop_the_walk_at_their_faces_and_are_crossed_above`
+  and the palm-crown landing; the dive trigger by the four running-fall tests;
+  the look intents by their two; the wind tool by
+  `the_tool_key_at_nothing_holds_the_tool_out_until_the_key_is_let_go` — over
+  all of it the `opening-cat`/`opening-climb`/`opening-rest` golden routes.
+  **Measured after** (`uvx lizard`, same invocation as before): `Lion::step`
+  390 NLOC / CCN 131 → **25 / 11**, a pure dispatch — six state guards, four
+  sequential calls, the raw-key reads, the tool-end and the FC carry — with
+  fourteen verb functions below it: `step_departure` 12/3, `step_deflation`
+  10/2, `step_departed` 3/1, `step_swim` 47/11, `step_chisel` 31/6,
+  `step_walkman` 32/19, `step_hit` 12/5, `step_fight_hand` 58/15,
+  `step_gestures` 38/13, `step_climb` 74/29, `step_jump` 27/11,
+  `step_walk` 16/10, `step_move` 44/9, `step_dive` 9/6. Largest residue:
+  `step_climb` 74 NLOC — over the register's NLOC-60 line, inside its CCN-20
+  one and well under the no-CCN>40 definition-of-done; it is the G1 ratchet's
+  first honest number (or a later split of the grip, which is a decision, not
+  this box). The guard order inside `step` is untouched; every block moved
+  verbatim (each diffed against its pre-move text: only `return` → `return
+  true`, the shadow's reference becoming a `StepInput` copy — the struct is
+  `Copy`, every later use a read — and comment relocation). No `rows::` call
+  exists in `step` or its verbs; the clock law is restated at the dispatch.
+  Repo-wide, the plan's instrument (`src/` over CCN>20 or NLOC>60): 60 before,
+  60 after — `Lion::step` leaves the list, `step_climb` joins it; total NLOC
+  +65, all of it the E1 parameter object and the fourteen function boundaries
+  the boxes asked for. 398 tests before and after; every commit clippy-clean
+  with empty golden and accept diffs.)
 
 ## Phase F — Remaining file-size items
 

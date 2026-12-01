@@ -428,11 +428,14 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   parts, the simulation methods and key handlers to their owners, and
   sixty-five of the root's seventy-eight tests to the modules they
   test.
-- Planned, not fact: the hot function (`Lion::step`) and the length
-  ratchet — Phase E's second function and Phase G, not run yet. `step_fight`
-  came off this list on 2026-12-02: its nineteen arguments became one
-  borrowed `FightState` kit beside `FightKit`, branches verbatim (dated
-  JOURNAL entry). The engine root itself is not on that list: what still
+- Planned, not fact: the length ratchet — Phase G, not run yet. Both hot
+  functions came off this list on 2026-12-02: `step_fight`'s nineteen
+  arguments became one borrowed `FightState` kit beside `FightKit`, branches
+  verbatim; and `Lion::step` is now a twenty-five-line dispatch — six state
+  guards, then the hit, the swing, the planted gestures, the climb, the jump,
+  the walk, the move and the dive as fourteen named `step_*` verbs, bodies
+  verbatim, the clock and every `rows::` scale kept at the caller (dated
+  JOURNAL entries). The engine root itself is not on that list: what still
   lives in `lib.rs` (the frame loop and `App`, the fixed-step
   scheduler and its dispatch, the helper tier the seams name above)
   is the loop's own law; the plan's "~250 lines" target was written

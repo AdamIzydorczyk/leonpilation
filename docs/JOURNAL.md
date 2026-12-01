@@ -10,6 +10,35 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — E2: the lion's step is a dispatch of fourteen verbs; Phase E is closed
+
+`lion.rs::Lion::step` was 390 NLOC and CCN 131, the worst function in the
+repo and its 4th-most-churned file. Structure plan E2 asked: prove every verb
+is pinned first, then extract one function per verb behind one dispatch, one
+verb per commit, the clock and the rows kept at the caller. The pin audit came
+back complete — the sixty-one tests and the three golden routes already cover
+every state block (the box in the plan lists the test that owns each verb) —
+so no characterization pins were added, and fourteen `refactor` commits ran:
+`step_departure`, `step_deflation`, `step_departed`, `step_swim`,
+`step_chisel`, `step_walkman`, `step_hit`, `step_fight_hand`,
+`step_gestures`, `step_climb`, `step_jump`, `step_walk`, `step_move`,
+`step_dive`. `Lion::step` is now 25 NLOC / CCN 11: the raw-key reads, the
+tool-end law, six state guards in the exact order they ran, then the hit, the
+swing, the gestures, the climb, the jump, the walk, the FC carry, the move and
+the dive. Every block moved verbatim — each diffed against its pre-move text,
+the only changes the guard returns becoming `true` and the planted shadow
+traveling as a `StepInput` copy (the struct is `Copy`; every later use is a
+read) — and no `rows::` call exists in the step or its verbs, the caller-law
+stated where the dispatch starts. Measured after (`uvx lizard`, same
+invocation): the plan's instrument over `src/` is unchanged at 60 functions
+over CCN>20 or NLOC>60 — `Lion::step` leaves the list, `step_climb` (74/29)
+joins it as the largest residue, inside its CCN bar and above its NLOC one:
+G1's first honest number. Total NLOC +65: the parameter object and fourteen
+function boundaries, which is what the two boxes asked to buy. 398 tests,
+clippy clean, and `golden.sh` / `accept.sh` byte-identical at every commit —
+no step needed the stop. With E1's kit the phase is closed; `architecture.md`
+names what is now built.
+
 ## 2026-12-02 — E1: the fight's state travels as one kit, not nineteen arguments
 
 `combat.rs::step_fight` carried the world's fighting state as nineteen
