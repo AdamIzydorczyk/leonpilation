@@ -331,8 +331,16 @@ Skills: `refactoring`, `design-patterns`, `rust-skills` (trait rules), `platform
       `span_loop` beside `loop_rows`, Tempo moved out of lion). Verified:
       suite green first run, clippy clean, golden anchors byte-identical,
       duplicate greps empty.)
-- [ ] Shared playback component (`frame + mirror + advance`) used by creatures,
+- [x] Shared playback component (`frame + mirror + advance`) used by creatures,
       thrown, gadgets, objects, boulders (kills ~6 near-copies).
+      (Landed as 9778333: playback.rs holds `Animator` (moved from lion.rs,
+      diff-verified byte-identical except one test-visibility change) beside
+      `held_frame`/`draw_mirror` — the one clamp/NO_ART-hold/rest-frame resolve
+      now used by all five living draw paths. The placed-object passes were
+      verified NOT duplicates: shipped records reach them with NO_ART rows and
+      empty timelines and they answer with the sheet-clamp, a picture
+      difference kept and documented pending its own decision. Suite+clippy+
+      golden green at the commit.)
 - [ ] One implementation of the one-blow-per-window fight law (used by both
       sides), one `MAX_FALL`.
 Exit: grep for the removed duplicates returns nothing; suite green.
