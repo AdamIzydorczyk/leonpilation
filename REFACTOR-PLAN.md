@@ -695,8 +695,16 @@ Skills: `diataxis-docs` (audit + split), `readme-writing` (new entry README),
       hand-edit bundles, the determinism law, warn-is-a-fallback), the
       P6 level-addition seam with its pinning test, and "documentation
       lives in docs/".)
-- [ ] ROADMAP: leave the version-goal structure; add cross-links from v0.2 to
+- [x] ROADMAP: leave the version-goal structure; add cross-links from v0.2 to
       the new menu docs.
+      (Diff is 9 inserted lines, two cross-links, and nothing else: the v0.2
+      section header and the P5 entry's own line each point to
+      docs/architecture.md#game-flow-boot-chain-title-card-menu-level-switch
+      — slug generated from the real heading and matched programmatically.
+      Version-goal structure, the ✅/⬅ markers and every (live: …) entry are
+      untouched: they are decisions, not prose. Verified: `git diff` shows
+      only the two insertions; fence scan: ROADMAP still has 0 fences and
+      exactly its 7 real headings.)
 Exit: no doc file > ~500 lines except the journal; every README command runs;
 no stray H1 leaks from un-fenced blocks.
 

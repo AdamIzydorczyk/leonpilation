@@ -744,6 +744,11 @@ window-verified end to end.
 
 ## v0.2 — frame around the game
 
+(The frame as it now SHIPS — boot chain, title card, menu, and what the
+ends hand back — is described as one flow in
+[docs/architecture.md § Game flow](docs/architecture.md#game-flow-boot-chain-title-card-menu-level-switch);
+the dated entries below stay as the record of how it got that shape.)
+
 Title/menu (`LEO` screen), intro & rights screens (`LOGO.IS`,
 `INTRO_P.IS`, `PRAWA.IS`), level select gated to implemented levels,
 high-score/lives framing as authored. The `.IS` reader is DONE ahead
@@ -1440,7 +1445,10 @@ saw. Test:
 THE FRAME AROUND THE GAME — BOOT SCREENS, THE MENU, AND WHAT THE
 ENDS HAND BACK (REFACTOR-PLAN P5, 2026-12-01). A launch that starts
 the GAME itself — no level named, no scenario measured, no picture
-asked for — now opens with the frame instead of a level. First the
+asked for — now opens with the frame instead of a level. (As shipped,
+the whole chain is documented once:
+[docs/architecture.md § Game flow](docs/architecture.md#game-flow-boot-chain-title-card-menu-level-switch).)
+First the
 three screens the v0.2 naming has always had: LOGO.IS, INTRO_P.IS,
 PRAWA.IS, in that order. They belong to the GAME and not to a level,
 so the cook never carried them: they stay raw in `data/` and ride the
