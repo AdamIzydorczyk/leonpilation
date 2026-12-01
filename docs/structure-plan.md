@@ -877,7 +877,7 @@ the neighbour is absent — fidelity tests that can go quiet on another machine.
   The doc examples' absolute path to a neighbour's checkout went with the
   cook-command change rather than waiting for J4; J4 keeps the two test-file
   citations and the AGENTS.md invariant.)
-- [ ] **J7** Keep the fidelity pins alive without the originals: derived
+- [x] **J7** Keep the fidelity pins alive without the originals: derived
   **fixtures**, a few KB each, committed under the crate that consumes them
   (`crates/ll_format/tests/fixtures/`, `crates/ll_cook/tests/fixtures/`). The
   rule that makes a fixture honest rather than a fake: it is a **byte slice of
@@ -888,6 +888,59 @@ the neighbour is absent — fidelity tests that can go quiet on another machine.
   `.MOV`/`.SEQ` pair, one MOD record slice, and the 17 `.DES` records from
   J2a. Every replaced skip is a win worth naming in the commit body.
   `test[format]: byte-slice fixtures so the format pins run everywhere`
+  (Landed 2026-12-01 as a two-commit stack — `feat[cook]: extract --slice
+  writes a fixture and names its origin`, then the commit this box names —
+  because the rule this box asks for cannot be held by hand: the offset and
+  length have to come out of the container's slot table, not from a keypress.
+  **Four slices, 220,732 bytes.** The lion's `WALK.SEQ` (16,916), `IDLE.SEQ`
+  (11,082) and `I.SEQ` (14,898) out of `ANIMACJE`, and `ZARIA.MOD` out of
+  `SOUND` — the whole record, 177,836 bytes, which is more than "a few KB"
+  because the claim worth keeping is the bit-for-bit render of the patterns,
+  not the module header. `ll-cook extract --container data/ANIMACJE --out
+  crates/ll_format/tests/fixtures --slice "ZARIA.01/LEW.ZAR/WALK.SEQ=…"`,
+  repeatable, and re-taking a slice rewrote byte-identical files and a
+  byte-identical record (verified by hash). `FIXTURES.ron` beside them is the
+  machine record — container SHA-256, record path, absolute offset, length, the
+  slice's own SHA-256, a one-line reading — under the same `format_version`
+  discipline as a bundle manifest; `crates/ll_cook/tests/fixtures_are_slices.rs`
+  reads it back with the types that wrote it and re-derives every slice from
+  the original when one is on disk, so a fixture cannot drift into a fake, and
+  with no original present it says which weaker check it fell back to.
+  **The suggested set, changed where the tree had already answered it:** the 17
+  `.DES` records and the `.MOV`/`.PAL`/`.PLT` pair were carried whole by J2a,
+  so a slice of them would be a copy of a copy; the head of an `.IS` was not
+  taken, because the two `.IS` pins that still skip assert whole-file totals
+  (220 and 171 presentations, their audio byte counts) that no slice can
+  prove, while the codec's frame-by-frame path is already pinned from carried
+  bytes by the two chapter films riding the bundle; and no slice of a
+  container's index, because llrs payload offsets are **absolute**, so a slice
+  of a table answers `find`/`block` and fails at `payload` — the seven
+  whole-container pins (ZARIA.01's layer table and its 2240×700 world, the
+  `PLAN3.PCX`, the lion leaf's 27 records, the sound archive's 269 WAVs and the
+  level's sound list, the descriptor re-checked against `LEVELDES`) stay
+  inputs-of-the-disc and say so. Taking the idle record also produced a pin
+  worth having: `IDLE.SEQ` is the plain `Dc80` dialect with a foot line that
+  moves, the opposite of the walk cycle in the same leaf — so neither the
+  dialect nor the anchor may be assumed about "the lion's art".
+  **Measured, because "runs everywhere" is a claim about counts:** with `data/`
+  emptied of the six and `$LL_CD` unset, `cargo test --workspace` is green and
+  the announced skips go from 22 to 19 — `ll_format/zaria` 10 → 7 (exactly the
+  three converted pins), `ll_format/is` 2, `cook_e2e` 9, `level_seam` 1,
+  unchanged by design. This corrects the J6 box's "21 … (zaria 9, cook_e2e 9,
+  is 2, level_seam 1)": the count is 22 and zaria's is 10, because one test
+  names two missing inputs, and because a `--nocapture` run writes a test's own
+  output onto the harness's `test …` line — count with `grep -o 'skip:'`, never
+  `grep '^skip:'`. §Input roots now carries both the numbers and the counting
+  rule; §Fixture slices in `docs/provenance.md` carries the four, their offsets
+  and what each pin claims. Suite, re-run on the landed tree: `cargo clippy
+  --workspace --all-targets` warning-free; `cargo test --workspace` green at
+  **398** with the originals in place, and green at **398** with `data/`
+  emptied of them and `$LL_CD` unset — the same number both ways, which is
+  what turning a skip into a run looks like in a count; `./scripts/golden.sh
+  check` byte-identical; `./scripts/accept.sh check` clean three ways — with
+  `$LL_CD` named, with only the local copies (no warn lines anywhere), and
+  with neither, where it announces the clean-cook skip, runs ZARIA.01's
+  routes anyway, and exits 0.)
 
 Order note: J runs **before** Phase I (it is ordinary work, not retirement).
 J1–J5 also come before F3 is answered — "self-contained inputs" changes the LFS

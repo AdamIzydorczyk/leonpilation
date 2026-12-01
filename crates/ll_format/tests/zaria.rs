@@ -1,15 +1,20 @@
 //! End-to-end parser tests against the REAL shipped assets: the CD's own
-//! containers, and the level's text records — the second of those this
-//! repository carries itself (`data/original/`, J2a), which is why these
-//! pins no longer go quiet on a machine without a disc. Where an input
-//! comes from and in what order is `common`'s one rule (§Input roots in
-//! docs/testing-and-harness.md); the originals' provenance, with hashes,
-//! is docs/provenance.md. These pins are the contract the cooker and
-//! engine rely on.
+//! containers, the level's text records, and slices of the containers
+//! committed here as fixtures. Which of those an input comes from is
+//! `common`'s one rule (§Input roots in docs/testing-and-harness.md):
+//! the text records are carried (`data/original/`), so their pins never
+//! go quiet; a few records are carried as **fixture slices**
+//! (`tests/fixtures/`, each one recorded with its container, offset,
+//! length and SHA-256), so the format contracts they prove run
+//! everywhere; and what is only provable against a whole container — the
+//! index of `ETAPY`, a 2240×700 layer, the archive's 269 effects — asks
+//! for the local copy or the disc and says out loud when neither is
+//! here. The originals' provenance, with hashes, is docs/provenance.md.
+//! These pins are the contract the cooker and engine rely on.
 
 mod common;
 
-use common::{carried, disc_file, input};
+use common::{carried, disc_file, fixture, input};
 use ll_format::{des, llrs, mov, pcx, pcm, seq, wav};
 
 /// The CD's containers, resolved by the harness's one order: this
@@ -74,16 +79,18 @@ fn zaria_plan3_pcx_backdrop_decodes() {
     assert_eq!(img.indices.len(), 960 * 475);
 }
 
+/// The lion's walk cycle, from a fixture slice of `ANIMACJE` — the
+/// record at the offset `tests/fixtures/FIXTURES.ron` names, re-checked
+/// against the container by `ll_cook`'s `fixtures_are_slices` whenever a
+/// copy of the game is on disk. So this contract is pinned on any
+/// machine. What the fixture does NOT claim is the container's index:
+/// that `ZARIA.01` holds a `LEW.ZAR` leaf of 27 records is a different
+/// fact, and it stays a disc pin in
+/// `every_seq_in_the_lion_leaf_parses_and_consumes_exactly`.
 #[test]
 fn animacje_zaria_lion_walk_frames() {
-    let Some(c) = load_container("ANIMACJE") else { return };
-    let zaria = c.find("ZARIA.01").unwrap();
-    let leaf = c.block_find(zaria, "LEW.ZAR").unwrap().unwrap();
-    let leaf_recs = c.block(&leaf).unwrap();
-    assert_eq!(leaf_recs.iter().filter(|r| r.id == 1).count(), 27);
-
-    let walk = c.block_find(&leaf, "WALK.SEQ").unwrap().unwrap();
-    let blob = seq::SeqBlob::parse(c.payload(&walk).unwrap()).unwrap();
+    let bytes = fixture("animacje/lew-zar/walk.seq");
+    let blob = seq::SeqBlob::parse(&bytes).unwrap();
     assert_eq!(blob.frames().len(), 12);
     let f0 = &blob.frames()[0];
     assert_eq!(f0.width, 66);
@@ -96,13 +103,13 @@ fn animacje_zaria_lion_walk_frames() {
     assert!(covered > 500, "walk frame 0 rasterizes to {covered} px");
 }
 
+/// The player's `I.SEQ` selects the D9b8 row dialect — the alternate
+/// codec — from its own frame headers. Fixture-backed, for the same
+/// reason and with the same limits as the walk pin above.
 #[test]
 fn lion_idle_seq_uses_the_alternate_row_codec() {
-    let Some(c) = load_container("ANIMACJE") else { return };
-    let zaria = c.find("ZARIA.01").unwrap();
-    let leaf = c.block_find(zaria, "LEW.ZAR").unwrap().unwrap();
-    let istate = c.block_find(&leaf, "I.SEQ").unwrap().unwrap();
-    let blob = seq::SeqBlob::parse(c.payload(&istate).unwrap()).unwrap();
+    let bytes = fixture("animacje/lew-zar/i.seq");
+    let blob = seq::SeqBlob::parse(&bytes).unwrap();
     assert!(
         blob.frames().iter().any(|f| f.codec == seq::RowCodec::D9b8),
         "player I.SEQ frames must select the D9b8 dialect"
@@ -113,11 +120,43 @@ fn lion_idle_seq_uses_the_alternate_row_codec() {
     }
 }
 
+/// The other half of the same fact, from the leaf beside it: the idle
+/// cycle is plain `Dc80` throughout, so the two dialects are a split
+/// inside one leaf and not a property of "the lion's art". Pinned from a
+/// fixture slice like the walk and `I.SEQ` pins, which is the point of
+/// the fixtures: this is checked on any machine.
+#[test]
+fn lion_idle_seq_uses_the_plain_row_dialect() {
+    let bytes = fixture("animacje/lew-zar/idle.seq");
+    let blob = seq::SeqBlob::parse(&bytes).unwrap();
+    let frames = blob.frames();
+    assert_eq!(frames.len(), 9);
+    assert_eq!((frames[0].width, frames[0].shape_rows), (40, 58));
+    assert_eq!(frames[0].anchor, Some([23, 29]), "the idle anchor sits at the frame's middle");
+    // And its foot line is NOT a constant, which is the opposite of the
+    // walk cycle above (whose y stays at 31 for all 12 frames). Two
+    // cycles of the same character disagree about this, so no renderer
+    // may assume either: the anchor has to come from the record.
+    let feet: Vec<i32> = frames.iter().filter_map(|f| f.anchor.map(|a| a[1])).collect();
+    assert_eq!(feet.len(), 9, "every idle frame carries an anchor");
+    assert!(feet.iter().collect::<std::collections::HashSet<_>>().len() > 1, "idle feet: {feet:?}");
+    assert!(
+        frames.iter().all(|f| f.codec == seq::RowCodec::Dc80),
+        "IDLE.SEQ is the default dialect: {:?}",
+        frames.iter().map(|f| f.codec).collect::<Vec<_>>()
+    );
+    for f in frames {
+        blob.render(f).unwrap();
+    }
+}
+
 #[test]
 fn every_seq_in_the_lion_leaf_parses_and_consumes_exactly() {
     let Some(c) = load_container("ANIMACJE") else { return };
     let zaria = c.find("ZARIA.01").unwrap();
     let leaf = c.block_find(zaria, "LEW.ZAR").unwrap().unwrap();
+    let leaf_recs = c.block(&leaf).unwrap();
+    assert_eq!(leaf_recs.iter().filter(|r| r.id == 1).count(), 27);
     for rec in c.block(&leaf).unwrap() {
         if rec.id == 1 && rec.name.as_deref().is_some_and(|n| n.ends_with(".SEQ")) {
             let blob = seq::SeqBlob::parse(c.payload(&rec).unwrap())
@@ -452,14 +491,17 @@ fn hd_animacje_holds_the_lion_mov_script() {
 /// player of the same format: a module reader reverse-engineered from
 /// the original engine, whose own byte-exactness had been established
 /// on a different song. The two agreed over the first 175 s of the
-/// same render. The frame count is one whole pass of the position
-/// table, which is the loop: the renderer stops exactly where the song
-/// re-enters a row it has already started.
+/// same render. The song is read from a fixture — the whole 177,836-byte
+/// `ZARIA.MOD` record at offset 190370 of `SOUND`, recorded in
+/// `tests/fixtures/FIXTURES.ron` — which makes this an unconditional pin:
+/// the same bytes, the same bit-exact claim, on a machine with no copy of
+/// the game. The frame count is one whole pass of the position table,
+/// which is the loop: the renderer stops exactly where the song re-enters
+/// a row it has already started.
 #[test]
 fn zaria_module_plays_bit_for_bit_like_the_shipped_player() {
-    let Some(c) = load_container("SOUND") else { return };
-    let rec = c.find("ZARIA.MOD").unwrap();
-    let m = ll_format::modmusic::Module::parse(c.payload(rec).unwrap()).unwrap();
+    let bytes = fixture("sound/zaria.mod");
+    let m = ll_format::modmusic::Module::parse(&bytes).unwrap();
     assert_eq!((m.channels, m.positions.len(), m.patterns), (4, 43, 25));
     assert_eq!(m.samples.iter().filter(|s| !s.data.is_empty()).count(), 18);
 

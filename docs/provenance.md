@@ -160,6 +160,57 @@ pin. The localized copies are not carried; if a language switch ever
 becomes a feature, their offsets and lengths are in the four blocks this
 repo does carry.
 
+## Fixture slices — one record's bytes, kept for the format pins
+
+A **fixture** is a byte slice of an original that a format test needs and
+for which no whole file is carried here. Four exist, all under
+`crates/ll_format/tests/fixtures/`, all written on 2026-12-01 by
+`ll-cook extract --slice`, all the original's own bytes. Their offsets and
+lengths are not typed by hand: the tool reads them out of the container's
+slot table, which is what makes the slice checkable later.
+
+| Here, under `crates/ll_format/tests/fixtures/` | The record it is | Offset | Length | The pin it carries |
+|---|---|---|---|---|
+| `animacje/lew-zar/walk.seq` | `ANIMACJE` → `ZARIA.01/LEW.ZAR/WALK.SEQ` | 0xf29fa | 16,916 | the lion's walk: 12 frames, every anchor on one foot line |
+| `animacje/lew-zar/idle.seq` | `ANIMACJE` → `ZARIA.01/LEW.ZAR/IDLE.SEQ` | 0xea292 | 11,082 | the idle cycle: 9 frames, the plain `Dc80` dialect, a foot line that moves |
+| `animacje/lew-zar/i.seq` | `ANIMACJE` → `ZARIA.01/LEW.ZAR/I.SEQ` | 0x153bac | 14,898 | the alternate row dialect (`D9b8`), selected from this record's own frame headers |
+| `sound/zaria.mod` | `SOUND` → `ZARIA.MOD` | 0x2e7a2 | 177,836 | the level's song: 4 channels / 43 positions / 18 samples, and its render bit-for-bit |
+
+216 KiB in all, against a 28.6 MiB pack. The containers they came from are
+the two named above (§The CD containers and boot films), so their
+SHA-256s are already on this page; the per-slice hashes are in
+`crates/ll_format/tests/fixtures/FIXTURES.ron` — written by the same
+command, never by hand, and holding for each slice its record path, its
+offset and length, its own SHA-256 and a one-line reading of it.
+`crates/ll_cook/tests/fixtures_are_slices.rs` reads that record and
+re-derives every slice from the container whenever one is on disk — the
+local copy under `data/`, else the tree named by `$LL_CD` — and fails if
+a byte differs. A fixture is therefore re-creatable and checkable, exactly
+like a bundle: the check is `ll-cook extract --slice
+--container data/ANIMACJE --out crates/ll_format/tests/fixtures --slice
+"ZARIA.01/LEW.ZAR/WALK.SEQ=animacje/lew-zar/walk.seq"`.
+
+Whole records, not heads: the claims these pins make live in a record's
+body — every frame header of a `.SEQ`, every pattern of the module — and a
+head slice would prove a smaller claim than the one worth keeping. What
+was deliberately **not** sliced, and why:
+
+- the `.DES`, `.MOV`, `.PAL` and `.PLT` records: already carried whole, in
+  the text layer above, so a slice would be a copy of a copy;
+- the three boot films: their pins assert whole-file totals — presentations,
+  decoded bands, audio bytes — which no slice can prove, and the codec's
+  frame-by-frame path is already pinned from carried bytes by the two
+  chapter films (§Riding a bundle verbatim);
+- a container's index, or the head of one: an llrs slot's payload offset is
+  **absolute in the container**, so a slice of an index answers
+  `find`/`block` and fails at `payload` — the whole-container pins
+  (ZARIA.01's layer table and its 2240×700 world, the sound archive's
+  269 WAVs and 22 modules, the lion leaf's 27 records) stay
+  inputs-of-the-disc, and say so.
+
+If the question at the end of this page is answered "not carriable", these
+four are the shape the pins that still ask for the disc move to.
+
 ## Not carried yet — the other chapters' films
 
 `CD/LEO/` holds fifteen `.IS` films (141 MB). Five are accounted for

@@ -69,11 +69,14 @@ Set up once: `git config core.hooksPath .githooks`
   MiB): this repository does not carry them in its history — it carries
   their SHA-256s in `docs/provenance.md` and the bundles they produced
   (2026-12-01). What IS tracked is `data/original/`: the level records
-  and the two HD containers `ll-cook extract` wrote there. Nothing under
-  `data/` is ever hand-edited — what is there is unmodified — and a new
-  vendored input is a `chore` that records its SHA-256 in
-  `docs/provenance.md` (the record-level ones are written by
-  `ll-cook extract`, never by hand).
+  and the two HD containers `ll-cook extract` wrote there; and a crate's
+  `tests/fixtures/`: byte slices of the originals that
+  `ll-cook extract --slice` wrote for the format pins, each named in the
+  `FIXTURES.ron` beside it — record, offset, length, hash, none of them
+  typed by hand. Nothing under `data/` is ever hand-edited — what is
+  there is unmodified — and a new vendored input is a `chore` that
+  records its SHA-256 in `docs/provenance.md` (the record-level ones are
+  written by `ll-cook extract`, never by hand).
   The cook→manifest→load contract keeps
   `FORMAT_VERSION` discipline: additions bump it and carry `#[serde(default)]`.
 - Never edit `assets_cooked/` by hand — regenerate via `ll_cook`.

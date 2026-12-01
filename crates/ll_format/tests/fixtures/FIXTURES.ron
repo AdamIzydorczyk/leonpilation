@@ -1,0 +1,51 @@
+(
+    format_version: 1,
+    sources: [
+        (
+            container: "ANIMACJE",
+            size: 21143066,
+            sha256: "f7a9cb3edc9d9d617cbd57b3ae58867b927819c750b3d6d0200303f428f6b8a7",
+            slices: [
+                (
+                    record: "ZARIA.01/LEW.ZAR/I.SEQ",
+                    out: "animacje/lew-zar/i.seq",
+                    offset: 1391532,
+                    bytes: 14898,
+                    sha256: "851ca875a33b569bf91d98856d7b3ae5abb73811b503b9944fdfa98e1ab6bc07",
+                    what: "raw binary record, 14898 bytes",
+                ),
+                (
+                    record: "ZARIA.01/LEW.ZAR/IDLE.SEQ",
+                    out: "animacje/lew-zar/idle.seq",
+                    offset: 959122,
+                    bytes: 11082,
+                    sha256: "6a2f18584d83b72ef61cb230f0b66d1a8f5d09b7da3fbe3049bf5bc4e49f17f4",
+                    what: "raw binary record, 11082 bytes",
+                ),
+                (
+                    record: "ZARIA.01/LEW.ZAR/WALK.SEQ",
+                    out: "animacje/lew-zar/walk.seq",
+                    offset: 993786,
+                    bytes: 16916,
+                    sha256: "1c4e8dca9c9d769c197024a699413cbba4bb500856da082fc39698b533510cb5",
+                    what: "raw binary record, 16916 bytes",
+                ),
+            ],
+        ),
+        (
+            container: "SOUND",
+            size: 7454188,
+            sha256: "42e3a779d8260e6b36a426541fada76ac8c13d4c8ee9c6cfa7768327baab8df5",
+            slices: [
+                (
+                    record: "ZARIA.MOD",
+                    out: "sound/zaria.mod",
+                    offset: 190370,
+                    bytes: 177836,
+                    sha256: "70ace0a185cf96ba6d00e64ec66b6055a6ddf85eef6a7c5960ccaa98d8db4e97",
+                    what: "raw binary record, 177836 bytes",
+                ),
+            ],
+        ),
+    ],
+)

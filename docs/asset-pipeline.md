@@ -274,11 +274,17 @@ What that costs, said plainly:
   is a documented, pinned state
   (`a_launch_without_boot_screens_opens_on_the_menu`).
 - **What still runs anywhere**: everything that reads `data/original/` —
-  the records, the HD twins — and the film decode pins, which read the
-  bundle's verbatim copies. The tests that need the big containers skip,
-  with the reason named (`docs/testing-and-harness.md` §Input roots);
-  byte-slice fixtures are the next step, so that a format pin's substance
-  stops depending on a 20 MB file.
+  the records, the HD twins — the film decode pins, which read the
+  bundle's verbatim copies, and the four **fixture slices** listed in
+  `docs/provenance.md` §Fixture slices — three `.SEQ` records and a whole
+  module. A fixture is a slice of an original with its offset and length
+  recorded rather than a smaller file precisely so that a format pin's
+  substance never depends on a 20 MB container. What still needs one, and
+  how often that is announced, is counted per binary in
+  `docs/testing-and-harness.md` §Input roots; the reason is the same in
+  every case — an llrs slot's payload offset is **absolute**, so a slice
+  of an index answers `find` and `block` and fails at `payload`, and a
+  film's whole-file totals are not in its head.
 
 ## Level descriptor reference
 

@@ -10,6 +10,90 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-01 — Four records became fixtures, and three format pins stopped needing the game
+
+Phase J's last box, and the one the others were building toward. Its rule —
+a fixture is a **byte slice of an original**, never a re-encoding, and its
+record names where it came from — cannot be kept by hand, because the offset
+and the length would then be typed. So `ll-cook extract` grew
+`--slice RECORD=OUT`: it resolves the record through its index blocks
+(`ZARIA.01/LEW.ZAR/WALK.SEQ`), copies the payload verbatim to where a test
+can read it, and merges a record of it into `FIXTURES.ron` — the container's
+size and SHA-256, and per slice the record path, its **absolute** offset and
+length, the slice's own SHA-256, a one-line reading of it.
+`crates/ll_cook/tests/fixtures_are_slices.rs` reads that record back with the
+types that wrote it and re-derives every slice from the container whenever one
+is on disk (the local copy in `data/`, else `$LL_CD`), failing if a byte
+differs; with no original present it says which weaker check it fell back to.
+Re-taking the slices rewrote byte-identical files and a byte-identical
+record, which is what makes a fixture a reproducible input rather than an
+artifact to trust.
+
+Four slices are carried — the lion's `WALK.SEQ` (16,916 B), `IDLE.SEQ`
+(11,082 B) and `I.SEQ` (14,898 B) from `ANIMACJE`, and `SOUND`'s whole
+`ZARIA.MOD` record (177,836 B) — 220,732 bytes against a 28.6 MiB pack. The
+pins that read them now run with no copy of the game anywhere: the walk's 12
+frames with every anchor on one foot line, the `D9b8` row dialect selected
+from a record's own frame headers, the module rendered bit-for-bit. Taking
+the idle record produced a pin worth having, and it cuts the other way:
+`IDLE.SEQ` is the **plain** `Dc80` dialect and its foot line moves across the
+cycle, while the walk cycle in the same leaf keeps it fixed. Neither the
+dialect nor the anchor is a property of "the lion's art", so neither may be
+assumed — only read from the record. §Fixture slices in
+`docs/provenance.md` lists the four with their offsets and what each one
+pins; §Input roots in `docs/testing-and-harness.md` adds a fixture as a third
+kind of carried input and keeps the limit inside the rule: a fixture proves
+the contract for **those bytes and no others**, so the whole-container pins
+still ask for the disc and announce the skip.
+
+Measured, because "runs everywhere" is a claim about counts. With the six
+local copies out of `data/` and `$LL_CD` unset, the announced skips go from
+**22 to 19**: `ll_format/zaria` 10 → 7, exactly the three converted pins,
+while `ll_format/is` (2), `cook_e2e` (9) and `level_seam` (1) are unchanged
+by design. The same tree with the copies in place, or with `$LL_CD` named,
+announces nothing.
+
+Two corrections to the record, both about that count. J6's box wrote 21
+announcements split 9/9/2/1; the same command measures 22 split 10/9/2/1 —
+one test names two missing inputs, and a `--nocapture` run writes a test's
+own output onto the harness's `test <name> …` line, so `grep '^skip:'`
+misses most of them: count with `grep -o 'skip:'`. And the box suggested a
+set this repository had already partly answered: the `.DES` records and the
+`.MOV`/`.PAL`/`.PLT` pair were carried whole in J2a, so a slice of them would
+be a copy of a copy; the head of an `.IS` was left out because the two `.IS`
+pins that still skip assert whole-file totals (220 and 171 presentations and
+their audio byte counts) that no slice can prove, while the codec's
+frame-by-frame path is already pinned from carried bytes by the two chapter
+films riding the bundle; and no slice of a container's index, because llrs
+payload offsets are absolute — a slice of a table answers `find` and `block`
+and fails at `payload`. The one fixture larger than the box imagined is the
+honest one: the module's bit-exact claim is about its patterns, so the
+fixture is the whole record, not a header.
+
+Two things seen and **not** fixed, recorded because they will be seen again.
+Under concurrent load, the windowed pin
+`a_framed_launch_holds_the_title_before_the_level` failed twice — the framed
+run exited clean with the title card still standing — while passing in 5 s
+when run alone: `title_beat` accumulates wall-clock `dt` clamped to 50 ms per
+frame, `--steps` bounds the run in fixed steps, and a starved frame pump is
+the first place to look (§Windowed test conventions already warns that two
+windowed runs at once make each other flaky). Related: `cargo test
+--workspace` is fail-fast across test binaries, so one red leg hides every
+target after it — 383 of 398 tests were counted from a run like that before
+the cause was clear.
+
+Verification on the landed tree: `cargo clippy --workspace --all-targets`
+warning-free; `cargo test --workspace` green at **398** — 393 before this
+box, plus three tool unit tests, the fixture guard, and the idle-dialect pin
+— and green at **398** with `data/` emptied of the originals and `$LL_CD`
+unset: the same number both ways, which is what turning a skip into a run
+looks like in a count;
+`./scripts/golden.sh check` byte-identical; `./scripts/accept.sh check` clean
+three ways — with `$LL_CD` named, with only the local copies in `data/` (no
+warn lines anywhere), and with neither, where it announces the clean-cook
+skip and still runs the level's routes. Phase J is closed; what is left in
+the plan is Phase I, retiring the plan itself.
+
 ## 2026-12-01 — This repository names the game, not somebody's checkout
 
 The last of Phase J's paper work: the sibling working copy that was used

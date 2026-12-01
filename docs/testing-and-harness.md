@@ -105,6 +105,20 @@ and it is the order `ll-cook` uses (`--originals`, then `--data`, then
    and out of the history, so this step is "a local copy under `data/`,
    if someone put one there", and a test treats a missing one as step 2
    or 3, never as a broken checkout.
+   A **fixture** is the third kind of carried input: a byte slice of an
+   original, committed under the consuming crate's `tests/fixtures/` so a
+   format's contract holds on a machine that has no copy of the game.
+   What keeps a fixture a slice and not a fake is its record:
+   `ll-cook extract --slice` writes `FIXTURES.ron` beside it — the
+   container's SHA-256, and for each slice the record path, its absolute
+   offset and length in the original, and the slice's own SHA-256 — and
+   `crates/ll_cook/tests/fixtures_are_slices.rs` re-derives every
+   recorded slice from the original whenever one is on disk, comparing
+   bytes and hashes. The limit is part of the rule: a fixture proves the
+   contract for **those bytes and no others**, so a pin moved onto one
+   says what the slice covers, and the whole-container pins (a container's
+   index, a 2240×700 layer, the sound archive's 269 WAVs) keep asking
+   for the disc and announcing the skip.
 2. **the tree named by `$LL_CD`** — the original game's install, by
    that variable and by no path written into this repository. It answers
    what is not carried here (the CD's containers, the films of a level
@@ -119,23 +133,42 @@ and it is the order `ll-cook` uses (`--originals`, then `--data`, then
 
 The helpers live in each crate's `tests/common/mod.rs` (`repo_root`,
 `carried`, `ll_cd`, `data_root`, `boot_root`, `input`, `reference_root`,
-`disc_file` — `boot_root` and `data_root` are `ll_game`'s and `ll_cook`'s
+`disc_file`, `fixture` — `boot_root` and `data_root` are `ll_game`'s and `ll_cook`'s
 where each has the shape its own runs need): a test binary is not a
 library, so one crate cannot read another's module, and the copies hold
 the same three steps. What must not drift is the order above — that is
 this section's job, not theirs.
 
-The consequence, measured on a fresh clone on 2026-12-01: the
+The first consequence, measured on a fresh clone on 2026-12-01: the
 record-level pins are **unconditional**. `data/original/` is 2.2 MB of
 tracked bytes, so the level-descriptor pin, the `.PLT`/`.PAL`/`.MOV` and
 belt pins, the sound-list pin and the chapter-film decode pins (which
 read the bundle's verbatim copies) run on a clone with no disc anywhere.
-With no `data/` and no `$LL_CD`, `cargo test --workspace` is green with
-the legs that need the CD's own containers announcing their skip — the
-whole-container parser legs in `ll_format`, the cook's end-to-end suite,
-`level_seam`, and the windowed boot-screen leg — and with `$LL_CD` named
-nothing is skipped. Either way the suite says which case it is in; the
-fixture work that would shrink the first case is the next step.
+
+The second, measured the same day on the current tree with the six local
+copies moved out of `data/` and `$LL_CD` unset: `cargo test --workspace` is
+green — at the same 398 tests as with the copies in place, because a fixture
+turns a skip into a run — and what needs the CD's own containers says so; the
+announcements are counted from `--nocapture` runs of the named binaries, not
+from the suite's own output, which keeps them quiet unless a test fails.
+19 of them: 7 in `ll_format/zaria` (ZARIA.01's layer table, its
+2240×700 world, the `PLAN3.PCX` backdrop, the lion leaf's 27 records, the
+sound archive's 269 WAVs and the level's sound list, and the carried
+descriptor re-checked against `LEVELDES`), 9 in the cook's end-to-end
+suite, 2 in `ll_format/is` (the two boot films, whose pins assert
+whole-file totals), and 1 in `level_seam`. The fixture guard adds two
+lines per container it cannot read — the missing input, then that its
+slices are being checked against their own recorded length and hash, the
+weaker claim — rather than re-deriving them from the original. The four
+fixture-backed pins (the walk cycle, the two row dialects, the module
+render) announce nothing: they run. On the same tree one commit earlier
+the same command announced 22, three of them those very pins. With the
+copies in `data/`, or with `$LL_CD` named, nothing is skipped. Either way
+the suite says which case it is in.
+
+Count an announcement per message, not per line: a `--nocapture` run
+writes a test's own output onto the harness's `test <name> …` line, so
+`grep -o 'skip:'` finds them and `grep '^skip:'` misses most.
 
 ## Running a scenario
 
