@@ -68,7 +68,7 @@ use keymap::{KeyAction, KeyMap};
 use lion::{
     Action, ClimbZone, Facing, Lion,
     StepInput,
-    Water, LION_CONTACT_DAMAGE, MAX_WATER_BOXES, PHYS_DT,
+    Water, MAX_WATER_BOXES, PHYS_DT,
 };
 use level_build::{
     death_line, world_size,
@@ -81,7 +81,7 @@ use present::{
 use state::{Game, RunState};
 use world::World;
 use terrain::Terrain;
-use thrown::{FLIGHT_GUARD, ThrowRecord, Thrown};
+use thrown::{step_throws, ThrowRecord, Thrown};
 use view::{cam_view, frame_for, whole_level};
 
 /// The window side of a run: the window, the renderer that draws through it,
@@ -1414,37 +1414,7 @@ fn start_pry(
     Some(wanted)
 }
 
-/// Where the fruit leaves the hand, measured off the last row of the
-/// `throw` sheet: that frame is 84×53 with its anchor 51,52 inside it,
-/// and the arm reaches the frame's right edge — 32 px forward of the
-/// anchor, 33 above it. ENGINE reading: the record gives no release
-/// point, the picture does; the ROW it belongs to is the record's own
-/// (see `throw_state_ticks`).
-const THROW_HAND: (f32, f32) = (32.0, -33.0);
 
-fn throw_hand(lion: &Lion) -> (f32, f32) {
-    let dir = if lion.facing == Facing::Right { 1.0 } else { -1.0 };
-    (lion.x + THROW_HAND.0 * dir, lion.y + THROW_HAND.1)
-}
-
-/// The throw asked for. He needs something to throw, and it is the fruit
-/// in the bag rather than the thing in his hand: his script raises
-/// `A_RZUT` on `A_RZUT(1)=K_ALT` with no tool condition and no
-/// ammunition line anywhere, so the bag is the only place "he has nothing
-/// in his hand" can be answered. The fruit itself is spent later, at the
-/// row the hand opens (see the tick loop), so a gesture cut short by a
-/// blow costs him nothing.
-fn start_throw(lion: &mut Lion, inventory: &mut Inventory, rows: i64) -> bool {
-    if inventory.count(ItemKind::Coconut) == 0 {
-        log::debug!("nothing to throw at ({:.0},{:.0}): the bag is empty", lion.x, lion.y);
-        return false;
-    }
-    if !lion.start_throw(rows) {
-        return false;
-    }
-    log::info!("the lion draws back the fruit he carries, {} rows of A_RZUT", rows);
-    true
-}
 
 /// What taking an item out of the level makes heard.
 ///
@@ -1525,146 +1495,6 @@ fn step_animal_throws(
             c.attack_damage(),
         );
     }
-}
-
-/// What is in the air meets what is on the ground. A thrown body is a
-/// body of the level's own `POCISK` class; WHICH of the class's records
-/// it flies under — the fruit hung on the trees, or the egg a bird's own
-/// record carries — is the body's own `src_index`, and the art it draws
-/// with comes from the same place.
-// Passed field by field like the other step helpers: the caller holds
-// `lion` borrowed, so no `&mut self` can reach this code.
-#[allow(clippy::too_many_arguments)]
-fn step_throws(
-    thrown: &mut Vec<Thrown>,
-    creatures: &mut [Creature],
-    lion: &mut Lion,
-    lion_box: Option<(f32, f32, f32, f32)>,
-    hit_len: i64,
-    powers: &Powers,
-    level: &LevelAssets,
-    terrain: &Terrain,
-    sound: &sound::Sound,
-) {
-    let objects = &level.manifest.objects;
-    let world = world_size(level);
-    for t in thrown.iter_mut() {
-        let obj = &objects[t.src_index()];
-        let what = kind_of(objects, t.src_index());
-        // The state that draws it runs on the physics clock, so the
-        // smoke of a body that stopped is over in the same time whether
-        // this run is live or recorded.
-        t.advance_playback(obj, PHYS_DT);
-        if t.flying() {
-            let here = thrown_box(level, t);
-            // An animal's throw is aimed at the lion; the lion's own
-            // fruit is aimed at the animals, and the reference's answer
-            // entry for `POCISK` spends it there.
-            if t.thrower().is_some() {
-                if let Some(lb) = lion_box
-                    && t.damage() > 0.0
-                    && boxes_hit(here, lb)
-                {
-                    // The body an animal threw is that animal's attack, so
-                    // the same answer as its teeth: invisibility and the
-                    // armor both take it, and it is spent either way.
-                    if powers.takes_damage() && lion.hit_from(t.pos().0, t.damage(), hit_len) {
-                        // His cry: the comment above is right that an
-                        // animal's throw IS that animal's attack, so it is
-                        // answered as its teeth are. Row 12, `au.wav`, the
-                        // only cry in the list. NOT the fruit's row: what an
-                        // animal carries is its own record's body (a bird's
-                        // egg among them), and `kokos` is the coconut.
-                        sound.play("au.wav");
-                        log::info!(
-                            "the thrown {what} reaches the lion at ({:.0},{:.0}): energy {:.0}",
-                            t.pos().0,
-                            t.pos().1,
-                            lion.energy()
-                        );
-                    } else {
-                        log::debug!(
-                            "the thrown {what} reaches the lion at ({:.0},{:.0}) and takes nothing",
-                            t.pos().0,
-                            t.pos().1
-                        );
-                    }
-                    t.spend();
-                }
-            } else {
-                for c in creatures.iter_mut() {
-                    if c.phase() == Phase::Dying || !boxes_hit(here, c.body_box()) {
-                        continue;
-                    }
-                    let before = c.hp();
-                    if !c.hit_by_lion(t.id(), LION_CONTACT_DAMAGE) {
-                        continue;
-                    }
-                    log::info!(
-                        "the thrown {what} reaches the {} at ({:.0},{:.0}): life {} -> {}{}",
-                        kind_of(objects, c.src_index),
-                        c.x,
-                        c.y,
-                        before,
-                        c.hp(),
-                        if c.phase() == Phase::Dying { ", it dies" } else { "" }
-                    );
-                    // The animal's own answer — being hit, or dying — is
-                    // asked by its own state (`Creature::just_asked`), not
-                    // from here. Nothing else speaks: the fruit's row was
-                    // this engine's reading for the impact, and the ear
-                    // refused it (2026-11-30) — a hit that answers with
-                    // the thing's own name reads as a wrong sound, and
-                    // the level writes no row for an impact.
-                    t.spend();
-                    break;
-                }
-            }
-        }
-        // The ground, the map's edge or the guard ends the flight; only
-        // the animal it met is already reported above.
-        let (was_flying, flown, x, y) = (t.flying(), t.flown(), t.pos().0, t.pos().1);
-        t.step(PHYS_DT, terrain, world);
-        if was_flying && !t.flying() {
-            if x < 0.0 || x > world.0 || y > world.1 {
-                log::info!(
-                    "the thrown {what} is out of the level at ({x:.0},{y:.0}), {flown:.2} s \
-                     into its flight — no ground took it"
-                );
-            } else if flown >= FLIGHT_GUARD {
-                log::info!(
-                    "the thrown {what} runs out of flight at ({x:.0},{y:.0}): the record ends \
-                     nothing, so this engine does"
-                );
-            } else {
-                // The ground stopping the lion's own fruit makes no
-                // sound: no state and no placement names a row for an
-                // impact, and the fruit's row played here was this
-                // engine's reading — the ear refused it (2026-11-30),
-                // since a thrown thing that sounds like its own name on
-                // every landing reads as the wrong sound. The level's
-                // silence is the answer; what was hit, if anything was,
-                // says so with its own state's word.
-                log::info!(
-                    "the thrown {what} comes down at ({x:.0},{y:.0}), {flown:.2} s into its flight"
-                );
-            }
-        }
-    }
-    thrown.retain(|t| t.alive());
-}
-
-/// The box a thrown body presents: the frame its own record draws, stood
-/// on the body's point (bottom-centre, as every body here is measured).
-/// The coconut's own picture is 12×13; what the record draws is what can
-/// be met, exactly as it is for the lion (`lion_body`).
-fn thrown_box(level: &LevelAssets, t: &Thrown) -> (f32, f32, f32, f32) {
-    let obj = &level.manifest.objects[t.src_index()];
-    let (anim, frame, _) = t.frame_to_draw(obj);
-    let (x, y) = t.pos();
-    let (w, h) = sheet_frame(level, &obj.anims[anim].sheet, frame)
-        .map_or((12.0, 13.0), |f| (f.w as f32, f.h as f32));
-    (x - w / 2.0, y - h, x + w / 2.0, y)
 }
 
 /// One physics tick of the cliff head: the boulders roll under their
