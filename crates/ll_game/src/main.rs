@@ -1221,10 +1221,10 @@ impl World {
 }
 
 /// The run: the window side (`app`), the level it plays (`world`),
-/// and the state of the run itself — the player's held keys and
-/// pending presses, the loop's clocks, the music intentions, and the
-/// cutscene standing (title, film, ending). `frame` and `on_key`
-/// dispatch on those; P3's `RunState` names what they imply today.
+/// and the state of the run itself (`run`) — the player's held keys
+/// and pending presses, the loop's clocks, the music intentions, and
+/// where the run stands: title card, level, ending, through
+/// [`RunState`]. `frame` and `on_key` dispatch on that state.
 struct Game {
     app: App,
     world: World,
@@ -1328,18 +1328,16 @@ impl Game {
     ///
     /// Every value here is a field's own default or a documented
     /// constant; the ones that look like choices are not choices:
-    /// `zoom` is set from `args.zoom` by `init` (the real default is
-    /// clap's), the clocks and cycles are filled from the level by
-    /// `init`, and `music_on` is the player's intention, which a
-    /// muted run simply never acts on.
+    /// `zoom` is taken from `args.zoom` by `App::new` (the real
+    /// default is clap's), the clocks and cycles are filled from the
+    /// level by `World::load`, and `music_on` is the player's
+    /// intention, which a muted run simply never acts on.
     fn empty(args: Args) -> Self {
         // Boot is the three parts' empty states: `App::boot` has no
         // window yet, `World::boot` has no level, and the run-flow
-        // fields below are the state a run starts in. `init` is what
-        // makes the first two real. Named, and the ONLY way to build
-        // a Game, so a field can never be initialized in one place
-        // and forgotten in another (REFACTOR-PLAN P1: this replaces
-        // the ~110-field literal `main()` hand-wrote).
+        // fields below are the state a run starts in. `App::new` and
+        // `World::load`, run by `init`, are what make the first two
+        // real.
         let world = World::boot(&args);
         Self {
             app: App::boot(args),
@@ -1367,22 +1365,28 @@ impl Game {
 
     fn init(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
         // Two halves now, in the order that builds them: the frame
-        // first, then the level it shows (REFACTOR-PLAN P3).
-        let args = self.app.args.clone();
-        self.app = App::new(event_loop, args)?;
-        self.script = self.app.args
+        // first, then the level it shows (REFACTOR-PLAN P3). Built as
+        // locals and committed together at the end: a failed load
+        // leaves no half-built window standing behind the error,
+        // exactly as the single-body `init` this replaced never
+        // committed anything until everything had been built.
+        let mut app = App::new(event_loop, self.app.args.clone())?;
+        let script = app
+            .args
             .script
             .as_deref()
             .map(Script::parse)
             .transpose()
             .map_err(|e| anyhow::anyhow!("--script: {e}"))?;
-        let renderer = self
-            .app
+        let renderer = app
             .renderer
             .as_mut()
             .ok_or_else(|| anyhow::anyhow!("init: App::new first"))?;
-        let (args, zoom) = (&self.app.args, self.app.zoom);
-        self.world = World::load(args, zoom, renderer)?;
+        let (args, zoom) = (&app.args, app.zoom);
+        let world = World::load(args, zoom, renderer)?;
+        self.app = app;
+        self.script = script;
+        self.world = world;
         // The level's tune starts with the level — and the level
         // starts when its title card comes down: a launch that will
         // open with the card holds the tune back until the card is
@@ -1650,6 +1654,15 @@ impl Game {
         // presents once per vsync and never feeds the simulation).
         let before_steps = self.phys_steps;
         self.physics_tick(dt, sim_stop);
+        // Re-derive the run's state right here, not only at the top
+        // of the next frame: a deflation or a departure can start or
+        // end INSIDE the loop above, and the code this replaced
+        // re-probed the lion live at every read below it. Stale by
+        // one frame, `ending_level()` lies to `done()` and a
+        // `--steps` run whose last step is exactly the tick the level
+        // ends on lets go of the window mid-departure — the guard
+        // the comment above `sim_stop` promises.
+        self.sync_run_state();
         self.death_music_audio();
         // Everything below this line — the lion's rows, every animal's,
         // the water of a fall, the armor's lens, the camera — belongs to
@@ -3187,6 +3200,10 @@ impl Game {
         if !self.world.lion.as_ref().is_some_and(|l| l.departed()) {
             return;
         }
+        // `sync_run_state` runs at the top of every frame AND right
+        // after `physics_tick`, so a lion that became departing — even
+        // inside this frame's steps — stands in `LevelEnd` by here.
+        // The arm below only answers states that never end a level.
         let (asked, film_down) = match &self.run {
             RunState::LevelEnd { asked, film } => (*asked, film.is_none()),
             _ => return,
@@ -3246,7 +3263,7 @@ impl Game {
     /// Put the level's OWN green title card in front of the window:
     /// the cooked still, as large as fits with its authored shape,
     /// centred — the same fit the films keep. The level waits
-    /// (nothing steps while `title` stands, see `frame`); the card
+    /// (nothing steps while the card stands, see `frame`); the card
     /// comes down on its beat or on any key, and the level's tune
     /// comes up with it gone, exactly as with a film.
     fn show_title(&mut self) {
@@ -8293,6 +8310,33 @@ mod tests {
         Some((renderer, level))
     }
 
+    /// The P3 review's boundary, pinned: a `--steps` run whose last
+    /// step is exactly the tick the level's ending starts on must NOT
+    /// let go of the window mid-departure. The code this guards
+    /// against is a stale mirror: `done()` asks `ending_level()`, and
+    /// what it must read is where the lion stands NOW — the code
+    /// before the state machine re-probed the lion live at that read.
+    /// `frame` re-syncs right after `physics_tick` for exactly this;
+    /// here the pair (departing lion, `LevelEnd`) and `done()`'s
+    /// answer are asked directly. No window, no device, no level.
+    #[test]
+    fn a_departure_started_inside_the_last_step_is_not_cut_short() {
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--steps", "120", "--mute"]));
+        let mut lion = Lion::new(0.0, 0.0);
+        assert!(lion.start_departure(40), "the level's end starts");
+        game.world.lion = Some(lion);
+        // The state mid-frame: the departure began INSIDE the physics
+        // loop this frame, so the run has only the frame-top mirror.
+        game.run = RunState::Playing;
+        game.sync_run_state();
+        assert!(
+            matches!(game.run, RunState::LevelEnd { asked: false, film: None }),
+            "the mirror follows the lion, not the frame boundary"
+        );
+        game.phys_steps = 120; // the run's boundary tick has passed
+        assert!(!game.done(), "the level's own ending outranks the step count");
+    }
+
     /// P3's Exit, made checkable: a level comes and goes while the
     /// window is nowhere in the picture. `World::load` asks a
     /// renderer and a zoom — not an `App`, not a window — and the
@@ -8305,7 +8349,10 @@ mod tests {
             return; // no adapter: offscreen tests skip, as in `belt_bundle`
         };
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let args = Args::parse_from(["ll-game", "--assets", dir.to_str().unwrap()]);
+        // `--mute`: loading a level opens its sound bank like the
+        // game does; a unit test has no business asking for a device.
+        let args =
+            Args::parse_from(["ll-game", "--assets", dir.to_str().unwrap(), "--mute"]);
         let first =
             World::load(&args, args.zoom, &mut renderer).expect("the level loads offscreen");
         assert!(first.level.is_some() && first.lion.is_some() && first.terrain.is_some());
