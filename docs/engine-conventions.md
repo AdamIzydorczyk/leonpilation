@@ -45,6 +45,13 @@ The row clock has two feeds, and mixing them was the pacing bug this law prevent
   this game), not ms — so legs stay synced to the stride and a standing creature holds its pose.
   Playing `BY_X` on a millisecond clock buzzes: a worm cycle in 36 ms is ≈ 14× the lion's tempo.
 
+The scale is an argument with one home, `rows::TIME_FEED_SCALE`; every call names its scale,
+`chisel_pass`'s 3.0 included — face-value art clocks pass `1.0`, state-feed call sites pass
+`TIME_FEED_SCALE`, and the pickaxe pull passes its documented 3.0 through the same API rather
+than hiding a third divisor in a local formula. What a record says when it writes NO durations
+stays on the creature side (`FALLBACK_STATE_SECONDS`): that is an animal law, not a row-maths
+one.
+
 Idle/ambient loops play at source tempo; only walk tempo is tuned. One rest loop is not tuned
 either, because it shares a clock: the question-mark box's `A_IDLE` is a turn, and its 31 rows of
 200 are row for row what the level's crown writes for its `A_TWIST` — so the box rides the
@@ -66,6 +73,16 @@ its feet in mid-fall: the player saw a parachute for a moment and then the ordin
 dropping out of the picture. The same words on the water's and the boulder's jump words
 (`STRUMIEN`, `SPLYW`, `KAMIEN`, `A_GO`) and on the lion's own states are still read as spans
 rather than cycles today — the same words, the same law waiting for them (ROADMAP).
+
+The engine reads those words through two windows: `rows::loop_rows` closes a cycle at the row
+that carries its own jump (the lion's states — the Walkman's reverse pass back to the bag must
+not come round with the cycle), while `rows::span_loop` spans to the END of the list (animals,
+water, boulders — their authored trailing rest rows ARE the pause between cycles). The two cycle
+windows stay unfused; fusing one is a behaviour change that needs a re-recorded golden anchor.
+Each window is pinned by its own test: `the_walkman_wait_cycles_only_the_rows_its_own_jump_asks`
+(`ll_game`'s `main.rs` test module) holds the closed window, and
+`a_dying_body_repeats_the_rows_its_own_death_asks_for` (`creatures.rs`'s test module) holds the
+span — the bird stays under its parachute, never standing and tumbling mid-fall.
 
 ### Art-switch rows: `s <stem> <frame>,<dur>`
 

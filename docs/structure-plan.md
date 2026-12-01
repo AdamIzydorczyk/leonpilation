@@ -114,7 +114,7 @@ a refactor — revert, do not debug forward.
 The live content must be re-homed **before** the record is deleted, and no
 commit may leave a citation pointing at a deleted file.
 
-- [ ] **A1** State the two live laws in the doc that already owns the topic.
+- [x] **A1** State the two live laws in the doc that already owns the topic.
   `docs/engine-conventions.md`: extend §Loop words: `GOTO`/`GOTO_REL` with
   "the two cycle windows (`rows::loop_rows` closed window, `rows::span_loop`
   span to end of list) stay unfused; fusing one is a behaviour change that
