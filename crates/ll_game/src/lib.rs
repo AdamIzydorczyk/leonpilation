@@ -1599,7 +1599,7 @@ fn attached_pictures<'a>(
 /// `items::WorldItem::at`) — so the picture runs from `pos` back by
 /// that anchor. It is the box the player SEES, which is why it is also
 /// the box a thing he reaches answers to.
-fn object_picture_box(manifest: &Manifest, obj: &PlacedObject) -> Option<(f32, f32, f32, f32)> {
+pub(crate) fn object_picture_box(manifest: &Manifest, obj: &PlacedObject) -> Option<(f32, f32, f32, f32)> {
     let anim = obj.anims.first()?;
     let sheet = manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
     let f = sheet.frames.get(anim.frame as usize)?;
@@ -1749,13 +1749,8 @@ pub fn run() -> std::process::ExitCode {
 mod tests {
     use super::*;
     use crate::config::Audio;
-    use crate::entities::is_surprise_box;
-    use crate::level_build::{
-        is_crown, level_falls, object_animator, owner_of, split_in_the_water,
-    };
-    use crate::playback::{
-        find_timeline, object_state_timeline, stretch_deflation,
-    };
+    use crate::level_build::{level_falls, split_in_the_water};
+    use crate::playback::stretch_deflation;
     use crate::gadgets::{gadget_touches, ground_line_rects};
     use crate::powerups::{grant, MAX_LIVES, power_effects, Effect, Powers};
     use crate::creatures::Phase;
@@ -1766,11 +1761,8 @@ mod tests {
         hud_sprites, lion_sheet_name, object_sprite, plane_shift,
     };
     use crate::follow::FollowCam;
-    use crate::playback::Animator;
-    use crate::rows::Tempo;
     use crate::entities::{
-        SurpriseBox, balloon_pop_seconds, box_pop_seconds, chisel_pass, crown_twist_seconds,
-        level_balloons, level_crowns, level_surprises, load_wind_ups,
+        box_pop_seconds, level_balloons, level_surprises,
     };
     use crate::lion::ENERGY_AT_START;
     use crate::present::{
@@ -1779,7 +1771,6 @@ mod tests {
         left_behind_at, lion_mirrored, swimmer_lift_px, swimmer_parts, water_track,
     };
     use crate::powerups::EFFECT_SECONDS;
-    use std::collections::BTreeSet;
     use std::path::Path;
 
     /// The rule itself: an authored row outranks everything; the fruit
@@ -1827,77 +1818,6 @@ mod tests {
             (false, false, false, false),
             take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key)
         );
-    }
-
-    /// The tool key at nothing is the record's OWN second answer, and the
-    /// pose it answers with is this level's: ZARIA.01's lion script writes
-    /// both wind-ups, on the real gestures' own sheets, and their only
-    /// exits are the two key releases this engine obeys.
-    #[test]
-    fn the_level_writes_both_tool_wind_ups() {
-        let m = zaria();
-        let wind = load_wind_ups(&m.animations);
-        assert_eq!(
-            wind.keys().copied().collect::<Vec<_>>(),
-            vec![ItemKind::Pickaxe, ItemKind::Stick],
-            "the pickaxe's (`K_F4`) and the stick's (`K_F3`) — no other tool's"
-        );
-        for (tool, state, real_state, sheet, tool_key) in [
-            (ItemKind::Stick, "A_KAMIEN_PR", "A_KAMIEN", "stone", "!K_F3"),
-            (ItemKind::Pickaxe, "A_KILOF_PR", "A_KILOF", "use", "!K_F4"),
-        ] {
-            let w = wind.get(&tool).expect("the wind-up this level writes");
-            assert_eq!(
-                (w.state, w.timeline.sheet.as_str()),
-                (state, sheet),
-                "{state} is drawn from the real gesture's own `seq={sheet}`"
-            );
-            let real = find_timeline(&m.animations, real_state, "").expect("the real gesture");
-            let got: Vec<usize> = w.timeline.timeline.iter().map(|(f, _)| *f).collect();
-            assert_eq!(
-                got,
-                vec![0, 1, 2, 3, 2, 1, 0],
-                "{state}: the tool raised toward the target and back down, the \
-                 level's own rows verbatim — ending on the frame it began on, \
-                 which is why holding its last row IS the pose"
-            );
-            let mut real_frames: Vec<usize> = real.timeline.iter().map(|(f, _)| *f).collect();
-            real_frames.sort_unstable();
-            real_frames.dedup();
-            assert!(
-                got.iter().all(|f| real_frames.contains(f)),
-                "{state} draws ONLY frames {real_state} draws: it is that \
-                 gesture begun and never reached, not a pose of this engine's"
-            );
-            let mut exits: Vec<(&str, &str)> = w
-                .timeline
-                .transitions
-                .iter()
-                .map(|(state, _, cond)| (state.as_str(), cond.as_str()))
-                .collect();
-            let mut want = vec![("A_DRAP", "!K_FIRE"), ("A_DRAP", tool_key)];
-            want.sort_unstable();
-            exits.sort_unstable();
-            assert_eq!(
-                exits, want,
-                "and the only way out of it is the tool out of his hand \
-                 ({tool_key}, the same word its raiser asks for) or the key let \
-                 go — the two ends this engine obeys, and no others"
-            );
-            let authored_ms: u32 = w.timeline.timeline.iter().map(|(_, d)| *d).sum();
-            assert_eq!(authored_ms, 2100, "seven rows of 300 ms as the level wrote them");
-            assert!(
-                (w.seconds - 0.525).abs() < 1e-3,
-                "played at the state-feed ÷4 clock, {:.3} s — the same \
-                 pace the real gesture at these same row widths runs at, not the \
-                 authored 2.1 s",
-                w.seconds
-            );
-        }
-        // Which of the two is drawn follows the tool in his hand, exactly
-        // as each state's `seq=` says.
-        assert_eq!(lion_sheet_name(Action::Wind, false, Some(ItemKind::Stick)), "stone");
-        assert_eq!(lion_sheet_name(Action::Wind, false, Some(ItemKind::Pickaxe)), "use");
     }
 
     /// The cooked level, read the way the game reads it: a crown's
@@ -2056,28 +1976,6 @@ mod tests {
         );
     }
 
-    /// The pickaxe pull read off the level's own record: `A_KILOF`'s
-    /// loop is rows 2..=11 (`GOTO_REL 3` at row 11), and its two `m`
-    /// words sit at rows 10 and 12 — the row that commands the lift is
-    /// the row its art draws fully extended into the rock, so the state
-    /// itself says where the blow is. The animator cycles the retained
-    /// span at uniform steps, so the chip belongs at that row's
-    /// fraction of the pass, not at its opening: asked at the opening,
-    /// it rang 0.8 s before the picture hit the wall (2026-11-30).
-    #[test]
-    fn the_pickaxe_pull_reads_its_blow_from_its_own_rows() {
-        let m = zaria();
-        let tl = find_timeline(&m.animations, "A_KILOF", "use")
-            .expect("the level gives the pickaxe a state");
-        let p = chisel_pass(tl).expect("and its rows describe a pull");
-        assert_eq!((p.from, p.to), (2, 11), "the span its `GOTO_REL 3` keeps");
-        assert_eq!(p.ticks, 120, "its own ms at the one named scale");
-        assert_eq!(
-            p.chop, 96,
-            "the ninth row of ten: the `m 9,-40` row, at the uniform steps the art cycles at"
-        );
-    }
-
     /// The level's own bird, on the level's own ground: beaten on its
     /// perch, it keeps its dying art for the whole way down and comes
     /// down on the path under the perch. The record's rows are the
@@ -2173,106 +2071,6 @@ mod tests {
             late.contains(&dead.timeline[13].0),
             "and the last of those frames keeps drawing"
         );
-    }
-
-    #[test]
-    fn the_crown_answers_the_meet_with_its_own_twist() {
-        let m = zaria();
-        let crowns = level_crowns(&m.objects);
-        assert_eq!(crowns.len(), 1, "ZARIA.01 places one crown");
-        let c = &crowns[0];
-        let obj = &m.objects[c.src_index];
-
-        // The record IS the law: the standing state is ONE frame held
-        // behind `K_NEVER`, and its only way out is `A_TWIST` raised by
-        // `K_GEN1` — contact with the lion, in the cook's own words for
-        // that condition — so the touch is what answers it.
-        let idle = &obj.anims[c.showing(obj)];
-        assert_eq!(idle.state, "A_IDLE", "untouched, it shows its standing frame");
-        assert_eq!(idle.timeline.len(), 1, "which is one frame");
-        assert_eq!(idle.gate.as_deref(), Some("K_NEVER"), "held until the engine says");
-        assert_eq!(idle.transitions, vec![("A_TWIST".into(), "K_GEN1".into())]);
-
-        // And it is never taken: its `A_DEAD` names no art at all, so
-        // what it does when reached cannot be a pickup.
-        let dead = obj.anims.iter().find(|a| a.state == "A_DEAD").expect("authored A_DEAD");
-        assert_eq!(dead.timeline[0].0, usize::MAX, "A_DEAD has no frame — the crown stays");
-
-        // And the turning has no way out: `[A_TWIST]` writes no gate
-        // and no transition line of its own. Reached, that IS the state
-        // the crown is in, and its rows are what it does — which is why
-        // it turns continuously after the touch, not once.
-        let turning = obj.anims.iter().find(|a| a.state == "A_TWIST").expect("authored A_TWIST");
-        assert_eq!(turning.gate, None, "the turning state is not gated");
-        assert!(
-            turning.transitions.is_empty(),
-            "…and it leads nowhere: no way back to A_IDLE"
-        );
-
-        // One turn is the crown's own 31 rows of 200 ms, run at the row
-        // clock the level's other time-fed states ride: that length is
-        // when a turn ends, and the next one begins.
-        let twist = obj.anims.iter().find(|a| a.state == "A_TWIST").expect("authored A_TWIST");
-        assert_eq!(twist.timeline.len(), 31);
-        assert!(twist.timeline.iter().all(|(_, d, _)| *d == 200), "200-row ticks of its own");
-        let seconds = crown_twist_seconds(&m.objects, c.src_index);
-        let authored = 31.0 * 0.2 / rows::TIME_FEED_SCALE;
-        assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
-
-        // Driven as the draw path drives it, the animator walks those
-        // rows inside exactly that time: it is an animation, not a
-        // freeze and not a picture that never comes back.
-        let tl = object_state_timeline(obj, "A_TWIST").expect("A_TWIST rows");
-        let mut a = Animator::new();
-        a.set_timeline(&tl, Tempo::Cycle(seconds));
-        let frames: Vec<usize> = (0..(seconds / PHYS_DT) as usize)
-            .map(|_| {
-                let entry = a.advance_entry(PHYS_DT).min(tl.timeline.len() - 1);
-                tl.timeline[entry].0
-            })
-            .collect();
-        assert!(frames.first().is_some_and(|f| *f <= 1), "it starts from the standing frame");
-        assert_eq!(frames.last(), Some(&30), "its last row is where the turn ends");
-        assert!(frames.windows(2).all(|w| w[1] >= w[0]), "the rows run forwards");
-        assert!(frames.iter().collect::<BTreeSet<_>>().len() >= 25, "and it really moves");
-
-        // Past its last row it goes back to its first and turns again —
-        // nothing in the record, and nothing here, stops it. Three more
-        // turns, each the same authored length, are checked to be the
-        // same 31 frames walked forward again.
-        let more: Vec<usize> = (0..(3.0 * seconds / PHYS_DT) as usize)
-            .map(|_| {
-                let entry = a.advance_entry(PHYS_DT).min(tl.timeline.len() - 1);
-                tl.timeline[entry].0
-            })
-            .collect();
-        assert_eq!(
-            more.iter().collect::<BTreeSet<_>>().len(),
-            31,
-            "the same 31 frames, every turn, for as long as the level runs"
-        );
-        // Where a row number goes DOWN is one turn ending and the next
-        // beginning: three restarts in three turns, and each whole turn
-        // in between walks all 31 rows, forward.
-        let restarts: Vec<usize> = (1..more.len()).filter(|&i| more[i] < more[i - 1]).collect();
-        assert_eq!(restarts.len(), 3, "one restart per turn — the turning repeats");
-        for w in restarts.windows(2) {
-            let turn = &more[w[0]..w[1]];
-            assert!(
-                turn.windows(2).all(|p| p[1] >= p[0]),
-                "a turn walks its rows forward, not back and forth"
-            );
-            assert!(
-                turn.iter().collect::<BTreeSet<_>>().len() >= 25,
-                "and all the way round them, not a wobble on the first frames"
-            );
-        }
-
-        // The meet is asked of the picture the player sees, which is
-        // where the art is drawn: `pos` is the frame's `source_anchor`,
-        // so the 26×22 crown covers (1498,600)-(1524,622) — the level
-        // put it hanging above the path, and reaching it is a hop.
-        assert_eq!(object_picture_box(&m, obj), Some((1498.0, 600.0, 1524.0, 622.0)));
     }
 
     /// A stone that has come to rest is part of the rock, not only a
@@ -2371,123 +2169,6 @@ mod tests {
                 "the top of the stone he stands on is not a wall"
             );
         }
-    }
-
-    /// A balloon of this level, popped: the burst is the placement's
-    /// own `A_DEAD` (`bal_dym`, seven rows of 200 at the row clock),
-    /// and it is a different sheet from the balloon that hangs. Drawn
-    /// through state 0 — as this path used to draw every placement —
-    /// the pop's row numbers pick frames out of the balloon's own
-    /// wobble loop, so the player saw a shaking balloon, no burst.
-    #[test]
-    fn a_balloon_pops_with_its_own_burst_rows() {
-        let m = zaria();
-        let balloons = level_balloons(&m.objects);
-        assert_eq!(balloons.len(), 6, "ZARIA.01 places six");
-        for b in &balloons {
-            let obj = &m.objects[b.src_index];
-            assert_eq!(b.showing(obj), 0, "untouched, it hangs there");
-            let popped = Balloon {
-                popped: Some(balloon_pop_seconds(&m.objects, b.src_index)),
-                ..b.clone()
-            };
-            let shown = popped.showing(obj);
-            assert_eq!(obj.anims[shown].state, "A_DEAD", "popped, it is the burst");
-            assert_eq!(obj.anims[shown].sheet, "bal_dym", "on its own sheet");
-            assert_ne!(obj.anims[shown].sheet, obj.anims[0].sheet, "…not the balloon's");
-        }
-        // The pop keeps the placement visible for exactly the rows it
-        // plays: the art and the state end together.
-        let first = &m.objects[balloons[0].src_index];
-        let rows = first
-            .anims
-            .iter()
-            .find(|a| a.state == "A_DEAD")
-            .expect("authored A_DEAD");
-        let seconds = balloon_pop_seconds(&m.objects, balloons[0].src_index);
-        let authored = rows.timeline.iter().map(|(_, d, _)| *d as f32).sum::<f32>()
-            / 1000.0
-            / rows::TIME_FEED_SCALE;
-        assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
-    }
-
-    /// The level wrote its question-mark box and its crown the SAME turn:
-    /// 31 rows of 200 apiece, the box's `A_IDLE`, the crown's `A_TWIST`.
-    /// The engine ran the crown's rows at the state-feed clock
-    /// (`entities::crown_twist_seconds`) and a prop's rest loop at the milliseconds
-    /// exactly as written, so the box turned four times slower than the
-    /// crown whose turning it is (the user, 2026-11-30: "increasing
-    /// rotation of question mark suprise box, to pace like activated
-    /// checkpoint crown"). One clock for both, and the test asks the two
-    /// where they stand after the same half second: the same row of their
-    /// own turn — and the box on the old clock is nowhere near it.
-    #[test]
-    fn the_question_mark_box_turns_at_the_crown_turn_clock() {
-        let m = zaria();
-        let boxed = m
-            .objects
-            .iter()
-            .find(|o| is_surprise_box(o))
-            .expect("the level places its question-mark boxes");
-        let (ci, crowned) = m
-            .objects
-            .iter()
-            .enumerate()
-            .find(|(_, o)| is_crown(o))
-            .expect("the level places its crown");
-        // The level's own words first: both turn the same picture, so
-        // asking them to turn at the same pace asks nothing invented.
-        let box_rows = &boxed.anims.iter().find(|a| a.state == "A_IDLE").unwrap();
-        let crown_rows = &crowned.anims.iter().find(|a| a.state == "A_TWIST").unwrap();
-        assert_eq!(
-            box_rows.timeline.len(),
-            crown_rows.timeline.len(),
-            "the same number of rows of turn"
-        );
-        assert!(
-            box_rows
-                .timeline
-                .iter()
-                .zip(&crown_rows.timeline)
-                .all(|(a, b)| a.1 == b.1),
-            "each row of one as long as the same row of the other"
-        );
-        // The box as the game builds it now, the crown as `step_crowns`
-        // builds it, and the box as this file built it before: the
-        // milliseconds as written.
-        let mut box_turns = object_animator(boxed, owner_of(boxed))
-            .expect("the game's own classification hands a box an animator");
-        let box_tl = object_state_timeline(boxed, "A_IDLE").expect("a box writes its turn");
-        let mut box_slow = Animator::new();
-        box_slow.set_timeline(&box_tl, Tempo::LegacyLoop);
-        let mut crown_turns = Animator::new();
-        let crown_tl = object_state_timeline(crowned, "A_TWIST").expect("a crown writes its turn");
-        crown_turns.set_timeline(&crown_tl, Tempo::Cycle(crown_twist_seconds(&m.objects, ci)));
-        assert_eq!(box_turns.row(), 0, "all three begin at their first row");
-        for _ in 0..60 {
-            box_turns.advance(PHYS_DT);
-            box_slow.advance(PHYS_DT);
-            crown_turns.advance(PHYS_DT);
-        }
-        let rows = box_rows.timeline.len();
-        assert!(
-            box_turns.row() > 0 && box_turns.row() < rows,
-            "the box is mid-turn, not held at one end: row {} of {rows}",
-            box_turns.row()
-        );
-        assert_eq!(
-            box_turns.row(),
-            crown_turns.row(),
-            "the same row of the same turn in the same time: box {}, crown {}",
-            box_turns.row(),
-            crown_turns.row()
-        );
-        assert!(
-            box_slow.row() * 4 < box_turns.row(),
-            "the clock this file used before is the slow one: row {} against {}",
-            box_slow.row(),
-            box_turns.row()
-        );
     }
 
     /// What this level's question-mark boxes may hand over is what its
@@ -2740,47 +2421,6 @@ mod tests {
             "and the pool a box here draws from is the book's list, which is \
              what this level's roster supports — those six letters are carried \
              and not interpreted"
-        );
-    }
-
-    /// The cycle the box's own record describes: `A_IDLE` answers the
-    /// meet signal `K_GEN1` with `A_WAIT`, `A_WAIT` ends at `time=350`
-    /// and goes back, and the pick verb spends one `count=` per meet and
-    /// kills the box (`-1` in its energy) when the last one goes.
-    #[test]
-    fn a_box_uses_one_pick_at_a_time_and_ends_after_its_last() {
-        let pop = 0.35;
-        let mut box_ = SurpriseBox {
-            src_index: 0,
-            x: 680.0,
-            y: 450.0,
-            charges: 2,
-            waiting: None,
-        };
-        box_.spend(pop);
-        assert!(box_.popping(), "the meet starts its `A_WAIT`");
-        assert_eq!(box_.charges, 1, "…and one pick is spent, not both");
-        let mut steps = 0;
-        while box_.popping() {
-            assert!(!box_.tick(PHYS_DT), "a box with a charge left never ends mid-pop");
-            steps += 1;
-        }
-        assert_eq!(
-            steps,
-            (pop / PHYS_DT).round() as u64,
-            "…and the pop runs for the level's own 350 ms on the world's step"
-        );
-        assert_eq!(box_.charges, 1, "so it is ready again with one pick in it");
-        box_.spend(pop);
-        let mut ended = false;
-        for _ in 0..(pop / PHYS_DT).round() as u64 + 1 {
-            ended |= box_.tick(PHYS_DT);
-        }
-        assert!(ended, "the last pick's pop ends with the box gone");
-        assert_eq!(box_.charges, 0, "and nothing is left in it to give");
-        assert!(
-            !box_.tick(PHYS_DT),
-            "an empty, finished box does nothing at all, however often he reaches it"
         );
     }
 
