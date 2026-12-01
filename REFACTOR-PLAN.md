@@ -769,7 +769,20 @@ Skills: `naming-conventions`, `clean-code`, `dead-code-removal`,
       opening-route playthrough — the scripted walk-fling-crouch-walk at
       seed 0 through the real window, its throw-law line holding to the
       tick.)
-- [ ] Write the last ADR if any decision still isn't recorded.
+- [x] Write the last ADR if any decision still isn't recorded.
+      (Audited — there is none. Every decision this refactor made has its
+      home: rows unification = ADR 0001 (the only contested architecture
+      question of the refactor, decided mid-P1); per-level-is-data + the
+      non-registration law = architecture.md "The catalog seam" + the
+      level_seam test + the AGENTS invariant; the accept bar =
+      asset-pipeline.md + the lib.rs convention + accept.sh; the rejected
+      deflation tempo = JOURNAL 2026-11-30 "built, measured, and REJECTED"
+      (the P7 reviewer called it ADR-material and it is recorded as a dated
+      decision, which is what it is — a design iteration, not an
+      architecture stance); the menu hand-back law = JOURNAL P5 entry + the
+      flow section; the word "catalog" = 951c4db/f85dc8a. A second ADR
+      would duplicate a record, not create one — an ADR index with
+      duplicates is worse than one ADR.)
 - [ ] **Delete `REFACTOR-PLAN.md`** in a `docs[repo]` commit. ✅ done marker:
       the file no longer exists in `git ls-files`.
 
