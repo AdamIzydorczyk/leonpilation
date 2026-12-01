@@ -341,9 +341,18 @@ Skills: `refactoring`, `design-patterns`, `rust-skills` (trait rules), `platform
       empty timelines and they answer with the sheet-clamp, a picture
       difference kept and documented pending its own decision. Suite+clippy+
       golden green at the commit.)
-- [ ] One implementation of the one-blow-per-window fight law (used by both
+- [x] One implementation of the one-blow-per-window fight law (used by both
       sides), one `MAX_FALL`.
+      (Landed as 71f50a3: `combat::blow_is_out` is the one window test —
+      the lion's (ticks) and the animal's (seconds) both call it, clocks
+      stay per-side per ADR 0001; `combat::BlowBudget` replaces both
+      per-gesture budgets (`last_hit_fight` id-compare and `lion_blow_open`
+      bool, the latter now keyed by a `gesture` counter); one `MAX_FALL`
+      in lion.rs, the creatures copy deleted.)
 Exit: grep for the removed duplicates returns nothing; suite green.
+      (Exit met: `last_hit_fight`/`lion_blow_open` greps empty, no second
+      window test, exactly one `const MAX_FALL`; 14 targets green,
+      clippy clean, golden anchors byte-identical at 71f50a3.)
 
 ### P3 — App vs World, `RunState` FSM
 Skills: `state-machines` (model it on paper first), `design-patterns`, `solid-principles`, `systematic-debugging`.
