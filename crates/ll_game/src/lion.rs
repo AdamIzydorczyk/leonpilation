@@ -2262,39 +2262,7 @@ impl Lion {
             return;
         }
 
-        // Grace-window bookkeeping: refresh coyote only while standing and
-        // not rising; latch the press stamp on the press tick.
-        if self.grounded() && self.vy >= 0.0 {
-            self.last_ground_tick = self.tick;
-        }
-        if input.jump_pressed {
-            self.last_press_tick = self.tick;
-        }
-
-        // Buffered/coyote jump: a press inside BUFFER_TICKS is honoured on
-        // any tick we are back on (or still on) ground inside COYOTE_TICKS.
-        if self.tick - self.last_press_tick <= BUFFER_TICKS
-            && self.tick - self.last_ground_tick <= COYOTE_TICKS
-        {
-            self.vy = -JUMP_VELOCITY;
-            self.grounding = None;
-            self.jump_cut = false;
-            self.in_jump = true;
-            // Consume both windows: no double jump on the next tick.
-            self.last_press_tick = NEVER;
-            self.last_ground_tick = NEVER;
-            if !input.jump_held {
-                self.vy *= JUMP_CUT;
-                self.jump_cut = true;
-            }
-        }
-
-        // Releasing early while rising cuts the jump (fixed minimum hop).
-        if self.prev_jump_held && !input.jump_held && self.vy < 0.0 && !self.jump_cut {
-            self.vy *= JUMP_CUT;
-            self.jump_cut = true;
-        }
-        self.prev_jump_held = input.jump_held;
+        self.step_jump(&input);
 
         // Gravity: heavier on the fall, half near the apex while held.
         let mut g = if self.vy > 0.0 { GRAVITY_FALL } else { GRAVITY_RISE };
@@ -2993,6 +2961,42 @@ impl Lion {
             self.climbing = false;
         }
         false
+    }
+
+    /// Grace-window bookkeeping: refresh coyote only while standing and
+    /// not rising; latch the press stamp on the press tick.
+    fn step_jump(&mut self, input: &StepInput) {
+        if self.grounded() && self.vy >= 0.0 {
+            self.last_ground_tick = self.tick;
+        }
+        if input.jump_pressed {
+            self.last_press_tick = self.tick;
+        }
+
+        // Buffered/coyote jump: a press inside BUFFER_TICKS is honoured on
+        // any tick we are back on (or still on) ground inside COYOTE_TICKS.
+        if self.tick - self.last_press_tick <= BUFFER_TICKS
+            && self.tick - self.last_ground_tick <= COYOTE_TICKS
+        {
+            self.vy = -JUMP_VELOCITY;
+            self.grounding = None;
+            self.jump_cut = false;
+            self.in_jump = true;
+            // Consume both windows: no double jump on the next tick.
+            self.last_press_tick = NEVER;
+            self.last_ground_tick = NEVER;
+            if !input.jump_held {
+                self.vy *= JUMP_CUT;
+                self.jump_cut = true;
+            }
+        }
+
+        // Releasing early while rising cuts the jump (fixed minimum hop).
+        if self.prev_jump_held && !input.jump_held && self.vy < 0.0 && !self.jump_cut {
+            self.vy *= JUMP_CUT;
+            self.jump_cut = true;
+        }
+        self.prev_jump_held = input.jump_held;
     }
 }
 
