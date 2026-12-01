@@ -2254,133 +2254,7 @@ impl Lion {
 
         self.step_hit();
 
-        // Fighting: the state's own row list runs at the caller's
-        // clock (the windows it armed were converted at the same one),
-        // and its authored end follows the attack. The pose is planted
-        // — feet set, no walk, no look-up — except the `_UP` variants,
-        // which are the air poses and let the air body be. Three things
-        // answer out of it:
-        //
-        // * a press of the attack key made inside a swing is remembered
-        //   and answered at the row where one blow ends and its next
-        //   begins — by the NEXT blow the state's rows write, or, when
-        //   the state raises itself on a press (`FightSpec::
-        //   chain_on_press`), by one more blow cycling the state's own
-        //   blows in order; only a state that chains into nothing
-        //   further keeps the press for `FIGHT_BUFFER_TICKS` after the
-        //   chain, which is the same shape as the jump buffer below;
-        // * the jump key and a step back away from the pose are answered
-        //   by the player rather than the pose (`fight_gives_way`);
-        // * and nothing else: the keys do not steer him while the pose
-        //   runs, so a swing cannot be walked sideways.
-        match self.fight_phase {
-            1 => {
-                if self.fight_gives_way(input) {
-                    self.end_fight();
-                    log::info!("the swing gives way: the key answers, not the pose");
-                } else {
-                    self.fight_elapsed += 1;
-                    self.fight_atk -= 1;
-                    if self.fight_atk <= 0 {
-                        // The rows of THIS blow are done. A waiting
-                        // press and a state that raises itself on one —
-                        // `A_FIGHT(x)=K_FIRE`, written at row `x`, any
-                        // row of the attack already running — answer
-                        // each other here, at the row where one blow
-                        // ends and its next begins: the pose goes on,
-                        // there is no sheathe in between, and the
-                        // picture is one animal swinging on and on
-                        // rather than attacks stitched together past a
-                        // bag. The chain cycles the blows the state's
-                        // OWN list writes — first one, second one,
-                        // first one again — because that pair IS its
-                        // attack animation, and repeating only the
-                        // last is one animal stuck on half its swing.
-                        // Asking is a PRESS (`fight_press_tick`), and for
-                        // the packa the key being DOWN as well: its
-                        // raiser is written at EVERY row of the running
-                        // state (`A_FG_PACKA(x)=K_FIRE`) and the
-                        // reference build matches such conditions against
-                        // the live key, not an edge (`ll_play.c::
-                        // live_bits_with`). The machete's record writes
-                        // the same line, so the data cannot tell a held
-                        // key from presses in series, and there the
-                        // player's word decides: one press per blow
-                        // (`chain_asked`, `FightSpec::chain_on_hold`).
-                        // ENGINE LAW is also the count: the record writes
-                        // its loop jump once (`[A_FIGHT]`'s `19,100,
-                        // GOTO 11` is followed by a plain `19,100`, so
-                        // its rows cycle twice and stop), and this engine
-                        // keeps cycling the authored blows as long as the
-                        // asking goes on. The weapon goes back to the bag
-                        // when it stops.
-                        if self.chain_asked(raw_use_held) {
-                            self.fight_blow =
-                                (self.fight_blow + 1) % self.fight_blows.len();
-                            self.fight_blow_runs += 1;
-                            self.fight_press_tick = NEVER;
-                            self.arm_blow();
-                            // A new blow may strike the same creature again;
-                            // a new swing is exactly what that means.
-                            self.fight_id += 1;
-                            if self.fight_variant != FightVariant::Up {
-                                self.vx = 0.0;
-                            }
-                        } else {
-                            // An air pose ends at itself — its own state
-                            // hands back to the jump — so no recovery
-                            // follows it.
-                            self.fight_phase = if self.fight_end > 0 { 2 } else { 0 };
-                            self.fight_elapsed = 0;
-                            if self.fight_phase == 0 && self.fight_press_tick != NEVER {
-                                self.fight_press_tick = self.tick;
-                            }
-                        }
-                    }
-                }
-            },
-            2 => {
-                if self.fight_gives_way(input) {
-                    // The sheathe gives way too: a player who wants the
-                    // machete back in the bag and his feet somewhere else
-                    // gets both, instead of standing with the weapon
-                    // raised while its rows run out.
-                    self.end_fight();
-                } else if self.chain_asked(raw_use_held) {
-                    // The sheathe answers a PRESS as well, and says so
-                    // itself: `[A_FIGHT_END]` raises `A_FIGHT(6)=
-                    // K_FIRE,K_F1` — the weapon coming straight back
-                    // out of the bag. Held-key or press-per-blow is the
-                    // same rule as between two blows (`chain_asked`).
-                    // The chain goes on — one more blow, next in the
-                    // cycle of the ones its own rows write — and the
-                    // hide that follows plays WHOLE (`fight_end_len`),
-                    // not with the rows this interrupted one had left:
-                    // the picture is another swing, not one half-sheathe
-                    // stitched to another.
-                    self.fight_phase = 1;
-                    self.fight_end = self.fight_end_len;
-                    self.fight_blow = (self.fight_blow + 1) % self.fight_blows.len();
-                    self.fight_blow_runs += 1;
-                    self.fight_press_tick = NEVER;
-                    self.arm_blow();
-                    self.fight_id += 1;
-                    if self.fight_variant != FightVariant::Up {
-                        self.vx = 0.0;
-                    }
-                } else {
-                    self.fight_elapsed += 1;
-                    self.fight_end -= 1;
-                    if self.fight_end <= 0 {
-                        self.fight_phase = 0;
-                        if self.fight_press_tick != NEVER {
-                            self.fight_press_tick = self.tick;
-                        }
-                    }
-                }
-            },
-            _ => {}
-        }
+        self.step_fight_hand(input, raw_use_held);
 
         // Working on something with a tool in hand (`A_KAMIEN`): the
         // authored state is `BY_TIME` — the gesture runs its rows while
@@ -2978,6 +2852,136 @@ impl Lion {
             self.hurt_cd = PHYS_DT;
         }
         self.blink_cd = (self.blink_cd - PHYS_DT).max(0.0);
+    }
+
+    /// Fighting: the state's own row list runs at the caller's
+    /// clock (the windows it armed were converted at the same one),
+    /// and its authored end follows the attack. The pose is planted
+    /// — feet set, no walk, no look-up — except the `_UP` variants,
+    /// which are the air poses and let the air body be. Three things
+    /// answer out of it:
+    ///
+    /// * a press of the attack key made inside a swing is remembered
+    ///   and answered at the row where one blow ends and its next
+    ///   begins — by the NEXT blow the state's rows write, or, when
+    ///   the state raises itself on a press (`FightSpec::
+    ///   chain_on_press`), by one more blow cycling the state's own
+    ///   blows in order; only a state that chains into nothing
+    ///   further keeps the press for `FIGHT_BUFFER_TICKS` after the
+    ///   chain, which is the same shape as the jump buffer below;
+    /// * the jump key and a step back away from the pose are answered
+    ///   by the player rather than the pose (`fight_gives_way`);
+    /// * and nothing else: the keys do not steer him while the pose
+    ///   runs, so a swing cannot be walked sideways.
+    fn step_fight_hand(&mut self, input: &StepInput, raw_use_held: bool) {
+        match self.fight_phase {
+            1 => {
+                if self.fight_gives_way(input) {
+                    self.end_fight();
+                    log::info!("the swing gives way: the key answers, not the pose");
+                } else {
+                    self.fight_elapsed += 1;
+                    self.fight_atk -= 1;
+                    if self.fight_atk <= 0 {
+                        // The rows of THIS blow are done. A waiting
+                        // press and a state that raises itself on one —
+                        // `A_FIGHT(x)=K_FIRE`, written at row `x`, any
+                        // row of the attack already running — answer
+                        // each other here, at the row where one blow
+                        // ends and its next begins: the pose goes on,
+                        // there is no sheathe in between, and the
+                        // picture is one animal swinging on and on
+                        // rather than attacks stitched together past a
+                        // bag. The chain cycles the blows the state's
+                        // OWN list writes — first one, second one,
+                        // first one again — because that pair IS its
+                        // attack animation, and repeating only the
+                        // last is one animal stuck on half its swing.
+                        // Asking is a PRESS (`fight_press_tick`), and for
+                        // the packa the key being DOWN as well: its
+                        // raiser is written at EVERY row of the running
+                        // state (`A_FG_PACKA(x)=K_FIRE`) and the
+                        // reference build matches such conditions against
+                        // the live key, not an edge (`ll_play.c::
+                        // live_bits_with`). The machete's record writes
+                        // the same line, so the data cannot tell a held
+                        // key from presses in series, and there the
+                        // player's word decides: one press per blow
+                        // (`chain_asked`, `FightSpec::chain_on_hold`).
+                        // ENGINE LAW is also the count: the record writes
+                        // its loop jump once (`[A_FIGHT]`'s `19,100,
+                        // GOTO 11` is followed by a plain `19,100`, so
+                        // its rows cycle twice and stop), and this engine
+                        // keeps cycling the authored blows as long as the
+                        // asking goes on. The weapon goes back to the bag
+                        // when it stops.
+                        if self.chain_asked(raw_use_held) {
+                            self.fight_blow =
+                                (self.fight_blow + 1) % self.fight_blows.len();
+                            self.fight_blow_runs += 1;
+                            self.fight_press_tick = NEVER;
+                            self.arm_blow();
+                            // A new blow may strike the same creature again;
+                            // a new swing is exactly what that means.
+                            self.fight_id += 1;
+                            if self.fight_variant != FightVariant::Up {
+                                self.vx = 0.0;
+                            }
+                        } else {
+                            // An air pose ends at itself — its own state
+                            // hands back to the jump — so no recovery
+                            // follows it.
+                            self.fight_phase = if self.fight_end > 0 { 2 } else { 0 };
+                            self.fight_elapsed = 0;
+                            if self.fight_phase == 0 && self.fight_press_tick != NEVER {
+                                self.fight_press_tick = self.tick;
+                            }
+                        }
+                    }
+                }
+            },
+            2 => {
+                if self.fight_gives_way(input) {
+                    // The sheathe gives way too: a player who wants the
+                    // machete back in the bag and his feet somewhere else
+                    // gets both, instead of standing with the weapon
+                    // raised while its rows run out.
+                    self.end_fight();
+                } else if self.chain_asked(raw_use_held) {
+                    // The sheathe answers a PRESS as well, and says so
+                    // itself: `[A_FIGHT_END]` raises `A_FIGHT(6)=
+                    // K_FIRE,K_F1` — the weapon coming straight back
+                    // out of the bag. Held-key or press-per-blow is the
+                    // same rule as between two blows (`chain_asked`).
+                    // The chain goes on — one more blow, next in the
+                    // cycle of the ones its own rows write — and the
+                    // hide that follows plays WHOLE (`fight_end_len`),
+                    // not with the rows this interrupted one had left:
+                    // the picture is another swing, not one half-sheathe
+                    // stitched to another.
+                    self.fight_phase = 1;
+                    self.fight_end = self.fight_end_len;
+                    self.fight_blow = (self.fight_blow + 1) % self.fight_blows.len();
+                    self.fight_blow_runs += 1;
+                    self.fight_press_tick = NEVER;
+                    self.arm_blow();
+                    self.fight_id += 1;
+                    if self.fight_variant != FightVariant::Up {
+                        self.vx = 0.0;
+                    }
+                } else {
+                    self.fight_elapsed += 1;
+                    self.fight_end -= 1;
+                    if self.fight_end <= 0 {
+                        self.fight_phase = 0;
+                        if self.fight_press_tick != NEVER {
+                            self.fight_press_tick = self.tick;
+                        }
+                    }
+                }
+            },
+            _ => {}
+        }
     }
 }
 
