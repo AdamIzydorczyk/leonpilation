@@ -2217,12 +2217,6 @@ impl Lion {
             self.wind_tool = None;
         }
 
-        // The departure (`A_ODLOT`, `seq=end`) — the level's ending, and
-        // the only state of his that no key of his own raises. Its rows
-        // say what it is: `lock` on every row until the `unlock` at row
-        // 20, `G=0,0` and `T=30,30`, so no part of the platformer is
-        // running — the body here is being carried, and it has one way
-        // out, its own length (`A_DEAD(32)=AC_BREAK_NEXT`).
         // One verb answers one tick: the first state that owns the tick
         // answers it alone, in the order the records raise them. The
         // clock and the rows stay out here — every step below counts
@@ -2230,27 +2224,12 @@ impl Lion {
         // count itself (the feed-scale law of `docs/engine-conventions.md`
         // keeps every `rows::` call naming its scale, and every such
         // call is the caller's).
-        if self.step_departure() {
-            return;
-        }
-        if self.step_deflation() {
-            return;
-        }
-        if self.step_departed() {
-            return;
-        }
-
-        if self.step_swim(terrain) {
-            return;
-        }
-
-        if self.step_chisel() {
-            return;
-        }
-
-        if self.step_walkman(input) {
-            return;
-        }
+        if self.step_departure() { return; }
+        if self.step_deflation() { return; }
+        if self.step_departed() { return; }
+        if self.step_swim(terrain) { return; }
+        if self.step_chisel() { return; }
+        if self.step_walkman(input) { return; }
 
         self.step_hit();
 
@@ -2279,34 +2258,7 @@ impl Lion {
 
         self.step_move(terrain, world_w);
 
-        // Into the water. The lion's own states carry this, not the
-        // level: seven of them (`A_WALK`, `A_JUMP`, `A_JUMP_S`,
-        // `A_PRE_JUMP`, `A_FALL_DOWN`, `A_TURN`, `A_DRAP`) all declare
-        // `A_WPAD(1)=AC_ONAIR,AC_DRECT` — the ground query FAILING and
-        // the body inside the level's `DRECT` — and the reference build's
-        // reading of that raiser adds the second half of the gate,
-        // `[asker+0xc6] > 0`: moving DOWN. In ZARIA.01 the pool is roofed
-        // by its own bank shelf and floored by the stones the lion hops
-        // across, so what puts a body through that test at the authored
-        // box is a HOP THAT MISSES a stone — near side x 985..1114, past
-        // the stones x 1184..1340. The caller also offers the columns of
-        // the falls that still run (see `Water::extra`), which is what
-        // puts the same test at the top of them. The water itself never
-        // does anything.
-        if let Some(w) = self.water {
-            // The level's box keeps its states' gate: the ground query
-            // failing and the body moving down.
-            let in_the_pool = !self.grounded() && self.vy > 0.0 && w.region_at(self.x, self.y);
-            // A fall's column does not: it is water, not a surface, so it
-            // takes a body that lands in it and one that stands in it —
-            // which is what stops him standing on the head of a fall that
-            // runs. A body in the arc of a jump is the exception, and the
-            // level's route along the tops of its falls is why.
-            let in_a_column = w.column_at(self.x, self.y, self.in_jump);
-            if in_the_pool || in_a_column {
-                self.start_dive();
-            }
-        }
+        self.step_dive();
     }
 
     /// The departure (`A_ODLOT`, `seq=end`) — the level's ending, and
@@ -2602,6 +2554,37 @@ impl Lion {
                 self.launched = false;
                 self.launch_vx = 0.0;
                 self.in_jump = false;
+            }
+        }
+    }
+
+    /// Into the water. The lion's own states carry this, not the
+    /// level: seven of them (`A_WALK`, `A_JUMP`, `A_JUMP_S`,
+    /// `A_PRE_JUMP`, `A_FALL_DOWN`, `A_TURN`, `A_DRAP`) all declare
+    /// `A_WPAD(1)=AC_ONAIR,AC_DRECT` — the ground query FAILING and
+    /// the body inside the level's `DRECT` — and the reference build's
+    /// reading of that raiser adds the second half of the gate,
+    /// `[asker+0xc6] > 0`: moving DOWN. In ZARIA.01 the pool is roofed
+    /// by its own bank shelf and floored by the stones the lion hops
+    /// across, so what puts a body through that test at the authored
+    /// box is a HOP THAT MISSES a stone — near side x 985..1114, past
+    /// the stones x 1184..1340. The caller also offers the columns of
+    /// the falls that still run (see `Water::extra`), which is what
+    /// puts the same test at the top of them. The water itself never
+    /// does anything.
+    fn step_dive(&mut self) {
+        if let Some(w) = self.water {
+            // The level's box keeps its states' gate: the ground query
+            // failing and the body moving down.
+            let in_the_pool = !self.grounded() && self.vy > 0.0 && w.region_at(self.x, self.y);
+            // A fall's column does not: it is water, not a surface, so it
+            // takes a body that lands in it and one that stands in it —
+            // which is what stops him standing on the head of a fall that
+            // runs. A body in the arc of a jump is the exception, and the
+            // level's route along the tops of its falls is why.
+            let in_a_column = w.column_at(self.x, self.y, self.in_jump);
+            if in_the_pool || in_a_column {
+                self.start_dive();
             }
         }
     }
