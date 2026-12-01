@@ -2248,44 +2248,7 @@ impl Lion {
             return;
         }
 
-        // The Walkman. All three of its states run `F=0,0 G=0,0`, like the
-        // water and the rock: the platformer's laws are not running and
-        // the motion is entirely in the rows, so nothing here moves him.
-        // Two things end the wait, and both are the player's — a key of
-        // any kind stands him up (the reading of the state's own `|K_ANY`,
-        // and the only one that cannot trap him in a pose the level gave
-        // no length to), and being hit hands him to `A_DOSTAL`, the
-        // reaction every one of his states raises. Canceling into the
-        // stand-up rather than out of the pose is his art's doing: the
-        // frames he is on have him sitting, and the only ones that put him
-        // back up are `[A_BOR_END]`'s.
-        if let Some(phase) = self.walkman {
-            let asked_to_go = input.push != 0
-                || input.up
-                || input.down
-                || input.jump_pressed
-                || input.use_pressed
-                || input.use_held
-                || input.throw_pressed
-                || input.equip_pressed;
-            self.walkman = if self.hit_ticks > 0 || !self.grounded() {
-                None
-            } else {
-                match phase {
-                    Walkman::Sitting(_) if asked_to_go => {
-                        Some(Walkman::Ending(self.walkman_end_rows))
-                    }
-                    Walkman::Sitting(1) => Some(Walkman::Playing(0)),
-                    Walkman::Sitting(t) => Some(Walkman::Sitting(t - 1)),
-                    Walkman::Playing(_) if asked_to_go => {
-                        log::debug!("the radio is put away because he asked");
-                        Some(Walkman::Ending(self.walkman_end_rows))
-                    }
-                    Walkman::Playing(t) => Some(Walkman::Playing(t + 1)),
-                    Walkman::Ending(1) => None,
-                    Walkman::Ending(t) => Some(Walkman::Ending(t - 1)),
-                }
-            };
+        if self.step_walkman(input) {
             return;
         }
 
@@ -2964,6 +2927,50 @@ impl Lion {
                 // arm at its own `m` word.
                 self.chisel_ticks = z.pass_ticks;
             }
+            return true;
+        }
+        false
+    }
+
+    /// The Walkman. All three of its states run `F=0,0 G=0,0`, like the
+    /// water and the rock: the platformer's laws are not running and
+    /// the motion is entirely in the rows, so nothing here moves him.
+    /// Two things end the wait, and both are the player's — a key of
+    /// any kind stands him up (the reading of the state's own `|K_ANY`,
+    /// and the only one that cannot trap him in a pose the level gave
+    /// no length to), and being hit hands him to `A_DOSTAL`, the
+    /// reaction every one of his states raises. Canceling into the
+    /// stand-up rather than out of the pose is his art's doing: the
+    /// frames he is on have him sitting, and the only ones that put him
+    /// back up are `[A_BOR_END]`'s.
+    fn step_walkman(&mut self, input: &StepInput) -> bool {
+        if let Some(phase) = self.walkman {
+            let asked_to_go = input.push != 0
+                || input.up
+                || input.down
+                || input.jump_pressed
+                || input.use_pressed
+                || input.use_held
+                || input.throw_pressed
+                || input.equip_pressed;
+            self.walkman = if self.hit_ticks > 0 || !self.grounded() {
+                None
+            } else {
+                match phase {
+                    Walkman::Sitting(_) if asked_to_go => {
+                        Some(Walkman::Ending(self.walkman_end_rows))
+                    }
+                    Walkman::Sitting(1) => Some(Walkman::Playing(0)),
+                    Walkman::Sitting(t) => Some(Walkman::Sitting(t - 1)),
+                    Walkman::Playing(_) if asked_to_go => {
+                        log::debug!("the radio is put away because he asked");
+                        Some(Walkman::Ending(self.walkman_end_rows))
+                    }
+                    Walkman::Playing(t) => Some(Walkman::Playing(t + 1)),
+                    Walkman::Ending(1) => None,
+                    Walkman::Ending(t) => Some(Walkman::Ending(t - 1)),
+                }
+            };
             return true;
         }
         false
