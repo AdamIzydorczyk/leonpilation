@@ -3471,8 +3471,8 @@ impl Game {
 
     /// The level is over and its ending has been seen — and a game
     /// that frames its levels keeps its chain (ROADMAP v0.2, the
-    /// user's shape of 2026-11-30): the NEXT level the registry
-    /// lists after this one starts, and where the registry lists
+    /// user's shape of 2026-11-30): the NEXT level the catalog
+    /// lists after this one starts, and where the catalog lists
     /// none, the MAIN MENU takes the run. With only ZARIA.01
     /// registered there is no next today — the journal's own
     /// "Skipped until the menu and ZARIA.02 exist", now answered by
@@ -5901,7 +5901,7 @@ fn main() -> std::process::ExitCode {
     let game_frame = opens_with_the_frame(&args);
     // Which level the run loads is the catalog's answer, not a
     // string baked into `Args` (P4): `--assets` already names a raw
-    // bundle; otherwise `--level`'s slug, or the registry's own
+    // bundle; otherwise `--level`'s slug, or the catalog's own
     // default, decides — once, here, so every consumer downstream
     // (the offscreen `--shot` included) sees the same bundle.
     if args.assets.is_none() {
@@ -9057,7 +9057,7 @@ mod tests {
         assert!(!game.done(), "the level's own ending outranks the step count");
     }
 
-    /// The menu is the catalog (P5 task 2, the registry law): the
+    /// The menu is the catalog (P5 task 2, the catalog law): the
     /// rows are exactly the listed levels — names, bundles, cards —
     /// in the order the file has them, and the cursor's law is the
     /// `menu` module's. Built through the real renderer only to
@@ -9161,10 +9161,10 @@ mod tests {
     }
 
     /// The chain edge of a win, with only one level registered (P5):
-    /// the ending has been seen, the registry lists nothing after
+    /// the ending has been seen, the catalog lists nothing after
     /// ZARIA.01, so the MAIN MENU takes the run — the journal's
     /// "Skipped until the menu and ZARIA.02 exist", now answered by
-    /// the half that exists. (The registry's ORDER itself — next for
+    /// the half that exists. (The catalog's ORDER itself — next for
     /// first, none for last — is the `levels::next` unit test.)
     #[test]
     fn a_finished_level_with_no_next_returns_to_the_menu() {
@@ -9179,7 +9179,7 @@ mod tests {
         game.level_chain_on();
         assert!(
             matches!(game.run, RunState::Menu(_)),
-            "no next in the registry: the menu lists what CAN be played"
+            "no next in the catalog: the menu lists what CAN be played"
         );
         // And the menu it returns to still works: the same level the
         // run just finished stands there, startable again.

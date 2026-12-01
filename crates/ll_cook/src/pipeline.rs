@@ -2015,7 +2015,7 @@ mod tests {
     }
 
     /// The chapter table is DATA (P6): the law file sits beside the
-    /// game's level registry, and a new chapter owning its tune edits
+    /// game's level catalog, and a new chapter owning its tune edits
     /// that file, not Rust. This pins the file's rows to the shipped
     /// law — the exact table the Rust `death_tune` held — including
     /// the longest-prefix order (KADMAR2 before KADMAR) and the

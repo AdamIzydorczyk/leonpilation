@@ -283,8 +283,8 @@ mod tests {
     /// middle, and nothing else. This pins the DSL's copy of the key law —
     /// the `StepInput` it feeds the physics. The KEYBOARD's copy (the
     /// `KeyCode`→latch arms in `on_key`) needs a live winit window and is
-    /// NOT pinned here; that gap is on the P4 task in REFACTOR-PLAN, where
-    /// the map is extracted and that half gets its table. What this test
+    /// NOT pinned here; it is covered at the process boundary instead, by the
+    /// windowed flow tests. What this test
     /// holds is the shared contract: the field footprint per intent that
     /// both copies must feed. Each row names the matching keyboard binding:
     /// `w`/`a` = the walk keys, `j` = Space (the only jump key: press once,

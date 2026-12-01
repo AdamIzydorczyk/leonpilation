@@ -52,7 +52,7 @@ fi
 # find (no film, no walls, no sounds, no music) — that is exactly the
 # phrase the ROADMAP forbids. On success the cooked bundle stays at
 # $COOKED_BUNDLE for a recipe whose routes run against it (a level not
-# in the registry has no other home); `needs_bundle=1` marks those
+# in the catalog has no other home); `needs_bundle=1` marks those
 # recipes, and their routes skip, announced, when no tree means no cook.
 WORK=""
 COOKED_BUNDLE=""

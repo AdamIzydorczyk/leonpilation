@@ -22,10 +22,10 @@
 //! screens ride the same mechanism (`MAPKA.MOD`, `LOOSER.MOD`); this
 //! build shows neither, so only the death tune is carried.
 //!
-//! The file sits beside the game's level registry
+//! The file sits beside the game's level catalog
 //! (`assets_cooked/levels.ron`): that one lists the levels the game
 //! runs, this one says how the cook reads each chapter. Adding a
-//! level = its data + one registry entry + its accept recipe; a new
+//! level = its data + one catalog entry + its accept recipe; a new
 //! chapter owning its own tune edits this file, not Rust.
 
 use std::path::Path;

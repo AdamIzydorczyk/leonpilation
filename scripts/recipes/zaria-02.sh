@@ -1,6 +1,6 @@
 # The accept recipe for ZARIA.02 (scripts/accept.sh), the seam proof
 # of REFACTOR-PLAN P6: the level is COOKED and accepted through its
-# data and this recipe only — one registry entry away from playable,
+# data and this recipe only — one catalog entry away from playable,
 # which is deliberately not taken yet (its new animals — snake,
 # crocodile, lichen, parrot — are v0.3's gameplay, and the menu
 # lists only what it can play). Routes run against the bundle this
