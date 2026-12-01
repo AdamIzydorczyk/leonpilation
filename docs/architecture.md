@@ -159,8 +159,7 @@ The seams that matter, as the code states them:
 
 - `lib.rs`, the engine's root, holds three cooperating structures and
   the state table.
-  `Args` is the launch surface (the truth of every flag — invent no
-  others). `App` owns the window, the renderer, the shared textures, the
+  `App` owns the window, the renderer, the shared textures, the
   `KeyMap`, and the resolved `config::Launch`; it outlives every level.
   `World` owns one level's state — the lion, terrain, camera, creatures,
   gadgets, items, sound — and is the unit that loads and unloads whole
@@ -170,7 +169,9 @@ The seams that matter, as the code states them:
   fixed 120 Hz step; the picture advances by steps counted off the
   simulation, never by wall clock (that frame-rate law is stated once, in
   `engine-conventions.md`).
-- `config.rs` resolves every knob in one order — code default, then the
+- `config.rs` carries the launch surface — `Args`, the truth of every
+  flag (invent no others), its value parsers and the spawn choice — and
+  resolves every knob in one order — code default, then the
   `--config` file, then the command line. `keymap.rs` is the data table of
   what a key can mean; `inputs.rs` feeds the same step input the keyboard
   would for `--script` scenarios.
@@ -381,10 +382,11 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   (`config.rs`, `keymap.rs`, `levels.ron`); the menu, the boot chain, and
   the death and level-end hand-backs; the level seam as a green test.
 - Planned, not fact: the split of the engine root. `App`, `World`,
-  `Game`, `RunState`, and `Args` still live in `lib.rs`, the engine
+  `Game`, and `RunState` still live in `lib.rs`, the engine
   root, alongside the frame loop and the root test module; moving them
-  out to `config.rs`, `harness.rs`, `state.rs`, `flow.rs`, `world.rs`,
-  and `present.rs` is Phase D, not run yet. It lands as **flat module
+  out to `harness.rs`, `state.rs`, `flow.rs`, `world.rs`,
+  and `present.rs` is Phase D, not run yet (`config.rs` took the launch
+  surface on 2026-12-01). It lands as **flat module
   files** — the old **directory** spelling (`app/`, `state/`, `level/`)
   was retired as the target on 2026-12-01 (dated JOURNAL entry), and
   the families this doc draws are its achieved form of P1–P3 plus the

@@ -7,7 +7,8 @@
 //! they can never disagree about it.
 
 use crate::assets::LevelAssets;
-use crate::{Args, world_size};
+use crate::config::Args;
+use crate::world_size;
 use ll_render::{DrawRect, aspect_fit};
 
 /// The picture's shape: 16:9, static — the game's, never the

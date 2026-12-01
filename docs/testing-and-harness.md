@@ -4,7 +4,7 @@ Two halves, one tool. The first half is how-to: runnable recipes that drive
 the game from the shell (`cargo run -p ll_game …`, from the workspace root)
 and check the level's behaviour — the live scenarios, the stills, the two
 harness suites. The second half is reference: the `--script` DSL and every
-launch flag of `ll-game`, mirroring `Args` in `crates/ll_game/src/lib.rs`.
+launch flag of `ll-game`, mirroring `Args` in `crates/ll_game/src/config.rs`.
 
 ## The rules every harness run follows
 
@@ -437,7 +437,7 @@ t<s>  the throw: one press at the step's start, nothing held — the
 
 ## Harness flags (reference)
 
-The truth is `Args` in `crates/ll_game/src/lib.rs`; flags marked
+The truth is `Args` in `crates/ll_game/src/config.rs`; flags marked
 *hidden* are hidden from `--help` but real and documented here. Underscores
 in a field name become dashes (`dry_falls` → `--dry-falls`). Precedence
 for anything a `--config` file can also name: code default → file → flag.

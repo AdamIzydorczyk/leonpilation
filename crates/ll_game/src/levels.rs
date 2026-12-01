@@ -75,7 +75,7 @@ pub fn next<'a>(catalog: &'a Catalog, current: &Path) -> Option<&'a Level> {
 /// `--level` slug, else the catalog's own default. A named slug the
 /// catalog doesn't have is refused with what IS known, not run as a
 /// guess (`api-parse-dont-validate`).
-pub fn bundle(args: &crate::Args, catalog: &Catalog) -> Result<PathBuf, String> {
+pub fn bundle(args: &crate::config::Args, catalog: &Catalog) -> Result<PathBuf, String> {
     if let Some(path) = &args.assets {
         return Ok(path.clone());
     }
@@ -92,7 +92,7 @@ pub fn bundle(args: &crate::Args, catalog: &Catalog) -> Result<PathBuf, String> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Args;
+    use crate::config::Args;
     use clap::Parser;
 
     fn catalog() -> Catalog {

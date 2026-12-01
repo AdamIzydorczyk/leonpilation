@@ -347,11 +347,19 @@ Never `#[path]` — the default layout is the convention.
 
 With D0 taken, the rest of this phase is the split itself.
 
-- [ ] **D1** `Args` (88-284), `parse_wh`/`parse_xy`/`parse_item`,
+- [x] **D1** `Args` (88-284), `parse_wh`/`parse_xy`/`parse_item`,
   `spawn_point` → `config.rs` (matching `ll_cook`'s `cli.rs`). Update
   AGENTS.md's "the truth is `Args` in `crates/ll_game/src/main.rs`" and the
   flag table's home in `docs/testing-and-harness.md` in the same commit.
   ~300 lines. `refactor[game][config]: the launch surface lives with the configuration`
+  (Landed 2026-12-01: ~250 lines moved — the `Args` block (the C4 move
+  put it at lib.rs 93-342), its parse helpers, `spawn_point`, and the
+  `impl Args { bundle }` block that belongs to the type; the test
+  `spawn_arg_parses_a_world_point` moved with the code it tests, into
+  `config.rs`'s module tests. Fields gained `pub(crate)` (the struct's
+  home changed — behaviour none). AGENTS.md and the flag table now name
+  `config.rs`; architecture.md's seam list moves the launch-surface
+  sentence to the `config.rs` bullet. 398 tests before and after.)
 - [ ] **D2** `sim_target`, `run_shot`, `done` → `harness.rs`;
   `docs/testing-and-harness.md` names the new home. ~200 lines.
   `refactor[game][harness]: the measurement path out of the frame loop`

@@ -91,7 +91,7 @@ Set up once: `git config core.hooksPath .githooks`
 
 ## Don't
 
-- Don't invent CLI flags — the truth is `Args` in `crates/ll_game/src/lib.rs`.
+- Don't invent CLI flags — the truth is `Args` in `crates/ll_game/src/config.rs`.
 - Don't touch windowed tests without the one-window convention (`GAME_RUN`
   mutex) and the no-display skip.
 - Don't branch for feature work; everything lands on `main`.

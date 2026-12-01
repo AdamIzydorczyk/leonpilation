@@ -13,7 +13,6 @@
 //! R resets the lion; +/- change zoom; M hushes or restores the level's
 //! tune; Esc quits.
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::time::Instant;
 
 use anyhow::Result;
@@ -56,7 +55,7 @@ pub mod view;
 
 use assets::LevelAssets;
 use combat::{FightKit, load_fight, start_fight, step_fight};
-use config::{Audio, Launch};
+use config::{Args, Audio, Launch, spawn_point};
 use creatures::{Creature, Phase};
 use entities::{
     BALLOON_ENERGY, Balloon, Crown, SurpriseBox, WindUp, chisel_pass,
@@ -89,257 +88,6 @@ use rows::Tempo;
 use terrain::Terrain;
 use thrown::{FLIGHT_GUARD, THROW_ARM, ThrowRecord, Thrown};
 use view::{cam_view, frame_for, whole_level};
-
-#[derive(Clone, Parser)]
-#[command(name = "ll-game", about = "Lew Leon engine — ZARIA.01 vertical slice")]
-pub struct Args {
-    /// Cooked level bundle directory, raw: a bundle registered or
-    /// not (the harness's door). The one level this game used to
-    /// default to lives in the catalog now — `--level` picks a slug
-    /// from `assets_cooked/levels.ron`, and silence takes that
-    /// file's own default (`levels`). An `--assets` given here wins
-    /// over both.
-    #[arg(long)]
-    assets: Option<PathBuf>,
-    /// Which registered level to run: a slug from
-    /// `assets_cooked/levels.ron`. Unknown slugs are refused with
-    /// the names the catalog does have.
-    #[arg(long, value_name = "SLUG")]
-    level: Option<String>,
-    /// The game's own source-data directory, where the boot screens
-    /// (`LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS` — `menu::chain`) stand
-    /// as raw films: they belong to the GAME, not to a level bundle,
-    /// so the cook never carried them. The name mirrors `ll-cook`'s
-    /// own `--data`. It is the one place the launch reads the
-    /// originals directly — `data/` is a gitignored local copy of the
-    /// game (docs/provenance.md has their hashes), so on a machine
-    /// without one, aim this at its `LEO/` directory or run with no
-    /// boot screens: `--data` pointed at an empty directory runs the
-    /// launch with no boot screens.
-    #[arg(long, value_name = "DIR", default_value = "data", hide = true)]
-    data: PathBuf,
-    /// Key-map file (RON): rebinds the game's key actions by name —
-    /// the actions and their shipped defaults are the data table in
-    /// `keymap`, and an action the file does not name keeps its
-    /// default binding. (P4: the key map is data, and this file is
-    /// the door; more launch configuration arrives through the same
-    /// one.)
-    #[arg(long, value_name = "PATH")]
-    config: Option<PathBuf>,
-    /// Exit after this many FRAMES shown (automated verification). The
-    /// frame loop is driven by the window, so this is a wall-clock
-    /// bound: what it runs is a scenario's worth of physics, give or
-    /// take a frame. `--steps` is the one that pins the simulation.
-    #[arg(long)]
-    frames: Option<u64>,
-    /// Exit after exactly this many physics steps of the fixed 120 Hz
-    /// step. With `--script` (whose keys are read per step) that makes
-    /// a scenario and its `--shot` reproducible to the frame: what the
-    /// picture shows at step N is the same in every run.
-    #[arg(long)]
-    steps: Option<u64>,
-    /// Initial zoom: screen pixels per world pixel. The default is
-    /// `config::DEFAULT_ZOOM`; the config file's `zoom` sits between
-    /// the two — a flag always wins (see `config::Launch`).
-    #[arg(long)]
-    zoom: Option<f32>,
-    /// Start with the ground overlay visible.
-    #[arg(long)]
-    ground: bool,
-    /// Skip the background layers (plan*/backdrop) entirely — a test
-    /// aid for checking placements, collision and the ground line
-    /// without anything painted behind them. `B` toggles it live.
-    #[arg(long)]
-    no_bg: bool,
-    /// Debug: synthesize walking right (no keyboard needed).
-    #[arg(long, hide = true)]
-    auto_walk: bool,
-    /// Scripted input scenario for reproducible live tests (no
-    /// keyboard): comma-separated steps `w<a>`/`a<a>`/`i<a>` (walk
-    /// right/left/idle for <a> seconds) and `j<a>` (jump, key held
-    /// <a>). Example — ride the opening catapult to the ladder:
-    /// --script "w0.4,i0.2,j0.55,i2.5,w1.5". The run exits when
-    /// the scenario plus a 2 s settle is done; combine with --shot
-    /// to save the final frame.
-    #[arg(long, value_name = "DSL")]
-    script: Option<String>,
-    /// Start the lion at this world position (feet at y) instead of
-    /// the level spawn — scenario tests can begin at the interesting
-    /// spot instead of replaying the whole opening chain. Combine
-    /// with --script/--shot.
-    #[arg(long, value_name = "X,Y", value_parser = parse_xy)]
-    spawn: Option<(i32, i32)>,
-    /// Test aid: start the level holding these things (`stick`,
-    /// `pickaxe`, `machete`, `packa`, `coconut`, comma separated). A
-    /// mechanism the level only reaches after a long walk still has to be
-    /// verifiable from one command, like every other scenario here.
-    #[arg(long, value_name = "ITEM", value_parser = parse_item, value_delimiter = ',', hide = true)]
-    give: Vec<ItemKind>,
-    /// Test aid: what the level's question-mark boxes hand over, named
-    /// instead of drawn. A box otherwise draws at random from the
-    /// effects this level can honour (`powerups::Effect::pool`), so a
-    /// scenario that checks one of them asks for it by name here.
-    #[arg(long, value_name = "EFFECT", value_parser = Effect::parse, hide = true)]
-    power: Option<Effect>,
-    /// Test aid: start the level under this effect instead of waiting
-    /// for a box to hand it over. What an effect DOES has to be
-    /// verifiable from one command like every other scenario here, and
-    /// a box's draw is not a reproducible way to get one.
-    #[arg(long, value_name = "EFFECT", value_parser = Effect::parse, hide = true)]
-    under: Option<Effect>,
-    /// Test aid: fix the order the question-mark boxes draw in. The
-    /// draw is a seeded sequence, so a run of boxes is reproducible
-    /// from the command line like every other scenario here.
-    #[arg(long, value_name = "SEED", hide = true)]
-    seed: Option<u64>,
-    /// Test aid: start the level with this much life (0…100). The
-    /// level's own number is its `manifest.gameplay` — every shipped
-    /// level says the full 100 the original lands at level start; a
-    /// balloon only answers below full, and so does the head in the
-    /// interface, so the number has to be reachable from one command
-    /// like every other scenario here.
-    #[arg(long, value_name = "ENERGY", hide = true)]
-    energy: Option<f32>,
-    /// Test aid: start the level with this many of the lives the
-    /// interface counts (the shipped count is the level's, 5), so
-    /// the LAST life and the frame that follows it (P5: the main
-    /// menu) are a scenario and not an errand through the level.
-    /// A count past the shipped maximum (9) is taken as given; past
-    /// it the level's extra-life rewards simply buy nothing, which
-    /// is that law, not this flag's.
-    #[arg(long, value_name = "LIVES", hide = true)]
-    lives: Option<u32>,
-    /// Test aid: frame the game with its title film even for a
-    /// `--script`/`--steps` run, so the opening can be walked from
-    /// one command without a player at the keys.
-    #[arg(long, hide = true)]
-    films_always: bool,
-    /// Test aid: how fast the water of a running fall runs down its
-    /// column, px/s — game feel is judged in the window, so it is
-    /// settable from the command line. The level's own number is its
-    /// `manifest.gameplay` (cooked at the art's own pattern,
-    /// `mechanics::COLUMN_SPEED_PX_PER_S`); this asks for one run.
-    #[arg(long, value_name = "PX_PER_S", hide = true)]
-    water_speed: Option<f32>,
-    /// Test aid: start with every waterfall of the level already closed,
-    /// which is the state the three boulders reach once all three
-    /// stations have been worked. The lake's supply is then cut on the
-    /// first tick and whatever the level placed inside its water — the
-    /// two `RYBA`, the `PAJAK` at the foot of the falls — comes out of
-    /// it, so that part of the level is a scenario and not an errand.
-    /// The level can say so itself (`manifest.gameplay.dry_falls`);
-    /// this asks for one run, and `--dry-falls false` declines a
-    /// level that did say it.
-    #[arg(long, hide = true, num_args = 0..=1, default_missing_value = "true")]
-    dry_falls: Option<bool>,
-    /// Test aid: start the level with its ladders and ropes already let
-    /// down — the state the level's own trigger reaches (the fling onto
-    /// the opening ladder, a jump to a hanging rope). Climbing a rung has
-    /// to be checkable from one command like every other part of this
-    /// level, and on ZARIA.01 the route to the first rung runs through
-    /// the catapult. The level can say so itself
-    /// (`manifest.gameplay.climbs_down`); this asks for one run, and
-    /// `--climbs-down false` declines a level that did say it.
-    #[arg(long, hide = true, num_args = 0..=1, default_missing_value = "true")]
-    climbs_down: Option<bool>,
-    /// The game's difficulty word, set. The original doubles every
-    /// question-mark box's authored `count=` when it is set
-    /// (`0x3e64e: mov eax,ds:0xa9ab4; test eax,eax; 0x3e657: add
-    /// ebx,ebx` — the flag is read out of the game's settings at
-    /// `0x5e75b`), and the instruction book's line for it is "on the
-    /// easy setting a box gives a second time". This engine has no
-    /// options screen, so the word is given here — and a level can
-    /// make it its own law (`manifest.gameplay.easy`); this asks for
-    /// one run, `--easy false` declines a level that did.
-    #[arg(long, hide = true, num_args = 0..=1, default_missing_value = "true")]
-    easy: Option<bool>,
-    /// Render one full-world still (every layer, object, the lion) to a
-    /// PNG and exit — no window, for checking placement.
-    #[arg(long, value_name = "PATH")]
-    shot: Option<PathBuf>,
-    /// With --shot: advance the creature simulation this many seconds
-    /// before capturing, to check movement headlessly.
-    #[arg(long, default_value_t = 0.0)]
-    sim: f32,
-    /// No sound. The level's own samples play through the machine's
-    /// output device by default, and a scenario run in a loop from the
-    /// shell does not have to be heard four times to be checked: this
-    /// is the switch for that, and it is also what a machine with no
-    /// output device gets anyway.
-    #[arg(long)]
-    mute: bool,
-    /// Frame the WHOLE level at once: the view is the level's own
-    /// rectangle, the camera cannot move past it, and it is drawn
-    /// inside the 16:9 picture at the level's own proportions — the
-    /// picture's margin takes the difference, nothing is stretched.
-    /// This is what a fullscreen did by accident before the picture
-    /// got its own shape, and the user asked to keep it as a choice,
-    /// not as the default (2026-11-30: "i think that opening whole
-    /// world at once should also be option, but as parametr on run
-    /// not by defaul"). The zoom keys are idle in this mode: the
-    /// frame IS the level.
-    #[arg(long)]
-    world_view: bool,
-    /// Test aid: ask the window for this size instead of 1280×720. The
-    /// game's picture is 16:9 whatever shape the window has, so a
-    /// window of another shape (a fullscreen on a 16:10 panel, the
-    /// case the user reported) has to be reachable from one command to
-    /// be checked. With `--shot` the saved frame is then the WHOLE
-    /// window — the picture and the black margin beside it — because
-    /// that margin is what such a check is about.
-    #[arg(long, value_name = "W,H", value_parser = parse_wh, hide = true)]
-    window: Option<(u32, u32)>,
-}
-
-/// `--window W,H` value parser.
-fn parse_wh(s: &str) -> Result<(u32, u32), String> {
-    let (w, h) = s.split_once(',').ok_or_else(|| "expected W,H".to_owned())?;
-    let (w, h) = (
-        w.trim().parse::<u32>().map_err(|_| "bad W")?,
-        h.trim().parse::<u32>().map_err(|_| "bad H")?,
-    );
-    if w < 64 || h < 64 {
-        return Err("the window is at least 64x64".to_owned());
-    }
-    Ok((w, h))
-}
-
-/// `--spawn X,Y` value parser.
-fn parse_xy(s: &str) -> Result<(i32, i32), String> {
-    let (x, y) = s.split_once(',').ok_or_else(|| "expected X,Y".to_owned())?;
-    Ok((
-        x.trim().parse().map_err(|_| "bad X")?,
-        y.trim().parse().map_err(|_| "bad Y")?,
-    ))
-}
-
-/// `--give` value parser: the things the lion can be given, by the name
-/// the HUD shows them under — the tools, and the fruit he throws.
-fn parse_item(s: &str) -> Result<ItemKind, String> {
-    [
-        ItemKind::Machete,
-        ItemKind::Packa,
-        ItemKind::Pickaxe,
-        ItemKind::Stick,
-        ItemKind::Coconut,
-    ]
-    .into_iter()
-    .find(|k| k.label().eq_ignore_ascii_case(s))
-    .ok_or_else(|| format!("unknown tool {s}"))
-}
-
-/// Where the lion starts: the `--spawn` override (scenario tests
-/// begin at the spot under test — no need to replay the opening
-/// chain) or the authored level spawn.
-fn spawn_point(args: &Args, level: &LevelAssets) -> (f32, f32) {
-    args.spawn.map_or_else(
-        || {
-            let s = &level.manifest.level.spawn;
-            (s.x as f32, s.y as f32)
-        },
-        |(x, y)| (x as f32, y as f32),
-    )
-}
 
 /// The window side of a run: the window, the renderer that draws through it,
 /// the shared pictures, and the configuration the game was launched with. `App`
@@ -1463,17 +1211,6 @@ enum RunState {
     /// The ending has fully played (or the run was a measurement and
     /// never framed one): the window may go.
     Ended,
-}
-
-impl Args {
-    /// The bundle this run loads, always resolved by the time
-    /// anything reads it: `--assets` as given, or the catalog's
-    /// answer (`levels`) stamped into `main`.
-    fn bundle(&self) -> &std::path::Path {
-        self.assets
-            .as_deref()
-            .expect("the launch resolves the level before anything loads one")
-    }
 }
 
 impl Game {
@@ -8630,16 +8367,6 @@ mod tests {
         // is why only the first, unmirrored palm ever reacted.
         let flip = frame_box(pos, &f, true);
         assert!(flip.0 < 885.0 && 947.0 < flip.2);
-    }
-
-    #[test]
-    fn spawn_arg_parses_a_world_point() {
-        // `--spawn X,Y` lets a scenario start anywhere — the parser
-        // accepts clean and spaced points, rejects everything else.
-        assert_eq!(parse_xy("940,508"), Ok((940, 508)));
-        assert_eq!(parse_xy(" -12, 690 "), Ok((-12, 690)));
-        assert!(parse_xy("940").is_err());
-        assert!(parse_xy("a,b").is_err());
     }
 
     /// A PALMA placement as the cook writes it — only the fields the
