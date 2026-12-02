@@ -2221,6 +2221,229 @@ mod tests {
     /// A window-side picture at a known size and anchor, built by
     /// hand: the hit-test law is GEOMETRY, and the point it must never
     /// drift from is where `place`/`place_label`/`draw_word_pair`
+    /// stand the picture, not what any adapter uploaded.
+    fn art(w: u32, h: u32, anchor: [i32; 2]) -> Paint {
+        Paint { tex: ll_render::TexId::zero(), w, h, anchor }
+    }
+
+    /// The ONE empty screen paint: every part present at zero size, so
+    /// it answers nothing anywhere and a test may stand one real thing
+    /// in its place.
+    fn empty_screen() -> ScreenPaint {
+        let z = || art(0, 0, [0, 0]);
+        ScreenPaint {
+            plate: None,
+            form: None,
+            options: (0..menu::OPTION_ITEMS.len()).map(|_| z()).collect(),
+            option_labels: (0..menu::OPTION_ITEMS.len()).map(|_| None).collect(),
+            on: z(),
+            off: z(),
+            difficulty: ValuePaint { off: None, off_em: None, on: None, on_em: None },
+            yes_no: ValuePaint { off: None, off_em: None, on: None, on_em: None },
+            ok: None,
+            ok_em: None,
+            cancel: None,
+            cancel_em: None,
+            ok_word: z(),
+            cancel_word: z(),
+            bar_full: None,
+            bar_empty: None,
+            knob: None,
+            knob_em: None,
+            credits: vec![],
+        }
+    }
+
+    /// A map paint carrying these corner words over that screen.
+    fn map_paint(words: Vec<WordPaint>, screen: ScreenPaint) -> MenuPaint {
+        MenuPaint { back: None, words, arrows: vec![], invitation: None, pointer: None, screen }
+    }
+
+    /// Hit-testing, pinned ahead of the split (step 1): a click answers
+    /// exactly the rectangle the DRAWER covers. `inside` is half-open;
+    /// `art_rect` is `place`'s subtraction (top-left at −anchor);
+    /// `sheet_rect` centres a label on its spot and `below` stands it
+    /// one line under; `word_rect` moves a record word so its MIDDLE
+    /// stands on the row's spot, and `sheet_word_rect` centres the
+    /// sheet's word on the same spot. On those, `word_over` answers
+    /// the record's rectangle where the record is and the fallback
+    /// label's where it is not; `arrow_over` answers an arrow by its
+    /// WHOLE picture — pose and START word are one ask — and a label
+    /// arrow by its place at the fallback spot. No adapter, no
+    /// records: the rectangles are built by hand, and the test is that
+    /// ask and picture share one law.
+    #[test]
+    fn a_point_answers_exactly_the_rectangle_that_stands() {
+        // `inside` is half-open: the near edge belongs, the far edge
+        // belongs to the next rectangle — so two touching asks never
+        // both answer one point.
+        let r = (10.0, 20.0, 30.0, 40.0);
+        assert!(inside(r, [10.0, 20.0]) && inside(r, [39.99, 59.99]));
+        assert!(!inside(r, [9.99, 20.0]) && !inside(r, [40.0, 60.0]));
+
+        // `art_rect` is exactly what `place` covers: top-left at
+        // MINUS the anchor, size as drawn.
+        let p = art(40, 20, [-100, -50]);
+        assert_eq!(art_rect(&p), (100.0, 50.0, 40.0, 20.0));
+        assert!(inside(art_rect(&p), [100.0, 50.0]) && !inside(art_rect(&p), [140.0, 70.0]));
+
+        // A sheet label is CENTRED on its spot; `below` stands it one
+        // line under, exactly as `place_label` draws it.
+        let l = art(30, 10, [0, 0]);
+        assert_eq!(sheet_rect(&l, [100, 100], false), (85.0, 100.0, 30.0, 10.0));
+        assert_eq!(sheet_rect(&l, [100, 100], true), (85.0, 106.0, 30.0, 10.0));
+
+        // A record word on a screen row: the row's spot moves it only
+        // UP OR DOWN, its middle centred on the row's line, while x
+        // stays exactly where the record drew it — one pair's frames
+        // serve every row of their kind (`draw_word_pair`). The
+        // sheet's word centres on the spot itself.
+        let word = art(20, 10, [-3, -7]); // the record's place: x=3
+        let spot = [120, 90];
+        let wr = word_rect(&word, spot);
+        assert!(
+            (wr.0 - 3.0).abs() < 1e-3 && (wr.1 + 5.0 - 90.0).abs() < 1e-3,
+            "the word's middle on the row's line, its x at the record's place"
+        );
+        let sw = sheet_word_rect(&l, spot);
+        assert!(
+            (sw.0 + 15.0 - 120.0).abs() < 1e-3 && (sw.1 + 5.0 - 90.0).abs() < 1e-3,
+            "the sheet word's middle stands on the spot"
+        );
+
+        // `word_over`: the record's rectangle where the record is…
+        let words = vec![
+            WordPaint { plain: Some(art(30, 20, [-8, -4])), emphasis: None, label: art(10, 10, [0, 0]) },
+            WordPaint { plain: None, emphasis: None, label: art(40, 12, [0, 0]) },
+        ];
+        let paint = map_paint(words, empty_screen());
+        assert_eq!(Game::word_over([20.0, 10.0], &paint), Some(0), "the record word answers at its own rectangle");
+        assert_eq!(Game::word_over([50.0, 10.0], &paint), None, "and nothing outside it");
+        // …and the fallback label's at the fallback place where it is not.
+        let fb = sheet_rect(&paint.words[1].label, menu::FALLBACK_WORD_SPOTS[1], false);
+        assert_eq!(
+            Game::word_over([fb.0 + 20.0, fb.1 + 6.0], &paint),
+            Some(1),
+            "the corner with no record answers where its label STANDS"
+        );
+
+        // `arrow_over`: pose and START word are ONE ask — a point on
+        // either answers the same standing index…
+        let a = MenuPaint {
+            back: None,
+            words: vec![],
+            arrows: vec![ArrowPaint {
+                pose: Some(art(50, 30, [-60, -10])),
+                start: Some(art(40, 12, [-70, -50])),
+                name: None,
+                label: None,
+            }],
+            invitation: None,
+            pointer: None,
+            screen: empty_screen(),
+        };
+        assert_eq!(Game::arrow_over([70.0, 20.0], &a, &[0]), Some(0), "the pose answers");
+        assert_eq!(
+            Game::arrow_over([80.0, 55.0], &a, &[0]),
+            Some(0),
+            "and so does the START word — one picture, one ask"
+        );
+        // …and a chapter with no record answers at its label's place.
+        let la = art(44, 12, [0, 0]);
+        let a2 = MenuPaint {
+            arrows: vec![ArrowPaint { pose: None, start: None, name: None, label: Some(art(44, 12, [0, 0])) }],
+            ..a
+        };
+        let lr = sheet_rect(&la, menu::FALLBACK_ARROW_SPOTS[0], true);
+        assert_eq!(
+            Game::arrow_over([lr.0 + 2.0, lr.1 + 2.0], &a2, &[0]),
+            Some(0),
+            "a label arrow answers where its label stands"
+        );
+        assert_eq!(Game::arrow_over([lr.0 - 1.0, lr.1 + 2.0], &a2, &[0]), None, "and not beside it");
+    }
+
+    /// `item_over` on an OPCJE screen: a row answers by its label at
+    /// the sheet spot, by its AUTHORED label at the label column's
+    /// edge (NOT the sheet spot behind it), by its value pair where
+    /// that stands, and across a slider's whole track; the bottom
+    /// words answer as the rows past the switches, at the sheet
+    /// rectangles the drawer stands them at. Same law, same
+    /// rectangles — pinned ahead of the split.
+    #[test]
+    fn an_opcje_point_answers_its_row_by_what_the_drawer_stands() {
+        let mut screen = empty_screen();
+        // Every row carries a real sheet label (that is what the form
+        // stands when its record spells nothing); row 3 (JOYSTICK)
+        // also gets an AUTHORED label at the label edge and its
+        // TAK/NIE pair at the value spot.
+        screen.options = (0..menu::OPTION_ITEMS.len()).map(|_| art(50, 12, [0, 0])).collect();
+        screen.option_labels[3] = Some(art(60, 12, [0, 0]));
+        let on = art(24, 10, [-12, -5]);
+        screen.yes_no.on = Some(art(24, 10, [-12, -5]));
+        screen.ok_word = art(20, 10, [0, 0]);
+        screen.cancel_word = art(30, 10, [0, 0]);
+        let paint = map_paint(vec![], screen);
+
+        // A row's sheet label answers at its sheet rectangle — the
+        // centred spot the drawer stands it at, not the row origin.
+        let lr = sheet_rect(&paint.screen.options[1], menu::OPTION_ROWS[1], false);
+        assert_eq!(
+            Game::item_over([lr.0 + 1.0, lr.1 + 1.0], &paint, menu::Screen::Opcje),
+            Some(1),
+            "the sheet label's rectangle answers its row"
+        );
+        // The authored label answers where it STANDS — the label
+        // column's edge — as the drawer put it, not the sheet spot.
+        let er = art(60, 12, [0, 0]);
+        let e = menu::OPTION_LABEL_EDGE;
+        assert_eq!(
+            Game::item_over(
+                [e[0] as f32 - er.anchor[0] as f32 + 1.0, e[1] as f32 - er.anchor[1] as f32 + 1.0],
+                &paint,
+                menu::Screen::Opcje
+            ),
+            Some(3),
+            "the authored label answers at the edge it stands at"
+        );
+        // Its value pair answers where the pair stands: the word's
+        // middle on the row's value spot — `word_rect`, one law.
+        let vr = word_rect(&on, [menu::OPTION_VALUE_X, menu::OPTION_ROWS[3][1]]);
+        assert_eq!(
+            Game::item_over([vr.0 + 12.0, vr.1 + 5.0], &paint, menu::Screen::Opcje),
+            Some(3),
+            "the value word answers where it stands"
+        );
+        // A slider row is answered across its whole track — the bar,
+        // not a word (asked 2026-12-02: a slider is touched, not read),
+        // and only across it: past either end no row answers.
+        let [tx0, tx1, ty] = menu::OPTION_TRACKS[0];
+        assert_eq!(
+            Game::item_over([tx0 as f32 - 2.0, ty as f32], &paint, menu::Screen::Opcje),
+            Some(1),
+            "the bar's track answers its row"
+        );
+        assert_eq!(
+            Game::item_over([tx1 as f32 + 5.0, ty as f32], &paint, menu::Screen::Opcje),
+            None,
+            "past the track's far end nothing answers"
+        );
+        // The two bottom words are rows past the switches, answered at
+        // the sheet rectangles the drawer stands them at.
+        let rows = menu::OPTION_ITEMS.len() + menu::SCREEN_BUTTONS;
+        let ok_r = sheet_word_rect(&paint.screen.ok_word, menu::SCREEN_OK_ROW);
+        let cancel_r = sheet_word_rect(&paint.screen.cancel_word, menu::SCREEN_CANCEL_ROW);
+        assert_eq!(
+            Game::item_over([ok_r.0 + 1.0, ok_r.1 + 1.0], &paint, menu::Screen::Opcje),
+            Some(rows - menu::SCREEN_BUTTONS),
+            "OK answers as its row"
+        );
+        assert_eq!(
+            Game::item_over([cancel_r.0 + 1.0, cancel_r.1 + 1.0], &paint, menu::Screen::Opcje),
+            Some(rows - 1),
+            "and ANULUJ as the last"
+        );
+    }
     /// P5 task 1's promise end to end (offscreen, real renderer):
     /// the menu's answer to its confirm key is a PLAYING level —
     /// `World::load` through the standing window side, and the run
