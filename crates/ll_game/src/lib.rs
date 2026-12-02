@@ -1649,12 +1649,8 @@ pub fn run() -> std::process::ExitCode {
             }
         }
     }
-    let give = args.give.clone();
     let mut game = Game::empty(args);
     game.framed_start = game_frame;
-    for kind in &give {
-        game.world.inventory.add(*kind);
-    }
     let Ok(event_loop) = EventLoop::new() else {
         eprintln!("error: no display available");
         return std::process::ExitCode::FAILURE;

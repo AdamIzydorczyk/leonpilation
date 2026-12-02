@@ -435,6 +435,14 @@ impl World {
         // A scenario's opening power is raised with THIS level's
         // resolved properties, so `--tune effect_seconds=…` reaches it.
         wd.powers = start_powers(args.under, &wd.tunables);
+        // The scenario starts holding these things (`Args::give`),
+        // into THIS load's kit: the run's pre-level world is swapped
+        // away by a level load, so a kit added before it was never
+        // held (2026-12-02: the throw-and-climb scenario reached the
+        // rock holding only the starting machete).
+        for kind in &args.give {
+            wd.inventory.add(*kind);
+        }
         let level = assets::load(renderer, args.bundle())?;
         wd.water_tracks = build_water_tracks(&level);
         // The recorded run law is read at the door, once: a level
