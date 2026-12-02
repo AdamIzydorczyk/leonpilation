@@ -1323,12 +1323,28 @@ is done becomes a second, stale account of how things are — Phase B exists
 because the last plan was deleted without settling its citations, and A/B are
 paying for that now.
 
-- [ ] **I1** Re-run the measurements in §The register — the `git log` churn line
+- [x] **I1** Re-run the measurements in §The register — the `git log` churn line
   and `uvx lizard crates --languages rust` — and write the before/after into a
   `docs/JOURNAL.md` entry: `main.rs` 9,424 → N; oversized functions 59 → N;
   citations that point at a file which no longer exists → 0, with
   `scripts/refs-check.sh` (G2) as the instrument that proves it. A plan with no
   after-numbers is a claim, not a result.
+  (Landed 2026-12-02, all four numbers re-run with this file's own
+  instruments and written up in the dated JOURNAL entry of that day:
+  `main.rs` 9,424 → **9 lines** (the engine root is now `lib.rs` at
+  2,333 — C4 came before D, so the honest root number is 2,333, not the
+  ≤400 this file's definition of done wrote); the register's instrument
+  over CCN>20 or NLOC>60 in `src/` 59 → **60** (ll_format 10,
+  ll_render 4 unchanged; ll_game 35 → 35 as E2 recorded; ll_cook
+  10 → 11 by `extract_slices`, the slice writer J7 asked for), while
+  NLOC>100 falls 18 → **16** and CCN>40 8 → **6** (ll_game 5 → 3);
+  dangling citations 35 → **0**, `scripts/refs-check.sh` green over 107
+  files; pack 57.22 → **28.64 MiB**. Two honest gaps this box found,
+  both taken up by I3/I4: the definition of done's "no function over
+  CCN 40 in `ll_game`" is not met (three stand), and refs-check reads
+  only the hyphenated spelling of this plan's name, so the prose form
+  — "structure plan D7", thirteen code comments and three in
+  architecture.md — still points here.)
   Commit: `docs[repo]: the structure plan's measured outcome`
 - [ ] **I2** Every box that was **cancelled rather than done** gets its own
   dated JOURNAL entry: what was declined, why, and the trigger to reopen — the

@@ -10,6 +10,87 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — I1: the structure plan's after-numbers, measured with its own instruments
+
+The ask was Phase I box 1: re-run the measurement commands §The register
+printed, and write the before/after down. Every number below was re-run
+on this tree today, not copied from the plan. The instruments are the
+plan's own — `git log --format= --name-only | … | uniq -c | sort -rn`
+for churn, `uvx lizard==1.26.1 crates --languages rust` for functions,
+`git count-objects -vH` for the pack, `scripts/refs-check.sh` for
+citations.
+
+**The file: `main.rs` 9,424 lines → 9.** `crates/ll_game/src/main.rs`
+is `fn main() { ll_game::run() }`. C4 put the run frame in `lib.rs`
+before D ran, so the honest after-number for "the engine root" is
+`lib.rs`: **2,333 lines** — the frame loop, `App`, the `ApplicationHandler`
+impl, the key dispatch, and the twelve tests whose free helpers are
+root-owned — and everything D1–D9 assigned went to the 23 module files
+beside it. The definition of done's "≤ ~400 lines" was therefore
+answered by a move the plan named only in C4, not by the number it
+wrote; said plainly, the root is 2,333 lines and not 400, and that is
+the number the ratchet now holds (78 files, every one inside its row of
+`scripts/size-budget.tsv`; the largest file in the tree is `lion.rs` at
+3,381). Churn confirms the concentration is gone: `main.rs` still tops
+the historical table at **159 of 342** commits — the history is what it
+is — while its successor `lib.rs` carries 31 and the work that used to
+land in one file now lands in `lion.rs` (82, mostly pre-split),
+`creatures.rs` (48), `gadgets.rs` (23), `mechanics.rs` (22).
+
+**The functions: 59 → 60** over the register's definition (CCN>20 or
+NLOC>60) in `src/`. Per crate: `ll_format` 10 → 10 and `ll_render` 4 → 4,
+both the register's "leave it" rows, untouched; `ll_game` 35 → 35 — E2's
+`Lion::step` left that list (390 NLOC / CCN 131 → 25 / 11) and
+`step_climb` (74 / 29) joined it, exactly as E2 recorded; `ll_cook`
+10 → **11**, the one addition being `extract::extract_slices` (71
+NLOC), the slice writer J7 asked for to keep the format pins honest.
+Two of the register's other counts did move down: over **NLOC>100**
+in `src/` 18 → **16** (`ll_format` 3, `ll_cook` 5, `ll_render` 1,
+`ll_game` 7), and over **CCN>40** 8 → **6**: `ll_format` unchanged at 3,
+`ll_game` 5 → **3** (`Lion::step` and `on_key` left; `on_key`'s 67 is
+now 35 after D8 moved its three handlers to their owners). The
+definition of done's "no function over CCN 40 in `ll_game`" is **not
+met**: `creatures::step` 157/53 (its home is now the v0.3 roadmap —
+Phase I box 4), `step_fight` 276/70 (E1 paid the argument debt and left
+the branches, by that box's own words), `parse_key_name` 65/59. The
+`World::load` constructor (385 NLOC / CCN 38) stays one constructor by
+the archived plan's own law.
+
+**The citations: 35 → 0.** The audit found thirty-five citations of
+`REFACTOR-PLAN.md` in 23 live files and nineteen mentions of the ADR
+record in eight; today `scripts/refs-check.sh` answers `refs: every
+citation in 107 files resolves` and exits 0. Measuring this box also
+found a hole in that guardrail, and it is a real one: the check reads
+the hyphenated name `structure-plan`, while this plan is cited in prose
+as "structure plan D7" — that spelling stands in thirteen `crates/`
+comments and three places in `architecture.md`, all of them about to
+point at a deleted file. Box I3 removes those citations and widens the
+check to both spellings.
+
+**The pack: 57.22 MiB → 28.64 MiB.** `git count-objects -vH` today:
+`size-pack: 28.64 MiB`, in-pack 2,776, plus 669 loose objects (9.68
+MiB) that this plan's own ~70 commits left un-gc'd; `.git` is 40M on
+disk. J6's correction stands and is repeated here because the register
+was wrong: the six originals were **28.58 MiB — half the pack, not
+54.4 MiB and not 95%**, and "a few MiB" was never reachable while the
+bundle carries its films: of the 28.18 MiB of blob bytes left, 21.64
+MiB (77%) is `koniec.is` and `zaria1.is` riding ZARIA.01, kept twice by
+decision; everything that is this project is 5.2 MiB. `git log` for the
+six named paths answers nothing, `.gitignore` names those six and not
+`data/`, and `git ls-files data/` lists only `data/original/…`.
+
+**The gates the plan had to leave green:** `cargo test --workspace` is
+green at **400** `#[test]` functions (383 at the audit; J3, H4 and H5
+added pins), `cargo clippy --workspace --all-targets` is warning-free
+with the length lint on at the shared budget of 100, and
+`./scripts/golden.sh check` / `./scripts/accept.sh check` are
+byte-identical with both guardrail lines green inside the gate.
+
+The four numbers the plan asked for, in one line: `main.rs` 9,424 → 9
+lines (the engine root, `lib.rs`, 2,333); oversized functions 59 → 60;
+citations pointing at a file that no longer exists → 0, proved by
+`scripts/refs-check.sh`; pack 57.22 MiB → 28.64 MiB.
+
 ## 2026-12-02 — G1–G3: two guardrails in the gate, the length lint on with one budget; Phase G is closed
 
 The plan paid `main.rs` down from 9,424 lines and the lion's step from
