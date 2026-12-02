@@ -102,6 +102,11 @@ struct App {
     /// cache, kept between cuts like the shared textures above; which
     /// film is standing, if any, is `RunState`'s to say.
     film_tex: Option<(TexId, usize, usize)>,
+    /// The main map's uploaded pictures (`state::MenuPaint`), read
+    /// once from the game's own `ANIMACJE` records and kept between
+    /// menus like the shared textures: the map is the game's, not a
+    /// level's, and no reopening of it re-reads or re-uploads.
+    menu_paint: Option<state::MenuPaint>,
     /// The key map: what a physical key MEANS (`keymap` is the data
     /// table of the shipped bindings; `--config` rebinds the actions
     /// it names). Like the rest of this side it outlives every level:
@@ -128,6 +133,7 @@ impl App {
             debug_tex: None,
             black_tex: None,
             film_tex: None,
+            menu_paint: None,
             keys: KeyMap::defaults(),
             launch: Launch::default(),
         }
@@ -172,6 +178,7 @@ impl App {
             debug_tex: Some(debug_tex),
             black_tex: Some(black_tex),
             film_tex: None,
+            menu_paint: None,
             keys: KeyMap::defaults(),
             launch: launch.clone(),
         })
@@ -220,6 +227,7 @@ impl Game {
             frame_count: 0,
             script: None,
             run: RunState::Boot,
+            progress: Default::default(),
             framed_start: false,
         }
     }
@@ -266,15 +274,19 @@ impl Game {
             }
             // The menu owns the window and its keys mean the
             // selection — the shipped map read for this state
-            // (`menu`): the move keys move the cursor, the jump key
-            // (Space, its only shipped binding) starts, Escape quits.
-            // Nothing unmapped is heard here.
+            // (`menu`): LEFT/RIGHT step within the group the cursor
+            // stands in, UP/DOWN switch between the level arrows and
+            // the corner words, the jump key (Space, its only shipped
+            // binding) confirms, Escape quits. One key law, read by
+            // the state that owns the window — nothing unmapped is
+            // heard here.
             RunState::Menu(_) => {
                 if down && !event.repeat {
                     match self.app.keys.action(code) {
-                        Some(KeyAction::MoveUp) => self.menu_cursor(true),
-                        Some(KeyAction::MoveDown) => self.menu_cursor(false),
-                        Some(KeyAction::Jump) => self.start_selected(),
+                        Some(KeyAction::MoveLeft) => self.menu_cursor(false),
+                        Some(KeyAction::MoveRight) => self.menu_cursor(true),
+                        Some(KeyAction::MoveUp) | Some(KeyAction::MoveDown) => self.menu_mode(),
+                        Some(KeyAction::Jump) => self.menu_confirm(),
                         Some(KeyAction::Quit) => event_loop.exit(),
                         _ => {}
                     }

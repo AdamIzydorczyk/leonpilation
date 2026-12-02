@@ -68,6 +68,12 @@ pub(crate) struct Game {
     /// `win_film` flag (docs/archive/REFACTOR-PLAN.md P3); `RunState::Menu`
     /// (P5) is the state a framed launch stands on before and between levels.
     pub(crate) run: RunState,
+    /// How far this run has come — which levels it started, which it
+    /// finished, which it last stood on (`menu::Progress`, the map's
+    /// memory: it lives as long as the run and is written at the two
+    /// edges `start_level` and `level_chain_on`). No measurement ever
+    /// sees it; it is why the map can name its arrows and unlock them.
+    pub(crate) progress: menu::Progress,
     /// Recorded ONCE by `main`, before anything can move: this launch
     /// is the game starting itself — no level named, no scenario
     /// measured, no picture asked for. That is what opens with the
@@ -77,22 +83,53 @@ pub(crate) struct Game {
     pub(crate) framed_start: bool,
 }
 
-/// The green title card in view: the cooked still as one texture,
-/// its authored size (the original's 320×200 — the shape the card
-/// keeps in any window), and the seconds it has held. A still has
-/// no audio to end it, so the card's beat is this engine's, and
-/// any key cuts it short like every authored cut does.
 /// The menu in view: the entries the catalog lists (implemented =
-/// listed), each with its OWN picture uploaded where it carries one
-/// (`None` rows draw the game's black screen — index 0 of a card,
-/// the screen black itself), the cursor, and the seconds it has
-/// held: a still frame's only clock is the wall's, the same a title
-/// card keeps.
+/// listed — the arrows ARE that list, standing or not per
+/// [`menu::Progress`]), where the cursor stands (an index into the
+/// standing arrows, or into the corner words while `corners` says the
+/// keys walk those), and the seconds it has held: a still frame's
+/// only clock is the wall's, the same a title card keeps. The
+/// pictures it draws are the window side's — [`MenuPaint`], uploaded
+/// once and kept like the shared textures.
 pub(crate) struct MenuFrame {
     pub(crate) entries: Vec<menu::Entry>,
-    pub(crate) cards: Vec<Option<(TexId, u32, u32)>>,
     pub(crate) cursor: usize,
+    pub(crate) corners: bool,
     pub(crate) held: f32,
+}
+
+/// One picture uploaded for the map: its texture, its size, and the
+/// anchor point its record registered it by (`menu::Composed::anchor`
+/// — 0,0 for anything the letter sheet drew), so the map places it
+/// exactly where the records would have placed it.
+pub(crate) struct Paint {
+    pub(crate) tex: TexId,
+    pub(crate) w: u32,
+    pub(crate) h: u32,
+    pub(crate) anchor: [i32; 2],
+}
+
+/// One corner word: the plain variant, the emphasized one the records
+/// carry for the selection, and — because the map may never hide an
+/// option it can honour — a sheet-drawn label of the same word, which
+/// stands where the record art does not.
+pub(crate) struct WordPaint {
+    pub(crate) plain: Option<Paint>,
+    pub(crate) emphasis: Option<Paint>,
+    pub(crate) label: Paint,
+}
+
+/// The map's uploaded pictures: the island ground, one word per
+/// offered corner, one arrow per catalog entry and its name label,
+/// and the invitation word. `back` and the arrows are `None` where
+/// the container was not; the layout and the words stand regardless
+/// (see `menu` and `flow::paint_menu`).
+pub(crate) struct MenuPaint {
+    pub(crate) back: Option<(TexId, u32, u32)>,
+    pub(crate) words: Vec<WordPaint>,
+    pub(crate) arrows: Vec<Option<Paint>>,
+    pub(crate) labels: Vec<Paint>,
+    pub(crate) invitation: Option<Paint>,
 }
 
 pub(crate) struct TitleShow {

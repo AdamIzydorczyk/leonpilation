@@ -62,7 +62,7 @@ pub struct Args {
     #[arg(skip)]
     pub(crate) slug: Option<String>,
     /// The game's own source-data directory, where the boot screens
-    /// (`LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS` — `menu::chain`) stand
+    /// (`LOGO.IS`, `PRAWA.IS`, `INTRO_P.IS` — `menu::chain`) stand
     /// as raw films: they belong to the GAME, not to a level bundle,
     /// so the cook never carried them. The name mirrors `ll-cook`'s
     /// own `--data`. It is the one place the launch reads the

@@ -10,6 +10,45 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the menu is the game's own map, and the boot order is the original's
+
+Asked, on the day: the launch should open "first company logo, then law
+informations, than intro", and the main menu should be the original's —
+islands in the centre, the options' words in the corners, "arrow to
+first level with START, after first lauch other arrow with ZARIA level
+name, finishing levels unlock new arrows to next levels". Decided, on
+the binding order (playability and consistency above fidelity): the
+shape is built as asked, and where it contradicts a record that record
+is cited, not dropped. Three of its laws were already this engine's —
+the menu is exactly the catalog, the one key law read differently by
+the state that owns the window, the game's own films and pictures read
+raw from `--data` because no level owns them — and all three hold.
+The pictures asked for turned out to EXIST here as records: the
+`ANIMACJE` container's `MENU` block carries the island map
+(`BACK.PCX`, 320×200), the cursive corner words with plain/emphasized
+pairs, one red arrow per chapter (`LEVEL01…LEVEL11.SEQ`), verified
+against this repository's own readers 2026-12-02; the corners may
+offer exactly what the engine can honour, which today is `WYJSCIE`
+and `RESTART`. One earlier record IS overridden, and said plainly
+where it stands (roadmap v0.2's 2026-12-01 entry, "there is no letter
+sheet in the authored art, so the menu invents no text"): an
+invitation and level names the player cannot read are not playable,
+so this engine authors a 5×7 letter sheet in `menu.rs` and the map
+speaks. The boot order becomes LOGO → PRAWA → INTRO_P — what the user
+asked for, which was cross-checked the same day against the game's
+own records of its screens and found to be the order the original
+boots in; it is now this repository's own pin
+(`the_boot_chain_is_the_named_screens_that_exist`). Progress is
+`menu::Progress`, the run's memory, written at the two edges
+`start_level` and `level_chain_on`; it lives as long as the run, and
+persisting it is carried to the roadmap's owed work. The law as
+shipped is docs/architecture.md §Game flow; the dated shape went to
+docs/roadmap/v0.2.md. Pinned by `one_start_arrow_first_then_the_
+levels_own_arrows`, `finishing_a_level_unlocks_the_next_arrow`,
+`the_map_offers_only_what_it_can_honour`, `the_map_records_are_the_
+pictures_the_menu_claims`, `a_corner_of_wyjscie_lets_go_of_the_
+window`, `a_corner_of_restart_stands_the_run_back_on_its_level`.
+
 ## 2026-12-02 — a thrown fruit's number and a swing's number are two counts
 
 Asked, recording the first gameplay clip: a scene that throws a fruit at

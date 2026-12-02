@@ -16,14 +16,13 @@
 use std::time::Instant;
 
 use anyhow::Result;
-use ll_cook::manifest::Manifest;
 use ll_format::is;
-use ll_render::{Camera, FrameUnavailable, Sprite, SpriteMode, TexId};
+use ll_render::{Camera, FrameUnavailable, Sprite, SpriteMode};
 use winit::event_loop::ActiveEventLoop;
 
 use crate::config::Launch;
 use crate::inputs::Script;
-use crate::state::{Game, MenuFrame, RunState, TitleShow};
+use crate::state::{Game, MenuFrame, MenuPaint, Paint, RunState, TitleShow, WordPaint};
 use crate::view::{frame_for, whole_level};
 use crate::world::World;
 use crate::{App, films, levels, menu};
@@ -119,6 +118,14 @@ impl Game {
         // the bundle was opened with. A run with no slug is a raw
         // `--assets` bundle the catalog does not list: no place in the
         // order, so no next.
+        if let Some(slug) = self.app.args.slug.clone() {
+            // The ending HAS been seen — this is the one edge that
+            // knows it — so the level counts as finished for the map:
+            // its arrow stays, and the next level's unlocks (the
+            // user's shape, 2026-12-02: "finishing levels unlock new
+            // arrows to next levels").
+            self.progress.win(&slug);
+        }
         let next =
             self.app.args.slug.as_deref().and_then(|slug| {
                 levels::Catalog::load().ok().and_then(|catalog| levels::next(&catalog, slug).cloned())
@@ -273,14 +280,16 @@ impl Game {
         self.next_boot();
     }
 
-    /// Put the menu in front of the window: the list is read from
-    /// the catalog at that moment — what is playable right now, no
-    /// more and no less (`menu`) — and each listed level's own card
-    /// is uploaded where it carries one. An empty or unreadable
-    /// catalog is impossible at this point (`main` already answered
-    /// from it); a level whose card will not open keeps its row,
-    /// drawn black, because a listed level is playable whatever
-    /// picture it carries.
+    /// Put the GAME's own map in front of the window: the level list
+    /// is read from the catalog at that moment — what is playable
+    /// right now, no more and no less (`menu`) — and the map wears
+    /// its own pictures, read once from the game's `ANIMACJE` records
+    /// (`paint_menu`; the map is the game's, not a level's, so no
+    /// bundle carries it and no reopening re-reads it). An empty or
+    /// unreadable catalog is impossible at this point (`main` already
+    /// answered from it); a level whose arrow art will not read keeps
+    /// its arrow, drawn plain with its name, because a listed level
+    /// is playable whatever picture it carries.
     pub(crate) fn show_menu(&mut self) {
         let catalog = match levels::Catalog::load() {
             Ok(c) => c,
@@ -300,43 +309,93 @@ impl Game {
             .iter()
             .map(|l| menu::Entry { slug: l.slug.clone(), name: l.name.clone(), bundle: l.path.clone() })
             .collect();
-        // The card path is the level's own word (its manifest names
-        // it), read here without loading any level.
-        let cards: Vec<Option<(TexId, u32, u32)>> = entries
-            .iter()
-            .map(|e| {
-                let manifest = match std::fs::read_to_string(e.bundle.join("manifest.ron")) {
-                    Ok(t) => t,
-                    Err(_) => return None,
-                };
-                let png = ron::from_str::<Manifest>(&manifest).ok().and_then(|m| m.title.map(|t| t.png))?;
-                let img = match image::open(e.bundle.join(&png)) {
-                    Ok(i) => i.to_rgba8(),
-                    Err(_) => return None,
-                };
-                let (w, h) = img.dimensions();
-                let renderer = self.app.renderer.as_mut()?;
-                Some((renderer.upload_rgba(&format!("menu-{}", e.slug), w, h, &img.into_raw()), w, h))
-            })
-            .collect();
+        self.paint_menu(&entries);
         log::info!("the game's menu: {}", entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>().join(", "));
-        self.run = RunState::Menu(MenuFrame { entries, cards, cursor: 0, held: 0.0 });
+        self.run = RunState::Menu(MenuFrame { entries, cursor: 0, corners: false, held: 0.0 });
     }
 
-    /// The menu's frame: the game's black screen, the selected
-    /// level's OWN picture as large as fits (the film's `fit`, the
-    /// title card's presentation), and the selection framed by the
-    /// black texture drawn thin — blinking at the wall's slow beat
-    /// so a still screen still says WHERE it stands.
+    /// Read the map's records (`menu::read_art` — the game's own
+    /// `ANIMACJE`, read raw like the boot screens) and upload their
+    /// pictures ONCE, kept on `App` between menus like the shared
+    /// textures. The names the map must say — the levels' own names
+    /// and the invitation — are drawn here from the sheet `menu`
+    /// authored, so the corners and arrows keep their words even
+    /// where the container is not (the why of that sheet is the
+    /// `menu` module's head).
+    fn paint_menu(&mut self, entries: &[menu::Entry]) {
+        if self.app.menu_paint.is_some() {
+            return;
+        }
+        let art = menu::read_art(&self.app.args.data, entries.len());
+        if art.back.is_none() {
+            log::info!("no map art in {}: the map stands drawn plain", self.app.args.data.display());
+        }
+        let Some(renderer) = self.app.renderer.as_mut() else { return };
+        let up = |renderer: &mut ll_render::Renderer, name: &str, c: &menu::Composed| Paint {
+            tex: renderer.upload_rgba(name, c.w as u32, c.h as u32, &c.rgba),
+            w: c.w as u32,
+            h: c.h as u32,
+            anchor: c.anchor,
+        };
+        let back = art
+            .back
+            .as_ref()
+            .map(|(rgba, w, h)| (renderer.upload_rgba("menu-back", *w as u32, *h as u32, rgba), *w as u32, *h as u32));
+        // The corner words the RECORDS carry are the art; a label of
+        // the same word from the sheet stands where they do not, so
+        // the map never hides an option it can honour.
+        let words: Vec<WordPaint> = art
+            .words
+            .iter()
+            .enumerate()
+            .map(|(i, w)| WordPaint {
+                plain: w.plain.as_ref().map(|c| up(renderer, &format!("menu-word-{i}-plain"), c)),
+                emphasis: w.emphasis.as_ref().map(|c| up(renderer, &format!("menu-word-{i}-bold"), c)),
+                label: up(
+                    renderer,
+                    &format!("menu-word-{i}-label"),
+                    &menu::label(&menu::CORNERS[i].word().to_uppercase(), 2).expect("a corner word draws"),
+                ),
+            })
+            .collect();
+        let arrows = art
+            .arrows
+            .iter()
+            .enumerate()
+            .map(|(i, a)| a.as_ref().map(|c| up(renderer, &format!("menu-arrow-{i}"), c)))
+            .collect();
+        let labels = entries
+            .iter()
+            .enumerate()
+            .map(|(i, e)| {
+                up(
+                    renderer,
+                    &format!("menu-name-{i}"),
+                    &menu::label(&e.name, 2).expect("the sheet draws every name the catalog writes"),
+                )
+            })
+            .collect();
+        let invitation = menu::label(menu::INVITATION, 2).map(|c| up(renderer, "menu-invitation", &c));
+        self.app.menu_paint = Some(MenuPaint { back, words, arrows, labels, invitation });
+    }
+
+    /// The menu's frame: the game's black screen, the island map in
+    /// the band its authored 320×200 shape fits (the film's `fit`,
+    /// the title card's presentation), and on it the standing arrows,
+    /// the corner words and their labels — all placed at the records'
+    /// own anchors scaled into the band, the same subtraction every
+    /// placed picture obeys. The selection reads the way the records
+    /// say: a corner in its EMPHASIZED variant; the chosen arrow's
+    /// word blinking at the wall's slow beat, the still frame's cue
+    /// this engine already knew.
     pub(crate) fn frame_menu(&mut self, dt: f32) {
         let RunState::Menu(m) = &mut self.run else { return };
-        m.held += dt;
-        let card = m.cards.get(m.cursor).and_then(|c| *c);
         let (Some(window), Some(renderer), Some(surface)) =
             (self.app.window.clone(), &mut self.app.renderer, &self.app.surface)
         else {
             return;
         };
+        m.held += dt;
         let size = window.inner_size();
         // No world to frame: the menu owns the whole window, so the
         // letterbox follows the window's own shape — deliberately NOT
@@ -345,36 +404,78 @@ impl Game {
         let (rect, (sw, sh)) = frame_for(None, self.app.zoom, size.width, size.height);
         let camera = Camera::new(0.0, 0.0, sw, sh);
         let mut sprites: Vec<Sprite> = Vec::new();
-        if let Some(black) = self.app.black_tex {
-            sprites.push(Sprite { tex: black, src: [0, 0, 1, 1], dst: [0.0, 0.0, sw, sh], mode: SpriteMode::Normal });
-            if let Some(e) = m.entries.get(m.cursor) {
-                log::trace!("the menu stands on {}", e.name);
+        let Some(black) = self.app.black_tex else { return };
+        sprites.push(Sprite { tex: black, src: [0, 0, 1, 1], dst: [0.0, 0.0, sw, sh], mode: SpriteMode::Normal });
+        // The map's band and scale: the authored 320×200 as large as
+        // fits. Every spot and anchor below speaks that space.
+        let [x0, y0, bw, bh] = films::fit(menu::BACK_W as f32, menu::BACK_H as f32, sw, sh);
+        let s = bw / menu::BACK_W as f32;
+        let draw = |sprites: &mut Vec<Sprite>, p: &Paint, spot: [i32; 2]| {
+            let (sx, sy) = (x0 + spot[0] as f32 * s, y0 + spot[1] as f32 * s);
+            sprites.push(Sprite {
+                tex: p.tex,
+                src: [0, 0, p.w, p.h],
+                dst: [sx - p.anchor[0] as f32 * s, sy - p.anchor[1] as f32 * s, p.w as f32 * s, p.h as f32 * s],
+                mode: SpriteMode::Normal,
+            });
+        };
+        let paint = self.app.menu_paint.as_ref();
+        if let Some((tex, w, h)) = paint.and_then(|p| p.back) {
+            sprites.push(Sprite { tex, src: [0, 0, w, h], dst: [x0, y0, bw, bh], mode: SpriteMode::Normal });
+        }
+        let blink = m.held.rem_euclid(1.0) < 0.5;
+        // The corners: the map's offered options, each in its plain
+        // word — or the sheet's label where the record is not — and
+        // in the EMPHASIZED word while the keys are walking corners
+        // and stand on it.
+        for (j, spot) in menu::CORNER_SPOTS.iter().enumerate() {
+            let Some(w) = paint.and_then(|p| p.words.get(j)) else { continue };
+            let chosen = m.corners && m.cursor % menu::CORNERS.len() == j;
+            let word = if chosen { w.emphasis.as_ref().or(w.plain.as_ref()) } else { w.plain.as_ref() };
+            match word {
+                Some(p) => draw(&mut sprites, p, *spot),
+                // A sheet-drawn label stands CENTRED on the spot, so
+                // no word hangs off the map whatever its length.
+                None => {
+                    let (sx, sy) = (x0 + spot[0] as f32 * s, y0 + spot[1] as f32 * s);
+                    sprites.push(Sprite {
+                        tex: w.label.tex,
+                        src: [0, 0, w.label.w, w.label.h],
+                        dst: [sx - w.label.w as f32 * s * 0.5, sy, w.label.w as f32 * s, w.label.h as f32 * s],
+                        mode: SpriteMode::Normal,
+                    });
+                }
             }
         }
-        let band = match card {
-            Some((tex, w, h)) => {
+        // The standing arrows: exactly what the run's progress lets
+        // the map offer (`menu::arrows`) — before the first launch
+        // the one invitation arrow with START, after it the levels'
+        // own named arrows. An arrow with no record art keeps its
+        // name alone; a listed level is playable whatever art it has.
+        let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
+        let invitation = !self.progress.ever_started();
+        for (k, &i) in menu::arrows(&slugs, &self.progress).iter().enumerate() {
+            let Some(spot) = menu::MAP_SPOTS.get(i).copied() else { continue };
+            if let Some(p) = paint.and_then(|p| p.arrows.get(i).and_then(|a| a.as_ref())) {
+                draw(&mut sprites, p, spot);
+            }
+            let label = if invitation {
+                paint.and_then(|p| p.invitation.as_ref())
+            } else {
+                paint.and_then(|p| p.labels.get(i))
+            };
+            // The word centred under the arrow's spot; the chosen
+            // arrow's blinks — the still frame's cue.
+            if let Some(l) = label
+                && (m.cursor != k || m.corners || blink)
+            {
+                let (sx, sy) = (x0 + spot[0] as f32 * s, y0 + spot[1] as f32 * s);
                 sprites.push(Sprite {
-                    tex,
-                    src: [0, 0, w, h],
-                    dst: films::fit(w as f32, h as f32, sw, sh),
+                    tex: l.tex,
+                    src: [0, 0, l.w, l.h],
+                    dst: [sx - l.w as f32 * s * 0.5, sy + 6.0 * s, l.w as f32 * s, l.h as f32 * s],
                     mode: SpriteMode::Normal,
                 });
-                films::fit(w as f32, h as f32, sw, sh)
-            }
-            None => films::fit(320.0, 200.0, sw, sh),
-        };
-        // The selection bracket: thin black bars ALONG the chosen
-        // picture's own top and bottom edges — inside it, where they
-        // read against the card's own colours in every window shape
-        // (drawn outside, they would fall in the black letterbox,
-        // black on black), present half of each second.
-        if let Some(black) = self.app.black_tex
-            && m.held.rem_euclid(1.0) < 0.5
-        {
-            let [x, y, dw, bh] = band;
-            let t = (sh * 0.004).max(2.0);
-            for yy in [y, y + bh - t] {
-                sprites.push(Sprite { tex: black, src: [0, 0, 1, 1], dst: [x, yy, dw, t], mode: SpriteMode::Normal });
             }
         }
         match renderer.begin_frame(surface) {
@@ -386,27 +487,88 @@ impl Game {
         }
     }
 
-    pub(crate) fn menu_cursor(&mut self, up: bool) {
-        let RunState::Menu(m) = &mut self.run else { return };
-        m.cursor = menu::move_cursor(m.entries.len(), m.cursor, up);
-        if let Some(e) = m.entries.get(m.cursor) {
-            log::info!("the menu asks: {}", e.name);
+    /// The list the keys are walking right now: the standing arrows,
+    /// or the corner words while `corners` says the keys walk those.
+    fn menu_group(&self, corners: bool) -> usize {
+        if corners {
+            return menu::CORNERS.len();
+        }
+        let RunState::Menu(m) = &self.run else { return 0 };
+        let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
+        menu::arrows(&slugs, &self.progress).len()
+    }
+
+    /// Step the cursor WITHIN the group the keys are walking — the
+    /// original map's left/right. The cursor's law is `menu`'s.
+    pub(crate) fn menu_cursor(&mut self, forward: bool) {
+        let corners = match &self.run {
+            RunState::Menu(m) => m.corners,
+            _ => return,
+        };
+        let count = self.menu_group(corners);
+        if let RunState::Menu(m) = &mut self.run {
+            m.cursor = menu::move_cursor(count, m.cursor, !forward);
         }
     }
 
-    /// The asked level STARTS: the same two calls the P3 exit test
-    /// pinned as the level switch — `World::load` through the window
-    /// that stands, and the run put on it — and a level the game
-    /// starts opens the way the game opens one: its own title card,
-    /// its tune with the card down. A level that will not load keeps
-    /// the menu standing and says why: the list came from the
-    /// catalog, so the failure is the bundle, not the ask.
-    pub(crate) fn start_selected(&mut self) {
+    /// Switch WHICH group the keys walk — arrows or corner words,
+    /// the original map's up/down. The cursor re-stands inside the
+    /// new group by the same one law.
+    pub(crate) fn menu_mode(&mut self) {
+        let corners = match &mut self.run {
+            RunState::Menu(m) => {
+                m.corners = !m.corners;
+                m.corners
+            }
+            _ => return,
+        };
+        let count = self.menu_group(corners).max(1);
+        if let RunState::Menu(m) = &mut self.run {
+            m.cursor %= count;
+        }
+        log::info!("the menu asks the {} instead", if corners { "corners" } else { "arrows" });
+    }
+
+    /// The confirmed ask, in whichever group the cursor stands: an
+    /// arrow STARTS its level — the same two calls the P3 exit test
+    /// pinned as the level switch, `World::load` through the standing
+    /// window side and the run put on it, framed by its own card —
+    /// or a corner HONOURS its option: `wyjscie` lets go of the
+    /// window as the run's own end law does, `restart` starts the
+    /// level the run stands on (`menu::Progress::restart_target`).
+    /// A level that will not load keeps the map standing and says
+    /// why: the arrows came from the catalog, so the failure is the
+    /// bundle, not the ask.
+    pub(crate) fn menu_confirm(&mut self) {
         let RunState::Menu(m) = &self.run else { return };
-        let Some(e) = m.entries.get(m.cursor).cloned() else { return };
-        // A menu row IS a catalog entry — its three fields are the
-        // entry's, because the menu is the catalog — so starting it is
-        // the same call the chain makes, with the level named.
+        if m.corners {
+            match menu::CORNERS[m.cursor % menu::CORNERS.len()] {
+                menu::Corner::Wyjscie => {
+                    log::info!("the map's wyjscie: the game lets go of the window");
+                    self.run = RunState::Ended;
+                }
+                menu::Corner::Restart => {
+                    let RunState::Menu(m) = &self.run else { return };
+                    let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
+                    let Some(i) = self.progress.restart_target(&slugs) else {
+                        log::info!("the map's restart finds no level to stand on: the map stays");
+                        return;
+                    };
+                    let Some(e) = m.entries.get(i).cloned() else { return };
+                    let level = levels::Level { slug: e.slug, name: e.name, path: e.bundle };
+                    if self.start_level(&level) {
+                        log::info!("the map's restart: {}", level.name);
+                    }
+                }
+            }
+            return;
+        }
+        let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
+        let Some(&i) = menu::arrows(&slugs, &self.progress).get(m.cursor) else { return };
+        let Some(e) = m.entries.get(i).cloned() else { return };
+        // A standing arrow IS a catalog entry — its three fields are
+        // the entry's, because the menu is the catalog — so starting
+        // it is the same call the chain makes, with the level named.
         let level = levels::Level { slug: e.slug, name: e.name, path: e.bundle };
         if self.start_level(&level) {
             log::info!("the menu starts: {}", level.name);
@@ -429,6 +591,11 @@ impl Game {
         match loaded {
             Ok(world) => {
                 self.world = world;
+                // The run has now BEGUN this level: the map's memory
+                // of the run (`menu::Progress`) is written at this one
+                // edge — from an arrow, a corner restart, or the
+                // chain, every real level start goes through here.
+                self.progress.start(&level.slug);
                 // Presses and releases are swallowed while the frame
                 // owns the window, so a key held at a death or at the
                 // menu would still be "held" inside the new level and
@@ -671,14 +838,16 @@ mod tests {
         levels::Level { slug: "zaria-01".into(), name: "ZARIA.01".into(), path: "assets_cooked/zaria-01".into() }
     }
     /// The menu is the catalog (P5 task 2, the catalog law): the
-    /// rows are exactly the listed levels — names, bundles, cards —
-    /// in the order the file has them, and the cursor's law is the
-    /// `menu` module's. Built through the real renderer only to
-    /// upload the cards; the list itself never touches them.
+    /// entries behind the arrows are exactly the listed levels —
+    /// names, bundles — in the order the file has them, every listed
+    /// level has its name drawn for the map, every offered corner its
+    /// word, and the cursor's law is the `menu` module's. Built
+    /// through the real renderer only to upload the map's pictures;
+    /// the list itself never touches them.
     #[test]
     fn the_menu_rows_are_exactly_the_registered_levels() {
         let Ok(renderer) = pollster::block_on(Renderer::new()) else {
-            return; // the card uploads need an adapter, like `belt_bundle`
+            return; // the map uploads need an adapter, like `belt_bundle`
         };
         // The catalog is read where it stands — the workspace root,
         // the same cwd every recipe and the game itself run from.
@@ -694,9 +863,12 @@ mod tests {
         };
         let got: Vec<(&str, &str)> = m.entries.iter().map(|e| (e.slug.as_str(), e.name.as_str())).collect();
         assert_eq!(got, expected, "implemented means listed");
-        assert!(m.cards.iter().all(|c| c.is_some()), "the shipped levels carry their own pictures");
-        // And the cursor walks them (the `menu` law, on the real list):
-        // wrapping the list's length exactly once stands back at the start.
+        let paint = game.app.menu_paint.as_ref().expect("the map painted once");
+        assert_eq!(paint.labels.len(), expected.len(), "every listed level has its name for the map");
+        assert_eq!(paint.words.len(), menu::CORNERS.len(), "every offered corner has its word");
+        // And the cursor walks the standing group (the `menu` law,
+        // on the real list): wrapping an equal number of times stands
+        // back at the start.
         game.menu_cursor(false);
         game.menu_cursor(true);
         let RunState::Menu(m) = &game.run else { panic!("still the menu") };
@@ -718,7 +890,7 @@ mod tests {
         game.app.renderer = Some(renderer);
         game.show_menu();
         assert!(matches!(game.run, RunState::Menu(_)), "no level yet");
-        game.start_selected();
+        game.menu_confirm();
         assert!(
             matches!(game.run, RunState::TitleCard(_) | RunState::Playing),
             "the asked level stands, framed by its own card"
@@ -730,7 +902,10 @@ mod tests {
     /// ZARIA.01, so the MAIN MENU takes the run — the journal's
     /// "Skipped until the menu and ZARIA.02 exist", now answered by
     /// the half that exists. (The catalog's ORDER itself — next for
-    /// first, none for last — is the `levels::next` unit test.)
+    /// first, none for last — is the `levels::next` unit test.) The
+    /// win is also the map's memory: the level counts as finished,
+    /// and the menu it returns to is a real menu, the same level
+    /// standing there named and startable again.
     #[test]
     fn a_finished_level_with_no_next_returns_to_the_menu() {
         let Ok(renderer) = pollster::block_on(Renderer::new()) else {
@@ -743,13 +918,57 @@ mod tests {
         assert!(game.start_level(&zaria_01()));
         game.level_chain_on();
         assert!(matches!(game.run, RunState::Menu(_)), "no next in the catalog: the menu lists what CAN be played");
+        assert!(game.progress.ever_started(), "the map remembers the run started this level");
+        let slugs: Vec<String> = vec!["zaria-01".into()];
+        assert_eq!(
+            menu::unlocked(&slugs, game.progress.wins()),
+            1,
+            "the ending, not the visit, is what the map remembers"
+        );
         // And the menu it returns to still works: the same level the
         // run just finished stands there, startable again.
-        game.start_selected();
+        game.menu_confirm();
         assert!(
             matches!(game.run, RunState::TitleCard(_) | RunState::Playing),
             "the menu a win returns to is a real menu"
         );
+    }
+    /// The corner law at the flow edge: the keys' up/down walks to
+    /// the corners, and the first corner — `wyjscie` — is answered
+    /// the way this engine's end law answers an end: the window lets
+    /// go.
+    #[test]
+    fn a_corner_of_wyjscie_lets_go_of_the_window() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.show_menu();
+        game.menu_mode();
+        game.menu_confirm();
+        assert!(matches!(game.run, RunState::Ended), "the map's wyjscie is the run's own let-go");
+    }
+    /// The other corner: `restart` starts the level the run stands
+    /// on — the same start the chain makes, through the one
+    /// `start_level`, marked in the run's memory again.
+    #[test]
+    fn a_corner_of_restart_stands_the_run_back_on_its_level() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        assert!(game.start_level(&zaria_01()), "the run stands on a level first");
+        game.show_menu();
+        game.menu_mode();
+        game.menu_cursor(true); // to RESTART
+        game.menu_confirm();
+        assert!(
+            matches!(game.run, RunState::TitleCard(_) | RunState::Playing),
+            "the map's restart stands the run back on its level"
+        );
+        assert_eq!(game.app.args.slug.as_deref(), Some("zaria-01"), "the same level it stood on");
     }
     /// The chain's END is the menu (the exit phrase's middle edge,
     /// not a dead file): with a `--data` whose one boot screen does

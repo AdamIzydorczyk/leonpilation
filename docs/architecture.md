@@ -261,7 +261,9 @@ stateDiagram-v2
     Boot --> Playing: a measured run - init loads the level, no framing
     Boot --> TitleCard: a level-named play - init frames the card
     BootScreens --> Menu: the boot queue is down
-    Menu --> TitleCard: Space answers a catalog entry
+    Menu --> TitleCard: Space confirms an arrow
+    Menu --> Playing: a corner RESTART stands the run on its level
+    Menu --> Ended: a corner WYJSCIE lets go of the window
     TitleCard --> Playing: its beat runs out, or any fresh key
     Playing --> Deflating: a life is spent
     Deflating --> Playing: the cut ends and lives remain
@@ -292,8 +294,10 @@ How the chain is entered and walked, end to end:
   and enters `Playing` — framing its title card first when the run may
   frame, straight into the level when it is a measurement.
 - **The boot chain.** `menu::chain` names the game's own screens in the
-  roadmap's order (`docs/roadmap/v0.2.md`): `LOGO.IS`, `INTRO_P.IS`,
-  `PRAWA.IS`, read as **raw
+  order a launch walks them (`docs/roadmap/v0.2.md`, the user's shape of
+  2026-12-02, which is also the order the original boots in — checked
+  against the game's own records of its screens that day): `LOGO.IS`,
+  `PRAWA.IS`, `INTRO_P.IS`, read as **raw
   `.IS` files from the `--data` directory** (default `data`). They are raw
   because they belong to the game, not to a level — the cook carries a
   level's films, but no level owns these. Each is decoded by the same
@@ -304,14 +308,40 @@ How the chain is entered and walked, end to end:
   opens on the menu at once. Any fresh key takes down the screen it stands
   on — the skip-on-key law of every authored cut — and held-key repeats
   are not presses.
-- **The menu.** `show_menu` reads the catalog *at that moment*: the list
-  is exactly `assets_cooked/levels.ron` — implemented means listed, never
-  more and never less. Each row draws the level's own cooked title card
-  (the `manifest.title` PNG) where it carries one, else the game's black
-  screen; the cursor wraps at both ends (`menu::move_cursor`). The keys
-  are the shipped map read differently by this state: the move keys move
-  the selection, the jump key (Space) starts a level, Escape ends the run.
-  No new key actions exist.
+- **The menu.** The menu is the game's own map: `show_menu` reads the
+  catalog *at that moment* — the level arrows are exactly
+  `assets_cooked/levels.ron`, implemented means on the map, never more
+  and never less — and stands the original's island map (`ANIMACJE` →
+  `MENU` → `BACK.PCX`, 320×200) in the window's letterbox band. Its
+  records are read **raw from `--data`** like the boot screens, for the
+  same reason: the map belongs to the game, no level owns it; the
+  pictures are uploaded once and kept on `App` between menus. The
+  arrows are the records' own (`LEVEL01…LEVEL11.SEQ`, one red arrow per
+  chapter), the corner words are the records' own cursive
+  (`WYJSCIE.SEQ`, `RESTART.SEQ`, each with the emphasized variant the
+  records carry for the selection). The corners are the same law as the
+  arrows, applied to options: the map offers no option it cannot honour
+  and hides none it can — today that is exactly `WYJSCIE` (the run's
+  own let-go) and `RESTART` (the one `start_level`, on the level the
+  run stands on). What the records cannot say, this engine authors:
+  chapter names and the START invitation are drawn from a 5×7 letter
+  sheet in `menu.rs` — the original drew those words as engine text
+  whose sheet the records do not carry, and the earlier law "the menu
+  invents no text" is the record this shape overrides (docs/JOURNAL.md,
+  2026-12-02; playability over fidelity). The map's memory is
+  `menu::Progress` on the `Game`: before the run has begun any level
+  exactly ONE arrow stands, the invitation at the first level; once it
+  has, every unlocked level stands named, and `level_chain_on` — the
+  one edge that knows an ending was seen — opens the arrow after the
+  finished level. (Progress lives as long as the run; it is not written
+  down between processes — owed work, docs/roadmap/v0.2.md.) The keys
+  are the shipped map read differently by this state, on the original
+  map's two axes: Left/Right step within the standing group, Up/Down
+  switch between the arrows and the corner words, the jump key (Space)
+  confirms, Escape ends the run. No new key actions exist. Where the
+  container is not there, the same layout stands on the game's black
+  screen with sheet-drawn words — a missing record never takes the menu
+  down.
 - **The level switch and its title card.** `start_level` is the ONLY way
   a new level begins — from a menu pick or from the previous level's end,
   the same two calls. It points `args.assets` at the bundle, runs
