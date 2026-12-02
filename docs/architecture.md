@@ -15,8 +15,9 @@ live in `engine-conventions.md` and the topic docs.
 Two records frame the history without belonging here: `docs/roadmap/`
 says
 what each version owes the game, and the deep refactor's own record is
-its commit chain in the git log (P0–P8, 2026-11-30 → 2026-12-01; the
-plan file deleted itself as its last task). This page records
+its commit chain in the git log (the plan phases P0–P8, 2026-11-30 →
+2026-12-01; the plan file deleted itself as its last task, and was
+recovered as the archived copy `docs/archive/REFACTOR-PLAN.md`). This page records
 what is **true of the current tree**, and names plainly where the target
 layout is still a plan.
 
@@ -111,6 +112,7 @@ flowchart TD
         CONFIG["config.rs"]
         KEYMAP["keymap.rs"]
         INPUTS["inputs.rs"]
+        TUNABLES["tunables.rs"]
     end
     subgraph leveldata ["Level data and catalog"]
         LEVELS["levels.rs"]
@@ -150,6 +152,7 @@ flowchart TD
     MAIN -.-> CONFIG
     MAIN -.-> KEYMAP
     MAIN -.-> INPUTS
+    TUNABLES -->|"the one properties order, resolved at each level's load"| world
     MENU -->|"the list is the catalog"| LEVELS
     FILMS -->|"frames decoded by ll_format::is"| MAIN
     ROWS -->|"every row clock the world runs on"| world
@@ -187,7 +190,8 @@ The seams that matter, as the code states them:
   own test module pins exactly those; every other test sits with the
   module it tests (D9).
 - `world.rs` owns one level's state — the lion, terrain, camera, creatures,
-  gadgets, items, sound — and is the unit that loads and unloads whole
+  gadgets, items, sound, and the properties resolved for that level
+  (`tunables::resolve_for`, keyed by the level's slug) — and is the unit that loads and unloads whole
   (`World::load`, `World::boot`); the record readers a load asks
   (`find_timeline`, `world_size`, `death_line`, `split_in_the_water`) are
   `playback`'s and `level_build`'s — the reading of the level's records
@@ -195,7 +199,11 @@ The seams that matter, as the code states them:
 - `config.rs` carries the launch surface — `Args`, the truth of every
   flag (invent no others), its value parsers and the spawn choice — and
   resolves every knob in one order — code default, then the
-  `--config` file, then the command line. `keymap.rs` is the data table of
+  `--config` file, then the command line. The game's properties extend
+  that one order one layer further — code default, the global file
+  `config/game.ron`, the loaded level's section of `config/levels.ron`,
+  the `--tune` flags — and the table of names, kinds and exceptions is
+  `tunables.rs`, resolved at each level's load. `keymap.rs` is the data table of
   what a key can mean; `inputs.rs` feeds the same step input the keyboard
   would for `--script` scenarios.
 - `harness.rs` is the measurement path out of the frame loop: the settle
@@ -383,7 +391,8 @@ expect.
 ## The catalog seam: a level is data plus one entry plus a recipe
 
 The extension seam for new levels is the refactor's phase-P6 exit bar,
-kept verbatim (its plan file was deleted when the work finished; this is
+kept verbatim (the plan file is quoted from the archived copy,
+`docs/archive/REFACTOR-PLAN.md`; this is
 the sentence the test below pins):
 
 > adding a level = data + one registry entry + its accept recipe; no
@@ -406,7 +415,7 @@ through the shared anchor mechanism, and the window-verified feel kept
 honestly human. The details of writing one belong to
 `testing-and-harness.md`.
 
-Two honest caveats, straight from the P6 record. First, ZARIA.02 taught
+Two honest caveats, straight from the archived plan's P6 phase. First, ZARIA.02 taught
 the parser a grammar fact (its belt's `crown=on` switch dialect) —
 answered as a general grammar extension in `ll_format`, not a per-level
 special case; the exit bar prohibits changes to **`ll_game` internals**,
@@ -419,7 +428,8 @@ returns to the menu" answerable from data alone.
 
 ## What is built and what is planned
 
-The deep refactor (P0–P8, 2026-11-30 → 2026-12-01) is COMPLETE: its
+The deep refactor (P0–P8, 2026-11-30 → 2026-12-01, its plan archived at
+`docs/archive/REFACTOR-PLAN.md`) is COMPLETE: its
 phases live as commits (`git log --oneline` shows the `feat/fix/refactor
 test/docs[…]` chain, each ticked task's verdict in its body), its dated
 story in `docs/JOURNAL.md`. What is verifiable in the tree today:
