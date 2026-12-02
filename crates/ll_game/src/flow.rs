@@ -695,22 +695,30 @@ impl Game {
     /// the records' chapters and the catalog's, whichever counts more —
     /// whether or not the run may answer one (`menu::answer` decides
     /// that when the ask is confirmed, not here). The records place
-    /// themselves. A map that has been ASKED — a key, a hover, a click
-    /// — shows its cursor: its chosen arrow stands on the record's OWN
-    /// arrow frame and raises its name, while an unasked invitation
-    /// stands on the record's "start" frame (asked 2026-12-02: "on
-    /// hover mouse to 'start' arrow it should be 'pressed' and title
-    /// should change to sprite 'ZARIA I'"). The press is the state
-    /// change one can SEE: the START word giving way to the name, never
-    /// both at once, and the arrow staying its own red — the record's
-    /// third frame, a dimmed grey second pose, is NEVER drawn (measured
-    /// from the records and their palette, 2026-12-02; the owner
-    /// rejected grey-over-red as "wrong color" the same day).
-    /// A started run's standing arrows keep their names at rest — that
-    /// is what the user's shape of 2026-12-02 asked for. An arrow with
-    /// no record keeps a sheet label at the fallback place — chosen it
-    /// blinks, the only cue a pictureless map can give; a listed level
-    /// is playable whatever art it has.
+    /// themselves. At REST the map shows ONLY the arrows: an unasked
+    /// map, and every chapter the ask does not stand on, draws its
+    /// standing frame and no name ("all level names appears at once,
+    /// should be visible only arrows, on hold should appears names",
+    /// asked 2026-12-02 — which supersedes "a started run's standing
+    /// arrows keep their names at rest" of an earlier that same day).
+    /// The held ask answers twice at once: the ARROW ITSELF takes the
+    /// press — the same picture, its own reds unchanged, standing one
+    /// map px lower (`menu::PRESS_SHIFT`; "hold on arrow shouldnt
+    /// change color, should give pressed effect", asked later that
+    /// same day — the record's own second pose answers by REPAINING
+    /// the arrow in greys, so it could only recolour, and the map
+    /// does not read it) — and it raises the chapter's name. The START word
+    /// SWITCHES: the chosen invitation drops its word (the record's
+    /// pressed frame carries none) and what stands there is the
+    /// shifted red arrow and the name, never word and name at once. An
+    /// unasked invitation stands on the record's "start" frame (asked
+    /// 2026-12-02: "on hover mouse to 'start' arrow it should be
+    /// 'pressed' and title should change to sprite 'ZARIA I'"). An
+    /// arrow's ask is its WHOLE picture — pose, invitation word and
+    /// all — so standing on any part of it stands on the ask. An
+    /// arrow with no record keeps a sheet label at the fallback place
+    /// — chosen it blinks, the only cue a pictureless map can give; a
+    /// listed level is playable whatever art it has.
     fn draw_arrows(
         sprites: &mut Vec<Sprite>,
         paint: Option<&MenuPaint>,
@@ -734,21 +742,26 @@ impl Game {
         }
     }
 
-    /// One arrow's standing picture: before the run has begun the START
-    /// frame whole — unless the ask stands on it, when the word gives
-    /// way and only the chapter's own pose stays: the title SWITCHES to
-    /// the name the ask draws, word and name are never shown at once
-    /// (asked 2026-12-02: "\"start\" title should switch between ZARIA
-    /// I, not be showed both at once" — the record's own pressed frame
-    /// carries no word either). Where the record is not, a sheet label
-    /// at the fallback place, chosen it blinks, the only cue a
+    /// One arrow's picture at rest or pressed. At rest: the START
+    /// frame while the run has begun nothing, otherwise the standing
+    /// pose — and NO name anywhere ("on hold should appears names":
+    /// the name belongs to the ask, asked 2026-12-02). Pressed (the
+    /// ask stands on it): the SAME standing pose in its own reds, one
+    /// map px lower — a button's press is the move, never a recolour
+    /// ("hold on arrow shouldnt change color, should give pressed
+    /// effect", asked 2026-12-02; `menu::PRESS_SHIFT`) — and the
+    /// word gives way: the title SWITCHES to the name the ask draws,
+    /// word and name are never shown at once (the record's own pressed
+    /// frame carries no word either). Where the record is not, a sheet
+    /// label at the fallback place, chosen it blinks, the only cue a
     /// pictureless map can give.
     fn arrow_base(sprites: &mut Vec<Sprite>, band: &Band, paint: &MenuPaint, a: &ArrowPaint, i: usize, press: &Press) {
         let standing_art =
             if press.invitation && !press.chosen { a.start.as_ref().or(a.pose.as_ref()) } else { a.pose.as_ref() };
         let spot = menu::FALLBACK_ARROW_SPOTS[i % menu::FALLBACK_ARROW_SPOTS.len()];
         if let Some(p) = standing_art {
-            place(sprites, p, band, [0, 0]);
+            let shift = if press.chosen { menu::PRESS_SHIFT } else { [0, 0] };
+            place(sprites, p, band, shift);
         } else if press.invitation && (press.chosen || press.blink) {
             if let Some(l) = paint.invitation.as_ref() {
                 place_label(sprites, l, band, spot, true);
@@ -760,16 +773,13 @@ impl Game {
         }
     }
 
-    /// What the ask adds: the chapter's own name, over the asked arrow
-    /// — the title appearing is the state change one can SEE, in the
-    /// records' own colours throughout. The chapter's chain also carries
-    /// a third frame, a dimmed second pose; the map NEVER draws it: the
-    /// records' own selected state is the arrow and the title (measured
-    /// from the records and their palette, 2026-12-02 — the grey of
-    /// that frame over a red arrow is what the owner rejected as "wrong
-    /// color" the same day).
+    /// What the held ask adds: the chapter's own name, over the
+    /// pressed arrow — the only moment the map ever spells a chapter's
+    /// name ("on hold should appears names", asked 2026-12-02). The
+    /// arrow's own half of the press — the standing pose, shifted —
+    /// stands in `arrow_base`; the name is this half.
     fn arrow_press(sprites: &mut Vec<Sprite>, band: &Band, a: &ArrowPaint, press: &Press) {
-        if (press.chosen || !press.invitation)
+        if press.chosen
             && let Some(p) = a.name.as_ref()
         {
             place(sprites, p, band, [0, 0]);
@@ -1757,25 +1767,34 @@ mod tests {
     /// 'start' arrow it should be 'pressed' and title should change to
     /// sprite 'ZARIA I'"). Standing on the invitation's word end holds
     /// the ask; the map was drawing the invitation with nothing pressed
-    /// before that, and draws the record's second, pressed pose and the
-    /// level's own name after it.
-    #[test]
-    fn hovering_the_start_word_asks_the_map_and_presses_the_arrow() {
+    /// before that, and draws the arrow itself moved down one px, in
+    /// its unchanged reds, plus the level's own name after it.
+    /// The stage the ask-the-map tests stand on: a bare launch's map,
+    /// adapter and records included, its paint taken. None — with the
+    /// word §Input roots asks — when the records are not here; silent
+    /// when there is no adapter, as `belt_bundle` is.
+    fn fresh_map_painted() -> Option<(Game, MenuPaint)> {
         let Ok(renderer) = pollster::block_on(Renderer::new()) else {
-            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+            return None; // no adapter: offscreen tests skip, as in `belt_bundle`
         };
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         std::env::set_current_dir(&root).expect("run from the workspace root");
         if !root.join("data/ANIMACJE").is_file() {
             eprintln!(
-                "skip: ANIMACJE is not here, and the pressed poses are the records' own (docs/testing-and-harness.md §Input roots)"
+                "skip: ANIMACJE is not here, and the arrows are the records' own (docs/testing-and-harness.md §Input roots)"
             );
-            return;
+            return None;
         }
         let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
         game.app.renderer = Some(renderer);
         game.show_menu();
         let paint = game.app.menu_paint.take().expect("the map painted once");
+        Some((game, paint))
+    }
+
+    #[test]
+    fn hovering_the_start_word_asks_the_map_and_presses_the_arrow() {
+        let Some((mut game, paint)) = fresh_map_painted() else { return };
         let RunState::Menu(m) = &mut game.run else { panic!("a bare launch stands on the map") };
         assert!(!m.asked, "a map nobody has asked yet presses nothing");
         let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
@@ -1791,63 +1810,79 @@ mod tests {
         assert!(m.asked, "standing on an ask IS asking the map");
         let mut asked: Vec<Sprite> = Vec::new();
         Game::draw_arrows(&mut asked, Some(&paint), &band, m, &[0], Some(0));
-        let asked_red = paint.arrows[0].pose.as_ref().expect("the chapter record carries its own red arrow");
+        let standing = paint.arrows[0].pose.as_ref().expect("the chapter record carries its own red arrow");
         let name = paint.arrows[0].name.as_ref().expect("the chapter record carries the level's own name");
         let has = |v: &[Sprite], p: &Paint| v.iter().any(|s| s.tex == p.tex);
+        let at = |v: &[Sprite], p: &Paint| -> Option<[f32; 4]> { v.iter().find(|s| s.tex == p.tex).map(|s| s.dst) };
         assert!(
-            !has(&rest, asked_red) && !has(&rest, name),
-            "at rest the map shows the invitation frame and raises no name"
+            !has(&rest, standing) && !has(&rest, name),
+            "at rest the map shows the invitation frame, unpressed and nameless"
         );
         assert!(
-            has(&asked, asked_red) && has(&asked, name),
-            "the asked map stands on the chapter's own red arrow and raises its own name"
+            has(&asked, standing) && has(&asked, name),
+            "the held ask keeps the arrow's OWN reds and raises its name"
         );
+        // The press is a move, not a recolour: the same picture, one
+        // map px lower than its anchor place (asked 2026-12-02:
+        // "hold on arrow shouldnt change color, should give pressed
+        // effect"). The band here is the identity, so the unshifted
+        // place is exactly the anchor law.
+        let pressed = at(&asked, standing).expect("the pressed arrow is the same picture as the standing one");
+        let want = [
+            -standing.anchor[0] as f32 + menu::PRESS_SHIFT[0] as f32,
+            -standing.anchor[1] as f32 + menu::PRESS_SHIFT[1] as f32,
+            standing.w as f32,
+            standing.h as f32,
+        ];
+        assert_eq!(pressed, want, "the press is the move down, colours unchanged");
         assert!(
             has(&rest, word) && !has(&asked, word),
             "the title SWITCHES: asked, the START word gives way to the name — never both at once"
         );
-        // The dimmed grey second pose is never in the paint at all, so
-        // the map cannot draw it: a chapter uploads exactly its red
-        // arrow, its START frame and its name (the records' own selected
-        // state, 2026-12-02).
+        // The asked map draws nothing of the chapter beyond the moved
+        // arrow and the name: the invitation word has given way.
         let drawn = asked
             .iter()
-            .filter(|s| {
-                s.tex == asked_red.tex
-                    || s.tex == word.tex
-                    || paint.arrows[0].name.as_ref().is_some_and(|n| s.tex == n.tex)
-            })
+            .filter(|s| s.tex == standing.tex || paint.arrows[0].name.as_ref().is_some_and(|n| s.tex == n.tex))
             .count();
-        assert_eq!(drawn, asked.len(), "the only chapter art the asked map draws is arrow, word and name");
+        assert_eq!(drawn, asked.len(), "the only chapter art the asked map draws is the pressed arrow and the name");
     }
-    /// The other half of the name law: a run that HAS begun keeps its
-    /// unlocked chapters named at rest — "after first lauch other
-    /// arrow with ZARIA level name" (the user's shape, 2026-12-02) —
-    /// while the pressed pose stays the ask's alone.
-    #[test]
-    fn a_started_run_keeps_its_arrows_named_at_rest() {
+    /// The other half of the name law (asked 2026-12-02, later that
+    /// same day: "all level names appears at once, should be visible
+    /// only arrows, on hold should appears names"): a run that HAS
+    /// begun shows its chapters as ARROWS ONLY at rest — no name
+    /// anywhere — and the one held ask answers with the arrow moved
+    /// one px down in its unchanged reds, and its name. This
+    /// supersedes the earlier "after first
+    /// lauch other arrow with ZARIA level name".
+    /// The stage both halves of the name-and-press law stand on: an
+    /// adapter, the records, and a run that HAS begun its level with
+    /// its map up and painted. None — with the word §Input roots
+    /// asks for — when the records are not here; silent when there is
+    /// no adapter, as `belt_bundle` is.
+    fn started_run_on_its_map() -> Option<(Game, MenuPaint)> {
         let Ok(renderer) = pollster::block_on(Renderer::new()) else {
-            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+            return None; // no adapter: offscreen tests skip, as in `belt_bundle`
         };
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         std::env::set_current_dir(&root).expect("run from the workspace root");
-        let Ok(art_here) = root.join("data/ANIMACJE").try_exists() else {
+        if !root.join("data/ANIMACJE").is_file() {
             eprintln!(
                 "skip: ANIMACJE is not here, and the names are the records' own (docs/testing-and-harness.md §Input roots)"
             );
-            return;
-        };
-        if !art_here {
-            eprintln!(
-                "skip: ANIMACJE is not here, and the names are the records' own (docs/testing-and-harness.md §Input roots)"
-            );
-            return;
+            return None;
         }
         let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
         game.app.renderer = Some(renderer);
         assert!(game.start_level(&zaria_01()), "the run stands on a level first");
         game.show_menu();
         let paint = game.app.menu_paint.take().expect("the map painted once");
+        Some((game, paint))
+    }
+
+    #[test]
+    fn a_started_run_shows_only_arrows_and_names_the_held_one() {
+        let Some((mut game, paint)) = started_run_on_its_map() else { return };
         let RunState::Menu(m) = &mut game.run else { panic!("the menu took the run") };
         assert!(!m.asked, "a fresh map presses nothing even of a started run");
         let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
@@ -1857,11 +1892,28 @@ mod tests {
         let name = paint.arrows[0].name.as_ref().expect("the chapter record carries the level's own name");
         let word = paint.arrows[0].start.as_ref().expect("the chapter record carries its START invitation");
         let has = |v: &[Sprite], p: &Paint| v.iter().any(|s| s.tex == p.tex);
-        assert!(has(&rest, name), "an unlocked chapter stands named at rest");
-        assert!(has(&rest, arrow), "and stands on its own red arrow, never a dimmed pose");
+        let at = |v: &[Sprite], p: &Paint| -> Option<[f32; 4]> { v.iter().find(|s| s.tex == p.tex).map(|s| s.dst) };
+        assert!(has(&rest, arrow), "a standing chapter shows its own red arrow, nothing more");
+        assert!(!has(&rest, name), "and NO name — at rest the map is arrows only (asked 2026-12-02)");
         assert!(
             !has(&rest, word),
             "the START word is gone once ANY level has begun — it marks a run that has played nothing (asked 2026-12-02)"
+        );
+        // The hold: keys have asked the map and stand on this chapter.
+        m.asked = true;
+        let mut held: Vec<Sprite> = Vec::new();
+        Game::draw_arrows(&mut held, Some(&paint), &band, m, &[0], None);
+        assert!(has(&held, arrow) && has(&held, name), "the held chapter keeps its OWN reds and only now names itself");
+        let (still, press) = (at(&rest, arrow).expect("the resting arrow stands at its anchor"), at(&held, arrow));
+        assert_eq!(
+            press,
+            Some([still[0] + menu::PRESS_SHIFT[0] as f32, still[1] + menu::PRESS_SHIFT[1] as f32, still[2], still[3],]),
+            "the press is the MOVE down — the same picture, its colours unchanged (asked 2026-12-02)"
+        );
+        assert_eq!(
+            held.iter().filter(|s| s.tex == arrow.tex).count(),
+            1,
+            "the arrow is not doubled under the press: one picture, moved"
         );
     }
     /// The chain's END is the menu (the exit phrase's middle edge,

@@ -345,6 +345,7 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("menu.FALLBACK_WORD_SPOTS", "the places corner words fall back to when their records are not"),
     ("menu.INVITATION", "the invitation word, exactly as the map writes it"),
     ("menu.MAX_CHAPTER_RECORDS", "the chapter-probe ceiling — a count of records, not a magnitude"),
+    ("menu.PRESS_SHIFT", "a held arrow's press — a px move the engine authors; no colour of the record's is touched"),
     ("menu.OPTION_ITEMS", "the OPCJE screen's words — the switches the engine keeps, named"),
     ("menu.OPTION_ON", "the on word, exactly as the sheet writes it"),
     ("menu.OPTION_OFF", "the off word, exactly as the sheet writes it"),

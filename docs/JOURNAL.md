@@ -10,6 +10,31 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the map rests on arrows only, and the press is a move
+
+Asked after playing the standing-map build: "all level names appears
+at once, should be visible only arrows, on hold should appears names
+(plus pressing effect should be applied on arrow)"; then, over the
+first answer: "hold on arrow shouldnt change color, should give
+pressed effect". NAMES: the earlier same-day law "a started run's
+unlocked chapters keep their names at rest" is RETRACTED — the map at
+rest draws arrows and nothing else, and a chapter's name stands only
+under the hold, the moment the ask answers. PRESS: before choosing, a
+probe read all eleven `LEVEL0x.SEQ` chains through this repository's
+readers (2026-12-02): every chain's frame 2 — the record's own answer
+to a held arrow — is painted almost wholly in its palette's greys,
+and for chapters 1–4 it is frame 0's shape pixel for pixel; for 5–11
+a slightly squatted pose, also grey. It is a repainting, not a move,
+and the owner asked for a press that changes no colour — so the
+reading keeps no pressed pose, and the map authors one move, the same
+for every chapter: the held arrow stands one px lower in its own reds
+(`menu::PRESS_SHIFT`), the record it overrides named in the code.
+Tests: `the_records_second_pose_is_a_repaint_not_a_move` pins the
+record fact; `a_started_run_shows_only_arrows_and_names_the_held_one`
+(renamed from `a_started_run_keeps_its_arrows_named_at_rest`) and
+`hovering_the_start_word_asks_the_map_and_presses_the_arrow` pin the
+draw. The law as shipped is docs/architecture.md §Game flow.
+
 ## 2026-12-02 — every chapter stands, and the opcje and autorzy corners answer
 
 Asked after playing again: "add rest of positions in options autors

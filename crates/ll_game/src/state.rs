@@ -151,16 +151,17 @@ pub(crate) struct WordPaint {
 }
 
 /// One chapter arrow as uploaded: the standing red arrow, the START
-/// pose, the level's own cursive name, and — where the chapter's record
-/// is not — a sheet label of its catalog name to stand in for the whole
-/// thing. A chapter the records do not carry and the catalog does not
-/// list has no name to draw, so the label is `None` and the chapter
-/// simply draws nothing. The record's third frame, a dimmed grey second
-/// pose, is deliberately NOT uploaded: the map never draws it (its
-/// selected state is the arrow and the title, in the records' own
-/// colours — see [`Game::draw_arrows`], 2026-12-02). Every real part
-/// keeps its record anchor, so all of a chapter's frames land as one
-/// picture.
+/// pose, the level's own cursive name, and — where the chapter's
+/// record is not — a sheet label of its catalog name to stand in for
+/// the whole thing. A chapter the records do not carry and the catalog
+/// does not list has no name to draw, so the label is `None` and the
+/// chapter simply draws nothing. The record's second pose is NOT
+/// uploaded: it answers a held arrow by REPAINING it in greys — a
+/// colour change — and a pressed arrow changes no colour
+/// (asked 2026-12-02: "hold on arrow shouldnt change color, should
+/// give pressed effect"; the press is the shift in
+/// [`Game::arrow_base`]). Every real part keeps its record anchor, so
+/// all of a chapter's frames land as one picture.
 pub(crate) struct ArrowPaint {
     pub(crate) pose: Option<Paint>,
     pub(crate) start: Option<Paint>,

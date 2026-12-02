@@ -368,23 +368,31 @@ How the chain is entered and walked, end to end:
   screen. Each chapter is the record's own
   four-frame chain
   (`LEVEL01…LEVEL11.SEQ`: the arrow, the arrow with the START
-  invitation drawn into it, a dimmed second arrow pose, and the
-  level's own cursive name) — and the map draws THREE of them. The
-  dimmed third frame is NEVER drawn: read through the records' own
-  palette, that frame is greys where the standing arrow is reds, and
-  the records' own selected state is the arrow and the title (measured
-  from the records 2026-12-02; the owner rejected the grey the same day
-  — "there is something wrong with color" — and grey-over-red was this
-  engine's invention, not the record's). The press is the ask made
-  visible: an ASKED map — one a key, a hover or a click has touched —
-  stands its chosen arrow on its own red arrow frame and raises the
-  chapter's name over it, and a started run's standing chapters keep
-  their names at rest; a map nobody has asked yet raises no name, so
-  the press is a state one can SEE change (asked 2026-12-02: "on hover
+  invitation drawn into it, a second arrow pose, and the
+  level's own cursive name) — and the map reads three of them, using
+  the second only for its colours' sake. That third frame is the
+  record's own answer to a held arrow, but it answers by REPAINING:
+  through the records' own palette it is greys where the standing
+  arrow is reds — for chapters 1–4 even frame 0's shape unchanged
+  (`the_records_second_pose_is_a_repaint_not_a_move`) — and a pressed
+  arrow changes no colour ("hold on arrow shouldnt change color,
+  should give pressed effect", asked 2026-12-02, later the same day as
+  the earlier "there is something wrong with color"). The map's press
+  is a MOVE: the same red picture, standing one px lower
+  (`menu::PRESS_SHIFT`). At REST the map shows ONLY the
+  arrows: an
+  unasked map, and every chapter the ask does not stand on, draws its
+  standing frame and no name ("all level names appears at once,
+  should be visible only arrows, on hold should appears names", asked
+  2026-12-02 — superseding "after first lauch other arrow with ZARIA
+  level name" of earlier that same day). The HELD ask answers twice at
+  once: the arrow stands shifted and raises the
+  chapter's name over it (asked 2026-12-02: "on hover
   mouse to 'start' arrow it should be 'pressed' and title should change
   to sprite 'ZARIA I'"). The ask SWITCHES the title: the chosen
   invitation drops its word — the record's own pressed frame carries
-  none — and what stands there is the red arrow and the name, never
+  none — and what stands there is the moved red arrow and the name,
+  never
   word and name at once ("\"start\" title should switch between ZARIA
   I, not be showed both at once", same day). An arrow's ask is its
   WHOLE picture — pose,

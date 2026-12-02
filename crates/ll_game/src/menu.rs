@@ -432,19 +432,31 @@ pub struct WordArt {
 /// would still be read; a listed level is never hidden.
 pub const MAX_CHAPTER_RECORDS: usize = 24;
 
+/// A held arrow's press: the picture gives way by this many map px —
+/// a button's own press is the move down, not a change of colour
+/// (asked 2026-12-02: "hold on arrow shouldnt change color, should
+/// give pressed effect"). The record's own second pose is a grey
+/// repainting of the arrow, not a moved one, so the engine authors
+/// the move and keeps every colour the records painted.
+pub const PRESS_SHIFT: [i32; 2] = [0, 1];
+
 /// A chapter arrow, exactly as its record carries it: the standing
 /// pose, the START pose (its frame 1 — the arrow with the invitation
-/// word drawn into it), a dimmed second pose the record also carries
-/// (frame 2 — read here because the record carries it, NEVER drawn:
-/// the map's selected state is the arrow and the title, in the
-/// records' own colours, 2026-12-02), and the level's own cursive
-/// name. Every frame keeps its own record anchor, which IS its place
-/// on the map — the map needs no spots of its own for these.
+/// word drawn into it), and the level's own cursive name. The record's
+/// frame 2 is read and dropped: it is the record's own answer to a
+/// held arrow, but it is painted in its palette's greys — for the
+/// first chapters even frame 0's shape unchanged — a recolour, and the
+/// owner asked that a pressed arrow not change colour at all ("hold on
+/// arrow shouldnt change color, should give pressed effect",
+/// 2026-12-02; measured in `the_records_second_pose_is_a_repaint_not_a_move`).
+/// The map's press is a position shift instead
+/// ([`PRESS_SHIFT`], drawn by `Game::arrow_base`).
+/// Every frame keeps its own record anchor, which IS its place on the
+/// map — the map needs no spots of its own for these.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct ArrowArt {
     pub pose: Option<Composed>,
     pub start: Option<Composed>,
-    pub pose2: Option<Composed>,
     pub name: Option<Composed>,
 }
 
@@ -565,7 +577,9 @@ fn read_arrows(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, palette: 
         let Some(payload) = find(&format!("LEVEL{:02}.SEQ", i + 1)) else { continue };
         let Ok(blob) = seq::SeqBlob::parse(&payload) else { continue };
         let frame = |k: usize| compose(&blob, blob.frames(), |n| n == k, palette);
-        *slot = Some(ArrowArt { pose: frame(0), start: frame(1), pose2: frame(2), name: frame(3) });
+        // Frame 2 is not read: it is a grey repainting of the arrow
+        // (the why is ArrowArt's own doc); the press is a move.
+        *slot = Some(ArrowArt { pose: frame(0), start: frame(1), name: frame(3) });
     }
 }
 
@@ -1031,11 +1045,11 @@ mod tests {
         // The block carries the screens' plate too.
         let Some((_, ow, oh)) = art.options.as_ref() else { panic!("the OPTIONS.PCX plate reads") };
         assert_eq!((*ow, *oh), (BACK_W, BACK_H), "a full-screen plate, the picture's own size");
-        // A whole chapter arrow, a START frame, a second pose and a
+        // A whole chapter arrow, a START frame and a
         // WIDE name, all of them on the picture: the first chapter is
         // read through the same call a launch makes.
         let one = art.arrows.first().and_then(|a| a.as_ref()).expect("the chapter reads");
-        for part in [&one.pose, &one.start, &one.pose2, &one.name] {
+        for part in [&one.pose, &one.start, &one.name] {
             let c = part.as_ref().expect("a frame of the chapter chain");
             let (x, y) = at(c);
             assert!(
@@ -1045,6 +1059,69 @@ mod tests {
         }
         assert!(one.pose.as_ref().unwrap().w >= 16, "a whole arrow, not a speck");
         assert!(one.name.as_ref().unwrap().w > one.name.as_ref().unwrap().h * 3, "a NAME is wide lettering");
+    }
+
+    /// One frame of a chain, decoded to the facts the pin asks: the
+    /// pixels it places in its anchor's space, how many of them are
+    /// painted in the given greys of all it paints, and the shades.
+    fn frame_paint(
+        blob: &seq::SeqBlob<'_>,
+        k: usize,
+        greys: &[u8],
+    ) -> (std::collections::HashSet<(i32, i32)>, usize, usize, std::collections::HashSet<u8>) {
+        let f = &blob.frames()[k];
+        let r = blob.render(f).expect("the frame renders");
+        let a = f.anchor.unwrap_or([0, 0]);
+        let mut pts = std::collections::HashSet::new();
+        let mut idx = std::collections::HashSet::new();
+        let (mut all, mut grey) = (0usize, 0usize);
+        for y in 0..r.height as i32 {
+            for x in 0..r.width as i32 {
+                let p = (y as usize) * r.width + x as usize;
+                if r.mask[p] != 0 {
+                    pts.insert((x - a[0], y - a[1]));
+                    let ix = r.indices[p];
+                    idx.insert(ix);
+                    all += 1;
+                    grey += usize::from(greys.contains(&ix));
+                }
+            }
+        }
+        (pts, all, grey, idx)
+    }
+
+    /// A chapter chain's second pose — the record's own answer to a
+    /// held arrow — is a REPAINING, not a move: measured 2026-12-02,
+    /// every chain's frame 2 paints almost wholly in its palette's
+    /// greys (87, 88, 89, 252), where the standing frame 0 paints no
+    /// grey at all; and for the first four chapters its shape is frame
+    /// 0's pixel for pixel. The owner asked that a pressed arrow
+    /// change no colour ("hold on arrow shouldnt change color, should
+    /// give pressed effect"), so the map reads no pressed pose: the
+    /// press it draws is `PRESS_SHIFT`, a move, in the record's own
+    /// colours.
+    #[test]
+    fn the_records_second_pose_is_a_repaint_not_a_move() {
+        let Some(path) = container() else { return };
+        let bytes = std::fs::read(&path).expect("the container is here");
+        let c = llrs::Container::parse(&bytes).expect("the container parses");
+        let recs = c.block(c.find("MENU").expect("the MENU block")).expect("the block reads");
+        let greys = [87u8, 88, 89, 252];
+        for i in 0..11 {
+            let name = format!("LEVEL{:02}.SEQ", i + 1);
+            let rec = recs
+                .iter()
+                .find(|r| r.name.as_deref() == Some(name.as_str()))
+                .unwrap_or_else(|| panic!("{name} is here"));
+            let blob = seq::SeqBlob::parse(c.payload(rec).expect("the payload")).expect("the chain parses");
+            let (p0, _a0, _g0, i0) = frame_paint(&blob, 0, &greys);
+            let (p2, a2, g2, _i2) = frame_paint(&blob, 2, &greys);
+            assert!(i0.is_disjoint(&greys.into()), "{name}: the standing arrow paints no grey");
+            assert!(g2 * 10 >= a2 * 9, "{name}: the record's second pose is painted in greys");
+            if i < 4 {
+                assert_eq!(p0, p2, "{name}: for the first chapters it does not even move — a repain alone");
+            }
+        }
     }
 
     /// The same reading the game runs — through `read_art`, from the
