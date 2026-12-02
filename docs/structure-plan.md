@@ -697,7 +697,7 @@ What to fix, ranked:
     "`assets_cooked/` is generated, except `levels.ron` and `bake_laws.ron`,
     which are authored and never generated." Fixes the rule, not the commingle.
     `docs[repo]: name the authored files in the cooked tree`
-- [ ] **H2** The catalog's duplicated facts are unpinned. `slug`, `name` and
+- [x] **H2** The catalog's duplicated facts are unpinned. `slug`, `name` and
   `path` encode the same thing twice (the slug IS the directory name, the path
   is `assets_cooked/<slug>` by convention) and `name` also lives in
   `manifest.level.name`, which the cook writes from `--level`. No test checks
@@ -707,6 +707,15 @@ What to fix, ranked:
   listed bundle's `manifest.ron` and check all four. Cheapest real fix in the
   plan: it turns a hand-edited file into a checked one, at 12 entries' worth of
   risk in v0.3. `test[game][levels]: the catalog matches the bundles it lists`
+  (Landed 2026-12-02: the one test now walks EVERY entry, not only the
+  default, and asserts all four — the slug equals `path.file_name()`, the
+  path equals `assets_cooked/<slug>`, the catalog's `name` equals the
+  `level.name` the cooked bundle's own `manifest.ron` carries (read with
+  `ll_cook::manifest::Manifest`, the type the loader uses), and a slug is
+  never listed twice. The shipped catalog answers as written — one entry,
+  every fact holds — so nothing had to be fixed in the data. No test added:
+  398 before and after, clippy warning-free, `golden.sh check` and
+  `accept.sh check` byte-identical with no warn lines.)
 - [ ] **H3** Shrink the data, once the checks exist. With H2 in place, `path`
   and `name` become derivable: keep `slug`, derive `assets_cooked/<slug>`,
   take the display name from the manifest, and keep `path`/`name` as optional

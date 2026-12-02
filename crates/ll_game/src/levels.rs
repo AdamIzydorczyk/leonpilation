@@ -107,9 +107,17 @@ mod tests {
         .expect("the catalog shape parses")
     }
 
-    /// The shipped catalog IS valid: it parses, its default names a
-    /// level it lists, and that level's bundle is where it says,
-    /// relative to the workspace root the README runs from.
+    /// The shipped catalog IS valid and IS the tree it indexes: it
+    /// parses, its default names a level it lists, and for EVERY entry
+    /// the bundle is where it says — relative to the workspace root the
+    /// README runs from — its slug is that bundle directory's own name,
+    /// its path follows the `assets_cooked/<slug>` convention the file's
+    /// header states, its `name` is the name the cooked bundle writes
+    /// into its own `manifest.ron` (the cook writes it from `--level`),
+    /// and no slug is listed twice. `slug`, `name` and `path` state the
+    /// same fact three ways, and adding a level is one hand-edited entry
+    /// (AGENTS.md): without this test the wrongness of an entry answers
+    /// as a game bug, not as a data bug.
     #[test]
     fn the_shipped_catalog_names_what_exists() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -121,6 +129,43 @@ mod tests {
             .find(&catalog.default)
             .expect("the default is one of the listed levels");
         assert!(root.join(&dflt.path).join("manifest.ron").is_file(), "the listed bundle is there");
+        let mut listed: Vec<&str> = Vec::new();
+        for level in &catalog.levels {
+            assert!(
+                !listed.contains(&level.slug.as_str()),
+                "a slug is listed once: {level:?} repeats one of {listed:?}"
+            );
+            listed.push(&level.slug);
+            // The slug IS the bundle directory's name, and the path is
+            // that directory under `assets_cooked/` — the convention the
+            // file's own header states, in these words: "`slug` is this
+            // directory's name, what `--level` picks by".
+            assert_eq!(
+                level.path.file_name().and_then(|name| name.to_str()),
+                Some(level.slug.as_str()),
+                "{}: the slug is the bundle directory's own name",
+                level.slug
+            );
+            assert_eq!(
+                level.path,
+                PathBuf::from("assets_cooked").join(&level.slug),
+                "{}: a bundle sits at `assets_cooked/<slug>`",
+                level.slug
+            );
+            // The bundle's own manifest is the entry's other half: the
+            // cook wrote the level's name there, so a catalog that
+            // disagrees with it is the one that is wrong.
+            let manifest = root.join(&level.path).join("manifest.ron");
+            let text = std::fs::read_to_string(&manifest)
+                .unwrap_or_else(|e| panic!("{}: its bundle's manifest reads: {e}", level.slug));
+            let manifest: ll_cook::manifest::Manifest = ron::from_str(&text)
+                .unwrap_or_else(|e| panic!("{}: its bundle's manifest parses: {e}", level.slug));
+            assert_eq!(
+                manifest.level.name, level.name,
+                "{}: the catalog's name is the name the cooked bundle carries",
+                level.slug
+            );
+        }
     }
 
     /// The asks in order: `--assets` raw, `--level` by slug, silence
