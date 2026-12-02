@@ -10,6 +10,37 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — a thrown fruit's number and a swing's number are two counts
+
+Asked, recording the first gameplay clip: a scene that throws a fruit at
+the nosorog, closes, kills it with one machete blow and starts the
+kilof climb (`--script` driving the window, captured to a GIF under
+10 MB) — "you should go closer of rihno after throw", "press direction
+button hold it and attack to attack forward". The blow never landed. The
+fruit reached (60 → 25), the swing started, its strike box overlapped
+the body across the whole open window, and `hit_by_lion` refused:
+the per-gesture budget (`BlowBudget`) keeps a body from taking one
+gesture twice, and the throw counted its gestures from 1 — the same
+count `Lion::fight_id` starts at 1. The fruit had spent the very number
+the first swing carried. Decided: the two counts are separate ranges,
+`thrown::THROW_ID_BASE` (1<<16) for the level's throws, exactly as the
+armor's touch holds `powerups::ARMOR_TOUCH` — a hit-immunity window
+explains itself to the player by blinking; a spent gesture number is
+invisible, so an invisible collision reads as "my attack is broken".
+Pinned by `a_thrown_fruits_number_never_disarms_the_lions_first_swing`
+and verified by the scenario itself: `the lion's blow lands on the
+nosorog at (1682,685): life 25 → -10, it dies`.
+
+The same recording found the other half: `--give pickaxe,coconut` is
+documented ("joins the KIT") but was applied to the pre-level world and
+swapped away by `World::load`, so the scene reached the rock holding
+only the starting machete. It is applied inside the load now, beside
+`start_powers`, like every other scenario aid — a test aid whose effect
+cannot be seen in the run it configures is not a test aid. Both land as
+`fix[game][thrown]` and `fix[harness]`; the law as shipped is
+`docs/gameplay-mechanics.md` §Combat (one press, one blow) and the
+`--give` row of `docs/testing-and-harness.md`, neither of which changed.
+
 ## 2026-12-02 — the game's year is 1996, and the scope is its twelve levels
 
 Asked, in one line: "game is from 1996, and it will be run all levels
