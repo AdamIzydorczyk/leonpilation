@@ -22,10 +22,19 @@ use winit::event_loop::ActiveEventLoop;
 
 use crate::config::Launch;
 use crate::inputs::Script;
-use crate::state::{Game, MenuFrame, MenuPaint, Paint, RunState, TitleShow, WordPaint};
+use crate::state::{ArrowPaint, Game, MenuFrame, MenuPaint, Paint, RunState, TitleShow, WordPaint};
 use crate::view::{frame_for, whole_level};
 use crate::world::World;
 use crate::{App, films, levels, menu};
+
+/// The map's place in the window: the band its authored 320×200 shape
+/// fits and the scale it is drawn at. Every placement below speaks the
+/// map's space through it.
+struct Band {
+    x0: f32,
+    y0: f32,
+    s: f32,
+}
 
 impl Game {
     pub(crate) fn init(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
@@ -311,7 +320,13 @@ impl Game {
             .collect();
         self.paint_menu(&entries);
         log::info!("the game's menu: {}", entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>().join(", "));
-        self.run = RunState::Menu(MenuFrame { entries, cursor: 0, corners: false, held: 0.0 });
+        self.run =
+            RunState::Menu(MenuFrame { entries, cursor: 0, corners: false, held: 0.0, pointer: None, held_ask: None });
+        // The map draws its own pointer (the records' `MOUSE.SEQ`);
+        // the system's would stand beside it twice.
+        if let Some(w) = &self.app.window {
+            w.set_cursor_visible(false);
+        }
     }
 
     /// Read the map's records (`menu::read_art` — the game's own
@@ -358,36 +373,46 @@ impl Game {
                 ),
             })
             .collect();
-        let arrows = art
+        let arrows: Vec<ArrowPaint> = art
             .arrows
             .iter()
             .enumerate()
-            .map(|(i, a)| a.as_ref().map(|c| up(renderer, &format!("menu-arrow-{i}"), c)))
-            .collect();
-        let labels = entries
-            .iter()
-            .enumerate()
-            .map(|(i, e)| {
-                up(
-                    renderer,
-                    &format!("menu-name-{i}"),
-                    &menu::label(&e.name, 2).expect("the sheet draws every name the catalog writes"),
-                )
+            .map(|(i, a)| {
+                let mut frame = |c: Option<&menu::Composed>, tag: &str| {
+                    c.map(|c| up(renderer, &format!("menu-arrow-{i}-{tag}"), c))
+                };
+                ArrowPaint {
+                    pose: frame(a.as_ref().and_then(|a| a.pose.as_ref()), "pose"),
+                    start: frame(a.as_ref().and_then(|a| a.start.as_ref()), "start"),
+                    pose2: frame(a.as_ref().and_then(|a| a.pose2.as_ref()), "pose2"),
+                    name: frame(a.as_ref().and_then(|a| a.name.as_ref()), "name"),
+                    label: up(
+                        renderer,
+                        &format!("menu-name-{i}"),
+                        &menu::label(&entries[i].name, 2).expect("the sheet draws every name the catalog writes"),
+                    ),
+                }
             })
             .collect();
         let invitation = menu::label(menu::INVITATION, 2).map(|c| up(renderer, "menu-invitation", &c));
-        self.app.menu_paint = Some(MenuPaint { back, words, arrows, labels, invitation });
+        let pointer = art.pointer.as_ref().map(|c| up(renderer, "menu-pointer", c));
+        self.app.menu_paint = Some(MenuPaint { back, words, arrows, invitation, pointer });
     }
 
     /// The menu's frame: the game's black screen, the island map in
     /// the band its authored 320×200 shape fits (the film's `fit`,
-    /// the title card's presentation), and on it the standing arrows,
-    /// the corner words and their labels — all placed at the records'
-    /// own anchors scaled into the band, the same subtraction every
-    /// placed picture obeys. The selection reads the way the records
-    /// say: a corner in its EMPHASIZED variant; the chosen arrow's
-    /// word blinking at the wall's slow beat, the still frame's cue
-    /// this engine already knew.
+    /// the title card's presentation), and on it the corner words,
+    /// the standing chapter arrows and the mouse pointer — every
+    /// recorded picture placed THROUGH ITS OWN ANCHOR, which is the
+    /// place on the map it stands at (the same subtraction every
+    /// placed picture obeys; the records place the menu, not this
+    /// engine). The selection answers visibly, as the records show it:
+    /// a corner word in its EMPHASIZED variant; the chosen chapter
+    /// holding its second arrow pose beside the standing one and the
+    /// level's own name; the invitation chapter drawn as its record's
+    /// START frame, arrow and word together. Where a record is not,
+    /// the sheet label stands at the fallback place and a chosen one
+    /// blinks — the only cue a pictureless map can give.
     pub(crate) fn frame_menu(&mut self, dt: f32) {
         let RunState::Menu(m) = &mut self.run else { return };
         let (Some(window), Some(renderer), Some(surface)) =
@@ -407,76 +432,38 @@ impl Game {
         let Some(black) = self.app.black_tex else { return };
         sprites.push(Sprite { tex: black, src: [0, 0, 1, 1], dst: [0.0, 0.0, sw, sh], mode: SpriteMode::Normal });
         // The map's band and scale: the authored 320×200 as large as
-        // fits. Every spot and anchor below speaks that space.
+        // fits. Every anchor and spot below speaks that space.
         let [x0, y0, bw, bh] = films::fit(menu::BACK_W as f32, menu::BACK_H as f32, sw, sh);
-        let s = bw / menu::BACK_W as f32;
-        let draw = |sprites: &mut Vec<Sprite>, p: &Paint, spot: [i32; 2]| {
-            let (sx, sy) = (x0 + spot[0] as f32 * s, y0 + spot[1] as f32 * s);
-            sprites.push(Sprite {
-                tex: p.tex,
-                src: [0, 0, p.w, p.h],
-                dst: [sx - p.anchor[0] as f32 * s, sy - p.anchor[1] as f32 * s, p.w as f32 * s, p.h as f32 * s],
-                mode: SpriteMode::Normal,
-            });
-        };
+        let band = Band { x0, y0, s: bw / menu::BACK_W as f32 };
         let paint = self.app.menu_paint.as_ref();
         if let Some((tex, w, h)) = paint.and_then(|p| p.back) {
             sprites.push(Sprite { tex, src: [0, 0, w, h], dst: [x0, y0, bw, bh], mode: SpriteMode::Normal });
         }
-        let blink = m.held.rem_euclid(1.0) < 0.5;
-        // The corners: the map's offered options, each in its plain
-        // word — or the sheet's label where the record is not — and
-        // in the EMPHASIZED word while the keys are walking corners
-        // and stand on it.
-        for (j, spot) in menu::CORNER_SPOTS.iter().enumerate() {
-            let Some(w) = paint.and_then(|p| p.words.get(j)) else { continue };
-            let chosen = m.corners && m.cursor % menu::CORNERS.len() == j;
-            let word = if chosen { w.emphasis.as_ref().or(w.plain.as_ref()) } else { w.plain.as_ref() };
-            match word {
-                Some(p) => draw(&mut sprites, p, *spot),
-                // A sheet-drawn label stands CENTRED on the spot, so
-                // no word hangs off the map whatever its length.
-                None => {
-                    let (sx, sy) = (x0 + spot[0] as f32 * s, y0 + spot[1] as f32 * s);
-                    sprites.push(Sprite {
-                        tex: w.label.tex,
-                        src: [0, 0, w.label.w, w.label.h],
-                        dst: [sx - w.label.w as f32 * s * 0.5, sy, w.label.w as f32 * s, w.label.h as f32 * s],
-                        mode: SpriteMode::Normal,
-                    });
-                }
-            }
-        }
-        // The standing arrows: exactly what the run's progress lets
-        // the map offer (`menu::arrows`) — before the first launch
-        // the one invitation arrow with START, after it the levels'
-        // own named arrows. An arrow with no record art keeps its
-        // name alone; a listed level is playable whatever art it has.
+        // The pointer on the picture: the window's mouse, mapped into
+        // the map's own 320×200 space. The keyboard never sets this.
+        m.pointer = self
+            .app
+            .pointer
+            .map(|(mx, my)| [((mx - x0 as f64) / band.s as f64) as f32, ((my - y0 as f64) / band.s as f64) as f32]);
         let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
-        let invitation = !self.progress.ever_started();
-        for (k, &i) in menu::arrows(&slugs, &self.progress).iter().enumerate() {
-            let Some(spot) = menu::MAP_SPOTS.get(i).copied() else { continue };
-            if let Some(p) = paint.and_then(|p| p.arrows.get(i).and_then(|a| a.as_ref())) {
-                draw(&mut sprites, p, spot);
-            }
-            let label = if invitation {
-                paint.and_then(|p| p.invitation.as_ref())
-            } else {
-                paint.and_then(|p| p.labels.get(i))
-            };
-            // The word centred under the arrow's spot; the chosen
-            // arrow's blinks — the still frame's cue.
-            if let Some(l) = label
-                && (m.cursor != k || m.corners || blink)
-            {
-                let (sx, sy) = (x0 + spot[0] as f32 * s, y0 + spot[1] as f32 * s);
-                sprites.push(Sprite {
-                    tex: l.tex,
-                    src: [0, 0, l.w, l.h],
-                    dst: [sx - l.w as f32 * s * 0.5, sy + 6.0 * s, l.w as f32 * s, l.h as f32 * s],
-                    mode: SpriteMode::Normal,
-                });
-            }
+        let standing: Vec<usize> = menu::arrows(&slugs, &self.progress);
+        Self::pointer_ask(m, paint, &standing);
+        Self::draw_words(&mut sprites, paint, &band, m);
+        Self::draw_arrows(&mut sprites, paint, &band, m, &standing, !self.progress.ever_started());
+        // The map's own pointer, drawn last, over every ask it stands
+        // on. A cursor is NOT a map picture: it is placed at the
+        // pointer's place on the map but drawn at its record's OWN
+        // pixels — the zoom scales the world the pointer points into,
+        // never the pointer (asked 2026-12-02: "the pointer … is too
+        // big"). Its anchor is the tip, the hotspot it points with.
+        if let (Some(pt), Some(p)) = (m.pointer, paint.and_then(|p| p.pointer.as_ref())) {
+            let (sx, sy) = (band.x0 + pt[0] * band.s, band.y0 + pt[1] * band.s);
+            sprites.push(Sprite {
+                tex: p.tex,
+                src: [0, 0, p.w, p.h],
+                dst: [sx - p.anchor[0] as f32, sy - p.anchor[1] as f32, p.w as f32, p.h as f32],
+                mode: SpriteMode::Normal,
+            });
         }
         match renderer.begin_frame(surface) {
             Ok(frame) => {
@@ -484,6 +471,125 @@ impl Game {
                 renderer.end_frame(frame);
             }
             Err(FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped) => {}
+        }
+    }
+
+    /// Which ask the pointer STANDS on — the picture it draws is the
+    /// region that answers, art or fallback label alike — and the
+    /// pointer's ask becomes the cursor: ONE selection, whether the
+    /// keys walked to it or the pointer stood on it. It is taken on
+    /// MOVING onto an ask; a resting pointer never overrules a key.
+    fn pointer_ask(m: &mut MenuFrame, paint: Option<&MenuPaint>, standing: &[usize]) {
+        let inside = |r: (f32, f32, f32, f32), pt: [f32; 2]| {
+            pt[0] >= r.0 && pt[0] < r.0 + r.2 && pt[1] >= r.1 && pt[1] < r.1 + r.3
+        };
+        let art_rect = |p: &Paint| (-p.anchor[0] as f32, -p.anchor[1] as f32, p.w as f32, p.h as f32);
+        let sheet_rect = |l: &Paint, spot: [i32; 2], below: bool| {
+            let top = if below { spot[1] as f32 + 6.0 } else { spot[1] as f32 };
+            (spot[0] as f32 - l.w as f32 * 0.5, top, l.w as f32, l.h as f32)
+        };
+        let mut held: Option<menu::Ask> = None;
+        if let (Some(pt), Some(paint)) = (m.pointer, paint) {
+            for (j, w) in paint.words.iter().enumerate() {
+                let hit = match w.plain.as_ref() {
+                    Some(p) => inside(art_rect(p), pt),
+                    None => inside(sheet_rect(&w.label, menu::FALLBACK_WORD_SPOTS[j], false), pt),
+                };
+                if hit {
+                    held = Some(menu::Ask::Corner(j));
+                    break;
+                }
+            }
+            if held.is_none() {
+                for (k, &i) in standing.iter().enumerate() {
+                    let Some(a) = paint.arrows.get(i) else { continue };
+                    let hit = match a.pose.as_ref().or(a.start.as_ref()) {
+                        Some(p) => inside(art_rect(p), pt),
+                        None => inside(sheet_rect(&a.label, menu::FALLBACK_ARROW_SPOTS[i], true), pt),
+                    };
+                    if hit {
+                        held = Some(menu::Ask::Arrow(k));
+                        break;
+                    }
+                }
+            }
+        }
+        if held != m.held_ask {
+            match held {
+                Some(menu::Ask::Corner(j)) => {
+                    m.corners = true;
+                    m.cursor = j;
+                }
+                Some(menu::Ask::Arrow(k)) => {
+                    m.corners = false;
+                    m.cursor = k;
+                }
+                None => {}
+            }
+            m.held_ask = held;
+        }
+    }
+
+    /// The corners: every word the records carry, each in its plain
+    /// variant — or the sheet's label at the fallback place where the
+    /// record is not — and in the EMPHASIZED variant while the
+    /// selection stands on it, keys or pointer alike.
+    fn draw_words(sprites: &mut Vec<Sprite>, paint: Option<&MenuPaint>, band: &Band, m: &MenuFrame) {
+        let Some(paint) = paint else { return };
+        for (j, w) in paint.words.iter().enumerate() {
+            let chosen = m.corners && m.cursor % menu::CORNERS.len() == j;
+            let word = if chosen { w.emphasis.as_ref().or(w.plain.as_ref()) } else { w.plain.as_ref() };
+            match word {
+                Some(p) => place(sprites, p, band, [0, 0]),
+                None => place_label(sprites, &w.label, band, menu::FALLBACK_WORD_SPOTS[j], false),
+            }
+        }
+    }
+
+    /// The standing arrows: exactly what the run's progress lets the
+    /// map offer (`menu::arrows`) — before the first launch the one
+    /// invitation, after it the levels' own arrows. The records place
+    /// themselves; a chosen chapter holds its second pose beside the
+    /// standing one and keeps its own name. An arrow with no record
+    /// keeps a sheet label at the fallback place — chosen it blinks,
+    /// the only cue a pictureless map can give; a listed level is
+    /// playable whatever art it has.
+    fn draw_arrows(
+        sprites: &mut Vec<Sprite>,
+        paint: Option<&MenuPaint>,
+        band: &Band,
+        m: &MenuFrame,
+        standing: &[usize],
+        invitation: bool,
+    ) {
+        let Some(paint) = paint else { return };
+        let blink = m.held.rem_euclid(1.0) < 0.5;
+        let chosen_arrow = if m.corners || standing.is_empty() { None } else { Some(m.cursor % standing.len()) };
+        for (k, &i) in standing.iter().enumerate() {
+            let Some(a) = paint.arrows.get(i) else { continue };
+            let chosen = chosen_arrow == Some(k);
+            if invitation {
+                if let Some(p) = a.start.as_ref() {
+                    place(sprites, p, band, [0, 0]);
+                } else if (chosen || blink)
+                    && let Some(l) = paint.invitation.as_ref()
+                {
+                    place_label(sprites, l, band, menu::FALLBACK_ARROW_SPOTS[i], true);
+                }
+                continue;
+            }
+            if let Some(p) = a.pose.as_ref() {
+                place(sprites, p, band, [0, 0]);
+            }
+            if chosen && let Some(p) = a.pose2.as_ref() {
+                place(sprites, p, band, [0, 0]);
+            }
+            if let Some(p) = a.name.as_ref() {
+                place(sprites, p, band, [0, 0]);
+            }
+            if a.pose.is_none() && (!chosen || blink) {
+                place_label(sprites, &a.label, band, menu::FALLBACK_ARROW_SPOTS[i], true);
+            }
         }
     }
 
@@ -542,7 +648,8 @@ impl Game {
     pub(crate) fn menu_confirm(&mut self) {
         let RunState::Menu(m) = &self.run else { return };
         if m.corners {
-            match menu::CORNERS[m.cursor % menu::CORNERS.len()] {
+            let corner = menu::CORNERS[m.cursor % menu::CORNERS.len()];
+            match corner {
                 menu::Corner::Wyjscie => {
                     log::info!("the map's wyjscie: the game lets go of the window");
                     self.run = RunState::Ended;
@@ -560,6 +667,12 @@ impl Game {
                         log::info!("the map's restart: {}", level.name);
                     }
                 }
+                // The map shows every corner its records carry, but
+                // options and credits have no screen yet — asking waits,
+                // and the map says so and stands (docs/roadmap/v0.2.md).
+                menu::Corner::Opcje | menu::Corner::Autorzy => {
+                    log::info!("the map's {} waits for its screen: the map stays", corner.word());
+                }
             }
             return;
         }
@@ -575,6 +688,27 @@ impl Game {
         }
     }
 
+    /// A mouse click answers exactly what the pointer stands on — the
+    /// same confirmation the jump key gives. If the pointer stands on
+    /// nothing, the click asks nothing and the map stays. The held ask
+    /// was set the last frame the mouse moved; a click between frames
+    /// answers that same ask, so no pointer position is lost.
+    pub(crate) fn menu_click(&mut self) {
+        let RunState::Menu(m) = &mut self.run else { return };
+        let Some(ask) = m.held_ask else { return };
+        match ask {
+            menu::Ask::Arrow(k) => {
+                m.corners = false;
+                m.cursor = k;
+            }
+            menu::Ask::Corner(j) => {
+                m.corners = true;
+                m.cursor = j;
+            }
+        }
+        self.menu_confirm();
+    }
+
     /// The one way a NEW level is started — from the menu or from
     /// the previous level's end, the same two calls P3 pinned as
     /// the level switch — and whether it stood. The run puts itself
@@ -582,6 +716,10 @@ impl Game {
     /// at different levels, and opens it the way the game opens one:
     /// its own title card, its tune with the card down.
     pub(crate) fn start_level(&mut self, level: &levels::Level) -> bool {
+        // The world's own cursor law: no map-drawn pointer here.
+        if let Some(w) = &self.app.window {
+            w.set_cursor_visible(true);
+        }
         self.app.args.slug = Some(level.slug.clone());
         self.app.args.assets = Some(level.path.clone());
         let loaded = {
@@ -823,6 +961,39 @@ impl Game {
     }
 }
 
+/// Place one uploaded picture at a spot on the map's 320×200 band,
+/// scaled to it, minus the picture's own anchor — the same subtraction
+/// every placed picture obeys (`menu::Composed::anchor`). The records
+/// put their pictures on the map through this; `spot` is their place.
+fn place(sprites: &mut Vec<Sprite>, p: &Paint, band: &Band, spot: [i32; 2]) {
+    let (sx, sy) = (band.x0 + spot[0] as f32 * band.s, band.y0 + spot[1] as f32 * band.s);
+    sprites.push(Sprite {
+        tex: p.tex,
+        src: [0, 0, p.w, p.h],
+        dst: [
+            sx - p.anchor[0] as f32 * band.s,
+            sy - p.anchor[1] as f32 * band.s,
+            p.w as f32 * band.s,
+            p.h as f32 * band.s,
+        ],
+        mode: SpriteMode::Normal,
+    });
+}
+
+/// A sheet label CENTRED on its fallback spot, so no word hangs off the
+/// map whatever its length. `below` stands it one line under the spot —
+/// under an arrow — else at it, as a corner word does.
+fn place_label(sprites: &mut Vec<Sprite>, l: &Paint, band: &Band, spot: [i32; 2], below: bool) {
+    let (sx, sy) = (band.x0 + spot[0] as f32 * band.s, band.y0 + spot[1] as f32 * band.s);
+    let top = if below { sy + 6.0 * band.s } else { sy };
+    sprites.push(Sprite {
+        tex: l.tex,
+        src: [0, 0, l.w, l.h],
+        dst: [sx - l.w as f32 * band.s * 0.5, top, l.w as f32 * band.s, l.h as f32 * band.s],
+        mode: SpriteMode::Normal,
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -864,8 +1035,8 @@ mod tests {
         let got: Vec<(&str, &str)> = m.entries.iter().map(|e| (e.slug.as_str(), e.name.as_str())).collect();
         assert_eq!(got, expected, "implemented means listed");
         let paint = game.app.menu_paint.as_ref().expect("the map painted once");
-        assert_eq!(paint.labels.len(), expected.len(), "every listed level has its name for the map");
-        assert_eq!(paint.words.len(), menu::CORNERS.len(), "every offered corner has its word");
+        assert_eq!(paint.arrows.len(), expected.len(), "every listed level has its arrow and name for the map");
+        assert_eq!(paint.words.len(), menu::CORNERS.len(), "every corner of the map has its word");
         // And the cursor walks the standing group (the `menu` law,
         // on the real list): wrapping an equal number of times stands
         // back at the start.
@@ -969,6 +1140,39 @@ mod tests {
             "the map's restart stands the run back on its level"
         );
         assert_eq!(game.app.args.slug.as_deref(), Some("zaria-01"), "the same level it stood on");
+    }
+    /// A corner the records show but the engine cannot answer yet —
+    /// `opcje`, `autorzy` — says so and keeps the map standing: the
+    /// map showing a corner is not a promise of a screen (2026-12-02).
+    #[test]
+    fn a_corner_that_waits_keeps_the_map() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.show_menu();
+        game.menu_mode();
+        game.menu_cursor(true); // to restart…
+        game.menu_cursor(true); // …on to the corners that wait
+        game.menu_confirm();
+        assert!(matches!(game.run, RunState::Menu(_)), "a corner with no screen yet keeps the map standing");
+    }
+    /// The mouse path at the flow edge: the click answers exactly the
+    /// ask the pointer holds — the same confirmation the jump key
+    /// gives, through the same cursor the keys walk; and standing on
+    /// nothing asks nothing.
+    #[test]
+    fn a_click_answers_only_the_ask_the_pointer_holds() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.show_menu();
+        game.menu_click(); // nowhere held: the map stands
+        assert!(matches!(game.run, RunState::Menu(_)), "a click on nothing asks nothing");
+        if let RunState::Menu(m) = &mut game.run {
+            m.held_ask = Some(menu::Ask::Corner(0)); // the pointer stands on wyjscie
+        }
+        game.menu_click();
+        assert!(matches!(game.run, RunState::Ended), "the click answers the held corner as the key would");
     }
     /// The chain's END is the menu (the exit phrase's middle edge,
     /// not a dead file): with a `--data` whose one boot screen does

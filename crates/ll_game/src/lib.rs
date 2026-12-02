@@ -21,7 +21,7 @@ use ll_cook::manifest::{BakedLayer, FILM_LEVEL_END, Manifest, PlacedObject};
 
 use ll_render::{Camera, FrameUnavailable, Lens, Renderer, Sprite, TexId, WindowBinding};
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, WindowEvent};
+use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::PhysicalKey;
 use winit::window::{Window, WindowAttributes, WindowId};
@@ -107,6 +107,11 @@ struct App {
     /// menus like the shared textures: the map is the game's, not a
     /// level's, and no reopening of it re-reads or re-uploads.
     menu_paint: Option<state::MenuPaint>,
+    /// Where the system mouse stands in the window, in window pixels
+    /// (`None` until it first moves in). Only the menu listens to it:
+    /// `flow::frame_menu` maps it onto the map, draws the records'
+    /// pointer there, and a left click answers the ask it stands on.
+    pointer: Option<(f64, f64)>,
     /// The key map: what a physical key MEANS (`keymap` is the data
     /// table of the shipped bindings; `--config` rebinds the actions
     /// it names). Like the rest of this side it outlives every level:
@@ -134,6 +139,7 @@ impl App {
             black_tex: None,
             film_tex: None,
             menu_paint: None,
+            pointer: None,
             keys: KeyMap::defaults(),
             launch: Launch::default(),
         }
@@ -179,6 +185,7 @@ impl App {
             black_tex: Some(black_tex),
             film_tex: None,
             menu_paint: None,
+            pointer: None,
             keys: KeyMap::defaults(),
             launch: launch.clone(),
         })
@@ -279,7 +286,9 @@ impl Game {
             // the corner words, the jump key (Space, its only shipped
             // binding) confirms, Escape quits. One key law, read by
             // the state that owns the window — nothing unmapped is
-            // heard here.
+            // heard here. The mouse is the same ask: standing on an
+            // arrow or corner HOLDS it and a left click confirms it
+            // (`menu_click`), one selection read two ways.
             RunState::Menu(_) => {
                 if down && !event.repeat {
                     match self.app.keys.action(code) {
@@ -1573,6 +1582,18 @@ impl ApplicationHandler for Game {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::KeyboardInput { event, .. } => self.on_key(&event, event_loop),
+            // The window HEARS the mouse; only the menu listens (the
+            // states that own the window decide what an input means —
+            // the same law as the keys). The frame loop already runs
+            // vsync-paced, so no redraw is asked for here.
+            WindowEvent::CursorMoved { position, .. } => {
+                self.app.pointer = Some((position.x, position.y));
+            }
+            WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Left, .. } => {
+                if matches!(self.run, RunState::Menu(_)) {
+                    self.menu_click();
+                }
+            }
             WindowEvent::Resized(size) => {
                 // A resize reaches the SURFACE and stops there: the
                 // picture's rectangle and the world it frames are

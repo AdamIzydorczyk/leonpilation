@@ -315,20 +315,25 @@ How the chain is entered and walked, end to end:
   `MENU` → `BACK.PCX`, 320×200) in the window's letterbox band. Its
   records are read **raw from `--data`** like the boot screens, for the
   same reason: the map belongs to the game, no level owns it; the
-  pictures are uploaded once and kept on `App` between menus. The
-  arrows are the records' own (`LEVEL01…LEVEL11.SEQ`, one red arrow per
-  chapter), the corner words are the records' own cursive
-  (`WYJSCIE.SEQ`, `RESTART.SEQ`, each with the emphasized variant the
-  records carry for the selection). The corners are the same law as the
-  arrows, applied to options: the map offers no option it cannot honour
-  and hides none it can — today that is exactly `WYJSCIE` (the run's
-  own let-go) and `RESTART` (the one `start_level`, on the level the
-  run stands on). What the records cannot say, this engine authors:
-  chapter names and the START invitation are drawn from a 5×7 letter
-  sheet in `menu.rs` — the original drew those words as engine text
-  whose sheet the records do not carry, and the earlier law "the menu
-  invents no text" is the record this shape overrides (docs/JOURNAL.md,
-  2026-12-02; playability over fidelity). The map's memory is
+  pictures are uploaded once and kept on `App` between menus. The map
+  then draws itself: every record carries its OWN place in the picture's
+  anchor field, so a word, an arrow, a chapter name or the mouse cursor
+  is drawn straight through the anchor subtraction every placed picture
+  obeys, with no places authored here — `the_map_records_are_the_
+  pictures_the_menu_claims` pins the four corner anchors and the chapter
+  chains against the records. The corner words are the records' own
+  cursive (`WYJSCIE/RESTART/AUTORZY/OPCJE.SEQ`, each with the
+  emphasized variant the records carry for the selection): the map shows
+  all four. It HONOURS only what the engine can answer — `WYJSCIE` (the
+  run's own let-go) and `RESTART` (the one `start_level`, on the level
+  the run stands on) — and a corner that waits (`AUTORZY`, `OPCJE`, for
+  a credits and an options screen) says so and keeps the map; showing a
+  corner is not promising an answer. Each chapter is the record's own
+  four-frame chain (`LEVEL01…LEVEL11.SEQ`: the arrow, the arrow with
+  the START invitation drawn into it, a second arrow pose, and the
+  level's own cursive name): the standing arrow draws its pose, the
+  chosen one holds the second pose and keeps its name, and the
+  invitation draws the START frame whole. The map's memory is
   `menu::Progress` on the `Game`: before the run has begun any level
   exactly ONE arrow stands, the invitation at the first level; once it
   has, every unlocked level stands named, and `level_chain_on` — the
@@ -338,10 +343,19 @@ How the chain is entered and walked, end to end:
   are the shipped map read differently by this state, on the original
   map's two axes: Left/Right step within the standing group, Up/Down
   switch between the arrows and the corner words, the jump key (Space)
-  confirms, Escape ends the run. No new key actions exist. Where the
-  container is not there, the same layout stands on the game's black
-  screen with sheet-drawn words — a missing record never takes the menu
-  down.
+  confirms, Escape ends the run — no new key actions exist. The mouse
+  is the SAME ask read by the same state: `flow` tracks the window's
+  pointer, the map draws its own cursor there (the `MOUSE.SEQ` record,
+  at its own pixels — a cursor never scales with the zoom, or it towers
+  over the words it points at), standing on an arrow or corner HOLDS it
+  — the one cursor the keyboard walks — and a left click answers exactly
+  what is held. Where the container is not there, the same layout stands
+  on the game's black screen at the `FALLBACK_*` places with words and
+  names drawn from the 5×7 letter sheet in `menu.rs` — a missing record
+  never takes the menu down. (The sheet is this engine's ONLY invented
+  text, and only as that fallback: with its records the map needs no
+  letters of ours; the earlier law "the menu invents no text" is the
+  record the fallback overrides, docs/JOURNAL.md 2026-12-02.)
 - **The level switch and its title card.** `start_level` is the ONLY way
   a new level begins — from a menu pick or from the previous level's end,
   the same two calls. It points `args.assets` at the bundle, runs

@@ -96,6 +96,16 @@ pub(crate) struct MenuFrame {
     pub(crate) cursor: usize,
     pub(crate) corners: bool,
     pub(crate) held: f32,
+    /// Where the mouse pointer stands, in the menu's own 320×200 space
+    /// (`None` until the mouse first moves into the window). `frame_menu`
+    /// draws the map's `MOUSE.SEQ` pointer here and reads it for the
+    /// pointer's ask; the keyboard never sets it.
+    pub(crate) pointer: Option<[f32; 2]>,
+    /// The ask the pointer currently HOLDS — an arrow index, or a corner
+    /// index while the pointer is over a corner word. Kept so the chosen
+    /// arrow can hold its emphasized frames while it is held, and so a
+    /// click answers exactly what the pointer stands on.
+    pub(crate) held_ask: Option<menu::Ask>,
 }
 
 /// One picture uploaded for the map: its texture, its size, and the
@@ -110,26 +120,40 @@ pub(crate) struct Paint {
 }
 
 /// One corner word: the plain variant, the emphasized one the records
-/// carry for the selection, and — because the map may never hide an
-/// option it can honour — a sheet-drawn label of the same word, which
-/// stands where the record art does not.
+/// carry for the selection, and — because the map names its corners even
+/// with no records — a sheet-drawn label of the same word, which stands
+/// where the record art does not.
 pub(crate) struct WordPaint {
     pub(crate) plain: Option<Paint>,
     pub(crate) emphasis: Option<Paint>,
     pub(crate) label: Paint,
 }
 
-/// The map's uploaded pictures: the island ground, one word per
-/// offered corner, one arrow per catalog entry and its name label,
-/// and the invitation word. `back` and the arrows are `None` where
-/// the container was not; the layout and the words stand regardless
-/// (see `menu` and `flow::paint_menu`).
+/// One chapter arrow as uploaded: the standing pose, the START pose, the
+/// second pose the chosen ask holds, the level's own cursive name, and —
+/// where the chapter's record is not — a sheet label to stand in for the
+/// whole thing. Every real part keeps its record anchor, so all of a
+/// chapter's frames land as one picture.
+pub(crate) struct ArrowPaint {
+    pub(crate) pose: Option<Paint>,
+    pub(crate) start: Option<Paint>,
+    pub(crate) pose2: Option<Paint>,
+    pub(crate) name: Option<Paint>,
+    pub(crate) label: Paint,
+}
+
+/// The map's uploaded pictures: the island ground, one word per corner,
+/// one chapter arrow per catalog entry, the invitation word, and the
+/// mouse pointer. `back` and the real arrow frames are absent where the
+/// container was not; the words, names and pointer fall back to labels
+/// drawn from the sheet, so the layout stands regardless (see `menu` and
+/// `flow::paint_menu`).
 pub(crate) struct MenuPaint {
     pub(crate) back: Option<(TexId, u32, u32)>,
     pub(crate) words: Vec<WordPaint>,
-    pub(crate) arrows: Vec<Option<Paint>>,
-    pub(crate) labels: Vec<Paint>,
+    pub(crate) arrows: Vec<ArrowPaint>,
     pub(crate) invitation: Option<Paint>,
+    pub(crate) pointer: Option<Paint>,
 }
 
 pub(crate) struct TitleShow {

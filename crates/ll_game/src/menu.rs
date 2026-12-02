@@ -7,36 +7,54 @@
 //! played, and it cannot hide a level that can.
 //!
 //! The map wears the GAME's own pictures: the island map of the original
-//! (`ANIMACJE` → `MENU` → `BACK.PCX`), its corner words (`WYJSCIE/RESTART
-//! .SEQ`, each with the normal and the emphasized variant) and the level
-//! arrows (`LEVEL01…LEVEL11.SEQ`, one red arrow per chapter). Those records
-//! belong to the game and not to any level, so — like the boot screens of
-//! `chain` below, and by the same law — they are read RAW from the `--data`
-//! tree at runtime; the cook carries a level's art, no level owns the map.
-//! The container records carry no palette of their own: `BACK.PCX`'s own
-//! tail IS the menu palette, and it is the one this engine reads the words
-//! and arrows with (the greens and the reds it draws are the ones in the
-//! records — measured 2026-12-02). Where the records are not, the same
-//! layout stands on the game's black screen with drawn frames and labels,
-//! exactly as a level with no card keeps its row.
+//! (`ANIMACJE` → `MENU` → `BACK.PCX`), its corner words (`WYJSCIE/
+//! RESTART/OPCJE/AUTORZY.SEQ`, each with the normal and the emphasized
+//! variant), the level arrows and names (`LEVEL01…LEVEL11.SEQ` — a
+//! four-frame chain per chapter: arrow, arrow-and-START, a second arrow
+//! pose, the level's own cursive name) and its mouse pointer
+//! (`MOUSE.SEQ`). Those records belong to the game and not to any level,
+//! so — like the boot screens of `chain` below, and by the same law —
+//! they are read RAW from the `--data` tree at runtime; the cook carries
+//! a level's art, no level owns the map. The container records carry no
+//! palette of their own: `BACK.PCX`'s own tail IS the menu palette, and
+//! it is the one this engine reads the words and arrows with (the greens
+//! and the reds it draws are the ones in the records — measured
+//! 2026-12-02). And the records carry their PLACES: every word, arrow
+//! and name frame's anchor IS the negated position on the 320×200 map it
+//! stands at — drawing each frame at spot (0,0) through the same
+//! anchor subtraction the whole renderer obeys places the menu exactly
+//! as the original drew it (verified against the reference recordings
+//! and pinned by `the_map_records_are_the_pictures_the_menu_claims`). Where the records
+//! are not, the same layout stands on the game's black screen at the
+//! `FALLBACK_*` places with drawn frames and labels, exactly as a level
+//! with no card keeps its row.
 //!
-//! The map's words are the original's (the cursive art); its level names
-//! and the START invitation are letters THIS engine authored: the original
-//! drew those as engine text whose sheet the records do not carry, and the
-//! menu's first reading — "there is no letter sheet in the authored art,
-//! so the menu invents none" (docs/roadmap/v0.2.md, 2026-12-01) — is the
-//! record this shape overrides: the user asked for "arrow to first level
-//! with START … other arrow with ZARIA level name" (2026-12-02), and
-//! playability outranks fidelity (AGENTS.md). The cited record stays;
-//! `LABELS` below is the sheet authored in its place.
+//! The map's words ARE the original's: the corner words and every
+//! level's own cursive name sit in the records, so a map read from them
+//! needs no letters of this engine's. The 5×7 sheet below is what the
+//! map falls back to when the container is not (and to the START
+//! invitation word a chapter record does not carry): the menu's first
+//! reading — "there is no letter sheet in the authored art, so the menu
+//! invents none" (docs/roadmap/v0.2.md, 2026-12-01) — stands only as
+//! that fallback; the user's shape ("arrow to first level with START …
+//! other arrow with ZARIA level name", 2026-12-02) is what the records
+//! themselves draw.
 //!
-//! The corner OPTIONS follow the same law as the arrows, applied to
-//! options: the map may offer no option it cannot honour, and it cannot
-//! hide one it can. Today that is exactly two: `WYJSCIE` (let go of the
-//! window) and `RESTART` (back to the level the run stands on). The
-//! original drew two more, `OPCJE` and `AUTORZY`; they wait for an
-//! options screen and credits to honour (docs/roadmap/v0.2.md, "Not
-//! built") and join the corners when they exist.
+//! The corner OPTIONS: the map shows every corner its records carry —
+//! `WYJSCIE`, `RESTART`, `OPCJE`, `AUTORZY` — and honours the ones the
+//! engine can answer: `WYJSCIE` (let go of the window) and `RESTART`
+//! (back to the level the run stands on). Asking for `OPCJE` or
+//! `AUTORZY` says so plainly and keeps the map standing — they wait for
+//! an options screen and credits (docs/roadmap/v0.2.md, "Not built").
+//! Showing a corner is not promising an answer; hiding none keeps the
+//! map the picture its records say it is.
+//!
+//! The map answers MOUSE as well as keys: the pointer is the record's
+//! own (`MOUSE.SEQ`), standing ON the picture; over a standing arrow or
+//! corner it HOLDS that ask — the same cursor the keys walk — and a
+//! click confirms it, exactly as the jump key does. The chosen ask
+//! answers visibly: an arrow adds its record's second pose and its
+//! name, a corner word takes its emphasized variant.
 //!
 //! The KEYS reuse the shipped map (`keymap`) with no new actions, read
 //! on the original menu's two axes: the move keys LEFT/RIGHT step within
@@ -191,9 +209,9 @@ pub fn arrows(slugs: &[String], progress: &Progress) -> Vec<usize> {
     }
 }
 
-/// A corner the map can offer. The menu may offer no option it cannot
-/// honour and cannot hide one it can — the catalog law of the arrows,
-/// applied to options; the order is the original's corner cycle.
+/// A corner of the map. The map shows every corner its records carry;
+/// `honoured` says which the engine can answer today — asking for the
+/// rest says so and keeps the map.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Corner {
     /// Let go of the window — the map's `WYJSCIE`, answered by the run's
@@ -202,17 +220,29 @@ pub enum Corner {
     /// Back to the level the run stands on — the map's `RESTART`,
     /// answered by `Progress::restart_target` through `start_level`.
     Restart,
+    /// Credits — the map's `AUTORZY`. Shown; no credits screen yet.
+    Autorzy,
+    /// Options — the map's `OPCJE`. Shown; no options screen yet.
+    Opcje,
 }
 
-/// The corners on the map today: exactly what the engine can honour.
-pub const CORNERS: [Corner; 2] = [Corner::Wyjscie, Corner::Restart];
+/// The corners on the map: exactly the four the records carry, in the
+/// picture's own order (the anchors that place them, top-left, top-right,
+/// bottom-left, bottom-right).
+pub const CORNERS: [Corner; 4] = [Corner::Wyjscie, Corner::Restart, Corner::Autorzy, Corner::Opcje];
 
 impl Corner {
+    /// Whether the engine has an answer for this corner today.
+    pub const fn honoured(self) -> bool {
+        matches!(self, Self::Wyjscie | Self::Restart)
+    }
     /// The ANIMACJE/MENU record whose cursive art draws this corner.
     pub fn record(self) -> &'static str {
         match self {
             Self::Wyjscie => "WYJSCIE.SEQ",
             Self::Restart => "RESTART.SEQ",
+            Self::Autorzy => "AUTORZY.SEQ",
+            Self::Opcje => "OPCJE.SEQ",
         }
     }
     /// The word itself, for where the art is not: the map still names
@@ -221,30 +251,34 @@ impl Corner {
         match self {
             Self::Wyjscie => "wyjscie",
             Self::Restart => "restart",
+            Self::Autorzy => "autorzy",
+            Self::Opcje => "opcje",
         }
     }
 }
 
-/// Where the two offered corner words land, in the same 320×200 map
-/// space as `MAP_SPOTS` — one per `CORNERS` entry, at the two lower
-/// sea corners of the picture, clear of the islands (THE ENGINE'S OWN,
-/// like the arrow spots: the records carry the words, never their
-/// places). `the_arrows_all_stand_on_the_map` keeps both inside.
-pub const CORNER_SPOTS: [[i32; 2]; 2] = [[40, 168], [280, 168]];
+/// The ask the pointer holds or a click answers: one of the standing
+/// arrows — by its position in the standing list, the same index space
+/// the keyboard's cursor uses — or one corner word. One ask, whichever
+/// of the two inputs named it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ask {
+    Arrow(usize),
+    Corner(usize),
+}
 
-/// Where each level arrow's anchor point stands on the 320×200 map, by
-/// its position in the catalog — one per `LEVEL01…LEVEL11.SEQ`, the
-/// eleven the container carries. THE ENGINE'S OWN, said plainly: the
-/// records carry the arrows, never their places (the original's places
-/// were code, not data), so this table is authored here, one spot per
-/// island or sea it points at, and the map is what it looks like:
-///   index 0 the central great isle, 1 the green isle above it, 2 the
-///   rocky isle, 3 the coral isle, 4 the sea at the ice, 5 the ice isle,
-///   6 the deep sea right, 7 the sea below the coral, 8 the rock at the
-///   corner, 9 the sea left, 10 the sand at the lower shore.
-/// `the_arrows_all_stand_on_the_map` keeps every spot inside the map.
-pub const MAP_SPOTS: [[i32; 2]; 11] = [
-    [132, 62],  // the great isle's head
+/// Where the corner words fall back to when their records are not —
+/// the same four places the records' own anchors name (THE ENGINE'S
+/// OWN only for that fallback; `the_fallback_places_stand_on_the_map`
+/// keeps them inside).
+pub const FALLBACK_WORD_SPOTS: [[i32; 2]; 4] = [[8, 4], [255, 3], [4, 180], [260, 183]];
+
+/// Where a NAME label falls back to when the chapter's record is not —
+/// one per catalog position, in the sea clear of the islands (THE
+/// ENGINE'S OWN, for that fallback alone: where the record IS, its own
+/// anchor places the arrow and name and this table is never asked).
+pub const FALLBACK_ARROW_SPOTS: [[i32; 2]; 11] = [
+    [79, 17],   // the first chapter's, at the spot its own record names
     [112, 8],   // the green isle, upper edge
     [172, 4],   // the rocky isle, upper edge
     [196, 22],  // the coral isle, left edge
@@ -278,6 +312,20 @@ pub struct WordArt {
     pub emphasis: Option<Composed>,
 }
 
+/// A chapter arrow, exactly as its record carries it: the standing
+/// pose, the START pose (its frame 1 — the arrow with the invitation
+/// word drawn into it), the second pose the original drew alongside for
+/// the chosen ask, and the level's own cursive name. Every frame keeps
+/// its own record anchor, which IS its place on the map — the map
+/// needs no spots of its own for these.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct ArrowArt {
+    pub pose: Option<Composed>,
+    pub start: Option<Composed>,
+    pub pose2: Option<Composed>,
+    pub name: Option<Composed>,
+}
+
 /// The map's authored pictures, read from the `MENU` block of the
 /// game's own `ANIMACJE` container. Every part is optional: a game that
 /// cannot read one draws that part plain (`flow::frame_menu`), and says
@@ -288,11 +336,13 @@ pub struct Art {
     pub back: Option<(Vec<u8>, usize, usize)>,
     /// The corner words, one per `CORNERS` entry.
     pub words: Vec<WordArt>,
-    /// The level arrows, one per catalog entry (index `i` is
+    /// The chapter arrows and names, one per catalog entry (index `i` is
     /// `LEVEL{i+1:02}.SEQ`, the record for the (i+1)-th chapter);
     /// beyond the eleven the container carries there is no art, and the
-    /// arrow draws plain.
-    pub arrows: Vec<Option<Composed>>,
+    /// arrow falls back to a label at `FALLBACK_ARROW_SPOTS`.
+    pub arrows: Vec<Option<ArrowArt>>,
+    /// `MOUSE.SEQ` — the pointer the original drew for the map's mouse.
+    pub pointer: Option<Composed>,
 }
 
 /// Read the map's records from `<data>/ANIMACJE`. Nothing here is a
@@ -318,33 +368,61 @@ pub fn read_art(data: &Path, catalog_len: usize) -> Art {
         let rec = records.iter().find(|r| r.id != 0 && r.name.as_deref() == Some(name))?;
         container.payload(rec).ok().map(|p| p.to_vec())
     };
-    let palette = match find("BACK.PCX").and_then(|p| pcx::PcxImage::decode(&p).ok()) {
-        Some(img) => {
-            art.back = Some((pcx_rgba(&img), img.width, img.height));
-            Vec::from_iter(img.palette.chunks(3).map(|c| [c[0], c[1], c[2]]))
-        }
-        None => return art,
-    };
+    let Some(palette) = read_back(&find, &mut art) else { return art };
+    read_words(&find, &mut art, &palette);
+    read_arrows(&find, &mut art, &palette);
+    read_pointer(&find, &mut art, &palette);
+    art
+}
+
+/// The map's own backdrop, and with it the palette every other picture
+/// on it uses: `BACK.PCX`'s own tail. `None` when that record is not
+/// there or will not decode — then no picture stands with art.
+fn read_back(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art) -> Option<Vec<[u8; 3]>> {
+    let payload = find("BACK.PCX")?;
+    let img = pcx::PcxImage::decode(&payload).ok()?;
+    art.back = Some((pcx_rgba(&img), img.width, img.height));
+    Some(Vec::from_iter(img.palette.chunks(3).map(|c| [c[0], c[1], c[2]])))
+}
+
+/// The corner words, one entry per offered corner, each `None` where no
+/// art was read. A word's frames are complete pictures, not a delta
+/// chain — the probe of 2026-12-02 drew the first one whole and the
+/// second the same word emphasized; that second variant is what the
+/// original used for the selection.
+fn read_words(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, palette: &[[u8; 3]]) {
     for (i, c) in CORNERS.iter().enumerate() {
         let Some(payload) = find(c.record()) else { continue };
         let Ok(blob) = seq::SeqBlob::parse(&payload) else { continue };
-        // The word's frames are complete pictures, not a delta chain —
-        // the probe of 2026-12-02 drew the first one whole and the
-        // second the same word emphasized; that second variant is what
-        // the original used for the selection.
-        art.words[i].plain = compose(&blob, blob.frames(), |k| k == 0, &palette);
-        art.words[i].emphasis = compose(&blob, blob.frames(), |k| k > 0, &palette);
+        art.words[i].plain = compose(&blob, blob.frames(), |k| k == 0, palette);
+        art.words[i].emphasis = compose(&blob, blob.frames(), |k| k > 0, palette);
     }
+}
+
+/// One entry per catalog level, each `None` where no art was read. A
+/// chapter's record is the (i+1)-th, the name the container's own index
+/// carries; its four frames are the arrow, the arrow carrying the
+/// invitation word, a second pose, and the level's own cursive name —
+/// each anchored at its own place on the map (measured against the
+/// records and the reference recordings of the menu, 2026-12-02;
+/// `the_map_records_are_the_pictures_the_menu_claims` keeps that
+/// reading pinned).
+fn read_arrows(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, palette: &[[u8; 3]]) {
     for (i, slot) in art.arrows.iter_mut().enumerate() {
-        // The record for the (i+1)-th chapter, the name the container's
-        // own index carries. Its first frame is the standing arrow; the
-        // rest of its chain is the original's animation, and a menu that
-        // animates an arrow later picks those frames the same way.
         let Some(payload) = find(&format!("LEVEL{:02}.SEQ", i + 1)) else { continue };
         let Ok(blob) = seq::SeqBlob::parse(&payload) else { continue };
-        *slot = compose(&blob, blob.frames(), |k| k == 0, &palette);
+        let frame = |k: usize| compose(&blob, blob.frames(), |n| n == k, palette);
+        *slot = Some(ArrowArt { pose: frame(0), start: frame(1), pose2: frame(2), name: frame(3) });
     }
-    art
+}
+
+/// The map's own mouse pointer, its first frame.
+fn read_pointer(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, palette: &[[u8; 3]]) {
+    if let Some(payload) = find("MOUSE.SEQ")
+        && let Ok(blob) = seq::SeqBlob::parse(&payload)
+    {
+        art.pointer = compose(&blob, blob.frames(), |k| k == 0, palette);
+    }
 }
 
 /// The PCX's pixels through its own palette — the menu's palette.
@@ -411,12 +489,13 @@ fn compose(
     Some(Composed { rgba, w, h, anchor: [-min_x, -min_y] })
 }
 
-/// The map's letter sheet, authored HERE for the reasons named in the
-/// module's head: a 5×7 grid per glyph (rows top to bottom, the high
-/// bit of each row the leftmost column), for the words the map must
-/// say — the levels' own names as the catalog writes them and the
-/// invitation word. It draws uppercase only; anything it has no grid
-/// for is a space.
+/// The map's letter sheet, authored HERE for the fallback the module's
+/// head names: where the records carry a word, that word IS the map's
+/// and this sheet is never asked. A 5×7 grid per glyph (rows top to
+/// bottom, the high bit of each row the leftmost column), for the words
+/// the map must still say without its records — the levels' own names
+/// as the catalog writes them and the invitation word. It draws
+/// uppercase only; anything it has no grid for is a space.
 pub const INVITATION: &str = "START";
 
 /// The letter grids, one per row bit — A–Z, 0–9, `.` and `-`, and the
@@ -616,17 +695,27 @@ mod tests {
         assert_eq!(arrows(&[], &Progress::default()), Vec::<usize>::new());
     }
 
-    /// The map offers exactly what the engine can honour: today the
-    /// exit and the restart, each named by the original's own record;
-    /// no option stands that has no answer, and an option that has an
-    /// answer is never hidden — the catalog law, on options.
+    /// The map shows every corner its records carry — all four, in the
+    /// picture's own order. Showing a corner is not promising an answer
+    /// (the user asked for the corners to appear, 2026-12-02); each is
+    /// named by the original's own record.
     #[test]
-    fn the_map_offers_only_what_it_can_honour() {
-        assert_eq!(CORNERS, [Corner::Wyjscie, Corner::Restart]);
+    fn the_map_shows_every_corner_it_has_and_honours_only_what_it_can() {
+        assert_eq!(CORNERS, [Corner::Wyjscie, Corner::Restart, Corner::Autorzy, Corner::Opcje]);
         for c in CORNERS {
             assert!(!c.record().is_empty() && c.record().ends_with(".SEQ"));
             assert!(!c.word().is_empty());
         }
+    }
+
+    /// Of the corners the map shows, the engine ANSWERS exactly two —
+    /// `wyjscie` and `restart`; the rest wait (docs/architecture.md
+    /// §Game flow). No answer stands for an option the engine has none
+    /// for — the law the map-menu's first shape named this.
+    #[test]
+    fn the_map_offers_only_what_it_can_honour() {
+        let honoured: Vec<_> = CORNERS.iter().filter(|c| c.honoured()).collect();
+        assert_eq!(honoured, vec![&Corner::Wyjscie, &Corner::Restart]);
     }
 
     /// The restart answers one rule in both cases: the level the run
@@ -647,13 +736,14 @@ mod tests {
         assert_eq!(p2.restart_target(&two), Some(0), "a level no list carries answers with the next the map offers");
     }
 
-    /// Every arrow the table places stands inside the map it is drawn
-    /// on — the authored spots may be the engine's, but none of them
-    /// may fall off the picture.
+    /// Every FALLBACK place stands inside the map it is drawn on — the
+    /// places this engine authors for the no-record case may be the
+    /// engine's, but none of them may fall off the picture. Where the
+    /// records ARE, their own anchors place the pictures instead.
     #[test]
-    fn the_arrows_all_stand_on_the_map() {
-        assert_eq!(MAP_SPOTS.len(), 11, "the container carries LEVEL01…LEVEL11");
-        for [x, y] in MAP_SPOTS.iter().chain(CORNER_SPOTS.iter()) {
+    fn the_fallback_places_stand_on_the_map() {
+        assert_eq!(FALLBACK_ARROW_SPOTS.len(), 11, "the container carries LEVEL01…LEVEL11");
+        for [x, y] in FALLBACK_ARROW_SPOTS.iter().chain(FALLBACK_WORD_SPOTS.iter()) {
             assert!((0..BACK_W as i32).contains(x), "x {x} off the map");
             assert!((0..BACK_H as i32).contains(y), "y {y} off the map");
         }
@@ -699,42 +789,49 @@ mod tests {
         None
     }
 
-    /// The map's records are what the module says they are — the island
-    /// map at its authored size, a readable pair of variants for every
-    /// corner the map offers, and a composed picture for the first
-    /// chapter's arrow. Asked of the container only where one is (the
-    /// names and counts below are this repository's own pins against the
-    /// records it reads, cross-checked 2026-12-02): BACK is 320×200,
-    /// every offered word carries its plain+emphasized pair, and the
-    /// chapter arrows are four-frame chains whose first frame composes
-    /// to the whole arrow.
+    /// The map's records are what the module says they are — and they
+    /// place themselves. Asked of the container only where one is (the
+    /// names, counts and places below are this repository's own pins
+    /// against the records it reads, cross-checked 2026-12-02 against
+    /// the records themselves and the reference recordings of the
+    /// original menu): BACK is 320×200; every corner word carries its
+    /// plain+emphasized pair and its composed anchor puts it at that
+    /// corner of the picture; every chapter arrow is a four-frame chain
+    /// — arrow, arrow with the invitation word, a second pose, the
+    /// level's own cursive name — each frame landing inside the map at
+    /// its own anchor; and the block carries the mouse pointer.
     #[test]
     fn the_map_records_are_the_pictures_the_menu_claims() {
         let Some(path) = container() else { return };
-        let bytes = std::fs::read(&path).expect("the container reads");
-        let c = llrs::Container::parse(&bytes).expect("the container parses");
-        let block = c.find("MENU").expect("the MENU block stands");
-        let recs = c.block(block).expect("the block reads");
-        let find = |name: &str| -> Vec<u8> {
-            let r = recs.iter().find(|r| r.id != 0 && r.name.as_deref() == Some(name)).expect(name);
-            c.payload(r).expect("payload").to_vec()
-        };
-        let back = pcx::PcxImage::decode(&find("BACK.PCX")).expect("the map decodes");
-        assert_eq!((back.width, back.height), (BACK_W, BACK_H), "the map is its authored size");
-        for corner in CORNERS {
-            let payload = find(corner.record());
-            let blob = seq::SeqBlob::parse(&payload).expect("the word parses");
-            assert!(blob.frames().len() >= 2, "{} carries the pair", corner.word());
+        let art = read_art(path.parent().unwrap(), 3);
+        let (_, w, h) = art.back.as_ref().expect("the island map reads");
+        assert_eq!((*w, *h), (BACK_W, BACK_H), "the map is its authored size");
+        let at = |c: &Composed| (-c.anchor[0], -c.anchor[1]); // where a frame STANDS
+        for (j, word) in art.words.iter().enumerate() {
+            assert!(word.plain.is_some() && word.emphasis.is_some(), "{} carries its pair", CORNERS[j].word());
         }
-        // A whole arrow, not a speck: the frame's declared box is
-        // 32×32, and the composed ink reaches a good part of it.
-        let payload = find("LEVEL01.SEQ");
-        let one = seq::SeqBlob::parse(&payload).expect("the arrow parses");
-        assert_eq!(one.frames().len(), 4, "the chapter arrows are four-frame chains");
-        let art = read_art(path.parent().unwrap(), 1);
-        let arrow = art.arrows.first().and_then(|a| a.as_ref()).expect("the arrow composes");
-        assert!(arrow.w >= 16 && arrow.h >= 16, "a whole arrow");
-        assert!(art.words.iter().all(|w| w.plain.is_some()), "every offered corner has its word");
+        // The four corners of the picture, in the CORNERS order — the
+        // places the original's own anchors name, not this engine's.
+        let placed: Vec<(i32, i32)> = art.words.iter().map(|wd| at(wd.plain.as_ref().unwrap())).collect();
+        assert!(placed[0].0 < 90 && placed[0].1 < 60, "wyjscie stands top-left, at {:?}", placed[0]);
+        assert!(placed[1].0 > 200 && placed[1].1 < 60, "restart stands top-right, at {:?}", placed[1]);
+        assert!(placed[2].0 < 90 && placed[2].1 > (h - 60) as i32, "autorzy stands bottom-left, at {:?}", placed[2]);
+        assert!(placed[3].0 > 200 && placed[3].1 > (h - 60) as i32, "opcje stands bottom-right, at {:?}", placed[3]);
+        // A whole chapter arrow, a START frame, a second pose and a
+        // WIDE name, all of them on the picture: the first chapter is
+        // read through the same call a launch makes.
+        let one = art.arrows.first().and_then(|a| a.as_ref()).expect("the chapter reads");
+        for part in [&one.pose, &one.start, &one.pose2, &one.name] {
+            let c = part.as_ref().expect("a frame of the chapter chain");
+            let (x, y) = at(c);
+            assert!(
+                x >= 0 && y >= 0 && x + c.w as i32 <= BACK_W as i32 && y + c.h as i32 <= BACK_H as i32,
+                "the frame stands on the map"
+            );
+        }
+        assert!(one.pose.as_ref().unwrap().w >= 16, "a whole arrow, not a speck");
+        assert!(one.name.as_ref().unwrap().w > one.name.as_ref().unwrap().h * 3, "a NAME is wide lettering");
+        assert!(art.pointer.is_some(), "the block carries its mouse pointer");
     }
 
     /// The same reading the game runs — through `read_art`, from the
