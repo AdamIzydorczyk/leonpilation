@@ -246,12 +246,18 @@ fifth-row label. The form spells four labels and the engine's row has no
 record to ask, and the asked-for word for it — every chapter standing at
 once — has artwork the human supplied (2026-12-02). The word they
 supplied the same day again ("use this") is the one carried: all white
-removed to a transparent background and the letters scaled to the row's
-own label height, like every missing picture is sized to its band. It is
-`art/authored/wszystkie-poziomy.png` (129×18, SHA-256
-`f03be5ece8b1d4bdb621ee30f259bb6df4a833e4cbdcb56620fc82b5a7bb70f2`),
+removed to a transparent background and the letters sized to the row's
+own lettering. It is `art/authored/wszystkie-poziomy.png` (151×21,
+SHA-256 `4da26b8d25189160f0f4d2eeaab1af7afea4fb285f98182b3708a073e732755f`),
 read at launch through `menu::AUTHORED_LABELS`; where it is not, that row
-speaks with the sheet's words like every other missing picture. The
+speaks with the sheet's words like every other missing picture. The size
+is measured, not guessed: measured from `OPCJEBK.SEQ` the same day, the
+form's own labels stand 18 rows tall with an 11-row x-height, and this
+label is sized just past that (12 rows of x-height in a 21-row band),
+still centred on its row like every other part of it — asked a day later
+("wszystkie poziomy is wrongly adjusted, should be bit bigger",
+2026-12-03), after the first size (18 rows, a 10-row x-height) read
+smaller than the lines above it. The
 label carries its trailing colon: measured from the form record the same
 day, every label the form itself spells ends at one column edge with a
 colon ("joystick:"), so the authored word follows that law — its two

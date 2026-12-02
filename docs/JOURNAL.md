@@ -10,6 +10,27 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — the fifth row's word is sized to the form's lettering, past it
+
+Asked over the screen one day after that word shipped: "wszystkie
+poziomy is wrongly adjusted, should be bit bigger". Measured the two
+against the records rather than the eye: `OPCJEBK.SEQ`'s own label
+lines (frame rows 48..66, 70..86, 89..107, 111..128) carry an 11-row
+x-height, 3-4 rows of descender and end in colon dots at their
+x-height; the shipped 129×18 word fitted its WHOLE extent — ascenders,
+x-height, descenders — into 18 rows, giving only 10 rows of x-height,
+which is exactly why it read small against the line above it. The label
+is re-supplied from the same artwork at a 21-row band — a 12-row
+x-height, just past the form's, its colon dots still ending at the
+label edge and its descenders clear of every record near the row (the
+tall strokes of the word were measured not to cross the fourth line's
+one descender); the row itself is still centred on `OPTION_ROWS[4]`
+like every other part, so no code moved. docs/provenance.md carries
+the new size (151×21) and SHA-256 and states the measured lettering
+the size answers. Live: on the OPCJE screen the word now reads at the
+line above's height — a hair past it, as asked — with its colon at the
+same edge and its baseline the same line its "nie" stands on.
+
 ## 2026-12-02 — the fifth row's word is the human's own, and the first one left the history
 
 Asked over the picture itself: "switch wszystkie poziomy image to that
