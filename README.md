@@ -48,24 +48,11 @@ shape the window takes — the law, and the knobs:
 | M | hush the level's tune / bring it back |
 | Esc | quit |
 
-## Cook a level (once; ship PNG + RON)
-
-```sh
-cargo run -q -p ll_cook -- cook \
-    --data data \
-    --reference <LL_CD> \
-    --out assets_cooked \
-    --level ZARIA.01
-```
-
-Never edit `assets_cooked/` by hand — regenerate it. The whole pipeline,
-the manifest contract, and the level-descriptor grammar:
-[docs/asset-pipeline.md](docs/asset-pipeline.md). `<LL_CD>` is the
-original game's tree, named by that placeholder (or by `$LL_CD`, which is
-what `scripts/accept.sh` reads) and by no path in this repository: the CD's
-own containers are a **local copy**, gitignored here, so `--data` may
-point at `<LL_CD>/LEO` instead, and what the records here cannot answer —
-a level's films — is what `--reference` is for.
+The bundles under `assets_cooked/` come with the repository; re-cooking
+one from the original game's tree is development work — the command, the
+manifest contract and the `<LL_CD>` placeholder rule live in
+[docs/asset-pipeline.md](docs/asset-pipeline.md) and [AGENTS.md](AGENTS.md),
+and `assets_cooked/` is never hand-edited.
 
 ## Where everything lives
 
