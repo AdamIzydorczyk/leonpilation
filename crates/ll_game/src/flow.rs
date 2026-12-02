@@ -1333,6 +1333,36 @@ impl Game {
 
     /// Step the cursor WITHIN the group the keys are walking — the
     /// original map's left/right. The cursor's law is `menu`'s.
+    /// The menu owns the window and its keys mean the selection —
+    /// the shipped map read for this state (`menu`): LEFT/RIGHT step
+    /// within the group the cursor stands in, UP/DOWN switch between
+    /// the level arrows and the corner words, the jump key (Space, its
+    /// only shipped binding) confirms, Escape quits. One key law, read
+    /// by the state that owns the window — nothing unmapped is heard
+    /// here. The mouse is the same ask: standing on an arrow or corner
+    /// HOLDS it and a left click confirms it (`menu_click`), one
+    /// selection read two ways. (Moved out of the dispatch here
+    /// 2026-12-02, where every state's keys are named, so the dispatch
+    /// stays the table and this law stays with the menu.)
+    pub(crate) fn menu_key(
+        &mut self,
+        action: Option<crate::keymap::KeyAction>,
+        down: bool,
+        fresh: bool,
+        event_loop: &ActiveEventLoop,
+    ) {
+        if down && fresh {
+            match action {
+                Some(crate::keymap::KeyAction::MoveLeft) => self.menu_cursor(false),
+                Some(crate::keymap::KeyAction::MoveRight) => self.menu_cursor(true),
+                Some(crate::keymap::KeyAction::MoveUp) | Some(crate::keymap::KeyAction::MoveDown) => self.menu_mode(),
+                Some(crate::keymap::KeyAction::Jump) => self.menu_confirm(),
+                Some(crate::keymap::KeyAction::Quit) => self.menu_quit(event_loop),
+                _ => {}
+            }
+        }
+    }
+
     pub(crate) fn menu_cursor(&mut self, forward: bool) {
         let corners = match &self.run {
             RunState::Menu(m) => m.corners,
@@ -1460,8 +1490,10 @@ impl Game {
     /// the records carry exactly that (the file `docs/provenance.md`
     /// names by its SHA-256). When the data root carries it and a
     /// picture can stand, it plays as every authored cut here plays —
-    /// spoken through to its last block, or taken down by any NEW key
-    /// like the boot screens and the title card — and when it ends the
+    /// spoken through to its last block, or taken down by the three
+    /// asking words (`keymap::ends_film`: Space, Enter, Escape — asked
+    /// the same day: "movies should stop esc, space or enter, rest of
+    /// keys not") — and when it ends the
     /// map stands again, the same way the boot chain hands over.
     /// Where the film is not, this answers false and the caller opens
     /// the credits as words instead.

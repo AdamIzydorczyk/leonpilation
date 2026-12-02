@@ -183,6 +183,23 @@ const PAD_BINDINGS: &[(Pad, KeyAction)] = &[
     (Pad::Quit, KeyAction::Quit),
 ];
 
+/// The keys that take a FILM down — the boot chain, the credits, the
+/// level's ending picture: the three asking words, Space, Enter and
+/// Escape, and nothing else (asked 2026-12-02: "movies should stop
+/// esc, space or enter, rest of keys not, F11 still should switch to
+/// fullscreen"). Space and Escape are read as the intents they carry
+/// everywhere (the jump key's, the quit key's), Enter as itself — no
+/// other key means it, and none may end a cut by accident. A gamepad's
+/// lower face button is the jump key's twin and answers the same ask
+/// without a key code. Every other key — a letter, an arrow, F11, the
+/// music word — is NOT an end: the states keep the shape key (F11)
+/// heard as itself while the film plays, and ignore the rest.
+#[must_use]
+pub fn ends_film(action: Option<KeyAction>, code: Option<KeyCode>) -> bool {
+    matches!(action, Some(KeyAction::Jump) | Some(KeyAction::Quit))
+        || matches!(code, Some(KeyCode::Enter) | Some(KeyCode::NumpadEnter))
+}
+
 /// The built map: which intent a physical key carries.
 #[derive(Clone)]
 pub struct KeyMap {
@@ -445,6 +462,37 @@ mod tests {
             assert_eq!(KeyMap::pad_action(pad), Some(action), "{pad:?} carries its verb");
         }
         assert_eq!(PAD_BINDINGS.len(), expected.len(), "and nothing else is bound");
+    }
+
+    /// A film answers three asking words and nothing else (asked
+    /// 2026-12-02: "movies should stop esc, space or enter, rest of
+    /// keys not, F11 still should switch to fullscreen"). The table is
+    /// the whole law: Space and Enter are the key CODES the user named,
+    /// Space and Escape answer through their intents, a pad's face
+    /// button through the jump twin, and every other key — F11 most of
+    /// all — keeps the film playing.
+    #[test]
+    fn a_film_answers_three_asking_words_and_nothing_else() {
+        let map = KeyMap::defaults();
+        let asked = [
+            (KeyCode::Space, true, "space ends it"),
+            (KeyCode::Enter, true, "enter ends it"),
+            (KeyCode::NumpadEnter, true, "and numpad enter"),
+            (KeyCode::Escape, true, "escape ends it"),
+            (KeyCode::F11, false, "F11 shapes the window, it does not end a film"),
+            (KeyCode::KeyA, false, "a letter is nothing"),
+            (KeyCode::ArrowRight, false, "an arrow is nothing"),
+            (KeyCode::KeyM, false, "the music word is nothing"),
+            (KeyCode::Tab, false, "equip is nothing"),
+        ];
+        for (code, want, why) in asked {
+            assert_eq!(ends_film(map.action(code), Some(code)), want, "{why} — {code:?}");
+        }
+        // Enter carries no intent: it is heard as itself, once.
+        assert_eq!(map.action(KeyCode::Enter), None, "Enter maps to no verb anywhere");
+        assert!(ends_film(None, Some(KeyCode::Enter)), "and still ends a film");
+        // The pad: the jump twin ends it with no key code at all.
+        assert!(ends_film(KeyMap::pad_action(Pad::Jump), None), "the pad's face button asks too");
     }
 
     /// The names a config file writes are the names the map prints —

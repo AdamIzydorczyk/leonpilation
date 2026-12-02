@@ -268,7 +268,7 @@ stateDiagram-v2
     Menu --> TitleCard: Space confirms an arrow
     Menu --> Menu: a corner RESTART sets the run's memory down - back to first launch
     Menu --> Menu: the corner OPCJE raises the records' own form over the map; OK keeps what it set, ANULUJ puts the rows back, Escape puts the map back
-    Menu --> BootScreens: the corner AUTORZY plays the game's own credits film when the data root carries it; its end or any fresh key stands the map again
+    Menu --> BootScreens: the corner AUTORZY plays the game's own credits film when the data root carries it; its end or one of the three asking keys (Space, Enter, Escape) stands the map again
     Menu --> Menu: an arrow the run has not reached or this engine has not built says so and keeps the map
     Menu --> Ended: a corner WYJSCIE lets go of the window
     TitleCard --> Playing: its beat runs out, or any fresh key
@@ -318,8 +318,11 @@ How the chain is entered and walked, end to end:
   that claim rested on no record; `the_boot_movies_carry_their_own_sound`
   pins the PCM the shipped files hold). `PRAWA` carries none — its
   silence is the record's own. A missing file is passed over with a word;
-  an empty chain opens on the menu at once. Any fresh key takes down the
-  screen it stands on — the skip-on-key law of every authored cut — and
+  an empty chain opens on the menu at once. Only the three asking words
+  take a screen down — Space, Enter and Escape (`keymap::ends_film`,
+  asked 2026-12-02: "movies should stop esc, space or enter, rest of
+  keys not"; the title card's any-key law is its own, and F11 still
+  shapes the window under a film) — and
   held-key repeats are not presses; taking a screen down stops its voice
   too, so a skipped film does not finish its sound over the next picture.
 - **The menu.** The menu is the game's own map: `show_menu` reads the
@@ -368,7 +371,8 @@ How the chain is entered and walked, end to end:
    `AUTORZY` answers with the game's OWN credits film when the data
    root carries `AUTORZY.IS`: the authored scroll of names, played as
    the boot screens are played — its own audio, ended by its last
-   block or by any fresh key — and the map stands again when it ends
+   block or by one of the three asking keys (Space, Enter, Escape,
+   `keymap::ends_film`) — and the map stands again when it ends
    (asked 2026-12-02: "click authors should appears movie with list of
    authors scrolled down"); where the film is not, the corner raises
    the credits as words on the plate instead, naming only what the
@@ -545,7 +549,10 @@ How the chain is entered and walked, end to end:
   taking the lion — mirrored into `LevelEnd { asked: false, .. }`. Then,
   asked exactly once, the level's own ending film: the bundle's `.IS` for
   the role `ll_cook::manifest::FILM_LEVEL_END` borrows the window, and it
-  must be seen for `config::Launch::ending_beat` before a key may cut it.
+  must be seen for `config::Launch::ending_beat` before a key may cut it,
+  and the key that may cut it is one of the three asking words
+  (`keymap::ends_film`), F11 excepted — it shapes the window while the
+  film plays.
   When the film stands down, `level_chain_on()` asks the catalog for the
   entry after the level the run stands on. That level is named by its
   slug, which `Args` carries from the launch's one resolution and every

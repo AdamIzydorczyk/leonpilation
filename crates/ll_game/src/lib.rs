@@ -23,7 +23,7 @@ use ll_render::{Camera, FrameUnavailable, Lens, Renderer, Sprite, TexId, WindowB
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::keyboard::PhysicalKey;
+use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowAttributes, WindowId};
 
 pub mod assets;
@@ -272,7 +272,7 @@ impl Game {
         // what the key MEANS, the state that owns the window says what
         // the intent DOES. A gamepad walks that same road (`poll_pads`).
         let action = self.app.keys.action(code);
-        self.heard(action, down, fresh, event_loop);
+        self.heard(action, Some(code), down, fresh, event_loop);
     }
 
     /// The pads' ear opens with the window, once. A machine that gives
@@ -353,9 +353,9 @@ impl Game {
         let Some(action) = KeyMap::pad_action(pad) else { return };
         if self.joystick_on {
             // A pad press is never a repeat of one already held.
-            self.heard(Some(action), down, down, event_loop);
+            self.heard(Some(action), None, down, down, event_loop);
         } else if was {
-            self.heard(Some(action), false, false, event_loop);
+            self.heard(Some(action), None, false, false, event_loop);
         }
     }
 
@@ -363,16 +363,25 @@ impl Game {
     /// owns the window: first the state table — what a key means while
     /// a cut, a deflation or the map stands — then the shipped verb
     /// table. `down` is the held state, `fresh` a press that is not a
-    /// repeat of one already held.
-    fn heard(&mut self, action: Option<KeyAction>, down: bool, fresh: bool, event_loop: &ActiveEventLoop) {
-        // A spent life is deflating (`A_DEAD(33)=|K_ANY`): the state's
-        // own named way out is any key at all, and it belongs to the
-        // deflation alone — the key that skips it is not also a jump.
-        // The same state table `frame` dispatches from: the state
-        // says what a key MEANS. A deflation's key is its record's
-        // own exit and belongs to it alone — the key that skips a
-        // cut is not also a jump.
-        self.sync_run_state();
+    /// repeat of one already held. `code` is the physical key behind the
+    /// intent when a keyboard named it (a pad names none): a film's law
+    /// names plain keys, so it reads both.
+    /// What a key MEANS while one of the window-owning states stands —
+    /// the state table of `heard`, split out of it 2026-12-02 when the
+    /// shared function ceiling asked; every arm's law and wording is
+    /// unchanged. Returns whether the key is ANSWERED here: the verb
+    /// table below only hears a key the state table lets through, and
+    /// today that is exactly one — the window's shape (F11), which is
+    /// no screen's to swallow (asked 2026-12-02: "F11 still should
+    /// switch to fullscreen").
+    fn state_key(
+        &mut self,
+        action: Option<KeyAction>,
+        code: Option<KeyCode>,
+        down: bool,
+        fresh: bool,
+        event_loop: &ActiveEventLoop,
+    ) -> bool {
         // The ENDING film's one protection first, while the borrow is
         // one expression: it must be SEEN for the launch's ending
         // beat (`config::Launch::ending_beat`) before any key may
@@ -383,38 +392,26 @@ impl Game {
                 if f.held_secs() < self.app.launch.ending_beat
         );
         match self.run {
-            // A boot screen is an authored cut like every other:
-            // any NEW key takes it down and asks for the next
-            // (held-key repeats are not presses — same law as the
-            // title card's).
+            // A boot screen is an authored cut like every other: it
+            // answers only the three asking words (Space, Enter,
+            // Escape — `keymap::ends_film`, asked 2026-12-02), and
+            // every other key just plays past it. F11 is heard as
+            // itself, here and through the verb table below, so the
+            // window keeps its shape under a film. (Held-key repeats
+            // are not presses — same law as the title card's.)
             RunState::BootScreens { .. } => {
-                if fresh {
+                if fresh && keymap::ends_film(action, code) {
                     self.skip_boot("skipped");
+                    return true;
                 }
-                return;
+                !matches!(action, Some(KeyAction::ToggleFullscreen))
             }
-            // The menu owns the window and its keys mean the
-            // selection — the shipped map read for this state
-            // (`menu`): LEFT/RIGHT step within the group the cursor
-            // stands in, UP/DOWN switch between the level arrows and
-            // the corner words, the jump key (Space, its only shipped
-            // binding) confirms, Escape quits. One key law, read by
-            // the state that owns the window — nothing unmapped is
-            // heard here. The mouse is the same ask: standing on an
-            // arrow or corner HOLDS it and a left click confirms it
-            // (`menu_click`), one selection read two ways.
+            // The menu's key law lives with the menu (`menu_key`);
+            // the WINDOW's shape is not the map's to swallow, so F11
+            // falls through here as under a film (asked 2026-12-02).
             RunState::Menu(_) => {
-                if down && fresh {
-                    match action {
-                        Some(KeyAction::MoveLeft) => self.menu_cursor(false),
-                        Some(KeyAction::MoveRight) => self.menu_cursor(true),
-                        Some(KeyAction::MoveUp) | Some(KeyAction::MoveDown) => self.menu_mode(),
-                        Some(KeyAction::Jump) => self.menu_confirm(),
-                        Some(KeyAction::Quit) => self.menu_quit(event_loop),
-                        _ => {}
-                    }
-                }
-                return;
+                self.menu_key(action, down, fresh, event_loop);
+                !matches!(action, Some(KeyAction::ToggleFullscreen))
             }
             RunState::Deflating => {
                 if fresh {
@@ -428,7 +425,7 @@ impl Game {
                     // deflating.
                     self.sync_run_state();
                 }
-                return;
+                true
             }
             // The title card is read or skipped, never watched through
             // with the world running underneath: any key takes it down,
@@ -437,23 +434,54 @@ impl Game {
                 if fresh {
                     self.finish_title("skipped");
                 }
-                return;
+                true
             }
             // A film is played or skipped, never watched through with
-            // the world running underneath: any key ends the one that
-            // stands, as the original's chain lets you push through
-            // its films — except the level's ENDING film, which gets
-            // seen for at least a beat first: it starts seconds after
-            // a fight the player is still pressing keys through, and
-            // it is the level's last picture. This engine's number,
-            // not a record's.
+            // the world running underneath: it answers only the three
+            // asking words (Space, Enter, Escape — `keymap::ends_film`,
+            // asked 2026-12-02: "movies should stop esc, space or
+            // enter, rest of keys not") — except the level's ENDING
+            // film, which gets seen for at least a beat first: it
+            // starts seconds after a fight the player is still pressing
+            // keys through, and it is the level's last picture. This
+            // engine's number, not a record's. F11 shapes the window
+            // while it plays, as under a boot screen.
             RunState::LevelEnd { film: Some(_), .. } => {
-                if fresh && !end_film_unseen {
+                if fresh && !end_film_unseen && keymap::ends_film(action, code) {
                     self.finish_film("skipped");
+                    return true;
                 }
-                return;
+                !matches!(action, Some(KeyAction::ToggleFullscreen))
             }
-            _ => {}
+            _ => false,
+        }
+    }
+
+    /// One intent, whichever device named it, answered by the state that
+    /// owns the window: first the state table — what a key means while
+    /// a cut, a deflation or the map stands — then the shipped verb
+    /// table. `down` is the held state, `fresh` a press that is not a
+    /// repeat of one already held. `code` is the physical key behind the
+    /// intent when a keyboard named it (a pad names none): a film's law
+    /// names plain keys, so it reads both.
+    fn heard(
+        &mut self,
+        action: Option<KeyAction>,
+        code: Option<KeyCode>,
+        down: bool,
+        fresh: bool,
+        event_loop: &ActiveEventLoop,
+    ) {
+        // A spent life is deflating (`A_DEAD(33)=|K_ANY`): the state's
+        // own named way out is any key at all, and it belongs to the
+        // deflation alone — the key that skips it is not also a jump.
+        // The same state table `frame` dispatches from: the state
+        // says what a key MEANS. A deflation's key is its record's
+        // own exit and belongs to it alone — the key that skips a
+        // cut is not also a jump.
+        self.sync_run_state();
+        if self.state_key(action, code, down, fresh, event_loop) {
+            return;
         }
         // The map, as data (`keymap`): this answers what the physical
         // key MEANS. What an intent DOES is dispatched from here —

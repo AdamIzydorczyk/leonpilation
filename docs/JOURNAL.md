@@ -10,6 +10,30 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — a film answers three asking words and nothing else
+
+Asked over the boot chain: "movies should stop esc, space or enter,
+rest of keys not, F11 still should switch to fullscreen". The films
+had inherited the title card's push-through (any new key takes them
+down), which reads as an accident when a hand rests near the keys.
+`keymap::ends_film` is now the one answer: Space and Enter (numpad
+included) and Escape end a film — Space and Escape through the intents
+they carry everywhere, Enter through its own code, since Enter carries
+no intent anywhere — the pad's face button asks as the jump twin, and
+every other key is not an end. F11 falls through the state table to
+the verb table, so the window keeps its shape under a cut. The map
+screen reaches the same rule: its key law lives with the menu
+(`menu_key`, moved out of the dispatch), and F11 falls through it too —
+a window's shape was never the map's to swallow either, and one rule
+applies wherever its case is met. The deflation's
+any-key exit (the record's `|K_ANY`) and the title card's any-key
+law are not films and did not move; the ending film's seen-first beat
+stands. Pinned by `a_film_answers_three_asking_words_and_nothing_else`
+— the whole table, codes, intents and the pad's twin. Live during the
+logo film: a letter changed nothing, F11 logged "fullscreen: on" with
+the film still running, and Space took it down. The law as shipped is
+docs/architecture.md §Game flow.
+
 ## 2026-12-02 — the options screen answers only when asked, and its fifth row is spelled
 
 Asked over the shipped screen: "in options states of controls changes

@@ -395,11 +395,13 @@ pub(crate) enum RunState {
     Boot,
     /// The GAME's own boot screens stand in front of the window,
     /// before the first level: `queue` is what remains of the chain
-    /// (`menu::chain`) and `film` the one in view, if any. Any fresh
-    /// key takes down the screen it stands on — the skip-on-key law
-    /// of every authored cut, the title card's exactly (no
-    /// seen-first beat: these open the game, they do not follow a
-    /// fight). When the queue runs out the menu takes the window.
+    /// (`menu::chain`) and `film` the one in view, if any. Only the
+    /// three asking words take a screen down — Space, Enter, Escape,
+    /// per `keymap::ends_film` (asked 2026-12-02: "movies should stop
+    /// esc, space or enter, rest of keys not") — and F11 still shapes
+    /// the window; every other key plays past. No seen-first beat:
+    /// these open the game, they do not follow a fight. When the queue
+    /// runs out the menu takes the window.
     BootScreens { queue: Vec<std::path::PathBuf>, film: Option<films::FilmPlayer> },
     /// The menu owns the window, before the first level and between
     /// them (see [`MenuFrame`] and the `menu` module): the list is
