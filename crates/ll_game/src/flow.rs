@@ -2155,6 +2155,72 @@ mod tests {
         let RunState::Menu(m) = &game.run else { panic!("still the menu") };
         assert_eq!(m.cursor, 0, "wrapping an equal number of times is standing still");
     }
+    /// Paint-preparation, pinned ahead of the split (step 1): `paint_menu`
+    /// reads and uploads ONCE — "uploaded once and kept between menus
+    /// like the shared textures" — so a reopened map (a level's end, a
+    /// restart, any later `show_menu`) stands on the same textures,
+    /// never a second read. And the order law of every vector it builds:
+    /// one word per corner in `menu::CORNERS` order, its fallback label
+    /// spelling that corner's own word; one entry per option row in
+    /// `menu::OPTION_ITEMS` order, the authored label present exactly
+    /// where `menu::AUTHORED_LABELS` authors one; one line per
+    /// `menu::CREDITS_LINES`; the invitation word there. No records are
+    /// needed for these counts — they are the drawer's law either way.
+    #[test]
+    fn the_map_is_painted_once_and_keeps_the_forms_order() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        game.show_menu();
+        let first = game.app.menu_paint.as_ref().expect("the first menu paints");
+        assert_eq!(first.words.len(), menu::CORNERS.len(), "one word per corner of the map");
+        for (j, w) in first.words.iter().enumerate() {
+            let want = menu::label(&menu::CORNERS[j].word().to_uppercase(), 2).expect("the sheet spells the corners");
+            assert_eq!(
+                (usize::from(u16::try_from(w.label.w).unwrap()), usize::from(u16::try_from(w.label.h).unwrap())),
+                (want.w, want.h),
+                "and each fallback label is that corner's own word"
+            );
+        }
+        assert!(first.invitation.is_some(), "the invitation word is prepared with the rest");
+        assert_eq!(
+            first.screen.options.len(),
+            menu::OPTION_ITEMS.len(),
+            "one label per option row, in the form's order"
+        );
+        assert_eq!(
+            first.screen.option_labels.len(),
+            menu::OPTION_ITEMS.len(),
+            "and authored labels are indexed by ROW — as the drawer indexes them"
+        );
+        for (row, p) in first.screen.option_labels.iter().enumerate() {
+            assert_eq!(
+                p.is_some(),
+                menu::AUTHORED_LABELS.iter().any(|(r, _, _)| *r == row),
+                "row {row} carries an authored label exactly where one is authored"
+            );
+        }
+        assert_eq!(first.screen.credits.len(), menu::CREDITS_LINES.len(), "one line per named credit, nothing else");
+        // The once-law: a reopened map stands on the first upload,
+        // not on a second read of the container.
+        let kept =
+            (first.words[0].label.tex, first.screen.options[0].tex, first.screen.on.tex, first.screen.ok_word.tex);
+        game.show_menu();
+        let again = game.app.menu_paint.as_ref().expect("and it stands again");
+        assert_eq!(
+            (again.words[0].label.tex, again.screen.options[0].tex, again.screen.on.tex, again.screen.ok_word.tex),
+            kept,
+            "a reopened menu is the SAME upload — read once, kept between menus"
+        );
+    }
+
+    /// A window-side picture at a known size and anchor, built by
+    /// hand: the hit-test law is GEOMETRY, and the point it must never
+    /// drift from is where `place`/`place_label`/`draw_word_pair`
     /// P5 task 1's promise end to end (offscreen, real renderer):
     /// the menu's answer to its confirm key is a PLAYING level —
     /// `World::load` through the standing window side, and the run
