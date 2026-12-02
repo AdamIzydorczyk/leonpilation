@@ -328,6 +328,7 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("sound.MAX_VOICES", "already a launch knob (the launch file's audio)"),
     ("tunables.GAME_FILE", "the properties file's path — an input root, not a magnitude"),
     ("tunables.LEVELS_FILE", "the per-level properties file's path — an input root, not a magnitude"),
+    ("config.DEFAULT_SAVE", "the map's memory file's path — an output root, not a magnitude (`--save` is its knob)"),
     // Sentinels: values that mean "no value", never magnitudes.
     ("lion.NEVER", "the never-happened tick sentinel"),
     ("lion.NO_WALL", "the no-wall marker (f32::MAX)"),

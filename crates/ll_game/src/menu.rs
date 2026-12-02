@@ -75,9 +75,11 @@
 //! differently by the state that owns the window, exactly as every
 //! other state reads it.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use ll_format::{llrs, pcx, seq};
+use serde::{Deserialize, Serialize};
 
 /// The menu screen the records are drawn at: `BACK.PCX`'s own size. The
 /// original presented the map in a 640×400 mode over the same art; this
@@ -132,19 +134,37 @@ pub fn move_cursor(count: usize, at: usize, up: bool) -> usize {
     if up { (at + count - 1) % count } else { (at + 1) % count }
 }
 
-/// How far the run has come, for as long as the run stands: which levels
-/// it started, which it finished, which it last stood on. This is the
-/// map's memory, not the world's — the menu is a frame, not a
-/// simulation, and no measurement ever sees it (the determinism law,
+/// How far the run has come: which levels it started, which it
+/// finished, and what each of those endings left. This is the map's
+/// memory, not the world's — the menu is a frame, not a simulation,
+/// and no measurement ever sees it (the determinism law,
 /// `docs/architecture.md` §The determinism law). `flow` marks the two
 /// edges: `start_level` has started, and `level_chain_on` has seen the
-/// ending. It is not written down between runs: a finished run's
-/// progress lives as long as the run, and the map a new process opens
-/// starts again at its beginning.
-#[derive(Debug, Default, Clone)]
+/// ending.
+///
+/// It is written down between processes (asked 2026-12-02: "when i exit
+/// game and back to them if i choose zaria 2 i should start with 2
+/// lives"): the game's own walk — a launch that opens with the frame —
+/// writes this at its edges and reads it back at its start, so the map
+/// a new process opens stands where the last one left off. A
+/// `--script`/`--steps`/`--frames`/`--shot` launch is a measurement: it
+/// neither reads nor writes the file.
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Progress {
     started: Vec<String>,
     won: Vec<String>,
+    /// The lives the interface counted at each finished chapter's
+    /// ending, by chapter — the number the NEXT chapter starts from
+    /// ([`carry_for`]). A chapter finished while the unlock-all word
+    /// stood lefts no number: that word asks every chapter to start at
+    /// the shipped count and keeps what the run had saved before it
+    /// ("in case of unlock all i should have access to all levels with
+    /// default 5 lives, but after disable that option previously seved
+    /// values should be returned not reset", asked 2026-12-02). A
+    /// later ending writes its own number: what a chapter left is what
+    /// its most recent ending had.
+    left: BTreeMap<String, u32>,
 }
 
 impl Progress {
@@ -160,11 +180,26 @@ impl Progress {
     }
     /// The run has seen a level's ending: the arrow to the NEXT level
     /// unlocks with it (docs/roadmap/v0.2.md, the user's shape:
-    /// "finishing levels unlock new arrows to next levels").
-    pub fn win(&mut self, slug: &str) {
+    /// "finishing levels unlock new arrows to next levels"), and what
+    /// the interface counted at that ending is what the next chapter
+    /// starts with (`left`, [`carry_for`] — asked 2026-12-02: "if i
+    /// finish zaria 1 with 2 lives zaria 2 starts with 2 lives"). The
+    /// flow passes `None` for the number while the unlock-all word
+    /// stands: that word's runs start every chapter at the shipped
+    /// count and write no carry, so a run's saved numbers stand
+    /// untouched under it.
+    pub fn win(&mut self, slug: &str, lives: Option<u32>) {
         if !self.won.iter().any(|s| s == slug) {
             self.won.push(slug.to_owned());
         }
+        if let Some(lives) = lives {
+            self.left.insert(slug.to_owned(), lives);
+        }
+    }
+    /// The lives a finished chapter's ending left, or `None` when the
+    /// run never finished it or finished it under the unlock-all word.
+    pub fn left_at(&self, slug: &str) -> Option<u32> {
+        self.left.get(slug).copied()
     }
     /// Whether this run has begun ANY level yet: before that, the map
     /// shows the START invitation; after it, the levels' own arrows.
@@ -175,6 +210,47 @@ impl Progress {
     /// `unlocked`, and the flow's tests ask for them directly.
     pub fn wins(&self) -> &[String] {
         &self.won
+    }
+
+    /// Write the map's memory down, making its directory if the path
+    /// asks for one that is not there. The file is the game's own
+    /// record, not an authored one: `config::DEFAULT_SAVE` is the
+    /// default, `--save` points it elsewhere, and the repository
+    /// carries neither.
+    pub fn write_to(&self, path: &Path) -> Result<(), String> {
+        if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        }
+        let text = ron::to_string(self).map_err(|e| format!("{}: {e}", path.display()))?;
+        std::fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    /// Read the map's memory back. No file, a file this engine cannot
+    /// read: the answer is a fresh memory and a word about it — a game
+    /// whose save file is broken starts at its beginning, exactly as a
+    /// game with no map art draws the map plain.
+    pub fn read_from(path: &Path) -> Progress {
+        let text = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(e) => {
+                log::info!("no map memory in {}: the run stands at its beginning ({e})", path.display());
+                return Progress::default();
+            }
+        };
+        match ron::from_str::<Progress>(&text) {
+            Ok(progress) => {
+                log::info!(
+                    "the map's memory returns from {}: {} of its chapters finished",
+                    path.display(),
+                    progress.won.len()
+                );
+                progress
+            }
+            Err(e) => {
+                log::warn!("{} is not a map memory this engine can read: starting fresh ({e})", path.display());
+                Progress::default()
+            }
+        }
     }
 }
 
@@ -188,6 +264,33 @@ impl Progress {
 pub fn unlocked(slugs: &[String], won: &[String]) -> usize {
     let first_unfinished = slugs.iter().take_while(|s| won.iter().any(|w| w == *s)).count();
     (first_unfinished + 1).min(slugs.len())
+}
+
+/// The lives a chapter starts with: what the chapter BEFORE it in the
+/// catalog's order left at its ending (asked 2026-12-02: "if i finish
+/// zaria 1 with 2 lives zaria 2 starts with 2 lives … when i exit game
+/// and back to them if i choose zaria 2 i should start with 2 lives,
+/// unless i again finish previous level with more lives"). The
+/// catalog's order IS the level order (`levels::next`), so "the
+/// chapter before it" is one answer for the map, the chain and a later
+/// process alike. `None` — the level's own number stands, the shipped
+/// 5 — for the FIRST chapter, which no chapter precedes; for a chapter
+/// whose predecessor the run has never finished; for a bundle the
+/// catalog does not list; and for EVERY chapter while the unlock-all
+/// word stands, which asks the run to start anywhere at the shipped
+/// count ("in case of unlock all i should have access to all levels
+/// with default 5 lives, but after disable that option previously seved
+/// values should be returned not reset"). A chapter's own number is
+/// what its most recent ending left ([`Progress::win`]).
+pub fn carry_for(slugs: &[String], progress: &Progress, slug: &str, unlock_all: bool) -> Option<u32> {
+    if unlock_all {
+        return None;
+    }
+    let at = slugs.iter().position(|s| s == slug)?;
+    if at == 0 {
+        return None;
+    }
+    progress.left_at(&slugs[at - 1])
 }
 
 /// The chapters standing on the map, as indexes: ALL of them, from the
@@ -835,12 +938,12 @@ mod tests {
         assert_eq!(unlocked(&three, &p.won), 1, "the first level always stands");
         let mut p = Progress::default();
         p.start("lvl-0");
-        p.win("lvl-0");
+        p.win("lvl-0", Some(3));
         assert_eq!(unlocked(&three, &p.won), 2, "the win opens the next");
         let mut p = p.clone();
-        p.win("lvl-1");
+        p.win("lvl-1", Some(3));
         assert_eq!(unlocked(&three, &p.won), 3, "and the next");
-        p.win("lvl-2");
+        p.win("lvl-2", Some(3));
         assert_eq!(unlocked(&three, &p.won), 3, "never past what is listed");
         // Started-but-not-won does NOT open the next: the ending, not
         // the visit, is what unlocks.
@@ -872,7 +975,7 @@ mod tests {
         // A win opens the way, chapter by chapter — the ending, not the
         // visit (the law `finishing_a_level_unlocks_the_next_arrow` keeps).
         let mut won = Progress::default();
-        won.win("lvl-0");
+        won.win("lvl-0", Some(3));
         assert_eq!(answer(1, &two, &won, false), Answer::Play(1), "the win opens the next");
         // The launch's temporary word: every listed chapter answers for
         // this run, and an unbuilt chapter still does not.
@@ -937,13 +1040,97 @@ mod tests {
         let two = slugs(2);
         let mut p = Progress::default();
         p.start("lvl-0");
-        p.win("lvl-0");
+        p.win("lvl-0", Some(3));
         assert!(p.ever_started(), "a played run shows no invitation word");
         assert_eq!(invitation(&two, &p, false), None, "its chapters stand named, the word gone");
         // The corner's whole answer: the run's memory set down again.
         let fresh = Progress::default();
         assert!(!fresh.ever_started(), "back at the beginning, nothing is begun");
         assert_eq!(invitation(&two, &fresh, false), Some(0), "the word rides the first arrow again");
+    }
+
+    /// THE LIVES CARRY (asked 2026-12-02: "if i finish zaria 1 with 2
+    /// lives zaria 2 starts with 2 lives"). The chapter before this one
+    /// in the catalog's order answers the number its ending left; the
+    /// first chapter and a chapter whose predecessor was never finished
+    /// answer nothing, which is the level's own number. A later ending
+    /// writes its own number — "unless i again finish previous level
+    /// with more lives".
+    #[test]
+    fn the_lives_an_ending_left_start_the_next_chapter() {
+        let three = slugs(3);
+        let mut p = Progress::default();
+        assert_eq!(carry_for(&three, &p, "lvl-1", false), None, "an unfinished predecessor carries nothing");
+        p.win("lvl-0", Some(2));
+        assert_eq!(carry_for(&three, &p, "lvl-1", false), Some(2), "zaria 2 starts with the 2 lives zaria 1 ended on");
+        assert_eq!(carry_for(&three, &p, "lvl-0", false), None, "the first chapter has no chapter before it");
+        assert_eq!(carry_for(&three, &p, "lvl-2", false), None, "and a level two steps on carries nothing yet");
+        assert_eq!(carry_for(&three, &p, "lvl-9", false), None, "a bundle the list does not carry carries nothing");
+        // The number a chapter left is what its most recent ending
+        // left: a run that plays the chapter again and ends on 4 lives
+        // starts the next one on 4.
+        p.win("lvl-0", Some(4));
+        assert_eq!(carry_for(&three, &p, "lvl-1", false), Some(4), "the ending, latest, is what carries");
+    }
+
+    /// THE UNLOCK-ALL WORD STARTS EVERY CHAPTER AT THE SHIPPED NUMBER
+    /// AND LEAVES THE SAVED ONES ALONE (asked 2026-12-02: "in case of
+    /// unlock all i should have access to all levels with default 5
+    /// lives, but after disable that option previously seved values
+    /// should be returned not reset"): while the word stands no chapter
+    /// reads a carry and no ending writes one; the numbers saved before
+    /// the word are there again the moment it comes down.
+    #[test]
+    fn the_unlock_all_word_carries_no_lives_and_keeps_the_saved_ones() {
+        let three = slugs(3);
+        let mut p = Progress::default();
+        p.win("lvl-0", Some(2));
+        assert_eq!(carry_for(&three, &p, "lvl-1", true), None, "the word's runs start at the shipped count");
+        // An ending seen under the word records the ending — the way to
+        // the next chapter still opens — but writes no number.
+        p.win("lvl-1", None);
+        assert!(p.wins().contains(&"lvl-1".to_string()), "the ending itself still counts");
+        assert_eq!(p.left_at("lvl-1"), None, "and it left no number");
+        assert_eq!(carry_for(&three, &p, "lvl-2", false), None, "so the next chapter starts at the shipped count");
+        assert_eq!(
+            carry_for(&three, &p, "lvl-1", false),
+            Some(2),
+            "the number saved before the word stands again, unreset"
+        );
+    }
+
+    /// THE MAP'S MEMORY IS WRITTEN DOWN AND COMES BACK (asked
+    /// 2026-12-02: "when i exit game and back to them if i choose
+    /// zaria 2 i should start with 2 lives"). The file is the game's
+    /// own record: written at the run's edges, read back at its start,
+    /// and a file that is not there or cannot be read answers with a
+    /// fresh memory — a game whose save is broken starts at its
+    /// beginning, exactly as a map with no art draws plain.
+    #[test]
+    fn the_maps_memory_is_written_down_and_comes_back() {
+        let dir = std::env::temp_dir().join("leo-map-memory-test");
+        let path = dir.join("progress.ron");
+        let _ = std::fs::remove_file(&path);
+        let three = slugs(3);
+        let mut p = Progress::default();
+        p.start("lvl-0");
+        p.win("lvl-0", Some(2));
+        p.write_to(&path).expect("the memory writes, making its directory");
+        let back = Progress::read_from(&path);
+        assert_eq!(back.wins(), &["lvl-0".to_string()], "the finished chapters come back");
+        assert_eq!(back.left_at("lvl-0"), Some(2), "and the lives their endings left");
+        assert_eq!(
+            carry_for(&three, &back, "lvl-1", false),
+            Some(2),
+            "so a new process carries them into the next chapter"
+        );
+        assert_eq!(invitation(&three, &back, false), None, "a run that has played shows no invitation word");
+        // A memory that is not there, and a memory that is not a memory.
+        let missing = dir.join("nothing.ron");
+        assert_eq!(Progress::read_from(&missing).wins(), &[] as &[String], "no file: the run stands at its beginning");
+        std::fs::write(&missing, "this is not the map's memory").expect("the broken file writes");
+        assert_eq!(Progress::read_from(&missing).wins(), &[] as &[String], "a file this engine cannot reads: the same");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Every FALLBACK place stands inside the map it is drawn on — the

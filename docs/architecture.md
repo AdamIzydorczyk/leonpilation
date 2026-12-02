@@ -416,8 +416,28 @@ How the chain is entered and walked, end to end:
   the screen's row toggling that word takes the title down or brings
   it back live, mid-map. `level_chain_on` — the
   one edge that knows an ending was seen — opens the way to the level
-  after the finished one. (Progress lives as long as the run; it is not written
-  down between processes — owed work, docs/roadmap/v0.2.md.) The keys
+  after the finished one. The map's memory is written DOWN between
+  processes (asked 2026-12-02: "when i exit game and back to them if i
+  choose zaria 2 i should start with 2 lives", `the_maps_memory_
+  returns_to_the_next_process`): a launch that opens with the frame
+  reads it at its start and writes it at its edges — the file stands at
+  `saves/progress.ron`, `--save` points it elsewhere, and a measured
+  run (`--script`/`--steps`/`--frames`/`--shot`) neither reads nor
+  writes it; a corner RESTART sets the written memory down with the
+  run's. What the interface counted at a finished chapter's ending is
+  what the NEXT chapter starts on — the lives CARRY, one answer for the
+  map's arrow, the chain and a later process alike ("if i finish zaria
+  1 with 2 lives zaria 2 starts with 2 lives",
+  `the_lives_an_ending_left_start_the_next_chapter`, reaching the world
+  through `a_level_starts_on_the_lives_the_map_remembers`); what a
+  chapter left is what its most recent ending left. The unlock-all word
+  starts every chapter at the shipped count and writes no carry, so the
+  numbers saved before it stand untouched and come back when the word
+  comes down ("in case of unlock all i should have access to all levels
+  with default 5 lives, but after disable that option previously seved
+  values should be returned not reset",
+  `the_unlock_all_word_carries_no_lives_and_keeps_the_saved_ones`).
+  The keys
   are the shipped map read differently by this state, on the original
   map's two axes: Left/Right step within the standing group — the
   chapters, or the rows of an open screen —, Up/Down

@@ -169,9 +169,22 @@ pub struct Args {
     /// menu) are a scenario and not an errand through the level.
     /// A count past the shipped maximum (9) is taken as given; past
     /// it the level's extra-life rewards simply buy nothing, which
-    /// is that law, not this flag's.
+    /// is that law, not this flag's. The map's memory of the chapter
+    /// before (`menu::carry_for`) is the other way a level starts
+    /// below the shipped count, and a number given here outranks it:
+    /// the command asks for one run.
     #[arg(long, value_name = "LIVES", hide = true)]
     pub(crate) lives: Option<u32>,
+    /// Where the map's memory stands: the file the game's own walk
+    /// writes its progress to and reads back at its start, so the map
+    /// a new process opens stands where the last one left off (asked
+    /// 2026-12-02: "when i exit game and back to them if i choose
+    /// zaria 2 i should start with 2 lives"). `DEFAULT_SAVE` is the
+    /// path when this says nothing. Only a launch that opens with the
+    /// frame reads or writes it — a measured run never touches it, and
+    /// pointing this at a new path is how a run declines to remember.
+    #[arg(long, value_name = "PATH")]
+    pub(crate) save: Option<PathBuf>,
     /// Test aid: frame the game with its title film even for a
     /// `--script`/`--steps` run, so the opening can be walked from
     /// one command without a player at the keys.
@@ -367,6 +380,13 @@ pub struct Launch {
     /// window shape, not a level tunable.
     pub unlock_all: bool,
 }
+
+/// The map's memory stands here when `--save` says nothing else: a
+/// file the game writes for itself, beside the other local roots this
+/// repository does not carry (`data/`, `assets_cooked/`). Nothing here
+/// authored it and nothing here pins its bytes — it is what the run
+/// did, and a clone without one simply starts at the beginning.
+pub const DEFAULT_SAVE: &str = "saves/progress.ron";
 
 /// The default frame is 1280×720 — exactly the picture's shape, so
 /// normally no margin is ever drawn. A window of another shape

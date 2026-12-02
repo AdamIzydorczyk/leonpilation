@@ -10,6 +10,54 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the map remembers across runs, and lives carry on
+
+Asked over the same unlock-all play: "arrows not disapears after
+unset unlock all levels, after unset should be accessible levels that
+was finished before … amount of lives should be transfered between
+levels, if i finish zaria 1 with 2 lives zaria 2 starts with 2 lives,
+and when i exit game and back to them if i choose zaria 2 i should
+start with 2 lives unless i again finish previous level with more
+lives"; and "in case of unlock all i should have access to all levels
+with default 5 lives, but after disable that option previously seved
+values should be returned not reset and i should have acces to levels
+that i finished + one next (except zaria 1 that is always
+accessible)". The owed bullet in docs/roadmap/v0.2.md ("the map
+remembers across runs") is TAKEN UP: `menu::Progress` — which
+chapters were begun, which ended, and the lives each ending left — is
+written at the run's edges and read where the game's own walk begins,
+at `saves/progress.ron`, `--save` pointing it elsewhere; a measurement
+(`--script`/`--steps`/`--frames`/`--shot`) reads nothing and writes
+nothing, and the RESTART corner empties the file with the memory. A
+finished chapter leaves its number and the chapter the catalog lists
+after it starts on it: `menu::carry_for` is the one answer for the
+map's arrow, the chain and a later process alike. What a chapter left
+is what its MOST RECENT ending left — the ask's "unless i again finish
+previous level with more lives"; the word that outranks the memory is
+a command's `--lives`, which asks for one run. The unlock-all word
+reads no carry and writes none, so its runs start every chapter at the
+shipped 5 and the numbers saved before it come back untouched when it
+comes down. What the ask repeats — every arrow stands, the answers are
+the finished prefix plus the one next, ZARIA.01 always open — was
+already the law and stands; only the memory behind it now crosses
+processes. Tests:
+`the_lives_an_ending_left_start_the_next_chapter`,
+`the_unlock_all_word_carries_no_lives_and_keeps_the_saved_ones` and
+`the_maps_memory_is_written_down_and_comes_back` for the laws,
+`a_level_starts_on_the_lives_the_map_remembers` for the number
+reaching the world, `the_maps_memory_returns_to_the_next_process` for
+the edges. Live, with a stand-in second catalog entry (the ZARIA.01
+bundle again, removed after the check): starting ZARIA.01 wrote the
+file — `(started:["zaria-01"],won:[],left:{})`; that file completed by
+hand as an ending on 2 lives (the win edge is the tested one, the
+playthrough was not driven by hand) made a NEW process log "the map's
+memory returns … 1 of its chapters finished", raise no START title,
+answer ZARIA II's arrow Play, and stand its HUD digit at 2 — while
+ZARIA.01 on the same memory stood 5, the first chapter carrying
+nothing. With `--unlock-all` over the same file the level stood 5 and
+the file's saved number was untouched. The law as shipped is
+docs/architecture.md §Game flow.
+
 ## 2026-12-02 — the unlock-all word silences the invitation
 
 Asked over the first unlock-all play: "on, all levels flag start

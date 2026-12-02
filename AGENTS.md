@@ -67,7 +67,9 @@ Set up once: `git config core.hooksPath .githooks`
   scripts or docs. The original game's own paths are written once, in
   `docs/provenance.md`; an input that is not carried here is named by the
   `$LL_CD` variable and by no path, with an in-repo default for every
-  root (`data/`, `data/original/`, `assets_cooked/`, `config/`). A fact learned from
+  root (`data/`, `data/original/`, `assets_cooked/`, `config/` — and the
+  game's own written memory under `saves/`, gitignored, named only by
+  `config::DEFAULT_SAVE` and `--save`). A fact learned from
   someone else's recompile of the game is stated as this repository's own
   pin — the value, asserted by a test, and the date it was cross-checked.
 - `data/` is a **gitignored local copy** of the original game's six raw

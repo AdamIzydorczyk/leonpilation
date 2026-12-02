@@ -17,3 +17,11 @@ data/SOUND
 data/INTRO_P.IS
 data/LOGO.IS
 data/PRAWA.IS
+
+# The game's own written memory (`menu::Progress`, docs/architecture.md
+# §Game flow): which chapters a player finished and what those endings
+# left. The game writes it and reads it back; this repository carries
+# neither the file nor its bytes — nothing here authored it, and a
+# clone without one simply starts at the beginning. `--save` points it
+# elsewhere (asked 2026-12-02).
+saves/

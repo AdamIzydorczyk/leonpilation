@@ -69,10 +69,13 @@ pub(crate) struct Game {
     /// (P5) is the state a framed launch stands on before and between levels.
     pub(crate) run: RunState,
     /// How far this run has come — which levels it started, which it
-    /// finished, which it last stood on (`menu::Progress`, the map's
-    /// memory: it lives as long as the run and is written at the two
-    /// edges `start_level` and `level_chain_on`). No measurement ever
-    /// sees it; it is why the map can name its arrows and unlock them.
+    /// finished, and what each ending left (`menu::Progress`, the map's
+    /// memory: written at the edges `start_level` and `level_chain_on`,
+    /// and — for a launch that opens with the frame — written down to
+    /// `config::DEFAULT_SAVE` so the next process stands where this one
+    /// left off). No measurement ever reads or writes it; it is why the
+    /// map can name its arrows, unlock them, and carry lives into the
+    /// chapter after a finished one.
     pub(crate) progress: menu::Progress,
     /// The mixer the boot chain stands on: a boot movie's sound is
     /// inside its own `.IS` (the `ESC` regions' PCM), and it speaks

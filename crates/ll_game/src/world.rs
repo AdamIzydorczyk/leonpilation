@@ -420,7 +420,11 @@ impl World {
     // put half of the level's records outside the one place that says
     // what a load is.
     #[allow(clippy::too_many_lines)]
-    pub(crate) fn load(args: &Args, launch: &Launch, renderer: &mut Renderer) -> Result<Self> {
+    /// `carry` is the map's memory of the chapter before this one: the
+    /// lives its ending left (`menu::carry_for`), or `None` when the
+    /// level's own number stands. `--lives` outranks it — a command's
+    /// ask for one run is the stronger word.
+    pub(crate) fn load(args: &Args, launch: &Launch, renderer: &mut Renderer, carry: Option<u32>) -> Result<Self> {
         let zoom = launch.zoom;
         let audio = &launch.audio;
         let mut wd = World::boot(args);
@@ -650,12 +654,12 @@ impl World {
         }
         wd.crowns = level_crowns(&level.manifest.objects);
         wd.checkpoint = spawn_point(args, &level);
-        // The count the interface shows starts at the shipped number
-        // (5) — or at the launch's test aid, which exists so the LAST
-        // life and the frame that follows it (P5: the main menu) are
-        // a scenario, not an errand through the level. Same shape as
-        // `--energy` beside the level's own `energy_at_start`.
-        wd.lives = args.lives.unwrap_or(wd.tunables.start_lives);
+        // The count the interface shows at the level's start, in the
+        // order the words rank: the launch's test aid first (a scenario
+        // must be able to stand on its LAST life), then the map's
+        // memory of the chapter before this one, then the level's own
+        // number (`lives_at_start`).
+        wd.lives = lives_at_start(args, wd.tunables.start_lives, carry);
         // The water, from the level's own records: the `DRECT` it places
         // over its pool, the two lion states that run there, and what the
         // exit state commands. A level that places no box has no dive.
@@ -939,4 +943,23 @@ impl World {
         wd.cam = Some(cam);
         Ok(wd)
     }
+}
+
+/// The count the interface shows when a level starts, in the order the
+/// words rank. The command's `--lives` first: it exists so the LAST
+/// life and the frame that follows it are a scenario, not an errand
+/// through the level, and it asks for one run (same shape as
+/// `--energy` beside the level's own `energy_at_start`). Then `carry` —
+/// the map's memory of the chapter BEFORE this one, the lives that
+/// ending left (`menu::carry_for`, handed down by `flow`; asked
+/// 2026-12-02: "if i finish zaria 1 with 2 lives zaria 2 starts with 2
+/// lives"). The level's own `start_lives` last, which is what the
+/// first chapter and every chapter whose predecessor was never finished
+/// stand on. The rare middle case is named in the log, so a play reads:
+/// a level that starts below its own count says whose number it wears.
+fn lives_at_start(args: &Args, start_lives: u32, carry: Option<u32>) -> u32 {
+    if let (None, Some(carry)) = (args.lives, carry) {
+        log::info!("the level starts on {carry} lives — what the chapter before left, remembered by the map");
+    }
+    args.lives.or(carry).unwrap_or(start_lives)
 }
