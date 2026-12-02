@@ -33,6 +33,16 @@ const LENS_SHADER: &str = include_str!("lens.wgsl");
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct TexId(u32);
 
+impl TexId {
+    /// The first id a renderer hands out (`upload_rgba` counts from 0).
+    /// A stand-in for code outside this crate that must HOLD an id
+    /// without drawing with it — a test's placeholder picture, a value
+    /// filled in later. It names no texture any renderer owns.
+    pub const fn zero() -> Self {
+        TexId(0)
+    }
+}
+
 /// How a sprite's pixels reach the screen. Everything the game draws is
 /// `Normal`; one state asks for more, and it is a rule about the pixels
 /// rather than about the picture — see `SpriteMode::Outline`.
