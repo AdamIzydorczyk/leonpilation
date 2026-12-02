@@ -11,12 +11,17 @@
 //! in `docs/testing-and-harness.md`; this is the code they land in.
 //! (This block was the head of the binary root until 2026-12-01.)
 //!
-//! What stays out, on purpose: the engine's feel constants
-//! (`lion::JUMP_VELOCITY` and their kind) are law, not config —
-//! P4's Exit says so in as many words. And per-level law (a level's
-//! water speed, its death line) is the level's own `manifest.ron`
-//! section, not a launch file: a level runs the same for every
-//! player who asks for it.
+//! The game's properties (the feel constants and their kind) join
+//! the same order one layer further: code default < the global
+//! properties file (`config/game.ron`) < the per-level section of
+//! `config/levels.ron` < the command line (`--tune`) — the table,
+//! the files' shape and the reversal of the older "law, not config"
+//! rule are `tunables`' and the dated JOURNAL entry of 2026-12-02.
+//! What stays out on purpose: per-level LAW (a level's water speed,
+//! its death line) is the level's own `manifest.ron` section, not a
+//! properties file — a level runs the same for every player who
+//! asks for it, and the cooked bundle is the one authored source
+//! for those numbers.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -29,6 +34,7 @@ use crate::items::ItemKind;
 use crate::keymap::{self, KeyAction};
 use crate::powerups::Effect;
 use crate::sound;
+use crate::tunables::{self, PropValue, Tunables};
 
 #[derive(Clone, Parser)]
 #[command(name = "ll-game", about = "Lew Leon engine — ZARIA.01 vertical slice")]
@@ -75,6 +81,14 @@ pub struct Args {
     /// one.)
     #[arg(long, value_name = "PATH")]
     pub(crate) config: Option<PathBuf>,
+    /// Tune one game property for this run: `--tune name=value`,
+    /// repeatable. The names and their kinds are the one table in
+    /// `tunables`; the value a name takes overrides both properties
+    /// files and both are below the code's constant (see
+    /// `tunables`). An unknown name stops the launch with its own
+    /// words, like every other refused input here.
+    #[arg(long, value_name = "NAME=VALUE")]
+    pub(crate) tune: Vec<String>,
     /// Exit after this many FRAMES shown (automated verification). The
     /// frame loop is driven by the window, so this is a wall-clock
     /// bound: what it runs is a scenario's worth of physics, give or
@@ -330,6 +344,14 @@ pub struct Launch {
     pub ending_beat: f64,
     /// Actions whose keys the file named, ready for `KeyMap::rebind`.
     pub rebindings: BTreeMap<KeyAction, Vec<KeyCode>>,
+    /// The game's properties below the level layer: the code's
+    /// constants with the global properties file applied. The
+    /// per-level section and the `--tune` flags sit on top of this
+    /// at the level's load — `tunables::resolve_for`.
+    pub tunables: Tunables,
+    /// The `--tune` flags, name-ordered, replayed last (above the
+    /// per-level section, which cannot override a flag).
+    pub tune_flags: BTreeMap<String, PropValue>,
 }
 
 /// The default frame is 1280×720 — exactly the picture's shape, so
@@ -378,6 +400,8 @@ impl Default for Launch {
             title_beat: DEFAULT_TITLE_BEAT,
             ending_beat: DEFAULT_ENDING_BEAT,
             rebindings: BTreeMap::new(),
+            tunables: Tunables::default(),
+            tune_flags: BTreeMap::new(),
         }
     }
 }
@@ -394,14 +418,32 @@ impl Launch {
             }
             None => ConfigFile::default(),
         };
-        Ok(merge(args, &file))
+        // The properties layers the launch can already know: the
+        // global file, and the flags (validated against the table
+        // now, so a bad one stops the launch rather than the load).
+        let props = tunables::read_global_file()?;
+        let mut tune_flags = BTreeMap::new();
+        for flag in &args.tune {
+            let (name, v) = tunables::parse_flag(flag)?;
+            tune_flags.insert(name, v);
+        }
+        Ok(merge(args, &file, &props, tune_flags))
     }
 }
 
 /// The merge itself, apart from any disk: what the command line left
 /// unnamed the file may name, and what neither names keeps the code
-/// default.
-fn merge(args: &Args, file: &ConfigFile) -> Launch {
+/// default — and the properties base is the code's constants with
+/// the global properties layer applied (the per-level section and
+/// the flags above it are `tunables::resolve_for`'s, at the load).
+fn merge(
+    args: &Args,
+    file: &ConfigFile,
+    props: &BTreeMap<String, PropValue>,
+    tune_flags: BTreeMap<String, PropValue>,
+) -> Launch {
+    let mut tune = Tunables::default();
+    tunables::apply_layer(&mut tune, props).expect("resolve validated the global layer");
     let audio_defaults = Audio::default();
     let audio = match &file.audio {
         Some(a) => Audio {
@@ -418,6 +460,8 @@ fn merge(args: &Args, file: &ConfigFile) -> Launch {
         title_beat: file.title_beat.unwrap_or(DEFAULT_TITLE_BEAT),
         ending_beat: file.ending_beat.unwrap_or(DEFAULT_ENDING_BEAT),
         rebindings: keymap::parse_binding_map(&file.bindings).expect("parse_file already parsed the bindings"),
+        tunables: tune,
+        tune_flags,
     }
 }
 
@@ -492,11 +536,17 @@ mod tests {
         Args::parse_from(std::iter::once("ll-game").chain(argv.iter().copied()))
     }
 
+    /// The empty properties layers, for the merge's own tests (the
+    /// files are `tunables`' tests).
+    fn no_props() -> BTreeMap<String, PropValue> {
+        BTreeMap::new()
+    }
+
     /// Every default is the number the game has always run by — the
     /// file exists to change them, never to move them.
     #[test]
     fn the_defaults_are_the_shipped_numbers() {
-        let l = merge(&args(&[]), &ConfigFile::default());
+        let l = merge(&args(&[]), &ConfigFile::default(), &no_props(), BTreeMap::new());
         assert_eq!(l.window, None, "the picture's own shape by default");
         assert_eq!(l.zoom, DEFAULT_ZOOM);
         assert_eq!(l.audio.master, sound::MASTER);
@@ -521,7 +571,7 @@ mod tests {
                ending_beat: Some(0.5))"#,
         )
         .expect("the full shape parses");
-        let only_file = merge(&args(&[]), &file);
+        let only_file = merge(&args(&[]), &file, &no_props(), BTreeMap::new());
         assert_eq!(only_file.window, Some((1600, 900)));
         assert_eq!(only_file.zoom, 3.0);
         assert_eq!(only_file.audio.master, 0.25);
@@ -529,7 +579,7 @@ mod tests {
         assert_eq!(only_file.hud_scale, 0.75);
         assert_eq!(only_file.title_beat, 1.5);
         assert_eq!(only_file.ending_beat, 0.5);
-        let with_flags = merge(&args(&["--zoom", "4.0", "--window", "800,600"]), &file);
+        let with_flags = merge(&args(&["--zoom", "4.0", "--window", "800,600"]), &file, &no_props(), BTreeMap::new());
         assert_eq!(with_flags.zoom, 4.0, "the flag wins");
         assert_eq!(with_flags.window, Some((800, 600)), "the flag wins");
         assert_eq!(with_flags.title_beat, 1.5, "what no flag speaks for, the file still fills");
@@ -542,7 +592,7 @@ mod tests {
         let file =
             parse_file(r#"ConfigFile(zoom: Some(2.0), bindings: { "jump": ["KeyJ"], "use_tool": ["KeyX", "KeyC"] })"#)
                 .expect("bindings ride the same file");
-        let l = merge(&args(&[]), &file);
+        let l = merge(&args(&[]), &file, &no_props(), BTreeMap::new());
         assert_eq!(l.rebindings.len(), 2, "both rebindings survive the merge");
         assert_eq!(l.zoom, 2.0);
         assert_eq!(l.audio, Audio::default(), "unnamed sections keep their defaults");

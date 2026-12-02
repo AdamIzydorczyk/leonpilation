@@ -18,6 +18,7 @@
 //! framing law has a speed half — `LEAD_FOLLOW_RATE` is how fast a lead
 //! is claimed, and the view is never asked to cross more than half the
 //! picture in one second. Room without that bound is a swipe.
+use crate::tunables::Tunables;
 
 /// The box inside which the target may move WITHOUT moving the view, as a
 /// share of the picture's width (its half-width on either side of the
@@ -77,12 +78,23 @@ pub struct FollowCam {
     pub view_h: f32,
     focus_x: f32,
     lead_vx: f32,
+    /// The camera's feel as the run resolved it (`tunables`); the
+    /// module's constants are the defaults it was built with.
+    t: Tunables,
 }
 
 impl FollowCam {
     /// Hard-cut onto the target (level start, teleports — no whip).
-    pub fn new(target_x: f32, target_y: f32, view_w: f32, view_h: f32, world_w: f32, world_h: f32) -> Self {
-        let mut cam = Self { left: 0.0, top: 0.0, view_w, view_h, focus_x: target_x, lead_vx: 0.0 };
+    pub fn new(
+        target_x: f32,
+        target_y: f32,
+        view_w: f32,
+        view_h: f32,
+        world_w: f32,
+        world_h: f32,
+        t: Tunables,
+    ) -> Self {
+        let mut cam = Self { left: 0.0, top: 0.0, view_w, view_h, focus_x: target_x, lead_vx: 0.0, t };
         cam.snap(target_x, target_y, world_w, world_h);
         cam
     }
@@ -97,7 +109,7 @@ impl FollowCam {
         // Deadzone: move the focus only by the overflow beyond the box —
         // a box that is a share of the picture, so a walk costs the same
         // view at every zoom (`DEAD_ZONE_VIEW`).
-        let zone = self.view_w * DEAD_ZONE_VIEW;
+        let zone = self.view_w * self.t.dead_zone_view;
         let to = tx - self.focus_x;
         self.focus_x += (to.abs() - zone).max(0.0) * to.signum();
 
@@ -107,9 +119,9 @@ impl FollowCam {
         // follows that pulse is the view shaking on the swing. It is a
         // share of the PICTURE, which is what the eye judges and what the
         // zoom must not change (`LEAD_VIEW`).
-        let beta = 1.0 - (-LEAD_FOLLOW_RATE * dt).exp();
+        let beta = 1.0 - (-self.t.lead_follow_rate * dt).exp();
         self.lead_vx += (vel_x - self.lead_vx) * beta;
-        let lead = (self.lead_vx / LEAD_FULL_V).clamp(-1.0, 1.0) * self.view_w * LEAD_VIEW;
+        let lead = (self.lead_vx / self.t.lead_full_v).clamp(-1.0, 1.0) * self.view_w * self.t.lead_view;
         let want_center_x = self.focus_x + lead;
         let want_left = want_center_x - self.view_w * 0.5;
         // The vertical aim is the target's usual line — feet slightly
@@ -121,10 +133,10 @@ impl FollowCam {
         // and the last clamp is still the map.
         let mut want_top = ty - self.view_h * 0.6;
         clamp_axis(&mut want_top, self.view_h, world_h);
-        want_top -= (look.signum() as f32) * self.view_h * LOOK_VIEW;
+        want_top -= (look.signum() as f32) * self.view_h * self.t.look_view;
 
         // Exponential smoothing — identical convergence at any frame rate.
-        let alpha = 1.0 - (-SMOOTH_RATE * dt).exp();
+        let alpha = 1.0 - (-self.t.smooth_rate * dt).exp();
         self.left += (want_left - self.left) * alpha;
         self.top += (want_top - self.top) * alpha;
         self.clamp_view(world_w, world_h);
@@ -166,7 +178,7 @@ mod tests {
     /// Follow a target moving at 300 px/s for 2 s at two frame rates and
     /// compare the trailing distance (the skill's verification step).
     fn lag_for(dt: f32) -> f32 {
-        let mut cam = FollowCam::new(0.0, 0.0, 640.0, 360.0, 5000.0, 2000.0);
+        let mut cam = FollowCam::new(0.0, 0.0, 640.0, 360.0, 5000.0, 2000.0, Tunables::default());
         let mut x = 0.0;
         let mut t = 0.0;
         while t < 2.0 {
@@ -190,7 +202,7 @@ mod tests {
     /// after running that way at full speed until the view settles.
     fn screen_share_at(view_w: f32, vel: f32) -> f32 {
         let view_h = view_w * 0.5625;
-        let mut cam = FollowCam::new(3000.0, 300.0, view_w, view_h, 20000.0, 4000.0);
+        let mut cam = FollowCam::new(3000.0, 300.0, view_w, view_h, 20000.0, 4000.0, Tunables::default());
         let (mut x, mut t) = (3000.0, 0.0f32);
         while t < 4.0 {
             x += vel * (1.0 / 60.0);
@@ -258,7 +270,7 @@ mod tests {
     /// camera movement seem be to agresive"). Returns the worst one-frame
     /// step of the view, and the two arrival times.
     fn camera_answer(view_w: f32, vel: f32) -> (f32, f32, f32) {
-        let mut cam = FollowCam::new(3000.0, 300.0, view_w, view_w * 0.5625, 20000.0, 4000.0);
+        let mut cam = FollowCam::new(3000.0, 300.0, view_w, view_w * 0.5625, 20000.0, 4000.0, Tunables::default());
         let mut x = 3000.0;
         let (peak1, arrive1) = run_move(&mut cam, &mut x, view_w, vel, 1.0, 8.0);
         let (peak2, arrive2) = run_move(&mut cam, &mut x, view_w, vel, -1.0, 8.0);
@@ -294,7 +306,7 @@ mod tests {
         // A share of the picture is a lead, not an offset: nothing is
         // asked of a body that is not travelling, so a level read while
         // standing still is still framed about the middle.
-        let mut cam = FollowCam::new(3000.0, 300.0, 640.0, 360.0, 20000.0, 4000.0);
+        let mut cam = FollowCam::new(3000.0, 300.0, 640.0, 360.0, 20000.0, 4000.0, Tunables::default());
         for _ in 0..240 {
             cam.update(1.0 / 60.0, 3000.0, 300.0, 0.0, 0, 20000.0, 4000.0);
         }
@@ -318,7 +330,7 @@ mod tests {
         // that JUMPS. Asked of a followed speed (`LEAD_FULL_V`) the step
         // stays steady across the edges.
         let dt = 1.0 / 60.0;
-        let mut cam = FollowCam::new(1000.0, 300.0, 640.0, 360.0, 5000.0, 2000.0);
+        let mut cam = FollowCam::new(1000.0, 300.0, 640.0, 360.0, 5000.0, 2000.0, Tunables::default());
         let (mut x, mut t) = (1000.0, 0.0f32);
         let (mut prev_left, mut prev_step, mut shake) = (cam.left, 0.0f32, 0.0f32);
         while t < 4.0 {
@@ -349,7 +361,7 @@ mod tests {
 
     #[test]
     fn view_never_leaves_the_world() {
-        let mut cam = FollowCam::new(10.0, 10.0, 640.0, 360.0, 2240.0, 700.0);
+        let mut cam = FollowCam::new(10.0, 10.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
         for _ in 0..600 {
             cam.update(1.0 / 60.0, 0.0, 700.0, -300.0, 0, 2240.0, 700.0);
         }
@@ -372,7 +384,7 @@ mod tests {
         // both looks move the full lead; at its floor the look down
         // is the clamp, not a slide under it.
         let mid = |look: i32| {
-            let mut cam = FollowCam::new(1000.0, 400.0, 640.0, 360.0, 5000.0, 2000.0);
+            let mut cam = FollowCam::new(1000.0, 400.0, 640.0, 360.0, 5000.0, 2000.0, Tunables::default());
             let before = cam.top;
             for _ in 0..120 {
                 cam.update(1.0 / 60.0, 1000.0, 400.0, 0.0, look, 5000.0, 2000.0);
@@ -386,7 +398,7 @@ mod tests {
         // The floor of the level: let the view settle onto the bottom
         // edge first — that is where a lion standing at y 683 leaves
         // it — and the same look down then shows nothing below it.
-        let mut cam = FollowCam::new(1000.0, 683.0, 640.0, 360.0, 2240.0, 700.0);
+        let mut cam = FollowCam::new(1000.0, 683.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
         for _ in 0..120 {
             cam.update(1.0 / 60.0, 1000.0, 683.0, 0.0, 0, 2240.0, 700.0);
         }
@@ -404,7 +416,7 @@ mod tests {
 
     #[test]
     fn deadzone_ignores_small_movements() {
-        let mut cam = FollowCam::new(500.0, 0.0, 640.0, 360.0, 5000.0, 2000.0);
+        let mut cam = FollowCam::new(500.0, 0.0, 640.0, 360.0, 5000.0, 2000.0, Tunables::default());
         let before = cam.left;
         for _ in 0..30 {
             cam.update(1.0 / 60.0, 520.0, 0.0, 0.0, 0, 5000.0, 2000.0);

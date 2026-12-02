@@ -33,6 +33,7 @@ use crate::lion::{Facing, MAX_FALL, STEP_TOL, approach};
 use crate::playback::{self, Animator};
 use crate::rows::{self, TIME_FEED_SCALE};
 use crate::terrain::Terrain;
+use crate::tunables::Tunables;
 
 /// The reference recompile's pinned class attack box (0x61b6e): a
 /// DANGER-flagged object enters A_ATAK when the lion is this close.
@@ -54,7 +55,7 @@ pub const MELEE_REACH: f32 = 60.0;
 
 /// Cooldown after an attack completes, so a creature does not stutter
 /// its attack animation while the lion stands in the box.
-const ATTACK_COOLDOWN: f32 = 0.8;
+pub(crate) const ATTACK_COOLDOWN: f32 = 0.8;
 
 /// How far an animal's THROW carries, px from its hand. ENGINE LAW, and
 /// nothing in the data says it: `bounds=` is the strip it walks, `scope=`
@@ -81,7 +82,7 @@ fn lion_aim(lion: (f32, f32)) -> (f32, f32) {
 
 /// Safety floor for one state's playback length when its timeline
 /// carries no usable durations.
-const FALLBACK_STATE_SECONDS: f32 = 1.2;
+pub(crate) const FALLBACK_STATE_SECONDS: f32 = 1.2;
 
 /// When an animal's blow is out as a fraction of its own `A_ATAK` row
 /// list — ONLY for a state that arms no window of its own, since every
@@ -102,8 +103,8 @@ const FALLBACK_STATE_SECONDS: f32 = 1.2;
 /// say, that reading was wrong: it puts the spider's bite at rows
 /// 7…12 of twelve, not 5…10, and the lion was being bitten a whole
 /// wind-up before the spider's art reached its fangs.
-const STRIKE_START: f32 = 0.4;
-const STRIKE_END: f32 = 0.8;
+pub(crate) const STRIKE_START: f32 = 0.4;
+pub(crate) const STRIKE_END: f32 = 0.8;
 
 /// How far sideways the rhinoceros at least notices the lion, px.
 /// ENGINE LAW, and the record is what needs it: `NOSOROG` is the only
@@ -127,7 +128,7 @@ pub const RHINO_NOTICE_PX: f32 = 150.0;
 
 /// A creature that sinks this far past the world floor fell into a pit:
 /// return it to its authored post.
-const PIT_RESPAWN_MARGIN: f32 = 200.0;
+pub(crate) const PIT_RESPAWN_MARGIN: f32 = 200.0;
 
 /// Whether a placement is a walking creature (vs a prop or static):
 /// authored bounds plus a BY_X state with authored locomotion.
@@ -348,13 +349,17 @@ pub struct Creature {
     /// Which anim entry the animator last advanced to; the caller
     /// resolves frame + authored mirror from the manifest with it.
     entry: usize,
+    /// The properties this animal runs by — the values resolved for
+    /// the level that placed it, handed down at `from_placed`. The
+    /// module's constants are its defaults, as everywhere.
+    t: Tunables,
 }
 
 impl Creature {
     /// Spawn an actor. `rest_frame` is the size of `rest_frame()`'s
     /// sprite frame (from the sheet): its height places the foot, its
     /// width bounds the body the lion can be stopped by.
-    pub fn from_placed(src_index: usize, obj: &PlacedObject, rest_frame: (i32, i32)) -> Option<Self> {
+    pub fn from_placed(src_index: usize, obj: &PlacedObject, rest_frame: (i32, i32), t: Tunables) -> Option<Self> {
         if !is_actor(obj) {
             return None;
         }
@@ -376,7 +381,7 @@ impl Creature {
         // The rhinoceros is the one animal whose authored notice box is
         // too thin sideways to play at all: it is floored at its own
         // record's other number (see `RHINO_NOTICE_PX`).
-        let scope_x = if obj.kind.eq_ignore_ascii_case("NOSOROG") { scope_x.max(RHINO_NOTICE_PX) } else { scope_x };
+        let scope_x = if obj.kind.eq_ignore_ascii_case("NOSOROG") { scope_x.max(t.rhino_notice_px) } else { scope_x };
         let spawn = if swimmer { (obj.pos.x as f32, obj.pos.y as f32) } else { spawn_pos(obj, rest_frame.1) };
         Some(Self {
             src_index,
@@ -425,7 +430,8 @@ impl Creature {
             // Its own `A_DEAD` gated `K_NEVER`: a hold, not a death
             // animation — see `death_holds`.
             death_holds: dead_anim.is_some_and(|i| obj.anims[i].gate.as_deref() == Some("K_NEVER")),
-            attack_len: atk_anim.map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
+            attack_len: atk_anim
+                .map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds)),
             strike_at: atk_anim.and_then(|i| {
                 strike_rows(&obj.anims[i]).map(|(from, to)| (art_opens(&obj.anims[i]).unwrap_or(from).max(from), to))
             }),
@@ -443,10 +449,12 @@ impl Creature {
             // question for the bite, fallback included.
             throw_at: atk_anim.map_or(0.0, |_| {
                 strike_rows(&obj.anims[atk_anim.unwrap()])
-                    .map_or(FALLBACK_STATE_SECONDS * STRIKE_START, |(from, _)| from)
+                    .map_or(t.fallback_state_seconds * t.strike_start, |(from, _)| from)
             }),
-            hit_len: hit_anim.map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
-            dead_len: dead_anim.map_or(FALLBACK_STATE_SECONDS, |i| anim_seconds(&obj.anims[i])),
+            hit_len: hit_anim
+                .map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds)),
+            dead_len: dead_anim
+                .map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds)),
 
             attacking: false,
             attack_timer: 0.0,
@@ -458,6 +466,7 @@ impl Creature {
             animator: Animator::new(),
             moved: 0.0,
             entry: 0,
+            t,
         })
     }
 
@@ -483,7 +492,7 @@ impl Creature {
     /// wide animal still reach what it is blocking.
     pub fn attack_box(&self) -> (f32, f32, f32, f32) {
         let b = self.body_box();
-        let reach = if self.ammo { MELEE_REACH } else { ATTACK_BOX.0 };
+        let reach = if self.ammo { self.t.melee_reach } else { ATTACK_BOX.0 };
         (b.0 - reach, b.1 - 10.0, b.2 + reach, b.3 + 10.0)
     }
 
@@ -528,7 +537,7 @@ impl Creature {
         self.ammo && lion_grounded && !self.reach_covers(lion) && {
             let (hx, hy) = self.throwing_hand();
             let (ax, ay) = lion_aim(lion);
-            (ax - hx).hypot(ay - hy) <= THROW_RANGE && !terrain.line_crosses_ground((hx, hy), (ax, ay))
+            (ax - hx).hypot(ay - hy) <= self.t.throw_range && !terrain.line_crosses_ground((hx, hy), (ax, ay))
         }
     }
 
@@ -678,7 +687,7 @@ impl Creature {
     /// row the animal's art reaches on. The close stays where the record
     /// wrote it — a pull-back is still touching what it bit.
     fn strike_bounds(&self) -> (f32, f32) {
-        self.strike_at.unwrap_or((self.attack_len * STRIKE_START, self.attack_len * STRIKE_END))
+        self.strike_at.unwrap_or((self.attack_len * self.t.strike_start, self.attack_len * self.t.strike_end))
     }
 
     /// Whether this animal's body IS the bite. Its record writes
@@ -859,7 +868,7 @@ impl Creature {
         // A creature that fell into a pit returns to its post — a body
         // that is already dying has no post, and is left to fall away
         // (`left_the_level`).
-        if self.phase == Phase::Alive && self.y > world_h + PIT_RESPAWN_MARGIN {
+        if self.phase == Phase::Alive && self.y > world_h + self.t.pit_respawn_margin {
             self.x = self.spawn.0;
             self.y = self.spawn.1;
             self.vx = 0.0;
@@ -911,7 +920,7 @@ impl Creature {
             // law turns this animal either.
             if self.attack_timer <= 0.0 {
                 self.attacking = false;
-                self.cooldown = ATTACK_COOLDOWN;
+                self.cooldown = self.t.attack_cooldown;
             }
         } else if self.phase == Phase::Alive
             && self.atk_anim.is_some()
@@ -1128,9 +1137,9 @@ pub(crate) fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
 /// arithmetic is the rows module's; what stays here is the animal's
 /// own floor for a record that writes no durations — an animal law,
 /// not a row-maths one.
-pub(crate) fn anim_seconds(anim: &ObjectAnim) -> f32 {
+pub(crate) fn anim_seconds(anim: &ObjectAnim, fallback: f32) -> f32 {
     let seconds = rows::object_span_seconds(anim, TIME_FEED_SCALE);
-    if seconds <= 0.0 { FALLBACK_STATE_SECONDS } else { seconds }
+    if seconds <= 0.0 { fallback } else { seconds }
 }
 
 /// The row of an armed state the same animal's own ART reaches on, in

@@ -15,6 +15,7 @@ use crate::level_build::is_crown;
 use crate::lion::{ChiselZone, Lion, PHYS_DT};
 use crate::playback::find_timeline;
 use crate::rows::{self, TIME_FEED_SCALE, state_ticks};
+use crate::tunables::Tunables;
 
 /// One of the tool wind-ups (`A_KAMIEN_PR` / `A_KILOF_PR`): the state's
 /// own rows and the wall-clock length they run at, read the same way as
@@ -83,8 +84,8 @@ impl Balloon {
 /// The pop state's wall-clock length, read from its own rows at the
 /// same clock the level's object art plays at: the art and the state
 /// end together.
-pub(crate) fn balloon_pop_seconds(objects: &[PlacedObject], i: usize) -> f32 {
-    objects[i].anims.iter().find(|a| a.state == "A_DEAD").map_or(1.0, creatures::anim_seconds)
+pub(crate) fn balloon_pop_seconds(objects: &[PlacedObject], i: usize, fallback: f32) -> f32 {
+    objects[i].anims.iter().find(|a| a.state == "A_DEAD").map_or(1.0, |a| creatures::anim_seconds(a, fallback))
 }
 
 /// A question-mark box: the level's `SURPRISE` placement, the picks it
@@ -272,8 +273,8 @@ pub(crate) fn level_crowns(objects: &[PlacedObject]) -> Vec<Crown> {
 /// the clock its art plays at — the same law as the balloon's pop. Its
 /// state names no end, so this is the PERIOD it repeats at, not a
 /// countdown: reached, the crown keeps turning.
-pub(crate) fn crown_twist_seconds(objects: &[PlacedObject], i: usize) -> f32 {
-    objects[i].anims.iter().find(|a| a.state == "A_TWIST").map_or(1.0, creatures::anim_seconds)
+pub(crate) fn crown_twist_seconds(objects: &[PlacedObject], i: usize, fallback: f32) -> f32 {
+    objects[i].anims.iter().find(|a| a.state == "A_TWIST").map_or(1.0, |a| creatures::anim_seconds(a, fallback))
 }
 
 /// The clock for one pass: the span's authored milliseconds at a THIRD
@@ -300,13 +301,13 @@ pub(crate) const KILOF_ROW_MS_SCALE: f32 = 3.0;
 /// and re-plays — and the step IS what they command; neither the reach
 /// of a pull nor its place in the cycle is the engine's. The clock is
 /// the one authored figure the engine rescales (see `KILOF_ROW_MS_SCALE`).
-pub(crate) fn chisel_pass(tl: &StateTimeline) -> Option<ChiselPass> {
+pub(crate) fn chisel_pass(tl: &StateTimeline, t: &Tunables) -> Option<ChiselPass> {
     let (at, target) =
         *tl.loops.iter().find(|(row, target)| tl.moves.iter().any(|(m, _, _)| *m >= *target && *m <= *row))?;
     let (from, to) = (target.min(at), target.max(at));
     let inside = |m: &(usize, i32, i32)| m.0 >= from && m.0 <= to;
     let ms: f32 = tl.timeline[from..=to].iter().map(|(_, d)| *d as f32).sum();
-    let ticks = rows::ms_to_ticks(ms, KILOF_ROW_MS_SCALE);
+    let ticks = rows::ms_to_ticks(ms, t.kilof_row_ms_scale);
     let dx: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, x, _)| *x as f32).sum();
     let dy: f32 = tl.moves.iter().filter(|m| inside(m)).map(|(_, _, y)| *y as f32).sum();
     // WHERE the blow is, in ticks from the pass opening. The state's `m`
@@ -406,6 +407,7 @@ pub(crate) fn start_wind(lion: &mut Lion, wind: &BTreeMap<ItemKind, WindUp>, inv
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tunables::Tunables;
 
     use crate::level_build::{object_animator, owner_of};
     use crate::lion::Action;
@@ -502,7 +504,7 @@ mod tests {
     fn the_pickaxe_pull_reads_its_blow_from_its_own_rows() {
         let m = zaria();
         let tl = find_timeline(&m.animations, "A_KILOF", "use").expect("the level gives the pickaxe a state");
-        let p = chisel_pass(tl).expect("and its rows describe a pull");
+        let p = chisel_pass(tl, &Tunables::default()).expect("and its rows describe a pull");
         assert_eq!((p.from, p.to), (2, 11), "the span its `GOTO_REL 3` keeps");
         assert_eq!(p.ticks, 120, "its own ms at the one named scale");
         assert_eq!(p.chop, 96, "the ninth row of ten: the `m 9,-40` row, at the uniform steps the art cycles at");
@@ -544,7 +546,7 @@ mod tests {
         let twist = obj.anims.iter().find(|a| a.state == "A_TWIST").expect("authored A_TWIST");
         assert_eq!(twist.timeline.len(), 31);
         assert!(twist.timeline.iter().all(|(_, d, _)| *d == 200), "200-row ticks of its own");
-        let seconds = crown_twist_seconds(&m.objects, c.src_index);
+        let seconds = crown_twist_seconds(&m.objects, c.src_index, Tunables::default().fallback_state_seconds);
         let authored = 31.0 * 0.2 / rows::TIME_FEED_SCALE;
         assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
 
@@ -614,7 +616,10 @@ mod tests {
         for b in &balloons {
             let obj = &m.objects[b.src_index];
             assert_eq!(b.showing(obj), 0, "untouched, it hangs there");
-            let popped = Balloon { popped: Some(balloon_pop_seconds(&m.objects, b.src_index)), ..b.clone() };
+            let popped = Balloon {
+                popped: Some(balloon_pop_seconds(&m.objects, b.src_index, Tunables::default().fallback_state_seconds)),
+                ..b.clone()
+            };
             let shown = popped.showing(obj);
             assert_eq!(obj.anims[shown].state, "A_DEAD", "popped, it is the burst");
             assert_eq!(obj.anims[shown].sheet, "bal_dym", "on its own sheet");
@@ -624,7 +629,8 @@ mod tests {
         // plays: the art and the state end together.
         let first = &m.objects[balloons[0].src_index];
         let rows = first.anims.iter().find(|a| a.state == "A_DEAD").expect("authored A_DEAD");
-        let seconds = balloon_pop_seconds(&m.objects, balloons[0].src_index);
+        let seconds =
+            balloon_pop_seconds(&m.objects, balloons[0].src_index, Tunables::default().fallback_state_seconds);
         let authored = rows.timeline.iter().map(|(_, d, _)| *d as f32).sum::<f32>() / 1000.0 / rows::TIME_FEED_SCALE;
         assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
     }
@@ -656,14 +662,17 @@ mod tests {
         // The box as the game builds it now, the crown as `step_crowns`
         // builds it, and the box as this file built it before: the
         // milliseconds as written.
-        let mut box_turns =
-            object_animator(boxed, owner_of(boxed)).expect("the game's own classification hands a box an animator");
+        let mut box_turns = object_animator(boxed, owner_of(boxed), Tunables::default().fallback_state_seconds)
+            .expect("the game's own classification hands a box an animator");
         let box_tl = object_state_timeline(boxed, "A_IDLE").expect("a box writes its turn");
         let mut box_slow = Animator::new();
         box_slow.set_timeline(&box_tl, Tempo::LegacyLoop);
         let mut crown_turns = Animator::new();
         let crown_tl = object_state_timeline(crowned, "A_TWIST").expect("a crown writes its turn");
-        crown_turns.set_timeline(&crown_tl, Tempo::Cycle(crown_twist_seconds(&m.objects, ci)));
+        crown_turns.set_timeline(
+            &crown_tl,
+            Tempo::Cycle(crown_twist_seconds(&m.objects, ci, Tunables::default().fallback_state_seconds)),
+        );
         assert_eq!(box_turns.row(), 0, "all three begin at their first row");
         for _ in 0..60 {
             box_turns.advance(PHYS_DT);

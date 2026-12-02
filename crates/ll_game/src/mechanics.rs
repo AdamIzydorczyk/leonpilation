@@ -65,6 +65,7 @@ use crate::playback;
 use crate::rows::TIME_FEED_SCALE;
 use crate::sound;
 use crate::terrain::{Terrain, Wall};
+use crate::tunables::Tunables;
 
 /// A released boulder's rate along the ground. `A_GO` is authored
 /// `BY_X`, and the original runs no physics register for a `BY_X`
@@ -72,18 +73,26 @@ use crate::terrain::{Terrain, Wall};
 /// So the authored data gives the route (the level's own ground lines,
 /// to the x the placement names) and the animation (the seq's roll
 /// frames), but no speed of its own: this is the engine's rate.
-const ROLL_SPEED: f32 = 130.0;
+pub(crate) const ROLL_SPEED: f32 = 130.0;
 
 /// How fast a rolling boulder's feet catch up with the route. The x is
 /// the walk; the y is whatever the level's rock says at that x, and
 /// following it instantly would pop the body up and down the 20..50 px
 /// steps of the cliff head.
-const FOLLOW: f32 = 600.0;
+pub(crate) const FOLLOW: f32 = 600.0;
 
 /// The tolerance on reading the rock: this level's lines are drawn with
 /// fractional slopes, so the surface under a body is never at an exact
 /// whole pixel. (The lion walks with the same tolerance.)
-const REST_TOL: f32 = 1.0;
+pub(crate) const REST_TOL: f32 = 1.0;
+
+/// A stick's length past the lion's own half-body, and how far off
+/// the stone's own step the lion may stand and still put the stick
+/// into it: less than the height of a boulder, which is what keeps
+/// the next step up or down out of reach. (Properties, named
+/// `pry_reach` and `pry_side` in the one table.)
+pub(crate) const REACH: f32 = 56.0;
+pub(crate) const SIDE: f32 = 26.0;
 
 /// The states, named exactly as the level names them.
 const FLOW_STATE: &str = "A_RUN";
@@ -156,7 +165,7 @@ pub const COLUMN_PATTERN_PX: u32 = 27;
 /// frames a second, its whole height in half a second — but that reads
 /// as a torrent on screen, so the feel stays at the authored rate:
 /// `COLUMN_PATTERN_PX * COLUMN_STEPS_PER_SECOND`.
-const COLUMN_STEPS_PER_SECOND: f32 = 6.0;
+pub(crate) const COLUMN_STEPS_PER_SECOND: f32 = 6.0;
 pub const COLUMN_SPEED_PX_PER_S: f32 = COLUMN_PATTERN_PX as f32 * COLUMN_STEPS_PER_SECOND;
 
 /// The lake: its authored art box, its state from the script, and the
@@ -569,14 +578,14 @@ impl Boulder {
     /// the original's pass asks the level's lines and nothing else —
     /// which is why every boulder needs its own stop x. Returns true on
     /// the pass it stands up.
-    pub fn step(&mut self, obj: &PlacedObject, dt: f32, terrain: &Terrain, _world_h: f32) -> bool {
+    pub fn step(&mut self, obj: &PlacedObject, dt: f32, terrain: &Terrain, _world_h: f32, t: &Tunables) -> bool {
         if self.seated || !self.released {
             return false;
         }
         // The walk: toward the authored x, at one rate, no momentum.
         if !self.at_target {
             let to_go = self.target - self.x;
-            let step = (ROLL_SPEED * dt).min(to_go.abs());
+            let step = (t.roll_speed * dt).min(to_go.abs());
             self.x += if to_go < 0.0 { -step } else { step };
             self.roll += step;
             self.at_target = (self.x - self.target).abs() < 0.01;
@@ -586,8 +595,8 @@ impl Boulder {
         // ridges between the falls, not off their front. The feet chase
         // that line instead of teleporting to it, which is what makes
         // the steps of the cliff read as steps.
-        if let Some((_, y)) = terrain.surface_below(self.x, 0.0, self.floor + REST_TOL) {
-            let max = FOLLOW * dt;
+        if let Some((_, y)) = terrain.surface_below(self.x, 0.0, self.floor + t.rest_tol) {
+            let max = t.follow * dt;
             self.foot_y += (y - self.foot_y).clamp(-max, max);
         }
         // `A_STAND(x)`: its own x, standing on the floor it stopped on.
@@ -619,21 +628,15 @@ impl Boulder {
     /// move more than the one stone the lion is standing at. His body
     /// may overlap the stone's — objects are not each other's walls and
     /// walking up to one means standing in it.
-    pub fn pry_reach(&self, lion_x: f32, lion_y: f32, facing_left: bool) -> Option<f32> {
-        // A stick's length past the lion's own half-body.
-        const REACH: f32 = 56.0;
-        // How far off the stone's own step the lion may stand and still
-        // put the stick into it: less than the height of a boulder,
-        // which is what keeps the next step up or down out of reach.
-        const SIDE: f32 = 26.0;
-        if (lion_y - self.foot_y).abs() > SIDE {
+    pub fn pry_reach(&self, lion_x: f32, lion_y: f32, facing_left: bool, t: &Tunables) -> Option<f32> {
+        if (lion_y - self.foot_y).abs() > t.side {
             return None;
         }
         let across = if facing_left { lion_x - self.x } else { self.x - lion_x };
-        if across <= 0.0 || across > self.w / 2.0 + REACH {
+        if across <= 0.0 || across > self.w / 2.0 + t.reach {
             return None;
         }
-        Some(across / (self.w / 2.0 + REACH))
+        Some(across / (self.w / 2.0 + t.reach))
     }
 
     /// The sheet the live state draws from.
@@ -738,6 +741,7 @@ pub(crate) fn start_pry(
     inventory: &mut Inventory,
     gesture_ticks: i64,
     sound: &sound::Sound,
+    t: &Tunables,
 ) -> Option<usize> {
     let facing_left = lion.facing == Facing::Left;
     let nearest = boulders
@@ -747,7 +751,7 @@ pub(crate) fn start_pry(
             // answering that switch, not pushing any rock it walks into.
             b.held() && level.manifest.objects.get(b.src_index).is_some_and(|o| Boulder::waits_for(o).is_some())
         })
-        .filter_map(|b| b.pry_reach(lion.x, lion.y, facing_left).map(|r| (b, r)))
+        .filter_map(|b| b.pry_reach(lion.x, lion.y, facing_left, t).map(|r| (b, r)))
         .min_by(|a, b| a.1.total_cmp(&b.1))
         .map(|(b, _)| b);
     let Some(b) = nearest else {
@@ -1066,7 +1070,7 @@ mod tests {
     /// Rolls a boulder until it stands, or fails after `secs`.
     fn settle(b: &mut Boulder, obj: &PlacedObject, t: &Terrain) -> bool {
         for _ in 0..(20.0 / PHYS_DT) as u32 {
-            if b.step(obj, PHYS_DT, t, 700.0) {
+            if b.step(obj, PHYS_DT, t, 700.0, &Tunables::default()) {
                 return true;
             }
         }
@@ -1118,7 +1122,7 @@ mod tests {
         assert!(b.held() && t.support(b.x, b.foot_y, 0.5).is_some(), "on the rock, not in the air at 250");
         assert!(b.foot_y > 250.0 && b.foot_y < 320.0, "on the step under it, at {}", b.foot_y);
         for _ in 0..(2.0 / PHYS_DT) as u32 {
-            b.step(&obj, PHYS_DT, &t, 700.0);
+            b.step(&obj, PHYS_DT, &t, 700.0, &Tunables::default());
         }
         assert!(b.held() && t.support(b.x, b.foot_y, 0.5).is_some(), "held means held: nothing moves it on its own");
         assert!(!b.seated, "waiting is not the same as standing up");
@@ -1258,7 +1262,7 @@ mod tests {
         b.release(&obj);
         let mut seen = Vec::new();
         for _ in 0..(6.0 / PHYS_DT) as u32 {
-            if b.step(&obj, PHYS_DT, &t, 700.0) {
+            if b.step(&obj, PHYS_DT, &t, 700.0, &Tunables::default()) {
                 break; // standing: it holds its rest frame again
             }
             let (f, _) = b.current_frame(&obj);
@@ -1321,7 +1325,7 @@ mod tests {
             let also: Vec<usize> = stones
                 .iter()
                 .enumerate()
-                .filter(|(_, s)| s.pry_reach(lx, ly, true).is_some())
+                .filter(|(_, s)| s.pry_reach(lx, ly, true, &Tunables::default()).is_some())
                 .map(|(j, _)| j)
                 .collect();
             assert_eq!(also, [i], "the station at stone {i} reaches stone {i} and nothing else");
@@ -1329,7 +1333,7 @@ mod tests {
         // A station above every step reaches nothing at all: the press
         // answers the stone the lion is at, not the nearest one anywhere.
         assert!(
-            stones.iter().all(|s| s.pry_reach(1500.0, 120.0, true).is_none()),
+            stones.iter().all(|s| s.pry_reach(1500.0, 120.0, true, &Tunables::default()).is_none()),
             "a press above the cliff head answers nothing"
         );
     }

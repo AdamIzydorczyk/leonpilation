@@ -20,6 +20,7 @@ use crate::present;
 use crate::rows::{self, Tempo};
 use crate::rows::{TIME_FEED_SCALE, row_tick};
 use crate::terrain::Wall;
+use crate::tunables::Tunables;
 
 /// Who drives a placement — the ONE answer, computed once when the level is
 /// built (docs/archive/REFACTOR-PLAN.md P1: this is what replaces the
@@ -82,7 +83,7 @@ pub(crate) fn ownership(objects: &[PlacedObject]) -> Vec<Owner> {
 /// The animals, read off the placements at load — the one pass both
 /// the window and the `--shot` view build through, and it answers
 /// from the same table as everything else here.
-pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner]) -> Vec<Creature> {
+pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], t: Tunables) -> Vec<Creature> {
     level
         .manifest
         .objects
@@ -92,7 +93,7 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner]) -> Vec<Creat
         .filter_map(|(i, o)| {
             let anim_i = o.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
             let frame = present::sheet_frame(level, &o.anims[anim_i].sheet, creatures::rest_frame(o))?;
-            Creature::from_placed(i, o, (frame.w as i32, frame.h as i32))
+            Creature::from_placed(i, o, (frame.w as i32, frame.h as i32), t)
         })
         .collect()
 }
@@ -103,12 +104,12 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner]) -> Vec<Creat
 /// boulders answer to `mechanics`, an animal's gated death row
 /// belongs to its own `Creature` body (see `is_gadget` for why that
 /// one is not a machine), and a crown is driven by `Crown` below.
-pub(crate) fn level_gadgets(objects: &[PlacedObject], owners: &[Owner]) -> Vec<Gadget> {
+pub(crate) fn level_gadgets(objects: &[PlacedObject], owners: &[Owner], t: Tunables) -> Vec<Gadget> {
     objects
         .iter()
         .enumerate()
         .filter(|(i, _)| owners[*i] == Owner::Machine)
-        .filter_map(|(i, o)| Gadget::from_placed(i, o))
+        .filter_map(|(i, o)| Gadget::from_placed(i, o, t))
         .collect()
 }
 
@@ -182,7 +183,7 @@ pub(crate) fn palm_platforms(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::
 /// box cycles its own rows in exactly the seconds the crown's twist comes
 /// to, and neither number is invented — both are sums of the rows the
 /// level wrote.
-pub(crate) fn object_animator(obj: &PlacedObject, owner: Owner) -> Option<Animator> {
+pub(crate) fn object_animator(obj: &PlacedObject, owner: Owner, fallback: f32) -> Option<Animator> {
     if !matches!(owner, Owner::Crown | Owner::Plain) {
         return None; // their own state machines drive them (`Owner`)
     }
@@ -204,7 +205,8 @@ pub(crate) fn object_animator(obj: &PlacedObject, owner: Owner) -> Option<Animat
         time: anim.time,
         pull: Vec::new(),
     };
-    let tempo = if is_surprise_box(obj) { Tempo::Cycle(creatures::anim_seconds(anim)) } else { Tempo::LegacyLoop };
+    let tempo =
+        if is_surprise_box(obj) { Tempo::Cycle(creatures::anim_seconds(anim, fallback)) } else { Tempo::LegacyLoop };
     let mut a = Animator::new();
     a.set_timeline(&tl, tempo);
     Some(a)
@@ -342,6 +344,7 @@ pub(crate) fn split_in_the_water<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tunables::Tunables;
 
     use crate::entities::{Crown, level_crowns};
     use crate::thrown::ThrowRecord;
@@ -367,7 +370,7 @@ mod tests {
         let m = zaria();
         for kind in ["SEP", "SEP2"] {
             let bird = m.objects.iter().find(|o| o.kind == kind).unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
-            let egg = ThrowRecord::carried_by(&m.objects, "POCISK", bird.pos)
+            let egg = ThrowRecord::carried_by(&m.objects, "POCISK", bird.pos, &Tunables::default())
                 .unwrap_or_else(|| panic!("{kind}'s own record carries a POCISK line"));
             let obj = &m.objects[egg.src_index];
             assert_eq!(obj.attached_to, Some(bird.pos), "it belongs to that bird");
@@ -379,7 +382,7 @@ mod tests {
             assert_eq!(egg.launch, (1200.0, -300.0), "the flight word of the class");
             assert!(egg.smoke_seconds > 0.0, "and its own smoke: this JAJO.MOV writes it");
         }
-        let fruit = ThrowRecord::find(&m.objects, "POCISK").expect("the trees hang fruit");
+        let fruit = ThrowRecord::find(&m.objects, "POCISK", &Tunables::default()).expect("the trees hang fruit");
         assert!(
             m.objects[fruit.src_index].anims.iter().any(|a| a.sheet == "pocisk_kokos"),
             "the lion's throw still reads the free-placed record"
@@ -409,7 +412,9 @@ mod tests {
             "its standing state IS gated — that is why the machine claimed it"
         );
         assert!(
-            level_gadgets(&m.objects, &ownership(&m.objects)).iter().all(|g| g.src_index != crown.src_index),
+            level_gadgets(&m.objects, &ownership(&m.objects), Tunables::default())
+                .iter()
+                .all(|g| g.src_index != crown.src_index),
             "and the machine does not have it"
         );
 
@@ -431,7 +436,7 @@ mod tests {
     #[test]
     fn the_level_s_last_animal_is_never_run_as_a_machine() {
         let m = zaria();
-        let machines = level_gadgets(&m.objects, &ownership(&m.objects));
+        let machines = level_gadgets(&m.objects, &ownership(&m.objects), Tunables::default());
         let armed = |kind: &str| {
             m.objects.iter().enumerate().any(|(i, o)| o.kind == kind && machines.iter().any(|g| g.src_index == i))
         };

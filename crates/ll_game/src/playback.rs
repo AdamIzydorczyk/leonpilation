@@ -42,6 +42,7 @@ use ll_cook::manifest::{Manifest, ObjectAnim, PlacedObject, StateTimeline, frame
 
 use crate::lion;
 use crate::rows::{self, Tempo};
+use crate::tunables::Tunables;
 
 pub struct Animator {
     timeline: Vec<(usize, u32)>,
@@ -324,7 +325,7 @@ pub(crate) fn climb_pace_px_per_s(manifest: &Manifest, tl: &StateTimeline) -> Op
 /// Only a climb whose own art measures BELOW the floor is touched by it.
 /// This level's ladder pose draws 31 px/s, so it is offered at the floor;
 /// its rope pose draws 58.8 and keeps exactly that.
-const OFFERED_CLIMB_FLOOR_PX_PER_S: f32 = lion::CLIMB_PACE_FALLBACK_PX_PER_S + 5.0;
+pub(crate) const OFFERED_CLIMB_FLOOR_PX_PER_S: f32 = lion::CLIMB_PACE_FALLBACK_PX_PER_S + 5.0;
 
 /// The pace a climb is actually offered at: what the prop's own art
 /// draws, and never below the floor above. This level's ladder pose draws
@@ -337,9 +338,9 @@ const OFFERED_CLIMB_FLOOR_PX_PER_S: f32 = lion::CLIMB_PACE_FALLBACK_PX_PER_S + 5
 /// harder — the reverse-engineering record measured its climb at ~100
 /// source px/s on this same art, over 3x what these frames pull. A prop
 /// whose art already draws more keeps its own measure exactly.
-pub(crate) fn offered_climb_pace(manifest: &Manifest, tl: &StateTimeline) -> f32 {
+pub(crate) fn offered_climb_pace(manifest: &Manifest, tl: &StateTimeline, t: &Tunables) -> f32 {
     let measured = climb_pace_px_per_s(manifest, tl);
-    measured.map_or(0.0, |p| p.max(OFFERED_CLIMB_FLOOR_PX_PER_S))
+    measured.map_or(0.0, |p| p.max(t.offered_climb_floor_px_per_s))
 }
 
 /// The deflation given enough of its own rows to cover the tune it is
@@ -559,24 +560,24 @@ mod tests {
         let ladder = find_timeline(&m.animations, "A_WSP", "climb").expect("the ladder pose");
         let rope = find_timeline(&m.animations, "A_WSP_LIN", "climb_r").expect("the rope pose");
         assert!(
-            (offered_climb_pace(&m, ladder) - 45.0).abs() < 0.1,
+            (offered_climb_pace(&m, ladder, &Tunables::default()) - 45.0).abs() < 0.1,
             "the ladder was asked for the record's forty and the player's five, got {}",
-            offered_climb_pace(&m, ladder)
+            offered_climb_pace(&m, ladder, &Tunables::default())
         );
         assert!(
-            (offered_climb_pace(&m, rope) - 58.8).abs() < 1.0,
+            (offered_climb_pace(&m, rope, &Tunables::default()) - 58.8).abs() < 1.0,
             "art that draws faster than the floor keeps its own measure, got {}",
-            offered_climb_pace(&m, rope)
+            offered_climb_pace(&m, rope, &Tunables::default())
         );
         for tl in [ladder, rope] {
             let drawn = climb_pace_px_per_s(&m, tl).expect("its frames draw a pull");
-            let stretch = offered_climb_pace(&m, tl) / drawn;
+            let stretch = offered_climb_pace(&m, tl, &Tunables::default()) / drawn;
             assert!(
                 stretch < 2.0,
                 "{} px/s asked of art drawing {drawn}: the original carried its \
                  own climb ~3x over, and past 2x the lion is climbing past his \
                  hands",
-                offered_climb_pace(&m, tl)
+                offered_climb_pace(&m, tl, &Tunables::default())
             );
         }
     }

@@ -6,13 +6,12 @@
 //! armed with `ATC_ON`…`ATC_OFF`.
 
 use crate::mechanics::{body_push, solid_word};
+use crate::tunables::Tunables;
 use ll_cook::manifest::{PlacedObject, StateTimeline};
 
 use crate::assets::LevelAssets;
 use crate::creatures::{Creature, Phase};
-use crate::entities::{
-    BALLOON_ENERGY, Balloon, Crown, SurpriseBox, balloon_pop_seconds, box_pop_seconds, crown_twist_seconds,
-};
+use crate::entities::{Balloon, Crown, SurpriseBox, balloon_pop_seconds, box_pop_seconds, crown_twist_seconds};
 use crate::items::{Inventory, ItemKind};
 use crate::level_build::world_size;
 use crate::lion::{self, Blow, ENERGY_AT_START, Facing, FightSpec, FightVariant, LION_CONTACT_DAMAGE, Lion, PHYS_DT};
@@ -450,6 +449,9 @@ pub(crate) fn start_fight(
 /// nothing reordered.
 pub(crate) struct FightState<'a> {
     pub(crate) creatures: &'a mut Vec<Creature>,
+    /// The properties this run resolved — the question box
+    /// grants and the effects it starts read their numbers here.
+    pub(crate) t: &'a Tunables,
     /// The level's authored attacks, if its lion's records carried
     /// any — the same kit `load_fight` wrote at level load.
     pub(crate) fight: Option<&'a FightKit>,
@@ -481,6 +483,7 @@ pub(crate) struct FightState<'a> {
 pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     // The fields keep the names the parameters had, so every branch
     // below is the code that ran when they were nineteen arguments.
+    let t = state.t;
     let fight = state.fight;
     let (sound, level) = (state.sound, state.level);
     let (departure_ticks, death_ticks) = (state.departure_ticks, state.death_ticks);
@@ -724,10 +727,10 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
         if !boxes_hit(picture, lion_box) {
             continue;
         }
-        if !lion.heal(BALLOON_ENERGY) {
+        if !lion.heal(t.balloon_energy) {
             continue;
         }
-        b.popped = Some(balloon_pop_seconds(objects, b.src_index));
+        b.popped = Some(balloon_pop_seconds(objects, b.src_index, t.fallback_state_seconds));
         // Row 14 is `balon.wav`. The class here is `BAL` and its art is
         // `balonik.ani` — `balonik`, "little balloon" — and the row is the
         // level's own word for the same thing: this is the one act a balloon
@@ -783,7 +786,7 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
             sound.play_index(n);
         }
         let pool = power_effects(objects);
-        let given = draw.give(&pool, |e| grant(e, lion, powers, lives));
+        let given = draw.give(&pool, |e| grant(e, lion, powers, lives, t));
         match given {
             Some(e) => {
                 log::info!(
@@ -796,7 +799,7 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
                 );
                 // What runs for a while says how long, so a scenario can
                 // ask for the moment it stops.
-                if let Some(secs) = e.duration() {
+                if let Some(secs) = e.duration(t) {
                     log::info!("the lion is under {} for {} steps ({:.1} s)", e.label(), powers.steps_left(e), secs);
                 }
             }
@@ -840,7 +843,7 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
         // the length those rows come to — and `Tempo::Cycle` LOOPS,
         // which is what the record says to do here: the state names no
         // way out of itself, so the crown keeps turning.
-        let seconds = crown_twist_seconds(objects, c.src_index);
+        let seconds = crown_twist_seconds(objects, c.src_index, t.fallback_state_seconds);
         let tl = object_state_timeline(&objects[c.src_index], "A_TWIST");
         if let (Some(tl), Some(Some(a))) = (tl.as_ref(), object_anims.get_mut(c.src_index)) {
             a.set_timeline(tl, Tempo::Cycle(seconds));
@@ -980,6 +983,7 @@ pub(crate) fn boxes_hit(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> boo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tunables::Tunables;
 
     use crate::creatures;
     use crate::rows;
@@ -1275,7 +1279,8 @@ mod tests {
         let run = rhino.anims.iter().position(|a| a.state == "A_RUN").expect("and it walks");
         let sheet = m.sheets.iter().find(|s| s.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(rhino)];
-        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32)).expect("the rhinoceros is placed");
+        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32), Tunables::default())
+            .expect("the rhinoceros is placed");
 
         // Stand the lion right in front of it: the reach that opens the
         // gesture is the rhino's own, and it is already covering him.
@@ -1318,7 +1323,8 @@ mod tests {
         let run = rhino.anims.iter().position(|a| a.state == "A_RUN").expect("and it walks");
         let sheet = m.sheets.iter().find(|s| s.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(rhino)];
-        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32)).expect("the rhinoceros is placed");
+        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32), Tunables::default())
+            .expect("the rhinoceros is placed");
         for _ in 0..120 {
             c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), true, world_h);
         }
@@ -1340,7 +1346,7 @@ mod tests {
 
         // A lion who can be hurt is moved out of it, away from the
         // animal he is pressed against.
-        let mut free = Lion::new(x, y);
+        let mut free = Lion::new(x, y, Tunables::default());
         assert!(!free.blinking(), "nothing is running yet");
         push_lion_off_bodies(&mut free, std::slice::from_mut(&mut c), &m.objects, &his_box);
         let moved = free.x - x;
@@ -1352,7 +1358,7 @@ mod tests {
 
         // The same meeting, the same step, with his reaction's rows
         // running: he stays exactly where the blow left him.
-        let mut blind = Lion::new(x, y);
+        let mut blind = Lion::new(x, y, Tunables::default());
         assert!(blind.hit_from(c.x, 10.0, 4), "the first blow lands");
         assert!(blind.blinking(), "and its rows ARE the window");
         // The blow's own knockback is not what is asked of here: put

@@ -36,6 +36,7 @@ use crate::powerups::Effect;
 use crate::powerups::{ARMOR_BAND_PX, ARMOR_BEND_PX};
 use crate::rows::{self, ROW_MS_IN_S, Tempo};
 use crate::state::Game;
+use crate::tunables::Tunables;
 use crate::{draw_order, is_decor, rides_a_plane};
 
 /// Half of a hurt body's blink cycle, in physics steps: one iteration
@@ -375,8 +376,8 @@ pub(crate) const SWIMMER_LEAP_STRETCH: f32 = 0.25;
 /// The lift one swimmer frame asks for, in world px above the line its
 /// ring is pinned to. A frame drawn below the line (a negative ring)
 /// lifts nothing.
-pub(crate) fn swimmer_lift_px(ring: i32) -> f32 {
-    ring.max(0) as f32 * SWIMMER_LEAP_STRETCH
+pub(crate) fn swimmer_lift_px(ring: i32, stretch: f32) -> f32 {
+    ring.max(0) as f32 * stretch
 }
 
 /// One part of a swimmer frame: the rows it takes from the sheet and
@@ -402,9 +403,10 @@ pub(crate) fn swimmer_parts(
     ring: i32,
     x: f32,
     water_y: f32,
+    stretch: f32,
 ) -> Vec<SwimmerPart> {
     let h = frame.h as i32;
-    let lift = swimmer_lift_px(ring);
+    let lift = swimmer_lift_px(ring, stretch);
     if !(0..h).contains(&ring) {
         return vec![SwimmerPart {
             src: [frame.x, frame.y, frame.w, frame.h],
@@ -435,6 +437,7 @@ pub(crate) fn swimmer_parts(
 /// water-line row to the pond line at the placed spot — the whole
 /// loop then reads as one continuous piece of water: fish leaping
 /// out of a fixed hole, diving back in, settling.
+#[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
 pub(crate) fn swimmer_sprites(
     level: &LevelAssets,
     ring: i32,
@@ -443,6 +446,7 @@ pub(crate) fn swimmer_sprites(
     mirrored: bool,
     x: f32,
     water_y: f32,
+    stretch: f32,
 ) -> Vec<Sprite> {
     let Some(f) = sheet_frame(level, sheet_name, frame_idx) else {
         return Vec::new();
@@ -451,7 +455,7 @@ pub(crate) fn swimmer_sprites(
         return Vec::new();
     };
     let tex = *tex;
-    swimmer_parts(f, ring, x, water_y)
+    swimmer_parts(f, ring, x, water_y, stretch)
         .into_iter()
         .map(|p| Sprite::anchored(tex, p.src, p.anchor, p.x, p.y, mirrored))
         .collect()
@@ -654,8 +658,8 @@ pub(crate) const DEFLATION_CARRY_VIEW: f32 = 0.6;
 /// never since the life was spent, which put a jump on the screen two
 /// seconds before the first streak frame ("now it doing some jump right
 /// and walking in place", the user, 2026-11-30).
-pub(crate) fn deflation_carry(elapsed: f32) -> f32 {
-    (DEFLATION_CARRY_VIEW_PER_S * elapsed.max(0.0)).min(DEFLATION_CARRY_VIEW)
+pub(crate) fn deflation_carry(elapsed: f32, t: &Tunables) -> f32 {
+    (t.deflation_carry_view_per_s * elapsed.max(0.0)).min(t.deflation_carry_view)
 }
 
 /// The seconds a cut spends before its deflated half begins: its own
@@ -686,6 +690,7 @@ pub(crate) fn deflation_way_in_seconds(rows: &[(usize, u32)]) -> f32 {
 /// ([`DEFLATION_CARRY_VIEW_PER_S`]) to a limit ([`DEFLATION_CARRY_VIEW`])
 /// — the second half of this animation is a lion with no air in him
 /// travelling, not standing ([`DEFLATION_STREAK_FRAME`]).
+#[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
 pub(crate) fn death_screen_sprites(
     level: &assets::LevelAssets,
     black: Option<TexId>,
@@ -694,6 +699,7 @@ pub(crate) fn death_screen_sprites(
     elapsed: f32,
     view_w: f32,
     view_h: f32,
+    t: &Tunables,
 ) -> Vec<Sprite> {
     let mut out = Vec::new();
     if let Some(t) = black {
@@ -710,7 +716,7 @@ pub(crate) fn death_screen_sprites(
     let Some(f) = sheet.frames.get(frame_idx.min(sheet.frames.len() - 1)) else {
         return out;
     };
-    let dst = death_cut_placement(f, sheet, elapsed, view_w, view_h);
+    let dst = death_cut_placement(f, sheet, elapsed, view_w, view_h, t);
     out.push(Sprite { tex, src: [f.x, f.y, f.w, f.h], dst, mode: SpriteMode::Normal });
     out
 }
@@ -725,6 +731,7 @@ pub(crate) fn death_cut_placement(
     elapsed: f32,
     view_w: f32,
     view_h: f32,
+    t: &Tunables,
 ) -> [f32; 4] {
     // One scale for every frame of the sheet — never `f.h`-relative.
     let scale = view_h / 200.0;
@@ -735,7 +742,7 @@ pub(crate) fn death_cut_placement(
     // The deflated half of the cut travels; the puffing half holds the
     // centre, exactly as the original framed it — `elapsed` is negative
     // until the air is out of him, and a negative carry is no carry.
-    let carried = deflation_carry(elapsed) * view_w;
+    let carried = deflation_carry(elapsed, t) * view_w;
     [
         view_w / 2.0 - f.anchor.x as f32 * scale + carried,
         feet - f.anchor.y as f32 * scale,
@@ -1164,7 +1171,16 @@ impl Game {
                 if creatures::is_swimmer(obj) {
                     let sheet = &obj.anims[anim_i].sheet;
                     let ring = self.world.water_tracks.get(sheet).and_then(|t| t.get(frame)).copied().unwrap_or(0);
-                    sprites.extend(swimmer_sprites(level, ring, sheet, frame, mirrored, c.x, c.y));
+                    sprites.extend(swimmer_sprites(
+                        level,
+                        ring,
+                        sheet,
+                        frame,
+                        mirrored,
+                        c.x,
+                        c.y,
+                        self.world.tunables.swimmer_leap_stretch,
+                    ));
                     continue;
                 }
                 if let Some(spr) = actor_sprite(level, &obj.anims[anim_i].sheet, frame, mirrored, c.x, c.y) {
@@ -1287,7 +1303,16 @@ impl Game {
                         lion.deflation_seconds() - deflation_way_in_seconds(&t.timeline[..]),
                     )
                 });
-            *sprites = death_screen_sprites(level, self.app.black_tex, rows, row, elapsed, cam.view_w, cam.view_h);
+            *sprites = death_screen_sprites(
+                level,
+                self.app.black_tex,
+                rows,
+                row,
+                elapsed,
+                cam.view_w,
+                cam.view_h,
+                &self.world.tunables,
+            );
         }
         (armor_lens, death_cut)
     }
@@ -1448,6 +1473,7 @@ pub(crate) fn lion_body(level: &LevelAssets, lion: &Lion, held: Option<ItemKind>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tunables::Tunables;
 
     use crate::attached_pictures;
     use crate::config;
@@ -1494,7 +1520,7 @@ mod tests {
         let centre = |rows: &[(usize, u32)], row: usize| {
             let (frame, _) = rows[row];
             let f = &sheet.frames[frame];
-            let d = death_cut_placement(f, sheet, clock(rows, row), w, h);
+            let d = death_cut_placement(f, sheet, clock(rows, row), w, h, &Tunables::default());
             d[0] + f.anchor.x as f32 * (h / 200.0)
         };
         let first = rows
@@ -1515,7 +1541,7 @@ mod tests {
         // frame's own anchor.
         let one = |rows: &[(usize, u32)], row: usize| {
             let f = &sheet.frames[DEFLATION_STREAK_FRAME];
-            death_cut_placement(f, sheet, clock(rows, row), w, h)[0]
+            death_cut_placement(f, sheet, clock(rows, row), w, h, &Tunables::default())[0]
         };
         let carried = |rows: &[(usize, u32)], row: usize| one(rows, row) - one(rows, first);
         for row in first + 1..rows.len() {
@@ -1714,28 +1740,39 @@ mod tests {
                 let rest = *track.iter().min().expect("a swimmer sits at the surface");
                 let apex = *track.iter().max().expect("a swimmer leaps");
                 assert!(
-                    swimmer_lift_px(rest) <= 2.5,
+                    swimmer_lift_px(rest, Tunables::default().swimmer_leap_stretch) <= 2.5,
                     "{}: the fish at its own surface (ring {rest}) must not move",
                     sheet.name
                 );
                 assert!(
-                    (swimmer_lift_px(apex) - apex as f32 * SWIMMER_LEAP_STRETCH).abs() < 0.01,
+                    (swimmer_lift_px(apex, Tunables::default().swimmer_leap_stretch)
+                        - apex as f32 * SWIMMER_LEAP_STRETCH)
+                        .abs()
+                        < 0.01,
                     "{}: the top of its leap (ring {apex}) is stretched by the constant",
                     sheet.name
                 );
                 assert!(
-                    swimmer_lift_px(apex) >= 20.0,
+                    swimmer_lift_px(apex, Tunables::default().swimmer_leap_stretch) >= 20.0,
                     "{}: a {} px leap must visibly gain height, not {:.1}",
                     sheet.name,
                     apex,
-                    swimmer_lift_px(apex)
+                    swimmer_lift_px(apex, Tunables::default().swimmer_leap_stretch)
                 );
                 sheets += 1;
             }
         }
         assert!(sheets >= 2, "both of the level's fish are checked");
-        assert_eq!(swimmer_lift_px(0), 0.0, "a frame with no rise above the line lifts nothing");
-        assert_eq!(swimmer_lift_px(-4), 0.0, "and one drawn below it lifts nothing");
+        assert_eq!(
+            swimmer_lift_px(0, Tunables::default().swimmer_leap_stretch),
+            0.0,
+            "a frame with no rise above the line lifts nothing"
+        );
+        assert_eq!(
+            swimmer_lift_px(-4, Tunables::default().swimmer_leap_stretch),
+            0.0,
+            "and one drawn below it lifts nothing"
+        );
     }
     /// And the taller leap must not lift the water with it (the user,
     /// same day, on the first version of this: "with fish high water
@@ -1747,7 +1784,7 @@ mod tests {
     #[test]
     fn the_fish_s_own_splash_stays_at_the_water_while_its_body_rises() {
         let f = wf(Some(94), 100);
-        let parts = swimmer_parts(&f, 94, 10.0, 680.0);
+        let parts = swimmer_parts(&f, 94, 10.0, 680.0, Tunables::default().swimmer_leap_stretch);
         assert_eq!(parts.len(), 2, "the body and the surface are drawn apart");
         assert_eq!(parts[0].src, [0, 0, 10, 94], "the body is the rows above the ring");
         assert!(
@@ -1762,11 +1799,11 @@ mod tests {
         // A frame at the surface has nothing above the line to lift, and
         // a frame whose ring is at its foot is all body: the split keeps
         // every one of its rows exactly once.
-        let flat = swimmer_parts(&wf(Some(0), 13), 0, 0.0, 680.0);
+        let flat = swimmer_parts(&wf(Some(0), 13), 0, 0.0, 680.0, Tunables::default().swimmer_leap_stretch);
         assert_eq!(flat.len(), 1, "nothing above the line to lift");
         assert_eq!(flat[0].src, [0, 0, 10, 13], "the whole frame at the line");
         assert_eq!(flat[0].y, 680.0, "and the surface never moves");
-        let deep = swimmer_parts(&wf(None, 13), 20, 0.0, 680.0);
+        let deep = swimmer_parts(&wf(None, 13), 20, 0.0, 680.0, Tunables::default().swimmer_leap_stretch);
         assert_eq!(deep.len(), 1, "a ring past the foot: no surface slice to leave");
         assert_eq!(deep[0].src, [0, 0, 10, 13], "such a frame is drawn as one piece");
         assert_eq!(deep[0].anchor, [5, 20], "pinned by the virtual ring, as it always was");
@@ -1788,7 +1825,7 @@ mod tests {
                 };
                 let track = water_track(&sheet.frames);
                 for (i, f) in sheet.frames.iter().enumerate() {
-                    let parts = swimmer_parts(f, track[i], 0.0, 680.0);
+                    let parts = swimmer_parts(f, track[i], 0.0, 680.0, Tunables::default().swimmer_leap_stretch);
                     let mut rows: Vec<(u32, u32)> = parts.iter().map(|p| (p.src[1], p.src[3])).collect();
                     rows.sort();
                     let mut at = f.y;
@@ -1823,8 +1860,8 @@ mod tests {
     fn each_plan_drifts_at_its_authored_percent() {
         let (ww, wh) = (2240.0, 700.0);
         let (far, main) = (plan(960, 475, [39, 40]), plan(2240, 700, [100, 100]));
-        let from = FollowCam::new(600.0, 640.0, 640.0, 360.0, ww, wh);
-        let to = FollowCam::new(1600.0, 200.0, 640.0, 360.0, ww, wh);
+        let from = FollowCam::new(600.0, 640.0, 640.0, 360.0, ww, wh, Tunables::default());
+        let to = FollowCam::new(1600.0, 200.0, 640.0, 360.0, ww, wh, Tunables::default());
         let (dx, dy) = (to.left - from.left, to.top - from.top);
         assert!(dx > 0.0 && dy < 0.0, "the test camera moved right and up");
 
@@ -1847,8 +1884,8 @@ mod tests {
         let mid = plan(960, 600, [85, 66]);
         // Cameras low in the level, where the mid plan is not held by
         // the never-uncovers-the-top rule.
-        let from = FollowCam::new(600.0, 700.0, 640.0, 360.0, ww, wh);
-        let to = FollowCam::new(600.0, 416.0, 640.0, 360.0, ww, wh);
+        let from = FollowCam::new(600.0, 700.0, 640.0, 360.0, ww, wh, Tunables::default());
+        let to = FollowCam::new(600.0, 416.0, 640.0, 360.0, ww, wh, Tunables::default());
         assert!(to.top < from.top, "the test camera moved up");
         let dy = to.top - from.top;
 
@@ -1873,7 +1910,7 @@ mod tests {
             (2240.0, 0.0),   // top-right corner
             (1120.0, 350.0), // mid-air centre
         ] {
-            let cam = FollowCam::new(tx, ty, 640.0, 360.0, ww, wh);
+            let cam = FollowCam::new(tx, ty, 640.0, 360.0, ww, wh, Tunables::default());
             for layer in &plans {
                 let tiles = backdrop_tiles(layer, &cam, wh);
                 assert!(!tiles.is_empty(), "no tiles drawn for {}", layer.name);
@@ -1966,7 +2003,7 @@ mod tests {
             eprintln!("skip: no GPU adapter for the belt art");
             return;
         };
-        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0);
+        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
         let scale = cam.view_w / 320.0 * 0.5;
         let inv = Inventory::starting();
         let sprites = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
@@ -2030,7 +2067,7 @@ mod tests {
             eprintln!("skip: no GPU adapter for the belt art");
             return;
         };
-        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0);
+        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
         let inv = Inventory::starting();
         let base = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
         let big = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE * 2.0);
@@ -2055,7 +2092,7 @@ mod tests {
             return;
         };
         let black = renderer.upload_rgba("black-test", 1, 1, &[0, 0, 0, 255]);
-        let out = death_screen_sprites(&level, Some(black), &[(0, 0)], 0, 0.0, 640.0, 360.0);
+        let out = death_screen_sprites(&level, Some(black), &[(0, 0)], 0, 0.0, 640.0, 360.0, &Tunables::default());
         assert_eq!(out.len(), 2, "the black, then the cut on top of it");
         assert_eq!(out[0].src, [0, 0, 1, 1]);
         assert_eq!(out[0].dst, [0.0, 0.0, 640.0, 360.0], "black is the whole view");

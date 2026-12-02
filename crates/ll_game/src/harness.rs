@@ -20,6 +20,7 @@ use crate::lion::{Lion, PHYS_DT};
 use crate::present::backdrop_tiles;
 use crate::present::{actor_sprite, build_water_tracks, lion_sprite, object_sprite, sheet_frame, swimmer_sprites};
 use crate::terrain;
+use crate::tunables::Tunables;
 use crate::{Game, creature_states, draw_order, is_decor};
 
 /// The settle after a scripted scenario, in physics ticks.
@@ -79,13 +80,13 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     let level = assets::load(&mut renderer, args.bundle())?;
     let (ww, wh) = world_size(&level);
     let (sx, sy) = spawn_point(args, &level);
-    let lion = Lion::new(sx, sy);
+    let lion = Lion::new(sx, sy, Tunables::default());
 
     let mut sprites: Vec<Sprite> = Vec::new();
     if !args.no_bg {
         // Same placement math as the window: a camera covering the whole
         // world is exactly what the still shows.
-        let shot_cam = FollowCam::new(ww * 0.5, wh * 0.5, ww, wh, ww, wh);
+        let shot_cam = FollowCam::new(ww * 0.5, wh * 0.5, ww, wh, ww, wh, Tunables::default());
         for layer in &level.manifest.layers {
             let Some(tex) = level.layers.get(&layer.name) else { continue };
             let (lw, lh) = (layer.size.w, layer.size.h);
@@ -113,7 +114,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     // The same one build pass the window runs: ownership once, animals
     // through it.
     let owners = ownership(&level.manifest.objects);
-    let mut creatures = actors(&level, &owners);
+    let mut creatures = actors(&level, &owners, Tunables::default());
     let lion_pos = (lion.x, lion.y);
     let ticks = (args.sim / PHYS_DT).round() as u64;
     for t in 0..ticks {
@@ -173,7 +174,16 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
                 let origin_y = c.map_or(obj.pos.y as f32, |_| y);
                 let sheet = &obj.anims[anim_i].sheet;
                 let ring = water_tracks.get(sheet).and_then(|t| t.get(frame)).copied().unwrap_or(0);
-                sprites.extend(swimmer_sprites(&level, ring, sheet, frame, mirrored, x, origin_y));
+                sprites.extend(swimmer_sprites(
+                    &level,
+                    ring,
+                    sheet,
+                    frame,
+                    mirrored,
+                    x,
+                    origin_y,
+                    Tunables::default().swimmer_leap_stretch,
+                ));
                 continue;
             }
             if let Some(spr) = actor_sprite(&level, &obj.anims[anim_i].sheet, frame, mirrored, x, y) {

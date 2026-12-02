@@ -18,7 +18,6 @@ use ll_cook::manifest::PlacedObject;
 use ll_render::{Sprite, SpriteMode, TexId};
 
 use crate::assets::LevelAssets;
-use crate::gadgets;
 use crate::lion::{ClimbZone, Lion, PHYS_DT};
 
 use crate::creatures::ask_at;
@@ -27,6 +26,7 @@ use crate::playback;
 use crate::present::sheet_frame;
 use crate::rows::{self, TIME_FEED_SCALE, row_seconds};
 use crate::sound;
+use crate::tunables::Tunables;
 
 /// The catapult fling: apex ≈55 px above the plant (v²/2g against
 /// the lion's rise gravity) — the arc tops out at the MIDDLE of the
@@ -67,7 +67,7 @@ pub fn is_gadget(obj: &PlacedObject) -> bool {
 /// settles (last fifth). Throwing AT the end forced the impulse to
 /// wait for the settle — it dragged; ~0.8 releases him WITH the
 /// upswing, while the recovery frames still play behind him.
-const FLING_MOMENT: f32 = 0.8;
+pub(crate) const FLING_MOMENT: f32 = 0.8;
 
 pub struct Gadget {
     /// Index into `manifest.objects`.
@@ -76,6 +76,9 @@ pub struct Gadget {
     state: usize,
     /// Gate engaged: draw the rest frame, wait for contact.
     held: bool,
+    /// The properties this machine runs by — the values resolved for
+    /// the level that placed it, from `from_placed`.
+    t: Tunables,
     /// One-shot playback clock in real seconds.
     clock: f32,
     /// A caught lion: the plant is doing its full cocking gesture;
@@ -96,7 +99,7 @@ pub struct Gadget {
 }
 
 impl Gadget {
-    pub fn from_placed(src_index: usize, obj: &PlacedObject) -> Option<Self> {
+    pub fn from_placed(src_index: usize, obj: &PlacedObject, t: Tunables) -> Option<Self> {
         is_gadget(obj).then(|| Self {
             src_index,
             state: 0,
@@ -107,6 +110,7 @@ impl Gadget {
             was_touching: false,
             asked: None,
             asked_done: false,
+            t,
         })
     }
 
@@ -225,7 +229,7 @@ impl Gadget {
         // The launch moment: the upswing, a beat before the gesture
         // fully settles — full cocking motion first, but the impulse
         // rides the whip instead of waiting for it.
-        if self.pending_fling && self.clock >= total * FLING_MOMENT {
+        if self.pending_fling && self.clock >= total * self.t.fling_moment {
             self.pending_fling = false;
             self.fling_ready = true;
         }
@@ -287,7 +291,13 @@ impl Gadget {
     }
 }
 
-pub(crate) fn tick_gadgets(gadgets: &mut [Gadget], level: &LevelAssets, lion: &mut Lion, sound: &sound::Sound) {
+pub(crate) fn tick_gadgets(
+    gadgets: &mut [Gadget],
+    level: &LevelAssets,
+    lion: &mut Lion,
+    sound: &sound::Sound,
+    props: &Tunables,
+) {
     for g in gadgets {
         let Some(obj) = level.manifest.objects.get(g.src_index) else { continue };
         g.step(obj, PHYS_DT);
@@ -310,7 +320,7 @@ pub(crate) fn tick_gadgets(gadgets: &mut [Gadget], level: &LevelAssets, lion: &m
                 lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2 && lion.y > b.1 - 40.0 && lion.y < b.1 + 60.0
             });
             if still_on {
-                lion.launch(gadgets::FLING_VELOCITY, gadgets::FLING_DRIFT_X);
+                lion.launch(props.fling_velocity, props.fling_drift_x);
                 log::info!("catapult fling at ({:.0},{:.0})", lion.x, lion.y);
             } else {
                 log::debug!("catapult throw cancelled: the lion left the plant");
@@ -468,6 +478,7 @@ pub(crate) fn in_reach(lion: &Lion, z: &ClimbZone) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tunables::Tunables;
 
     // A box like the stowed ladder's art at (180, 510).
     const LADDER: (f32, f32, f32, f32) = (190.0, 512.0, 232.0, 560.0);
@@ -566,14 +577,14 @@ mod tests {
             anim("A_DEAD", Some("K_NEVER"), &[], vec![(0, 0, false)]),
         ];
         assert!(!is_gadget(&animal), "a gate on a later state is not a machine");
-        assert!(Gadget::from_placed(0, &animal).is_none(), "…and nothing is built from it");
+        assert!(Gadget::from_placed(0, &animal, Tunables::default()).is_none(), "…and nothing is built from it");
         assert!(is_gadget(&ladder()), "the ladder's `A_UP` waits behind `K_GEN1`: a machine");
     }
 
     #[test]
     fn a_palm_answers_one_brush_with_exactly_one_sway() {
         let obj = palm();
-        let mut g = Gadget::from_placed(0, &obj).unwrap();
+        let mut g = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
         assert!(g.contact(&obj, true), "entering contact fires");
         assert!(!g.contact(&obj, true), "staying in contact never re-arms it");
         assert!(!g.contact(&obj, false));
@@ -583,7 +594,7 @@ mod tests {
     #[test]
     fn every_other_machine_answers_while_contact_lasts() {
         let obj = ladder();
-        let mut g = Gadget::from_placed(0, &obj).unwrap();
+        let mut g = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
         assert!(g.contact(&obj, true));
         assert!(g.contact(&obj, true), "level semantics, not edges");
     }
@@ -591,7 +602,7 @@ mod tests {
     #[test]
     fn ladder_holds_until_touch_then_unrolls_and_parks_extended() {
         let obj = ladder();
-        let mut g = Gadget::from_placed(0, &obj).unwrap();
+        let mut g = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
         assert!(g.held());
         assert_eq!(g.current_frame(&obj).0, 0, "stowed frame while gated");
 
@@ -622,7 +633,7 @@ mod tests {
         const DT: f32 = 1.0 / 120.0;
         let mut obj = ladder();
         obj.anims[1].sound = Some((6, vec![1]));
-        let mut g = Gadget::from_placed(0, &obj).unwrap();
+        let mut g = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
         assert!(g.touch(&obj), "the ladder starts unrolling on contact");
         assert_eq!(g.state_index(), 1, "its `A_DROP` rows are what play");
         assert_eq!(g.just_asked(), None, "nothing is asked before its row comes");
@@ -654,7 +665,7 @@ mod tests {
         const DT: f32 = 1.0 / 120.0;
         let mut obj = catapult();
         obj.anims[0].sound = Some((3, vec![6]));
-        let mut g = Gadget::from_placed(0, &obj).unwrap();
+        let mut g = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
         assert!(g.touch(&obj), "the plant starts its gesture");
         let total = f64::from(rows::object_span_seconds(&obj.anims[0], TIME_FEED_SCALE));
         let mut asked = None;
@@ -689,7 +700,7 @@ mod tests {
     #[test]
     fn catapult_cocks_full_gesture_and_throws_at_its_end() {
         let obj = catapult();
-        let mut g = Gadget::from_placed(0, &obj).unwrap();
+        let mut g = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
         assert!(g.held());
         assert!(g.touch(&obj), "the cat fires on contact…");
         assert!(g.winding(), "…but cocks first: no impulse yet");
@@ -708,7 +719,7 @@ mod tests {
     }
 
     fn lion_on_ladder() -> Lion {
-        Lion::new(210.0, 540.0)
+        Lion::new(210.0, 540.0, Tunables::default())
     }
     #[test]
     fn a_walking_or_jumping_lion_never_triggers_the_ladder() {
@@ -732,7 +743,7 @@ mod tests {
         // The rope hangs over the route: tapping it on the way past
         // (no launch arc) is exactly what unrolls it. The ladder, at
         // the same spot in the same jump, does NOT move.
-        let mut jumping = Lion::new(550.0, 590.0);
+        let mut jumping = Lion::new(550.0, 590.0, Tunables::default());
         jumping.vy = -300.0;
         assert!(!jumping.launched);
         assert!(gadget_touches("LINA", ROPE, &jumping));
@@ -741,17 +752,18 @@ mod tests {
     #[test]
     fn only_the_catapult_launch_arc_unrolls_the_ladder() {
         let mut lion = lion_on_ladder();
-        lion.launch(gadgets::FLING_VELOCITY, gadgets::FLING_DRIFT_X);
+        let t = Tunables::default();
+        lion.launch(t.fling_velocity, t.fling_drift_x);
         assert!(lion.launched, "the fling marks the arc");
         assert!(gadget_touches("DRABINKA", LADDER, &lion));
     }
     #[test]
     fn the_catapult_needs_a_landing_from_above() {
         let cat = (293.0, 566.0, 329.0, 642.0);
-        let mut falling = Lion::new(310.0, 580.0); // feet just past the top edge
+        let mut falling = Lion::new(310.0, 580.0, Tunables::default()); // feet just past the top edge
         falling.vy = 300.0;
         assert!(gadget_touches("KATAPULT", cat, &falling));
-        let rising = Lion::new(310.0, 580.0);
+        let rising = Lion::new(310.0, 580.0, Tunables::default());
         assert!(!gadget_touches("KATAPULT", cat, &rising), "running into the plant from the side does nothing");
     }
 
@@ -765,14 +777,14 @@ mod tests {
     fn the_palm_sway_starts_on_real_contact_not_near_it() {
         // Feet still above the crown: the old 58 px halo would have
         // rustled it already — now nothing happens until he touches.
-        let above = Lion::new(873.0, 400.0);
+        let above = Lion::new(873.0, 400.0, Tunables::default());
         assert!(!gadget_touches("PALMA", PALMA_BOX, &above));
         // Just short of the crown's side: the old 25 px slack would
         // have answered too.
-        let beside = Lion::new(960.0, 500.0);
+        let beside = Lion::new(960.0, 500.0, Tunables::default());
         assert!(!gadget_touches("PALMA", PALMA_BOX, &beside));
         // A real brush starts it.
-        let brushing = Lion::new(873.0, 460.0);
+        let brushing = Lion::new(873.0, 460.0, Tunables::default());
         assert!(gadget_touches("PALMA", PALMA_BOX, &brushing));
     }
     /// With the backdrops off the ground IS the level, so its lines have

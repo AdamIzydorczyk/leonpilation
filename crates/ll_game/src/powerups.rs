@@ -59,8 +59,8 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::entities::BALLOON_ENERGY;
 use crate::lion::{Lion, PHYS_DT, StepInput};
+use crate::tunables::Tunables;
 use ll_cook::manifest::PlacedObject;
 use ll_render::SpriteMode;
 
@@ -126,9 +126,9 @@ impl Effect {
     /// is shorter on the RAN level, which no level says in data
     /// (`docs/roadmap/v0.1.md`: the closest the data comes is the
     /// boxes' own `div=`).
-    pub fn duration(self) -> Option<f32> {
+    pub fn duration(self, t: &Tunables) -> Option<f32> {
         match self {
-            Effect::Invisibility | Effect::Invincibility | Effect::InvertedControls => Some(EFFECT_SECONDS),
+            Effect::Invisibility | Effect::Invincibility | Effect::InvertedControls => Some(t.effect_seconds),
             Effect::Health | Effect::ExtraLife => None,
         }
     }
@@ -176,9 +176,9 @@ impl Powers {
     /// Raise an effect. A second box of the same kind starts that effect
     /// again rather than building it up, which is how the book describes
     /// a fresh one.
-    pub fn raise(&mut self, effect: Effect) {
+    pub fn raise(&mut self, effect: Effect, t: &Tunables) {
         self.on.retain(|(e, _)| *e != effect);
-        if let Some(secs) = effect.duration() {
+        if let Some(secs) = effect.duration(t) {
             self.on.push((effect, (secs / PHYS_DT).round() as i64));
         }
     }
@@ -327,11 +327,11 @@ pub(crate) fn power_effects(objects: &[PlacedObject]) -> Vec<Effect> {
 /// already meet at full energy — the lion cannot take it now — which is
 /// what sends the draw on to the next effect rather than wasting the
 /// box.
-pub(crate) fn grant(effect: Effect, lion: &mut Lion, powers: &mut Powers, lives: &mut u32) -> bool {
+pub(crate) fn grant(effect: Effect, lion: &mut Lion, powers: &mut Powers, lives: &mut u32, t: &Tunables) -> bool {
     match effect {
         // "Health restoration (similarly to a balloon)": the level's own
         // balloon law, the same +32 and the same cap, on the same verb.
-        Effect::Health => lion.heal(BALLOON_ENERGY),
+        Effect::Health => lion.heal(t.balloon_energy),
         // "Additional live": one more of the lives the interface counts,
         // which is what a spent energy takes away again — until the
         // counter is full. At nine it is the balloon's refusal, not a
@@ -349,7 +349,7 @@ pub(crate) fn grant(effect: Effect, lion: &mut Lion, powers: &mut Powers, lives:
         // number of steps his own world moves on (`Effect::duration`
         // says where that number comes from).
         Effect::Invisibility | Effect::Invincibility | Effect::InvertedControls => {
-            powers.raise(effect);
+            powers.raise(effect, t);
             true
         }
     }
@@ -371,11 +371,11 @@ pub(crate) fn steer_input(powers: &Powers, input: StepInput) -> StepInput {
 /// (`--under`): what an effect DOES has to be verifiable from one
 /// command like every other scenario here, and a box's draw is not a
 /// reproducible way to be handed one.
-pub(crate) fn start_powers(under: Option<Effect>) -> Powers {
+pub(crate) fn start_powers(under: Option<Effect>, t: &Tunables) -> Powers {
     let mut powers = Powers::default();
     if let Some(effect) = under {
-        powers.raise(effect);
-        log::info!("the lion starts the level under {} ({:.1} s)", effect.label(), effect.duration().unwrap_or(0.0));
+        powers.raise(effect, t);
+        log::info!("the lion starts the level under {} ({:.1} s)", effect.label(), effect.duration(t).unwrap_or(0.0));
     }
     powers
 }
@@ -395,6 +395,7 @@ pub(crate) const ARMOR_BAND_PX: f32 = 12.0;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tunables::Tunables;
 
     use crate::entities::{box_pop_seconds, level_surprises};
     use crate::lion::ENERGY_AT_START;
@@ -447,8 +448,12 @@ mod tests {
         let mut powers = Powers::default();
         let keys = |p: &Powers| (p.steer(1), p.steer(-1), p.steer(0));
         assert_eq!(keys(&powers), (1, -1, 0), "as normal, a key says what it says");
-        assert_eq!(Effect::InvertedControls.duration(), Some(EFFECT_SECONDS), "timed, like the other two");
-        powers.raise(Effect::InvertedControls);
+        assert_eq!(
+            Effect::InvertedControls.duration(&Tunables::default()),
+            Some(EFFECT_SECONDS),
+            "timed, like the other two"
+        );
+        powers.raise(Effect::InvertedControls, &Tunables::default());
         assert_eq!(keys(&powers), (-1, 1, 0), "turned, they point the other way");
         let steps = (f64::from(EFFECT_SECONDS) / f64::from(PHYS_DT)).round() as usize;
         for step in 0..steps {
@@ -478,7 +483,7 @@ mod tests {
     #[test]
     fn a_power_up_runs_out_and_says_it_went() {
         let mut powers = Powers::default();
-        powers.raise(Effect::Invincibility);
+        powers.raise(Effect::Invincibility, &Tunables::default());
         assert!(powers.active(Effect::Invincibility), "raised, it holds");
         assert!(!powers.takes_damage(), "and the armor keeps the animals off him");
         let steps = (EFFECT_SECONDS / PHYS_DT).round() as i64;
@@ -494,19 +499,19 @@ mod tests {
     #[test]
     fn what_is_gained_is_kept_and_a_second_box_restarts_the_clock() {
         let mut powers = Powers::default();
-        powers.raise(Effect::Health);
-        powers.raise(Effect::ExtraLife);
+        powers.raise(Effect::Health, &Tunables::default());
+        powers.raise(Effect::ExtraLife, &Tunables::default());
         assert_eq!(powers.steps_left(Effect::Health), 0, "neither is a clock");
         for _ in 0..400 {
             assert!(powers.tick().is_empty(), "and nothing of them runs out");
         }
 
-        powers.raise(Effect::Invisibility);
+        powers.raise(Effect::Invisibility, &Tunables::default());
         let half = (EFFECT_SECONDS / PHYS_DT).round() as i64 / 2;
         for _ in 0..half {
             powers.tick();
         }
-        powers.raise(Effect::Invisibility);
+        powers.raise(Effect::Invisibility, &Tunables::default());
         assert!(
             powers.steps_left(Effect::Invisibility) > (EFFECT_SECONDS / PHYS_DT) as i64 / 2 + 10,
             "a second box starts that effect again rather than building it up"
@@ -517,9 +522,9 @@ mod tests {
     fn invisibility_answers_for_animals_and_not_for_hazards() {
         let mut powers = Powers::default();
         assert!(powers.takes_damage(), "with nothing on him, a bite is a bite");
-        powers.raise(Effect::Invisibility);
+        powers.raise(Effect::Invisibility, &Tunables::default());
         assert!(!powers.takes_damage(), "invisible, their blows and bodies take nothing");
-        powers.raise(Effect::Invincibility);
+        powers.raise(Effect::Invincibility, &Tunables::default());
         assert!(!powers.takes_damage(), "armored, the same");
         for _ in 0..(EFFECT_SECONDS / PHYS_DT).round() as i64 * 2 {
             powers.tick();
@@ -531,9 +536,9 @@ mod tests {
     fn the_invisible_lion_is_his_outline_and_the_armor_hides_nothing() {
         let mut powers = Powers::default();
         assert_eq!(powers.lion_mode(), SpriteMode::Normal, "as ordinary as ever");
-        powers.raise(Effect::Invincibility);
+        powers.raise(Effect::Invincibility, &Tunables::default());
         assert_eq!(powers.lion_mode(), SpriteMode::Normal, "the armor hides nothing");
-        powers.raise(Effect::Invisibility);
+        powers.raise(Effect::Invisibility, &Tunables::default());
         assert_eq!(powers.lion_mode(), SpriteMode::Outline, "invisible, only his outline stands");
         for _ in 0..(EFFECT_SECONDS / PHYS_DT).round() as i64 {
             powers.tick();
@@ -577,30 +582,31 @@ mod tests {
 
         let mut lives = START_LIVES;
         let mut powers = Powers::default();
-        let mut lion = Lion::new(300.0, 500.0);
+        let mut lion = Lion::new(300.0, 500.0, Tunables::default());
         assert!(
-            !grant(Effect::Health, &mut lion, &mut powers, &mut lives),
+            !grant(Effect::Health, &mut lion, &mut powers, &mut lives, &Tunables::default()),
             "at full energy this is the balloon's refusal, not a reward"
         );
         lion.set_energy(50.0);
         assert!(
-            grant(Effect::Health, &mut lion, &mut powers, &mut lives),
+            grant(Effect::Health, &mut lion, &mut powers, &mut lives, &Tunables::default()),
             "below full, the box's health is the balloon's own number"
         );
         assert!(
-            (lion.energy() - (50.0 + BALLOON_ENERGY)).abs() < 1e-3,
+            (lion.energy() - (50.0 + crate::entities::BALLOON_ENERGY)).abs() < 1e-3,
             "the +32, not a new amount: {:.0}",
             lion.energy()
         );
         lion.set_energy(ENERGY_AT_START - 10.0);
         assert!(
-            grant(Effect::Health, &mut lion, &mut powers, &mut lives) && lion.energy() == ENERGY_AT_START,
+            grant(Effect::Health, &mut lion, &mut powers, &mut lives, &Tunables::default())
+                && lion.energy() == ENERGY_AT_START,
             "and the same cap holds him at full"
         );
 
         let before = lives;
         assert!(
-            grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
+            grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives, &Tunables::default()),
             "a life is his to take whenever the box offers one"
         );
         assert_eq!(lives, before + 1, "the interface counts one more");
@@ -608,7 +614,7 @@ mod tests {
         // …and the three that run for a while: raised, they hold, and
         // they are what keeps an animal's bite off him.
         assert!(
-            grant(Effect::Invisibility, &mut lion, &mut powers, &mut lives),
+            grant(Effect::Invisibility, &mut lion, &mut powers, &mut lives, &Tunables::default()),
             "the book's list is what the box offers"
         );
         assert!(powers.active(Effect::Invisibility), "raised, it is on him");
@@ -619,7 +625,7 @@ mod tests {
             "and it runs on the step the world moves on"
         );
         assert!(
-            grant(Effect::InvertedControls, &mut lion, &mut powers, &mut lives),
+            grant(Effect::InvertedControls, &mut lion, &mut powers, &mut lives, &Tunables::default()),
             "…including the one that reaches the player's own hands"
         );
         assert!(
@@ -637,23 +643,26 @@ mod tests {
     fn the_lives_the_interface_counts_stop_at_nine() {
         let mut lives = START_LIVES;
         let mut powers = Powers::default();
-        let mut lion = Lion::new(300.0, 500.0);
+        let mut lion = Lion::new(300.0, 500.0, Tunables::default());
         for count in START_LIVES..MAX_LIVES {
             assert!(
-                grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
+                grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives, &Tunables::default()),
                 "a life is his to take while the digit can show it: {count}"
             );
         }
         assert_eq!(lives, MAX_LIVES, "the counter fills its one digit");
         assert!(
-            !grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
+            !grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives, &Tunables::default()),
             "at nine the offer is refused, not wasted"
         );
         assert_eq!(lives, MAX_LIVES, "it never reaches a second glyph");
         // The cap is on the counter, not on the reward: one spent and
         // the box's offer is good again.
         lives -= 1;
-        assert!(grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives), "at eight a life is his to take again");
+        assert!(
+            grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives, &Tunables::default()),
+            "at eight a life is his to take again"
+        );
         assert_eq!(lives, MAX_LIVES, "and it fills the digit back up");
     }
     /// The whole of the inversion is one answer, given once, to the
@@ -680,7 +689,7 @@ mod tests {
         assert_eq!(as_pressed, pressed, "as normal, the world takes the keys exactly as they were pressed");
 
         let mut turned = Powers::default();
-        turned.raise(Effect::InvertedControls);
+        turned.raise(Effect::InvertedControls, &Tunables::default());
         let turned = steer_input(&turned, pressed);
         assert_eq!((turned.dir, turned.push), (-1, -1), "turned, he walks the other way and his aim turns with him");
         assert_eq!(

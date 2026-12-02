@@ -19,7 +19,7 @@ use ll_render::Renderer;
 use crate::PRY_PUSH_ROW;
 use crate::assets::{self, LevelAssets};
 use crate::combat::{FightKit, load_fight};
-use crate::config::{Args, Audio, spawn_point};
+use crate::config::{Args, Launch, spawn_point};
 use crate::creatures::Creature;
 use crate::entities::{
     Balloon, Crown, SurpriseBox, WindUp, chisel_pass, level_balloons, level_chisel, level_crowns, level_surprises,
@@ -45,6 +45,7 @@ use crate::rows;
 use crate::sound;
 use crate::terrain::Terrain;
 use crate::thrown::{THROW_ARM, ThrowRecord, Thrown};
+use crate::tunables::{self, Tunables};
 use crate::view::cam_view;
 /// One level: everything this engine read out of the level's records —
 /// the lion's authored states and their clocks, the animals, machines
@@ -305,6 +306,14 @@ pub(crate) struct World {
     /// once its `A_DEAD` has played, so this list is what keeps the
     /// picture there.
     pub(crate) left_behind: Vec<(usize, f32, f32, Facing)>,
+    /// The game's properties as THIS level's run resolves them: the
+    /// launch's base (code < global file), this level's section from
+    /// `config/levels.ron`, and the `--tune` flags on top
+    /// (`tunables::resolve_for`, run once by `load`). Every part of
+    /// the simulation reads its numbers through here; a level with
+    /// no section and a run with no flags holds the code's
+    /// constants unchanged.
+    pub(crate) tunables: Tunables,
 }
 
 impl World {
@@ -356,7 +365,7 @@ impl World {
             waiting_balloons: Vec::new(),
             surprises: Vec::new(),
             draw: Draw::new(args.power, args.seed),
-            powers: start_powers(args.under),
+            powers: Powers::default(),
             crowns: Vec::new(),
             checkpoint: (0.0, 0.0),
             pry_target: None,
@@ -392,6 +401,7 @@ impl World {
             inventory: Inventory::starting(),
             hidden_objects: Vec::new(),
             left_behind: Vec::new(),
+            tunables: Tunables::default(),
         }
     }
 
@@ -410,8 +420,21 @@ impl World {
     // put half of the level's records outside the one place that says
     // what a load is.
     #[allow(clippy::too_many_lines)]
-    pub(crate) fn load(args: &Args, zoom: f32, audio: &Audio, renderer: &mut Renderer) -> Result<Self> {
+    pub(crate) fn load(args: &Args, launch: &Launch, renderer: &mut Renderer) -> Result<Self> {
+        let zoom = launch.zoom;
+        let audio = &launch.audio;
         let mut wd = World::boot(args);
+        // This level's properties, resolved once at its load and
+        // keyed by its slug — the catalog's key, what `--level`
+        // picked (stamped on `args.slug`), or the bundle
+        // directory's own name when `--assets` aimed straight at
+        // one. A level with no section, a repo with no file: the
+        // code's constants, unchanged.
+        let slug = args.slug.clone().unwrap_or_else(|| tunables::slug_of(args.bundle()));
+        wd.tunables = tunables::resolve_for(launch, &slug).map_err(anyhow::Error::msg)?;
+        // A scenario's opening power is raised with THIS level's
+        // resolved properties, so `--tune effect_seconds=…` reaches it.
+        wd.powers = start_powers(args.under, &wd.tunables);
         let level = assets::load(renderer, args.bundle())?;
         wd.water_tracks = build_water_tracks(&level);
         // The recorded run law is read at the door, once: a level
@@ -431,7 +454,7 @@ impl World {
         // first, the command's for one run (`Args::water_speed`).
         wd.water_speed = args.water_speed.unwrap_or(level.manifest.gameplay.water_speed);
         let (sx, sy) = spawn_point(args, &level);
-        let mut lion = Lion::new(sx, sy);
+        let mut lion = Lion::new(sx, sy, wd.tunables);
         // The scenario's starting life when the command asks for
         // other than the level's own word (its `manifest.gameplay`,
         // see `Args::energy`).
@@ -487,7 +510,7 @@ impl World {
         // The thrown body is the level's own `POCISK`, the same class as
         // the fruit hanging on its trees: one script for the whole class,
         // so the first placement that writes a flight answers for all.
-        wd.throw_record = ThrowRecord::find(&level.manifest.objects, "POCISK");
+        wd.throw_record = ThrowRecord::find(&level.manifest.objects, "POCISK", &wd.tunables);
         if let (Some(tl), Some(r)) = (&wd.throw_timeline, &wd.throw_record) {
             let o = &level.manifest.objects[r.src_index];
             log::info!(
@@ -513,7 +536,7 @@ impl World {
         // own rows — the loop it writes and the `m 9,-40` inside it — so
         // the engine invents neither the reach of a pull nor its pace.
         wd.chisel_timeline = find_timeline(&level.manifest.animations, "A_KILOF", "use").cloned();
-        let pass = wd.chisel_timeline.as_ref().and_then(chisel_pass);
+        let pass = wd.chisel_timeline.as_ref().and_then(|tl| chisel_pass(tl, &wd.tunables));
         if let (Some(tl), Some(p)) = (wd.chisel_timeline.as_mut(), &pass) {
             // Keep only the rows the cycle actually runs. The authored
             // list continues past the `GOTO_REL` (the `GEN K_GEN1/K_GEN2`
@@ -624,7 +647,7 @@ impl World {
         // life and the frame that follows it (P5: the main menu) are
         // a scenario, not an errand through the level. Same shape as
         // `--energy` beside the level's own `energy_at_start`.
-        wd.lives = args.lives.unwrap_or(START_LIVES);
+        wd.lives = args.lives.unwrap_or(wd.tunables.start_lives);
         // The water, from the level's own records: the `DRECT` it places
         // over its pool, the two lion states that run there, and what the
         // exit state commands. A level that places no box has no dive.
@@ -698,9 +721,14 @@ impl World {
         // the generic playback by the one `Owner` table — computed
         // here, once, and asked by name everywhere else.
         wd.object_owners = ownership(&level.manifest.objects);
-        wd.object_anims =
-            level.manifest.objects.iter().zip(&wd.object_owners).map(|(o, owner)| object_animator(o, *owner)).collect();
-        wd.creatures = actors(&level, &wd.object_owners);
+        wd.object_anims = level
+            .manifest
+            .objects
+            .iter()
+            .zip(&wd.object_owners)
+            .map(|(o, owner)| object_animator(o, *owner, wd.tunables.fallback_state_seconds))
+            .collect();
+        wd.creatures = actors(&level, &wd.object_owners, wd.tunables);
         // Which of them the level gave something to throw. ZARIA.01 ends
         // both its bird records with `POCISK,jajo.ani,jajo.mov,0,0` — a
         // body of the fruit class, in that class's own egg art, standing
@@ -711,7 +739,8 @@ impl World {
             .iter()
             .filter_map(|c| {
                 let parent = level.manifest.objects[c.src_index].pos;
-                ThrowRecord::carried_by(&level.manifest.objects, "POCISK", parent).map(|r| (c.src_index, r))
+                ThrowRecord::carried_by(&level.manifest.objects, "POCISK", parent, &wd.tunables)
+                    .map(|r| (c.src_index, r))
             })
             .collect();
         for c in &mut wd.creatures {
@@ -735,7 +764,7 @@ impl World {
                     .join(", ")
             );
         }
-        wd.gadgets = level_gadgets(&level.manifest.objects, &wd.object_owners);
+        wd.gadgets = level_gadgets(&level.manifest.objects, &wd.object_owners, wd.tunables);
         // `--climbs-down`: the level's ladders and ropes, already let down
         // to the state their own trigger parks them in. Nothing else is
         // arranged by hand — the grip window, the pose and the climb are
@@ -894,7 +923,7 @@ impl World {
         wd.sound = sound::Sound::open(args.bundle(), &level.manifest, args.mute, audio);
         let (ww, wh) = world_size(&level);
         let (vw, vh) = cam_view(args.world_view, zoom, (ww, wh));
-        let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh);
+        let cam = FollowCam::new(lion.x, lion.y, vw, vh, ww, wh, wd.tunables);
 
         wd.level = Some(level);
         wd.lion = Some(lion);

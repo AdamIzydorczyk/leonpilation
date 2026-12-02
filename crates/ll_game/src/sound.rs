@@ -80,8 +80,8 @@ pub(crate) const MAX_VOICES: usize = 12;
 /// gap to the next. The lion's authored start (50,640) is a thousand px
 /// along x from the nearest of them, and from there the falls are not
 /// heard at all; walking down to the pool is a rise, not a switch.
-const HEARD_AT: f32 = 150.0;
-const HEARD_PAST: f32 = 450.0;
+pub(crate) const HEARD_AT: f32 = 150.0;
+pub(crate) const HEARD_PAST: f32 = 450.0;
 
 /// What a standing sound is worth at `distance` px from the thing making
 /// it: full within `HEARD_AT`, silence past `HEARD_PAST`, a straight line
@@ -89,8 +89,8 @@ const HEARD_PAST: f32 = 450.0;
 /// The caller asks once per physics tick — 8.3 ms — which is a fade for
 /// anything that moves and a cut for anything that teleports, and a cut is
 /// what a teleport is.
-pub fn carry(distance: f32) -> f32 {
-    ((HEARD_PAST - distance) / (HEARD_PAST - HEARD_AT)).clamp(0.0, 1.0)
+pub fn carry(distance: f32, t: &crate::tunables::Tunables) -> f32 {
+    ((t.heard_past - distance) / (t.heard_past - t.heard_at)).clamp(0.0, 1.0)
 }
 
 /// A sample, decoded and resampled to the device: playing it is a
@@ -857,6 +857,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tunables::Tunables;
 
     /// A one-shot voice and a standing one: the mixer's own shape, and the
     /// only difference between them is the flag.
@@ -1048,11 +1049,11 @@ mod tests {
     /// nothing in the shipped data states a volume or a reach.
     #[test]
     fn a_standing_sound_carries_so_far_and_no_farther() {
-        assert_eq!(carry(0.0), 1.0, "in the water");
-        assert_eq!(carry(HEARD_AT), 1.0, "still the width of one column away");
-        assert!((carry((HEARD_AT + HEARD_PAST) / 2.0) - 0.5).abs() < 1e-6, "a walk is a slope");
-        assert_eq!(carry(HEARD_PAST), 0.0, "and it is gone, not a hum");
-        assert_eq!(carry(5_000.0), 0.0, "the far end of the level is silent");
+        assert_eq!(carry(0.0, &Tunables::default()), 1.0, "in the water");
+        assert_eq!(carry(HEARD_AT, &Tunables::default()), 1.0, "still the width of one column away");
+        assert!((carry((HEARD_AT + HEARD_PAST) / 2.0, &Tunables::default()) - 0.5).abs() < 1e-6, "a walk is a slope");
+        assert_eq!(carry(HEARD_PAST, &Tunables::default()), 0.0, "and it is gone, not a hum");
+        assert_eq!(carry(5_000.0, &Tunables::default()), 0.0, "the far end of the level is silent");
     }
 
     /// Asking every tick with the lion walking is a fade, and asking with
@@ -1060,14 +1061,14 @@ mod tests {
     #[test]
     fn a_standing_voice_is_turned_down_as_the_world_moves_away() {
         let s = stage(&["wodospad.wav"]);
-        s.stand("wodospad.wav", carry(1_040.0));
+        s.stand("wodospad.wav", carry(1_040.0, &Tunables::default()));
         assert!(s.mixer.as_ref().unwrap().lock().unwrap().voices.is_empty(), "the level start");
-        s.stand("wodospad.wav", carry(100.0));
+        s.stand("wodospad.wav", carry(100.0, &Tunables::default()));
         let live = s.mixer.as_ref().unwrap().lock().unwrap();
         assert_eq!(live.voices.len(), 1, "heard when the water is near");
         assert!(live.voices[0].gain > 0.99, "close enough is full");
         drop(live);
-        s.stand("wodospad.wav", carry(300.0));
+        s.stand("wodospad.wav", carry(300.0, &Tunables::default()));
         let live = s.mixer.as_ref().unwrap().lock().unwrap();
         assert_eq!(live.voices.len(), 1, "one voice, whatever the distance");
         assert!((live.voices[0].gain - 0.5).abs() < 1e-6, "half-way is half as loud");

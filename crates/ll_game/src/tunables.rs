@@ -1,0 +1,702 @@
+//! The game's properties, in one table (the user's decision of
+//! 2026-12-02, which reverses the old "the feel constants are law,
+//! not config" rule: the reversal, its why and its trigger are the
+//! dated JOURNAL entry; `docs/engine-conventions.md` states the law
+//! as it is now).
+//!
+//! Every engine constant that IS a property has its name here — not
+//! its value. The constant stays in the module that owns it and IS
+//! the default, exactly as `config::Audio::default` reads `sound`'s
+//! constants; this table is an override, never a re-authoring, and
+//! the goldens and the accept routes are byte-identical only at
+//! those defaults — a file tunes the game, it never re-authors it.
+//! A run resolves in ONE order, `config::merge`'s order extended one
+//! layer: the code default first, then the global properties file
+//! (`config/game.ron`), then the section of `config/levels.ron` for
+//! the level the run actually loaded (keyed by its slug — what
+//! `--level` picks by, the catalog's own key), then the command line
+//! (`--tune key=value`, repeatable — a flag always wins). A level
+//! with no section runs exactly as it does today.
+//!
+//! What a per-level section may NOT reach: a value the level's own
+//! cooked `manifest.ron` states (its `death_line`, its `water_line`,
+//! its climb band). That stays the cooked bundle's — one authored
+//! source per number (the user, 2026-12-02); this table tunes the
+//! engine's constants for a level, never the level's authored law.
+//!
+//! Anything frame-counted is an integer number of TICKS, never a
+//! float of seconds — the physics tick is the only clock
+//! (`docs/engine-conventions.md`).
+//!
+//! The exception list below is the debt register, the way the
+//! `too_many_lines` allow list is the length debt: every
+//! engine constant the table does not name appears in it by name,
+//! one sentence each. `table_covers_every_engine_constant` walks
+//! `src/` and fails when a constant carries neither a name nor an
+//! exception, or when an exception no longer names a constant — the
+//! register cannot rot, in either direction.
+
+use std::collections::BTreeMap;
+
+use crate::config::Launch;
+use crate::{creatures, entities, follow, gadgets, lion, mechanics, playback, powerups, present, sound, thrown};
+
+/// A property value as a file or a flag states it: a float, or a
+/// whole number (tick-counted windows and counts are whole ticks).
+/// Which kind a name takes is the table's, not the file's; a value
+/// of the other kind is refused, never converted quietly.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
+#[serde(untagged)]
+pub enum PropValue {
+    F(f64),
+    I(i64),
+}
+
+impl PropValue {
+    fn as_f32(&self) -> f32 {
+        match self {
+            PropValue::F(v) => *v as f32,
+            PropValue::I(v) => *v as f32,
+        }
+    }
+
+    fn as_i64(&self) -> Result<i64, String> {
+        match self {
+            PropValue::I(v) => Ok(*v),
+            PropValue::F(v) if v.fract() == 0.0 => Ok(*v as i64),
+            PropValue::F(v) => Err(format!("{v} is not a whole number of ticks")),
+        }
+    }
+}
+
+/// Every property, at its resolved value. `Default` is the code's
+/// numbers — the engine's own constants, read where they live; the
+/// layers above override fields, they never move a value out of its
+/// module.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tunables {
+    // The jump-feel family and the lion's motion (lion.rs).
+    pub jump_velocity: f32,
+    pub gravity_rise: f32,
+    pub gravity_fall: f32,
+    pub apex_hang: f32,
+    pub apex_threshold: f32,
+    pub max_fall: f32,
+    pub jump_cut: f32,
+    pub climb_pace_fallback_px_per_s: f32,
+    pub lift_speed: f32,
+    pub lift_ticks: i64,
+    pub coyote_ticks: i64,
+    pub buffer_ticks: i64,
+    pub fight_buffer_ticks: i64,
+    pub walk_eps: f32,
+    pub run_speed: f32,
+    pub ground_accel: f32,
+    pub air_accel: f32,
+    pub air_intent: f32,
+    pub step_tol: f32,
+    pub exit_ground_reach: f32,
+    // Energy and damage (lion.rs, entities.rs).
+    pub energy_at_start: f32,
+    pub lion_contact_damage: f32,
+    pub water_dive_damage: f32,
+    pub hit_impulse_x: f32,
+    pub hit_impulse_up: f32,
+    pub balloon_energy: f32,
+    // Lives and effects (powerups.rs).
+    pub start_lives: u32,
+    pub max_lives: u32,
+    pub effect_seconds: f32,
+    // Sound attenuation (sound.rs).
+    pub heard_at: f32,
+    pub heard_past: f32,
+    // The camera's feel (follow.rs).
+    pub dead_zone_view: f32,
+    pub lead_view: f32,
+    pub smooth_rate: f32,
+    pub look_view: f32,
+    pub lead_full_v: f32,
+    pub lead_follow_rate: f32,
+    // The level's machinery (mechanics.rs): `follow` is the cliff-
+    // head follow distance, `reach`/`side` the pry-stick's length
+    // and stance window — the names the module's constants carry.
+    pub roll_speed: f32,
+    pub follow: f32,
+    pub rest_tol: f32,
+    pub column_steps_per_second: f32,
+    pub reach: f32,
+    pub side: f32,
+    // The gadgets (gadgets.rs).
+    pub fling_velocity: f32,
+    pub fling_drift_x: f32,
+    pub fling_moment: f32,
+    // The animals (creatures.rs).
+    pub melee_reach: f32,
+    pub attack_cooldown: f32,
+    pub throw_range: f32,
+    pub fallback_state_seconds: f32,
+    pub strike_start: f32,
+    pub strike_end: f32,
+    pub rhino_notice_px: f32,
+    pub pit_respawn_margin: f32,
+    // What the lion throws (thrown.rs).
+    pub flight_guard: f32,
+    pub throw_arm: f32,
+    pub throw_seconds: f32,
+    // The picture's own tuned motion (present.rs) and the tuned
+    // tempos (playback.rs, entities.rs).
+    pub swimmer_leap_stretch: f32,
+    pub deflation_carry_view_per_s: f32,
+    pub deflation_carry_view: f32,
+    pub walk_cycle_seconds: f32,
+    pub offered_climb_floor_px_per_s: f32,
+    pub kilof_row_ms_scale: f32,
+}
+
+impl Default for Tunables {
+    fn default() -> Self {
+        Self {
+            jump_velocity: lion::JUMP_VELOCITY,
+            gravity_rise: lion::GRAVITY_RISE,
+            gravity_fall: lion::GRAVITY_FALL,
+            apex_hang: lion::APEX_HANG,
+            apex_threshold: lion::APEX_THRESHOLD,
+            max_fall: lion::MAX_FALL,
+            jump_cut: lion::JUMP_CUT,
+            climb_pace_fallback_px_per_s: lion::CLIMB_PACE_FALLBACK_PX_PER_S,
+            lift_speed: lion::LIFT_SPEED,
+            lift_ticks: lion::LIFT_TICKS,
+            coyote_ticks: lion::COYOTE_TICKS,
+            buffer_ticks: lion::BUFFER_TICKS,
+            fight_buffer_ticks: lion::FIGHT_BUFFER_TICKS,
+            walk_eps: lion::WALK_EPS,
+            run_speed: lion::RUN_SPEED,
+            ground_accel: lion::GROUND_ACCEL,
+            air_accel: lion::AIR_ACCEL,
+            air_intent: lion::AIR_INTENT,
+            step_tol: lion::STEP_TOL,
+            exit_ground_reach: lion::EXIT_GROUND_REACH,
+            energy_at_start: lion::ENERGY_AT_START,
+            lion_contact_damage: lion::LION_CONTACT_DAMAGE,
+            water_dive_damage: lion::WATER_DIVE_DAMAGE,
+            hit_impulse_x: lion::HIT_IMPULSE_X,
+            hit_impulse_up: lion::HIT_IMPULSE_UP,
+            balloon_energy: entities::BALLOON_ENERGY,
+            start_lives: powerups::START_LIVES,
+            max_lives: powerups::MAX_LIVES,
+            effect_seconds: powerups::EFFECT_SECONDS,
+            heard_at: sound::HEARD_AT,
+            heard_past: sound::HEARD_PAST,
+            dead_zone_view: follow::DEAD_ZONE_VIEW,
+            lead_view: follow::LEAD_VIEW,
+            smooth_rate: follow::SMOOTH_RATE,
+            look_view: follow::LOOK_VIEW,
+            lead_full_v: follow::LEAD_FULL_V,
+            lead_follow_rate: follow::LEAD_FOLLOW_RATE,
+            roll_speed: mechanics::ROLL_SPEED,
+            follow: mechanics::FOLLOW,
+            rest_tol: mechanics::REST_TOL,
+            column_steps_per_second: mechanics::COLUMN_STEPS_PER_SECOND,
+            reach: mechanics::REACH,
+            side: mechanics::SIDE,
+            fling_velocity: gadgets::FLING_VELOCITY,
+            fling_drift_x: gadgets::FLING_DRIFT_X,
+            fling_moment: gadgets::FLING_MOMENT,
+            melee_reach: creatures::MELEE_REACH,
+            attack_cooldown: creatures::ATTACK_COOLDOWN,
+            throw_range: creatures::THROW_RANGE,
+            fallback_state_seconds: creatures::FALLBACK_STATE_SECONDS,
+            strike_start: creatures::STRIKE_START,
+            strike_end: creatures::STRIKE_END,
+            rhino_notice_px: creatures::RHINO_NOTICE_PX,
+            pit_respawn_margin: creatures::PIT_RESPAWN_MARGIN,
+            flight_guard: thrown::FLIGHT_GUARD,
+            throw_arm: thrown::THROW_ARM,
+            throw_seconds: thrown::THROW_SECONDS,
+            swimmer_leap_stretch: present::SWIMMER_LEAP_STRETCH,
+            deflation_carry_view_per_s: present::DEFLATION_CARRY_VIEW_PER_S,
+            deflation_carry_view: present::DEFLATION_CARRY_VIEW,
+            walk_cycle_seconds: playback::Animator::WALK_CYCLE_SECONDS,
+            offered_climb_floor_px_per_s: playback::OFFERED_CLIMB_FLOOR_PX_PER_S,
+            kilof_row_ms_scale: entities::KILOF_ROW_MS_SCALE,
+        }
+    }
+}
+
+/// The property names and their kinds ('f' a float, 'i' a whole
+/// number of ticks or counts), in one list — the field list every
+/// door refuses against, exactly as `ConfigFile`'s fields are the
+/// launch file's. The coverage test reconciles it against the
+/// constants actually in `src/`.
+static TABLE: &[(&str, char)] = &[
+    ("air_accel", 'f'),
+    ("air_intent", 'f'),
+    ("apex_hang", 'f'),
+    ("apex_threshold", 'f'),
+    ("attack_cooldown", 'f'),
+    ("balloon_energy", 'f'),
+    ("buffer_ticks", 'i'),
+    ("climb_pace_fallback_px_per_s", 'f'),
+    ("coyote_ticks", 'i'),
+    ("column_steps_per_second", 'f'),
+    ("dead_zone_view", 'f'),
+    ("deflation_carry_view", 'f'),
+    ("deflation_carry_view_per_s", 'f'),
+    ("effect_seconds", 'f'),
+    ("energy_at_start", 'f'),
+    ("exit_ground_reach", 'f'),
+    ("fallback_state_seconds", 'f'),
+    ("fight_buffer_ticks", 'i'),
+    ("fling_drift_x", 'f'),
+    ("fling_moment", 'f'),
+    ("fling_velocity", 'f'),
+    ("flight_guard", 'f'),
+    ("follow", 'f'),
+    ("ground_accel", 'f'),
+    ("gravity_fall", 'f'),
+    ("gravity_rise", 'f'),
+    ("heard_at", 'f'),
+    ("heard_past", 'f'),
+    ("hit_impulse_up", 'f'),
+    ("hit_impulse_x", 'f'),
+    ("jump_cut", 'f'),
+    ("jump_velocity", 'f'),
+    ("kilof_row_ms_scale", 'f'),
+    ("lead_follow_rate", 'f'),
+    ("lead_full_v", 'f'),
+    ("lead_view", 'f'),
+    ("lift_speed", 'f'),
+    ("lift_ticks", 'i'),
+    ("lion_contact_damage", 'f'),
+    ("look_view", 'f'),
+    ("max_fall", 'f'),
+    ("max_lives", 'i'),
+    ("melee_reach", 'f'),
+    ("offered_climb_floor_px_per_s", 'f'),
+    ("pit_respawn_margin", 'f'),
+    ("reach", 'f'),
+    ("rest_tol", 'f'),
+    ("rhino_notice_px", 'f'),
+    ("roll_speed", 'f'),
+    ("run_speed", 'f'),
+    ("side", 'f'),
+    ("smooth_rate", 'f'),
+    ("start_lives", 'i'),
+    ("step_tol", 'f'),
+    ("strike_end", 'f'),
+    ("swimmer_leap_stretch", 'f'),
+    ("strike_start", 'f'),
+    ("throw_arm", 'f'),
+    ("throw_range", 'f'),
+    ("throw_seconds", 'f'),
+    ("walk_cycle_seconds", 'f'),
+    ("walk_eps", 'f'),
+    ("water_dive_damage", 'f'),
+];
+
+/// The constants that are not properties, by name, one sentence
+/// each — the debt register. Each entry is `<module>.<CONST>` (a
+/// bare name only where the name is the same non-property
+/// everywhere); `table_covers_every_engine_constant` refuses a line
+/// whose constant is gone, as loudly as a constant with no line.
+#[cfg(test)] // the register is read by the coverage test; the code
+// itself tunes nothing it lists.
+static EXCEPTIONS: &[(&str, &str)] = &[
+    // The clock and what hangs off it: the physics tick is the only
+    // clock and it is law, not a knob (docs/engine-conventions.md).
+    ("lion.PHYS_DT", "the fixed physics step — the determinism law itself"),
+    ("lion.ENGINE_ITERATION", "the fixed engine beat the blink clocks are counted in"),
+    ("present.BLINK_TICKS", "the hurt-blink length derived from that fixed engine beat"),
+    ("playback.HELD_MS", "a safety clamp on a stretched hold, not a pace"),
+    // Units and derived scales: one number, one owner; a second
+    // name would be a second source for one number.
+    ("lion.FC_PX_PER_UNIT", "the flow-clock unit scale derived from RUN_SPEED"),
+    ("lion.COLUMN_CARRY_PX_PER_S", "an alias of mechanics::COLUMN_SPEED_PX_PER_S, not a second knob"),
+    ("mechanics.COLUMN_SPEED_PX_PER_S", "the flow's speed derived from the art's pattern and the step rate"),
+    ("rows.TIME_FEED_SCALE", "the row-ms unit the cooked records are written in — a format law"),
+    ("rows.ROW_MS_IN_S", "row-ms per second derived from that unit"),
+    ("config.DEFAULT_WINDOW", "already a launch knob (--window, the launch file)"),
+    ("config.DEFAULT_ZOOM", "already a launch knob (--zoom, the launch file)"),
+    ("config.DEFAULT_HUD_SCALE", "already a launch knob (the launch file)"),
+    ("config.DEFAULT_TITLE_BEAT", "already a launch knob (the launch file)"),
+    ("config.DEFAULT_ENDING_BEAT", "already a launch knob (the launch file)"),
+    ("sound.MASTER", "already a launch knob (the launch file's audio)"),
+    ("sound.MAX_VOICES", "already a launch knob (the launch file's audio)"),
+    ("tunables.GAME_FILE", "the properties file's path — an input root, not a magnitude"),
+    ("tunables.LEVELS_FILE", "the per-level properties file's path — an input root, not a magnitude"),
+    // Sentinels: values that mean "no value", never magnitudes.
+    ("lion.NEVER", "the never-happened tick sentinel"),
+    ("lion.NO_WALL", "the no-wall marker (f32::MAX)"),
+    ("powerups.ARMOR_TOUCH", "the no-effect marker (u32::MAX-1)"),
+    ("combat.OPEN", "the no-swing-pending constructor of FightState"),
+    // Tables, counts and record vocabulary: sizes and names, not
+    // values a run would tune.
+    ("lion.MAX_WATER_BOXES", "the water's box table size"),
+    ("keymap.DEFAULT_BINDINGS", "the shipped key table"),
+    ("keymap.ALL_ACTIONS", "the whole-action list the key laws are checked against"),
+    ("mechanics.FLOW_STATE", "the state name exactly as the level's records name it"),
+    ("mechanics.HELD_STATE", "the state name exactly as the level's records name it"),
+    ("mechanics.ROLL_STATE", "the state name exactly as the level's records name it"),
+    ("mechanics.STAND_STATE", "the state name exactly as the level's records name it"),
+    ("mechanics.STREAM_KIND", "the object kind exactly as the level's records name it"),
+    ("mechanics.FLOW_KIND", "the object kind exactly as the level's records name it"),
+    ("mechanics.SPLASH_KIND", "the object kind exactly as the level's records name it"),
+    ("inputs.WALK_R", "the input table's key encoding"),
+    ("inputs.WALK_L", "the input table's key encoding"),
+    ("inputs.HOLD_R", "the input table's key encoding"),
+    ("inputs.HOLD_L", "the input table's key encoding"),
+    ("inputs.NO_KEY", "the input table's key encoding"),
+    ("levels.FILE", "the catalog's path — an input root, not a magnitude"),
+    ("lib.PRY_PUSH_ROW", "the authored row index the prying push plays on"),
+    ("films.BLOCKS_PER_SECOND", "the .IS film's wire rate — a format law"),
+    ("harness.SCRIPT_SETTLE_TICKS", "the harness's own settling wait — a measurement, not a game value"),
+    // Compile-time geometry: authored shapes measured off the art
+    // and the records, not tunable without re-measuring the art
+    // itself (the user's decision named this category).
+    ("lion.BODY_HALF", "the lion's authored half-body — the collision box"),
+    ("lion.BODY_TOP", "the lion's authored body height — the collision box"),
+    ("mechanics.COLUMN_PATTERN_PX", "the flow strip's authored art repeat"),
+    ("mechanics.STEPS", "the scroll window that keeps the chevrons inside one art repeat"),
+    ("gadgets.LADDER", "ZARIA.01's authored ladder box"),
+    ("gadgets.ROPE", "ZARIA.01's authored rope box"),
+    ("gadgets.PALMA_BOX", "ZARIA.01's authored palm box"),
+    ("creatures.ATTACK_BOX", "the authored attack box"),
+    ("creatures.LION_MID", "the lion's authored mid-body for a bite line"),
+    ("thrown.THROW_HAND", "the authored hand offset a throw starts from"),
+    ("present.DEFLATION_STREAK_FRAME", "the authored deflation row's streak frame"),
+    ("present.SCREEN_W", "the authored belt screen's width"),
+    ("present.SCREEN_H", "the authored belt screen's height"),
+    ("powerups.ARMOR_BEND_PX", "the belt art's authored bend"),
+    ("powerups.ARMOR_BAND_PX", "the belt art's authored band"),
+    ("view.VIEW_ASPECT_W", "the picture's authored 16:9 shape — the picture law"),
+    ("view.VIEW_ASPECT_H", "the picture's authored 16:9 shape — the picture law"),
+    ("view.VIEW_REF_W", "the picture's reference width — the picture law"),
+    ("view.VIEW_REF_H", "the picture's reference height — the picture law"),
+    // Test scaffolding: fixtures of a pin, never the game's values.
+    ("DT", "a test's fixed physics step"),
+    ("CLIMB_PACE", "a test's fixed climb pace"),
+    ("FRAME", "a test's fixed authored frame pair"),
+    ("ZOOM", "a test's fixed zoom"),
+    ("H", "a test's measured strip height"),
+    ("P", "a test's measured art repeat"),
+];
+
+/// The shipped files' in-repo defaults — an in-repo root for a new
+/// input kind, the way `data/`, `data/original/` and
+/// `assets_cooked/` have one (and read by the same working-directory
+/// law the catalog's carries, `docs/roadmap/v0.2.md`).
+pub const GAME_FILE: &str = "config/game.ron";
+pub const LEVELS_FILE: &str = "config/levels.ron";
+
+/// The one door every layer walks: a name the table does not carry,
+/// or a value of the kind the name does not take, is an error out
+/// loud — refused, never guessed past.
+pub(crate) fn apply(t: &mut Tunables, name: &str, v: PropValue) -> Result<(), String> {
+    let kind = TABLE
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, k)| *k)
+        .ok_or_else(|| format!("unknown property '{name}' — the table names it differently or not at all"))?;
+    match (kind, name) {
+        ('f', "air_accel") => t.air_accel = v.as_f32(),
+        ('f', "air_intent") => t.air_intent = v.as_f32(),
+        ('f', "apex_hang") => t.apex_hang = v.as_f32(),
+        ('f', "apex_threshold") => t.apex_threshold = v.as_f32(),
+        ('f', "attack_cooldown") => t.attack_cooldown = v.as_f32(),
+        ('f', "balloon_energy") => t.balloon_energy = v.as_f32(),
+        ('i', "buffer_ticks") => t.buffer_ticks = v.as_i64()?,
+        ('f', "climb_pace_fallback_px_per_s") => t.climb_pace_fallback_px_per_s = v.as_f32(),
+        ('i', "coyote_ticks") => t.coyote_ticks = v.as_i64()?,
+        ('f', "column_steps_per_second") => t.column_steps_per_second = v.as_f32(),
+        ('f', "dead_zone_view") => t.dead_zone_view = v.as_f32(),
+        ('f', "deflation_carry_view") => t.deflation_carry_view = v.as_f32(),
+        ('f', "deflation_carry_view_per_s") => t.deflation_carry_view_per_s = v.as_f32(),
+        ('f', "effect_seconds") => t.effect_seconds = v.as_f32(),
+        ('f', "energy_at_start") => t.energy_at_start = v.as_f32(),
+        ('f', "exit_ground_reach") => t.exit_ground_reach = v.as_f32(),
+        ('f', "fallback_state_seconds") => t.fallback_state_seconds = v.as_f32(),
+        ('i', "fight_buffer_ticks") => t.fight_buffer_ticks = v.as_i64()?,
+        ('f', "fling_drift_x") => t.fling_drift_x = v.as_f32(),
+        ('f', "fling_moment") => t.fling_moment = v.as_f32(),
+        ('f', "fling_velocity") => t.fling_velocity = v.as_f32(),
+        ('f', "flight_guard") => t.flight_guard = v.as_f32(),
+        ('f', "follow") => t.follow = v.as_f32(),
+        ('f', "ground_accel") => t.ground_accel = v.as_f32(),
+        ('f', "gravity_fall") => t.gravity_fall = v.as_f32(),
+        ('f', "gravity_rise") => t.gravity_rise = v.as_f32(),
+        ('f', "heard_at") => t.heard_at = v.as_f32(),
+        ('f', "heard_past") => t.heard_past = v.as_f32(),
+        ('f', "hit_impulse_up") => t.hit_impulse_up = v.as_f32(),
+        ('f', "hit_impulse_x") => t.hit_impulse_x = v.as_f32(),
+        ('f', "jump_cut") => t.jump_cut = v.as_f32(),
+        ('f', "jump_velocity") => t.jump_velocity = v.as_f32(),
+        ('f', "kilof_row_ms_scale") => t.kilof_row_ms_scale = v.as_f32(),
+        ('f', "lead_follow_rate") => t.lead_follow_rate = v.as_f32(),
+        ('f', "lead_full_v") => t.lead_full_v = v.as_f32(),
+        ('f', "lead_view") => t.lead_view = v.as_f32(),
+        ('f', "lift_speed") => t.lift_speed = v.as_f32(),
+        ('i', "lift_ticks") => t.lift_ticks = v.as_i64()?,
+        ('f', "lion_contact_damage") => t.lion_contact_damage = v.as_f32(),
+        ('f', "look_view") => t.look_view = v.as_f32(),
+        ('f', "max_fall") => t.max_fall = v.as_f32(),
+        ('i', "max_lives") => t.max_lives = whole("the life ceiling", v.as_i64()?)?,
+        ('f', "melee_reach") => t.melee_reach = v.as_f32(),
+        ('f', "offered_climb_floor_px_per_s") => t.offered_climb_floor_px_per_s = v.as_f32(),
+        ('f', "pit_respawn_margin") => t.pit_respawn_margin = v.as_f32(),
+        ('f', "reach") => t.reach = v.as_f32(),
+        ('f', "rest_tol") => t.rest_tol = v.as_f32(),
+        ('f', "rhino_notice_px") => t.rhino_notice_px = v.as_f32(),
+        ('f', "roll_speed") => t.roll_speed = v.as_f32(),
+        ('f', "run_speed") => t.run_speed = v.as_f32(),
+        ('f', "side") => t.side = v.as_f32(),
+        ('f', "smooth_rate") => t.smooth_rate = v.as_f32(),
+        ('i', "start_lives") => t.start_lives = whole("the starting life count", v.as_i64()?)?,
+        ('f', "step_tol") => t.step_tol = v.as_f32(),
+        ('f', "strike_end") => t.strike_end = v.as_f32(),
+        ('f', "strike_start") => t.strike_start = v.as_f32(),
+        ('f', "swimmer_leap_stretch") => t.swimmer_leap_stretch = v.as_f32(),
+        ('f', "throw_arm") => t.throw_arm = v.as_f32(),
+        ('f', "throw_range") => t.throw_range = v.as_f32(),
+        ('f', "throw_seconds") => t.throw_seconds = v.as_f32(),
+        ('f', "walk_cycle_seconds") => t.walk_cycle_seconds = v.as_f32(),
+        ('f', "walk_eps") => t.walk_eps = v.as_f32(),
+        ('f', "water_dive_damage") => t.water_dive_damage = v.as_f32(),
+        _ => return Err(format!("the table and this match disagree about '{name}' — a defect in this file")),
+    }
+    Ok(())
+}
+
+/// Counts a run counts from (lives) are whole and not negative.
+fn whole(what: &str, v: i64) -> Result<u32, String> {
+    i32::try_from(v).map(|_| v as u32).map_err(|_| format!("{what} is a small whole number, not {v}"))
+}
+
+/// Apply a whole layer, in name order, refusing the whole layer if
+/// any name in it is refused — the honoured-whole-or-refused-whole
+/// law the launch file already holds.
+pub(crate) fn apply_layer(t: &mut Tunables, layer: &BTreeMap<String, PropValue>) -> Result<(), String> {
+    for (name, v) in layer {
+        apply(t, name, *v)?;
+    }
+    Ok(())
+}
+
+/// Read the global properties file if one is there. An absent file
+/// is the ordinary case, not an error: a run with no file runs the
+/// code's defaults.
+pub(crate) fn read_global_file() -> Result<BTreeMap<String, PropValue>, String> {
+    match std::fs::read_to_string(GAME_FILE) {
+        Ok(text) => parse_properties(&text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
+        Err(e) => Err(format!("{GAME_FILE}: {e}")),
+    }
+}
+
+/// Read the per-level file and answer the section for one slug. A
+/// level with no section gets an empty layer — it runs as it does
+/// today, and a section named for another slug can never reach it.
+pub(crate) fn read_level_file(slug: &str) -> Result<BTreeMap<String, PropValue>, String> {
+    match std::fs::read_to_string(LEVELS_FILE) {
+        Ok(text) => {
+            let all = parse_layers(&text)?;
+            Ok(all.get(slug).cloned().unwrap_or_default())
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
+        Err(e) => Err(format!("{LEVELS_FILE}: {e}")),
+    }
+}
+
+/// The global file's shape: a RON map of property names to numbers
+/// (RON like every readable data file here; the table IS the field
+/// list, and a name outside it is refused).
+fn parse_properties(text: &str) -> Result<BTreeMap<String, PropValue>, String> {
+    let raw: BTreeMap<String, PropValue> = ron::from_str(text).map_err(|e| format!("properties: {e}"))?;
+    for name in raw.keys() {
+        if !TABLE.iter().any(|(n, _)| n == name) {
+            return Err(format!(
+                "properties: unknown property '{name}' — the table names it differently or not at all"
+            ));
+        }
+    }
+    Ok(raw)
+}
+
+/// The per-level file's shape: a map of level slugs to property
+/// maps, keyed by the slug and never by a path or a display name.
+fn parse_layers(text: &str) -> Result<BTreeMap<String, BTreeMap<String, PropValue>>, String> {
+    let raw: BTreeMap<String, BTreeMap<String, PropValue>> = ron::from_str(text).map_err(|e| format!("levels: {e}"))?;
+    for layer in raw.values() {
+        for name in layer.keys() {
+            if !TABLE.iter().any(|(n, _)| n == name) {
+                return Err(format!(
+                    "levels: unknown property '{name}' — the table names it differently or not at all"
+                ));
+            }
+        }
+    }
+    Ok(raw)
+}
+
+/// Parse one `--tune name=value` into a validated entry: the name
+/// and the kind are checked against the table now, so a bad flag
+/// stops the launch with its own words rather than the load's.
+pub(crate) fn parse_flag(arg: &str) -> Result<(String, PropValue), String> {
+    let (name, text) = arg.split_once('=').ok_or_else(|| format!("--tune wants name=value, got '{arg}'"))?;
+    let value = if let Ok(i) = text.parse::<i64>() {
+        PropValue::I(i)
+    } else if let Ok(f) = text.parse::<f64>() {
+        PropValue::F(f)
+    } else {
+        return Err(format!("--tune {name}: '{text}' is not a number"));
+    };
+    apply(&mut Tunables::default(), name, value)?;
+    Ok((name.to_owned(), value))
+}
+
+/// Resolve one level's properties for a run: the launch's base
+/// (code < global file), then this level's section, then the
+/// command line — the flags sit above the per-level layer and are
+/// replayed last. Called at the level's load, because the level is
+/// what picks the section.
+pub(crate) fn resolve_for(launch: &Launch, slug: &str) -> Result<Tunables, String> {
+    let mut t = launch.tunables;
+    apply_layer(&mut t, &read_level_file(slug)?)?;
+    for (name, v) in &launch.tune_flags {
+        apply(&mut t, name, *v)?;
+    }
+    Ok(t)
+}
+
+/// The slug a bundle runs as: the catalog's key — `--level`'s word,
+/// and the bundle directory's own name by the path convention
+/// `the_shipped_catalog_names_what_exists` pins.
+pub(crate) fn slug_of(bundle: &std::path::Path) -> String {
+    bundle.file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A named override lands on the table, and a tick-counted name
+    /// refuses a float of seconds.
+    #[test]
+    fn a_named_override_lands_on_the_table() {
+        let mut t = Tunables::default();
+        let layer = parse_properties(r#"{ "jump_velocity": 600.0, "coyote_ticks": 6 }"#).expect("named and honoured");
+        apply_layer(&mut t, &layer).expect("named and honoured");
+        assert_eq!(t.jump_velocity, 600.0);
+        assert_eq!(t.coyote_ticks, 6);
+        assert!(apply(&mut t, "coyote_ticks", PropValue::F(6.5)).is_err());
+    }
+
+    /// An unknown name is refused out loud, from either door.
+    #[test]
+    fn an_unknown_property_is_refused() {
+        let mut t = Tunables::default();
+        assert!(apply(&mut t, "jump_velocty", PropValue::F(1.0)).is_err());
+        assert!(parse_properties(r#"{ "jumping_velocity": 600.0 }"#).is_err());
+        assert!(parse_layers(r#"{ "zaria-01": { "gravity_rises": 900.0 } }"#).is_err());
+    }
+
+    /// The defaults are the engine's own constants — the table
+    /// resolves to the numbers the game has always run by, exactly
+    /// as `config`'s launch defaults are the shipped numbers.
+    #[test]
+    fn the_defaults_are_the_engines_own_constants() {
+        let t = Tunables::default();
+        assert_eq!(t.jump_velocity, lion::JUMP_VELOCITY);
+        assert_eq!(t.coyote_ticks, lion::COYOTE_TICKS);
+        assert_eq!(t.lead_view, follow::LEAD_VIEW);
+        assert_eq!(t.walk_cycle_seconds, playback::Animator::WALK_CYCLE_SECONDS);
+    }
+
+    /// The layers order the way the law says, and a section cannot
+    /// leak: a level whose slug the file does not name gets an empty
+    /// layer and runs the code's numbers, and a flag still sits above
+    /// whatever the named section says.
+    #[test]
+    fn a_section_reaches_only_the_level_it_names() {
+        let layers =
+            parse_layers(r#"{ "zaria-01": { "jump_velocity": 640.0 }, "other-01": { "gravity_rise": 100.0 } }"#)
+                .expect("named and honoured");
+        // The slug that is not there resolves to nothing it does not own.
+        let mut untouched = Tunables::default();
+        apply_layer(&mut untouched, &layers.get("kadar-02").cloned().unwrap_or_default()).expect("empty layer");
+        assert_eq!(untouched, Tunables::default(), "a level with no section runs as it does today");
+        // The slug that IS there gets exactly its own section.
+        let mut zaria = Tunables::default();
+        apply_layer(&mut zaria, &layers.get("zaria-01").cloned().unwrap_or_default()).expect("its own section");
+        assert_eq!(zaria.jump_velocity, 640.0);
+        assert_eq!(zaria.gravity_rise, lion::GRAVITY_RISE, "the OTHER level's section never reaches this one");
+        // And the flag lands above the section, never below it.
+        apply(&mut zaria, "jump_velocity", PropValue::F(700.0)).expect("a flag is the last word");
+        assert_eq!(zaria.jump_velocity, 700.0);
+    }
+
+    /// Every `const` in this crate's `src/` carries a property name
+    /// or an exception, and every exception names a constant still
+    /// there — the register cannot rot in either direction.
+    #[test]
+    fn table_covers_every_engine_constant() {
+        let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut decls: Vec<(String, String)> = Vec::new(); // (module, NAME)
+        let mut stack = vec![src.clone()];
+        while let Some(dir) = stack.pop() {
+            for entry in std::fs::read_dir(&dir).expect("the crate's own src/ is readable") {
+                let path = entry.expect("a directory entry").path();
+                if path.is_dir() {
+                    stack.push(path);
+                    continue;
+                }
+                if path.extension().is_none_or(|e| e != "rs") {
+                    continue;
+                }
+                let rel = path.strip_prefix(&src).expect("a path under src/").to_string_lossy().replace('\\', "/");
+                let module = rel.trim_end_matches(".rs").trim_end_matches("/mod").to_owned();
+                for line in std::fs::read_to_string(&path).expect("readable").lines() {
+                    let t = line.trim_start();
+                    let Some(rest) = t
+                        .strip_prefix("pub(crate) const ")
+                        .or_else(|| t.strip_prefix("pub const "))
+                        .or_else(|| t.strip_prefix("const "))
+                    else {
+                        continue;
+                    };
+                    let name: String = rest.chars().take_while(|c| c.is_alphanumeric() || *c == '_').collect();
+                    if !name.is_empty() && rest[name.len()..].starts_with(':') {
+                        decls.push((module.clone(), name));
+                    }
+                }
+            }
+        }
+        let table: std::collections::HashSet<&str> = TABLE.iter().map(|(n, _)| *n).collect();
+        let excepted: Vec<&str> = EXCEPTIONS.iter().map(|(n, _)| *n).collect();
+        let mut named = 0;
+        let mut matched = 0;
+        for (module, name) in &decls {
+            if table.contains(name.to_lowercase().as_str()) {
+                named += 1;
+                continue;
+            }
+            let home = module.trim_end_matches("/tests");
+            if excepted
+                .iter()
+                .any(|e| *e == name.as_str() || *e == format!("{module}.{name}") || *e == format!("{home}.{name}"))
+            {
+                matched += 1;
+                continue;
+            }
+            panic!("engine constant {module}.{name} carries neither a property name nor an exception");
+        }
+        // And no exception outlives its constant.
+        for entry in &excepted {
+            let hit = decls.iter().any(|(module, name)| {
+                let home = module.trim_end_matches("/tests");
+                *entry == name.as_str() || *entry == format!("{module}.{name}") || *entry == format!("{home}.{name}")
+            });
+            assert!(hit, "the register names '{entry}', which is no longer a constant");
+        }
+        assert_eq!(named + matched, decls.len());
+    }
+}

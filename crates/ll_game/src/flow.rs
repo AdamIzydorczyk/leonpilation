@@ -70,8 +70,8 @@ impl Game {
             self.start_boot_screens();
             return Ok(());
         }
-        let (args, zoom) = (&app.args, app.zoom);
-        let world = World::load(args, zoom, &launch.audio, renderer)?;
+        let args = &app.args;
+        let world = World::load(args, &launch, renderer)?;
         self.app = app;
         self.script = script;
         self.world = world;
@@ -424,7 +424,7 @@ impl Game {
         self.app.args.assets = Some(level.path.clone());
         let loaded = {
             let Some(renderer) = &mut self.app.renderer else { return false };
-            World::load(&self.app.args, self.app.zoom, &self.app.launch.audio, renderer)
+            World::load(&self.app.args, &self.app.launch, renderer)
         };
         match loaded {
             Ok(world) => {
@@ -660,7 +660,7 @@ impl Game {
 mod tests {
     use super::*;
 
-    use crate::config::{Args, Audio};
+    use crate::config::Args;
     use clap::Parser;
     use ll_render::Renderer;
     use std::path::Path;
@@ -781,14 +781,13 @@ mod tests {
         // `--mute`: loading a level opens its sound bank like the
         // game does; a unit test has no business asking for a device.
         let args = Args::parse_from(["ll-game", "--assets", dir.to_str().unwrap(), "--mute"]);
-        let first = World::load(&args, Launch::default().zoom, &Audio::default(), &mut renderer)
-            .expect("the level loads offscreen");
+        let first = World::load(&args, &Launch::default(), &mut renderer).expect("the level loads offscreen");
         assert!(first.level.is_some() && first.lion.is_some() && first.terrain.is_some());
         assert!(!first.creatures.is_empty(), "the level's animals come with it");
         let animals = first.creatures.len();
         drop(first);
-        let again = World::load(&args, Launch::default().zoom, &Audio::default(), &mut renderer)
-            .expect("a second load through the SAME renderer");
+        let again =
+            World::load(&args, &Launch::default(), &mut renderer).expect("a second load through the SAME renderer");
         assert_eq!(again.creatures.len(), animals, "one level reads the same every time");
         // And the renderer stands on, ready for the next picture.
         let _keep = renderer.upload_rgba("the-renderer-stands", 1, 1, &[0, 0, 0, 255]);

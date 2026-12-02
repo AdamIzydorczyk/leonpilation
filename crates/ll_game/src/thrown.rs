@@ -58,14 +58,14 @@ use crate::creatures::{Creature, Phase, anim_seconds, timeline_of};
 use crate::items::{Inventory, ItemKind};
 use crate::kind_of;
 use crate::level_build::world_size;
-use crate::lion::{Facing, GRAVITY_FALL, GRAVITY_RISE};
-use crate::lion::{LION_CONTACT_DAMAGE, Lion, PHYS_DT};
+use crate::lion::{Facing, Lion, PHYS_DT};
 use crate::playback::{self, Animator};
 use crate::powerups::Powers;
 use crate::present::sheet_frame;
 use crate::rows::{TIME_FEED_SCALE, Tempo};
 use crate::sound;
 use crate::terrain::Terrain;
+use crate::tunables::Tunables;
 
 /// Safety net on a flight that meets nothing: an authored `A_RZUT` ends
 /// with `WAIT K_NEVER`, so nothing in the record would ever take the body
@@ -127,28 +127,30 @@ impl ThrowRecord {
     /// trees and its birds each carry one more, and a body a bird carries
     /// is that bird's own record (`carried_by`), drawn from its own art —
     /// `JAJO.MOV` runs the `pocisk_jajo` sheet, `KOKOS.MOV` the coconut's.
-    pub fn find(objects: &[PlacedObject], kind: &str) -> Option<Self> {
+    pub fn find(objects: &[PlacedObject], kind: &str, props: &Tunables) -> Option<Self> {
         objects
             .iter()
             .enumerate()
             .filter(|(_, o)| o.kind.eq_ignore_ascii_case(kind) && !o.raw && o.attached_to.is_none())
-            .find_map(|(i, o)| Self::of(i, o))
+            .find_map(|(i, o)| Self::of(i, o, props))
     }
 
     /// The record of the body one placement carries: the `POCISK,…,0,0`
     /// line written inside an animal's own record, which the cook places
     /// AT the animal with `attached_to` naming it. `None` when that
     /// animal was written with no ammunition, or with an empty slot.
-    pub fn carried_by(objects: &[PlacedObject], kind: &str, parent: PointI32) -> Option<Self> {
+    pub fn carried_by(objects: &[PlacedObject], kind: &str, parent: PointI32, props: &Tunables) -> Option<Self> {
         objects.iter().enumerate().find_map(|(i, o)| {
-            (o.attached_to == Some(parent) && o.kind.eq_ignore_ascii_case(kind)).then(|| Self::of(i, o)).flatten()
+            (o.attached_to == Some(parent) && o.kind.eq_ignore_ascii_case(kind))
+                .then(|| Self::of(i, o, props))
+                .flatten()
         })
     }
 
     /// Read a flight out of one placement: its state list, its launch
     /// word, the smoke its `A_DEAD` rows write (none is a real answer:
     /// a level's `JAJO.MOV` exists with every smoke row commented out).
-    fn of(i: usize, o: &PlacedObject) -> Option<Self> {
+    fn of(i: usize, o: &PlacedObject, props: &Tunables) -> Option<Self> {
         let flight = o.anims.iter().position(flight_state)?;
         let launch = o.anims[flight].launch.first().map(|&(_, dx, dy)| (dx, dy))?;
         let smoke = o.anims.iter().position(|a| a.state.eq_ignore_ascii_case("A_DEAD") && !a.timeline.is_empty());
@@ -157,7 +159,7 @@ impl ThrowRecord {
             flight,
             smoke,
             launch,
-            smoke_seconds: smoke.map_or(0.0, |i| anim_seconds(&o.anims[i])),
+            smoke_seconds: smoke.map_or(0.0, |i| anim_seconds(&o.anims[i], props.fallback_state_seconds)),
         })
     }
 }
@@ -198,6 +200,9 @@ pub struct Thrown {
     thrower: Option<usize>,
     /// Flight clock, and — once the body is spent — the smoke's own.
     elapsed: f32,
+    /// The properties this body flies by — the values resolved for the
+    /// level that threw it, carried from `new`/`aimed_at`.
+    t: Tunables,
     /// Seconds the flight lasted, kept after it ends for whoever reports
     /// the body coming down.
     flown: f32,
@@ -216,11 +221,11 @@ impl Thrown {
     /// thrower's arm (`THROW_ARM`). The x side is turned by the thrower's
     /// facing exactly as the reference's direction word turns it, and the
     /// body is falling under the world's gravity from its first tick.
-    pub fn new(record: &ThrowRecord, at: (f32, f32), facing: Facing, id: u32) -> Self {
+    pub fn new(record: &ThrowRecord, at: (f32, f32), facing: Facing, id: u32, p: Tunables) -> Self {
         let dir = if facing == Facing::Right { 1.0 } else { -1.0 };
         let (fx, fy) = record.launch;
-        let scale = if fx == 0.0 { 1.0 } else { THROW_ARM / fx.abs() };
-        Self::launch(record, at, (fx * scale * dir, fy * scale), facing, id, 0.0, None)
+        let scale = if fx == 0.0 { 1.0 } else { p.throw_arm / fx.abs() };
+        Self::launch(record, at, (fx * scale * dir, fy * scale), facing, id, 0.0, None, p)
     }
 
     /// Let go of it, aimed where the thrower is aiming: the launch is
@@ -243,6 +248,7 @@ impl Thrown {
     /// is the thing its throw arrives at. ENGINE LAW, on the standing
     /// steer (playable before exact), and `THROW_SECONDS` is what keeps
     /// it an arc the lion can see and step out of.
+    #[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
     pub fn aimed_at(
         record: &ThrowRecord,
         at: (f32, f32),
@@ -251,8 +257,9 @@ impl Thrown {
         id: u32,
         thrower: usize,
         damage: f32,
+        p: Tunables,
     ) -> Self {
-        let t = THROW_SECONDS;
+        let t = p.throw_seconds;
         let dy = target.1 - at.1;
         let vx = (target.0 - at.0) / t;
         // The vertical half of the aim, solved against the two gravities
@@ -269,17 +276,18 @@ impl Thrown {
         // squared into a quadratic in the up-speed u. A target too high
         // to arrive at in `t` has no solution (a negative discriminant);
         // what is thrown then is the highest arc there is.
-        let vy = if dy > 0.5 * GRAVITY_FALL * t * t {
-            (dy - 0.5 * GRAVITY_FALL * t * t) / t
+        let vy = if dy > 0.5 * p.gravity_fall * t * t {
+            (dy - 0.5 * p.gravity_fall * t * t) / t
         } else {
-            let (gr, gf) = (GRAVITY_RISE, GRAVITY_FALL);
+            let (gr, gf) = (p.gravity_rise, p.gravity_fall);
             let (a, b, c) = (1.0 / (gr * gf) - 1.0 / (gr * gr), 2.0 * t / gr, 2.0 * dy / gf - t * t);
             let disc = b * b - 4.0 * a * c;
             if disc < 0.0 { gr * t } else { (-b + disc.sqrt()) / (2.0 * a) }
         };
-        Self::launch(record, at, (vx, -vy), facing, id, damage, Some(thrower))
+        Self::launch(record, at, (vx, -vy), facing, id, damage, Some(thrower), p)
     }
 
+    #[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
     fn launch(
         record: &ThrowRecord,
         at: (f32, f32),
@@ -288,8 +296,10 @@ impl Thrown {
         id: u32,
         damage: f32,
         thrower: Option<usize>,
+        p: Tunables,
     ) -> Self {
         Self {
+            t: p,
             x: at.0,
             y: at.1,
             vx,
@@ -393,7 +403,7 @@ impl Thrown {
             }
             return self.alive;
         }
-        if self.elapsed >= FLIGHT_GUARD || self.x < 0.0 || self.x > world.0 || self.y > world.1 {
+        if self.elapsed >= self.t.flight_guard || self.x < 0.0 || self.x > world.0 || self.y > world.1 {
             // Out of the level, or a flight that met nothing for the
             // guard's length: not landed, just gone — no smoke, because
             // there is no place in the level to draw a puff at. `flying`
@@ -402,7 +412,7 @@ impl Thrown {
             self.alive = false;
             return false;
         }
-        let g = if self.vy < 0.0 { GRAVITY_RISE } else { GRAVITY_FALL };
+        let g = if self.vy < 0.0 { self.t.gravity_rise } else { self.t.gravity_fall };
         self.vy += g * dt;
         let from = self.y;
         self.x += self.vx * dt;
@@ -502,6 +512,8 @@ pub(crate) fn step_throws(
     level: &LevelAssets,
     terrain: &Terrain,
     sound: &sound::Sound,
+
+    props: &Tunables,
 ) {
     let objects = &level.manifest.objects;
     let world = world_size(level);
@@ -554,7 +566,7 @@ pub(crate) fn step_throws(
                         continue;
                     }
                     let before = c.hp();
-                    if !c.hit_by_lion(t.id(), LION_CONTACT_DAMAGE) {
+                    if !c.hit_by_lion(t.id(), props.lion_contact_damage) {
                         continue;
                     }
                     log::info!(
@@ -627,6 +639,7 @@ mod tests {
     use crate::level_build::throw_state_ticks;
     use crate::lion::PHYS_DT;
     use crate::playback::find_timeline;
+    use crate::tunables::Tunables;
     use ll_cook::manifest::Manifest;
     use ll_cook::manifest::PointI32;
     use std::path::Path;
@@ -651,7 +664,7 @@ mod tests {
     fn a_thrown_body_arcs_and_the_ground_ends_its_flight() {
         let terrain = ground();
         let world = (2240.0, 760.0);
-        let mut t = Thrown::new(&fruit(), (400.0, 650.0), Facing::Right, 1);
+        let mut t = Thrown::new(&fruit(), (400.0, 650.0), Facing::Right, 1, Tunables::default());
         assert!(t.flying() && t.alive());
 
         // It goes up first: the launch word's y side is upward, and the
@@ -698,7 +711,7 @@ mod tests {
     fn a_record_that_writes_no_smoke_ends_at_the_ground() {
         let egg = ThrowRecord { src_index: 0, flight: 0, smoke: None, launch: (1200.0, -300.0), smoke_seconds: 0.0 };
         let terrain = ground();
-        let mut t = Thrown::new(&egg, (400.0, 650.0), Facing::Right, 2);
+        let mut t = Thrown::new(&egg, (400.0, 650.0), Facing::Right, 2, Tunables::default());
         let mut steps = 0;
         while t.flying() && steps < 2000 {
             t.step(PHYS_DT, &terrain, (2240.0, 760.0));
@@ -716,7 +729,7 @@ mod tests {
     #[test]
     fn the_fruit_flies_the_records_line_at_the_reach_of_his_arm() {
         let terrain = ground();
-        let mut t = Thrown::new(&fruit(), (400.0, 654.0), Facing::Right, 1);
+        let mut t = Thrown::new(&fruit(), (400.0, 654.0), Facing::Right, 1, Tunables::default());
         let mut steps = 0;
         let mut rise: f32 = 0.0;
         while t.flying() && steps < 2000 {
@@ -739,13 +752,13 @@ mod tests {
     #[test]
     fn a_thrown_body_follows_the_thrower_and_the_maps_edge_ends_it() {
         let terrain = ground();
-        let mut left = Thrown::new(&fruit(), (400.0, 650.0), Facing::Left, 3);
+        let mut left = Thrown::new(&fruit(), (400.0, 650.0), Facing::Left, 3, Tunables::default());
         for _ in 0..20 {
             left.step(PHYS_DT, &terrain, (2240.0, 760.0));
         }
         assert!(left.pos().0 < 400.0, "thrown left, it travels left");
 
-        let mut off = Thrown::new(&fruit(), (400.0, 650.0), Facing::Right, 4);
+        let mut off = Thrown::new(&fruit(), (400.0, 650.0), Facing::Right, 4, Tunables::default());
         let mut steps = 0;
         while off.alive() && steps < 4000 {
             off.step(PHYS_DT, &terrain, (500.0, 760.0));
@@ -762,7 +775,7 @@ mod tests {
     #[test]
     fn a_body_that_falls_past_the_world_leaves_the_level() {
         let terrain = Terrain::from_polylines(&[vec![pt(-100, 680), pt(300, 680)]], 700.0);
-        let mut t = Thrown::new(&fruit(), (290.0, 650.0), Facing::Right, 10);
+        let mut t = Thrown::new(&fruit(), (290.0, 650.0), Facing::Right, 10, Tunables::default());
         let mut steps = 0;
         while t.flying() && steps < 2000 {
             t.step(PHYS_DT, &terrain, (2240.0, 760.0));
@@ -784,7 +797,7 @@ mod tests {
     fn an_animals_throw_arrives_where_it_is_aimed() {
         let terrain = ground();
         let (hand, target) = ((300.0, 650.0), (460.0, 618.0));
-        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, target, 5, 7, 10.0);
+        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, target, 5, 7, 10.0, Tunables::default());
         assert_eq!(egg.thrower(), Some(7), "it is the animal's own body");
         assert_eq!(egg.damage(), 10.0, "and it costs the lion the animal's bite");
 
@@ -812,7 +825,7 @@ mod tests {
     fn a_throw_aimed_below_the_animal_arrives_there() {
         let terrain = ground();
         let (hand, target) = ((300.0, 450.0), (480.0, 618.0));
-        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, target, 6, 8, 10.0);
+        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, target, 6, 8, 10.0, Tunables::default());
         let mut steps = 0;
         let (mut near, mut near_at) = (f32::MAX, 0.0);
         while egg.flying() && steps < 400 {
@@ -837,7 +850,7 @@ mod tests {
     fn a_lion_that_keeps_walking_is_not_met_by_the_body() {
         let terrain = ground();
         let (hand, stood) = ((300.0, 650.0), (460.0, 618.0));
-        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, stood, 9, 7, 10.0);
+        let mut egg = Thrown::aimed_at(&fruit(), hand, Facing::Right, stood, 9, 7, 10.0, Tunables::default());
         let walk = 180.0; // the lion's own walking speed
         let mut steps = 0;
         let mut gap = f32::MAX;
@@ -922,12 +935,13 @@ mod tests {
                 params: Vec::new(),
             },
         ];
-        let fruit = ThrowRecord::find(&objects, "POCISK").expect("the level places fruit");
+        let fruit = ThrowRecord::find(&objects, "POCISK", &Tunables::default()).expect("the level places fruit");
         assert_eq!(fruit.src_index, 0, "the free-placed record speaks for the class");
-        let egg = ThrowRecord::carried_by(&objects, "POCISK", pt(2120, 200)).expect("that bird's record carries one");
+        let egg = ThrowRecord::carried_by(&objects, "POCISK", pt(2120, 200), &Tunables::default())
+            .expect("that bird's record carries one");
         assert_eq!(egg.src_index, 1, "drawn from the art its own line names");
         assert!(
-            ThrowRecord::carried_by(&objects, "POCISK", pt(300, 450)).is_none(),
+            ThrowRecord::carried_by(&objects, "POCISK", pt(300, 450), &Tunables::default()).is_none(),
             "and a bird whose record wrote none carries nothing"
         );
     }

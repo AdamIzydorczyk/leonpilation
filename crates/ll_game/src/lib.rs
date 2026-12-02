@@ -52,6 +52,7 @@ pub mod sound;
 pub mod state;
 pub mod terrain;
 pub mod thrown;
+pub mod tunables;
 pub mod view;
 pub mod world;
 
@@ -72,6 +73,7 @@ use present::lion_body;
 use state::{Game, RunState};
 use terrain::Terrain;
 use thrown::{ThrowRecord, Thrown, step_throws};
+use tunables::Tunables;
 use view::{frame_for, whole_level};
 use world::World;
 
@@ -600,6 +602,7 @@ impl Game {
                 &mut self.world.thrown,
                 &mut self.world.throw_id,
                 &level.manifest.objects,
+                self.world.tunables,
             );
         }
         // …and what is in the air meets them: a thrown body is a
@@ -616,8 +619,9 @@ impl Game {
             level,
             terrain,
             &self.world.sound,
+            &self.world.tunables,
         );
-        tick_gadgets(&mut self.world.gadgets, level, lion, &self.world.sound);
+        tick_gadgets(&mut self.world.gadgets, level, lion, &self.world.sound, &self.world.tunables);
         for it in &mut self.world.items {
             if it.collect(lion.x, lion.y) {
                 let held = self.world.inventory.add(it.kind);
@@ -660,6 +664,7 @@ impl Game {
             terrain,
             &level.manifest,
             wh,
+            &self.world.tunables,
         ) && self.world.water.as_ref().is_some_and(|w| !w.flowing())
         {
             lake_answers_what_it_held(
@@ -701,7 +706,7 @@ impl Game {
             .map(|f| f.water_distance(lion.x, lion.y))
             .min_by(f32::total_cmp);
         match nearest {
-            Some(px) => self.world.sound.stand("wodospad.wav", sound::carry(px)),
+            Some(px) => self.world.sound.stand("wodospad.wav", sound::carry(px, &self.world.tunables)),
             None => self.world.sound.stand_off("wodospad.wav"),
         }
         // The fight, then the balloons, the question-mark boxes and
@@ -715,6 +720,7 @@ impl Game {
         step_fight(
             lion,
             &mut FightState {
+                t: &self.world.tunables,
                 creatures: &mut self.world.creatures,
                 fight: self.world.fight.as_ref(),
                 active: &mut self.world.active_fight,
@@ -1289,6 +1295,7 @@ fn step_animal_throws(
     thrown: &mut Vec<Thrown>,
     next_id: &mut u32,
     objects: &[PlacedObject],
+    t: Tunables,
 ) {
     for c in creatures.iter_mut() {
         if !c.throw_due() {
@@ -1300,7 +1307,7 @@ fn step_animal_throws(
         let (hx, hy) = c.throwing_hand();
         let id = *next_id;
         *next_id += 1;
-        thrown.push(Thrown::aimed_at(record, (hx, hy), c.facing, c.throw_aim(), id, c.src_index, c.attack_damage()));
+        thrown.push(Thrown::aimed_at(record, (hx, hy), c.facing, c.throw_aim(), id, c.src_index, c.attack_damage(), t));
         let (ax, ay) = c.throw_aim();
         log::info!(
             "the {} at ({:.0},{:.0}) throws what its own record carries: a {} leaves it at \
@@ -1326,6 +1333,7 @@ fn step_animal_throws(
 /// how fast the water of a fall that still runs moves — the level's
 /// word (`World::water_speed`, resolved from `manifest.gameplay`),
 /// cooked at the art's own pattern `COLUMN_SPEED_PX_PER_S`.
+#[allow(clippy::too_many_arguments)] // the record's own field list plus the properties this run resolved
 fn step_machinery(
     boulders: &mut [Boulder],
     falls: &mut [Waterfall],
@@ -1334,6 +1342,7 @@ fn step_machinery(
     terrain: &mut Terrain,
     manifest: &Manifest,
     world_h: f32,
+    t: &tunables::Tunables,
 ) -> bool {
     if boulders.is_empty() {
         return false;
@@ -1342,7 +1351,7 @@ fn step_machinery(
     let mut new_faces = Vec::new();
     for b in boulders.iter_mut() {
         let Some(obj) = manifest.objects.get(b.src_index) else { continue };
-        if b.step(obj, PHYS_DT, terrain, world_h) {
+        if b.step(obj, PHYS_DT, terrain, world_h, t) {
             if let Some(top) = b.platform() {
                 new_ground.push(top);
             }
@@ -1669,6 +1678,7 @@ mod tests {
     use crate::follow::FollowCam;
     use crate::level_build::{level_falls, split_in_the_water};
     use crate::present::plane_shift;
+    use crate::tunables::Tunables;
     use std::path::Path;
 
     /// The shipped catalog's one entry: what a started run stands on,
@@ -1777,7 +1787,16 @@ mod tests {
         // Worked loose and left to the machinery: the same pass that
         // makes its top ground adds its faces.
         for _ in 0..(40.0 / PHYS_DT) as u32 {
-            step_machinery(&mut boulders, &mut Vec::new(), &mut None, 0.0, &mut terrain, &m, world_h);
+            step_machinery(
+                &mut boulders,
+                &mut Vec::new(),
+                &mut None,
+                0.0,
+                &mut terrain,
+                &m,
+                world_h,
+                &Tunables::default(),
+            );
         }
         for b in &boulders {
             let obj = &m.objects[b.src_index];
@@ -1952,7 +1971,7 @@ mod tests {
         }
 
         // The drift itself, on the mid plan's authored 85/66.
-        let cam = FollowCam::new(1700.0, 640.0, 340.0, 250.0, 2240.0, 700.0);
+        let cam = FollowCam::new(1700.0, 640.0, 340.0, 250.0, 2240.0, 700.0, Tunables::default());
         let (dx, dy) = plane_shift(&m.layers[1], &cam);
         assert!((dx - cam.left * 0.15).abs() < 0.01, "the mid plan lags the camera by 15% sideways");
         assert!((dy - cam.top * 0.34).abs() < 0.01, "and by 34% up and down");
@@ -2004,7 +2023,7 @@ mod tests {
     #[test]
     fn a_departure_started_inside_the_last_step_is_not_cut_short() {
         let mut game = Game::empty(Args::parse_from(["ll-game", "--steps", "120", "--mute"]));
-        let mut lion = Lion::new(0.0, 0.0);
+        let mut lion = Lion::new(0.0, 0.0, Tunables::default());
         assert!(lion.start_departure(40), "the level's end starts");
         game.world.lion = Some(lion);
         // The state mid-frame: the departure began INSIDE the physics
