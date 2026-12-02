@@ -58,10 +58,10 @@ crates/ll_game/src/inputs.rs	439	115	23
 crates/ll_game/src/items.rs	477	40	8
 crates/ll_game/src/keymap.rs	457	65	59
 crates/ll_game/src/level_build.rs	544	34	9
-crates/ll_game/src/levels.rs	420	43	9
+crates/ll_game/src/levels.rs	422	43	9
 crates/ll_game/src/lib.rs	2333	93	35
 crates/ll_game/src/lion.rs	3381	79	29
-crates/ll_game/src/lion/tests.rs	2881	83	16
+crates/ll_game/src/lion/tests.rs	2883	83	16
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/mechanics.rs	1475	42	8
 crates/ll_game/src/menu.rs	141	28	3
@@ -77,7 +77,7 @@ crates/ll_game/src/view.rs	310	45	18
 crates/ll_game/src/world.rs	942	385	38
 crates/ll_game/tests/common/mod.rs	230	32	7
 crates/ll_game/tests/level_seam.rs	81	52	2
-crates/ll_game/tests/opening_flow.rs	512	88	10
+crates/ll_game/tests/opening_flow.rs	513	88	10
 crates/ll_render/src/camera.rs	69	8	1
 crates/ll_render/src/error.rs	25	0	0
 crates/ll_render/src/lib.rs	22	0	0

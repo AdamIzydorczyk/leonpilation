@@ -677,7 +677,7 @@ Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
   three full runs and passed in all others — the flakiness C2 recorded),
   clippy warning-free, golden and accept diffs empty.)
   `chore[harness]: a size ratchet in the accept harness`
-- [ ] **G2** `scripts/refs-check.sh` — fail on any reference to a path that is
+- [x] **G2** `scripts/refs-check.sh` — fail on any reference to a path that is
   not in the tree: a `docs/…md` link, an `ADR NNNN`, a retired plan's phase ID
   (`REFACTOR-PLAN P5`, `§6`), a test name that no longer exists, **and any path
   that leaves the repository** (`LL_RECOMPILE/…`, `/home/…/other-project/…` in
@@ -688,7 +688,48 @@ Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
   name things that no longer exist; `docs/structure-plan.md` is exempt while it
   is live, since its subject is partly those very references (I3 removes it, and
   with it the last mentions). Everything else must resolve. Wire it into
-  `accept.sh check`. `chore[harness]: citations must resolve`
+  `accept.sh check`.
+  (Landed 2026-12-02, as the second step of `accept.sh check`'s
+  `== guardrails ==` block, after the size ratchet. It reads the 106
+  tracked `.rs`/`.md`/`.sh`/`.toml` files minus the exempt ones the box
+  names, plus `.opencode/**` (editor tooling) and the script itself —
+  its lines are the patterns it rejects, so a self-scan would only
+  restate the rules. The box's list, item by item: markdown links
+  resolve relative to the file holding them; `crates/`-`docs/`-`scripts/`-
+  `assets_cooked/` path tokens resolve from the root, and in `.rs` only
+  comment text is read because a path in a string literal is data its
+  test already checks; `ADR NNNN` and `docs/adr/` refuse; the retired
+  plan refuses unless named as `docs/archive/REFACTOR-PLAN.md` — the
+  qualified `docs/archive/REFACTOR-PLAN.md P4` form the tree already
+  uses resolves, a bare `§N` does not, and a phase ID standing alone
+  inside a comment is prose this check does not follow across lines (a
+  wording sweep, not a citation check); test names are read in the
+  descriptive shape only (four words or more), because short
+  snake_case is RON fields and the original's own symbols
+  (`FUN_00053ae0`, `ll_seq_shape_push2`); a line carrying such a
+  reference on purpose marks itself `refs-check: named exception`;
+  commit SHAs resolve through git or as a prefix of a
+  `docs/archive/j6-sha-map.tsv` pair, and a hex token written with `…`
+  is a content hash, not a pointer. It found seven true things on its
+  first run and all are fixed here: a lion-test comment citing
+  `three_presses_in_series_are_three` for a test renamed
+  `..._blows_in_series`; the v0.2 record naming `keep_time_with_the_tune`
+  and `back_up_frames`, both retired by the later deflation fix,
+  re-pointed at `stretch_deflation`; the retired climb test's name
+  cited as if live in a code comment and in the v0.2 record, both now
+  citing the commit that retired it (`2a1b081`); the flow test's header
+  carrying `§6`; and the made-up absolute bundle path the level-chain
+  test tries, now a named exception. Proven by breaking it: one probe
+  paragraph (dead link, dead path, `ADR 0007`, `REFACTOR-PLAN P5`,
+  `§7`, a test name that never existed, `/home/someone/else/project`,
+  `deadbeef9`) → `refs: 8 dangling reference(s)`; the marker in place
+  spares its own line and still refuses the sibling-checkout and
+  work-order mentions beside it. All restored; the three `.rs` files
+  whose comment lines grew are re-recorded in `size-budget.tsv` by this
+  same commit — the ratchet doing its job. Verified: 400 tests, clippy
+  warning-free, `golden.sh check` and `accept.sh check` byte-identical,
+  both guardrail lines green inside accept.)
+  `chore[harness]: citations must resolve`
 - [ ] **G3** Enable the length lint, last, and share one budget with G1: set
   `max-lines` in `clippy.toml` and add `#![warn(clippy::too_many_lines)]` to
   the four crate roots. Expect roughly 18 warnings on today's tree (lizard's

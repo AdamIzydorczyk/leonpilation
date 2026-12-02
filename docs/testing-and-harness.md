@@ -649,6 +649,81 @@ over its budget of 348 — split it, or re-record and say why`; a ceiling
 of 1 MiB in the budget → `FAIL: HEAD carries a 18789872-byte blob
 (assets_cooked/zaria-01/films/koniec.is) over the tree ceiling`.
 
+### Citations must resolve
+
+The same gate runs the other guardrail over the tree's own text:
+
+```sh
+./scripts/refs-check.sh       # run from the gate; also standalone
+```
+
+```text
+refs: every citation in 106 files resolves
+```
+
+The 2026-12 audit counted thirty-five citations of a plan file that had
+been deleted, and retiring the ADR mechanism nearly produced another set.
+So every reference a reader or an agent could follow has to answer:
+
+| Refusal | Why |
+| --- | --- |
+| `markdown link 'x' is not a file` | resolved relative to the file holding the link — what a reader clicks |
+| `path 'x' is not in the tree` | resolved from the repository root; in `.rs` only comment text is read, since a path in a string literal is data its test already checks |
+| `cites the retired ADR mechanism` | an ADR number, or the docs directory its records used to sit in — the mechanism is gone; a decision lives in its topic doc and the JOURNAL |
+| `names the retired plan without pointing at docs/archive/`, `a section number of a retired plan` | the forms that rot; the qualified `docs/archive/REFACTOR-PLAN.md P4` is the spelling that resolves, a bare section number is not |
+| `cites the live work order` | only `AGENTS.md` and `README.md` may point at it |
+| `test name 'x' matches no fn in crates/` | a backticked name in the descriptive-test-name shape is citable API — test names are cited from docs and comments, so renaming one is a citation change |
+| `an absolute path leaves the repository`, `names a sibling checkout` | a home directory, a mount point, or the other recompile's name — in code, scripts or docs |
+| `commit 'x' resolves neither … nor through docs/archive/j6-sha-map.tsv` | pre-rewrite SHAs stay followable through the map, so a written abbreviation must be a prefix of a mapped pair; a hex token written with `…` is a content hash (the pinned-frame style), not a commit |
+
+`docs/JOURNAL.md` and `docs/archive/**` are dated records and may name
+things that no longer exist; the work order is exempt while it is the
+work order; `.opencode/**` is editor tooling. The script does not read
+itself — its own lines are the patterns it rejects — which is why the
+proofs below are made in other files. Quoted output is not a citation:
+inside a fenced block the prose forms above are not read, while a
+command example still has its paths checked. A line that carries such a
+reference on purpose, like the made-up bundle path the level-chain test
+tries, says so with `refs-check: named exception` on that line or the
+one before it.
+
+What it found the day it landed, all of it true and all of it fixed in
+the same commit: a lion-test comment cited a chained-press test by a
+name that test no longer carries (the live name is
+`three_presses_in_series_are_three_blows_in_series`); the v0.2 record
+named two deflation helpers a later fix had retired, re-pointed at
+`stretch_deflation`; one retired climb test was cited as if it were live,
+in a code comment and in the v0.2 record, and both now name the commit
+that retired it (`2a1b081`) instead; the flow test's header carried the
+retired plan's section number; and the made-up absolute bundle path the
+level-chain test tries is a named exception. The checker's first draft
+tripped its own rules too — a docs path that never existed, and a
+trailing full stop read as part of a path — which is where the
+punctuation rule and the fenced-block rule came from.
+
+Proven by breaking it: a probe paragraph was added to
+`docs/rendering-and-camera.md` carrying a dead link, a dead docs path, an
+ADR number, the retired plan named by its bare title plus one of its
+section numbers, a test name that never existed, an absolute path into
+someone else's tree, and a made-up commit abbreviation.
+
+```text
+dangling: docs/rendering-and-camera.md:357: markdown link 'no-such-page.md' is not a file
+dangling: docs/rendering-and-camera.md:358: path 'docs/no-such-doc.md' is not in the tree
+dangling: docs/rendering-and-camera.md:358: cites the retired ADR mechanism (the doc `docs/no-such-doc.md`, the record `ADR 0007`, the plan)
+dangling: docs/rendering-and-camera.md:359: names the retired plan without pointing at docs/archive/
+dangling: docs/rendering-and-camera.md:359: a section number of a retired plan — name the live doc's section instead
+dangling: docs/rendering-and-camera.md:359: test name 'no_such_test_name_at_all_here' matches no fn in crates/
+dangling: docs/rendering-and-camera.md:360: an absolute path leaves the repository (/home/someone/else/project)
+dangling: docs/rendering-and-camera.md:360: commit 'deadbeef9' resolves neither in this repository nor through docs/archive/j6-sha-map.tsv
+refs: 8 dangling reference(s)
+```
+
+A second probe named a sibling checkout and the live work order, then the
+marker comment, then a path that is not in the tree — and answered two
+refusals while letting the marked path stand. Both probes were removed
+before the commit, and the check has not been edited to spare them.
+
 ## Related
 
 - The gameplay laws the recipes exercise: `gameplay-mechanics.md`.

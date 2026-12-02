@@ -357,6 +357,8 @@ mod tests {
             "./assets_cooked/zaria-01",
             "assets_cooked//zaria-01",
             "assets_cooked/zaria-01/",
+            // An absolute path in a tree this repository does not have,
+            // spelled on purpose — refs-check: named exception
             "/home/player/another-tree/assets_cooked/zaria-01",
         ] {
             let args = Args::parse_from(["ll-game", "--assets", spelling]);

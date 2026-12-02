@@ -183,10 +183,14 @@ done
 # scripts/size.sh check refuses a file that grew past scripts/size-budget.tsv
 # without a recorded re-budget, and any blob in HEAD over the stated
 # weight ceiling — the originals this repository removed from its
-# history cannot come back quietly.
+# history cannot come back quietly. Citations: scripts/refs-check.sh
+# refuses a reference a reader could follow and not find — a dead path,
+# a retired plan cited by the wrong name, a test name that no longer
+# matches a test, a path into someone else's checkout.
 if [ "$MODE" = check ]; then
     echo "== guardrails =="
     scripts/size.sh check
+    scripts/refs-check.sh
 fi
 
 echo "all accept recipes ${MODE}d"

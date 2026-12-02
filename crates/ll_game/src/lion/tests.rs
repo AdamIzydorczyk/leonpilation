@@ -1536,8 +1536,9 @@ fn the_lion_lands_on_a_palm_crown_and_stands_there() {
     assert!(lion.x > 838.0 && lion.x < 900.0, "x={}", lion.x);
 }
 
-// (Retired here was `re_pressing_up_keeps_the_grip_a_space_press_hops_off`:
-// it pinned a `jump_pressed` alongside `up: true` never ejecting, because
+// (Retired here, at `2a1b081`, was a test named
+// re_pressing_up_keeps_the_grip_a_space_press_hops_off: it pinned a
+// `jump_pressed` alongside `up: true` never ejecting, because
 // "Up doubles as the jump key". That state cannot occur in this game's
 // mapping — Space is the ONLY jump key (see `main`'s keyboard map) — and
 // a jump press WITH a climb key held is exactly the gesture of a player
@@ -1621,7 +1622,8 @@ fn a_press_inside_a_swing_waits_for_the_sheathe_and_lands_next() {
     // into. The press is kept in a buffer and answered the moment
     // the chain is over: the same answer this engine already
     // gives the jump key. (For the four ground states, which DO
-    // raise themselves, see `three_presses_in_series_are_three`.)
+    // raise themselves, see
+    // `three_presses_in_series_are_three_blows_in_series`.)
     let terrain = flat_terrain();
     let mut lion = Lion::new(300.0, 640.0);
     settle(&mut lion, &terrain);
