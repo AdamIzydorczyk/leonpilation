@@ -602,8 +602,9 @@ feel_cmd="cargo run -q -p ll_game -- --assets <the cooked zaria-02>  # walk it"
 Route arguments carry no quoted spaces — the DSL and the flags fit single
 words. Routes share the golden anchors' mechanism and files
 (`scripts/anchor.sh`, anchors under `scripts/golden/`): one set of pinned
-words, one way of pinning them. The ZARIA.01 recipe reuses the P0
-opening anchors as its accepted routes — the golden IS that level's route.
+words, one way of pinning them. The ZARIA.01 recipe reuses the
+opening anchors as its accepted routes — the golden IS that level's
+route.
 
 ### The size ratchet
 
@@ -616,7 +617,7 @@ ends with the guardrail over the tree's own shape:
 ```
 
 ```text
-size: 78 files within budget (largest file 3381 lines; largest function 385-NLOC, highest CCN 70; largest blob in HEAD 18789872 bytes under 20971520)
+size: 79 files within budget (largest file 3321 lines; largest function 354-NLOC, highest CCN 72; largest blob in HEAD 18789872 bytes under 20971520)
 ```
 
 What it measures, per `.rs` under `crates/`: the file's line count
@@ -675,8 +676,8 @@ the `.PCM` row grammar, the MOD effect table, the cook's pass order,
 the placement records with their parent-offset law, the sprite-push
 order, the animals' and the lion's fight state machines, the GPU boot
 that opens before any window, the level load that stays one
-constructor, the whole-world still, the key-law table, and the two
-cook tests whose scenario is their assertion. The ratchet enforces the
+constructor, the whole-world still, and the two cook tests whose
+scenario is their assertion. The ratchet enforces the
 pairing in both directions: a per-file function budget above the shared
 number without a named allow in that file is refused, and so is an
 allow with no function over the shared number behind it — the
