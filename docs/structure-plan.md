@@ -597,13 +597,23 @@ Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
   testing-and-harness mentions all name `docs/roadmap/…` paths. The JOURNAL's
   two dated mentions stand untouched (dated records).)
   Commit: `docs[repo]: the roadmap splits by version`
-- [ ] **F2** Record why the cooked tree keeps aliased art, so nobody redoes the
+- [x] **F2** Record why the cooked tree keeps aliased art, so nobody redoes the
   arithmetic: 135 sheet PNGs, 97 unique, 36 duplicate groups, 786,250 bytes
   duplicated = 768 KiB of 4.33 MB of sheet bytes (18.2%). **Recommendation: do
   not dedup** — content-addressed names plus manifest indirection would be a
   `FORMAT_VERSION` bump and a less inspectable bundle, to save 768 KiB. Say so
   in `docs/asset-pipeline.md`, with the trigger to reopen: sheet bytes past
   ~20 MB or a per-level bundle that no longer fits the download budget.
+  (Landed 2026-12-02 as `docs/asset-pipeline.md` §The tree keeps aliased
+  art. The arithmetic was re-run, not copied: 135 PNGs, 97 unique, 36
+  groups, 786,250 duplicated bytes of 4,327,036 PNG bytes = 18.2% — all
+  five numbers equal the 2026-12-01 audit. The duplicate pattern is named
+  concretely (the boulder's `k1.png`/`kamien_k1.png`, `zaria.png`/
+  `bal_zaria.png`, `plan5.png`/`pict_plan5.png`): the level's own records
+  key one art under class-name and stem, and the bundle names sheets by
+  those keys. The decision (no dedup) and both triggers stand in the doc;
+  it names no plan box, per this file's own rule about citing it from
+  topic docs.)
   `docs[cook]: why the cooked tree keeps aliased art`
 - [ ] **F3** **DECIDE — and the answer is very likely "no".** Measured
   2026-12-01: the pack is 57.2 MiB, `.git` is 132 MB, of which 73 MiB is 2,724

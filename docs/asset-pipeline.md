@@ -383,6 +383,30 @@ Version discipline:
   bundle outright:
   `manifest format_version N unsupported (engine knows M) — re-cook the assets`.
 
+### The tree keeps aliased art — decided, with the arithmetic (measured 2026-12-02)
+
+The bundle writes one PNG per manifest key, and the level's own records
+key the same art under more than one name: the boulder sheet stands as
+both `k1.png` (the shared stem) and `kamien_k1.png` (the class the
+roster places), balloons as `bal_zaria.png` beside `zaria.png`, PICTs
+as `pict_plan5.png` beside `plan5.png`. Measured on the shipped tree:
+135 PNGs, 97 unique, 36 duplicate groups; 786,250 duplicated bytes =
+768 KiB of the 4,327,036 PNG bytes (18.2%). (The same count the
+2026-12-01 audit reached; it was re-run, not trusted.)
+
+**Decided 2026-12-02: no dedup.** Content-addressed names plus manifest
+indirection would save those 768 KiB at two prices: a `FORMAT_VERSION`
+bump, and a bundle you can no longer read off the disk — `ls sheets/`
+naming exactly the keys the manifest carries is part of what makes a
+cooked tree inspectable, and the names are the level's own. At 768 KiB
+that trade loses.
+
+**Trigger to reopen:** PNG bytes past ~20 MB (the twelve authored
+levels at this ratio land near 9 MB, so the arithmetic only stops
+being trivial past that), or a per-level bundle that no longer fits a
+download budget. Reopening is a decision for `docs/JOURNAL.md` and a
+`FORMAT_VERSION` bump, not a quiet cook change.
+
 ## Legacy format modules
 
 `crates/ll_format` is hand-written, bounds-checked parsing over
