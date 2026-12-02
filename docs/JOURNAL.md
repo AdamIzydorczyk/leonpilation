@@ -10,6 +10,26 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the map's title stands over its arrows
+
+Asked over the same map: "levels titles in menu should be foreground,
+not be cover by arrows". The held chapter's name had been drawn
+BETWEEN arrows — after its own chapter's picture, before the next
+chapter's — so any chapter standing later in the list was painted over
+the letters. `draw_arrows` lays every arrow first and the one name
+last: the name belongs to the held ask, and the map spells one chapter
+at a time, so it is laid over the whole group. The sprite list's order
+IS the painter's front-to-back order, so the draw order is the whole of
+the law — and the order is what the pin reads
+(`a_held_chapters_name_stands_over_every_arrow`: no arrow texture is
+laid after the title's). Live A/B, this binary against one built from
+the tree before the change (`c9c015c`, whose draw order was the old
+one), at the same held chapter: 1,620 red and 182 green pixels the
+old build drew as an arrow and the new one draws as the title, and a
+crop of the spot where the red arrow had cut through "ZARIA II" now
+shows the letters whole with the arrow behind them. The law as shipped
+is docs/architecture.md §Game flow.
+
 ## 2026-12-02 — the map remembers across runs, and lives carry on
 
 Asked over the same unlock-all play: "arrows not disapears after

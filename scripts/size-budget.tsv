@@ -50,7 +50,7 @@ crates/ll_game/src/creatures.rs	1248	134	53
 crates/ll_game/src/creatures/tests.rs	1469	93	8
 crates/ll_game/src/entities.rs	733	59	6
 crates/ll_game/src/films.rs	198	18	3
-crates/ll_game/src/flow.rs	2187	52	12
+crates/ll_game/src/flow.rs	2231	52	12
 crates/ll_game/src/follow.rs	426	27	5
 crates/ll_game/src/gadgets.rs	820	55	20
 crates/ll_game/src/harness.rs	321	118	26

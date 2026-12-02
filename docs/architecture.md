@@ -389,7 +389,13 @@ How the chain is entered and walked, end to end:
   once: the arrow stands shifted and raises the
   chapter's name over it (asked 2026-12-02: "on hover
   mouse to 'start' arrow it should be 'pressed' and title should change
-  to sprite 'ZARIA I'"). The ask SWITCHES the title: the chosen
+  to sprite 'ZARIA I'"). That name is laid LAST — after every arrow
+  the map stands — so a chapter's title is the FOREGROUND of the map's
+  chapter art and no other chapter's arrow cuts through it ("levels
+  titles in menu should be foreground, not be cover by arrows", asked
+  2026-12-02, `a_held_chapters_name_stands_over_every_arrow`; the
+  sprite list's order IS the painter's front-to-back order, so the
+  order is the whole of the law). The ask SWITCHES the title: the chosen
   invitation drops its word — the record's own pressed frame carries
   none — and what stands there is the moved red arrow and the name,
   never

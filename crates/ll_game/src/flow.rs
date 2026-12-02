@@ -750,7 +750,11 @@ impl Game {
     /// all — so standing on any part of it stands on the ask. An
     /// arrow with no record keeps a sheet label at the fallback place
     /// — chosen it blinks, the only cue a pictureless map can give; a
-    /// listed level is playable whatever art it has.
+    /// listed level is playable whatever art it has. Every arrow is
+    /// laid FIRST and the one name last: a chapter's title is the
+    /// foreground of the map's chapter art, never covered by another
+    /// chapter's arrow (asked 2026-12-02: "levels titles in menu
+    /// should be foreground, not be cover by arrows").
     fn draw_arrows(
         sprites: &mut Vec<Sprite>,
         paint: Option<&MenuPaint>,
@@ -770,7 +774,18 @@ impl Game {
                 blink: m.held.rem_euclid(1.0) < 0.5,
             };
             Self::arrow_base(sprites, band, paint, a, i, &press);
-            Self::arrow_press(sprites, band, a, &press);
+        }
+        // The name LAST, after every arrow. A chapter's title is the
+        // foreground of the map's chapter art: drawn between two
+        // arrows, another chapter's arrow cut through it (asked
+        // 2026-12-02: "levels titles in menu should be foreground, not
+        // be cover by arrows"). The name belongs to the held ask, and
+        // the map spells one chapter at a time — so one name, laid over
+        // the whole group.
+        if let Some(k) = chosen_arrow
+            && let Some(a) = paint.arrows.get(standing[k])
+        {
+            Self::arrow_name(sprites, band, a);
         }
     }
 
@@ -805,15 +820,15 @@ impl Game {
         }
     }
 
-    /// What the held ask adds: the chapter's own name, over the
-    /// pressed arrow — the only moment the map ever spells a chapter's
-    /// name ("on hold should appears names", asked 2026-12-02). The
-    /// arrow's own half of the press — the standing pose, shifted —
-    /// stands in `arrow_base`; the name is this half.
-    fn arrow_press(sprites: &mut Vec<Sprite>, band: &Band, a: &ArrowPaint, press: &Press) {
-        if press.chosen
-            && let Some(p) = a.name.as_ref()
-        {
+    /// The other half of the held ask: the chapter's own name, laid
+    /// after EVERY arrow so it is the foreground of the map's chapter
+    /// art — the only moment the map ever spells a chapter's name ("on
+    /// hold should appears names", asked 2026-12-02; "levels titles in
+    /// menu should be foreground, not be cover by arrows", the same
+    /// day). The arrow's own half of the press — the standing pose,
+    /// shifted — stands in `arrow_base`; the name is this half.
+    fn arrow_name(sprites: &mut Vec<Sprite>, band: &Band, a: &ArrowPaint) {
+        if let Some(p) = a.name.as_ref() {
             place(sprites, p, band, [0, 0]);
         }
     }
@@ -2055,6 +2070,35 @@ mod tests {
             "the arrow is not doubled under the press: one picture, moved"
         );
     }
+    /// THE TITLE IS THE FOREGROUND (asked 2026-12-02: "levels titles
+    /// in menu should be foreground, not be cover by arrows"): the name
+    /// a held ask raises is laid AFTER every arrow the map stands, so
+    /// no other chapter's arrow is painted over it. The order in the
+    /// list IS the engine's foreground — a later sprite covers an
+    /// earlier one — so the order is what a picture can be pinned by.
+    #[test]
+    fn a_held_chapters_name_stands_over_every_arrow() {
+        let Some((mut game, paint)) = started_run_on_its_map() else { return };
+        let RunState::Menu(m) = &mut game.run else { panic!("a started run stands on its map") };
+        let standing: Vec<usize> = menu::stands(paint.arrows.len());
+        let held = 1.min(standing.len() - 1);
+        m.cursor = held;
+        m.asked = true;
+        let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
+        let mut sprites: Vec<Sprite> = Vec::new();
+        Game::draw_arrows(&mut sprites, Some(&paint), &band, m, &standing, None);
+        let laid_at = |p: &Paint| sprites.iter().position(|s| s.tex == p.tex);
+        let name = paint.arrows[held].name.as_ref().expect("the chapter record carries the level's own name");
+        let named = laid_at(name).expect("the held chapter is named");
+        let arrows: Vec<usize> =
+            standing.iter().filter_map(|&i| paint.arrows[i].pose.as_ref().and_then(laid_at)).collect();
+        assert_eq!(arrows.len(), standing.len(), "every chapter stands on its own arrow");
+        assert!(
+            arrows.iter().all(|k| *k < named),
+            "no arrow is laid after the title: the name is the map's foreground"
+        );
+    }
+
     /// The map's arrows as `frame_menu` draws them, the invitation
     /// taken from the run's own state and flags.
     fn map_arrows(game: &Game, paint: &MenuPaint) -> Vec<Sprite> {
