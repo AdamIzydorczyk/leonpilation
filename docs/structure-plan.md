@@ -575,13 +575,28 @@ Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
 
 ## Phase F — Remaining file-size items
 
-- [ ] **F1** **DECIDE.** Split `ROADMAP.md` (1,543 lines / 101 KB, 129
+- [x] **F1** **DECIDE.** Split `ROADMAP.md` (1,543 lines / 101 KB, 129
   commits) into `docs/roadmap/index.md` + `v0.1.md`, `v0.2.md`, `v0.3-0.9.md`,
   `v1.0.md`, `v1.x.md`; the root file becomes a short index whose `(live: …)`
   entries still resolve. Update `AGENTS.md`'s ROADMAP wording, the README docs
   table, and every `ROADMAP v0.x` citation in code comments. Recommend
   `docs/roadmap/`, since AGENTS.md says documentation lives in `docs/`.
-  `docs[repo]: the roadmap splits by version`
+  (Landed 2026-12-02 as decided in §Decisions (dated 2026-12-01): the root
+  file is gone; `docs/roadmap/index.md` carries the preamble, the v0.0
+  baseline and the pointer table with the `⬅ next` marker, and the version
+  scopes moved VERBATIM — each body diffed byte-identical against the old
+  lines, the only edits the section headings going `##`→`#`, the `⬅ next`
+  marker moving to the index, and two markdown links in v0.2 re-pointed
+  `docs/architecture.md`→`../architecture.md` for the new depth. The three
+  `(live: …)` markers moved with their bullets and still name live paths.
+  Citations: `grep -rn 'ROADMAP' .` (excluding `.git`, `docs/JOURNAL.md`,
+  `docs/archive/` and this plan) now answers nothing — 15 code-comment
+  citations (ll_cook lib, lion, powerups ×2, levels ×3, menu ×3, ll_game lib
+  ×2, state, flow ×2), 2 in `scripts/accept.sh`, and the AGENTS/README/
+  CONTRIBUTING/architecture/asset-pipeline/engine-conventions/
+  testing-and-harness mentions all name `docs/roadmap/…` paths. The JOURNAL's
+  two dated mentions stand untouched (dated records).)
+  Commit: `docs[repo]: the roadmap splits by version`
 - [ ] **F2** Record why the cooked tree keeps aliased art, so nobody redoes the
   arithmetic: 135 sheet PNGs, 97 unique, 36 duplicate groups, 786,250 bytes
   duplicated = 768 KiB of 4.33 MB of sheet bytes (18.2%). **Recommendation: do

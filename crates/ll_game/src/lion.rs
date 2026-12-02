@@ -2299,8 +2299,9 @@ impl Lion {
 
     /// His state ends in `A_DEAD`, which in the shipped script is where
     /// the level stops asking about him. ENGINE LAW: this engine has no
-    /// end-of-level to hand him to (see ROADMAP), so the answer is that
-    /// nothing is asked of him any more — no input, no gravity, no
+    /// end-of-level to hand him to (the framing:
+    /// `docs/roadmap/v0.2.md`), so the answer is that nothing is
+    /// asked of him any more — no input, no gravity, no
     /// grip. What stays on screen is the last frame of the `end`
     /// sheet: the two of them, gone.
     fn step_departed(&mut self) -> bool {

@@ -57,8 +57,9 @@ impl Catalog {
 
 /// The next level after the one a run is standing on: the catalog's
 /// order IS the level order (the authored `.NN` suffixes read as
-/// stage numbers, ROADMAP v0.3), so the next level is the entry
-/// after the one whose SLUG the run carries. A slug, not a path: a
+/// stage numbers, `docs/roadmap/v0.3-0.9.md`), so the next level is
+/// the entry after the one whose SLUG the run carries. A slug, not
+/// a path: a
 /// bundle has one identity however the command spelled its directory,
 /// and comparing path strings — what this did until 2026-12-02 — made
 /// `--assets ./assets_cooked/zaria-01` read as a level the catalog had
@@ -66,9 +67,9 @@ impl Catalog {
 /// what makes "finishing a level starts the next … else returns to the
 /// menu" answerable from data: with only ZARIA.01 registered, a
 /// finished level returns to the menu, because there is no next to start
-/// (ROADMAP: "Skipped until the menu and ZARIA.02 exist"). A run on a
-/// raw `--assets` bundle the catalog does not list carries no slug and
-/// so has no next either.
+/// (the roadmap, `docs/roadmap/v0.2.md`: "Skipped until the menu
+/// and ZARIA.02 exist"). A run on a raw `--assets` bundle the
+/// catalog does not list carries no slug and so has no next either.
 pub fn next<'a>(catalog: &'a Catalog, current: &str) -> Option<&'a Level> {
     let at = catalog.levels.iter().position(|l| l.slug == current)?;
     catalog.levels.get(at + 1)
@@ -206,7 +207,8 @@ mod tests {
     /// The order of the file IS the order of the game — `next` walks
     /// it, the menu draws it — and the order the levels were authored
     /// in is written in their own names: `WORLD.NN`, the `.NN` read as
-    /// the stage number (the reading `next` documents, ROADMAP v0.3:
+    /// the stage number (the reading `next` documents,
+    /// `docs/roadmap/v0.3-0.9.md`:
     /// "the authored `.NN` suffixes read as stage numbers 01–12"). One
     /// entry makes any order look right; at twelve a reordered line is
     /// an unreviewed change to which level follows which, so the

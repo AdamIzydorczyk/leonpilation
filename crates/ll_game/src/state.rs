@@ -71,9 +71,9 @@ pub(crate) struct Game {
     /// Recorded ONCE by `main`, before anything can move: this launch
     /// is the game starting itself — no level named, no scenario
     /// measured, no picture asked for. That is what opens with the
-    /// frame (ROADMAP v0.2's chain: start → intro screens → menu →
-    /// level); every other launch keeps the chain it always had,
-    /// which is why a run through `Game::empty` (the tests) says no.
+    /// frame (docs/roadmap/v0.2.md's chain: start → intro screens →
+    /// menu → level); every other launch keeps the chain it always
+    /// had, which is why a run through `Game::empty` (the tests) says no.
     pub(crate) framed_start: bool,
 }
 

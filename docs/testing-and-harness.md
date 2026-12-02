@@ -532,7 +532,7 @@ A `feat`/`fix` that changes behaviour on purpose re-records the anchor —
 
 ### Accept a level
 
-The per-level bar (ROADMAP v0.3+): clean cook, a `--script` route,
+The per-level bar (docs/roadmap/v0.3-0.9.md): clean cook, a `--script` route,
 window-verified feel. The harness runs the first two; the third is
 reminded, never run:
 

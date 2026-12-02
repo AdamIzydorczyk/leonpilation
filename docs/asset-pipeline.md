@@ -261,7 +261,7 @@ What that costs, said plainly:
 - **Every commit SHA changed** — 279 commits rewritten, none added or
   dropped, each pair's file list identical apart from the six paths. The
   old→new map is `docs/archive/j6-sha-map.tsv`, so the SHAs cited in
-  `docs/JOURNAL.md` and the ROADMAP stay followable. The annotated tag
+  `docs/JOURNAL.md` and the roadmap stay followable. The annotated tag
   `v0.0` was retargeted with `--tag-name-filter cat`.
 - **Everyone re-clones**, and `git config core.hooksPath .githooks` is
   per-clone — AGENTS.md's setup line is the whole migration cost.

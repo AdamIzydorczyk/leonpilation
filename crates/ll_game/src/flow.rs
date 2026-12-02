@@ -43,7 +43,7 @@ impl Game {
         // A launch that starts the GAME itself — `framed_start`,
         // recorded by `main` — opens on the frame: the menu stands
         // before any level exists, and the level comes from a key
-        // there (ROADMAP v0.2: "from process start, through
+        // there (docs/roadmap/v0.2.md: "from process start, through
         // intro/menu, into a level"). `--shot` and every measured
         // run are NOT this, and keep today's chain.
         let framed = self.framed_start;
@@ -113,8 +113,8 @@ impl Game {
     }
 
     /// The level is over and its ending has been seen — and a game
-    /// that frames its levels keeps its chain (ROADMAP v0.2, the
-    /// user's shape of 2026-11-30): the NEXT level the catalog
+    /// that frames its levels keeps its chain (docs/roadmap/v0.2.md,
+    /// the user's shape of 2026-11-30): the NEXT level the catalog
     /// lists after this one starts, and where the catalog lists
     /// none, the MAIN MENU takes the run. With only ZARIA.01
     /// registered there is no next today — the journal's own

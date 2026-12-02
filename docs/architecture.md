@@ -12,7 +12,8 @@ guide: the commands to run live in the README quickstart and in
 `testing-and-harness.md`; the engine laws (fixed step, letterbox, audio)
 live in `engine-conventions.md` and the topic docs.
 
-Two records frame the history without belonging here: `ROADMAP.md` says
+Two records frame the history without belonging here: `docs/roadmap/`
+says
 what each version owes the game, and the deep refactor's own record is
 its commit chain in the git log (P0–P8, 2026-11-30 → 2026-12-01; the
 plan file deleted itself as its last task). This page records
@@ -282,7 +283,8 @@ How the chain is entered and walked, end to end:
   and enters `Playing` — framing its title card first when the run may
   frame, straight into the level when it is a measurement.
 - **The boot chain.** `menu::chain` names the game's own screens in the
-  ROADMAP's order: `LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS`, read as **raw
+  roadmap's order (`docs/roadmap/v0.2.md`): `LOGO.IS`, `INTRO_P.IS`,
+  `PRAWA.IS`, read as **raw
   `.IS` files from the `--data` directory** (default `data`). They are raw
   because they belong to the game, not to a level — the cook carries a
   level's films, but no level owns these. Each is decoded by the same
@@ -469,7 +471,8 @@ JOURNAL entry of that date): a second home for a decision duplicates it,
 and the dated trail already has one owner
 (`docs/JOURNAL.md`). The rule AGENTS.md and this doc carry, in place of
 "write an ADR first": a change that would contradict a docs law or a
-live ROADMAP entry — the law's doc carries the why; if the why is new,
+live roadmap entry (`docs/roadmap/`) — the law's doc carries the why;
+if the why is new,
 write it there and add a dated `docs/JOURNAL.md` entry.
 
 | The decision | Its home |
@@ -488,5 +491,6 @@ write it there and add a dated `docs/JOURNAL.md` entry.
 - `docs/rendering-and-camera.md` — the renderer port and the picture's shape.
 - `docs/engine-conventions.md` — the fixed step and the frame-rate law.
 - `docs/testing-and-harness.md` — scenarios, recipes, and the accept harness.
-- `ROADMAP.md` for what each version owes; the git log for the deep
+- `docs/roadmap/index.md` for what each version owes; the git log for
+  the deep
   refactor itself — it finished, and retired its plan file by design.

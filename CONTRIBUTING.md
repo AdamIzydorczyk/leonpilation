@@ -77,8 +77,8 @@ After cloning this repo: `git config core.hooksPath .githooks`.
 
 ## Version tags — annotated `v0.N` on `main`
 
-Version meanings are in ROADMAP.md; a tag is created only when the
-work it describes is **both**:
+Version meanings are in docs/roadmap/index.md; a tag is created only when
+the work it describes is **both**:
 
 1. `cargo test` + `cargo clippy` green, and
 2. verified live in the window (feel-checked by hand).
@@ -89,7 +89,7 @@ Created on `main` at the commit that completes the version's
 scope (see Branches: versions are tags, not branches).
 
 Bump `N` per verified increment; the meaning of each version is in
-ROADMAP.md (`v1.0` = full end-to-end game). Inspect with
+docs/roadmap/ (`v1.0` = full end-to-end game). Inspect with
 `git log --oneline --decorate --tags`.
 
 ## History hygiene
@@ -103,7 +103,7 @@ one step.
 
     main     the only working line: every reviewed step lands here
     (tags)   versions are GOALS, not branches — a version exists
-             when its tag lands on main (ROADMAP.md defines what
+             when its tag lands on main (docs/roadmap/ defines what
              each version means; Version tags above says when)
 
 No milestone branches, no feature branches: a step that can't be

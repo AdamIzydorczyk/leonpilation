@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Per-level accept recipes (docs/archive/REFACTOR-PLAN.md P6), the
-# codified form of the ROADMAP's bar for v0.3+: "Accept per level:
+# codified form of the roadmap's bar for v0.3+ (docs/roadmap/v0.3-0.9.md):
+# "Accept per level:
 # cook clean (no unknown-record fallbacks), a `--script` route through
 # it, window-verified feel."
 #
@@ -73,7 +74,7 @@ data_root() {
 # no unknown-record fallback is heard. With RUST_LOG=warn every line
 # the cook emits at that level is a record it looked for and did not
 # find (no film, no walls, no sounds, no music) — that is exactly the
-# phrase the ROADMAP forbids. On success the cooked bundle stays at
+# phrase the roadmap forbids. On success the cooked bundle stays at
 # $COOKED_BUNDLE for a recipe whose routes run against it (a level not
 # in the catalog has no other home); `needs_bundle=1` marks those
 # recipes, and their routes skip, announced, when there is no cook.

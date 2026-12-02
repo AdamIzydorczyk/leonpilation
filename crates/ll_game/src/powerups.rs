@@ -46,7 +46,8 @@
 //! prop and the KADMAR level that places it; and the meaning of the
 //! `effects=` letters, with which the pool stops being this engine's
 //! reading of the book and becomes the per-box list the levels wrote
-//! (ROADMAP). The `count=` word and the difficulty doubling ARE here —
+//! (`docs/roadmap/v0.1.md`). The `count=` word and the difficulty
+//! doubling ARE here —
 //! the box spends them (`SurpriseBox`).
 //!
 //! THE NUMBERS ARE FROM THE BOOK, NOT THE DATA (ENGINE LAW). Nothing
@@ -123,7 +124,8 @@ impl Effect {
     /// readable carries a duration — these effects are not classes and
     /// no level writes a timer word. The book adds that the same effect
     /// is shorter on the RAN level, which no level says in data
-    /// (ROADMAP).
+    /// (`docs/roadmap/v0.1.md`: the closest the data comes is the
+    /// boxes' own `div=`).
     pub fn duration(self) -> Option<f32> {
         match self {
             Effect::Invisibility

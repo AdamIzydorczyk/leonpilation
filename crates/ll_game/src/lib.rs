@@ -1123,8 +1123,8 @@ impl Game {
         // a stall: "the lag between the level's catch animation and
         // the end film". When the film is down — or in a measurement
         // run, which never frames itself, without one — the game
-        // lets go of the window (ROADMAP: the end-of-run framing
-        // comes with the menu and the next level).
+        // lets go of the window (docs/roadmap/v0.2.md: the
+        // end-of-run framing comes with the menu and the next level).
         // The win chain belongs to the LevelEnd state: `asked` is its
         // once-only memory (the old `win_film` flag), and no branch
         // reads it after `Ended`. Same clauses, same frame-by-frame
@@ -1176,9 +1176,9 @@ impl Game {
                     // The last life the interface counts is spent and
                     // its deflation has run its own length (the cut
                     // belongs to the lion and outlives no one): the
-                    // MAIN MENU takes him (ROADMAP v0.2, the shape
-                    // the user set 2026-11-30: "losing ALL lives
-                    // brings up the MAIN MENU"). A measured run has
+                    // MAIN MENU takes him (docs/roadmap/v0.2.md, the
+                    // shape the user set 2026-11-30: "losing ALL
+                    // lives brings up the MAIN MENU"). A measured run has
                     // no frame to stand on and keeps its old law —
                     // the count simply stops — so every pinned
                     // scenario stays exactly the picture it was.

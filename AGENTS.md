@@ -54,7 +54,8 @@ Set up once: `git config core.hooksPath .githooks`
 
 - Faithfulness > tidiness: behaviour, timing, frame-counted laws and the
   picture itself are the product.
-- A docs law or a ROADMAP `(live: …)` entry that a change would contradict:
+- A docs law or a roadmap `(live: …)` entry (`docs/roadmap/`) that a
+  change would contradict:
   the law's doc carries the why; if the why is new, write it there and add
   a dated `docs/JOURNAL.md` entry.
 - Nothing in this repository names another working copy — not code, tests,

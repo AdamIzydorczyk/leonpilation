@@ -10,10 +10,11 @@ invented: what this repository *carries* (`data/original/`, and the films
 riding a cooked bundle byte-for-byte) is what the game shipped, and what
 it does *not* carry — the CD's big containers — is a local copy,
 identified in [docs/provenance.md](docs/provenance.md) by SHA-256.
-Progress is versioned as tags per [ROADMAP.md](ROADMAP.md): the tagged
+Progress is versioned as tags per the [roadmap index](docs/roadmap/index.md):
+the tagged
 baseline v0.0 (ZARIA.01 opening slice) and the version goals toward v1.0
-(full game) — what is built and what is the next goal, the ROADMAP
-answers.
+(full game) — what is built and what is the next goal, the roadmap
+index answers.
 
 ## Quickstart — play the game
 
@@ -80,7 +81,7 @@ a level's films — is what `--reference` is for.
 | [docs/structure-plan.md](docs/structure-plan.md) | the in-flight structure plan: file sizes, test placement, the catalog (phases A–J; it deletes itself when done) |
 | [AGENTS.md](AGENTS.md) | commands, commit grammar, binding invariants — for agents and humans |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | how contributions are written and verified |
-| [ROADMAP.md](ROADMAP.md) | what each version means, and the dated version journal |
+| [docs/roadmap/index.md](docs/roadmap/index.md) | what each version means, and the dated version journal |
 
 The laws in `docs/` are decisions, not prose: a change that would
 contradict one — the law's doc carries the why; if the why is new,

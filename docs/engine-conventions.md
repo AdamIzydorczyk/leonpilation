@@ -72,7 +72,8 @@ cycles only the named ones after that (`Tempo::LegacyLoopFrom`, chosen in
 its feet in mid-fall: the player saw a parachute for a moment and then the ordinary standing bird
 dropping out of the picture. The same words on the water's and the boulder's jump words
 (`STRUMIEN`, `SPLYW`, `KAMIEN`, `A_GO`) and on the lion's own states are still read as spans
-rather than cycles today — the same words, the same law waiting for them (ROADMAP).
+rather than cycles today — the same words, the same law waiting for them
+(`docs/roadmap/v0.1.md`).
 
 The engine reads those words through two windows: `rows::loop_rows` closes a cycle at the row
 that carries its own jump (the lion's states — the Walkman's reverse pass back to the bag must

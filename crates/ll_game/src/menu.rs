@@ -1,5 +1,6 @@
 //! The menu: the frame a framed launch stands on between levels
-//! (docs/archive/REFACTOR-PLAN.md P5, ROADMAP v0.2: "losing ALL lives brings up
+//! (docs/archive/REFACTOR-PLAN.md P5, docs/roadmap/v0.2.md: "losing
+//! ALL lives brings up
 //! the MAIN MENU; finishing a level … starts the NEXT level …, until then the
 //! window lets go"). The list is EXACTLY the level catalog (`levels`):
 //! implemented means listed — a level select can name no level that cannot be
@@ -39,7 +40,8 @@ pub struct Entry {
     pub bundle: PathBuf,
 }
 
-/// The boot screens: the ROADMAP v0.2 names them and their order —
+/// The boot screens: the roadmap (`docs/roadmap/v0.2.md`) names them
+/// and their order —
 /// the logo film, the intro, the rights screen (`LOGO.IS`,
 /// `INTRO_P.IS`, `PRAWA.IS`) — and the cook carries `.IS` files
 /// verbatim everywhere else, but these belong to no level, so no
@@ -108,7 +110,7 @@ mod tests {
         assert_eq!(
             names(&dir),
             ["LOGO.IS", "INTRO_P.IS", "PRAWA.IS"],
-            "the chain is the ROADMAP's three, in its order, and nothing else"
+            "the chain is the roadmap's three (docs/roadmap/v0.2.md), in its order, and nothing else"
         );
         // One screen absent: skipped, not fatal, and the others keep
         // their order — the same law as a level bundle with no card.
