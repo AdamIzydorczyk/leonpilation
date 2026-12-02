@@ -203,6 +203,108 @@ mod tests {
         }
     }
 
+    /// The order of the file IS the order of the game — `next` walks
+    /// it, the menu draws it — and the order the levels were authored
+    /// in is written in their own names: `WORLD.NN`, the `.NN` read as
+    /// the stage number (the reading `next` documents, ROADMAP v0.3:
+    /// "the authored `.NN` suffixes read as stage numbers 01–12"). One
+    /// entry makes any order look right; at twelve a reordered line is
+    /// an unreviewed change to which level follows which, so the
+    /// reading itself is pinned here and shown to refuse the two ways
+    /// an order goes wrong. What it does NOT decide is which world
+    /// follows which, or whether a stage number is skipped — a level
+    /// that is not registered yet is not listed, and the sequence of
+    /// worlds is the data's to answer.
+    #[test]
+    fn the_catalogs_order_is_the_authored_order() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let text = std::fs::read_to_string(root.join(Catalog::FILE))
+            .expect("the shipped catalog is in the tree");
+        let catalog: Catalog = ron::from_str(&text).expect("it parses");
+        authored_order(&catalog.levels).expect("the shipped catalog runs in the authored order");
+
+        // The same reading, shown to answer: a world split down the
+        // file, numbers out of their order, and a name that carries no
+        // number at all are each refused; a gap is not, because an
+        // unregistered level is simply not one of the listed ones.
+        assert!(
+            authored_order(&listed(&["ZARIA.01", "RAN.01", "ZARIA.02"])).is_err(),
+            "one world's levels stand together, in their own order"
+        );
+        assert!(
+            authored_order(&listed(&["ZARIA.02", "ZARIA.01"])).is_err(),
+            "inside a world the stage numbers rise"
+        );
+        assert!(authored_order(&listed(&["ZARIA.1"])).is_err(), "the number is two digits, as the original wrote it");
+        assert!(authored_order(&listed(&["ZARIA"])).is_err(), "an authored name carries its number");
+        assert!(
+            authored_order(&listed(&["ZARIA.01", "ZARIA.03", "RAN.01"])).is_ok(),
+            "a gap only says a level is not registered yet"
+        );
+
+        /// Entries for the reading alone: what it reads is the name.
+        fn listed(names: &[&str]) -> Vec<Level> {
+            names
+                .iter()
+                .map(|name| Level {
+                    slug: name.to_lowercase().replace('.', "-"),
+                    name: (*name).to_string(),
+                    path: PathBuf::from("assets_cooked"),
+                })
+                .collect()
+        }
+
+        /// The authored reading of a list: every name is `WORLD.NN`,
+        /// one world's levels stand together, and inside a world the
+        /// numbers rise. `Err` names the entry that breaks it.
+        fn authored_order(levels: &[Level]) -> Result<(), String> {
+            let mut worlds: Vec<&str> = Vec::new();
+            let mut group: Option<(&str, u32)> = None;
+            for level in levels {
+                let Some((world, digits)) = level.name.rsplit_once('.') else {
+                    return Err(format!(
+                        "{}: an authored name is `WORLD.NN` — its number is what the chain reads",
+                        level.slug
+                    ));
+                };
+                let number: u32 = digits.parse().map_err(|e| {
+                    format!("{}: `{digits}` is no stage number: {e}", level.slug)
+                })?;
+                if digits.len() != 2 {
+                    return Err(format!(
+                        "{}: the stage number is two digits, as the original wrote it",
+                        level.slug
+                    ));
+                }
+                match group {
+                    Some((same, last)) if same == world => {
+                        if number <= last {
+                            return Err(format!(
+                                "{}: {world}.{number} comes after {world}.{last} in the authored \
+                                 order, and the file's order IS that order",
+                                level.slug
+                            ));
+                        }
+                    }
+                    // A new world starts a group — and a group is listed
+                    // once, so one world's levels are never split down
+                    // the file.
+                    _ => {
+                        if worlds.contains(&world) {
+                            return Err(format!(
+                                "{}: {world} is listed twice — one world's levels stand together",
+                                level.slug
+                            ));
+                        }
+                        worlds.push(world);
+                    }
+                }
+                group = Some((world, number));
+            }
+            Ok(())
+        }
+    }
+
     /// The asks in order: `--assets` raw, `--level` by slug, silence
     /// through the catalog's default — and an unlisted slug refused
     /// with the names that ARE known. The bundle is the answer as it

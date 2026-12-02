@@ -754,13 +754,30 @@ What to fix, ranked:
   → `loaded level ZARIA.01`, the log identical to the `opening-rest` anchor
   and the picture hash `b86343d2…`, the anchor's. `architecture.md` now names
   the slug as what the chain follows (it said "the running bundle").)
-- [ ] **H5** Order is implicit file position, which is fine for one entry and
+- [x] **H5** Order is implicit file position, which is fine for one entry and
   thin for twelve. Before v0.3 lands the remaining levels "grouped by world",
   add an explicit check that the catalog's order matches the authored
   `WORLD.NN` numbering (the same reading `levels.rs:59-68` documents), and add
   `world: #[serde(default)]` when the menu actually groups by it — data, not
   `ll_game` changes, per the seam that `level_seam.rs` pins.
   `test[game][levels]: the catalog's order is the authored order`
+  (Landed 2026-12-02, the check only: the `world:` field still waits for the
+  menu that groups by it, which is what this box says.
+  `the_catalogs_order_is_the_authored_order` reads the shipped file with the
+  reading `next` documents — every name is `WORLD.NN` with a two-digit
+  number, one world's levels stand together, and inside a world the numbers
+  rise — and answers `Ok` for the shipped catalog. The reading is a helper
+  inside the test, so the test also shows it refusing the three ways an
+  order goes wrong (`ZARIA.01, RAN.01, ZARIA.02` — a world split down the
+  file; `ZARIA.02, ZARIA.01` — numbers out of their order; `ZARIA.1` and
+  `ZARIA` — a name with no authored number) and declining to refuse a gap
+  (`ZARIA.01, ZARIA.03` — an unregistered level is simply not a listed one).
+  What the check deliberately does not decide is which world follows which:
+  the ROADMAP leaves `RAN.01`, `KARA.07`, `MKARA.07` to be placed when the
+  JUNCTION hub lands, and a world numbering invented in a test would be a
+  claim the data has not made. 400 tests, one added, all green; clippy
+  warning-free; `golden.sh check` and `accept.sh check` byte-identical, no
+  warn lines.)
 - [ ] **H6** The catalog path is working-directory relative (`levels.rs:46`),
   so the game only runs from the workspace root; tests route around it with
   `CARGO_MANIFEST_DIR` and `level_seam.rs` needs `current_dir(&staged)`.
