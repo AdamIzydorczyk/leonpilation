@@ -48,8 +48,16 @@ Set up once: `git config core.hooksPath .githooks`
 
 ## Invariants (binding)
 
-- Faithfulness > tidiness: behaviour, timing, frame-counted laws and the
-  picture itself are the product.
+- Playability and consistency > faithfulness: what the game does at the
+  controls, and one rule applied the same way in every case that meets
+  it, outrank what the 1997 build did or what a literal reading of its
+  records implies. A change made on that order names the record it
+  overrode in its code comment and its law — the record is cited, never
+  quietly dropped. Behaviour, timing, frame-counted laws and the picture
+  itself are still the product; they sit below the two above.
+  (Replaces "faithfulness > tidiness", 2026-12-02, with the user's own
+  words: "playability over fidelity, doesnt matter how it works in
+  orginal game"; see docs/JOURNAL.md.)
 - A docs law or a roadmap `(live: …)` entry (`docs/roadmap/`) that a
   change would contradict:
   the law's doc carries the why; if the why is new, write it there and add

@@ -10,6 +10,70 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the priority order changes, and three playability fixes land under it
+
+Asked, in one line: "playability over fidelity, doesnt matter how it works in orginal game", then
+"faithfulness > tidiness should be replaced by playability and consistency". AGENTS.md's first
+invariant now reads **Playability and consistency > faithfulness**: what the game does at the controls
+and one rule applied the same way in every case that meets it outrank what the 1997 build did or what
+a literal reading of its records implies; what is overridden is cited in the code and in the law,
+never quietly dropped. That is the order the session's other decisions were already reasoning from —
+the pickaxe at the rock, the tools alike, the balloon's box instead of its point — now stated where the
+next change will read it.
+
+Asked (play): on ZARIA.01 "SEP and SEP2 models are permeable", and "hitling lion during
+blinking(iframe) still invoke animation of getting hit and lion is pushable".
+
+Measured first, on this level's own shipped records. `SEP.MOV` and `SEP2.MOV` write no SOLID-family
+word in any state — the spider, rhinoceros and lizard all write `SEMI_SOLID`, the birds write nothing
+— so read literally the birds are not bodies and the lion walks through a vulture that is pecking at
+him. And the immunity the records arm is unfair between the player and his prey: the lion's
+`A_DOSTAL` is nine rows of 200 row-ms = 54 physics steps = 0.45 s, while the animals the same level
+ships hold 0.68 s (bird), 0.70 s (spider), 1.10 s (rhinoceros). A lion still visibly blinking, hit
+and thrown again a tenth of a second later, reads the whole mechanism as broken — which is exactly what
+the report said.
+
+Decided, three of them, all under the new order and all written into
+`docs/gameplay-mechanics.md`:
+
+* **What is a body is the engine's, not the word's.** An animal with attack rows — one that stands,
+  walks or flies on the level's ground — is a body in every state but its dying one, word or no word
+  (`Creature::is_body`), of the giving-way kind the level itself wrote for every other land animal.
+  The animal whose body IS its bite (the two fish) stays no body. The authored word still says WHICH
+  kind of body, and wins wherever it exists.
+* **The window has one floor, for both sides of a hit.** `lion::HIT_GRACE_TICKS` = 90 steps
+  (0.75 s), a property (`hit_grace_ticks`), used by `Lion::hit_from` and `Creature::hit_by_lion`
+  alike; where a reaction's rows run longer they remain the window, and the reaction's ART and its
+  throw-back stay the authored length either way. 0.75 s is not an invented feel: it is the band this
+  level already grants its own animals.
+* **A blow his grace takes is spent on the grace.** `combat::answer_blow` spends the gesture whether
+  the blow landed or not, so one attack reaches him once. The old rule — a reach swallowed whole by
+  the window keeps its blow armed — is what let one long `A_ATAK` answer him twice, the second bite
+  landing the moment his window closed: no energy between them, but his hurt art and his knock-back
+  back on screen while he still blinked.
+
+Measured 2026-12-02, after the last line changed: `cargo test --workspace` 411 passed, 0 failed (the
+base at HEAD is 407; the +4 are the two new laws pinned on the level's own bird and fish); clippy
+zero warnings on `--all-targets`; `./scripts/golden.sh check` ok opening-cat / opening-climb /
+opening-rest — byte-identical, the opening routes are not touched by any of this;
+`./scripts/accept.sh check` all recipes checkd, guardrails within a re-recorded budget (six rows moved
+by the lines the two laws and their tests carry) and `scripts/refs-check.sh` clean. The behaviour
+itself, A/B on the same scripted route — the level's vulture at (300,450), the lion a step away and
+walking at it (`--spawn 420,450 --steps 900 --script i0.5,a4`, `RUST_LOG=info`):
+
+* at HEAD: 100 → 90 → 80 → 70 → 60 → 50. Three attacks cost 20 each — the contact bite, then that
+  same bird's `POCISK` reaching him once his 0.45 s window had closed, while he stood inside a body
+  that was not holding him off.
+* in this tree: 100 → 90 → 80 → 70 → 60, one hit per attack ~2 s apart, and no egg reaches him — he
+  is held outside the bird now, which is what the eggs were aimed at.
+
+Window and body are pinned by
+`combat::tests::a_lion_walks_up_to_a_vulture_and_not_through_it`,
+`combat::tests::a_blow_his_grace_takes_is_spent_and_does_not_come_back`,
+`creatures::tests::what_stands_on_the_level_is_a_body_and_what_swims_through_him_is_not` and
+`creatures::tests::a_struck_animal_s_window_is_its_rows_with_the_grace_floor_under_it`. What stays
+human: the feel in the window (`cargo run -q -p ll_game -- --level zaria-01`).
+
 ## 2026-12-02 — the properties: one table, one order, a file pinned to the code
 
 Asked (Phase 10): land "one file-based properties system" for the game.

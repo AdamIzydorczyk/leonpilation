@@ -657,10 +657,8 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
                 );
                 continue;
             }
-            if lion.hit_from(c.x, dmg, hit_len) {
-                // The blow landed: this attack is spent against him
-                // until it starts again (`Creature::lion_bitten`).
-                c.note_lion_bite();
+            let landed = answer_blow(c, lion, dmg, hit_len);
+            if landed {
                 // Row 12 of the level's list is `au.wav` — the lion's own
                 // cry, and the only row in it that is a cry. It answers
                 // the hit, not the animal that dealt it.
@@ -671,6 +669,13 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
                     c.x,
                     c.y,
                     lion.energy(),
+                );
+            } else {
+                log::debug!(
+                    "the {} bites at the lion at ({:.0},{:.0}) and his grace takes the blow",
+                    kind_of(objects, c.src_index),
+                    c.x,
+                    c.y
                 );
             }
         }
@@ -902,8 +907,23 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     }
 }
 
-/// The animals' bodies against the lion's. WHICH states are bodies is
-/// authored, state by state (`solid_word`); what a meeting does is the
+/// What an animal's blow does when its reach covers him: it lands, or
+/// his grace takes it — and the gesture is spent EITHER way, so the
+/// same attack has no second bite waiting for the window to close
+/// (`Creature::lion_bitten`, and the record it overrides in
+/// `docs/gameplay-mechanics.md` §Animals; the user, 2026-12-02:
+/// "hitling lion during blinking(iframe) still invoke animation of
+/// getting hit and lion is pushable").
+pub(crate) fn answer_blow(c: &mut Creature, lion: &mut Lion, dmg: f32, hit_len: i64) -> bool {
+    let landed = lion.hit_from(c.x, dmg, hit_len);
+    c.note_lion_bite();
+    landed
+}
+
+/// The animals' bodies against the lion's. WHICH state is WHICH kind of
+/// body is authored, state by state (`solid_word`); THAT an animal on the
+/// level's ground is a body at all is this engine's law, word or no word
+/// (the `bites_on_contact` default below). What a meeting does is the
 /// reference build's own shape push (`body_push`). Out through the
 /// side he is on, and only once the meeting is really a sideways one:
 /// the boxes must overlap on BOTH axes, and the axis to separate along
@@ -935,15 +955,18 @@ pub(crate) fn push_lion_off_bodies(
         if c.phase() == Phase::Dying {
             continue;
         }
-        // `solid_word` answers whether the state IS a hard body:
-        // `Some(true)` for SOLID (neither side gives way), `Some(false)`
-        // for SEMI_SOLID (it gives way), `None` for a state that is not
-        // a body at all.
-        let Some(is_solid) = objects
+        // WHICH kind of body the state says it is, as the record's
+        // SOLID-family word answers it: `Some(true)` for SOLID (neither
+        // side gives way), `Some(false)` for SEMI_SOLID (it gives way),
+        // `None` for a state that writes no word. No word is no longer
+        // no body — an animal that stands on the level's ground is one
+        // whatever its record wrote, of the giving-way kind
+        // (`Creature::is_body`, where the why is written).
+        let authored = objects
             .get(c.src_index)
             .and_then(|o| o.anims.get(c.active_anim()))
-            .and_then(|a| solid_word(a.solid.as_deref()))
-        else {
+            .and_then(|a| solid_word(a.solid.as_deref()));
+        let Some(is_solid) = authored.or_else(|| c.is_body().then_some(false)) else {
             continue;
         };
         let body = c.body_box();
@@ -989,6 +1012,7 @@ mod tests {
     use crate::rows;
     use crate::terrain::Terrain;
     use ll_cook::manifest::Manifest;
+    use ll_cook::manifest::PointI32;
     use std::path::Path;
     #[test]
     fn the_blow_spans_his_own_rows_write() {
@@ -1366,5 +1390,134 @@ mod tests {
         blind.x = x;
         push_lion_off_bodies(&mut blind, std::slice::from_mut(&mut c), &m.objects, &his_box);
         assert_eq!(blind.x, x, "the blink keeps the bodies off him, not just the bites");
+    }
+    /// A blow his grace takes is spent on the grace. Asked on the
+    /// level's bird mid-strike, with his window armed by another blow:
+    /// the bite reaches a body that is not there to take it, takes
+    /// nothing, and the gesture is gone with it — the same attack has no
+    /// second bite when the window closes ("hitling lion during
+    /// blinking(iframe) still invoke animation of getting hit and lion
+    /// is pushable", the user, 2026-12-02).
+    #[test]
+    fn a_blow_his_grace_takes_is_spent_and_does_not_come_back() {
+        let m = zaria();
+        let world_h = m.level.world_size.h as f32;
+        let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+        let (i, bird) = m.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
+        let run = bird.anims.iter().position(|a| a.state == "A_RUN").unwrap();
+        let sheet = m.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("its walk sheet is baked");
+        let rest = &sheet.frames[creatures::rest_frame(bird)];
+        let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32), Tunables::default())
+            .expect("the bird is placed");
+        let mut lion = Lion::new(c.x + 30.0, c.y, Tunables::default());
+        for _ in 0..300 {
+            c.step(PHYS_DT, &terrain, (lion.x, lion.y), true, world_h);
+            if c.striking() {
+                break;
+            }
+        }
+        assert!(c.attacking && c.striking(), "the bird is mid-strike, its blow out");
+        assert!(!c.lion_bitten(), "and its gesture has not been spent yet");
+
+        // His window is running — another blow armed it, which is not
+        // this loop's business.
+        assert!(lion.hit_from(lion.x - 40.0, 1.0, 40), "some other blow took its energy and armed the grace");
+        let energy = lion.energy();
+        assert!(lion.in_hit_window(), "and the grace is what the blink shows");
+        assert!(!answer_blow(&mut c, &mut lion, 10.0, 8), "the bite reaches a body that is not there to take it");
+        assert_eq!(lion.energy(), energy, "and takes nothing");
+        assert!(c.striking(), "the bird's own strike window is still open");
+        assert!(c.lion_bitten(), "and the gesture is spent WITH the grace, not kept for later");
+
+        // Out of the window the same attack still cannot reach him: what
+        // keeps him clear is the spent gesture, which is exactly the
+        // gate `step_fight` reads before it asks for the blow.
+        let mut steps = 0;
+        while lion.in_hit_window() {
+            lion.step(&crate::lion::StepInput::default(), &terrain, 2240.0);
+            steps += 1;
+            assert!(steps < 200, "the grace ends");
+        }
+        assert!(c.lion_bitten(), "and out of it, the attack he already answered is still answered");
+
+        // A NEW attack is a new gesture, and it reaches him again.
+        for _ in 0..600 {
+            c.step(PHYS_DT, &terrain, (lion.x, lion.y), true, world_h);
+            if !c.lion_bitten() && c.striking() {
+                break;
+            }
+        }
+        assert!(!c.lion_bitten(), "its next attack asks again, as the window law has always meant");
+        assert!(answer_blow(&mut c, &mut lion, 10.0, 8), "and this one lands");
+        assert_eq!(lion.energy(), energy - 10.0, "for the first time from this bird");
+    }
+    /// The other half of the same meeting, asked of the level's bird:
+    /// its record writes no SOLID word in any state (`SEP.MOV`), and
+    /// that gap is what the player saw as the model being permeable —
+    /// walking into a vulture and through it ("SEP and SEP2 models are
+    /// permeable", the user, 2026-12-02). An animal with rows to bite
+    /// with is a body whatever its record wrote (`Creature::is_body`),
+    /// and this is the meeting that says so: the same walk that carried
+    /// the lion through the bird now stops at it.
+    #[test]
+    fn a_lion_walks_up_to_a_vulture_and_not_through_it() {
+        let m = zaria();
+        let world_h = m.level.world_size.h as f32;
+        let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+        let (i, bird) = m.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
+        let run = bird.anims.iter().position(|a| a.state == "A_RUN").expect("and it walks");
+        let sheet = m.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("its walk sheet is baked");
+        let rest = &sheet.frames[creatures::rest_frame(bird)];
+        let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32), Tunables::default())
+            .expect("the bird is placed");
+        for _ in 0..120 {
+            c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), true, world_h);
+        }
+        assert_eq!(c.phase(), Phase::Alive, "it stands there, alive");
+        // The record's own answer first, so what runs below is known to
+        // be the engine's: no word, and `solid_word` has nothing to say.
+        let authored = bird.anims.get(c.active_anim()).and_then(|a| solid_word(a.solid.as_deref()));
+        assert_eq!(authored, None, "the state it shows writes no SOLID-family word at all");
+
+        // Stand him inside that body, exactly as the rhino case does.
+        let body = c.body_box();
+        let edge = body.2;
+        let (x, y) = (body.2 - 4.0, body.3);
+        let his_box = |l: &Lion| Some((l.x - 10.0, l.y - 30.0, l.x + 10.0, l.y));
+        let mut lion = Lion::new(x, y, Tunables::default());
+        push_lion_off_bodies(&mut lion, std::slice::from_mut(&mut c), &m.objects, &his_box);
+        let moved = lion.x - x;
+        assert!(
+            moved.abs() > 0.0 && moved.signum() == (x - c.x).signum(),
+            "the bird holds the lion out of its body, away from the animal he is \
+             pressed against: {x} → {}",
+            lion.x,
+        );
+
+        // And a walk into it is a walk stopped, not a walk through: the
+        // push answers every step of it, so his x never crosses the
+        // body's near edge by more than the penetration one step of
+        // walking can buy. Asked on a flat floor at the bird's foot
+        // line, because what is under test is the meeting, not the
+        // level's terrace.
+        let floor = c.y as i32;
+        let flat =
+            Terrain::from_polylines(&[vec![PointI32 { x: 0, y: floor }, PointI32 { x: 2240, y: floor }]], world_h);
+        let still = crate::lion::StepInput::default();
+        let mut walking = Lion::new(edge + 8.0, floor as f32 - 2.0, Tunables::default());
+        for _ in 0..8 {
+            walking.step(&still, &flat, 2240.0);
+        }
+        assert!((walking.y - floor as f32).abs() < 2.0, "he is standing on the floor at {floor}");
+        let walking_left = crate::lion::StepInput { dir: -1, push: -1, ..Default::default() };
+        for _ in 0..120 {
+            walking.step(&walking_left, &flat, 2240.0);
+            push_lion_off_bodies(&mut walking, std::slice::from_mut(&mut c), &m.objects, &his_box);
+        }
+        assert!(
+            walking.x > edge - 12.0,
+            "120 steps of walking at a bird never carried him through it: he stopped at {}",
+            walking.x
+        );
     }
 }

@@ -35,6 +35,7 @@
     "ground_accel": 1250,
     "heard_at": 150,
     "heard_past": 450,
+    "hit_grace_ticks": 90,
     "hit_impulse_up": 250,
     "hit_impulse_x": 320,
     "jump_cut": 0.45,

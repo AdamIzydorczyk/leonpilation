@@ -2124,12 +2124,14 @@ fn a_hit_takes_energy_and_answers_with_his_own_dostal() {
     }
     assert_eq!(lion.energy(), 90.0, "one blow takes one bite");
 
-    // The window's length is the reaction's own rows, not a feel:
-    // this engine arms the immunity for exactly the `len_ticks` its
-    // `A_DOSTAL` art is counted on, and the blink spans that one
-    // window (2026-11-30, the user; the shipped game counted a
-    // separate 30-iteration gate there, but the readable data
-    // records no visual for it).
+    // The window's length is the reaction's own rows with the grace
+    // floor under it: this engine arms the immunity for the `len_ticks`
+    // its `A_DOSTAL` art is counted on and never for less than
+    // `hit_grace_ticks`, and the blink spans exactly that one window
+    // (2026-11-30, the user asked the blink and the immunity to be one
+    // window; 2026-12-02, the same user refused a window shorter than
+    // the level gives its own animals — see `lion::HIT_GRACE_TICKS`,
+    // where the measured numbers and the reason are written).
     let mut extra = 0;
     while !lion.hit_from(340.0, 10.0, 24) {
         assert!(lion.blinking(), "the blink is the same window");
@@ -2138,7 +2140,18 @@ fn a_hit_takes_energy_and_answers_with_his_own_dostal() {
         assert!(extra < 200, "the window is the reaction's rows, not longer");
     }
     let held = (steps + extra) as f32 * PHYS_DT;
-    assert!((held - 24.0 * PHYS_DT).abs() < 2.0 * PHYS_DT, "it holds exactly the reaction's 24 ticks: {held:.3}s");
+    let grace = Tunables::default().hit_grace_ticks;
+    let window = 24.max(grace) as f32 * PHYS_DT;
+    assert!(
+        (held - window).abs() < 2.0 * PHYS_DT,
+        "it holds the reaction's 24 ticks with the grace floor under \
+         it ({window:.3}s): {held:.3}s"
+    );
+    assert!(
+        grace > 24,
+        "the floor is what runs here: the 24 ticks this scenario's \
+         reaction asks for are shorter than the grace ({grace} steps)"
+    );
     assert_eq!(lion.energy(), 80.0, "and out of it the next bite lands");
 }
 
@@ -2375,11 +2388,18 @@ fn a_tool_held_out_at_nothing_is_hit_like_anything_else() {
     while !lion.hit_from(340.0, 10.0, 24) {
         lion.step(&hold, &ground, 2000.0);
         steps += 1;
-        assert!(steps < 200, "the window is the reaction's rows");
+        assert!(steps < 200, "the window is the reaction's rows with the grace floor");
     }
-    // The gesture's own length (40 ticks here) is not a window: the
-    // second blow landed well before it would have run out.
-    assert!(steps < 40, "the tool at nothing bought him nothing: {steps} ticks");
+    // The gesture's own length (40 ticks here) is not the window: the
+    // second blow lands at the reaction's rows floored at the grace,
+    // which is neither the pose's 40 steps nor the pose running out.
+    let grace = Tunables::default().hit_grace_ticks;
+    assert!(
+        (steps as i64 - grace).abs() <= 2,
+        "the tool at nothing bought him nothing beyond what any other \
+         blow gives: {steps} ticks, the grace is {grace}"
+    );
+    assert_ne!(steps as i64, 40, "the pose's own length is not a window");
     assert!(lion.wind_tool().is_none(), "and a blow ends the tool held out");
 }
 

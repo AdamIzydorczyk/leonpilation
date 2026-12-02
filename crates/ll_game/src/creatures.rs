@@ -268,10 +268,10 @@ pub struct Creature {
     /// windows longer than his reaction: "spiders and sep can do
     /// double hit" (the user, 2026-11-30).
     lion_blow: BlowBudget,
-    /// The animal's own grace after a blow lands, in seconds: exactly
-    /// the length of its `A_DOSTAL` reaction (`hit_len`), the same
-    /// window the lion's body keeps over its own reaction
-    /// (`Lion::hit_from`). While it runs no second blow reaches the
+    /// The animal's own grace after a blow lands, in seconds: the length
+    /// of its `A_DOSTAL` reaction (`hit_len`) with the same floor the
+    /// lion's body keeps over its own reaction
+    /// (`Lion::hit_from`, `lion::HIT_GRACE_TICKS`). While it runs no second blow reaches the
     /// body and it is drawn as a blink — one window, the visible part
     /// IS the invisible one (2026-11-30, the user).
     hit_cd: f32,
@@ -644,10 +644,13 @@ impl Creature {
             self.phase = Phase::Hit;
             self.phase_seconds = self.hit_len;
         }
-        // The blow arms the immunity for exactly the reaction's own
-        // rows — the dying body arms it too and takes no more blows on
-        // its own count anyway.
-        self.hit_cd = self.hit_len;
+        // The blow arms the immunity for the reaction's own rows and
+        // never shorter than the grace floor — the same window, the same
+        // floor, as the lion's body keeps over his own reaction
+        // (`Lion::hit_from`, `lion::HIT_GRACE_TICKS`): one law, both
+        // sides of a hit, and one number behind it. The dying body arms
+        // it too and takes no more blows on its own count anyway.
+        self.hit_cd = self.hit_len.max(self.t.hit_grace_ticks as f32 * crate::PHYS_DT);
         true
     }
 
@@ -705,16 +708,32 @@ impl Creature {
         self.atk_anim.is_none() && self.damage > 0.0
     }
 
+    /// Whether this animal's body is one he is held off by — which the
+    /// level's SOLID word used to be the whole answer, and is not: its
+    /// two vultures write no word anywhere. ENGINE LAW, playability and
+    /// consistency first: an animal with rows to bite with is a body in
+    /// every state but its dying one, word or no word, of the
+    /// giving-way kind every other land animal here was authored as;
+    /// the animal whose body IS its bite (`bites_on_contact` — the fish)
+    /// stays no body. The records that were overridden, and why, are in
+    /// `docs/gameplay-mechanics.md` §Walls and SOLID (the user,
+    /// 2026-12-02: "SEP and SEP2 models are permeable").
+    pub fn is_body(&self) -> bool {
+        self.phase != Phase::Dying && !self.bites_on_contact()
+    }
+
     /// Whether THIS attack (this contact, for a touch-biter) has
-    /// already put its one blow on the lion. The mirror of
+    /// already spent its one blow on the lion. The mirror of
     /// `hit_by_lion`'s per-swing budget — one started attack lands one
     /// hit, both directions of a hit — and it is what his grace alone
     /// could not be: a strike window outlasting his reaction
     /// re-landed the SAME attack on him (the user, 2026-11-30:
-    /// "spiders and sep can do double hit"). Consumed only when a
-    /// blow LANDS, exactly as the swing id is: a reach swallowed whole
-    /// by his grace spends nothing, and the same window may still
-    /// reach him once he can take it.
+    /// "spiders and sep can do double hit"). Consumed by the aim that
+    /// reaches him, whether or not his body was there to take it: a
+    /// reach swallowed whole by his grace is spent on the grace, so one
+    /// attack does not bite him again the moment the window closes (the
+    /// user, 2026-12-02, on a lion still blinking being hit and thrown
+    /// again — `combat::step_fight`).
     pub fn lion_bitten(&self) -> bool {
         !self.lion_blow.open(self.gesture)
     }

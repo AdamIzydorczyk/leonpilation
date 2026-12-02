@@ -102,6 +102,7 @@ pub struct Tunables {
     pub water_dive_damage: f32,
     pub hit_impulse_x: f32,
     pub hit_impulse_up: f32,
+    pub hit_grace_ticks: i64,
     pub balloon_energy: f32,
     // Lives and effects (powerups.rs).
     pub start_lives: u32,
@@ -180,6 +181,7 @@ impl Default for Tunables {
             water_dive_damage: lion::WATER_DIVE_DAMAGE,
             hit_impulse_x: lion::HIT_IMPULSE_X,
             hit_impulse_up: lion::HIT_IMPULSE_UP,
+            hit_grace_ticks: lion::HIT_GRACE_TICKS,
             balloon_energy: entities::BALLOON_ENERGY,
             start_lives: powerups::START_LIVES,
             max_lives: powerups::MAX_LIVES,
@@ -254,6 +256,7 @@ static TABLE: &[(&str, char)] = &[
     ("gravity_rise", 'f'),
     ("heard_at", 'f'),
     ("heard_past", 'f'),
+    ("hit_grace_ticks", 'i'),
     ("hit_impulse_up", 'f'),
     ("hit_impulse_x", 'f'),
     ("jump_cut", 'f'),
@@ -426,6 +429,7 @@ pub(crate) fn apply(t: &mut Tunables, name: &str, v: PropValue) -> Result<(), St
         ('f', "gravity_rise") => t.gravity_rise = v.as_f32(),
         ('f', "heard_at") => t.heard_at = v.as_f32(),
         ('f', "heard_past") => t.heard_past = v.as_f32(),
+        ('i', "hit_grace_ticks") => t.hit_grace_ticks = v.as_i64()?,
         ('f', "hit_impulse_up") => t.hit_impulse_up = v.as_f32(),
         ('f', "hit_impulse_x") => t.hit_impulse_x = v.as_f32(),
         ('f', "jump_cut") => t.jump_cut = v.as_f32(),
@@ -643,6 +647,7 @@ mod tests {
             let v = match kind {
                 'i' => match *name {
                     "lift_ticks" => t.lift_ticks.to_string(),
+                    "hit_grace_ticks" => t.hit_grace_ticks.to_string(),
                     "coyote_ticks" => t.coyote_ticks.to_string(),
                     "buffer_ticks" => t.buffer_ticks.to_string(),
                     "fight_buffer_ticks" => t.fight_buffer_ticks.to_string(),

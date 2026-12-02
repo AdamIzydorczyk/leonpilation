@@ -73,8 +73,15 @@ px sideways overlap once closed the top boulder station: the whole-penetration s
 the cook: `SOLID` on `[A_STAND]` of the three stones and nowhere else; `SEMI_SOLID` on `[A_RUN]`/`[A_ATAK]`/`[A_DOSTAL]` of the spider, rhinoceros and lizard, NOT their `[A_DEAD]`; no such word on the
 fish, so the fish never is a body. A body he does meet keeps its ground: walking into the rhino he is pushed back out every tick and cannot pass through it.
 
+WHAT IS A BODY IS THE ENGINE'S, NOT THE WORD'S (**ENGINE LAW**, 2026-12-02, the user: "on ZARIA 1 map SEP and SEP2 models are permeable"). The census above is the whole of what the level wrote, and it
+has a hole in it: the two vultures carry no SOLID-family word in ANY state, so read literally they are not bodies at all and the lion walks through a bird that is pecking at him. Playability outranks the
+gap: an animal with attack rows — one that stands, walks or flies on the level's own ground — is a body in every state but its dying one, word or no word (`Creature::is_body`), and the default is the
+giving-way kind, `SEMI_SOLID`, because that is what the level itself wrote for every other land animal: the bird is met, not a wall stood in mid-air. What stays NOT a body is the animal whose body IS its
+bite (`Creature::bites_on_contact` — a record with no attack rows at all, the lake's two fish): what reaches him there is the water he is standing in, and it hurts him where it stands already. The word
+still says WHICH body — hard or giving-way — and every word the level wrote wins where it exists; the default only fills the hole.
+
 THE BLINK KEEPS THE BODIES OFF HIM TOO: while `Lion::in_hit_window()` runs — the countdown of which the blink is only the visible half — no animal is moved and no velocity is taken. The guard reads
-the window `hit_from` armed, the same `A_DOSTAL` rows as the grace, not the flicker: up the rock with the pickaxe he is not blinking and still is not shoved.
+the window `hit_from` armed, the reaction's rows with the grace floor under them, not the flicker: up the rock with the pickaxe he is not blinking and still is not shoved.
 
 ## The pickaxe and the one rock it climbs — and the tool key at nothing
 
@@ -177,13 +184,21 @@ still touches what it bit. The louse arms rows 4…8 of eight, the sep 5…10 of
 art reaches furthest (`ObjectAnim.contact: 4`, in the row numbers the game plays with): its blow is spent from 0.40 s of its nine 400 ms rows, not 0.30 s — where the picture actually arrives.
 
 ONE STARTED ATTACK, ONE BLOW ON THE LION: a window longer than the lion's own reaction can land the SAME attack on him twice; now every started attack is followed by at most one hit, a second only
-from a new gesture (`Creature::lion_bitten` / `note_lion_bite` — `hit_by_lion`'s per-swing budget, this way round; a window wholly swallowed by his grace spends nothing, so the same gesture may still
-reach him once he can take it).
+from a new gesture (`Creature::lion_bitten` / `note_lion_bite` — `hit_by_lion`'s per-swing budget, this way round). The aim is spent by REACHING him, not by hurting him (**ENGINE LAW**, the user,
+2026-12-02: "hitling lion during blinking(iframe) still invoke animation of getting hit and lion is pushable"): a blow that arrives while his grace is holding spends itself on the grace
+(`combat::answer_blow`), so the same attack cannot bite him again the moment the window closes. It used to be kept armed — "a reach swallowed whole by his grace spends nothing" — and that is what let one
+long `A_ATAK` answer him twice, a bite at the opening of his window and a second one a tenth of a second after it closed: no energy between them, but the reaction's art and its throw-back back on screen
+while he was still visibly blinking, which reads as an i-frame that does not hold. A touch-biter re-arms at its next contact (`open_touch_window`).
 
-THE IMMUNITY IS THE REACTION'S OWN ROWS. After a hit lands, no second reaches the body for exactly ONE window: the hurt reaction's rows. The lion's immunity is the `A_DOSTAL` length his fight kit
-carries (`hit_from` counts the same `len_ticks` its art plays on); a struck animal gets the same law over its own reaction — its `A_DOSTAL` rows at the 4× feed, 0.30…0.68 s by the animal — and while
-that window runs it answers nothing, bite included. The shipped game recorded a second gate — the contact verb's `[obj+0x102]=30`, 1.5 s at 50 ms an iteration — but never a visual for it; the readable
-data arms a number and shows nothing, so this engine binds the invisible window to the animation an eye can see, and the original's number stays noted, unspent.
+THE IMMUNITY IS THE REACTION'S ROWS, WITH ONE FLOOR UNDER THEM. After a hit lands, no second reaches the body for exactly ONE window: the hurt reaction's rows, never shorter than
+`lion::HIT_GRACE_TICKS` (the property `hit_grace_ticks`, 90 steps = 0.75 s). The lion's immunity is the `A_DOSTAL` length his fight kit carries (`hit_from` counts the same `len_ticks` its art plays
+on); a struck animal gets the same law over its own reaction — its `A_DOSTAL` rows at the 4× feed — and while that window runs it answers nothing, bite included. **ENGINE LAW, and a measured one**
+(2026-12-02, the user again: "hitling lion during blinking(iframe) still invoke animation of getting hit and lion is pushable"): this level's own numbers do not agree with each other. The lion's
+`A_DOSTAL` is nine rows of 200 row-ms — 54 steps, 0.45 s — while the animals the same level ships for him hold 0.68 s (the bird, nine of 300), 0.70 s (the spider, seven of 400) and 1.10 s (the
+rhinoceros, eleven of 400). Every animal on the map was authored a longer immunity than the player, and a lion still blinking, hit and thrown again a tenth of a second later, read the whole mechanism as
+not working. The floor puts his window inside the band the level already gives its animals; where the rows are longer, the rows still rule, and the reaction's ART and its throw-back stay the authored
+length either way. The shipped game recorded a second gate — the contact verb's `[obj+0x102]=30`, 1.5 s at 50 ms an iteration — but never a visual for it; the readable data arms a number and shows
+nothing, so this engine binds the invisible window to the animation an eye can see, and the original's number stays noted, unspent.
 
 THE BLINK AND THE I-FRAME WINDOW ARE TWO NUMBERS. The body blinks — drawn every other 50 ms iteration of the original's engine clock — across the window and only that window. Where a reaction can play
 — ground, ladder, rope — the two are one count, the reaction's rows; on a ladder or rope the blink ends at the i-frame timeout. Where his body is held by an animation that plays no reaction, they

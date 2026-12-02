@@ -99,19 +99,34 @@ pub const LION_CONTACT_DAMAGE: f32 = 35.0;
 pub(crate) const HIT_IMPULSE_X: f32 = 320.0;
 pub(crate) const HIT_IMPULSE_UP: f32 = 250.0;
 
+/// The shortest window a landed blow arms — on EITHER body, his
+/// (`Lion::hit_from`) and an animal's (`Creature::hit_by_lion`); where
+/// a reaction's own rows run longer they remain the window. ENGINE LAW,
+/// with the measured level numbers and the reason in
+/// `docs/gameplay-mechanics.md` §Animals: as the records stand every
+/// animal on this level is authored a longer immunity than the player,
+/// and 90 steps (0.75 s) puts his window inside the band they already
+/// run. Playability and consistency outrank his nine reaction rows
+/// there; the rows still decide the reaction's ART and its throw-back.
+/// A property (`tunables`, `hit_grace_ticks`), because a window this
+/// visible is a window someone will want to set.
+pub const HIT_GRACE_TICKS: i64 = 90;
+
 // The law of the window a hit arms — how long a body is immune after a
 // blow lands (`Lion::in_hit_window`) and how long it BLINKS
 // (`Lion::blinking`, `Creature::blinking`). The two are the same length
-// wherever the reaction can play: exactly the hit reaction's OWN rows,
-// the same clock the `A_DOSTAL` art plays on, on both sides of a hit
-// (`hit_from`, `hit_by_lion`). ENGINE LAW (2026-11-30, the user asked
-// the immunity to be exactly the damage-taking animation, and the blink
-// was that one window). The shipped game counted a separate gate there —
-// the contact method's `[obj+0x102] = 0x1e` = 30, one per 50 ms
-// iteration, PR-89 with its follow-up correcting the arm from 14 to 30 —
-// but the readable data records no visual for that countdown, and the
-// user's eye over the original binds the invisible window to the visible
-// animation.
+// wherever the reaction can play: the hit reaction's OWN rows, at the
+// same clock its `A_DOSTAL` art plays on, on both sides of a hit
+// (`hit_from`, `hit_by_lion`) — and never shorter than
+// `HIT_GRACE_TICKS`, the floor the records made unfair (that constant
+// and `docs/gameplay-mechanics.md` §Animals carry the measured
+// numbers). ENGINE LAW (2026-11-30, the user asked the immunity to be
+// exactly the damage-taking animation, and the blink was that one
+// window). The shipped game counted a separate gate there — the contact
+// method's `[obj+0x102] = 0x1e` = 30, one per 50 ms iteration, PR-89
+// with its follow-up correcting the arm from 14 to 30 — but the
+// readable data records no visual for that countdown, and the user's eye
+// over the original binds the invisible window to the visible animation.
 //
 // Three states keep his body and play no `A_DOSTAL` of their own, and
 // there the two halves separate differently (the user, 2026-12-01, asked
@@ -1782,11 +1797,12 @@ impl Lion {
     /// the same whether the reaction runs. None of this reaches a tool
     /// swung at NOTHING (`A_KAMIEN_PR`/`A_KILOF_PR`) or held out off the
     /// ground: those never became an act on anything, so a blow there is
-    /// answered as anywhere else — the reaction, its blink, and its own
-    /// window and no longer (the user, 2026-12-01: "this behavious
-    /// should only touch case when item is used in proper places, using
-    /// it in air not giving effect of immortality nor cancel
-    /// blinking").
+    /// answered as anywhere else — the reaction, its blink, and its
+    /// window: the reaction's rows, never shorter than the grace floor
+    /// (`HIT_GRACE_TICKS`), and no longer than what is holding the body
+    /// (the user, 2026-12-01: "this behavious should only touch case
+    /// when item is used in proper places, using it in air not giving
+    /// effect of immortality nor cancel blinking").
     pub fn hit_from(&mut self, from_x: f32, dmg: f32, len_ticks: i64) -> bool {
         if self.hurt_cd > 0.0 {
             return false;
@@ -1799,7 +1815,7 @@ impl Lion {
         // asked for that climb to be his i-frame window (the user,
         // 2026-12-01: "for whole animation character should have
         // i-frame(be immortal)").
-        self.hurt_cd = len_ticks.max(self.holds_body_ticks()).max(1) as f32 * PHYS_DT;
+        self.hurt_cd = len_ticks.max(self.holds_body_ticks()).max(self.t.hit_grace_ticks).max(1) as f32 * PHYS_DT;
         // The BLINK is not the same window there. A ladder, a rope, the
         // ground: it ends with the immunity, at the reaction's own rows,
         // as ever. At the rock and at the boulder his tool pose is the

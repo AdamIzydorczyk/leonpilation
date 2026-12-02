@@ -1323,6 +1323,103 @@ fn the_level_s_fish_have_authored_damage_and_no_attack_state() {
         assert!(o.anims.iter().all(|a| a.state != "A_ATAK"), "{} has no attack rows to spend it in", o.kind);
     }
 }
+/// WHAT IS a body, as the engine answers it: an animal with rows to
+/// bite with — so one that stands, walks or flies on the level's own
+/// ground — is a body in every state but its dying one, and the animal
+/// whose body IS its bite is not. The record was asked first and the
+/// record is quoted here: ZARIA.01 writes `SEMI_SOLID` on the spider,
+/// rhinoceros and lizard and NOTHING anywhere on its two vultures, and
+/// a player who walked through a bird read that gap as the level being
+/// broken — "SEP and SEP2 models are permeable" (the user, 2026-12-02).
+/// Playability and consistency outrank the missing word; which KIND of
+/// body a word says stays the record's, and the default is the same
+/// giving-way body the level itself wrote for every other land animal.
+#[test]
+fn what_stands_on_the_level_is_a_body_and_what_swims_through_him_is_not() {
+    let m = zaria();
+    let placed = |kind: &str| -> Creature {
+        let (i, o) = m
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, o)| o.kind == kind)
+            .unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
+        let run = o.anims.iter().position(|a| a.state == "A_RUN").expect("the animal has its moving state");
+        let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).expect("its art is baked");
+        let rest = &sheet.frames[creatures::rest_frame(o)];
+        Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default()).expect("the animal is placed")
+    };
+    let words = |kind: &str| -> Vec<Option<String>> {
+        let (_, o) = m.objects.iter().enumerate().find(|(_, o)| o.kind == kind).expect("placed");
+        o.anims.iter().map(|a| a.solid.clone()).collect()
+    };
+    for kind in ["SEP", "SEP2", "PAJAK", "LICHA", "NOSOROG"] {
+        assert!(placed(kind).is_body(), "the {kind} stands on the level's ground: the lion is held off by it");
+        if kind == "SEP" || kind == "SEP2" {
+            assert!(
+                words(kind).iter().all(Option::is_none),
+                "and {kind}'s record writes no SOLID word anywhere — the body it presents is this \
+                 engine's law, not that record's, and the test says so"
+            );
+        } else {
+            assert!(
+                words(kind).iter().any(|w| w.as_deref() == Some("SEMI_SOLID")),
+                "{kind}'s record DID write the word; this engine only fills the gap the birds left"
+            );
+        }
+    }
+    for o in m.objects.iter().filter(|o| creatures::is_swimmer(o)) {
+        let (i, swimmer) = m.objects.iter().enumerate().find(|(_, p)| p.kind == o.kind).expect("placed");
+        let run = swimmer.anims.iter().position(|a| a.state == "A_RUN").expect("the fish swims");
+        let sheet = m.sheets.iter().find(|s| s.name == swimmer.anims[run].sheet).expect("its art is baked");
+        let rest = &sheet.frames[creatures::rest_frame(swimmer)];
+        let c = Creature::from_placed(i, swimmer, (rest.w as i32, rest.h as i32), Tunables::default())
+            .expect("the fish is placed");
+        assert!(!c.is_body(), "the {o:?} reaches him through the water, and is not a wall");
+    }
+}
+/// And the window a blow arms on an animal is its reaction's rows with
+/// the SAME floor the lion's body keeps (`lion::HIT_GRACE_TICKS`): one
+/// law and one number, both sides of a hit. Measured on the level's own
+/// bird — its `[A_DOSTAL]` is nine rows of 300 row-ms, 0.675 s of this
+/// engine's clock, under the 0.75 s floor — the floor is what runs.
+#[test]
+fn a_struck_animal_s_window_is_its_rows_with_the_grace_floor_under_it() {
+    let m = zaria();
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    let (i, bird) = m.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
+    let run = bird.anims.iter().position(|a| a.state == "A_RUN").unwrap();
+    let sheet = m.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("its walk sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(bird)];
+    let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32), Tunables::default())
+        .expect("the bird is placed");
+    for _ in 0..120 {
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+    }
+    let t = Tunables::default();
+    assert!(c.hit_by_lion(1, 10.0), "the blow lands");
+    assert!(c.blinking(), "and its window is the blink the player sees");
+    let mut steps = 0;
+    while c.blinking() {
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+        steps += 1;
+        assert!(steps < 400, "the window is its rows with the floor, not open-ended");
+    }
+    let rows = 9.0 * 300.0 / crate::rows::ROW_MS_IN_S;
+    assert!(
+        (steps as f32 - t.hit_grace_ticks as f32).abs() <= 2.0,
+        "the window ran {steps} steps: its own rows are {rows:.3} s ({} steps), so the grace floor \
+         of {} is what ran",
+        rows / PHYS_DT,
+        t.hit_grace_ticks
+    );
+    assert!(
+        t.hit_grace_ticks as f32 * PHYS_DT > rows,
+        "and this level's bird would be shorter than the floor — that is the inconsistency the \
+         floor answers"
+    );
+}
 /// The picture authored inside an animal's own record is that animal's
 /// — the rhino's armour. Read as a placement of its own, its numbers
 /// put it at the world corner (20,29), 1700 px from the animal it
