@@ -10,6 +10,25 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the fifth row's word is the human's own, and the first one left the history
+
+Asked over the picture itself: "switch wszystkie poziomy image to that
+image, convert to png with transparent background, remove all white to
+do it", then "use this", then "old file remove pernamently from git
+history". The authored label is now the supplied lowercase word — all
+white removed to a transparent background, the letters quantized to the
+picture's own two inks, and scaled to the row's label band (129×18);
+its trailing colon is spelled from the picture's own letter i (the dot
+above it, copied twice), so the form's law — every label ends at the
+label edge with a colon, `menu::OPTION_LABEL_EDGE` — holds with the
+word's own parts rather than drawn dots. The earlier all-caps PNG is
+gone from the repository's history, not just the tree: the path existed
+only in three local commits, and `git filter-branch` over that range
+dropped it (the old blob no longer resolves; docs/provenance.md keeps
+the new size and hash). Live: the OPCJE screen draws "wszystkie
+poziomy:" right-aligned beside its "nie", in one piece with the four
+labels the form spells.
+
 ## 2026-12-02 — a film answers three asking words and nothing else
 
 Asked over the boot chain: "movies should stop esc, space or enter,
