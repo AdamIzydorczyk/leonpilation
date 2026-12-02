@@ -123,7 +123,6 @@ pub struct Tunables {
     pub roll_speed: f32,
     pub follow: f32,
     pub rest_tol: f32,
-    pub column_steps_per_second: f32,
     pub reach: f32,
     pub side: f32,
     // The gadgets (gadgets.rs).
@@ -196,7 +195,6 @@ impl Default for Tunables {
             roll_speed: mechanics::ROLL_SPEED,
             follow: mechanics::FOLLOW,
             rest_tol: mechanics::REST_TOL,
-            column_steps_per_second: mechanics::COLUMN_STEPS_PER_SECOND,
             reach: mechanics::REACH,
             side: mechanics::SIDE,
             fling_velocity: gadgets::FLING_VELOCITY,
@@ -238,7 +236,6 @@ static TABLE: &[(&str, char)] = &[
     ("buffer_ticks", 'i'),
     ("climb_pace_fallback_px_per_s", 'f'),
     ("coyote_ticks", 'i'),
-    ("column_steps_per_second", 'f'),
     ("dead_zone_view", 'f'),
     ("deflation_carry_view", 'f'),
     ("deflation_carry_view_per_s", 'f'),
@@ -313,6 +310,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("lion.FC_PX_PER_UNIT", "the flow-clock unit scale derived from RUN_SPEED"),
     ("lion.COLUMN_CARRY_PX_PER_S", "an alias of mechanics::COLUMN_SPEED_PX_PER_S, not a second knob"),
     ("mechanics.COLUMN_SPEED_PX_PER_S", "the flow's speed derived from the art's pattern and the step rate"),
+    (
+        "mechanics.COLUMN_STEPS_PER_SECOND",
+        "the art-scroll rate behind that boot constant; the water's own pace is the level's word (`manifest.gameplay.water_speed`)",
+    ),
     ("rows.TIME_FEED_SCALE", "the row-ms unit the cooked records are written in — a format law"),
     ("rows.ROW_MS_IN_S", "row-ms per second derived from that unit"),
     ("config.DEFAULT_WINDOW", "already a launch knob (--window, the launch file)"),
@@ -407,7 +408,6 @@ pub(crate) fn apply(t: &mut Tunables, name: &str, v: PropValue) -> Result<(), St
         ('i', "buffer_ticks") => t.buffer_ticks = v.as_i64()?,
         ('f', "climb_pace_fallback_px_per_s") => t.climb_pace_fallback_px_per_s = v.as_f32(),
         ('i', "coyote_ticks") => t.coyote_ticks = v.as_i64()?,
-        ('f', "column_steps_per_second") => t.column_steps_per_second = v.as_f32(),
         ('f', "dead_zone_view") => t.dead_zone_view = v.as_f32(),
         ('f', "deflation_carry_view") => t.deflation_carry_view = v.as_f32(),
         ('f', "deflation_carry_view_per_s") => t.deflation_carry_view_per_s = v.as_f32(),
@@ -609,6 +609,112 @@ mod tests {
         assert_eq!(t.coyote_ticks, lion::COYOTE_TICKS);
         assert_eq!(t.lead_view, follow::LEAD_VIEW);
         assert_eq!(t.walk_cycle_seconds, playback::Animator::WALK_CYCLE_SECONDS);
+    }
+
+    /// The shipped files are the code's own numbers — all of them and
+    /// nothing else: `config/game.ron` names every property at its
+    /// default, so the file is a complete starting point and any move
+    /// in it is a decision someone can read; `config/levels.ron`
+    /// carries no section until one is authored.
+    #[test]
+    fn the_shipped_files_are_the_codes_own_numbers() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let text = std::fs::read_to_string(root.join(GAME_FILE)).expect("the repo carries config/game.ron");
+        let file = parse_properties(&text).expect("the shipped file reads");
+        for (name, _) in TABLE {
+            assert!(file.contains_key(*name), "config/game.ron must name {name} — it is the complete starting point");
+        }
+        let t0 = Tunables::default();
+        let mut t = t0;
+        apply_layer(&mut t, &file).expect("the shipped file is all named kinds");
+        assert_eq!(t, t0, "the shipped file equals the code's constants");
+        let text = std::fs::read_to_string(root.join(LEVELS_FILE)).expect("the repo carries config/levels.ron");
+        let layers = parse_layers(&text).expect("the shipped level file reads");
+        assert!(layers.is_empty(), "no level has an authored property section yet");
+    }
+
+    /// Re-baseline utility: prints the shipped `config/game.ron` body from the
+    /// code's own defaults (shortest round-trip literals), run once
+    /// with `--nocapture` when the file is re-baselined.
+    #[test]
+    fn dump_game_file() {
+        let t = Tunables::default();
+        for (name, kind) in TABLE {
+            let v = match kind {
+                'i' => match *name {
+                    "lift_ticks" => t.lift_ticks.to_string(),
+                    "coyote_ticks" => t.coyote_ticks.to_string(),
+                    "buffer_ticks" => t.buffer_ticks.to_string(),
+                    "fight_buffer_ticks" => t.fight_buffer_ticks.to_string(),
+                    "start_lives" => t.start_lives.to_string(),
+                    "max_lives" => t.max_lives.to_string(),
+                    _ => panic!("unhandled int {name}"),
+                },
+                _ => {
+                    let f = match *name {
+                        "air_accel" => t.air_accel,
+                        "air_intent" => t.air_intent,
+                        "apex_hang" => t.apex_hang,
+                        "apex_threshold" => t.apex_threshold,
+                        "attack_cooldown" => t.attack_cooldown,
+                        "balloon_energy" => t.balloon_energy,
+                        "climb_pace_fallback_px_per_s" => t.climb_pace_fallback_px_per_s,
+                        "dead_zone_view" => t.dead_zone_view,
+                        "deflation_carry_view" => t.deflation_carry_view,
+                        "deflation_carry_view_per_s" => t.deflation_carry_view_per_s,
+                        "effect_seconds" => t.effect_seconds,
+                        "energy_at_start" => t.energy_at_start,
+                        "exit_ground_reach" => t.exit_ground_reach,
+                        "fallback_state_seconds" => t.fallback_state_seconds,
+                        "fling_drift_x" => t.fling_drift_x,
+                        "fling_moment" => t.fling_moment,
+                        "fling_velocity" => t.fling_velocity,
+                        "flight_guard" => t.flight_guard,
+                        "follow" => t.follow,
+                        "ground_accel" => t.ground_accel,
+                        "gravity_fall" => t.gravity_fall,
+                        "gravity_rise" => t.gravity_rise,
+                        "heard_at" => t.heard_at,
+                        "heard_past" => t.heard_past,
+                        "hit_impulse_up" => t.hit_impulse_up,
+                        "hit_impulse_x" => t.hit_impulse_x,
+                        "jump_cut" => t.jump_cut,
+                        "jump_velocity" => t.jump_velocity,
+                        "kilof_row_ms_scale" => t.kilof_row_ms_scale,
+                        "lead_follow_rate" => t.lead_follow_rate,
+                        "lead_full_v" => t.lead_full_v,
+                        "lead_view" => t.lead_view,
+                        "lift_speed" => t.lift_speed,
+                        "lion_contact_damage" => t.lion_contact_damage,
+                        "look_view" => t.look_view,
+                        "max_fall" => t.max_fall,
+                        "melee_reach" => t.melee_reach,
+                        "offered_climb_floor_px_per_s" => t.offered_climb_floor_px_per_s,
+                        "pit_respawn_margin" => t.pit_respawn_margin,
+                        "reach" => t.reach,
+                        "rest_tol" => t.rest_tol,
+                        "rhino_notice_px" => t.rhino_notice_px,
+                        "roll_speed" => t.roll_speed,
+                        "run_speed" => t.run_speed,
+                        "side" => t.side,
+                        "smooth_rate" => t.smooth_rate,
+                        "step_tol" => t.step_tol,
+                        "strike_end" => t.strike_end,
+                        "strike_start" => t.strike_start,
+                        "swimmer_leap_stretch" => t.swimmer_leap_stretch,
+                        "throw_arm" => t.throw_arm,
+                        "throw_range" => t.throw_range,
+                        "throw_seconds" => t.throw_seconds,
+                        "walk_cycle_seconds" => t.walk_cycle_seconds,
+                        "walk_eps" => t.walk_eps,
+                        "water_dive_damage" => t.water_dive_damage,
+                        _ => panic!("unhandled float {name}"),
+                    };
+                    format!("{f}")
+                }
+            };
+            println!("    \"{name}\": {v},");
+        }
     }
 
     /// The layers order the way the law says, and a section cannot

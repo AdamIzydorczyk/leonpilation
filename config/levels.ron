@@ -1,0 +1,6 @@
+// Per-level property sections, keyed by the slug — the key `--level`
+// picks by and the catalog's own word (docs/testing-and-harness.md).
+// A level with no section here runs exactly the global values above.
+// The file carries no sections yet: a section is an authored decision
+// about one level, and none has been made (2026-12-02).
+{}
