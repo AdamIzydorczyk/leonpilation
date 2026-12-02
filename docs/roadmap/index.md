@@ -20,6 +20,15 @@ would contradict one is held to the same rule as a docs law
 | v1.0 — full end to end | [v1.0.md](v1.0.md) |
 | v1.x — improvements (post-faithful) | [v1.x.md](v1.x.md) |
 
+Work the repository owes but no version asked for yet does not get a
+file of its own: it is written into the version file where it becomes
+cheap, under that file's "Owed work, carried in" heading, dated. On
+2026-12-02 that carried four items to [v0.3-0.9.md](v0.3-0.9.md) and
+one to [v0.2.md](v0.2.md), from the structure work order that closed
+that day. Why each was not run, and the trigger for taking it up, is
+the dated entry in [docs/JOURNAL.md](../JOURNAL.md) — never restated
+here.
+
 ## v0.0 — ZARIA.01 opening slice  ✅ tagged (historical baseline)
 
 What exists today: the route fling (opening catapult palm) →

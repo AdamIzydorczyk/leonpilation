@@ -1371,10 +1371,24 @@ paying for that now.
   docs-table row. Run `scripts/refs-check.sh` (G2) first — it is what proves
   nothing else still points here.
   Commit: `docs[repo]: the structure plan is finished and removed`
-- [ ] **I4** Anything unfinished gets a home a later session will actually look
+- [x] **I4** Anything unfinished gets a home a later session will actually look
   in: a ROADMAP (or `docs/roadmap/`, per F1) entry, or the topic doc that owns
   it. This file is not a parking lot, and I3 must not delete work along with
   the paper.
+  (Landed 2026-12-02, taken **before** I3 on purpose — the paper is what
+  made the work findable, so it goes last. Five boxes not run now have
+  an address: `docs/roadmap/v0.2.md` carries the launch one (find the
+  catalog from the running executable, the decided shape, no new flag);
+  `docs/roadmap/v0.3-0.9.md` carries the four that this version's data
+  makes cheap — `creatures::step` as its first task, the authored
+  catalog out of the generated tree, the entry reduced to its slug, and
+  the format-gate paragraph owed to `docs/asset-pipeline.md`.
+  `docs/roadmap/index.md` says where owed work lives, so the next
+  session is not hunting for it. F3 needs no address — it was declined,
+  and its trigger is the dated JOURNAL entry I2 wrote. No entry here
+  re-decides anything, and none cites this file: the roadmap names the
+  JOURNAL's dated entry instead, which is what lets I3's widened check
+  refuse the plan's name everywhere a reader could follow it.)
   Commit: `docs[repo]: the leftovers have a home`
 
 While this file is live: **do not cite it from code comments or topic docs.**
