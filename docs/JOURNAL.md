@@ -10,6 +10,119 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — I2: the boxes this plan did not run, each with its reason and its trigger
+
+Seven of this plan's boxes were still unticked when it closed. An
+unticked box with no trace is a lost decision, so each gets its record
+here — what was declined, why, and the trigger that would reopen it,
+the same shape as the `REJECTED` tuning entries this journal keeps. The
+work still owed gets its home in the version files by the next entry;
+nothing here re-decides a **DECIDE** box, all eight of which the user
+answered on 2026-12-01 (that record stands above).
+
+### F3 — REJECTED (again, on purpose): no git-lfs
+
+Decided **no** on 2026-12-01 alongside J6, and the box never ran
+because J6 removed the thing a mechanism would have served. Measured
+after: pack 28.64 MiB, of which 21.64 MiB is the two chapter films
+riding the ZARIA.01 bundle — kept twice by decision, because the game
+plays those bytes and the goldens read them — and 5.2 MiB is everything
+that is this project. `git gc` remains worth running as housekeeping
+(669 loose objects today), and it is not a decision. **Reopens if**
+cooked-film growth makes a full checkout a harness problem — the
+goldens and `accept.sh check` read the films, so LFS on them buys a
+checkout prerequisite for the gate. The trigger lives here and in the
+2026-12-01 decisions entry above it, which is where it was written
+before this plan carried it; the guard that exists in the meantime is
+`scripts/size.sh`'s tree ceiling, which refuses a new blob over 20 MiB,
+and the bundle-growth arithmetic (the same ~20 MB line for sheet bytes,
+a per-level bundle past its download budget) is in
+`docs/asset-pipeline.md` §The tree keeps aliased art.
+
+### F4 — not run here: `creatures.rs::step` stays 157 NLOC / CCN 53
+
+The plan's own instruction was not to do this work but to move it:
+"it becomes cheap exactly when the next levels' animals arrive". Doing
+it now would split a switch over the species ZARIA.01 authors, and pay
+for a rewrite in the sitting before the level data makes the shapes
+known. **Not declined — deferred**: box I4 writes it into
+`docs/roadmap/v0.3-0.9.md` as that version's first task. **Trigger:**
+the first v0.3 animal (ZARIA.02 / RAN.01) is cooked and needs a case
+of its own.
+
+### H1 — decided **H1a**, not run: the authored files still sit in the generated tree
+
+The contradiction the box names is still true: `assets_cooked/levels.ron`
+and `assets_cooked/bake_laws.ron` are hand-authored inside the directory
+AGENTS.md says never to hand-edit, and `bake_laws.ron` is a cook *input*
+in the cook's *output* directory. The decision (H1a: `catalog.ron` and
+`bake_laws.ron` move out, `assets_cooked/` becomes purely generated)
+stands from 2026-12-01; what it cost — ten-plus code, script and test
+paths and four docs — is why twelve earlier boxes came first.
+**Reopens:** before the second level is registered — the risk is one
+wrong hand-edited entry per level at twelve entries, and it fails by
+silence. Home: `docs/roadmap/v0.3-0.9.md`. Until it runs, `levels.rs`'s
+own header states the layout as it is, so no doc claims a move that
+never happened.
+
+### H3 — not run, and nothing to shrink until H1 runs
+
+With H2's four checks in place (`the_shipped_catalog_names_what_exists`
+walks every entry and refuses a slug that is not its directory's name,
+a path that is not `assets_cooked/<slug>`, a catalog name that is not
+the bundle's own `manifest.level.name`, or a slug listed twice), an
+entry whose duplicated facts disagree is already a red test rather than
+a game bug — which is the risk this box existed to buy down. What the
+box actually changes is the *shape* of the data (`path` and `name`
+derived from the slug, kept as `#[serde(default)]` overrides for a
+staged tree), and that reshape belongs with H1's move, not before it.
+**Trigger:** lands in the same change as H1. Home: `docs/roadmap/v0.3-0.9.md`.
+
+### H6 — decided (resolve upward from the running executable), not run
+
+The catalog path is still working-directory relative, so the game runs
+from the workspace root — which is what `AGENTS.md`'s command list
+insists on, what every README recipe does, and what the tests route
+around with `CARGO_MANIFEST_DIR` and `current_dir(&staged)`. Nothing in a
+one-level, run-from-the-root build felt the absence; the decision was
+taken, its alternatives (a root parameter made easy by C4, a new CLI
+flag) were declined by name, and the code was not written. **Reopens:**
+the first launch that is not from the root — a packaged binary, an
+installed tree, a desktop entry. Home: `docs/roadmap/v0.2.md`, beside
+the launch surface it belongs to.
+
+### H7 — decided (the gate stays exact), the sentence never written
+
+`docs/asset-pipeline.md` still states the two rules side by side —
+additions bump `FORMAT_VERSION` and carry `#[serde(default)]` so an old
+bundle parses, and the loader refuses a mismatched bundle outright —
+without saying which governs. The answer is already this repository's
+law in code: `crates/ll_game/src/assets.rs` is exact equality, and the
+2026-12-01 decision is "one engine, one format — re-cook; the version
+number exists to make a stale bundle loud". What was never done is the
+one paragraph that says so. It is a docs-only change and it stayed
+undone in a phase queue ordered by risk, which is a poor excuse, so it
+is recorded rather than quietly dropped. **Trigger:** before v0.3 puts
+eleven more cooked trees into history — the first time a bundle can
+outlive the engine that wrote it, the missing sentence is what a reader
+needs. Home: `docs/roadmap/v0.3-0.9.md`, naming `docs/asset-pipeline.md`
+as the doc that owns it.
+
+### J2 — landed; the box was simply never ticked
+
+Not a declined decision: J2a ran on 2026-12-01 in two commits
+(`b3d143c` and the one that was to tick it), the HD twins and the
+extracted records are in `data/original/` under a hashed MANIFEST, and
+J3/J6/J7 all built on it. The check-mark never moved — an omission in
+the commit that landed the work, not a lost decision: the box's own
+text carries the measured outcome, and the day's entries above carry
+the reasoning. It closes with the file; no work is owed.
+
+So: six boxes end as *not run* — one declined with its trigger (F3),
+five carried to the version files where the work belongs (F4, H1, H3,
+H6, H7) — and one closed as done-but-unticked (J2). Nothing is
+deleted along with the paper.
+
 ## 2026-12-02 — I1: the structure plan's after-numbers, measured with its own instruments
 
 The ask was Phase I box 1: re-run the measurement commands §The register

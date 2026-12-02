@@ -1346,11 +1346,25 @@ paying for that now.
   — "structure plan D7", thirteen code comments and three in
   architecture.md — still points here.)
   Commit: `docs[repo]: the structure plan's measured outcome`
-- [ ] **I2** Every box that was **cancelled rather than done** gets its own
+- [x] **I2** Every box that was **cancelled rather than done** gets its own
   dated JOURNAL entry: what was declined, why, and the trigger to reopen — the
   same shape as the `REJECTED` tuning entries the JOURNAL already keeps. An
   unticked box with no trace is a lost decision, and the eight boxes marked
   **DECIDE** may each be answered "no".
+  (Landed 2026-12-02: the dated JOURNAL entry of that day takes each of
+  the seven boxes still unticked at the end — **F3** declined again on
+  purpose, with the gc/checkout distinction and the film-growth trigger;
+  **F4** deferred to v0.3 as this box itself instructed, trigger the
+  first cooked v0.3 animal; **H1** decided H1a and not run, trigger the
+  second level registered; **H3** nothing to reshape before H1 moves,
+  lands with it; **H6** decided and not written, trigger the first
+  launch that is not from the root; **H7** decided and its paragraph
+  never written, trigger v0.3's eleven bundles — it is the one box here
+  that is docs-only, which is no excuse and says so; and **J2**, which
+  LANDED on 2026-12-01 and whose check-mark simply never moved, so it
+  closes as done-but-unticked with its reasoning in the box above it.
+  Those six stay unticked on purpose: the record, not the tick, is what
+  outlives the file, and a tick here would claim work that did not run.)
   Commit: `docs[repo]: the declined structure decisions, with their triggers`
 - [ ] **I3** Delete `docs/structure-plan.md`, and in the same commit remove its
   only two pointers: the `AGENTS.md` header sentence naming it, and the README
