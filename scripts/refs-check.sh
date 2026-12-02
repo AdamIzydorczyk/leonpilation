@@ -26,10 +26,15 @@
 #     resolves, so it passes; a phase ID standing on its own inside a
 #     comment is prose, not a citation, and this check does not follow
 #     one comment across lines (that wording sweep is a docs task);
-#   * a mention of the live work order outside the two places allowed to
-#     point at it (AGENTS.md, README.md) — the plan says it is not
-#     citable from code or topic docs, and its last phase removes even
-#     these two pointers;
+#   * any mention of the work order that ran 2026-12-01→02, in either
+#     spelling — the hyphenated path (`structure-plan`) or the prose
+#     form ("structure plan D7"). It was deleted when its last phase
+#     closed, and the prose spelling is exactly how the last plan's
+#     citations rotted: the check read one spelling while the tree cited
+#     the other, and thirteen code comments and three docs lines were
+#     still pointing at a file being deleted. Its outcome is the dated
+#     JOURNAL entry of 2026-12-02; the work it left unrun lives in the
+#     roadmap files;
 #   * a backticked name in the descriptive-test-name shape (four words
 #     or more) that matches no `fn` under crates/. Test names are
 #     citable API, and this tree cites them in docs and comments. Short
@@ -54,9 +59,8 @@
 #
 # Exempt by design: docs/JOURNAL.md and docs/archive/** are dated
 # records — they may name things that no longer exist, and the map
-# keeps their SHAs followable. docs/structure-plan.md is exempt while it
-# is live: its subject is partly those very references (its last phase
-# removes it, and with it the last mentions). .opencode/** is editor
+# keeps their SHAs followable; the deleted work order is named in those
+# records and nowhere else. .opencode/** is editor
 # tooling, not this project's writing. data/ and the cooked bundles are
 # data, not prose: nothing here reads their bytes. And this script does
 # not read itself — see the note by the file list.
@@ -70,7 +74,7 @@ refuse() { echo "dangling: $1" >&2; fails=$((fails + 1)); }
 # can sit where it reads well.
 exception() { sed -n "$2p;$(( $2 - 1 ))p" "$1" 2>/dev/null | grep -q 'refs-check: named exception'; }
 
-# in scope: tracked text, minus the dated records, the plan, the
+# in scope: tracked text, minus the dated records, the
 # editor's own skill files (tooling boilerplate, not this project's
 # text), and this script itself. The checker is not one of its own
 # inputs: its lines ARE the patterns it rejects (`docs/adr/`, `§6`,
@@ -78,7 +82,7 @@ exception() { sed -n "$2p;$(( $2 - 1 ))p" "$1" 2>/dev/null | grep -q 'refs-check
 # proves this check bites is the break-it record in
 # docs/testing-and-harness.md.
 mapfile -t files < <(git ls-files | grep -E '\.(rs|md|sh|toml)$' |
-    grep -vE '^(docs/JOURNAL\.md|docs/archive/|docs/structure-plan\.md|\.opencode/|assets_cooked/|data/|scripts/refs-check\.sh$)')
+    grep -vE '^(docs/JOURNAL\.md|docs/archive/|\.opencode/|assets_cooked/|data/|scripts/refs-check\.sh$)')
 
 # Quoted output is not a citation. A fenced block in a markdown file
 # quotes what a command printed — including this check's own refusals —
@@ -172,14 +176,17 @@ for f in "${files[@]}"; do
         refuse "$f:$n: a section number of a retired plan — name the live doc's section instead"
     done < <(grep -nE '§[0-9]' "$f" 2>/dev/null || true)
 
-    # 5. the live work order is pointed at from two places only.
-    if [ "$f" != AGENTS.md ] && [ "$f" != README.md ]; then
-        while IFS= read -r m; do
-            n="${m%%:*}"
-            in_fence "$n" && continue
-            refuse "$f:$n: cites the live work order; only AGENTS.md and README.md may point at it"
-        done < <(grep -n 'structure-plan' "$f" 2>/dev/null || true)
-    fi
+    # 5. the retired work order is not citable — in either spelling of
+    # its name. It was deleted when its last phase closed (2026-12-02);
+    # the hyphenated form is the path, the open form ("structure plan
+    # D7") is the way a comment cites a plan without naming a file, and
+    # both point at nothing now.
+    while IFS= read -r m; do
+        n="${m%%:*}"
+        exception "$f" "$n" && continue
+        in_fence "$n" && continue
+        refuse "$f:$n: cites the retired work order; its outcome is the dated docs/JOURNAL.md entry, its owed work the roadmap"
+    done < <(grep -niE 'structure[ -]plan' "$f" 2>/dev/null || true)
 
     # 6. test names are citable API: a backticked name in the
     # descriptive-test-name shape must name an fn that still exists.

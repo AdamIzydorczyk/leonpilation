@@ -9,8 +9,7 @@
 //! flag of `ll-game`, with its value parsers and the spawn choice
 //! (`spawn_point`). What the flags mean for a run is the CLI reference
 //! in `docs/testing-and-harness.md`; this is the code they land in.
-//! (Structure plan Phase D, 2026-12-01: this block was the head of the
-//! binary root.)
+//! (This block was the head of the binary root until 2026-12-01.)
 //!
 //! What stays out, on purpose: the engine's feel constants
 //! (`lion::JUMP_VELOCITY` and their kind) are law, not config —

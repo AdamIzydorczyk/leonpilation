@@ -5,10 +5,6 @@ crates: `ll_format` (legacy parsers), `ll_cook` (asset cooking, offline),
 `ll_render` (wgpu renderer), `ll_game` (the engine). **Documentation lives in
 `docs/`** — the engine laws there are decisions, not prose; read
 `docs/engine-conventions.md` and the topic doc for what you are changing.
-An in-flight structure plan (file sizes, test placement, the catalog) is
-`docs/structure-plan.md`: take the next unticked step, and tick it in the
-commit that lands it. It is a work order, not a doc — when its last step
-lands it is deleted and its outcome goes to `docs/JOURNAL.md`.
 
 ## Commands — every one runs from the workspace root, as written
 

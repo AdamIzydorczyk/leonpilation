@@ -78,7 +78,6 @@ a level's films — is what `--reference` is for.
 | [docs/engine-conventions.md](docs/engine-conventions.md) | the construction kept from the originals |
 | [docs/testing-and-harness.md](docs/testing-and-harness.md) | runnable scenarios, the `--script` DSL, goldens and accept recipes |
 | [docs/JOURNAL.md](docs/JOURNAL.md) | the dated record — asks, decisions, evidence (append-only) |
-| [docs/structure-plan.md](docs/structure-plan.md) | the in-flight structure plan: file sizes, test placement, the catalog (phases A–J; it deletes itself when done) |
 | [AGENTS.md](AGENTS.md) | commands, commit grammar, binding invariants — for agents and humans |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | how contributions are written and verified |
 | [docs/roadmap/index.md](docs/roadmap/index.md) | what each version means, and the dated version journal |

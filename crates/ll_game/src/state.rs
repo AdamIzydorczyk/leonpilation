@@ -9,9 +9,9 @@
 //! the mirror states from them (the law of the state table is told
 //! in `RunState`'s own comment and `docs/gameplay-mechanics.md`).
 //! The frame loop that dispatches on this table stays at the engine
-//! root until Phase D distributes its handlers.
-//! (Structure plan Phase D, 2026-12-01: this block was the state
-//! middle of the binary root.)
+//! root: its order is its law, and that keeping is the root's own,
+//! not a move still waiting.
+//! (This block was the state middle of the binary root until 2026-12-01.)
 
 use std::time::Instant;
 

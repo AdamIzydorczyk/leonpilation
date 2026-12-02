@@ -8,10 +8,10 @@
 //! the next; `plays_films` and `ending_level` are the two questions
 //! the flow asks the launch and the lion before it moves. The
 //! dispatch that chooses between them (`frame`, `on_key`) stays at
-//! the engine root until the rest of Phase D places it; the flow
+//! the engine root, where the state owns the window; the flow
 //! laws themselves are `docs/gameplay-mechanics.md`.
-//! (Structure plan Phase D, 2026-12-01: this block was the flow
-//! middle of the binary root's `impl Game`.)
+//! (This block was the flow middle of the binary root's `impl Game`
+//! until 2026-12-01.)
 
 use std::time::Instant;
 

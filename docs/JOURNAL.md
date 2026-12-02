@@ -10,6 +10,69 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — I3: the structure work order is deleted, and its name now cites nothing
+
+`docs/structure-plan.md` — 1,523 lines, opened 2026-12-01 as `f468548`
+(the rewrite map's own row for that commit is `5a124aa → f468548`) — is
+gone, with the two pointers it allowed itself: the `AGENTS.md` header
+sentence that told a session to take the next unticked box, and the
+README's docs-table row. Everything else the file ordered is where its
+own §Phase I said it would be: the measured before/after in the entry
+above (I1), the boxes it did not run and their triggers above that (I2),
+the owed work in the roadmap files that own it (I4).
+
+The debt it predicted for itself arrived through a spelling its own
+guardrail did not read. The file warned that nothing should cite it from
+code comments or topic docs while it lived, and the tree cited it that
+way anyway — thirteen comments under `crates/` ("structure plan D8",
+"structure plan Phase D, 2026-12-01") and three lines of
+`docs/architecture.md` — because `scripts/refs-check.sh` matched the
+hyphenated name only. Every one of those citations is rewritten to keep
+what it teaches: the date the code moved and the law that holds it, never
+the box letter that ordered it. Two of the comments had also gone stale
+in the other direction, still promising that a future phase would place
+the frame loop's handlers; `state.rs` and `flow.rs` now state the truth,
+which is that the loop and its dispatch are the root's own keeping and no
+move is waiting.
+
+The same pass corrected `docs/architecture.md` where it had gone false,
+not merely unstale: it still carried "Planned, not fact: the length
+ratchet — Phase G, not run yet" while Phase G has been in the accept gate
+since this morning. The Built list now names the holding — the size
+ratchet, the citation check, the one shared length budget — and the
+planned list says what is actually owed and where it lives.
+
+The guardrail is what made this visible, so it was widened rather than
+quieted: `scripts/refs-check.sh` now refuses the work order's name in
+either spelling, and its live-file exemption is gone with the file.
+Proven twice by breaking it: lifting the exemption one commit before the
+deletion produced 58 findings, every one inside the order's own text —
+which is the exact list deleting the file answers — and a probe line in
+`docs/rendering-and-camera.md` naming the retired order in prose drew one
+refusal while the same line carrying `refs-check: named exception` was
+spared, the way this repository quotes a name it forbids.
+
+What the grep the plan asked for actually returns: `grep -rn
+'structure-plan' .` answers three files, and each is the rule itself
+rather than a citation of it — `docs/JOURNAL.md`, append-only, whose
+dated entries name the plans of their days; `docs/archive/j6-sha-map.tsv`,
+the rewrite map, whose rows are commit subjects; and
+`scripts/refs-check.sh`, whose own lines are the patterns it refuses, the
+way it already writes the sibling-checkout name it forbids. All three are
+exempt by design, and they are the whole answer for the unhyphenated
+spelling too. No other file, code or prose, points at the deleted order:
+the "returning nothing" of the definition of done is met in substance,
+and the three hits are the record of why it is gone.
+
+Verified with the full set, because this pass touched `crates/` and
+`scripts/`: 400 tests green, `cargo clippy --workspace --all-targets`
+warning-free, `./scripts/golden.sh check` and `./scripts/accept.sh check`
+byte-identical with no warn lines, both guardrail lines green inside the
+gate; no file's line count grew, so `scripts/size-budget.tsv` needed no
+re-record. The work order is closed. Its own last sentence was "A plan
+that outlives its work becomes a lie people read" — it did not outlive
+it.
+
 ## 2026-12-02 — I2: the boxes this plan did not run, each with its reason and its trigger
 
 Seven of this plan's boxes were still unticked when it closed. An

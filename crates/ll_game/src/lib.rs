@@ -326,8 +326,8 @@ impl Game {
         // The map, as data (`keymap`): this answers what the physical
         // key MEANS. What an intent DOES is dispatched from here —
         // the state that owns the window routes it, and the handling
-        // lives with the module that owns the action (structure plan
-        // D8). Every condition is exactly the one the old `match
+        // lives with the module that owns the action (moved there
+        // 2026-12-01). Every condition is exactly the one the old `match
         // code` arm carried for that key — held, edge
         // (`!event.repeat`), or press-and-latch — moved with it.
         let Some(action) = self.app.keys.action(code) else {

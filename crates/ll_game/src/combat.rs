@@ -494,8 +494,8 @@ pub(crate) struct FightState<'a> {
 // The lion's authored attack states, branch for branch, at the row
 // the record gives each of them (docs/gameplay-mechanics.md, "Combat
 // — one press, one blow, and the hands keep their own endings").
-// Phase E left these branches in one function on purpose: the state
-// machine IS this sequence of row checks.
+// The 2026-12-02 argument split left these branches here on purpose:
+// the state machine IS this sequence of row checks.
 #[allow(clippy::too_many_lines)]
 pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     // The fields keep the names the parameters had, so every branch

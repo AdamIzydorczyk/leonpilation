@@ -29,8 +29,8 @@
 //! held picture. Unifying that is a picture change, not a tidy-up,
 //! and would need its own decision.
 //!
-//! The state-record readers joined this home (structure plan Phase D,
-//! 2026-12-01): `find_timeline`/`look_timeline` answer which record a
+//! The state-record readers joined this home (2026-12-01):
+//! `find_timeline`/`look_timeline` answer which record a
 //! state is, `object_state_timeline` which one a placement carries, and
 //! the climb-pace reading (`climb_pace_px_per_s`, the OFFERED floor,
 //! `offered_climb_pace`) and `stretch_deflation` are row lists measured

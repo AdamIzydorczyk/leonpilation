@@ -3008,7 +3008,7 @@ impl Game {
     /// the jump's press-and-hold, and the three edge keys — the
     /// latches and held states the fixed step reads. What these
     /// intents DO lives here, at the verbs that consume them
-    /// (structure plan D8); the dispatch that routes a `KeyAction`
+    /// (here since 2026-12-01); the dispatch that routes a `KeyAction`
     /// stays with the state that owns the window, and `keymap` stays
     /// the table of what a key can mean. `down` is the key's live
     /// STATE, `fresh` the root's press edge (`down && !event.repeat`,

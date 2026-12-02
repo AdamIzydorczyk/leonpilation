@@ -4,8 +4,8 @@
 //! condition (`Game::done`). The step boundary is ONE named function
 //! so the loop and the exit check can never answer "have we reached
 //! the end?" apart — the pin is `a_scripted_scenario_ends_on_one_exact_step`.
-//! (Structure plan Phase D, 2026-12-01: this block was the measurement
-//! middle of the binary root.)
+//! (This block was the measurement middle of the binary root until
+//! 2026-12-01.)
 
 use ll_render::{Camera, Renderer, Sprite, SpriteMode};
 

@@ -7,7 +7,7 @@
 //! (`hud_sprites`), and the framing of a spent life (`death_screen_sprites`).
 //! Nothing here changes a body's place; the builders only answer "draw it".
 //!
-//! The frame ASSEMBLY came here too (structure plan Phase D, 2026-12-01):
+//! The frame ASSEMBLY came here too (2026-12-01):
 //! the picture half of a frame — `build_frame` and its sprite passes
 //! (`backdrop_sprites`, `placement_sprites`, `air_and_ground_sprites`,
 //! `figure_and_interface`), the lion's animator and its sheet-reading

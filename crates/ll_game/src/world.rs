@@ -7,8 +7,8 @@
 //! read. The classification itself is `level_build`'s one pass and
 //! the record readers this module calls; the window belongs to
 //! `App`, the run across levels to `Game` and `flow`.
-//! (Structure plan Phase D, 2026-12-01: this block was the middle of
-//! the binary root, beside `App`.)
+//! (This block was the middle of the binary root, beside `App`,
+//! until 2026-12-01.)
 
 use std::collections::BTreeMap;
 

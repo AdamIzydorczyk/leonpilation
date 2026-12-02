@@ -6,8 +6,8 @@
 //! card, a chapter film and a captured window all ask [`frame_for`] —
 //! they can never disagree about it.
 //!
-//! The picture's own key switches joined this home (structure plan
-//! D8): the overlay, the backdrop and the zoom steps are handled by
+//! The picture's own key switches joined this home (2026-12-01): the
+//! overlay, the backdrop and the zoom steps are handled by
 //! [`Game::view_key`], and [`Game::set_view`] keeps the follow
 //! camera at the CURRENT zoom. The fullscreen arm stays at the
 //! window's loop: the window's shape never moves the picture —
@@ -129,8 +129,8 @@ pub(crate) fn whole_level(args: &Args, level: Option<&LevelAssets>) -> Option<(u
 }
 
 
-/// The picture's own key switches, as `Game` methods (structure plan
-/// D8): the overlay, the backdrop and the zoom steps. The dispatch
+/// The picture's own key switches, as `Game` methods (here since
+/// 2026-12-01): the overlay, the backdrop and the zoom steps. The dispatch
 /// that routes a `KeyAction` stays with the state that owns the
 /// window; what these intents DO is the view's law, and the zoom
 /// ladder is this module's. The fullscreen arm stays there on

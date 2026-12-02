@@ -98,8 +98,8 @@ module files the tree holds, declared from the engine's library root,
 `lib.rs`; the binary root `main.rs` is a launcher that calls
 `ll_game::run()`. The families below are groupings inside that flat
 set, not directories to create, and keeping the file spelling stable
-while Phase D splits the engine root is the decision's whole point —
-nobody moves these files twice. The diagram draws the families as
+while the engine root was split (2026-12-01) was that decision's whole
+point — nobody moves these files twice. The diagram draws the families as
 groupings and the files as they are.
 
 ```mermaid
@@ -173,11 +173,11 @@ The seams that matter, as the code states them:
   What the scheduler calls lives in the simulation modules — the
   lion's steps at `lion.rs`'s side, the throw at `thrown.rs`, the
   machines at `gadgets.rs`, the pushes at `combat.rs`, the supplies
-  and water at `mechanics.rs` (structure plan D7). The root keeps
+  and water at `mechanics.rs` (the 2026-12-01 engine-root split). The root keeps
   the scheduler itself (`physics_tick`, `tick_input`, `step_bodies`,
   `step_machines`, `step_animal_throws`, `step_machinery`,
   `lake_answers_what_it_held`, `lose_a_life`) because the loop's
-  order IS its law, and the short tier of free helpers the plan
+  order IS its law, and the short tier of free helpers that were
   never assigned an owner — the draw-order and decor laws
   (`draw_order`, `is_backdrop`, `is_decor`), the pickup-sound
   reading, the picture-box readers (`frame_box`, `object_picture_box`,
@@ -212,9 +212,10 @@ The seams that matter, as the code states them:
   latches in `lion.rs` (`lion_key`), the picture's switches and the
   zoom ladder in `view.rs` (`view_key`, `set_view`), the tune's
   switch in `sound.rs` (`toggle_music`) — and `keymap.rs` stays the
-  table of what a key can MEAN (D8). `frame` stays with the loop —
-  the fixed step and the presentation order are the root's law
-  (structure plan D0–D9).
+  table of what a key can MEAN (its handlers moved to their owners on
+  2026-12-01). `frame` stays
+  with the loop — the fixed step and the presentation order are the
+  root's law.
 - `levels.rs` is the catalog (which levels exist, which one is the
   default); `assets.rs` loads one bundle into GPU textures behind the
   version gate; `level_build.rs` is the one classification pass that turns
@@ -227,11 +228,11 @@ The seams that matter, as the code states them:
   shape (letterbox/zoom); `follow.rs` the follow camera. The physics owns
   where things *are*; these three own what they *look like*.
 
-The engine-root split of structure plan Phase D is RUN (2026-12-01):
+The engine-root split is RUN (2026-12-01):
 the launch surface, the run-state table, the screen flow, the level
 ownership, the measurement path, the presentation, the simulation
 methods, the key handlers and the test modules all live where that
-plan put them. What still sits in `lib.rs` is named exactly above —
+split put them (the dated JOURNAL entries of that day). What still sits in `lib.rs` is named exactly above —
 the loop, `App`, the scheduler, and the helper tier — and it is the
 root's own law, not a move waiting to happen.
 
@@ -431,37 +432,44 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   Options; configuration, the key map, and the level default as data
   (`config.rs`, `keymap.rs`, `levels.ron`); the menu, the boot chain, and
   the death and level-end hand-backs; the level seam as a green test;
-  and Phase D (2026-12-01): the engine root emptied into those modules —
-  the library target with a launcher `main.rs`, `config`/`harness`/
-  `state`/`flow`/`world`/`level_build`/`present` taking their named
-  parts, the simulation methods and key handlers to their owners, and
-  sixty-five of the root's seventy-eight tests to the modules they
-  test.
-- Planned, not fact: the length ratchet — Phase G, not run yet. Both hot
-  functions came off this list on 2026-12-02: `step_fight`'s nineteen
-  arguments became one borrowed `FightState` kit beside `FightKit`, branches
-  verbatim; and `Lion::step` is now a twenty-five-line dispatch — six state
-  guards, then the hit, the swing, the planted gestures, the climb, the jump,
-  the walk, the move and the dive as fourteen named `step_*` verbs, bodies
-  verbatim, the clock and every `rows::` scale kept at the caller (dated
-  JOURNAL entries). The engine root itself is not on that list: what still
+  and the engine-root split (2026-12-01): the engine root emptied into
+  those modules — the library target with a launcher `main.rs`,
+  `config`/`harness`/`state`/`flow`/`world`/`level_build`/`present`
+  taking their named parts, the simulation methods and key handlers to
+  their owners, and sixty-five of the root's seventy-eight tests to the
+  modules they test; the two hot functions came off the repo's worst list
+  on 2026-12-02 — `step_fight`'s nineteen arguments became one borrowed
+  `FightState` kit beside `FightKit`, branches verbatim, and `Lion::step`
+  is now a twenty-five-line dispatch: six state guards, then the hit, the
+  swing, the planted gestures, the climb, the jump, the walk, the move and
+  the dive as fourteen named `step_*` verbs, bodies verbatim, the clock
+  and every `rows::` scale kept at the caller (dated JOURNAL entries);
+  and the holding in the gate, also 2026-12-02 — `scripts/size.sh` over
+  the budgets it generates itself, `scripts/refs-check.sh`, and one length
+  budget shared with `clippy.toml`. `accept.sh check` runs both, and
+  `docs/testing-and-harness.md` states what they refuse.
+- The engine root itself is not a move waiting to happen: what still
   lives in `lib.rs` (the frame loop and `App`, the fixed-step
   scheduler and its dispatch, the helper tier the seams name above)
-  is the loop's own law; the plan's "~250 lines" target was written
-  against the old directory spelling and, honestly read, means the
-  loop and `App` — which is what is there. The root is ~2.3k lines,
-  not ~250: the frame loop, the scheduler and the root-pinned
-  helpers are larger than the plan assumed, and every one of them
-  is named in the seam list above rather than hidden. It lands as
+  is the loop's own law. The ~250-line figure the 2026-12-01 work order
+  carried was written against the old directory spelling and, honestly
+  read, means the loop and `App` — which is what is there. The root is
+  ~2.3k lines, not ~250: the frame loop, the scheduler and the
+  root-pinned helpers are larger than that figure assumed, and every one
+  of them is named in the seam list above rather than hidden. It lands as
   **flat module
   files** — the old **directory** spelling (`app/`, `state/`, `level/`)
   was retired as the target on 2026-12-01 (dated JOURNAL entry), and
   the families this doc draws are its achieved form of P1–P3 plus the
-  Phase D modules, never folders. An options screen and key-rebind UI
-  are v0.2 scope, not written. ZARIA.02 is cooked but unregistered until
-  v0.3 gives it its animals. This documentation split is itself the phase
-  in flight: the README still carries most of the laws, and the sibling
-  topic docs are being written now.
+  2026-12-01 module files, never folders.
+- Not built, and where that work now lives: an options screen and
+  key-rebind UI are v0.2 scope; ZARIA.02 is cooked but unregistered until
+  v0.3 gives it its animals; and the five boxes the 2026-12-01 work order
+  left unrun are written into the version files that own them, under each
+  file's "Owed work, carried in" heading, with why each was not run in the
+  dated JOURNAL entries of 2026-12-02. The topic docs are written; the
+  README carries the short form and links here. A law changes in the doc
+  that owns it, and the dated record is `docs/JOURNAL.md` (AGENTS.md).
 
 ## Decision homes
 

@@ -40,8 +40,8 @@
 //! and nothing in the world is asked about it — sound is an output of the
 //! simulation, never an input to it.
 //!
-//! The tune has one switch ([`Game::toggle_music`], structure plan
-//! D8): the window's key loop routes it here, and it answers the
+//! The tune has one switch ([`Game::toggle_music`], moved here
+//! 2026-12-01): the window's key loop routes it here, and it answers the
 //! mixer and `music_on` only — never the simulation, exactly as
 //! above.
 
@@ -902,7 +902,7 @@ fn start(
 }
 
 
-/// The tune's own switch, as a `Game` method (structure plan D8):
+/// The tune's own switch, as a `Game` method (here since 2026-12-01):
 /// the key's dispatch stays with the state that owns the window,
 /// and the press edge stays there with it; what the switch DOES is
 /// the tune's business and lives here. Sound never touches the
