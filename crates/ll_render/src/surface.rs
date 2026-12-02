@@ -28,16 +28,10 @@ impl Renderer {
         &mut self,
         target: impl Into<SurfaceTarget<'a>>,
     ) -> Result<WindowBinding<'a>, RenderError> {
-        let surface = self
-            .instance
-            .create_surface(target)
-            .map_err(RenderError::Surface)?;
+        let surface = self.instance.create_surface(target).map_err(RenderError::Surface)?;
         let adapter = self
             .instance
-            .request_adapter(&wgpu::RequestAdapterOptions {
-                compatible_surface: Some(&surface),
-                ..Default::default()
-            })
+            .request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() })
             .await
             .map_err(|e| RenderError::NoAdapter(e.to_string()))?;
         let caps = surface.get_capabilities(&adapter);
@@ -73,33 +67,21 @@ impl Renderer {
     /// Acquire the next swapchain texture.
     pub fn begin_frame(&self, binding: &WindowBinding<'_>) -> Result<Frame, FrameUnavailable> {
         match binding.surface.get_current_texture() {
-            CurrentSurfaceTexture::Success(surface_texture)
-            | CurrentSurfaceTexture::Suboptimal(surface_texture) => Ok(Frame { surface_texture }),
+            CurrentSurfaceTexture::Success(surface_texture) | CurrentSurfaceTexture::Suboptimal(surface_texture) => {
+                Ok(Frame { surface_texture })
+            }
             CurrentSurfaceTexture::Outdated => Err(FrameUnavailable::Outdated),
             CurrentSurfaceTexture::Lost => Err(FrameUnavailable::Lost),
-            CurrentSurfaceTexture::Timeout | CurrentSurfaceTexture::Occluded => {
-                Err(FrameUnavailable::Skipped)
-            }
-            CurrentSurfaceTexture::Validation => {
-                Err(FrameUnavailable::Skipped)
-            }
+            CurrentSurfaceTexture::Timeout | CurrentSurfaceTexture::Occluded => Err(FrameUnavailable::Skipped),
+            CurrentSurfaceTexture::Validation => Err(FrameUnavailable::Skipped),
         }
     }
 
     /// Draw one frame to an acquired swapchain image, confined to a
     /// rectangle of it (`aspect_fit`): the picture keeps ITS shape,
     /// and the surface's spare margin is cleared to black.
-    pub fn draw_to_window(
-        &mut self,
-        frame: &Frame,
-        rect: &DrawRect,
-        camera: &Camera,
-        sprites: &[Sprite],
-    ) {
-        let view = frame
-            .surface_texture
-            .texture
-            .create_view(&wgpu::TextureViewDescriptor::default());
+    pub fn draw_to_window(&mut self, frame: &Frame, rect: &DrawRect, camera: &Camera, sprites: &[Sprite]) {
+        let view = frame.surface_texture.texture.create_view(&wgpu::TextureViewDescriptor::default());
         let format = frame.surface_texture.texture.format();
         self.draw_to_view_at(&view, format, camera, sprites, Some(rect), CLEAR_WINDOW);
     }
@@ -114,10 +96,7 @@ impl Renderer {
         sprites: &[Sprite],
         lens: &Lens,
     ) {
-        let view = frame
-            .surface_texture
-            .texture
-            .create_view(&wgpu::TextureViewDescriptor::default());
+        let view = frame.surface_texture.texture.create_view(&wgpu::TextureViewDescriptor::default());
         let tex = &frame.surface_texture.texture;
         let out = Output::new(&view, tex.format(), tex.width(), tex.height());
         self.draw_composited(&out, camera, sprites, lens, Some(rect), CLEAR_WINDOW);

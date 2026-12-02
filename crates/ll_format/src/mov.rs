@@ -202,7 +202,5 @@ fn parse_pair(value: &str) -> Option<[i32; 2]> {
 }
 
 fn is_ident(s: &str) -> bool {
-    !s.is_empty()
-        && !s.contains(',')
-        && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+    !s.is_empty() && !s.contains(',') && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
 }

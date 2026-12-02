@@ -33,10 +33,7 @@ pub fn repo_root() -> PathBuf {
 /// missing disc, and the message says where its provenance is written.
 pub fn carried(rel: &str) -> PathBuf {
     let path = repo_root().join(rel);
-    assert!(
-        path.exists(),
-        "{rel} is an input this repository carries and it is not here — see docs/provenance.md"
-    );
+    assert!(path.exists(), "{rel} is an input this repository carries and it is not here — see docs/provenance.md");
     path
 }
 

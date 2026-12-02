@@ -50,10 +50,7 @@ pub fn repo_root() -> PathBuf {
 /// missing disc, and the message says where its provenance is written.
 pub fn carried(rel: &str) -> PathBuf {
     let path = repo_root().join(rel);
-    assert!(
-        path.exists(),
-        "{rel} is an input this repository carries and it is not here — see docs/provenance.md"
-    );
+    assert!(path.exists(), "{rel} is an input this repository carries and it is not here — see docs/provenance.md");
     path
 }
 
@@ -105,10 +102,7 @@ pub fn boot_root() -> Option<PathBuf> {
     match ll_cd() {
         Some(tree) if tree.join("LEO/LOGO.IS").exists() => Some(tree.join("LEO")),
         Some(tree) => {
-            eprintln!(
-                "skip: no boot screens in the tree named by $LL_CD ({})",
-                tree.display()
-            );
+            eprintln!("skip: no boot screens in the tree named by $LL_CD ({})", tree.display());
             None
         }
         None => {
@@ -199,11 +193,7 @@ fn lock_windowed() -> WindowedLock {
     std::fs::create_dir_all(&dir).expect("a target directory to hold the window lock");
     let path = dir.join("ll-game-windowed-test.lock");
     for _ in 0..600 {
-        match std::fs::OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .open(&path)
-        {
+        match std::fs::OpenOptions::new().create_new(true).write(true).open(&path) {
             Ok(mut claim) => {
                 use std::io::Write as _;
                 writeln!(claim, "{}", std::process::id()).expect("name this run in the lock");

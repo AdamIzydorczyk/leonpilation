@@ -53,18 +53,18 @@
 use ll_cook::manifest::{ObjectAnim, PlacedObject, PointI32};
 
 use crate::assets::LevelAssets;
-use crate::creatures::{anim_seconds, timeline_of, Creature, Phase};
-use crate::items::{Inventory, ItemKind};
-use crate::lion::{Lion, LION_CONTACT_DAMAGE, PHYS_DT};
 use crate::combat::boxes_hit;
+use crate::creatures::{Creature, Phase, anim_seconds, timeline_of};
+use crate::items::{Inventory, ItemKind};
 use crate::kind_of;
+use crate::level_build::world_size;
 use crate::lion::{Facing, GRAVITY_FALL, GRAVITY_RISE};
+use crate::lion::{LION_CONTACT_DAMAGE, Lion, PHYS_DT};
 use crate::playback::{self, Animator};
 use crate::powerups::Powers;
 use crate::present::sheet_frame;
+use crate::rows::{TIME_FEED_SCALE, Tempo};
 use crate::sound;
-use crate::level_build::world_size;
-use crate::rows::{Tempo, TIME_FEED_SCALE};
 use crate::terrain::Terrain;
 
 /// Safety net on a flight that meets nothing: an authored `A_RZUT` ends
@@ -141,9 +141,7 @@ impl ThrowRecord {
     /// animal was written with no ammunition, or with an empty slot.
     pub fn carried_by(objects: &[PlacedObject], kind: &str, parent: PointI32) -> Option<Self> {
         objects.iter().enumerate().find_map(|(i, o)| {
-            (o.attached_to == Some(parent) && o.kind.eq_ignore_ascii_case(kind))
-                .then(|| Self::of(i, o))
-                .flatten()
+            (o.attached_to == Some(parent) && o.kind.eq_ignore_ascii_case(kind)).then(|| Self::of(i, o)).flatten()
         })
     }
 
@@ -153,10 +151,7 @@ impl ThrowRecord {
     fn of(i: usize, o: &PlacedObject) -> Option<Self> {
         let flight = o.anims.iter().position(flight_state)?;
         let launch = o.anims[flight].launch.first().map(|&(_, dx, dy)| (dx, dy))?;
-        let smoke = o
-            .anims
-            .iter()
-            .position(|a| a.state.eq_ignore_ascii_case("A_DEAD") && !a.timeline.is_empty());
+        let smoke = o.anims.iter().position(|a| a.state.eq_ignore_ascii_case("A_DEAD") && !a.timeline.is_empty());
         Some(Self {
             src_index: i,
             flight,
@@ -278,17 +273,9 @@ impl Thrown {
             (dy - 0.5 * GRAVITY_FALL * t * t) / t
         } else {
             let (gr, gf) = (GRAVITY_RISE, GRAVITY_FALL);
-            let (a, b, c) = (
-                1.0 / (gr * gf) - 1.0 / (gr * gr),
-                2.0 * t / gr,
-                2.0 * dy / gf - t * t,
-            );
+            let (a, b, c) = (1.0 / (gr * gf) - 1.0 / (gr * gr), 2.0 * t / gr, 2.0 * dy / gf - t * t);
             let disc = b * b - 4.0 * a * c;
-            if disc < 0.0 {
-                gr * t
-            } else {
-                (-b + disc.sqrt()) / (2.0 * a)
-            }
+            if disc < 0.0 { gr * t } else { (-b + disc.sqrt()) / (2.0 * a) }
         };
         Self::launch(record, at, (vx, -vy), facing, id, damage, Some(thrower))
     }
@@ -465,7 +452,6 @@ impl Thrown {
     }
 }
 
-
 /// Where the fruit leaves the hand, measured off the last row of the
 /// `throw` sheet: that frame is 84×53 with its anchor 51,52 inside it,
 /// and the arm reaches the frame's right edge — 32 px forward of the
@@ -616,9 +602,7 @@ pub(crate) fn step_throws(
                 // every landing reads as the wrong sound. The level's
                 // silence is the answer; what was hit, if anything was,
                 // says so with its own state's word.
-                log::info!(
-                    "the thrown {what} comes down at ({x:.0},{y:.0}), {flown:.2} s into its flight"
-                );
+                log::info!("the thrown {what} comes down at ({x:.0},{y:.0}), {flown:.2} s into its flight");
             }
         }
     }
@@ -633,20 +617,19 @@ pub(crate) fn thrown_box(level: &LevelAssets, t: &Thrown) -> (f32, f32, f32, f32
     let obj = &level.manifest.objects[t.src_index()];
     let (anim, frame, _) = t.frame_to_draw(obj);
     let (x, y) = t.pos();
-    let (w, h) = sheet_frame(level, &obj.anims[anim].sheet, frame)
-        .map_or((12.0, 13.0), |f| (f.w as f32, f.h as f32));
+    let (w, h) = sheet_frame(level, &obj.anims[anim].sheet, frame).map_or((12.0, 13.0), |f| (f.w as f32, f.h as f32));
     (x - w / 2.0, y - h, x + w / 2.0, y)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lion::PHYS_DT;
     use crate::level_build::throw_state_ticks;
+    use crate::lion::PHYS_DT;
     use crate::playback::find_timeline;
     use ll_cook::manifest::Manifest;
-    use std::path::Path;
     use ll_cook::manifest::PointI32;
+    use std::path::Path;
 
     fn pt(x: i32, y: i32) -> PointI32 {
         PointI32 { x, y }
@@ -659,13 +642,7 @@ mod tests {
     /// The class record as ZARIA.01 writes it: the fruit's own flight,
     /// its 0.35 s of smoke, and the one launch word its rows wrote.
     fn fruit() -> ThrowRecord {
-        ThrowRecord {
-            src_index: 0,
-            flight: 0,
-            smoke: Some(1),
-            launch: (1200.0, -300.0),
-            smoke_seconds: 0.35,
-        }
+        ThrowRecord { src_index: 0, flight: 0, smoke: Some(1), launch: (1200.0, -300.0), smoke_seconds: 0.35 }
     }
 
     /// The record's flight never ends (`WAIT K_NEVER`), so the ground is
@@ -700,11 +677,7 @@ mod tests {
         assert!(t.flown() < FLIGHT_GUARD, "and it was the ground, not the guard");
         // …inside the reach of an arm: the class word at full size would
         // carry this body off the level instead.
-        assert!(
-            t.pos().0 < 400.0 + 400.0,
-            "and it came down within his arm: {:.0} px",
-            t.pos().0 - 400.0
-        );
+        assert!(t.pos().0 < 400.0 + 400.0, "and it came down within his arm: {:.0} px", t.pos().0 - 400.0);
         assert!(t.alive(), "the smoke is still to be drawn");
 
         // The smoke runs the length of the record's own `A_DEAD` rows,
@@ -715,10 +688,7 @@ mod tests {
             smoked += 1;
         }
         assert!(!t.alive(), "the puff is over and the caller takes it out");
-        assert!(
-            (smoked as f32 * PHYS_DT - 0.35).abs() < 0.02,
-            "for exactly the rows the record writes"
-        );
+        assert!((smoked as f32 * PHYS_DT - 0.35).abs() < 0.02, "for exactly the rows the record writes");
     }
 
     /// `JAJO.MOV` of one level of this set comments every row of its
@@ -726,13 +696,7 @@ mod tests {
     /// gone — no smoke to wait out.
     #[test]
     fn a_record_that_writes_no_smoke_ends_at_the_ground() {
-        let egg = ThrowRecord {
-            src_index: 0,
-            flight: 0,
-            smoke: None,
-            launch: (1200.0, -300.0),
-            smoke_seconds: 0.0,
-        };
+        let egg = ThrowRecord { src_index: 0, flight: 0, smoke: None, launch: (1200.0, -300.0), smoke_seconds: 0.0 };
         let terrain = ground();
         let mut t = Thrown::new(&egg, (400.0, 650.0), Facing::Right, 2);
         let mut steps = 0;
@@ -761,18 +725,12 @@ mod tests {
             steps += 1;
         }
         let reach = t.pos().0 - 400.0;
-        assert!(
-            (150.0..260.0).contains(&reach),
-            "the reach of an arm, not of the class word: {reach:.0} px"
-        );
+        assert!((150.0..260.0).contains(&reach), "the reach of an arm, not of the class word: {reach:.0} px");
         // `F 1200,-300` at 620 px/s of forward is 155 px/s of lift: 9 px
         // of rise. The word's full size would be 37 px, and a throw with
         // no line in it at all would be 0 — the record's shape, at the
         // arm's size.
-        assert!(
-            (7.0..13.0).contains(&rise),
-            "the record's 4:1 line, at the arm's size: {rise:.0} px of rise"
-        );
+        assert!((7.0..13.0).contains(&rise), "the record's 4:1 line, at the arm's size: {rise:.0} px of rise");
     }
 
     /// The record's x word follows the thrower's direction — the same
@@ -894,10 +852,7 @@ mod tests {
             gap = gap.min((dx * dx + dy * dy).sqrt());
             steps += 1;
         }
-        assert!(
-            gap > 60.0,
-            "he was never where it landed: closest it came was {gap:.0} px"
-        );
+        assert!(gap > 60.0, "he was never where it landed: closest it came was {gap:.0} px");
     }
 
     /// The two records of the same class are not the same record: the
@@ -941,7 +896,8 @@ mod tests {
                 damage: None,
                 energy: None,
                 power: None,
-                sound: None,                physics: None,
+                sound: None,
+                physics: None,
                 group: None,
                 attached_to: None,
                 plane: Some(2),
@@ -958,7 +914,8 @@ mod tests {
                 damage: None,
                 energy: None,
                 power: None,
-                sound: None,                physics: None,
+                sound: None,
+                physics: None,
                 group: None,
                 attached_to: Some(pt(2120, 200)),
                 plane: Some(2),
@@ -967,8 +924,7 @@ mod tests {
         ];
         let fruit = ThrowRecord::find(&objects, "POCISK").expect("the level places fruit");
         assert_eq!(fruit.src_index, 0, "the free-placed record speaks for the class");
-        let egg = ThrowRecord::carried_by(&objects, "POCISK", pt(2120, 200))
-            .expect("that bird's record carries one");
+        let egg = ThrowRecord::carried_by(&objects, "POCISK", pt(2120, 200)).expect("that bird's record carries one");
         assert_eq!(egg.src_index, 1, "drawn from the art its own line names");
         assert!(
             ThrowRecord::carried_by(&objects, "POCISK", pt(300, 450)).is_none(),
@@ -986,9 +942,7 @@ mod tests {
     #[test]
     fn the_fruit_is_let_go_as_the_last_picture_of_the_throw_begins() {
         let m = zaria();
-        let tl = find_timeline(&m.animations, "A_RZUT", "throw")
-            .cloned()
-            .expect("A_RZUT rows");
+        let tl = find_timeline(&m.animations, "A_RZUT", "throw").cloned().expect("A_RZUT rows");
         let (rows, release) = throw_state_ticks(&tl);
         assert_eq!(tl.timeline.len(), 8, "the authored gesture is eight rows");
         assert!(tl.timeline.iter().all(|(_, d)| *d == 300), "eight rows of 300 ms");
@@ -1010,11 +964,7 @@ mod tests {
                 first_empty_hand = Some(tick);
             }
         }
-        assert_eq!(
-            first_empty_hand,
-            Some(release),
-            "the picture opens the hand at the tick the physics lets go"
-        );
+        assert_eq!(first_empty_hand, Some(release), "the picture opens the hand at the tick the physics lets go");
     }
 
     /// The cooked level, read the way the game reads it: a crown's
@@ -1022,8 +972,7 @@ mod tests {
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
 }

@@ -45,8 +45,7 @@ impl Catalog {
     pub const FILE: &'static str = "assets_cooked/levels.ron";
 
     pub fn load() -> Result<Self, String> {
-        let text = std::fs::read_to_string(Self::FILE)
-            .map_err(|e| format!("{}: {e}", Self::FILE))?;
+        let text = std::fs::read_to_string(Self::FILE).map_err(|e| format!("{}: {e}", Self::FILE))?;
         ron::from_str(&text).map_err(|e| format!("{}: {}", Self::FILE, e))
     }
 
@@ -107,22 +106,16 @@ pub fn slug_of<'a>(catalog: &'a Catalog, bundle: &Path) -> Option<&'a str> {
 /// not run as a guess (`api-parse-dont-validate`).
 pub fn bundle(args: &crate::config::Args, catalog: &Catalog) -> Result<Resolved, String> {
     if let Some(path) = &args.assets {
-        return Ok(Resolved {
-            path: path.clone(),
-            slug: slug_of(catalog, path).map(str::to_owned),
-        });
+        return Ok(Resolved { path: path.clone(), slug: slug_of(catalog, path).map(str::to_owned) });
     }
     let slug = match &args.level {
         Some(s) => s.clone(),
         None => catalog.default.clone(),
     };
-    catalog
-        .find(&slug)
-        .map(|l| Resolved { path: l.path.clone(), slug: Some(l.slug.clone()) })
-        .ok_or_else(|| {
-            let known: Vec<&str> = catalog.levels.iter().map(|l| l.slug.as_str()).collect();
-            format!("no level '{slug}' — the catalog knows: {}", known.join(", "))
-        })
+    catalog.find(&slug).map(|l| Resolved { path: l.path.clone(), slug: Some(l.slug.clone()) }).ok_or_else(|| {
+        let known: Vec<&str> = catalog.levels.iter().map(|l| l.slug.as_str()).collect();
+        format!("no level '{slug}' — the catalog knows: {}", known.join(", "))
+    })
 }
 
 #[cfg(test)]
@@ -157,13 +150,10 @@ mod tests {
     #[test]
     fn the_shipped_catalog_names_what_exists() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let text = std::fs::read_to_string(root.join(Catalog::FILE))
-            .expect("the shipped catalog is in the tree");
+        let text = std::fs::read_to_string(root.join(Catalog::FILE)).expect("the shipped catalog is in the tree");
         let catalog: Catalog = ron::from_str(&text).expect("it parses");
         assert!(!catalog.levels.is_empty(), "the game lists its levels");
-        let dflt = catalog
-            .find(&catalog.default)
-            .expect("the default is one of the listed levels");
+        let dflt = catalog.find(&catalog.default).expect("the default is one of the listed levels");
         assert!(root.join(&dflt.path).join("manifest.ron").is_file(), "the listed bundle is there");
         let mut listed: Vec<&str> = Vec::new();
         for level in &catalog.levels {
@@ -194,8 +184,8 @@ mod tests {
             let manifest = root.join(&level.path).join("manifest.ron");
             let text = std::fs::read_to_string(&manifest)
                 .unwrap_or_else(|e| panic!("{}: its bundle's manifest reads: {e}", level.slug));
-            let manifest: ll_cook::manifest::Manifest = ron::from_str(&text)
-                .unwrap_or_else(|e| panic!("{}: its bundle's manifest parses: {e}", level.slug));
+            let manifest: ll_cook::manifest::Manifest =
+                ron::from_str(&text).unwrap_or_else(|e| panic!("{}: its bundle's manifest parses: {e}", level.slug));
             assert_eq!(
                 manifest.level.name, level.name,
                 "{}: the catalog's name is the name the cooked bundle carries",
@@ -220,8 +210,7 @@ mod tests {
     #[test]
     fn the_catalogs_order_is_the_authored_order() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let text = std::fs::read_to_string(root.join(Catalog::FILE))
-            .expect("the shipped catalog is in the tree");
+        let text = std::fs::read_to_string(root.join(Catalog::FILE)).expect("the shipped catalog is in the tree");
         let catalog: Catalog = ron::from_str(&text).expect("it parses");
         authored_order(&catalog.levels).expect("the shipped catalog runs in the authored order");
 
@@ -233,10 +222,7 @@ mod tests {
             authored_order(&listed(&["ZARIA.01", "RAN.01", "ZARIA.02"])).is_err(),
             "one world's levels stand together, in their own order"
         );
-        assert!(
-            authored_order(&listed(&["ZARIA.02", "ZARIA.01"])).is_err(),
-            "inside a world the stage numbers rise"
-        );
+        assert!(authored_order(&listed(&["ZARIA.02", "ZARIA.01"])).is_err(), "inside a world the stage numbers rise");
         assert!(authored_order(&listed(&["ZARIA.1"])).is_err(), "the number is two digits, as the original wrote it");
         assert!(authored_order(&listed(&["ZARIA"])).is_err(), "an authored name carries its number");
         assert!(
@@ -269,14 +255,10 @@ mod tests {
                         level.slug
                     ));
                 };
-                let number: u32 = digits.parse().map_err(|e| {
-                    format!("{}: `{digits}` is no stage number: {e}", level.slug)
-                })?;
+                let number: u32 =
+                    digits.parse().map_err(|e| format!("{}: `{digits}` is no stage number: {e}", level.slug))?;
                 if digits.len() != 2 {
-                    return Err(format!(
-                        "{}: the stage number is two digits, as the original wrote it",
-                        level.slug
-                    ));
+                    return Err(format!("{}: the stage number is two digits, as the original wrote it", level.slug));
                 }
                 match group {
                     Some((same, last)) if same == world => {
@@ -321,10 +303,7 @@ mod tests {
         let by_slug = Args::parse_from(["ll-game", "--level", "zaria-01"]);
         assert_eq!(
             bundle(&by_slug, &cat).unwrap(),
-            Resolved {
-                path: PathBuf::from("assets_cooked/zaria-01"),
-                slug: Some("zaria-01".into()),
-            },
+            Resolved { path: PathBuf::from("assets_cooked/zaria-01"), slug: Some("zaria-01".into()) },
             "the ask by slug is the entry: its bundle AND its identity"
         );
         let quiet = Args::parse_from(["ll-game"]);
@@ -363,19 +342,10 @@ mod tests {
         ] {
             let args = Args::parse_from(["ll-game", "--assets", spelling]);
             let here = bundle(&args, &cat).expect("a raw bundle always loads");
+            assert_eq!(here.path, PathBuf::from(spelling), "the bundle opens exactly as the command spelled it");
+            assert_eq!(here.slug.as_deref(), Some("zaria-01"), "{spelling} stands on the level its directory names");
             assert_eq!(
-                here.path,
-                PathBuf::from(spelling),
-                "the bundle opens exactly as the command spelled it"
-            );
-            assert_eq!(
-                here.slug.as_deref(),
-                Some("zaria-01"),
-                "{spelling} stands on the level its directory names"
-            );
-            assert_eq!(
-                next(&cat, here.slug.as_deref().expect("a listed bundle has an identity"))
-                    .map(|l| l.slug.as_str()),
+                next(&cat, here.slug.as_deref().expect("a listed bundle has an identity")).map(|l| l.slug.as_str()),
                 Some("zaria-02"),
                 "and the chain answers the same for every spelling of it"
             );
@@ -402,10 +372,7 @@ mod tests {
         );
         assert!(next(&cat, "zaria-02").is_none(), "last has no next");
         assert!(next(&cat, "zaria-03").is_none(), "a slug the file does not name has no next");
-        assert!(
-            slug_of(&cat, Path::new("/tmp/raw-bundle")).is_none(),
-            "a raw bundle is not in the order at all"
-        );
+        assert!(slug_of(&cat, Path::new("/tmp/raw-bundle")).is_none(), "a raw bundle is not in the order at all");
     }
 
     /// The boundary refuses at every level of the file: a name the
@@ -414,9 +381,11 @@ mod tests {
     #[test]
     fn a_typo_anywhere_in_the_catalog_is_refused() {
         assert!(ron::from_str::<Catalog>(r#"Catalog(defaults: "zaria-01", levels: [])"#).is_err());
-        assert!(ron::from_str::<Catalog>(
-            r#"Catalog(default: "zaria-01", levels: [Level(slug: "s", name: "N", pathe: "x")])"#
-        )
-        .is_err());
+        assert!(
+            ron::from_str::<Catalog>(
+                r#"Catalog(default: "zaria-01", levels: [Level(slug: "s", name: "N", pathe: "x")])"#
+            )
+            .is_err()
+        );
     }
 }

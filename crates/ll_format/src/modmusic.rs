@@ -50,16 +50,8 @@ const WORD: usize = 2;
 
 /// The four-byte tag at 1080 names the channel count. Everything the
 /// shipped archive uses, and nothing else is claimed.
-const CHANNEL_TAG: [(&str, usize); 8] = [
-    ("M.K.", 4),
-    ("M!K!", 4),
-    ("FLT4", 4),
-    ("4CHN", 4),
-    ("6CHN", 6),
-    ("8CHN", 8),
-    ("CD81", 8),
-    ("OKTA", 8),
-];
+const CHANNEL_TAG: [(&str, usize); 8] =
+    [("M.K.", 4), ("M!K!", 4), ("FLT4", 4), ("4CHN", 4), ("6CHN", 6), ("8CHN", 8), ("CD81", 8), ("OKTA", 8)];
 
 /// One instrument's sample: the directory entry plus the bytes that
 /// actually exist for it.
@@ -261,10 +253,9 @@ const PTUNE: [[i32; 12]; 16] = [
 
 /// One sine sampled at 64 positions — the whole of ProTracker vibrato.
 const SIN64: [i32; 64] = [
-    0, 25, 50, 74, 98, 120, 142, 162, 180, 197, 212, 225, 236, 244, 250, 254, 255, 254, 250,
-    244, 236, 225, 212, 197, 180, 162, 142, 120, 98, 74, 50, 25, 0, -25, -50, -74, -98, -120,
-    -142, -162, -180, -197, -212, -225, -236, -244, -250, -254, -255, -254, -250, -244, -236,
-    -225, -212, -197, -180, -162, -142, -120, -98, -74, -50, -25,
+    0, 25, 50, 74, 98, 120, 142, 162, 180, 197, 212, 225, 236, 244, 250, 254, 255, 254, 250, 244, 236, 225, 212, 197,
+    180, 162, 142, 120, 98, 74, 50, 25, 0, -25, -50, -74, -98, -120, -142, -162, -180, -197, -212, -225, -236, -244,
+    -250, -254, -255, -254, -250, -244, -236, -225, -212, -197, -180, -162, -142, -120, -98, -74, -50, -25,
 ];
 
 /// The engine's sample-rate clock: the period the Amiga would run the
@@ -360,11 +351,7 @@ impl Voice {
 
     /// The finetune in force: the channel's own override first.
     fn fine_of(&self, m: &Module<'_>) -> u8 {
-        self.fine.unwrap_or(if self.sample > 0 {
-            m.samples[usize::from(self.sample) - 1].fine
-        } else {
-            0
-        })
+        self.fine.unwrap_or(if self.sample > 0 { m.samples[usize::from(self.sample) - 1].fine } else { 0 })
     }
 }
 
@@ -494,27 +481,27 @@ impl<'m> Player<'m> {
                     if self.tick != 0 {
                         self.slide_porta(c, e, u32::from(qq));
                     }
-                },
+                }
                 0x04 | 0x06 => {
                     self.vibrato(c);
                     if e == 0x06 && self.tick != 0 {
                         self.volume_slide(c, qq);
                     }
-                },
+                }
                 0x05 => {
                     if self.tick != 0 {
                         let speed = u32::from(self.voices[c].porta_speed);
                         self.slide_porta(c, 3, speed);
                         self.volume_slide(c, qq);
                     }
-                },
-                0x09 => {},
+                }
+                0x09 => {}
                 0x0A => {
                     if self.tick != 0 {
                         self.volume_slide(c, qq);
                     }
-                },
-                0x0C => {},
+                }
+                0x0C => {}
                 0x0E => match qq >> 4 {
                     0x09 => {
                         let every = usize::from(qq & 0x0F);
@@ -526,11 +513,11 @@ impl<'m> Player<'m> {
                         {
                             self.voices[c].pos = 0;
                         }
-                    },
+                    }
                     0x0C if self.tick == usize::from(qq & 0x0F) => self.voices[c].cut = true,
-                    _ => {}, // 1,2,5,6,A,B,D,E all fired at tick 0
+                    _ => {} // 1,2,5,6,A,B,D,E all fired at tick 0
                 },
-                _ => {},
+                _ => {}
             }
         }
 
@@ -552,8 +539,7 @@ impl<'m> Player<'m> {
             if period == 0 {
                 // An instrument change alone only re-tunes the NEXT note.
                 let authored = i32::from(self.m.samples[usize::from(instrument) - 1].volume);
-                self.voices[c].volume =
-                    u8::try_from(if authored == 0 { MAX_VOL } else { authored }).unwrap_or(64);
+                self.voices[c].volume = u8::try_from(if authored == 0 { MAX_VOL } else { authored }).unwrap_or(64);
             }
         }
         if effect == 0x04 {
@@ -590,11 +576,7 @@ impl<'m> Player<'m> {
         // delayed one kicks the voice now; 1/2 kick at the OLD period.
         if period > 0 {
             let index = note_index(period);
-            let tuned = if index >= 0 {
-                note_period(index, self.voices[c].fine_of(self.m))
-            } else {
-                period
-            };
+            let tuned = if index >= 0 { note_period(index, self.voices[c].fine_of(self.m)) } else { period };
             if effect == 3 || effect == 5 {
                 self.voices[c].target = tuned;
                 self.voices[c].porta = 3;
@@ -624,14 +606,14 @@ impl<'m> Player<'m> {
                         v.period = (v.period - i32::from(q & 0x0F)).max(32);
                         v.inc = period_inc(v.period);
                     }
-                },
+                }
                 0x02 => {
                     let v = &mut self.voices[c];
                     if v.period != 0 {
                         v.period += i32::from(q & 0x0F);
                         v.inc = period_inc(v.period);
                     }
-                },
+                }
                 0x05 => self.voices[c].fine = Some(q & 0x0F),
                 0x06 => {
                     // Pattern loop at row 0: jump back x positions. No
@@ -639,21 +621,21 @@ impl<'m> Player<'m> {
                     if self.row == 0 && q & 0x0F != 0 {
                         self.order = self.order.saturating_sub(usize::from(q & 0x0F));
                     }
-                },
+                }
                 0x0A => {
                     let v = &mut self.voices[c];
                     v.volume = (i32::from(v.volume) + i32::from(q & 0x0F)).clamp(0, MAX_VOL) as u8;
-                },
+                }
                 0x0B => {
                     let v = &mut self.voices[c];
                     v.volume = (i32::from(v.volume) - i32::from(q & 0x0F)).clamp(0, MAX_VOL) as u8;
-                },
+                }
                 // EE: the Amiga infinite-row loop. The row re-arms at
                 // every tick 0 it runs, so it holds until an EE0 or the
                 // row itself changes — exactly how the original's own
                 // player treats it.
                 0x0E if q & 0x0F != 0 => self.row_repeat = usize::from(q & 0x0F),
-                _ => {},
+                _ => {}
             }
         }
         if effect == 0x0C {
@@ -695,11 +677,7 @@ impl<'m> Player<'m> {
         }
         let step = i32::try_from(step).unwrap();
         let going_up = effect == 1 || (effect == 3 && v.period > v.target);
-        v.period = if going_up {
-            (v.period - step).max(v.target)
-        } else {
-            (v.period + step).min(v.target)
-        };
+        v.period = if going_up { (v.period - step).max(v.target) } else { (v.period + step).min(v.target) };
         v.inc = period_inc(v.period);
     }
 
@@ -954,10 +932,7 @@ mod tests {
         bytes[HEADER + at + 2] = 0x9A; // instrument low nibble | effect
         bytes[HEADER + at + 3] = 0x34;
         let m = Module::parse(&bytes).unwrap();
-        assert_eq!(
-            m.note(0, 2, 1),
-            Note { period: 0x1C0, instrument: 9, effect: 0xA, param: 0x34 }
-        );
+        assert_eq!(m.note(0, 2, 1), Note { period: 0x1C0, instrument: 9, effect: 0xA, param: 0x34 });
         assert_eq!(m.note(0, 0, 0), Note { period: 0, instrument: 0, effect: 0, param: 0 });
     }
 
@@ -990,11 +965,7 @@ mod tests {
     /// Build a 4-channel module: the given positions over the given
     /// patterns (cells in row order, short patterns padded to 64 rows),
     /// samples with their loop lengths, default volume 64.
-    fn played(
-        positions: &[u8],
-        patterns: &[&[[u8; 4]]],
-        samples: &[(&[u8], usize)],
-    ) -> Vec<u8> {
+    fn played(positions: &[u8], patterns: &[&[[u8; 4]]], samples: &[(&[u8], usize)]) -> Vec<u8> {
         let npat = patterns.len();
         let body: usize = samples.iter().map(|(s, _)| s.len()).sum();
         let mut b = vec![0u8; HEADER + npat * 4 * 256 + body];
@@ -1015,9 +986,7 @@ mod tests {
             let words = u16::try_from(s.len() / WORD).unwrap().to_be_bytes();
             b[rec + 22..rec + 24].copy_from_slice(&words);
             b[rec + 25] = 64;
-            b[rec + 28..rec + 30].copy_from_slice(
-                &u16::try_from(loop_len / WORD).unwrap().to_be_bytes(),
-            );
+            b[rec + 28..rec + 30].copy_from_slice(&u16::try_from(loop_len / WORD).unwrap().to_be_bytes());
             b[off..off + s.len()].copy_from_slice(s);
             off += s.len();
         }

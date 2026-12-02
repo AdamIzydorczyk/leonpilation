@@ -34,24 +34,15 @@ pub enum CookError {
 
 /// Reads a whole file from disk with context for the error message.
 pub fn read_file(path: &Path) -> Result<Vec<u8>, CookError> {
-    std::fs::read(path).map_err(|e| CookError::Io {
-        path: path.display().to_string(),
-        source: e,
-    })
+    std::fs::read(path).map_err(|e| CookError::Io { path: path.display().to_string(), source: e })
 }
 
 /// Writes bytes to `dest`, creating parent directories.
 pub fn write_bytes(dest: &Path, bytes: &[u8]) -> Result<(), CookError> {
     if let Some(parent) = dest.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| CookError::Io {
-            path: parent.display().to_string(),
-            source: e,
-        })?;
+        std::fs::create_dir_all(parent).map_err(|e| CookError::Io { path: parent.display().to_string(), source: e })?;
     }
-    std::fs::write(dest, bytes).map_err(|e| CookError::Io {
-        path: dest.display().to_string(),
-        source: e,
-    })
+    std::fs::write(dest, bytes).map_err(|e| CookError::Io { path: dest.display().to_string(), source: e })
 }
 
 /// Decode a text record: UTF-8 when valid, otherwise a byte-preserving
@@ -72,12 +63,7 @@ pub fn decode_text(bytes: &[u8]) -> String {
 /// scripts are only unique inside their leaf (the original joins
 /// LEAF → SCRIPT → ART): both the SEP and the LICHA leaf of ZARIA.01
 /// carry `MOVE.SEQ`, and a flat scan picks the wrong creature.
-pub fn find_leaf_record(
-    container: &Container<'_>,
-    block: &str,
-    leaf: &str,
-    record: &str,
-) -> Result<Slot, CookError> {
+pub fn find_leaf_record(container: &Container<'_>, block: &str, leaf: &str, record: &str) -> Result<Slot, CookError> {
     let top = container
         .find(block)
         .filter(|s| s.id == 2)
@@ -106,11 +92,7 @@ pub fn owning_leaf(container: &Container<'_>, block: &str, record: &str) -> Opti
     None
 }
 
-pub fn find_record(
-    container: &Container<'_>,
-    block: &str,
-    record: &str,
-) -> Result<Slot, CookError> {
+pub fn find_record(container: &Container<'_>, block: &str, record: &str) -> Result<Slot, CookError> {
     if let Some(slot) = container.find(record) {
         return Ok(slot.clone());
     }
@@ -146,19 +128,12 @@ pub fn find_record(
     Err(CookError::NotFound { what: format!("record {record} (block {block})") })
 }
 
-fn search_block(
-    container: &Container<'_>,
-    parent: &Slot,
-    record: &str,
-    depth: u32,
-) -> Result<Option<Slot>, CookError> {
+fn search_block(container: &Container<'_>, parent: &Slot, record: &str, depth: u32) -> Result<Option<Slot>, CookError> {
     let recs = container.block(parent).map_err(|e| CookError::Format {
         what: parent.name.as_deref().unwrap_or("?").to_owned(),
         message: e.to_string(),
     })?;
-    let found = recs
-        .iter()
-        .find(|r| r.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(record)));
+    let found = recs.iter().find(|r| r.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(record)));
     if let Some(rec) = found {
         return Ok(Some(rec.clone()));
     }
@@ -174,8 +149,7 @@ fn search_block(
 
 /// Payload bytes for a located slot.
 pub fn payload<'a>(container: &'a Container<'_>, slot: &Slot) -> Result<&'a [u8], CookError> {
-    container.payload(slot).map_err(|e| CookError::Format {
-        what: slot.name.clone().unwrap_or_default(),
-        message: e.to_string(),
-    })
+    container
+        .payload(slot)
+        .map_err(|e| CookError::Format { what: slot.name.clone().unwrap_or_default(), message: e.to_string() })
 }

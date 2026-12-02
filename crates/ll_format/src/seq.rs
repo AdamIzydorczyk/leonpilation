@@ -126,8 +126,7 @@ impl<'a> SeqBlob<'a> {
         }
 
         let mut chunks = Vec::new();
-        let carries_art = !(flags.contains(ElementFlags::HAS_SHAPE)
-            && !flags.contains(ElementFlags::HAS_PATCH));
+        let carries_art = !(flags.contains(ElementFlags::HAS_SHAPE) && !flags.contains(ElementFlags::HAS_PATCH));
         if carries_art && chunk_count >= 0 {
             for _ in 0..=chunk_count {
                 let len = cur.u16()? as usize;
@@ -139,11 +138,7 @@ impl<'a> SeqBlob<'a> {
 
         let anchor = if ax == ANCHOR_NONE { None } else { Some([ax as i32, ay as i32]) };
         let anchor2 = if a2x == ANCHOR_NONE { None } else { Some([a2x as i32, a2y as i32]) };
-        let codec = if flags.contains(ElementFlags::CODEC_DC80) {
-            RowCodec::Dc80
-        } else {
-            RowCodec::D9b8
-        };
+        let codec = if flags.contains(ElementFlags::CODEC_DC80) { RowCodec::Dc80 } else { RowCodec::D9b8 };
 
         Ok(SeqFrame {
             width: chunk_count as i32 * CHUNK_WIDTH as i32 + tail_width as i32,
@@ -176,12 +171,7 @@ impl<'a> SeqBlob<'a> {
         }
         let width = frame.width.max(0) as usize;
         if width == 0 || height == 0 {
-            return Ok(RasterFrame {
-                width,
-                height,
-                indices: Vec::new(),
-                mask: Vec::new(),
-            });
+            return Ok(RasterFrame { width, height, indices: Vec::new(), mask: Vec::new() });
         }
         let mut indices = vec![0u8; width * height];
         let mut mask = vec![0u8; width * height];
@@ -216,27 +206,21 @@ impl<'a> SeqBlob<'a> {
     /// skipped. Only meaningful when the frame carries margins.
     pub fn solid_spans(frame: &SeqFrame) -> impl Iterator<Item = (usize, usize, usize)> {
         let width = frame.width.max(0);
-        frame
-            .left_margins
-            .clone()
-            .unwrap_or_default()
-            .into_iter()
-            .enumerate()
-            .filter_map(move |(row, lm)| {
-                if lm == 0xFF {
-                    return None;
-                }
-                let rm = frame.right_margins.as_ref()?.get(row).copied()?;
-                if rm == 0xFF {
-                    return None;
-                }
-                let x0 = lm as i32;
-                let x1 = width - 1 - rm as i32;
-                if x1 < x0 {
-                    return None;
-                }
-                Some((row, x0 as usize, x1 as usize))
-            })
+        frame.left_margins.clone().unwrap_or_default().into_iter().enumerate().filter_map(move |(row, lm)| {
+            if lm == 0xFF {
+                return None;
+            }
+            let rm = frame.right_margins.as_ref()?.get(row).copied()?;
+            if rm == 0xFF {
+                return None;
+            }
+            let x0 = lm as i32;
+            let x1 = width - 1 - rm as i32;
+            if x1 < x0 {
+                return None;
+            }
+            Some((row, x0 as usize, x1 as usize))
+        })
     }
 
     /// The lowest solid row index ("foot line") derived from shape margins,
@@ -259,13 +243,11 @@ fn paint(indices: &mut [u8], mask: &mut [u8], w: usize, px: isize, py: usize, v:
 
 fn annotate(e: FormatError, at: usize, frame: u32) -> FormatError {
     match e {
-        FormatError::Truncated { want, at: _, have } => {
-            FormatError::Malformed {
-                what: "seq element",
-                at,
-                reason: format!("frame {frame}: truncated, wanted {want} bytes, had {have}"),
-            }
-        }
+        FormatError::Truncated { want, at: _, have } => FormatError::Malformed {
+            what: "seq element",
+            at,
+            reason: format!("frame {frame}: truncated, wanted {want} bytes, had {have}"),
+        },
         FormatError::Malformed { what, at: _, reason } => {
             FormatError::Malformed { what, at, reason: format!("frame {frame}: {reason}") }
         }
@@ -305,11 +287,7 @@ fn decode_dc80(chunk: &[u8]) -> Result<Vec<DecodedRow>> {
         let at = cur.pos();
         let header = cur.u8()?;
         if header & 0x80 == 0 {
-            return Err(FormatError::Malformed {
-                what: "seq row header",
-                at,
-                reason: "missing high bit".into(),
-            });
+            return Err(FormatError::Malformed { what: "seq row header", at, reason: "missing high bit".into() });
         }
         let len = (header & 0x7F) as usize;
         let content = cur.bytes(len).map_err(|e| at_err(e, at))?;
@@ -407,11 +385,7 @@ fn decode_d9b8(chunk: &[u8]) -> Result<Vec<DecodedRow>> {
         let at = cur.pos();
         let header = cur.u8()?;
         if header & 0x80 == 0 {
-            return Err(FormatError::Malformed {
-                what: "seq row header",
-                at,
-                reason: "missing high bit".into(),
-            });
+            return Err(FormatError::Malformed { what: "seq row header", at, reason: "missing high bit".into() });
         }
         let len = (header & 0x7F) as usize;
         let content = cur.bytes(len).map_err(|e| at_err(e, at))?;
@@ -430,11 +404,7 @@ fn decode_d9b8(chunk: &[u8]) -> Result<Vec<DecodedRow>> {
                     });
                 }
                 if q.len() < cnt as usize {
-                    return Err(FormatError::Malformed {
-                        what: "seq copy run",
-                        at,
-                        reason: "run exceeds row".into(),
-                    });
+                    return Err(FormatError::Malformed { what: "seq copy run", at, reason: "run exceeds row".into() });
                 }
                 row.ops.push(PatchOp::Copy(q[..cnt as usize].to_vec()));
                 q = &q[cnt as usize..];

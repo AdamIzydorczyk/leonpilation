@@ -41,11 +41,7 @@ fn main() {
             for (state, f) in here {
                 rows += 1;
                 printed += 1;
-                let tail = if f.directives.is_empty() {
-                    String::new()
-                } else {
-                    format!(",{}", f.directives.join(","))
-                };
+                let tail = if f.directives.is_empty() { String::new() } else { format!(",{}", f.directives.join(",")) };
                 println!(
                     "{leaf_name}/{name} [{}] s {} {},{}{tail}",
                     script.states[state].name,

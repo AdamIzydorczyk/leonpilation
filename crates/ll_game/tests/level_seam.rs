@@ -27,9 +27,8 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
     let _ = std::fs::remove_dir_all(&staged);
     let bundles = staged.join("assets_cooked");
     std::fs::create_dir_all(&bundles).expect("a staged tree");
-    let laws =
-        ll_cook::bake_laws::BakeLaws::load(&common::carried("assets_cooked/bake_laws.ron"))
-            .expect("the shipped law file loads");
+    let laws = ll_cook::bake_laws::BakeLaws::load(&common::carried("assets_cooked/bake_laws.ron"))
+        .expect("the shipped law file loads");
     ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
         data: &data,
         originals: &common::carried("data/original"),
@@ -40,8 +39,7 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
     })
     .expect("ZARIA.02 cooks like any level");
     // The one catalog entry: the shipped catalog, one line added.
-    let shipped =
-        std::fs::read_to_string(root.join("assets_cooked/levels.ron")).expect("the shipped catalog");
+    let shipped = std::fs::read_to_string(root.join("assets_cooked/levels.ron")).expect("the shipped catalog");
     let listed = shipped.replace(
         "    ],\n)",
         "        Level(slug: \"zaria-02\", name: \"ZARIA.02\", path: \"assets_cooked/zaria-02\"),\n    ],\n)",
@@ -68,10 +66,7 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
         .filter(|line| line.contains("ll_game"))
         .map(|line| line.splitn(2, "] ").last().unwrap_or(line).to_owned())
         .collect();
-    assert!(
-        out.status.success(),
-        "the new level loads and frames: {log:?}"
-    );
+    assert!(out.status.success(), "the new level loads and frames: {log:?}");
     assert!(
         log.iter().any(|l| l.starts_with("loaded level ZARIA.02")),
         "the game never heard of zaria-02, and the one entry carried it anyway: {log:?}"

@@ -17,11 +17,11 @@ use std::time::Instant;
 
 use ll_render::TexId;
 
+use crate::App;
 use crate::films;
 use crate::inputs::Script;
 use crate::menu;
 use crate::world::World;
-use crate::App;
 
 /// The run: the window side (`app`), the level it plays (`world`),
 /// and the state of the run itself (`run`) — the player's held keys
@@ -124,10 +124,7 @@ pub(crate) enum RunState {
     /// of every authored cut, the title card's exactly (no
     /// seen-first beat: these open the game, they do not follow a
     /// fight). When the queue runs out the menu takes the window.
-    BootScreens {
-        queue: Vec<std::path::PathBuf>,
-        film: Option<films::FilmPlayer>,
-    },
+    BootScreens { queue: Vec<std::path::PathBuf>, film: Option<films::FilmPlayer> },
     /// The menu owns the window, before the first level and between
     /// them (see [`MenuFrame`] and the `menu` module): the list is
     /// the catalog, and keys mean the selection, not the world.

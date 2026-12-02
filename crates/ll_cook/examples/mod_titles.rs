@@ -29,12 +29,7 @@ fn main() {
         }
         let raw = c.payload(slot).unwrap();
         match modmusic::Module::parse(raw) {
-            Ok(m) => rows.push((
-                name,
-                m.title.trim().to_string(),
-                m.channels,
-                m.positions.len(),
-            )),
+            Ok(m) => rows.push((name, m.title.trim().to_string(), m.channels, m.positions.len())),
             Err(e) => rows.push((name, format!("<not a module this player reads: {e}>"), 0, 0)),
         }
     }

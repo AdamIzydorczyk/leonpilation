@@ -31,11 +31,7 @@ fn main() {
                     .collect::<Vec<_>>()
             })
             .collect();
-        let seqs: Vec<String> = recs
-            .iter()
-            .filter_map(|r| r.name.clone())
-            .filter(|n| n.ends_with(".SEQ"))
-            .collect();
+        let seqs: Vec<String> = recs.iter().filter_map(|r| r.name.clone()).filter(|n| n.ends_with(".SEQ")).collect();
         println!("LEAF {name}\n  movs: {}\n  seqs: {}", arts.join(", "), seqs.join(", "));
     }
 }

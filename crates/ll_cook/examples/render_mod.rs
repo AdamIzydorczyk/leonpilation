@@ -22,9 +22,7 @@ fn main() {
     let out = args.next().unwrap_or_else(|| "/tmp/opencode/tune.wav".to_string());
     let bytes = std::fs::read(&path).unwrap();
     let c = Container::parse(&bytes).unwrap();
-    let slot = c
-        .find(&record)
-        .unwrap_or_else(|| panic!("{record} is not in {}", path));
+    let slot = c.find(&record).unwrap_or_else(|| panic!("{record} is not in {}", path));
     let raw = c.payload(slot).unwrap();
     let module = modmusic::Module::parse(raw).unwrap_or_else(|e| panic!("{record}: {e}"));
     let song = modmusic::render(&module);

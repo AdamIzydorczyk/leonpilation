@@ -1,0 +1,10 @@
+# One pinned style for the whole workspace. The decision and its
+# measured numbers are dated in docs/JOURNAL.md (2026-12-02, the
+# formatter): the house style is not rustfmt's at any width, and of
+# the widths measured, this one is the only whose reformat cannot
+# grow a file — the size ratchet in scripts/size-budget.tsv ratchets
+# down only. The user chose it on 2026-12-02; a check-only leg in
+# scripts/accept.sh enforces it (there is no CI here).
+# edition is taken from Cargo.toml; only stable rustfmt options.
+max_width = 120
+use_small_heuristics = "Max"

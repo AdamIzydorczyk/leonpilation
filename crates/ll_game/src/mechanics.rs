@@ -58,12 +58,12 @@
 
 use ll_cook::manifest::{PlacedObject, PointI32 as Point, SpriteSheet, frame_at};
 
-use crate::playback;
 use crate::assets::LevelAssets;
-use crate::lion::{Facing, Lion, Water, MAX_WATER_BOXES};
-use crate::sound;
 use crate::items::{Inventory, ItemKind};
+use crate::lion::{Facing, Lion, MAX_WATER_BOXES, Water};
+use crate::playback;
 use crate::rows::TIME_FEED_SCALE;
+use crate::sound;
 use crate::terrain::{Terrain, Wall};
 
 /// A released boulder's rate along the ground. `A_GO` is authored
@@ -325,7 +325,11 @@ impl Waterfall {
     /// that falls, and the column a boulder has to lie across. Where
     /// the level drew it as only the flow (`SPLYW`), that is the
     /// column. Without either there is no waterfall to cut.
-    pub fn from_members(members: &[usize], placed: &[PlacedObject], boxes: impl Fn(usize) -> Option<(f32, f32, f32, f32)>) -> Option<Self> {
+    pub fn from_members(
+        members: &[usize],
+        placed: &[PlacedObject],
+        boxes: impl Fn(usize) -> Option<(f32, f32, f32, f32)>,
+    ) -> Option<Self> {
         let header = members.iter().find_map(|&i| placed[i].group)?;
         let stream = members
             .iter()
@@ -374,8 +378,7 @@ impl Waterfall {
     /// tuned from the command line (`--water-speed`).
     pub fn step(&mut self, dt: f32, speed_px_per_s: f32) {
         if self.flowing {
-            self.scroll =
-                (self.scroll + dt * speed_px_per_s) % COLUMN_PATTERN_PX.max(1) as f32;
+            self.scroll = (self.scroll + dt * speed_px_per_s) % COLUMN_PATTERN_PX.max(1) as f32;
         }
     }
 
@@ -414,11 +417,7 @@ impl Waterfall {
             return false;
         }
         self.flowing = false;
-        log::info!(
-            "waterfall at ({},{}) closed: its column, flow and splash stop",
-            self.header.x,
-            self.header.y
-        );
+        log::info!("waterfall at ({},{}) closed: its column, flow and splash stop", self.header.x, self.header.y);
         true
     }
 }
@@ -491,9 +490,7 @@ impl Boulder {
             .find(|a| a.state == STAND_STATE)
             .or_else(|| obj.anims.iter().find(|a| a.state == HELD_STATE))?;
         let sheet = sheets.iter().find(|s| s.name == stand.sheet)?;
-        let frame = frame_at(&stand.timeline, 0)
-            .unwrap_or((stand.frame as usize, false))
-            .0;
+        let frame = frame_at(&stand.timeline, 0).unwrap_or((stand.frame as usize, false)).0;
         let frame = sheet.frames.get(frame)?;
         Some((frame.w, frame.h))
     }
@@ -510,9 +507,7 @@ impl Boulder {
         }
         let held = obj.anims.iter().position(|a| a.state == HELD_STATE)?;
         let target = obj.params[0] as f32;
-        let floor = terrain
-            .surface_below(target, 0.0, world_h)
-            .map_or(world_h, |(_, y)| y);
+        let floor = terrain.surface_below(target, 0.0, world_h).map_or(world_h, |(_, y)| y);
         let mut this = Self {
             src_index,
             x: obj.pos.x as f32,
@@ -560,12 +555,7 @@ impl Boulder {
         };
         self.state = next;
         self.released = true;
-        log::debug!(
-            "boulder at ({}) released into {}, to stop at x {}",
-            self.x,
-            obj.anims[next].state,
-            self.target
-        );
+        log::debug!("boulder at ({}) released into {}, to stop at x {}", self.x, obj.anims[next].state, self.target);
         true
     }
 
@@ -714,12 +704,7 @@ impl Boulder {
     /// (see `Terrain::wall_ahead`: a wall answers only a band that truly
     /// overlaps it).
     pub fn side_walls(&self, obj: &PlacedObject) -> Option<Vec<Wall>> {
-        if obj
-            .anims
-            .get(self.state)
-            .and_then(|a| solid_word(a.solid.as_deref()))
-            != Some(true)
-        {
+        if obj.anims.get(self.state).and_then(|a| solid_word(a.solid.as_deref())) != Some(true) {
             return None;
         }
         let top = self.foot_y - self.h;
@@ -737,7 +722,6 @@ impl Boulder {
             .and_then(|(t, _)| obj.anims.iter().position(|a| a.state == *t))
     }
 }
-
 
 /// The lion's use key (`X`) put to work on the level's machinery: the
 /// tool in the slot goes against the ONE boulder he is standing at — on
@@ -761,8 +745,7 @@ pub(crate) fn start_pry(
         .filter(|b| {
             // Only a stone that authored a switch answers: the lion is
             // answering that switch, not pushing any rock it walks into.
-            b.held() && level.manifest.objects.get(b.src_index)
-                .is_some_and(|o| Boulder::waits_for(o).is_some())
+            b.held() && level.manifest.objects.get(b.src_index).is_some_and(|o| Boulder::waits_for(o).is_some())
         })
         .filter_map(|b| b.pry_reach(lion.x, lion.y, facing_left).map(|r| (b, r)))
         .min_by(|a, b| a.1.total_cmp(&b.1))
@@ -775,10 +758,7 @@ pub(crate) fn start_pry(
     // The stick is the tool for this: it is the one of the lion's kit
     // whose authored group is a thing you put against a stone.
     if inventory.selected() != Some(ItemKind::Stick) {
-        log::debug!(
-            "{} is not the tool for a boulder",
-            inventory.selected().map_or("nothing", ItemKind::label)
-        );
+        log::debug!("{} is not the tool for a boulder", inventory.selected().map_or("nothing", ItemKind::label));
         return None;
     }
     let (bx, by) = (b.x, b.foot_y);
@@ -802,11 +782,7 @@ pub(crate) fn start_pry(
 /// `Lion::dive_carry_to` carries a body taken in there down to that pool
 /// instead of holding it in mid-air. A fall whose stone has been planted
 /// runs no water and offers no box. See `Water::extra`.
-pub(crate) fn water_this_tick(
-    authored: Option<Water>,
-    pool: &Option<Supply>,
-    falls: &[Waterfall],
-) -> Option<Water> {
+pub(crate) fn water_this_tick(authored: Option<Water>, pool: &Option<Supply>, falls: &[Waterfall]) -> Option<Water> {
     let mut w = authored?;
     let Some(surface) = pool.as_ref().map(|p| p.top) else {
         return Some(w);
@@ -835,7 +811,6 @@ pub(crate) fn water_this_tick(
     }
     Some(w)
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -921,7 +896,8 @@ mod tests {
             damage: None,
             energy: None,
             power: None,
-            sound: None,            physics: Some(ll_cook::manifest::ObjectPhysics {
+            sound: None,
+            physics: Some(ll_cook::manifest::ObjectPhysics {
                 accel: [0.0, 0.0],
                 cap: [12.0, 1.0],
                 gravity: [-70.0, 70.0],
@@ -948,7 +924,8 @@ mod tests {
             damage: None,
             energy: None,
             power: None,
-            sound: None,            physics: None,
+            sound: None,
+            physics: None,
             group: None,
             attached_to: None,
             plane: None,
@@ -960,30 +937,27 @@ mod tests {
     /// header at (1190,600): column, flow, splash.
     fn fall_members(header: (i32, i32)) -> Vec<PlacedObject> {
         let (hx, hy) = header;
-        [
-            (STREAM_KIND, (hx + 84, hy - 299)),
-            (FLOW_KIND, (hx + 64, hy - 315)),
-            (SPLASH_KIND, (hx + 36, hy)),
-        ]
-        .into_iter()
-        .map(|(kind, (x, y))| PlacedObject {
-            kind: kind.into(),
-            pos: pt(x, y),
-            raw: false,
-            collision: vec![],
-            anims: vec![anim(FLOW_STATE, "splyw_splyw", false, (0..4).map(|f| (f, 200, false)).collect())],
-            bounds: None,
-            scope: vec![],
-            damage: None,
-            energy: None,
-            power: None,
-            sound: None,            physics: None,
-            group: Some(pt(hx, hy)),
-            attached_to: None,
-            plane: None,
-            params: vec![],
-        })
-        .collect()
+        [(STREAM_KIND, (hx + 84, hy - 299)), (FLOW_KIND, (hx + 64, hy - 315)), (SPLASH_KIND, (hx + 36, hy))]
+            .into_iter()
+            .map(|(kind, (x, y))| PlacedObject {
+                kind: kind.into(),
+                pos: pt(x, y),
+                raw: false,
+                collision: vec![],
+                anims: vec![anim(FLOW_STATE, "splyw_splyw", false, (0..4).map(|f| (f, 200, false)).collect())],
+                bounds: None,
+                scope: vec![],
+                damage: None,
+                energy: None,
+                power: None,
+                sound: None,
+                physics: None,
+                group: Some(pt(hx, hy)),
+                attached_to: None,
+                plane: None,
+                params: vec![],
+            })
+            .collect()
     }
 
     /// A member's box exactly as it is drawn: the placement point moved
@@ -998,12 +972,7 @@ mod tests {
             FLOW_KIND => (74, 42),
             _ => (132, 85),
         };
-        (
-            o.pos.x as f32 + 1.0,
-            o.pos.y as f32 + 1.0,
-            w as f32,
-            h as f32,
-        )
+        (o.pos.x as f32 + 1.0, o.pos.y as f32 + 1.0, w as f32, h as f32)
     }
 
     /// The cliff head exactly as ZARIA.01 draws it: the steps down from
@@ -1058,10 +1027,7 @@ mod tests {
         }
         // The lion's authored start (50,640) is nowhere near any of them:
         // the level's falls are not heard from where the level begins.
-        let nearest = all
-            .iter()
-            .map(|f| f.water_distance(50.0, 640.0))
-            .fold(f32::MAX, f32::min);
+        let nearest = all.iter().map(|f| f.water_distance(50.0, 640.0)).fold(f32::MAX, f32::min);
         assert!(nearest > 900.0, "the start is {nearest:.0} px from any water");
     }
 
@@ -1084,17 +1050,15 @@ mod tests {
 
     /// The three falls of the level, as the group headers place them.
     fn falls() -> Vec<Waterfall> {
-        let placed: Vec<PlacedObject> = [(992, 610), (1090, 610), (1190, 600)]
-            .into_iter()
-            .flat_map(fall_members)
-            .collect();
+        let placed: Vec<PlacedObject> =
+            [(992, 610), (1090, 610), (1190, 600)].into_iter().flat_map(fall_members).collect();
         placed
             .chunks(3)
             .enumerate()
             .map(|(g, _)| {
                 let members: Vec<usize> = (g * 3..g * 3 + 3).collect();
                 Waterfall::from_members(&members, &placed, |i| Some(fall_box(&placed[i])))
-                .expect("a group with its flow member")
+                    .expect("a group with its flow member")
             })
             .collect()
     }
@@ -1183,8 +1147,7 @@ mod tests {
     /// `kamien_k1` as the cook packed it: one stone in eight poses, each
     /// frame its own size — 62×48 at rest, up to 64×58 mid-roll.
     fn kamien_sheet() -> SpriteSheet {
-        let boxes: [(u32, u32); 8] =
-            [(62, 48), (58, 58), (60, 56), (64, 48), (58, 54), (54, 58), (60, 50), (62, 48)];
+        let boxes: [(u32, u32); 8] = [(62, 48), (58, 58), (60, 56), (64, 48), (58, 54), (54, 58), (60, 50), (62, 48)];
         SpriteSheet {
             name: "kamien_k1".into(),
             png: "sheets/kamien_k1.png".into(),
@@ -1210,11 +1173,7 @@ mod tests {
         let obj = boulder_obj();
         let sheets = [kamien_sheet()];
         let (w, h) = Boulder::standing_box(&obj, &sheets).expect("its standing pose");
-        assert_eq!(
-            (w, h),
-            (62, 48),
-            "the stone's rest pose, not the tallest of its rolling poses"
-        );
+        assert_eq!((w, h), (62, 48), "the stone's rest pose, not the tallest of its rolling poses");
 
         // …and that is the body it presents: a lion standing on it is on
         // the stone he can see, not a few px of air above it.
@@ -1251,10 +1210,7 @@ mod tests {
         assert!(settle(&mut b, &obj, &t), "it comes to rest in its notch");
         let faces = b.side_walls(&obj).expect("seated: `A_STAND` writes SOLID");
         assert_eq!(faces.len(), 2, "both of its sides");
-        assert!(
-            faces.iter().all(|w| (w.bottom - b.foot_y).abs() < 0.01),
-            "each face runs down to its feet"
-        );
+        assert!(faces.iter().all(|w| (w.bottom - b.foot_y).abs() < 0.01), "each face runs down to its feet");
         let stand = obj.anims.iter().position(|a| a.state == STAND_STATE).unwrap();
         obj.anims[stand].solid = None;
         assert!(b.side_walls(&obj).is_none(), "the word is the authority, not the shape");
@@ -1322,23 +1278,17 @@ mod tests {
         let mut all = falls();
         assert_eq!(all.len(), 3, "the level's three waterfalls");
         let mut closed = Vec::new();
-        for (i, (x, y, stop, sheet)) in [
-            (1360, 250, 1308, "kamien_k1"),
-            (1420, 200, 1218, "kamien_k2"),
-            (1460, 150, 1115, "kamien_k3"),
-        ]
-        .into_iter()
-        .enumerate()
+        for (i, (x, y, stop, sheet)) in
+            [(1360, 250, 1308, "kamien_k1"), (1420, 200, 1218, "kamien_k2"), (1460, 150, 1115, "kamien_k3")]
+                .into_iter()
+                .enumerate()
         {
             let obj = boulder_like(x, y, stop, sheet);
             let mut b = Boulder::from_placed(i, &obj, (58, 58), &t, 700.0).unwrap();
             assert!(b.release(&obj));
             assert!(settle(&mut b, &obj, &t), "boulder {i} comes to rest");
             assert_eq!(b.x, stop as f32, "boulder {i} stops at its own x");
-            assert!(
-                t.support(b.x, b.foot_y, 0.5).is_some(),
-                "boulder {i} stands on the rock at its stop x"
-            );
+            assert!(t.support(b.x, b.foot_y, 0.5).is_some(), "boulder {i} stands on the rock at its stop x");
             let closed_by: Vec<usize> =
                 all.iter().enumerate().filter(|(_, f)| f.plugged_by(&b)).map(|(j, _)| j).collect();
             assert_eq!(closed_by.len(), 1, "boulder {i} closes exactly one waterfall");
@@ -1355,17 +1305,14 @@ mod tests {
         // The level's three boulders, each on its own step of the cliff
         // head: standing at one must never put the other two in reach.
         let t = terrain();
-        let stones: Vec<Boulder> = [
-            (1360, 250, 1308, "kamien_k1"),
-            (1420, 200, 1218, "kamien_k2"),
-            (1460, 150, 1115, "kamien_k3"),
-        ]
-        .into_iter()
-        .map(|(x, y, stop, sheet)| {
-            let obj = boulder_like(x, y, stop, sheet);
-            Boulder::from_placed(0, &obj, (58, 58), &t, 700.0).unwrap()
-        })
-        .collect();
+        let stones: Vec<Boulder> =
+            [(1360, 250, 1308, "kamien_k1"), (1420, 200, 1218, "kamien_k2"), (1460, 150, 1115, "kamien_k3")]
+                .into_iter()
+                .map(|(x, y, stop, sheet)| {
+                    let obj = boulder_like(x, y, stop, sheet);
+                    Boulder::from_placed(0, &obj, (58, 58), &t, 700.0).unwrap()
+                })
+                .collect();
         assert!(stones[0].foot_y > stones[1].foot_y && stones[1].foot_y > stones[2].foot_y);
 
         // Standing at one of them, facing it: that one, and only it.
@@ -1437,11 +1384,7 @@ mod tests {
         for _ in 0..STEPS {
             f.step(PHYS_DT, 100.0);
         }
-        assert!(
-            (f.column_scroll() - want).abs() < 0.01,
-            "half a second of water: {} (want {want})",
-            f.column_scroll()
-        );
+        assert!((f.column_scroll() - want).abs() < 0.01, "half a second of water: {} (want {want})", f.column_scroll());
         // A minute later it is still inside that repeat: the column draw
         // never runs out of art and never jumps.
         for _ in 0..STEPS * 120 {
@@ -1454,8 +1397,8 @@ mod tests {
         assert_eq!(COLUMN_SPEED_PX_PER_S, repeat * 6.0);
 
         // A fall that was cut keeps its picture: the water does not run.
-        let mut g = Waterfall::from_members(&members, &placed, |i| Some(fall_box(&placed[i])))
-            .expect("the same group again");
+        let mut g =
+            Waterfall::from_members(&members, &placed, |i| Some(fall_box(&placed[i]))).expect("the same group again");
         g.step(PHYS_DT, 100.0);
         let held = g.column_scroll();
         assert!(g.cut());

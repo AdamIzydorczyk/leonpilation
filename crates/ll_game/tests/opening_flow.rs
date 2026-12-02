@@ -16,7 +16,7 @@
 
 mod common;
 
-use common::{has_display, repo_root, run_game, run_game_debug, run_until_stopped, GAME_RUN};
+use common::{GAME_RUN, has_display, repo_root, run_game, run_game_debug, run_until_stopped};
 use std::process::{Command, Output};
 
 /// The engine's own log lines, timestamps and logger prefixes off —
@@ -53,10 +53,7 @@ fn a_measured_run_never_frames() {
     let out = run_game(&["--mute", "--steps", "100", "--script", "i1"]);
     assert!(out.status.success(), "the measured run must exit clean");
     let log = game_log(&out);
-    assert!(
-        log_contains(&log, "loaded level ZARIA.01"),
-        "the level must still load: {log:?}"
-    );
+    assert!(log_contains(&log, "loaded level ZARIA.01"), "the level must still load: {log:?}");
     assert!(
         !log_contains(&log, "title card")
             && !log_contains(&log, "the film ")
@@ -75,23 +72,14 @@ fn a_framed_launch_holds_the_title_before_the_level() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
-    let out = run_game(&[
-        "--mute", "--films-always", "--steps", "100", "--script", "i1",
-    ]);
+    let out = run_game(&["--mute", "--films-always", "--steps", "100", "--script", "i1"]);
     assert!(out.status.success(), "the framed run must exit clean");
     let log = game_log(&out);
-    let stands = line_index(&log, "the level's title card stands:")
-        .expect("the framing launch raises the title card");
+    let stands = line_index(&log, "the level's title card stands:").expect("the framing launch raises the title card");
     let down = line_index(&log, "the level's title card has been read")
         .expect("the beat runs the card down on its own (nothing pressed)");
-    assert!(
-        stands < down,
-        "the card stands before it comes down: {log:?}"
-    );
-    assert!(
-        !log_contains(&log, "skipped"),
-        "no key was pressed, so the card was never skipped: {log:?}"
-    );
+    assert!(stands < down, "the card stands before it comes down: {log:?}");
+    assert!(!log_contains(&log, "skipped"), "no key was pressed, so the card was never skipped: {log:?}");
 }
 
 /// "A film borrows the window, not the world" (the law `finish_film`
@@ -121,10 +109,7 @@ fn framing_never_moves_the_measured_world() {
         "--script",
         "i4,a1.5,u2.0",
     ]));
-    assert!(
-        log_contains(&plain, "gadget katapult triggered"),
-        "the scenario must actually run the opening: {plain:?}"
-    );
+    assert!(log_contains(&plain, "gadget katapult triggered"), "the scenario must actually run the opening: {plain:?}");
     let framed = game_log(&run_game(&[
         "--mute",
         "--seed",
@@ -137,15 +122,8 @@ fn framing_never_moves_the_measured_world() {
         "--script",
         "i4,a1.5,u2.0",
     ]));
-    assert!(
-        log_contains(&framed, "the level's title card has been read"),
-        "the framed run did frame: {framed:?}"
-    );
-    let world: Vec<String> = framed
-        .clone()
-        .into_iter()
-        .filter(|line| !line.contains("title card"))
-        .collect();
+    assert!(log_contains(&framed, "the level's title card has been read"), "the framed run did frame: {framed:?}");
+    let world: Vec<String> = framed.clone().into_iter().filter(|line| !line.contains("title card")).collect();
     assert_eq!(
         plain, world,
         "the title card borrows the window, not the world — the same \
@@ -154,14 +132,9 @@ fn framing_never_moves_the_measured_world() {
     // And the world WAITS for the card: `frame` early-returns while a
     // title stands, so no physics line can precede the card coming
     // down (the simulation never runs a tick behind the still).
-    let down = line_index(&framed, "the level's title card has been read")
-        .expect("the card came down");
-    let first_world =
-        line_index(&framed, "gadget katapult triggered").expect("the opening ran");
-    assert!(
-        down < first_world,
-        "the world waits for the card: {framed:?}"
-    );
+    let down = line_index(&framed, "the level's title card has been read").expect("the card came down");
+    let first_world = line_index(&framed, "gadget katapult triggered").expect("the opening ran");
+    assert!(down < first_world, "the world waits for the card: {framed:?}");
 }
 
 /// The v0.2 chain, from PROCESS START, in the real window (P5):
@@ -218,10 +191,7 @@ fn a_launch_without_boot_screens_opens_on_the_menu() {
     }
     let empty = std::env::temp_dir().join("leo-no-boot-here");
     std::fs::create_dir_all(&empty).expect("an empty data dir");
-    let out = run_until_stopped(
-        &["--mute", "--data", empty.to_str().unwrap()],
-        std::time::Duration::from_secs(3),
-    );
+    let out = run_until_stopped(&["--mute", "--data", empty.to_str().unwrap()], std::time::Duration::from_secs(3));
     let log = game_log(&out);
     assert!(
         log_contains(&log, "the game's menu: ZARIA.01"),
@@ -248,10 +218,7 @@ fn a_bounded_frames_run_still_exits() {
     let out = run_game(&["--mute", "--spawn", "900,600", "--frames", "120"]);
     assert!(out.status.success(), "the bounded run lets go of the window");
     let log = game_log(&out);
-    assert!(
-        !log_contains(&log, "the game's menu:"),
-        "a measurement never frames: {log:?}"
-    );
+    assert!(!log_contains(&log, "the game's menu:"), "a measurement never frames: {log:?}");
 }
 
 /// Death-out in the real window (P5, the v0.2 acceptance "losing
@@ -320,10 +287,7 @@ fn an_unanswerable_level_is_refused_before_the_window() {
         .expect("run the game binary");
     assert!(!out.status.success(), "an unregistered level stops the launch");
     let err = String::from_utf8_lossy(&out.stderr);
-    assert!(
-        err.contains("no level 'zaria-99'") && err.contains("zaria-01"),
-        "refused naming what exists: {err}"
-    );
+    assert!(err.contains("no level 'zaria-99'") && err.contains("zaria-01"), "refused naming what exists: {err}");
     let out = Command::new(bin)
         .current_dir(std::env::temp_dir())
         .args(["--steps", "1", "--mute"])
@@ -347,14 +311,7 @@ fn a_config_file_moves_the_law_it_names() {
     }
     let file = std::env::temp_dir().join("opening_flow_title_beat.ron");
     std::fs::write(&file, "ConfigFile(title_beat: Some(0.1))").expect("write the config");
-    let out = run_game(&[
-        "--mute",
-        "--films-always",
-        "--steps",
-        "30",
-        "--config",
-        file.to_str().unwrap(),
-    ]);
+    let out = run_game(&["--mute", "--films-always", "--steps", "30", "--config", file.to_str().unwrap()]);
     let log = game_log(&out);
     assert!(
         log_contains(&log, "the level's title card has been read"),
@@ -372,19 +329,11 @@ fn the_same_script_runs_to_the_same_log() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
-    let scenario = [
-        "--mute", "--seed", "0", "--steps", "600", "--script", "i0.5,w1.0",
-    ];
+    let scenario = ["--mute", "--seed", "0", "--steps", "600", "--script", "i0.5,w1.0"];
     let first = game_log(&run_game(&scenario));
     let second = game_log(&run_game(&scenario));
-    assert!(
-        log_contains(&first, "loaded level ZARIA.01"),
-        "the scenario must actually run: {first:?}"
-    );
-    assert_eq!(
-        first, second,
-        "one scenario, two runs, one log — the fixed step is the engine's promise"
-    );
+    assert!(log_contains(&first, "loaded level ZARIA.01"), "the scenario must actually run: {first:?}");
+    assert_eq!(first, second, "one scenario, two runs, one log — the fixed step is the engine's promise");
 }
 
 /// The frame's picture is the action the STEP left him in — the sit
@@ -410,39 +359,18 @@ fn a_standing_lion_sits_when_the_levels_own_rows_run_out() {
     // reached; the run is bounded by steps, never by a wall clock.
     let out = run_game_debug(&["--mute", "--seed", "0", "--steps", "1800"]);
     let log = game_log(&out);
-    assert!(
-        log_contains(&log, "loaded level ZARIA.01"),
-        "the run must actually run: {log:?}"
-    );
-    let states: Vec<(usize, String, usize)> = log.iter()
+    assert!(log_contains(&log, "loaded level ZARIA.01"), "the run must actually run: {log:?}");
+    let states: Vec<(usize, String, usize)> = log
+        .iter()
         .filter(|line| line.starts_with("frame ") && line.contains("lion x="))
         .filter_map(|line| {
-            let frame = line
-                .trim_start_matches("frame ")
-                .split(':')
-                .next()?
-                .trim()
-                .parse()
-                .ok()?;
-            let action = line
-                .split("action=")
-                .nth(1)?
-                .split_whitespace()
-                .next()?
-                .to_owned();
-            let row = line
-                .split("frame=")
-                .last()?
-                .trim()
-                .parse()
-                .ok()?;
+            let frame = line.trim_start_matches("frame ").split(':').next()?.trim().parse().ok()?;
+            let action = line.split("action=").nth(1)?.split_whitespace().next()?.to_owned();
+            let row = line.split("frame=").last()?.trim().parse().ok()?;
             Some((frame, action, row))
         })
         .collect();
-    assert!(
-        states.len() >= 10,
-        "the run must have sampled its own state: {states:?}"
-    );
+    assert!(states.len() >= 10, "the run must have sampled its own state: {states:?}");
 
     // The run opens with the drop to the ground — the level places him
     // above it — and the level's clock only runs on a lion STANDING
@@ -457,10 +385,7 @@ fn a_standing_lion_sits_when_the_levels_own_rows_run_out() {
         .position(|(_, action, _)| action == "Walkman")
         .expect("standing 14.5 s, the level's own rows end the wait");
     for (frame, action, _) in &states[first_idle..first_walkman] {
-        assert_eq!(
-            action, "Idle",
-            "frame {frame}: the level's stand is the only thing running"
-        );
+        assert_eq!(action, "Idle", "frame {frame}: the level's stand is the only thing running");
     }
     // The sit is reached on a frame past the trigger step, and it is
     // reached through the standing state, not in place of it: the
@@ -480,14 +405,9 @@ fn a_standing_lion_sits_when_the_levels_own_rows_run_out() {
         .and_then(|rest| rest.split(':').next())
         .and_then(|n| n.trim().parse().ok())
         .expect("the line names the frame it fired on");
-    let at_trigger = states
-        .iter()
-        .find(|(frame, _, _)| *frame == trigger_frame)
-        .expect("the engine states what every frame draws");
-    assert_eq!(
-        at_trigger.1, "Idle",
-        "the frame that triggers the sit still draws the stand: {at_trigger:?}"
-    );
+    let at_trigger =
+        states.iter().find(|(frame, _, _)| *frame == trigger_frame).expect("the engine states what every frame draws");
+    assert_eq!(at_trigger.1, "Idle", "the frame that triggers the sit still draws the stand: {at_trigger:?}");
 
     let (_, _, row) = states[first_walkman];
     // No step bound here: `frame N` counts FRAMES, and one frame may

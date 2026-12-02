@@ -129,9 +129,7 @@ impl PcmLayer {
                     reason: format!("bad opcode {raw_op:02x}"),
                 });
             }
-            let fail_at = |reason: String| -> FormatError {
-                FormatError::Malformed { what: "pcm row", at, reason }
-            };
+            let fail_at = |reason: String| -> FormatError { FormatError::Malformed { what: "pcm row", at, reason } };
             match op {
                 0 => {
                     let b1 = cur.u8()? as usize;
@@ -228,9 +226,7 @@ impl PcmLayer {
 
 fn with_at(e: crate::FormatError, at: usize) -> crate::FormatError {
     match e {
-        crate::FormatError::Truncated { want, at: _, have } => {
-            crate::FormatError::Truncated { want, at, have }
-        }
+        crate::FormatError::Truncated { want, at: _, have } => crate::FormatError::Truncated { want, at, have },
         other => other,
     }
 }

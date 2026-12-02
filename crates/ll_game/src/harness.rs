@@ -10,18 +10,16 @@
 use ll_render::{Camera, Renderer, Sprite, SpriteMode};
 
 use crate::assets;
-use crate::config::{spawn_point, Args};
+use crate::config::{Args, spawn_point};
 use crate::creatures;
 use crate::follow::FollowCam;
+use crate::gadgets::ground_line_sprites;
 use crate::inputs::Script;
 use crate::level_build::{Owner, actors, level_walls, ownership, palm_platforms, world_size};
 use crate::lion::{Lion, PHYS_DT};
-use crate::present::{
-    actor_sprite, build_water_tracks, lion_sprite, object_sprite, sheet_frame, swimmer_sprites,
-};
-use crate::terrain;
 use crate::present::backdrop_tiles;
-use crate::gadgets::ground_line_sprites;
+use crate::present::{actor_sprite, build_water_tracks, lion_sprite, object_sprite, sheet_frame, swimmer_sprites};
+use crate::terrain;
 use crate::{Game, creature_states, draw_order, is_decor};
 
 /// The settle after a scripted scenario, in physics ticks.
@@ -108,10 +106,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     let mut ground = level.manifest.ground.polylines.clone();
     ground.extend(palm_platforms(&level));
     let terrain = {
-        let mut t = terrain::Terrain::from_polylines(
-            &ground,
-            level.manifest.level.world_size.h as f32,
-        );
+        let mut t = terrain::Terrain::from_polylines(&ground, level.manifest.level.world_size.h as f32);
         t.add_walls(&level_walls(&level));
         t
     };
@@ -129,7 +124,11 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
             }
         }
         if t % 120 == 0 {
-            log::debug!("sim t={:.1}s creatures={}", t as f32 * PHYS_DT, creature_states(&creatures, &level.manifest.objects));
+            log::debug!(
+                "sim t={:.1}s creatures={}",
+                t as f32 * PHYS_DT,
+                creature_states(&creatures, &level.manifest.objects)
+            );
         }
     }
     log::info!("sim done t={}s {}", args.sim, creature_states(&creatures, &level.manifest.objects));
@@ -173,23 +172,17 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
                 // water track; `y` equals pos.y for a resting swimmer.
                 let origin_y = c.map_or(obj.pos.y as f32, |_| y);
                 let sheet = &obj.anims[anim_i].sheet;
-                let ring = water_tracks
-                    .get(sheet)
-                    .and_then(|t| t.get(frame))
-                    .copied()
-                    .unwrap_or(0);
+                let ring = water_tracks.get(sheet).and_then(|t| t.get(frame)).copied().unwrap_or(0);
                 sprites.extend(swimmer_sprites(&level, ring, sheet, frame, mirrored, x, origin_y));
                 continue;
             }
-            if let Some(spr) = actor_sprite(&level, &obj.anims[anim_i].sheet, frame, mirrored, x, y)
-            {
+            if let Some(spr) = actor_sprite(&level, &obj.anims[anim_i].sheet, frame, mirrored, x, y) {
                 sprites.push(spr);
             }
             continue;
         }
         let anim = obj.anims.first();
-        let (frame, mirrored) =
-            anim.map_or((0, false), |a| (a.frame as usize, a.mirrored));
+        let (frame, mirrored) = anim.map_or((0, false), |a| (a.frame as usize, a.mirrored));
         if let Some(spr) = object_sprite(&level, obj, frame, mirrored) {
             sprites.push(spr);
         }
@@ -218,10 +211,11 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
 #[cfg(test)]
 mod tests {
 
+    use super::*;
+    use crate::playback::{Animator, find_timeline};
+    use crate::rows::{self, Tempo};
     use ll_cook::manifest::Manifest;
     use std::path::Path;
-    use crate::playback::{Animator, find_timeline};
-    use crate::rows::{self, Tempo};    use super::*;
 
     /// A scripted scenario ends on exactly one step — the end of its
     /// last segment plus the 2 s settle — and the loop and `done()` read
@@ -241,11 +235,7 @@ mod tests {
              the ONLY stop (the float form `2.0 / PHYS_DT as u64` truncates \
              to 239 and cut the scenario a tick short)"
         );
-        assert_eq!(
-            sim_target(Some(&1100), Some(&sc)),
-            1100,
-            "--steps wins, and it is the step the run stops ON"
-        );
+        assert_eq!(sim_target(Some(&1100), Some(&sc)), 1100, "--steps wins, and it is the step the run stops ON");
         assert_eq!(sim_target(None, None), u64::MAX, "playing has no end");
     }
 
@@ -254,8 +244,7 @@ mod tests {
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
     /// A state's own jump says which rows it wants again, and it says both
@@ -270,35 +259,20 @@ mod tests {
     #[test]
     fn the_walkman_wait_cycles_only_the_rows_its_own_jump_asks() {
         let m = zaria();
-        let tl = m
-            .animations
-            .iter()
-            .find(|a| a.state == "A_BORRING")
-            .expect("the level's Walkman wait");
+        let tl = m.animations.iter().find(|a| a.state == "A_BORRING").expect("the level's Walkman wait");
         let (at, to) = tl.loops[0];
         let Tempo::LegacyLoopBetween(from, end) = rows::loop_rows(tl) else {
             panic!("the wait is a state that named its own cycle");
         };
-        assert_eq!(
-            (from, end),
-            (to, at + 1),
-            "the cycle is the jump's own span, not the rest of the list"
-        );
+        assert_eq!((from, end), (to, at + 1), "the cycle is the jump's own span, not the rest of the list");
         let cycle: Vec<usize> = tl.timeline[from..end].iter().map(|(f, _)| *f).collect();
         assert_eq!(cycle, vec![9, 10, 11, 12, 12], "the dance, at its own rows");
         let way_out: Vec<usize> = tl.timeline[end..].iter().map(|(f, _)| *f).collect();
-        assert_eq!(
-            way_out,
-            vec![8, 7, 6, 5, 4],
-            "the reverse pass back to the bag stays outside the cycle"
-        );
+        assert_eq!(way_out, vec![8, 7, 6, 5, 4], "the reverse pass back to the bag stays outside the cycle");
         // …and the picture agrees: play the state at the clock it plays
         // them at, and once the wait is entered no frame of the way out
         // comes back — the radio stays off his hands and off his mind.
-        let way_in = tl.timeline[..from]
-            .iter()
-            .map(|(_, d)| f64::from(*d) / 1000.0)
-            .sum::<f64>();
+        let way_in = tl.timeline[..from].iter().map(|(_, d)| f64::from(*d) / 1000.0).sum::<f64>();
         let mut anim = Animator::new();
         anim.set_timeline(tl, rows::loop_rows(tl));
         let mut shown = Vec::new();
@@ -325,8 +299,8 @@ mod tests {
     #[test]
     fn the_levels_stand_is_a_measured_wait_in_fixed_steps() {
         let m = zaria();
-        let idle = find_timeline(&m.animations, "A_DRAP", "idle")
-            .expect("A_DRAP is the standing state (there is no A_IDLE)");
+        let idle =
+            find_timeline(&m.animations, "A_DRAP", "idle").expect("A_DRAP is the standing state (there is no A_IDLE)");
         assert_eq!(
             (idle.timeline.len(), rows::row_clock_seconds(idle)),
             (30, 14.5),

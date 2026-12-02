@@ -69,27 +69,11 @@ impl Sprite {
     /// point lands in the world; `anchor` is the raw anchor from the cooked
     /// sheet. `flip_x` mirrors across the frame width, exactly like the
     /// original renderer.
-    pub fn anchored(
-        tex: TexId,
-        src: [u32; 4],
-        anchor: [i32; 2],
-        x: f32,
-        y: f32,
-        flip_x: bool,
-    ) -> Self {
+    pub fn anchored(tex: TexId, src: [u32; 4], anchor: [i32; 2], x: f32, y: f32, flip_x: bool) -> Self {
         let [_, _, w, h] = src;
         let (ax, ay) = (anchor[0] as f32, anchor[1] as f32);
-        let (dx, dw) = if flip_x {
-            (x + ax, -(w as f32))
-        } else {
-            (x - ax, w as f32)
-        };
-        Sprite {
-            tex,
-            src,
-            dst: [dx, y - ay, dw, h as f32],
-            mode: SpriteMode::Normal,
-        }
+        let (dx, dw) = if flip_x { (x + ax, -(w as f32)) } else { (x - ax, w as f32) };
+        Sprite { tex, src, dst: [dx, y - ay, dw, h as f32], mode: SpriteMode::Normal }
     }
 
     /// This same sprite drawn with `mode` (see `SpriteMode`).
@@ -140,11 +124,7 @@ pub struct DrawRect {
 pub fn aspect_fit(surface_w: u32, surface_h: u32, width: u32, height: u32) -> DrawRect {
     let (w, h) = (u64::from(surface_w.max(1)), u64::from(surface_h.max(1)));
     let (ar_w, ar_h) = (u64::from(width.max(1)), u64::from(height.max(1)));
-    let (dw, dh) = if w * ar_h >= h * ar_w {
-        (h * ar_w / ar_h, h)
-    } else {
-        (w, w * ar_h / ar_w)
-    };
+    let (dw, dh) = if w * ar_h >= h * ar_w { (h * ar_w / ar_h, h) } else { (w, w * ar_h / ar_w) };
     DrawRect {
         x: ((w - dw) / 2) as u32,
         y: ((h - dh) / 2) as u32,
@@ -175,12 +155,7 @@ pub(crate) struct Output<'a> {
 }
 
 impl<'a> Output<'a> {
-    pub(crate) fn new(
-        view: &'a wgpu::TextureView,
-        format: wgpu::TextureFormat,
-        width: u32,
-        height: u32,
-    ) -> Self {
+    pub(crate) fn new(view: &'a wgpu::TextureView, format: wgpu::TextureFormat, width: u32, height: u32) -> Self {
         Self { view, format, width, height }
     }
 }
@@ -227,8 +202,7 @@ struct LensUniform {
 /// rectangle's px over the view — never the whole surface's, which is
 /// what would stretch the game on a window of another shape.
 fn picture_map(out: &Output<'_>, rect: Option<&DrawRect>) -> (f32, f32, f32, f32) {
-    let (x, y, w, h) =
-        rect.map_or((0, 0, out.width, out.height), |r| (r.x, r.y, r.width, r.height));
+    let (x, y, w, h) = rect.map_or((0, 0, out.width, out.height), |r| (r.x, r.y, r.width, r.height));
     (x as f32, y as f32, w.max(1) as f32, h.max(1) as f32)
 }
 
@@ -236,17 +210,10 @@ fn picture_map(out: &Output<'_>, rect: Option<&DrawRect>) -> (f32, f32, f32, f32
 /// rectangle in its pixels, seen through `camera`. Signed widths are
 /// kept — the shape of a mirrored figure mirrors with it, because the
 /// mask uv runs backwards along with the rectangle it maps into.
-fn lens_rect_px(
-    camera: &Camera,
-    picture: (f32, f32, f32, f32),
-    dst: [f32; 4],
-) -> ([f32; 2], [f32; 2]) {
+fn lens_rect_px(camera: &Camera, picture: (f32, f32, f32, f32), dst: [f32; 4]) -> ([f32; 2], [f32; 2]) {
     let (ox, oy, pw, ph) = picture;
     let (sx, sy) = (pw / camera.view_width, ph / camera.view_height);
-    (
-        [ox + (dst[0] - camera.left) * sx, oy + (dst[1] - camera.top) * sy],
-        [dst[2] * sx, dst[3] * sy],
-    )
+    ([ox + (dst[0] - camera.left) * sx, oy + (dst[1] - camera.top) * sy], [dst[2] * sx, dst[3] * sy])
 }
 
 struct TextureEntry {
@@ -333,9 +300,7 @@ impl Renderer {
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
-                        min_binding_size: wgpu::BufferSize::new(
-                            std::mem::size_of::<CameraUniform>() as u64
-                        ),
+                        min_binding_size: wgpu::BufferSize::new(std::mem::size_of::<CameraUniform>() as u64),
                     },
                     count: None,
                 },
@@ -362,8 +327,7 @@ impl Renderer {
             bind_group_layouts: &[Some(&bind_layout)],
             immediate_size: 0,
         });
-        let pipeline =
-            Self::create_pipeline(&device, &pipeline_layout, &shader, OFFSCREEN_FORMAT);
+        let pipeline = Self::create_pipeline(&device, &pipeline_layout, &shader, OFFSCREEN_FORMAT);
         let pipelines = HashMap::from([(OFFSCREEN_FORMAT, pipeline)]);
 
         let lens_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -379,9 +343,7 @@ impl Renderer {
                     ty: wgpu::BindingType::Buffer {
                         ty: wgpu::BufferBindingType::Uniform,
                         has_dynamic_offset: false,
-                        min_binding_size: wgpu::BufferSize::new(
-                            std::mem::size_of::<LensUniform>() as u64
-                        ),
+                        min_binding_size: wgpu::BufferSize::new(std::mem::size_of::<LensUniform>() as u64),
                     },
                     count: None,
                 },
@@ -413,18 +375,12 @@ impl Renderer {
                 },
             ],
         });
-        let lens_pipeline_layout =
-            device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                label: Some("lens-layout"),
-                bind_group_layouts: &[Some(&lens_bind_layout)],
-                immediate_size: 0,
-            });
-        let lens_pipeline = Self::create_lens_pipeline(
-            &device,
-            &lens_pipeline_layout,
-            &lens_shader,
-            OFFSCREEN_FORMAT,
-        );
+        let lens_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("lens-layout"),
+            bind_group_layouts: &[Some(&lens_bind_layout)],
+            immediate_size: 0,
+        });
+        let lens_pipeline = Self::create_lens_pipeline(&device, &lens_pipeline_layout, &lens_shader, OFFSCREEN_FORMAT);
         let lens_pipelines = HashMap::from([(OFFSCREEN_FORMAT, lens_pipeline)]);
         let lens_uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("lens-uniform"),
@@ -529,10 +485,7 @@ impl Renderer {
                     }),
                 ],
             },
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleStrip,
-                ..Default::default()
-            },
+            primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleStrip, ..Default::default() },
             depth_stencil: None,
             multisample: Default::default(),
             fragment: Some(wgpu::FragmentState {
@@ -568,21 +521,14 @@ impl Renderer {
                 compilation_options: Default::default(),
                 buffers: &[],
             },
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleList,
-                ..Default::default()
-            },
+            primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleList, ..Default::default() },
             depth_stencil: None,
             multisample: Default::default(),
             fragment: Some(wgpu::FragmentState {
                 module: shader,
                 entry_point: Some("fs_lens"),
                 compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format,
-                    blend: None,
-                    write_mask: wgpu::ColorWrites::ALL,
-                })],
+                targets: &[Some(wgpu::ColorTargetState { format, blend: None, write_mask: wgpu::ColorWrites::ALL })],
             }),
             multiview_mask: None,
             cache: None,
@@ -598,31 +544,25 @@ impl Renderer {
 
     fn pipeline_for(&mut self, format: wgpu::TextureFormat) -> &wgpu::RenderPipeline {
         self.pipelines.entry(format).or_insert_with(|| {
-            let shader = self
-                .device
-                .create_shader_module(wgpu::ShaderModuleDescriptor {
-                    label: Some("sprite.wgsl"),
-                    source: wgpu::ShaderSource::Wgsl(SHADER.into()),
-                });
+            let shader = self.device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("sprite.wgsl"),
+                source: wgpu::ShaderSource::Wgsl(SHADER.into()),
+            });
             Self::create_pipeline(&self.device, &self.pipeline_layout, &shader, format)
         })
     }
 
     fn lens_pipeline_for(&mut self, format: wgpu::TextureFormat) -> &wgpu::RenderPipeline {
         self.lens_pipelines.entry(format).or_insert_with(|| {
-            let shader = self
-                .device
-                .create_shader_module(wgpu::ShaderModuleDescriptor {
-                    label: Some("lens.wgsl"),
-                    source: wgpu::ShaderSource::Wgsl(LENS_SHADER.into()),
-                });
-            let layout =
-                self.device
-                    .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                        label: Some("lens-layout"),
-                        bind_group_layouts: &[Some(&self.lens_bind_layout)],
-                        immediate_size: 0,
-                    });
+            let shader = self.device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("lens.wgsl"),
+                source: wgpu::ShaderSource::Wgsl(LENS_SHADER.into()),
+            });
+            let layout = self.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("lens-layout"),
+                bind_group_layouts: &[Some(&self.lens_bind_layout)],
+                immediate_size: 0,
+            });
             Self::create_lens_pipeline(&self.device, &layout, &shader, format)
         })
     }
@@ -647,11 +587,7 @@ impl Renderer {
                 aspect: wgpu::TextureAspect::All,
             },
             rgba,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(width * 4),
-                rows_per_image: None,
-            },
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(width * 4), rows_per_image: None },
             wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
         );
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
@@ -659,27 +595,12 @@ impl Renderer {
             label: Some(label),
             layout: &self.bind_layout,
             entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: self.uniform_buffer.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::Sampler(&self.sampler),
-                },
+                wgpu::BindGroupEntry { binding: 0, resource: self.uniform_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&view) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&self.sampler) },
             ],
         });
-        self.textures.push(TextureEntry {
-            _texture: texture,
-            view,
-            width,
-            height,
-            bind_group,
-        });
+        self.textures.push(TextureEntry { _texture: texture, view, width, height, bind_group });
         TexId(self.textures.len() as u32 - 1)
     }
 
@@ -697,16 +618,8 @@ impl Renderer {
                 aspect: wgpu::TextureAspect::All,
             },
             rgba,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(entry.width * 4),
-                rows_per_image: None,
-            },
-            wgpu::Extent3d {
-                width: entry.width,
-                height: entry.height,
-                depth_or_array_layers: 1,
-            },
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(entry.width * 4), rows_per_image: None },
+            wgpu::Extent3d { width: entry.width, height: entry.height, depth_or_array_layers: 1 },
         );
     }
 
@@ -740,21 +653,8 @@ impl Renderer {
     /// margin outside the rectangle is part of the picture. That is the
     /// only difference from [`Renderer::draw`], and it is what makes a
     /// letterboxed window verifiable from a readback.
-    pub fn draw_window_into(
-        &mut self,
-        target: &RenderTarget,
-        rect: &DrawRect,
-        camera: &Camera,
-        sprites: &[Sprite],
-    ) {
-        self.draw_to_view_at(
-            &target.view,
-            target.texture.format(),
-            camera,
-            sprites,
-            Some(rect),
-            CLEAR_WINDOW,
-        );
+    pub fn draw_window_into(&mut self, target: &RenderTarget, rect: &DrawRect, camera: &Camera, sprites: &[Sprite]) {
+        self.draw_to_view_at(&target.view, target.texture.format(), camera, sprites, Some(rect), CLEAR_WINDOW);
     }
 
     /// The armor lens through the same window frame (see
@@ -767,12 +667,7 @@ impl Renderer {
         sprites: &[Sprite],
         lens: &Lens,
     ) {
-        let out = Output::new(
-            &target.view,
-            target.texture.format(),
-            target.width,
-            target.height,
-        );
+        let out = Output::new(&target.view, target.texture.format(), target.width, target.height);
         self.draw_composited(&out, camera, sprites, lens, Some(rect), CLEAR_WINDOW);
     }
 
@@ -800,14 +695,7 @@ impl Renderer {
         camera: &Camera,
         sprites: &[Sprite],
     ) {
-        self.sprite_pass(
-            view,
-            format,
-            camera,
-            &self.batched(sprites),
-            None,
-            CLEAR_OFFSCREEN,
-        );
+        self.sprite_pass(view, format, camera, &self.batched(sprites), None, CLEAR_OFFSCREEN);
     }
 
     /// The same, run inside `rect` when one is given: the pass'
@@ -825,14 +713,7 @@ impl Renderer {
         rect: Option<&DrawRect>,
         clear: wgpu::Color,
     ) {
-        self.sprite_pass(
-            view,
-            format,
-            camera,
-            &self.batched(sprites),
-            rect,
-            clear,
-        );
+        self.sprite_pass(view, format, camera, &self.batched(sprites), rect, clear);
     }
 
     /// Draw one frame through the armor lens: the world first as itself,
@@ -841,20 +722,9 @@ impl Renderer {
     /// pulled along the shape's edge. Everything in `sprites` is the world
     /// the lens bends (the mask sprite is NOT among them: it is the
     /// shape, not a picture). The final `view` is fully rewritten.
-    pub fn draw_with_lens(
-        &mut self,
-        target: &RenderTarget,
-        camera: &Camera,
-        sprites: &[Sprite],
-        lens: &Lens,
-    ) {
+    pub fn draw_with_lens(&mut self, target: &RenderTarget, camera: &Camera, sprites: &[Sprite], lens: &Lens) {
         self.draw_composited(
-            &Output {
-                view: &target.view,
-                format: target.texture.format(),
-                width: target.width,
-                height: target.height,
-            },
+            &Output { view: &target.view, format: target.texture.format(), width: target.width, height: target.height },
             camera,
             sprites,
             lens,
@@ -882,14 +752,7 @@ impl Renderer {
             self.lens_scene = Some(self.create_render_target("lens-scene", width, height));
         }
         let scene_view = self.lens_scene.as_ref().expect("just made").view.clone();
-        self.sprite_pass(
-            &scene_view,
-            OFFSCREEN_FORMAT,
-            camera,
-            &batched,
-            rect,
-            CLEAR_OFFSCREEN,
-        );
+        self.sprite_pass(&scene_view, OFFSCREEN_FORMAT, camera, &batched, rect, CLEAR_OFFSCREEN);
         self.lens_pass(out, camera, lens, &scene_view, rect, clear);
     }
 
@@ -919,37 +782,20 @@ impl Renderer {
             band: lens.band * zoom,
             _pad: [0.0; 4],
         };
-        self.queue
-            .write_buffer(&self.lens_uniform_buffer, 0, bytemuck::bytes_of(&uniform));
-        let bind_group =
-            self.device
-                .create_bind_group(&wgpu::BindGroupDescriptor {
-                    label: Some("lens-frame"),
-                    layout: &self.lens_bind_layout,
-                    entries: &[
-                        wgpu::BindGroupEntry {
-                            binding: 0,
-                            resource: self.lens_uniform_buffer.as_entire_binding(),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 1,
-                            resource: wgpu::BindingResource::TextureView(scene_view),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 2,
-                            resource: wgpu::BindingResource::Sampler(&self.sampler),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: 3,
-                            resource: wgpu::BindingResource::TextureView(&entry.view),
-                        },
-                    ],
-                });
+        self.queue.write_buffer(&self.lens_uniform_buffer, 0, bytemuck::bytes_of(&uniform));
+        let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("lens-frame"),
+            layout: &self.lens_bind_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: self.lens_uniform_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(scene_view) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&self.sampler) },
+                wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&entry.view) },
+            ],
+        });
         let pipeline = self.lens_pipeline_for(out.format).clone();
 
-        let mut encoder = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("lens") });
+        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("lens") });
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("lens-pass"),
@@ -957,10 +803,7 @@ impl Renderer {
                     view: out.view,
                     resolve_target: None,
                     depth_slice: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(clear),
-                        store: wgpu::StoreOp::Store,
-                    },
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(clear), store: wgpu::StoreOp::Store },
                 })],
                 depth_stencil_attachment: None,
                 timestamp_writes: None,
@@ -971,14 +814,7 @@ impl Renderer {
             pass.set_bind_group(0, &bind_group, &[]);
             if let Some(r) = rect {
                 pass.set_scissor_rect(r.x, r.y, r.width, r.height);
-                pass.set_viewport(
-                    r.x as f32,
-                    r.y as f32,
-                    r.width as f32,
-                    r.height as f32,
-                    0.0,
-                    1.0,
-                );
+                pass.set_viewport(r.x as f32, r.y as f32, r.width as f32, r.height as f32, 0.0, 1.0);
             }
             pass.draw(0..3, 0..1);
         }
@@ -1032,13 +868,10 @@ impl Renderer {
         let instances: Vec<SpriteInstance> = batched.iter().map(|(_, inst)| *inst).collect();
 
         if !instances.is_empty() {
-            self.queue
-                .write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&camera.uniform()));
+            self.queue.write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&camera.uniform()));
         }
 
-        let mut encoder = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
+        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("sprite-pass"),
@@ -1046,10 +879,7 @@ impl Renderer {
                     view,
                     resolve_target: None,
                     depth_slice: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(clear),
-                        store: wgpu::StoreOp::Store,
-                    },
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(clear), store: wgpu::StoreOp::Store },
                 })],
                 depth_stencil_attachment: None,
                 timestamp_writes: None,
@@ -1058,22 +888,14 @@ impl Renderer {
             });
             if let Some(r) = rect {
                 pass.set_scissor_rect(r.x, r.y, r.width, r.height);
-                pass.set_viewport(
-                    r.x as f32,
-                    r.y as f32,
-                    r.width as f32,
-                    r.height as f32,
-                    0.0,
-                    1.0,
-                );
+                pass.set_viewport(r.x as f32, r.y as f32, r.width as f32, r.height as f32, 0.0, 1.0);
             }
             if !instances.is_empty() {
-                let instance_buffer =
-                    self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                        label: Some("sprite-instances"),
-                        contents: bytemuck::cast_slice(&instances),
-                        usage: wgpu::BufferUsages::VERTEX,
-                    });
+                let instance_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("sprite-instances"),
+                    contents: bytemuck::cast_slice(&instances),
+                    usage: wgpu::BufferUsages::VERTEX,
+                });
                 pass.set_pipeline(self.pipeline_for(format));
                 pass.set_vertex_buffer(0, self.quad_buffer.slice(..));
                 pass.set_vertex_buffer(1, instance_buffer.slice(..));
@@ -1104,9 +926,8 @@ impl Renderer {
             usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let mut encoder = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("readback") });
+        let mut encoder =
+            self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("readback") });
         encoder.copy_texture_to_buffer(
             wgpu::TexelCopyTextureInfo {
                 texture: &target.texture,
@@ -1116,17 +937,9 @@ impl Renderer {
             },
             wgpu::TexelCopyBufferInfo {
                 buffer: &staging,
-                layout: wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(stride),
-                    rows_per_image: None,
-                },
+                layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(stride), rows_per_image: None },
             },
-            wgpu::Extent3d {
-                width: target.width,
-                height: target.height,
-                depth_or_array_layers: 1,
-            },
+            wgpu::Extent3d { width: target.width, height: target.height, depth_or_array_layers: 1 },
         );
         self.queue.submit(std::iter::once(encoder.finish()));
 
@@ -1177,20 +990,8 @@ mod tests {
         // view must fill the rectangle and stop dead at its edges.
         let (vw, vh) = (rect.width as f32, rect.height as f32);
         let camera = Camera::new(0.0, 0.0, vw, vh);
-        let fill = Sprite {
-            tex,
-            src: [0, 0, 1, 1],
-            dst: [0.0, 0.0, vw, vh],
-            mode: SpriteMode::Normal,
-        };
-        renderer.draw_to_view_at(
-            &target.view,
-            target.texture.format(),
-            &camera,
-            &[fill],
-            Some(&rect),
-            CLEAR_OFFSCREEN,
-        );
+        let fill = Sprite { tex, src: [0, 0, 1, 1], dst: [0.0, 0.0, vw, vh], mode: SpriteMode::Normal };
+        renderer.draw_to_view_at(&target.view, target.texture.format(), &camera, &[fill], Some(&rect), CLEAR_OFFSCREEN);
 
         let rgba = renderer.read_rgba(&target).unwrap();
         let solid = |x: u32, y: u32| {
@@ -1198,10 +999,7 @@ mod tests {
             rgba[i] == 255 && rgba[i + 3] == 255
         };
         assert!(solid(1, rect.y + 1), "inside the rect: the picture");
-        assert!(
-            solid(W / 2, rect.y + rect.height / 2),
-            "the middle of it too"
-        );
+        assert!(solid(W / 2, rect.y + rect.height / 2), "the middle of it too");
         assert!(!solid(W / 2, 1), "above the rect: only the clear colour");
         assert!(!solid(W / 2, H - 2), "and below it");
     }
@@ -1261,14 +1059,8 @@ mod tests {
         let (pos, size) = lens_rect_px(&cam, picture_map_of(&r), [500.0, 300.0, 40.0, 60.0]);
         // (500-100)/800 of the picture's width, inside the rect.
         let near = |got: f32, want: f32| (got - want).abs() < 0.001;
-        assert!(
-            near(pos[0], 960.0) && near(pos[1], 660.0),
-            "the figure sits inside the bars: {pos:?}"
-        );
-        assert!(
-            near(size[0], 96.0) && near(size[1], 144.0),
-            "at the picture's scale (2.4×): {size:?}"
-        );
+        assert!(near(pos[0], 960.0) && near(pos[1], 660.0), "the figure sits inside the bars: {pos:?}");
+        assert!(near(size[0], 96.0) && near(size[1], 144.0), "at the picture's scale (2.4×): {size:?}");
     }
 
     /// The lens' view of a rectangle, as `lens_pass` builds it from an
@@ -1284,14 +1076,11 @@ mod tests {
     /// deeper inside the shape, which is what reads as stretch along it.
     #[test]
     fn the_lens_shows_the_world_through_the_shape_and_bends_it_at_the_edge() {
-        let mut renderer =
-            pollster::block_on(Renderer::new()).expect("this test draws on a GPU");
+        let mut renderer = pollster::block_on(Renderer::new()).expect("this test draws on a GPU");
         let (w, h) = (64u32, 64u32);
         // A world that names its own column and row, so a moved sample
         // and its direction are both readable in the pixels.
-        let pattern: Vec<u8> = (0..h)
-            .flat_map(|y| (0..w).flat_map(move |x| [x as u8, y as u8, 0, 255]))
-            .collect();
+        let pattern: Vec<u8> = (0..h).flat_map(|y| (0..w).flat_map(move |x| [x as u8, y as u8, 0, 255])).collect();
         let pat = renderer.upload_rgba("pattern", w, h, &pattern);
         // The figure: a block of pure alpha — colours mean nothing to a
         // lens, and a square keeps this law exact to the pixel.
@@ -1304,18 +1093,13 @@ mod tests {
         let plain = renderer.create_render_target("plain", w, h);
         let through = renderer.create_render_target("through", w, h);
         renderer.draw(&plain, &cam, &world);
-        let lens = Lens {
-            mask: Sprite::anchored(mask, [0, 0, mw, mh], [0, 0], 22.0, 22.0, false),
-            strength: 6.0,
-            band: 8.0,
-        };
+        let lens =
+            Lens { mask: Sprite::anchored(mask, [0, 0, mw, mh], [0, 0], 22.0, 22.0, false), strength: 6.0, band: 8.0 };
         renderer.draw_with_lens(&through, &cam, &world, &lens);
 
         let a = renderer.read_rgba(&plain).expect("the plain world");
         let b = renderer.read_rgba(&through).expect("the world through the lens");
-        let at = |px: &[u8], x: u32, y: u32| {
-            (px[((y * w + x) * 4) as usize], px[((y * w + x) * 4 + 1) as usize])
-        };
+        let at = |px: &[u8], x: u32, y: u32| (px[((y * w + x) * 4) as usize], px[((y * w + x) * 4 + 1) as usize]);
         for (x, y) in [(0, 0), (63, 0), (0, 63), (63, 63), (5, 32), (40, 4)] {
             assert_eq!(at(&a, x, y), at(&b, x, y), "outside the shape at ({x},{y})");
         }
@@ -1327,12 +1111,7 @@ mod tests {
     }
 
     fn sprite(tex: u32) -> Sprite {
-        Sprite {
-            tex: TexId(tex),
-            src: [0, 0, 1, 1],
-            dst: [0.0, 0.0, 1.0, 1.0],
-            mode: SpriteMode::Normal,
-        }
+        Sprite { tex: TexId(tex), src: [0, 0, 1, 1], dst: [0.0, 0.0, 1.0, 1.0], mode: SpriteMode::Normal }
     }
 
     #[test]

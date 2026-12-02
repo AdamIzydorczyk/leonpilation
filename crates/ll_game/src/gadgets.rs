@@ -22,11 +22,11 @@ use crate::gadgets;
 use crate::lion::{ClimbZone, Lion, PHYS_DT};
 
 use crate::creatures::ask_at;
-use crate::playback;
-use crate::rows::{self, row_seconds, TIME_FEED_SCALE};
-use crate::present::sheet_frame;
-use crate::sound;
 use crate::frame_box;
+use crate::playback;
+use crate::present::sheet_frame;
+use crate::rows::{self, TIME_FEED_SCALE, row_seconds};
+use crate::sound;
 
 /// The catapult fling: apex ≈55 px above the plant (v²/2g against
 /// the lion's rise gravity) — the arc tops out at the MIDDLE of the
@@ -122,11 +122,7 @@ impl Gadget {
     /// long route still has to be verifiable from one command, like every
     /// other part of it. `false` is a machine with no such state.
     pub fn park(&mut self, obj: &PlacedObject) -> bool {
-        let Some(at) = obj
-            .anims
-            .iter()
-            .position(|a| a.gate.as_deref() == Some("K_NEVER"))
-        else {
+        let Some(at) = obj.anims.iter().position(|a| a.gate.as_deref() == Some("K_NEVER")) else {
             return false;
         };
         self.state = at;
@@ -262,8 +258,7 @@ impl Gadget {
         if anim.gate.as_deref() == Some("K_NEVER") {
             return false;
         }
-        if let Some(target) =
-            anim.transitions.iter().find(|(_, c)| c == "K_GEN1").map(|(t, _)| t.clone())
+        if let Some(target) = anim.transitions.iter().find(|(_, c)| c == "K_GEN1").map(|(t, _)| t.clone())
             && let Some(next) = obj.anims.iter().position(|a| a.state == target)
         {
             self.state = next;
@@ -292,13 +287,7 @@ impl Gadget {
     }
 }
 
-
-pub(crate) fn tick_gadgets(
-    gadgets: &mut [Gadget],
-    level: &LevelAssets,
-    lion: &mut Lion,
-    sound: &sound::Sound,
-) {
+pub(crate) fn tick_gadgets(gadgets: &mut [Gadget], level: &LevelAssets, lion: &mut Lion, sound: &sound::Sound) {
     for g in gadgets {
         let Some(obj) = level.manifest.objects.get(g.src_index) else { continue };
         g.step(obj, PHYS_DT);
@@ -318,10 +307,7 @@ pub(crate) fn tick_gadgets(
         // jumped off meanwhile, the cycle completes into nothing.
         if g.take_fling() {
             let still_on = gadget_box(level, obj, 0, obj.anims[0].mirrored).is_some_and(|b| {
-                lion.x + 20.0 > b.0
-                    && lion.x - 20.0 < b.2
-                    && lion.y > b.1 - 40.0
-                    && lion.y < b.1 + 60.0
+                lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2 && lion.y > b.1 - 40.0 && lion.y < b.1 + 60.0
             });
             if still_on {
                 lion.launch(gadgets::FLING_VELOCITY, gadgets::FLING_DRIFT_X);
@@ -366,7 +352,7 @@ pub(crate) fn tick_gadgets(
             log::info!("gadget {} triggered", obj.kind.to_lowercase());
         }
     }
-    }
+}
 
 /// Who may trigger a gadget, per family:
 /// - `KATAPULT`: only landing ON it from above (a fling, not a brush);
@@ -388,18 +374,13 @@ pub(crate) fn gadget_touches(kind: &str, b: (f32, f32, f32, f32), lion: &Lion) -
         // Palms are platforms: their sway starts on REAL contact
         // only — body inside the art box, no halo — and
         // `Gadget::contact` fires exactly one sway cycle per brush.
-        return lion.y > b.1
-            && lion.y - 56.0 < b.3
-            && lion.x + 20.0 > b.0
-            && lion.x - 20.0 < b.2;
+        return lion.y > b.1 && lion.y - 56.0 < b.3 && lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2;
     }
     // Shared body-vs-box test; `slack_x` widens the horizontal span
     // (ladders/ropes are thin props — their trigger zone reaches
     // ~25 px beyond the art box so a gentle aimed hop taps them).
     let in_y = lion.y > b.1 - 58.0 && lion.y - 56.0 < b.3;
-    let x_overlap = |slack_x: f32| {
-        lion.x + 20.0 + slack_x > b.0 && lion.x - 20.0 - slack_x < b.2
-    };
+    let x_overlap = |slack_x: f32| lion.x + 20.0 + slack_x > b.0 && lion.x - 20.0 - slack_x < b.2;
     if kind.eq_ignore_ascii_case("DRABINKA") {
         lion.launched && in_y && x_overlap(25.0)
     } else {
@@ -422,12 +403,7 @@ pub(crate) fn ground_line_rects(polylines: &[Vec<ll_cook::manifest::PointI32>]) 
             let (x2, y2) = (w[1].x as f32, w[1].y as f32);
             let (dx, dy) = (x2 - x1, y2 - y1);
             if dx == 0.0 || dy == 0.0 {
-                out.push([
-                    x1.min(x2),
-                    y1.min(y2),
-                    dx.abs().max(1.0),
-                    dy.abs().max(1.0),
-                ]);
+                out.push([x1.min(x2), y1.min(y2), dx.abs().max(1.0), dy.abs().max(1.0)]);
                 continue;
             }
             let steps = dx.abs().max(dy.abs()) as u32;
@@ -444,12 +420,7 @@ pub(crate) fn ground_line_rects(polylines: &[Vec<ll_cook::manifest::PointI32>]) 
 pub(crate) fn ground_line_sprites(polylines: &[Vec<ll_cook::manifest::PointI32>], tex: TexId) -> Vec<Sprite> {
     ground_line_rects(polylines)
         .into_iter()
-        .map(|dst| Sprite {
-            tex,
-            src: [0, 0, 1, 1],
-            dst,
-            mode: SpriteMode::Normal,
-        })
+        .map(|dst| Sprite { tex, src: [0, 0, 1, 1], dst, mode: SpriteMode::Normal })
         .collect()
 }
 
@@ -491,12 +462,8 @@ pub(crate) fn climb_zone(gadgets: &[Gadget], level: &LevelAssets, lion: &Lion) -
 /// grip window inside `Lion::step` (the lesson of the ladder parity
 /// bug: a narrower offer silently eats grips).
 pub(crate) fn in_reach(lion: &Lion, z: &ClimbZone) -> bool {
-    lion.x > z.left - 18.0
-        && lion.x < z.right + 18.0
-        && lion.y > z.top - 6.0
-        && lion.y - 56.0 < z.bottom + 6.0
+    lion.x > z.left - 18.0 && lion.x < z.right + 18.0 && lion.y > z.top - 6.0 && lion.y - 56.0 < z.bottom + 6.0
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -547,7 +514,8 @@ mod tests {
             damage: None,
             energy: None,
             power: None,
-            sound: None,            physics: None,
+            sound: None,
+            physics: None,
             group: None,
             attached_to: None,
             plane: None,
@@ -560,7 +528,12 @@ mod tests {
             kind: "KATAPULT".into(),
             ..{
                 let mut l = ladder();
-                l.anims = vec![anim("A_RUN", Some("K_GEN1"), &[], (0..10).map(|f| (f, if f == 0 { 0 } else { 300 }, false)).collect())];
+                l.anims = vec![anim(
+                    "A_RUN",
+                    Some("K_GEN1"),
+                    &[],
+                    (0..10).map(|f| (f, if f == 0 { 0 } else { 300 }, false)).collect(),
+                )];
                 l
             }
         }
@@ -589,12 +562,7 @@ mod tests {
         let mut animal = ladder();
         animal.kind = "SEP2".into();
         animal.anims = vec![
-            anim(
-                "A_RUN",
-                None,
-                &[("A_DOSTAL", "AC_ENEMY_ATC")],
-                (0..11).map(|f| (f, 100, false)).collect(),
-            ),
+            anim("A_RUN", None, &[("A_DOSTAL", "AC_ENEMY_ATC")], (0..11).map(|f| (f, 100, false)).collect()),
             anim("A_DEAD", Some("K_NEVER"), &[], vec![(0, 0, false)]),
         ];
         assert!(!is_gadget(&animal), "a gate on a later state is not a machine");
@@ -784,10 +752,7 @@ mod tests {
         falling.vy = 300.0;
         assert!(gadget_touches("KATAPULT", cat, &falling));
         let rising = Lion::new(310.0, 580.0);
-        assert!(
-            !gadget_touches("KATAPULT", cat, &rising),
-            "running into the plant from the side does nothing"
-        );
+        assert!(!gadget_touches("KATAPULT", cat, &rising), "running into the plant from the side does nothing");
     }
 
     // The mid-map PALMA at (820,435): its unmirrored rest-frame art
@@ -821,9 +786,7 @@ mod tests {
         // Every column of the slope has a cell, and that cell sits on the
         // line it belongs to.
         for x in 0..=40 {
-            let cell = rects
-                .iter()
-                .find(|r| r[0] <= x as f32 && r[0] + r[2] > x as f32 && r[3] == 1.0);
+            let cell = rects.iter().find(|r| r[0] <= x as f32 && r[0] + r[2] > x as f32 && r[3] == 1.0);
             let Some([_, y, ..]) = cell else {
                 panic!("gap in the line at x={x}");
             };

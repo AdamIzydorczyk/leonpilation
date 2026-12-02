@@ -30,18 +30,16 @@ impl<'a> Cursor<'a> {
     }
 
     pub fn slice(&self, range: std::ops::Range<usize>) -> Result<&'a [u8]> {
-        self.data
-            .get(range.clone())
-            .ok_or(FormatError::Truncated { want: range.end, at: self.pos, have: self.data.len() })
+        self.data.get(range.clone()).ok_or(FormatError::Truncated {
+            want: range.end,
+            at: self.pos,
+            have: self.data.len(),
+        })
     }
 
     fn take(&mut self, n: usize) -> Result<&'a [u8]> {
         if self.data.len() - self.pos < n {
-            return Err(FormatError::Truncated {
-                want: n,
-                at: self.pos,
-                have: self.data.len() - self.pos,
-            });
+            return Err(FormatError::Truncated { want: n, at: self.pos, have: self.data.len() - self.pos });
         }
         let s = &self.data[self.pos..self.pos + n];
         self.pos += n;

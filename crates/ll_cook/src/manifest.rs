@@ -401,10 +401,7 @@ impl StateTimeline {
     /// end of the list is not this state's art at all.
     pub fn row_art(&self, row: usize) -> Option<(&str, usize)> {
         let named = |row: usize| {
-            self.art
-                .iter()
-                .find(|(at, _)| *at == row)
-                .map_or(self.sheet.as_str(), |(_, name)| name.as_str())
+            self.art.iter().find(|(at, _)| *at == row).map_or(self.sheet.as_str(), |(_, name)| name.as_str())
         };
         for back in (0..=row).rev() {
             let (frame, _) = *self.timeline.get(back)?;
@@ -429,13 +426,9 @@ pub const NO_ART_FRAME: usize = usize::MAX;
 /// art. `None` only when the timeline carries no real frame at all —
 /// callers fall back to the state's own `frame`.
 pub fn frame_at(timeline: &[(usize, u32, bool)], e: usize) -> Option<(usize, bool)> {
-    let real = |i: usize| {
-        (i < timeline.len() && timeline[i].0 != NO_ART_FRAME).then(|| (timeline[i].0, timeline[i].2))
-    };
+    let real = |i: usize| (i < timeline.len() && timeline[i].0 != NO_ART_FRAME).then(|| (timeline[i].0, timeline[i].2));
     let e = e.min(timeline.len().saturating_sub(1));
-    real(e)
-        .or_else(|| (0..e).rev().find_map(real))
-        .or_else(|| (e + 1..timeline.len()).find_map(real))
+    real(e).or_else(|| (0..e).rev().find_map(real)).or_else(|| (e + 1..timeline.len()).find_map(real))
 }
 
 /// Static ground polylines in world pixels, y down (cooked from `.PLT`).

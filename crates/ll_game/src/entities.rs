@@ -11,10 +11,10 @@ use ll_cook::manifest::{PlacedObject, Region, StateTimeline};
 
 use crate::creatures;
 use crate::items::{Inventory, ItemKind};
-use crate::lion::{ChiselZone, Lion, PHYS_DT};
 use crate::level_build::is_crown;
+use crate::lion::{ChiselZone, Lion, PHYS_DT};
 use crate::playback::find_timeline;
-use crate::rows::{self, state_ticks, TIME_FEED_SCALE};
+use crate::rows::{self, TIME_FEED_SCALE, state_ticks};
 
 /// One of the tool wind-ups (`A_KAMIEN_PR` / `A_KILOF_PR`): the state's
 /// own rows and the wall-clock length they run at, read the same way as
@@ -35,18 +35,11 @@ pub(crate) struct WindUp {
 /// for it — the key stays silent, as it was before.
 pub(crate) fn load_wind_ups(anims: &[StateTimeline]) -> BTreeMap<ItemKind, WindUp> {
     let mut out = BTreeMap::new();
-    for (state, sheet, tool) in [
-        ("A_KAMIEN_PR", "stone", ItemKind::Stick),
-        ("A_KILOF_PR", "use", ItemKind::Pickaxe),
-    ] {
+    for (state, sheet, tool) in [("A_KAMIEN_PR", "stone", ItemKind::Stick), ("A_KILOF_PR", "use", ItemKind::Pickaxe)] {
         if let Some(tl) = find_timeline(anims, state, sheet) {
             out.insert(
                 tool,
-                WindUp {
-                    state,
-                    timeline: tl.clone(),
-                    seconds: state_ticks(tl, TIME_FEED_SCALE) as f32 * PHYS_DT,
-                },
+                WindUp { state, timeline: tl.clone(), seconds: state_ticks(tl, TIME_FEED_SCALE) as f32 * PHYS_DT },
             );
         }
     }
@@ -91,11 +84,7 @@ impl Balloon {
 /// same clock the level's object art plays at: the art and the state
 /// end together.
 pub(crate) fn balloon_pop_seconds(objects: &[PlacedObject], i: usize) -> f32 {
-    objects[i]
-        .anims
-        .iter()
-        .find(|a| a.state == "A_DEAD")
-        .map_or(1.0, creatures::anim_seconds)
+    objects[i].anims.iter().find(|a| a.state == "A_DEAD").map_or(1.0, creatures::anim_seconds)
 }
 
 /// A question-mark box: the level's `SURPRISE` placement, the picks it
@@ -180,13 +169,7 @@ pub(crate) fn is_surprise_box(obj: &PlacedObject) -> bool {
 /// boxes both write 350 ms). A box whose state says no time pops for no
 /// time — this engine invents no pacing.
 pub(crate) fn box_pop_seconds(objects: &[PlacedObject], i: usize) -> f32 {
-    objects[i]
-        .anims
-        .iter()
-        .find(|a| a.state == "A_WAIT")
-        .and_then(|a| a.time)
-        .unwrap_or(0) as f32
-        / 1000.0
+    objects[i].anims.iter().find(|a| a.state == "A_WAIT").and_then(|a| a.time).unwrap_or(0) as f32 / 1000.0
 }
 
 /// The level's balloons, read off its `BAL` placements. ZARIA.01 places
@@ -196,12 +179,7 @@ pub(crate) fn level_balloons(objects: &[PlacedObject]) -> Vec<Balloon> {
         .iter()
         .enumerate()
         .filter(|(_, o)| o.kind.eq_ignore_ascii_case("BAL"))
-        .map(|(i, o)| Balloon {
-            src_index: i,
-            x: o.pos.x as f32,
-            y: o.pos.y as f32,
-            popped: None,
-        })
+        .map(|(i, o)| Balloon { src_index: i, x: o.pos.x as f32, y: o.pos.y as f32, popped: None })
         .collect()
 }
 
@@ -286,12 +264,7 @@ pub(crate) fn level_crowns(objects: &[PlacedObject]) -> Vec<Crown> {
         .iter()
         .enumerate()
         .filter(|(_, o)| is_crown(o))
-        .map(|(i, o)| Crown {
-            src_index: i,
-            x: o.pos.x as f32,
-            y: o.pos.y as f32,
-            turned: false,
-        })
+        .map(|(i, o)| Crown { src_index: i, x: o.pos.x as f32, y: o.pos.y as f32, turned: false })
         .collect()
 }
 
@@ -300,11 +273,7 @@ pub(crate) fn level_crowns(objects: &[PlacedObject]) -> Vec<Crown> {
 /// state names no end, so this is the PERIOD it repeats at, not a
 /// countdown: reached, the crown keeps turning.
 pub(crate) fn crown_twist_seconds(objects: &[PlacedObject], i: usize) -> f32 {
-    objects[i]
-        .anims
-        .iter()
-        .find(|a| a.state == "A_TWIST")
-        .map_or(1.0, creatures::anim_seconds)
+    objects[i].anims.iter().find(|a| a.state == "A_TWIST").map_or(1.0, creatures::anim_seconds)
 }
 
 /// The clock for one pass: the span's authored milliseconds at a THIRD
@@ -332,9 +301,8 @@ pub(crate) const KILOF_ROW_MS_SCALE: f32 = 3.0;
 /// of a pull nor its place in the cycle is the engine's. The clock is
 /// the one authored figure the engine rescales (see `KILOF_ROW_MS_SCALE`).
 pub(crate) fn chisel_pass(tl: &StateTimeline) -> Option<ChiselPass> {
-    let (at, target) = *tl.loops.iter().find(|(row, target)| {
-        tl.moves.iter().any(|(m, _, _)| *m >= *target && *m <= *row)
-    })?;
+    let (at, target) =
+        *tl.loops.iter().find(|(row, target)| tl.moves.iter().any(|(m, _, _)| *m >= *target && *m <= *row))?;
     let (from, to) = (target.min(at), target.max(at));
     let inside = |m: &(usize, i32, i32)| m.0 >= from && m.0 <= to;
     let ms: f32 = tl.timeline[from..=to].iter().map(|(_, d)| *d as f32).sum();
@@ -400,10 +368,7 @@ pub(crate) fn start_chisel(lion: &mut Lion, inventory: &mut Inventory) -> bool {
         return false;
     }
     if inventory.selected() != Some(ItemKind::Pickaxe) {
-        log::debug!(
-            "{} is not the tool for the rock",
-            inventory.selected().map_or("nothing", ItemKind::label)
-        );
+        log::debug!("{} is not the tool for the rock", inventory.selected().map_or("nothing", ItemKind::label));
         return false;
     }
     if !lion.start_chisel() {
@@ -442,15 +407,15 @@ pub(crate) fn start_wind(lion: &mut Lion, wind: &BTreeMap<ItemKind, WindUp>, inv
 mod tests {
     use super::*;
 
-    use ll_cook::manifest::Manifest;
-    use std::path::Path;
     use crate::level_build::{object_animator, owner_of};
     use crate::lion::Action;
-    use crate::playback::{Animator, object_state_timeline};
-    use crate::rows::Tempo;
-    use std::collections::BTreeSet;
-    use crate::present::lion_sheet_name;
     use crate::object_picture_box;
+    use crate::playback::{Animator, object_state_timeline};
+    use crate::present::lion_sheet_name;
+    use crate::rows::Tempo;
+    use ll_cook::manifest::Manifest;
+    use std::collections::BTreeSet;
+    use std::path::Path;
     /// The tool key at nothing is the record's OWN second answer, and the
     /// pose it answers with is this level's: ZARIA.01's lion script writes
     /// both wind-ups, on the real gestures' own sheets, and their only
@@ -491,12 +456,8 @@ mod tests {
                 "{state} draws ONLY frames {real_state} draws: it is that \
                  gesture begun and never reached, not a pose of this engine's"
             );
-            let mut exits: Vec<(&str, &str)> = w
-                .timeline
-                .transitions
-                .iter()
-                .map(|(state, _, cond)| (state.as_str(), cond.as_str()))
-                .collect();
+            let mut exits: Vec<(&str, &str)> =
+                w.timeline.transitions.iter().map(|(state, _, cond)| (state.as_str(), cond.as_str())).collect();
             let mut want = vec![("A_DRAP", "!K_FIRE"), ("A_DRAP", tool_key)];
             want.sort_unstable();
             exits.sort_unstable();
@@ -526,8 +487,7 @@ mod tests {
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
     /// The pickaxe pull read off the level's own record: `A_KILOF`'s
@@ -541,15 +501,11 @@ mod tests {
     #[test]
     fn the_pickaxe_pull_reads_its_blow_from_its_own_rows() {
         let m = zaria();
-        let tl = find_timeline(&m.animations, "A_KILOF", "use")
-            .expect("the level gives the pickaxe a state");
+        let tl = find_timeline(&m.animations, "A_KILOF", "use").expect("the level gives the pickaxe a state");
         let p = chisel_pass(tl).expect("and its rows describe a pull");
         assert_eq!((p.from, p.to), (2, 11), "the span its `GOTO_REL 3` keeps");
         assert_eq!(p.ticks, 120, "its own ms at the one named scale");
-        assert_eq!(
-            p.chop, 96,
-            "the ninth row of ten: the `m 9,-40` row, at the uniform steps the art cycles at"
-        );
+        assert_eq!(p.chop, 96, "the ninth row of ten: the `m 9,-40` row, at the uniform steps the art cycles at");
     }
     #[test]
     fn the_crown_answers_the_meet_with_its_own_twist() {
@@ -580,10 +536,7 @@ mod tests {
         // it turns continuously after the touch, not once.
         let turning = obj.anims.iter().find(|a| a.state == "A_TWIST").expect("authored A_TWIST");
         assert_eq!(turning.gate, None, "the turning state is not gated");
-        assert!(
-            turning.transitions.is_empty(),
-            "…and it leads nowhere: no way back to A_IDLE"
-        );
+        assert!(turning.transitions.is_empty(), "…and it leads nowhere: no way back to A_IDLE");
 
         // One turn is the crown's own 31 rows of 200 ms, run at the row
         // clock the level's other time-fed states ride: that length is
@@ -634,10 +587,7 @@ mod tests {
         assert_eq!(restarts.len(), 3, "one restart per turn — the turning repeats");
         for w in restarts.windows(2) {
             let turn = &more[w[0]..w[1]];
-            assert!(
-                turn.windows(2).all(|p| p[1] >= p[0]),
-                "a turn walks its rows forward, not back and forth"
-            );
+            assert!(turn.windows(2).all(|p| p[1] >= p[0]), "a turn walks its rows forward, not back and forth");
             assert!(
                 turn.iter().collect::<BTreeSet<_>>().len() >= 25,
                 "and all the way round them, not a wobble on the first frames"
@@ -664,10 +614,7 @@ mod tests {
         for b in &balloons {
             let obj = &m.objects[b.src_index];
             assert_eq!(b.showing(obj), 0, "untouched, it hangs there");
-            let popped = Balloon {
-                popped: Some(balloon_pop_seconds(&m.objects, b.src_index)),
-                ..b.clone()
-            };
+            let popped = Balloon { popped: Some(balloon_pop_seconds(&m.objects, b.src_index)), ..b.clone() };
             let shown = popped.showing(obj);
             assert_eq!(obj.anims[shown].state, "A_DEAD", "popped, it is the burst");
             assert_eq!(obj.anims[shown].sheet, "bal_dym", "on its own sheet");
@@ -676,15 +623,9 @@ mod tests {
         // The pop keeps the placement visible for exactly the rows it
         // plays: the art and the state end together.
         let first = &m.objects[balloons[0].src_index];
-        let rows = first
-            .anims
-            .iter()
-            .find(|a| a.state == "A_DEAD")
-            .expect("authored A_DEAD");
+        let rows = first.anims.iter().find(|a| a.state == "A_DEAD").expect("authored A_DEAD");
         let seconds = balloon_pop_seconds(&m.objects, balloons[0].src_index);
-        let authored = rows.timeline.iter().map(|(_, d, _)| *d as f32).sum::<f32>()
-            / 1000.0
-            / rows::TIME_FEED_SCALE;
+        let authored = rows.timeline.iter().map(|(_, d, _)| *d as f32).sum::<f32>() / 1000.0 / rows::TIME_FEED_SCALE;
         assert!((seconds - authored).abs() < 1e-3, "the rows' own length, at the row clock");
     }
     /// The level wrote its question-mark box and its crown the SAME turn:
@@ -700,39 +641,23 @@ mod tests {
     #[test]
     fn the_question_mark_box_turns_at_the_crown_turn_clock() {
         let m = zaria();
-        let boxed = m
-            .objects
-            .iter()
-            .find(|o| is_surprise_box(o))
-            .expect("the level places its question-mark boxes");
-        let (ci, crowned) = m
-            .objects
-            .iter()
-            .enumerate()
-            .find(|(_, o)| is_crown(o))
-            .expect("the level places its crown");
+        let boxed = m.objects.iter().find(|o| is_surprise_box(o)).expect("the level places its question-mark boxes");
+        let (ci, crowned) =
+            m.objects.iter().enumerate().find(|(_, o)| is_crown(o)).expect("the level places its crown");
         // The level's own words first: both turn the same picture, so
         // asking them to turn at the same pace asks nothing invented.
         let box_rows = &boxed.anims.iter().find(|a| a.state == "A_IDLE").unwrap();
         let crown_rows = &crowned.anims.iter().find(|a| a.state == "A_TWIST").unwrap();
-        assert_eq!(
-            box_rows.timeline.len(),
-            crown_rows.timeline.len(),
-            "the same number of rows of turn"
-        );
+        assert_eq!(box_rows.timeline.len(), crown_rows.timeline.len(), "the same number of rows of turn");
         assert!(
-            box_rows
-                .timeline
-                .iter()
-                .zip(&crown_rows.timeline)
-                .all(|(a, b)| a.1 == b.1),
+            box_rows.timeline.iter().zip(&crown_rows.timeline).all(|(a, b)| a.1 == b.1),
             "each row of one as long as the same row of the other"
         );
         // The box as the game builds it now, the crown as `step_crowns`
         // builds it, and the box as this file built it before: the
         // milliseconds as written.
-        let mut box_turns = object_animator(boxed, owner_of(boxed))
-            .expect("the game's own classification hands a box an animator");
+        let mut box_turns =
+            object_animator(boxed, owner_of(boxed)).expect("the game's own classification hands a box an animator");
         let box_tl = object_state_timeline(boxed, "A_IDLE").expect("a box writes its turn");
         let mut box_slow = Animator::new();
         box_slow.set_timeline(&box_tl, Tempo::LegacyLoop);
@@ -772,13 +697,7 @@ mod tests {
     #[test]
     fn a_box_uses_one_pick_at_a_time_and_ends_after_its_last() {
         let pop = 0.35;
-        let mut box_ = SurpriseBox {
-            src_index: 0,
-            x: 680.0,
-            y: 450.0,
-            charges: 2,
-            waiting: None,
-        };
+        let mut box_ = SurpriseBox { src_index: 0, x: 680.0, y: 450.0, charges: 2, waiting: None };
         box_.spend(pop);
         assert!(box_.popping(), "the meet starts its `A_WAIT`");
         assert_eq!(box_.charges, 1, "…and one pick is spent, not both");
@@ -800,9 +719,6 @@ mod tests {
         }
         assert!(ended, "the last pick's pop ends with the box gone");
         assert_eq!(box_.charges, 0, "and nothing is left in it to give");
-        assert!(
-            !box_.tick(PHYS_DT),
-            "an empty, finished box does nothing at all, however often he reaches it"
-        );
+        assert!(!box_.tick(PHYS_DT), "an empty, finished box does nothing at all, however often he reaches it");
     }
 }

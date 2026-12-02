@@ -2,9 +2,9 @@
 //! to read back exactly. No data files required.
 
 use ll_cook::manifest::{
-    BakedLayer, Blockade, Film, Gameplay, Ground, HudItem, LevelInfo, Manifest, MusicTrack,
-    ObjectAnim, ObjectPhysics, PlacedObject, PointI32, Region, SizeU32, SoundEvent, SoundFormat,
-    SpriteFrame, SpriteSheet, StateTimeline, TitleCard, FILM_LEVEL_END, FORMAT_VERSION,
+    BakedLayer, Blockade, FILM_LEVEL_END, FORMAT_VERSION, Film, Gameplay, Ground, HudItem, LevelInfo, Manifest,
+    MusicTrack, ObjectAnim, ObjectPhysics, PlacedObject, PointI32, Region, SizeU32, SoundEvent, SoundFormat,
+    SpriteFrame, SpriteSheet, StateTimeline, TitleCard,
 };
 
 // A whole manifest, field for field: what `ll-cook` writes, `ll-game`
@@ -114,11 +114,7 @@ fn sample() -> Manifest {
             // The authored `sample=` word, kept as the index it is: the
             // schema test is where a dropped one would be caught.
             sound: Some(11),
-            physics: Some(ObjectPhysics {
-                accel: [100.0, 0.0],
-                cap: [40.0, 0.0],
-                gravity: [0.0, 100.0],
-            }),
+            physics: Some(ObjectPhysics { accel: [100.0, 0.0], cap: [40.0, 0.0], gravity: [0.0, 100.0] }),
             // The two fields the level's own text carries verbatim: a
             // group header's position (ZARIA.01's pickables and its
             // waterfalls) and the parameter after the coordinates
@@ -129,9 +125,7 @@ fn sample() -> Manifest {
             plane: None,
             params: vec![1308],
         }],
-        ground: Ground {
-            polylines: vec![vec![PointI32 { x: -100, y: 1500 }, PointI32 { x: 3000, y: 1500 }]],
-        },
+        ground: Ground { polylines: vec![vec![PointI32 { x: -100, y: 1500 }, PointI32 { x: 3000, y: 1500 }]] },
         hud: vec![HudItem { sheet: "hud_ikoko".into(), x: 285, y: 165 }],
         // The level's own region line, verbatim (ZARIA.01 ANI2.DES).
         regions: vec![Region { kind: "DRECT".into(), rect: [988, 645, 1340, 750] }],
@@ -149,25 +143,12 @@ fn sample() -> Manifest {
             frames: 1_486,
             duration_s: 0.067_392_29,
         }],
-        music: Some(MusicTrack {
-            name: "zaria.mod".into(),
-            file: "music/zaria.mod".into(),
-        }),
+        music: Some(MusicTrack { name: "zaria.mod".into(), file: "music/zaria.mod".into() }),
         // The tune a lost life plays, which no level descriptor names —
         // the round trip must prove the game reads that field too.
-        death_music: Some(MusicTrack {
-            name: "death.mod".into(),
-            file: "music/death.mod".into(),
-        }),
-        films: vec![Film {
-            name: "zaria1".into(),
-            file: "films/zaria1.is".into(),
-            role: FILM_LEVEL_END.into(),
-        }],
-        title: Some(TitleCard {
-            name: "zaria1".into(),
-            png: "title/title.png".into(),
-        }),
+        death_music: Some(MusicTrack { name: "death.mod".into(), file: "music/death.mod".into() }),
+        films: vec![Film { name: "zaria1".into(), file: "films/zaria1.is".into(), role: FILM_LEVEL_END.into() }],
+        title: Some(TitleCard { name: "zaria1".into(), png: "title/title.png".into() }),
         // The per-level run law (docs/archive/REFACTOR-PLAN.md P4) —
         // deliberately NOT the defaults: the round trip must prove every field
         // survives the text, not just that an absent section keeps working.
@@ -234,8 +215,5 @@ fn a_manifest_without_the_gameplay_section_runs_by_the_defaults() {
     assert_eq!(back.gameplay, Gameplay::default());
 
     let typo = text.replace("dry_falls:", "dry_fall:");
-    assert!(
-        ron::from_str::<Manifest>(&typo).is_err(),
-        "a misspelled run-law name is refused, not ignored"
-    );
+    assert!(ron::from_str::<Manifest>(&typo).is_err(), "a misspelled run-law name is refused, not ignored");
 }

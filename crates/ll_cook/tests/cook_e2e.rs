@@ -11,8 +11,7 @@ use common::{carried, data_root, ll_cd, reference_root};
 use std::path::PathBuf;
 
 fn bake_laws() -> ll_cook::bake_laws::BakeLaws {
-    ll_cook::bake_laws::BakeLaws::load(&carried("assets_cooked/bake_laws.ron"))
-        .expect("the shipped law file loads")
+    ll_cook::bake_laws::BakeLaws::load(&carried("assets_cooked/bake_laws.ron")).expect("the shipped law file loads")
 }
 
 /// What a cook run is given: the CD containers from wherever they can be
@@ -26,11 +25,7 @@ struct Inputs {
 }
 
 fn inputs() -> Option<Inputs> {
-    Some(Inputs {
-        data: data_root()?,
-        originals: carried("data/original"),
-        reference: reference_root(),
-    })
+    Some(Inputs { data: data_root()?, originals: carried("data/original"), reference: reference_root() })
 }
 
 /// The cooked ZARIA.01 manifest, once per test binary. `None` when the
@@ -125,24 +120,19 @@ fn cook_zaria01_end_to_end() {
     // zaria01.mov lives under leaf SURPRISE (the same script drives
     // both — taking the script's leaf painted balloons over the
     // tools, the bug this pins).
-    for (kind, x, y, sheet) in [
-        ("GRABOBJ", 190, 210, "grabobj_kijek"),
-        ("GRABOBJ", 2113, 350, "grabobj_kilof"),
-    ] {
-        let o = m.objects.iter().find(|o| o.kind == kind && o.pos.x == x && o.pos.y == y)
+    for (kind, x, y, sheet) in [("GRABOBJ", 190, 210, "grabobj_kijek"), ("GRABOBJ", 2113, 350, "grabobj_kilof")] {
+        let o = m
+            .objects
+            .iter()
+            .find(|o| o.kind == kind && o.pos.x == x && o.pos.y == y)
             .expect("group member placed at the authored spot");
         assert_eq!(o.anims[0].sheet, sheet);
         // The whole set shares its header, so the game can remove it
         // as one (tool collected → its sparkles go too).
-        let members = m
-            .objects
-            .iter()
-            .filter(|o| o.group == Some(ll_cook::manifest::PointI32 { x, y }))
-            .count();
+        let members = m.objects.iter().filter(|o| o.group == Some(ll_cook::manifest::PointI32 { x, y })).count();
         assert_eq!(members, 3, "tool + two sparkles per group");
     }
-    let sparkles: Vec<&ll_cook::manifest::PlacedObject> =
-        m.objects.iter().filter(|o| o.kind == "GWIAZDKI").collect();
+    let sparkles: Vec<&ll_cook::manifest::PlacedObject> = m.objects.iter().filter(|o| o.kind == "GWIAZDKI").collect();
     assert_eq!(sparkles.len(), 4, "two sparkles per group");
     assert!(sparkles.iter().all(|o| o.anims[0].sheet == "gwiazdki_zaria"), "class leaf wins over script leaf");
 
@@ -151,12 +141,8 @@ fn cook_zaria01_end_to_end() {
     // stem (LICHA/SEP `move`) and the second bake overwrites the first
     // PNG while both frames still reference it.
     for layer in &m.layers {
-        let img = image::ImageReader::open(dir.join(&layer.png))
-            .unwrap()
-            .with_guessed_format()
-            .unwrap()
-            .decode()
-            .unwrap();
+        let img =
+            image::ImageReader::open(dir.join(&layer.png)).unwrap().with_guessed_format().unwrap().decode().unwrap();
         assert_eq!((img.width(), img.height()), (layer.size.w, layer.size.h), "{}", layer.name);
     }
     let mut sheet_files = 0;
@@ -170,8 +156,7 @@ fn cook_zaria01_end_to_end() {
         assert_eq!((img.width(), img.height()), (sheet.size.w, sheet.size.h), "{}", sheet.name);
         sheet_files += 1;
     }
-    let uniq: std::collections::HashSet<&str> =
-        m.sheets.iter().map(|s| s.png.as_str()).collect();
+    let uniq: std::collections::HashSet<&str> = m.sheets.iter().map(|s| s.png.as_str()).collect();
     assert_eq!(uniq.len(), sheet_files, "sheet PNG paths must be unique per sheet");
     assert!(m.layers.iter().any(|l| l.name == "plan1" && l.size.w == 2240));
 
@@ -180,13 +165,8 @@ fn cook_zaria01_end_to_end() {
     // so each plan must carry its percent — including the different
     // vertical one, which is what lets the background drift in all four
     // directions instead of only sideways.
-    let scroll = |name: &str| {
-        m.layers
-            .iter()
-            .find(|l| l.name == name)
-            .unwrap_or_else(|| panic!("{} cooked", name))
-            .scroll
-    };
+    let scroll =
+        |name: &str| m.layers.iter().find(|l| l.name == name).unwrap_or_else(|| panic!("{} cooked", name)).scroll;
     assert_eq!(scroll("plan3"), [39, 40], "the far plan crawls");
     assert_eq!(scroll("plan2"), [85, 66], "the mid plan drifts");
     assert_eq!(scroll("plan1"), [100, 100], "the main backdrop is pinned to the world");
@@ -197,10 +177,7 @@ fn cook_zaria01_end_to_end() {
     let walk = m.sheets.iter().find(|s| s.name == "walk").expect("walk sheet cooked");
     assert_eq!(walk.frames.len(), 12);
     assert!(walk.frames.iter().all(|f| f.anchor.x > 0 && f.anchor.x < f.w as i32));
-    assert!(
-        walk.frames.iter().all(|f| f.anchor.y == f.h as i32 - 1),
-        "anchors must land on the art foot line"
-    );
+    assert!(walk.frames.iter().all(|f| f.anchor.y == f.h as i32 - 1), "anchors must land on the art foot line");
     let walk_state = m.animations.iter().find(|a| a.state == "A_WALK").expect("A_WALK timeline");
     assert!(!walk_state.timeline.is_empty());
     assert!(walk_state.timeline.iter().all(|(i, _)| *i < walk.frames.len()));
@@ -241,7 +218,10 @@ fn cook_zaria01_end_to_end() {
     let anchor = move_sheet.frames[worm.anims[0].frame as usize].source_anchor;
     // A real per-frame body anchor near its own centre — crucially the
     // LICHA leaf's art, not SEP's (the flat-scan bug).
-    assert!(anchor.y > 0 && anchor.y < move_sheet.frames[worm.anims[0].frame as usize].h as i32, "bad anchor {anchor:?}");
+    assert!(
+        anchor.y > 0 && anchor.y < move_sheet.frames[worm.anims[0].frame as usize].h as i32,
+        "bad anchor {anchor:?}"
+    );
     assert!(m.objects.iter().any(|o| o.kind == "PICT" && o.anims[0].timeline.is_empty()));
 
     // Whether an object is a BODY at all is authored per state too, and
@@ -288,8 +268,7 @@ fn cook_zaria01_end_to_end() {
     assert!(ladder.anims.iter().any(|a| a.state == "A_DROP"
         && a.transitions.iter().any(|(t, c)| t == "A_DOWN" && c == "AC_BREAK_NEXT")
         && a.timeline.len() >= 9)); // the authored unroll frames
-    assert!(ladder.anims.iter().any(|a| a.state == "A_DOWN"
-        && a.gate.as_deref() == Some("K_NEVER")));
+    assert!(ladder.anims.iter().any(|a| a.state == "A_DOWN" && a.gate.as_deref() == Some("K_NEVER")));
     let cat = m.objects.iter().find(|o| o.kind == "KATAPULT").expect("catapult placed");
     assert_eq!(cat.anims[0].gate.as_deref(), Some("K_GEN1"));
     assert!(cat.anims[0].transitions.is_empty()); // the one-shot re-holds
@@ -326,8 +305,7 @@ fn cook_zaria01_end_to_end() {
     let phys = fish.physics.expect("fish physics from the DANGER state");
     assert_eq!(phys.cap[0], 100.0);
     assert_eq!(phys.gravity[1], 0.0);
-    let fish_sheet =
-        m.sheets.iter().find(|s| s.name == fish.anims[0].sheet).expect("fish sheet cooked");
+    let fish_sheet = m.sheets.iter().find(|s| s.name == fish.anims[0].sheet).expect("fish sheet cooked");
     let rings: Vec<Option<i32>> = fish_sheet.frames.iter().map(|f| f.water_line).collect();
     assert_eq!(rings[0], Some(9), "rest-frame ring");
     assert_eq!(rings[5], Some(85), "leap-apex frame: ring far below the fish");
@@ -341,11 +319,7 @@ fn cook_zaria01_end_to_end() {
     // survive the cook for the dive to be the level's, not ours.
     assert_eq!(
         m.regions.iter().map(|r| (r.kind.as_str(), r.rect)).collect::<Vec<_>>(),
-        vec![
-            ("DRECT", [988, 645, 1340, 750]),
-            ("RECT", [1820, 380, 1970, 410]),
-            ("KILOF_PL", [1760, 590, 1832, 620]),
-        ],
+        vec![("DRECT", [988, 645, 1340, 750]), ("RECT", [1820, 380, 1970, 410]), ("KILOF_PL", [1760, 590, 1832, 620]),],
         "every region line, verbatim"
     );
     // A_WPAD is the plunge: the `wet` sheet, ten rows of 200 ms, and
@@ -365,11 +339,7 @@ fn cook_zaria01_end_to_end() {
     );
     // No other lion state writes a command, which is why the engine
     // can treat `pos` as this one state's authored teleport.
-    assert_eq!(
-        m.animations.iter().filter(|a| !a.commands.is_empty()).count(),
-        1,
-        "only A_WYJSCIE commands the body"
-    );
+    assert_eq!(m.animations.iter().filter(|a| !a.commands.is_empty()).count(), 1, "only A_WYJSCIE commands the body");
     // Motion a row of art commands the body is a different thing again,
     // and the pickaxe climb is the one that needs it: `A_KILOF` draws the
     // `use` sheet and writes `m 9,-40` on two of its rows — an arm's
@@ -382,20 +352,10 @@ fn cook_zaria01_end_to_end() {
     // The attack windows — the original's ONLY way a hit lands. Every
     // fight state the lion owns arms one; the rows between ATC_ON and
     // ATC_OFF are where the machete or the swatter is actually out.
-    for state in [
-        "A_FIGHT",
-        "A_FIGHT_DOWN",
-        "A_FIGHT_UP",
-        "A_FG_PACKA",
-        "A_FG_PACKA_DN",
-        "A_FG_PACKA_UP",
-    ] {
+    for state in ["A_FIGHT", "A_FIGHT_DOWN", "A_FIGHT_UP", "A_FG_PACKA", "A_FG_PACKA_DN", "A_FG_PACKA_UP"] {
         let f = m.animations.iter().find(|a| a.state == state).expect("fight state timeline");
         assert!(!f.atc.is_empty(), "{state} arms its authored attack window");
-        assert!(
-            f.atc.iter().all(|(a, b)| a <= b && *b < f.timeline.len()),
-            "{state} windows stay inside its own rows"
-        );
+        assert!(f.atc.iter().all(|(a, b)| a <= b && *b < f.timeline.len()), "{state} windows stay inside its own rows");
     }
     assert_eq!(
         m.animations.iter().filter(|a| !a.moves.is_empty()).count(),
@@ -415,12 +375,7 @@ fn cook_zaria01_end_to_end() {
         (0..27).collect::<Vec<_>>(),
         "row order IS the index: nothing re-sorts it"
     );
-    let at = |i: u32| {
-        m.sounds
-            .iter()
-            .find(|s| s.index == i)
-            .unwrap_or_else(|| panic!("no sample {i}"))
-    };
+    let at = |i: u32| m.sounds.iter().find(|s| s.index == i).unwrap_or_else(|| panic!("no sample {i}"));
     // The indexes the level's OWN placements ask for. Every one of them
     // is a file named for the thing that makes the sound: the two tool
     // groups author it on their member lines (`leaf GRABG → KIJ.GRP`,
@@ -434,9 +389,7 @@ fn cook_zaria01_end_to_end() {
     let mut asked: Vec<(String, (i32, i32), u32, &str)> = m
         .objects
         .iter()
-        .filter_map(|o| {
-            o.sound.map(|s| (o.kind.clone(), (o.pos.x, o.pos.y), s, at(s).name.as_str()))
-        })
+        .filter_map(|o| o.sound.map(|s| (o.kind.clone(), (o.pos.x, o.pos.y), s, at(s).name.as_str())))
         .collect();
     asked.sort();
     assert_eq!(
@@ -453,8 +406,18 @@ fn cook_zaria01_end_to_end() {
     // The names are the game's own verbs, and they are carried verbatim
     // — this is why the engine plays the level's sounds and invents none.
     for name in [
-        "miecz.wav", "jump.wav", "metal.wav", "katapult.wav", "wpad.wav", "drab.wav",
-        "rzut.wav", "kilof.wav", "kokos.wav", "au.wav", "balon.wav", "wodospad.wav",
+        "miecz.wav",
+        "jump.wav",
+        "metal.wav",
+        "katapult.wav",
+        "wpad.wav",
+        "drab.wav",
+        "rzut.wav",
+        "kilof.wav",
+        "kokos.wav",
+        "au.wav",
+        "balon.wav",
+        "wodospad.wav",
     ] {
         assert!(m.sounds.iter().any(|s| s.name == name), "{name} is the level's own");
     }
@@ -474,8 +437,7 @@ fn cook_zaria01_end_to_end() {
         // The bytes are on disk, verbatim, and re-read as the same sound
         // the manifest describes (they are NOT re-encoded).
         let bytes = std::fs::read(dir.join(&s.file)).unwrap_or_else(|e| panic!("{}: {e}", s.file));
-        let wave = ll_format::wav::Wave::parse(&bytes)
-            .unwrap_or_else(|e| panic!("{}: {e}", s.name));
+        let wave = ll_format::wav::Wave::parse(&bytes).unwrap_or_else(|e| panic!("{}: {e}", s.name));
         assert_eq!(wave.frames(), s.frames as usize, "{} frame count", s.name);
         assert_eq!(wave.format.rate, s.format.rate, "{} rate", s.name);
         assert_eq!(wave.format.bits, s.format.bits, "{} width", s.name);
@@ -490,10 +452,7 @@ fn cook_zaria01_end_to_end() {
     let bytes = std::fs::read(dir.join(&music.file)).expect("the module is baked");
     let parsed = ll_format::modmusic::Module::parse(&bytes).expect("the baked module parses");
     assert_eq!((parsed.channels, parsed.positions.len(), parsed.patterns), (4, 43, 25));
-    assert!(
-        !m.sounds.iter().any(|s| s.name.ends_with(".mod")),
-        "no .MOD is cooked as a sound effect"
-    );
+    assert!(!m.sounds.iter().any(|s| s.name.ends_with(".mod")), "no .MOD is cooked as a sound effect");
 }
 
 /// What the level says its sounds are FOR. A script state's header names
@@ -530,11 +489,7 @@ fn every_state_that_makes_a_says_which_row_and_when() {
     ] {
         assert_eq!(lion(state), Some((row, asks)), "{state} names row {row}");
     }
-    assert_eq!(
-        lion("A_PRE_JUMP"),
-        Some((1, vec![])),
-        "the crouch names the jump's own sound and writes no row for it"
-    );
+    assert_eq!(lion("A_PRE_JUMP"), Some((1, vec![])), "the crouch names the jump's own sound and writes no row for it");
 
     let placed = |kind: &str, state: &str| -> Option<(u32, Vec<usize>)> {
         m.objects
@@ -565,18 +520,11 @@ fn every_state_that_makes_a_says_which_row_and_when() {
         ("SPLYW", "A_RUN", 26, vec![0]),
         ("KATAPULT", "A_RUN", 3, vec![6]),
     ] {
-        assert_eq!(
-            placed(kind, state),
-            Some((row, asks)),
-            "{kind}'s {state} asks for row {row}"
-        );
+        assert_eq!(placed(kind, state), Some((row, asks)), "{kind}'s {state} asks for row {row}");
     }
     let sep = m.objects.iter().find(|o| o.kind == "SEP").expect("the level places a vulture");
     assert!(
-        sep.anims
-            .iter()
-            .filter(|a| a.sound.is_some())
-            .all(|a| a.state == "A_ATAK" || a.state == "A_DOSTAL"),
+        sep.anims.iter().filter(|a| a.sound.is_some()).all(|a| a.state == "A_ATAK" || a.state == "A_DOSTAL"),
         "and the vulture names nothing else: no `sepde`, so it dies silent"
     );
     // The fruit is the one row of this level's list that NO state and no
@@ -585,12 +533,9 @@ fn every_state_that_makes_a_says_which_row_and_when() {
         .objects
         .iter()
         .flat_map(|o| {
-            o.sound.into_iter().chain(
-                o.anims
-                    .iter()
-                    .filter_map(|a| a.sound.as_ref().map(|(n, _)| *n))
-                    .collect::<Vec<_>>(),
-            )
+            o.sound
+                .into_iter()
+                .chain(o.anims.iter().filter_map(|a| a.sound.as_ref().map(|(n, _)| *n)).collect::<Vec<_>>())
         })
         .chain(m.animations.iter().filter_map(|a| a.sound.as_ref().map(|(n, _)| *n)))
         .collect();
@@ -612,18 +557,8 @@ fn a_row_can_name_another_sheet_s_art() {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    let state = |name: &str| {
-        m.animations
-            .iter()
-            .find(|a| a.state == name)
-            .unwrap_or_else(|| panic!("{name} timeline"))
-    };
-    let mut written: Vec<&str> = m
-        .animations
-        .iter()
-        .filter(|a| !a.art.is_empty())
-        .map(|a| a.state.as_str())
-        .collect();
+    let state = |name: &str| m.animations.iter().find(|a| a.state == name).unwrap_or_else(|| panic!("{name} timeline"));
+    let mut written: Vec<&str> = m.animations.iter().filter(|a| !a.art.is_empty()).map(|a| a.state.as_str()).collect();
     written.sort_unstable();
     assert_eq!(written, ["A_FALL_DOWN", "A_TO_BOR"], "these two states and no others");
 
@@ -637,9 +572,7 @@ fn a_row_can_name_another_sheet_s_art() {
     // wrong sheet for them.
     assert_eq!(
         sit.art,
-        (6..=10)
-            .map(|row| (row, "borring".to_string()))
-            .collect::<Vec<_>>(),
+        (6..=10).map(|row| (row, "borring".to_string())).collect::<Vec<_>>(),
         "the radio is taken up over the last five rows"
     );
     let borring = m.sheets.iter().find(|s| s.name == "borring").expect("the radio art");
@@ -660,20 +593,14 @@ fn a_row_can_name_another_sheet_s_art() {
     // line names.
     let drawn = |a: &ll_cook::manifest::StateTimeline| -> Vec<(String, usize)> {
         (0..a.timeline.len())
-            .map(|row| {
-                a.row_art(row)
-                    .unwrap_or_else(|| panic!("{} row {row} is the state's own art", a.state))
-            })
+            .map(|row| a.row_art(row).unwrap_or_else(|| panic!("{} row {row} is the state's own art", a.state)))
             .map(|(sheet, frame)| (sheet.to_string(), frame))
             .collect()
     };
     assert_eq!(
         drawn(sit),
         (0..sit.timeline.len())
-            .map(|row| (
-                if row < 6 { "idle" } else { "borring" }.to_string(),
-                sit.timeline[row].0
-            ))
+            .map(|row| (if row < 6 { "idle" } else { "borring" }.to_string(), sit.timeline[row].0))
             .collect::<Vec<_>>(),
         "the rows before the switch draw `seq=idle` and the rows that name \
          another sheet draw that one, at the frame each row writes"
@@ -689,19 +616,11 @@ fn a_row_can_name_another_sheet_s_art() {
     );
     assert_eq!(
         drawn(fall),
-        vec![
-            ("idle".to_string(), 0),
-            ("fall_dn".to_string(), 6),
-            ("fall_dn".to_string(), 7),
-        ],
+        vec![("idle".to_string(), 0), ("fall_dn".to_string(), 6), ("fall_dn".to_string(), 7),],
         "and `row_art` keeps that scope: one row of standing art, then the \
          sheet the state's own `seq=` names — the art the state exists to draw"
     );
-    assert_eq!(
-        sit.row_art(sit.timeline.len()),
-        None,
-        "past the last row is not this state's art at all"
-    );
+    assert_eq!(sit.row_art(sit.timeline.len()), None, "past the last row is not this state's art at all");
 
     for a in m.animations.iter().filter(|a| !a.art.is_empty()) {
         for (row, sheet) in &a.art {
@@ -729,45 +648,20 @@ fn a_row_can_name_another_sheets_art() {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    let mut with_art: Vec<&str> = m
-        .animations
-        .iter()
-        .filter(|a| !a.art.is_empty())
-        .map(|a| a.state.as_str())
-        .collect();
+    let mut with_art: Vec<&str> = m.animations.iter().filter(|a| !a.art.is_empty()).map(|a| a.state.as_str()).collect();
     with_art.sort_unstable();
-    assert_eq!(
-        with_art,
-        ["A_FALL_DOWN", "A_TO_BOR"],
-        "the level switches art in these two states and nowhere else"
-    );
+    assert_eq!(with_art, ["A_FALL_DOWN", "A_TO_BOR"], "the level switches art in these two states and nowhere else");
 
-    let sit = m
-        .animations
-        .iter()
-        .find(|a| a.state == "A_TO_BOR")
-        .expect("A_TO_BOR timeline");
+    let sit = m.animations.iter().find(|a| a.state == "A_TO_BOR").expect("A_TO_BOR timeline");
     assert_eq!(sit.sheet, "idle", "he sits down on his standing art");
     // Rows 0..5 are plain rows of `idle` (frames 6 down to 1: the sit
     // down); the last five rows each write `s borring 1,400` …
     // `s borring 5,400` — the same five rows that walk VOL_MUSIC from
     // 170 down to 40 as he settles and puts the headphones on.
-    assert_eq!(
-        sit.art,
-        (6..=10)
-            .map(|row| (row, "borring".to_string()))
-            .collect::<Vec<_>>()
-    );
-    assert!(
-        sit.art.iter().all(|(row, _)| *row < sit.timeline.len()),
-        "and they stay inside the state's own rows"
-    );
+    assert_eq!(sit.art, (6..=10).map(|row| (row, "borring".to_string())).collect::<Vec<_>>());
+    assert!(sit.art.iter().all(|(row, _)| *row < sit.timeline.len()), "and they stay inside the state's own rows");
 
-    let fall = m
-        .animations
-        .iter()
-        .find(|a| a.state == "A_FALL_DOWN")
-        .expect("A_FALL_DOWN timeline");
+    let fall = m.animations.iter().find(|a| a.state == "A_FALL_DOWN").expect("A_FALL_DOWN timeline");
     assert_eq!(
         fall.art,
         vec![(0, "idle".to_string())],
@@ -807,19 +701,10 @@ fn the_level_carries_its_end_films_verbatim() {
     };
     // A level's OWN named film is its ENDING (the SEP flight), and
     // `KONIEC` the GAME's — never this level's.
-    let roles: Vec<(&str, &str)> = m
-        .films
-        .iter()
-        .map(|f| (f.name.as_str(), f.role.as_str()))
-        .collect();
+    let roles: Vec<(&str, &str)> = m.films.iter().map(|f| (f.name.as_str(), f.role.as_str())).collect();
     assert_eq!(roles, [("zaria1", "level_end"), ("koniec", "game_end")]);
-    let dir = std::env::temp_dir()
-        .join("leo-cook-test-e2e-manifest")
-        .join("zaria-01");
-    for (stem, source) in [
-        ("zaria1", disc.join("LEO/ZARIA1.IS")),
-        ("koniec", disc.join("LEO/KONIEC.IS")),
-    ] {
+    let dir = std::env::temp_dir().join("leo-cook-test-e2e-manifest").join("zaria-01");
+    for (stem, source) in [("zaria1", disc.join("LEO/ZARIA1.IS")), ("koniec", disc.join("LEO/KONIEC.IS"))] {
         let carried = std::fs::read(dir.join(format!("films/{stem}.is"))).unwrap();
         let shipped = std::fs::read(source).unwrap();
         assert_eq!(carried, shipped, "{stem} must ride the bundle byte for byte");
@@ -837,9 +722,7 @@ fn the_level_opens_with_its_own_authored_title_card() {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    let dir = std::env::temp_dir()
-        .join("leo-cook-test-e2e-manifest")
-        .join("zaria-01");
+    let dir = std::env::temp_dir().join("leo-cook-test-e2e-manifest").join("zaria-01");
     let title = m.title.as_ref().expect("ZARIA.01 carries ZARIA1.PCX: the title card");
     assert_eq!(title.name, "zaria1");
     assert_eq!(title.png, "title/title.png");
@@ -848,14 +731,9 @@ fn the_level_opens_with_its_own_authored_title_card() {
     // And BLACK behind the green name, not the blue the file's entry 0
     // claims: the user's eye at the original (2026-11-30) is the law —
     // index 0 is the game's screen black, the greens are entries 1..22.
-    assert_eq!(
-        img.get_pixel(5, 5).0[..3],
-        [0, 0, 0],
-        "the card's background is black"
-    );
+    assert_eq!(img.get_pixel(5, 5).0[..3], [0, 0, 0], "the card's background is black");
     assert!(
-        img.pixels()
-            .any(|p| p.0[1] > 150 && p.0[0] < 60 && p.0[2] < 60),
+        img.pixels().any(|p| p.0[1] > 150 && p.0[0] < 60 && p.0[2] < 60),
         "the level's name shows in the authored greens"
     );
 }
@@ -880,9 +758,7 @@ fn the_bundle_carries_the_tune_a_lost_life_plays() {
         m.music.as_ref().expect("ZARIA.01 names zaria.mod").file,
         "and it is not the level's own tune"
     );
-    let dir = std::env::temp_dir()
-        .join("leo-cook-test-e2e-manifest")
-        .join("zaria-01");
+    let dir = std::env::temp_dir().join("leo-cook-test-e2e-manifest").join("zaria-01");
     let bytes = std::fs::read(dir.join(&death.file)).unwrap();
     let module = ll_format::modmusic::Module::parse(&bytes).expect("the death tune is a module");
     assert_eq!(module.title.trim(), "deatd", "the shipped author's own word for it");

@@ -33,7 +33,7 @@
 //! footprint per intent — is pinned by the shared-contract test
 //! `every_verb_moves_exactly_the_fields_the_keyboard_moves` below.
 
-use crate::lion::{StepInput, PHYS_DT};
+use crate::lion::{PHYS_DT, StepInput};
 
 /// The direction key's value while held: `dir` is what a segment WALKS
 /// with, `push` is what the key SAYS — the same number, but a segment
@@ -298,28 +298,11 @@ mod tests {
     // place, beside the binding it names. Split across functions and a
     // row can drift while the table still looks complete
     // (docs/archive/REFACTOR-PLAN.md P4 — the key map is data).
-    #[allow(clippy::too_many_lines)]
     fn every_verb_moves_exactly_the_fields_the_keyboard_moves() {
-        let walked = StepInput {
-            dir: 1,
-            push: 1,
-            ..StepInput::default()
-        };
-        let walked_left = StepInput {
-            dir: -1,
-            push: -1,
-            ..StepInput::default()
-        };
-        let held_right = StepInput {
-            push: 1,
-            use_held: true,
-            ..StepInput::default()
-        };
-        let held_left = StepInput {
-            push: -1,
-            use_held: true,
-            ..StepInput::default()
-        };
+        let walked = StepInput { dir: 1, push: 1, ..StepInput::default() };
+        let walked_left = StepInput { dir: -1, push: -1, ..StepInput::default() };
+        let held_right = StepInput { push: 1, use_held: true, ..StepInput::default() };
+        let held_left = StepInput { push: -1, use_held: true, ..StepInput::default() };
         // (verb, the first tick, the middle of the step)
         let table: Vec<(&str, StepInput, StepInput)> = vec![
             ("w", walked, walked),
@@ -327,92 +310,26 @@ mod tests {
             ("i", StepInput::default(), StepInput::default()),
             (
                 "j",
-                StepInput {
-                    jump_pressed: true,
-                    jump_held: true,
-                    ..StepInput::default()
-                },
-                StepInput {
-                    jump_held: true,
-                    ..StepInput::default()
-                },
+                StepInput { jump_pressed: true, jump_held: true, ..StepInput::default() },
+                StepInput { jump_held: true, ..StepInput::default() },
             ),
-            (
-                "u",
-                StepInput {
-                    up: true,
-                    ..StepInput::default()
-                },
-                StepInput {
-                    up: true,
-                    ..StepInput::default()
-                },
-            ),
-            (
-                "d",
-                StepInput {
-                    down: true,
-                    ..StepInput::default()
-                },
-                StepInput {
-                    down: true,
-                    ..StepInput::default()
-                },
-            ),
-            (
-                "e",
-                StepInput {
-                    equip_pressed: true,
-                    ..StepInput::default()
-                },
-                StepInput::default(),
-            ),
+            ("u", StepInput { up: true, ..StepInput::default() }, StepInput { up: true, ..StepInput::default() }),
+            ("d", StepInput { down: true, ..StepInput::default() }, StepInput { down: true, ..StepInput::default() }),
+            ("e", StepInput { equip_pressed: true, ..StepInput::default() }, StepInput::default()),
             (
                 "x",
-                StepInput {
-                    use_pressed: true,
-                    use_held: true,
-                    ..StepInput::default()
-                },
-                StepInput {
-                    use_held: true,
-                    ..StepInput::default()
-                },
+                StepInput { use_pressed: true, use_held: true, ..StepInput::default() },
+                StepInput { use_held: true, ..StepInput::default() },
             ),
-            (
-                "t",
-                StepInput {
-                    throw_pressed: true,
-                    ..StepInput::default()
-                },
-                StepInput::default(),
-            ),
-            (
-                "W",
-                StepInput {
-                    use_pressed: true,
-                    ..held_right
-                },
-                held_right,
-            ),
-            (
-                "A",
-                StepInput {
-                    use_pressed: true,
-                    ..held_left
-                },
-                held_left,
-            ),
+            ("t", StepInput { throw_pressed: true, ..StepInput::default() }, StepInput::default()),
+            ("W", StepInput { use_pressed: true, ..held_right }, held_right),
+            ("A", StepInput { use_pressed: true, ..held_left }, held_left),
         ];
         for (verb, first, middle) in table {
             let sc = Script::parse(&format!("{verb}1")).expect("the verb parses");
             assert_eq!(sc.input_at(0), first, "{verb}: its first tick");
             assert_eq!(sc.input_at(60), middle, "{verb}: the step's middle");
-            assert_eq!(
-                sc.input_at(120),
-                StepInput::default(),
-                "{verb}: the key comes up when the step ends"
-            );
+            assert_eq!(sc.input_at(120), StepInput::default(), "{verb}: the key comes up when the step ends");
         }
     }
 
@@ -431,15 +348,8 @@ mod tests {
         let down_rung = Script::parse("d0.5,j0.4").unwrap();
         assert!(down_rung.input_at(60).down, "the same going down");
         let idle_after = Script::parse("u0.5,i0.4").unwrap();
-        assert!(
-            !idle_after.input_at(60).up,
-            "only a jump carries the gesture"
-        );
+        assert!(!idle_after.input_at(60).up, "only a jump carries the gesture");
         let key_released = Script::parse("W0.5,j0.4").unwrap();
-        assert_eq!(
-            key_released.input_at(60).push,
-            0,
-            "the held key does not ride into the jump"
-        );
+        assert_eq!(key_released.input_at(60).push, 0, "the held key does not ride into the jump");
     }
 }

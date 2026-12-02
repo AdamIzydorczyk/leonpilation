@@ -106,19 +106,14 @@ impl<'a> Wave<'a> {
     /// lengths beyond the payload end are clamped, see the module doc.
     pub fn parse(bytes: &'a [u8]) -> Result<Self> {
         if bytes.len() < 12 || bytes[0..4] != *b"RIFF" || bytes[8..12] != *b"WAVE" {
-            return Err(FormatError::Malformed {
-                what: "wave",
-                at: 0,
-                reason: format!("not RIFF/WAVE: {bytes:02X?}"),
-            });
+            return Err(FormatError::Malformed { what: "wave", at: 0, reason: format!("not RIFF/WAVE: {bytes:02X?}") });
         }
         let mut fmt: Option<AudioFormat> = None;
         let mut data: Option<&'a [u8]> = None;
         let mut p = 12usize;
         while p + 8 <= bytes.len() {
             let id: [u8; 4] = bytes[p..p + 4].try_into().expect("four bytes");
-            let len = u32::from_le_bytes([bytes[p + 4], bytes[p + 5], bytes[p + 6], bytes[p + 7]])
-                as usize;
+            let len = u32::from_le_bytes([bytes[p + 4], bytes[p + 5], bytes[p + 6], bytes[p + 7]]) as usize;
             let body_start = p + 8;
             // Saturating and clamped, see the module doc: the two files
             // with a GB-sized `LIST` length must not cost the caller
@@ -134,16 +129,8 @@ impl<'a> Wave<'a> {
             // its body.
             p = body_end + (len & 1);
         }
-        let format = fmt.ok_or(FormatError::Malformed {
-            what: "wave",
-            at: 12,
-            reason: "no fmt chunk".into(),
-        })?;
-        let data = data.ok_or(FormatError::Malformed {
-            what: "wave",
-            at: 12,
-            reason: "no data chunk".into(),
-        })?;
+        let format = fmt.ok_or(FormatError::Malformed { what: "wave", at: 12, reason: "no fmt chunk".into() })?;
+        let data = data.ok_or(FormatError::Malformed { what: "wave", at: 12, reason: "no data chunk".into() })?;
         Ok(Self { format, data })
     }
 
@@ -173,12 +160,7 @@ impl<'a> Wave<'a> {
             return None;
         }
         match self.format.bits {
-            8 => Some(
-                self.data
-                    .iter()
-                    .map(|&b| (i16::from(b) - 128) as f32 / 128.0)
-                    .collect(),
-            ),
+            8 => Some(self.data.iter().map(|&b| (i16::from(b) - 128) as f32 / 128.0).collect()),
             16 => Some(
                 self.data
                     .as_chunks::<2>()
@@ -206,14 +188,7 @@ impl<'a> Wave<'a> {
         if self.format.sample_kind() != SampleKind::Int || self.format.bits != 16 {
             return None;
         }
-        Some(
-            self.data
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32_768.0)
-                .collect(),
-        )
+        Some(self.data.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32_768.0).collect())
     }
 }
 
@@ -250,11 +225,7 @@ pub fn encode(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
 
 fn parse_fmt(body: &[u8], at: usize) -> Result<AudioFormat> {
     if body.len() < 16 {
-        return Err(FormatError::Malformed {
-            what: "wave fmt",
-            at,
-            reason: format!("{} bytes, need 16", body.len()),
-        });
+        return Err(FormatError::Malformed { what: "wave fmt", at, reason: format!("{} bytes, need 16", body.len()) });
     }
     let u16at = |o: usize| u16::from_le_bytes([body[o], body[o + 1]]);
     let u32at = |o: usize| u32::from_le_bytes([body[o], body[o + 1], body[o + 2], body[o + 3]]);

@@ -60,10 +60,7 @@ pub(crate) fn draw_rect(surface_w: u32, surface_h: u32) -> DrawRect {
 /// frames the picture at 1920×1080 and draws the very 640×360 world
 /// px the 1280×720 window draws, three device px to the world px.
 pub(crate) fn view_size(zoom: f32) -> (f32, f32) {
-    (
-        VIEW_REF_W as f32 / zoom,
-        VIEW_REF_H as f32 / zoom,
-    )
+    (VIEW_REF_W as f32 / zoom, VIEW_REF_H as f32 / zoom)
 }
 
 /// What the camera frames, in world px: the zoom's share of the
@@ -76,11 +73,7 @@ pub(crate) fn view_size(zoom: f32) -> (f32, f32) {
 /// covers whole, so the level sits in the middle of its frame and
 /// nothing moves.
 pub(crate) fn cam_view(world_view: bool, zoom: f32, world: (f32, f32)) -> (f32, f32) {
-    if world_view {
-        world
-    } else {
-        view_size(zoom)
-    }
+    if world_view { world } else { view_size(zoom) }
 }
 
 /// Where the game draws inside a window. The default law: the 16:9
@@ -108,11 +101,7 @@ pub(crate) fn frame_for(
     surface_w: u32,
     surface_h: u32,
 ) -> (DrawRect, (f32, f32)) {
-    let view = cam_view(
-        world.is_some(),
-        zoom,
-        world.map_or((0.0, 0.0), |(w, h)| (w as f32, h as f32)),
-    );
+    let view = cam_view(world.is_some(), zoom, world.map_or((0.0, 0.0), |(w, h)| (w as f32, h as f32)));
     (frame_rect(world, surface_w, surface_h), view)
 }
 
@@ -127,7 +116,6 @@ pub(crate) fn whole_level(args: &Args, level: Option<&LevelAssets>) -> Option<(u
         (w as u32, h as u32)
     })
 }
-
 
 /// The picture's own key switches, as `Game` methods (here since
 /// 2026-12-01): the overlay, the backdrop and the zoom steps. The dispatch
@@ -208,30 +196,12 @@ mod tests {
     fn no_window_size_shows_more_of_the_world() {
         const ZOOM: f32 = 2.0;
         let (base_w, base_h) = view_size(ZOOM);
-        assert_eq!(
-            (base_w, base_h),
-            (640.0, 360.0),
-            "the default frame shows 640x360 world px"
-        );
-        assert!(
-            (base_w / base_h - 16.0 / 9.0).abs() < 0.01,
-            "and that area is the picture's own 16:9 shape"
-        );
-        for (w, h) in [
-            (1280, 720),
-            (1920, 1080),
-            (1920, 1200),
-            (2560, 1440),
-            (1366, 768),
-            (1000, 1000),
-        ] {
+        assert_eq!((base_w, base_h), (640.0, 360.0), "the default frame shows 640x360 world px");
+        assert!((base_w / base_h - 16.0 / 9.0).abs() < 0.01, "and that area is the picture's own 16:9 shape");
+        for (w, h) in [(1280, 720), (1920, 1080), (1920, 1200), (2560, 1440), (1366, 768), (1000, 1000)] {
             // The view does not move — not by a pixel, in any direction.
             let (vw, vh) = view_size(ZOOM);
-            assert_eq!(
-                (vw, vh),
-                (base_w, base_h),
-                "{w}x{h} changed what the player sees"
-            );
+            assert_eq!((vw, vh), (base_w, base_h), "{w}x{h} changed what the player sees");
             // What DOES follow the window is the picture's pixels and
             // their place: a 16:10 fullscreen gets its 1920x1080 in a
             // 1920x1200 surface, three device px to the world px, and
@@ -241,10 +211,7 @@ mod tests {
                 (r.width as f32 / r.height as f32 - 16.0 / 9.0).abs() < 0.01,
                 "{w}x{h} framed a picture of another shape: {r:?}"
             );
-            assert!(
-                r.width <= w && r.height <= h,
-                "{w}x{h}: the picture does not fit its window: {r:?}"
-            );
+            assert!(r.width <= w && r.height <= h, "{w}x{h}: the picture does not fit its window: {r:?}");
             let scale = r.width as f64 / base_w as f64;
             assert!(
                 scale >= 1.0 - 1e-6 && (r.height as f64 - scale * base_h as f64).abs() <= 1.0,
@@ -281,10 +248,7 @@ mod tests {
         // the whole level fits: world px × scale = the rectangle.
         let scale_x = r.width as f64 / f64::from(ww);
         let scale_y = r.height as f64 / f64::from(wh);
-        assert!(
-            (scale_x - scale_y).abs() < 1e-9,
-            "the level is stretched to fit: {scale_x} vs {scale_y}"
-        );
+        assert!((scale_x - scale_y).abs() < 1e-9, "the level is stretched to fit: {scale_x} vs {scale_y}");
         // And it holds on any surface: the framed level stays inside
         // the picture and keeps its shape.
         for (w, h) in [(1920, 1080), (1920, 1200), (1000, 1000)] {
@@ -297,14 +261,8 @@ mod tests {
                     && r.y + r.height <= picture.y + picture.height,
                 "{w}x{h}: the level's frame leaves the picture: {r:?}"
             );
-            let (given, asked) = (
-                r.width as f64 / r.height as f64,
-                f64::from(ww) / f64::from(wh),
-            );
-            assert!(
-                (given - asked).abs() < 0.01,
-                "{w}x{h}: the level's shape changed: {given} vs {asked}"
-            );
+            let (given, asked) = (r.width as f64 / r.height as f64, f64::from(ww) / f64::from(wh));
+            assert!((given - asked).abs() < 0.01, "{w}x{h}: the level's shape changed: {given} vs {asked}");
         }
     }
 }

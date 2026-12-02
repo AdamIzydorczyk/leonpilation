@@ -26,17 +26,17 @@ use ll_cook::manifest::StateTimeline;
 use crate::combat::start_fight;
 use crate::config::spawn_point;
 use crate::entities::{start_chisel, start_wind};
+use crate::gadgets::climb_zone;
 use crate::items::ItemKind;
 use crate::keymap::KeyAction;
 use crate::level_build::world_size;
+use crate::mechanics::{start_pry, water_this_tick};
 use crate::playback::Animator;
+use crate::playback::offered_climb_pace;
 use crate::state::Game;
 use crate::terrain::Terrain;
 use crate::thrown::Thrown;
 use crate::thrown::{start_throw, throw_hand};
-use crate::gadgets::climb_zone;
-use crate::playback::offered_climb_pace;
-use crate::mechanics::{start_pry, water_this_tick};
 
 /// Simulation step: 120 Hz. Twice typical vsync, so no render
 /// interpolation is needed (physics never lags a rendered frame).
@@ -172,7 +172,7 @@ const FIGHT_BUFFER_TICKS: i64 = 40;
 const WATER_DIVE_DAMAGE: f32 = 10.0;
 
 pub const RUN_SPEED: f32 = 100.0; // 80 felt sluggish next to the tuned jump,
-                                    // 150 far too fast in earlier windows
+// 150 far too fast in earlier windows
 const GROUND_ACCEL: f32 = RUN_SPEED / 0.08; // top speed in 0.08 s
 const AIR_ACCEL: f32 = GROUND_ACCEL * 0.65;
 
@@ -871,12 +871,7 @@ impl Water {
         if self.n_extra >= MAX_WATER_BOXES {
             return false;
         }
-        self.extra[self.n_extra] = [
-            left.min(right),
-            crest.min(pool) - BODY_TOP,
-            left.max(right),
-            crest.max(pool),
-        ];
+        self.extra[self.n_extra] = [left.min(right), crest.min(pool) - BODY_TOP, left.max(right), crest.max(pool)];
         self.n_extra += 1;
         true
     }
@@ -924,9 +919,7 @@ impl Water {
             return false;
         }
         let (px, py) = (x, feet_y - BODY_TOP / 2.0);
-        self.extra[..self.n_extra]
-            .iter()
-            .any(|[x1, y1, x2, y2]| px >= *x1 && px <= *x2 && py >= *y1 && py <= *y2)
+        self.extra[..self.n_extra].iter().any(|[x1, y1, x2, y2]| px >= *x1 && px <= *x2 && py >= *y1 && py <= *y2)
     }
 
     /// Whether the box the body is in is one of the engine's columns
@@ -1175,12 +1168,7 @@ impl Lion {
         // falling ones — his fight states and the hit reaction do not
         // (the script simply never writes that raiser for them), so
         // attacking or reeling over the water stays dry.
-        if self.diving()
-            || self.pry_ticks > 0
-            || self.throwing()
-            || self.climbing
-            || self.fighting()
-            || self.hurting()
+        if self.diving() || self.pry_ticks > 0 || self.throwing() || self.climbing || self.fighting() || self.hurting()
         {
             return false;
         }
@@ -1213,11 +1201,7 @@ impl Lion {
         // frame of the `hud_energia` face (the user, 2026-11-30:
         // "falling to water should give demage"). `dive_paid` is the
         // state's own record that this plunge has already spent it.
-        let cost = if self.dive_paid {
-            0.0
-        } else {
-            WATER_DIVE_DAMAGE
-        };
+        let cost = if self.dive_paid { 0.0 } else { WATER_DIVE_DAMAGE };
         self.dive_paid = cost > 0.0;
         self.energy = (self.energy - cost).max(0.0);
         log::info!(
@@ -1229,11 +1213,7 @@ impl Lion {
                 Some(to) => format!(", down the column to the pool at y={to:.0}"),
                 None => String::new(),
             },
-            if cost > 0.0 {
-                format!(": energy {:.0}", self.energy)
-            } else {
-                String::new()
-            }
+            if cost > 0.0 { format!(": energy {:.0}", self.energy) } else { String::new() }
         );
         true
     }
@@ -1426,8 +1406,7 @@ impl Lion {
     /// the rows owns the timing. Only a lion standing still on the
     /// ground can begin one, and one gesture cannot be started twice.
     pub fn start_pry(&mut self, ticks: i64) -> bool {
-        if self.pry_ticks > 0 || self.throwing() || !self.grounded() || self.climbing || ticks <= 0
-        {
+        if self.pry_ticks > 0 || self.throwing() || !self.grounded() || self.climbing || ticks <= 0 {
             return false;
         }
         self.pry_ticks = ticks;
@@ -1569,11 +1548,7 @@ impl Lion {
         // (`A_FIGHT_UP(9)=AC_BREAK_NEXT` → A_JUMP), so the air attack
         // ends with the air attack. Only the ground poses name
         // `A_FIGHT_END` (`A_FIGHT(1)=AC_BREAK_NEXT`).
-        self.fight_end = if spec.variant == FightVariant::Up {
-            0
-        } else {
-            spec.end_ticks
-        };
+        self.fight_end = if spec.variant == FightVariant::Up { 0 } else { spec.end_ticks };
         self.fight_end_len = self.fight_end;
         self.fight_blows = spec.blows.clone();
         self.fight_cycle = spec.cycle_replay.clone();
@@ -1599,9 +1574,7 @@ impl Lion {
         // that starts the chain, and to that one only.
         let cycling = self.fight_blow == 0 && self.fight_blow_runs > 1;
         let blow = if cycling {
-            self.fight_cycle
-                .clone()
-                .or_else(|| self.fight_blows.get(self.fight_blow).cloned())
+            self.fight_cycle.clone().or_else(|| self.fight_blows.get(self.fight_blow).cloned())
         } else {
             self.fight_blows.get(self.fight_blow).cloned()
         };
@@ -1708,8 +1681,7 @@ impl Lion {
     /// `fight_chain_hold` that carries it: the packa runs while the key
     /// is down, the machete needs a press per blow.
     fn chain_asked(&self, raw_use_held: bool) -> bool {
-        self.fight_chain
-            && (self.fight_press_tick != NEVER || (raw_use_held && self.fight_chain_hold))
+        self.fight_chain && (self.fight_press_tick != NEVER || (raw_use_held && self.fight_chain_hold))
     }
 
     /// The `FC` rows of the attack now running: the blow carries the
@@ -1736,12 +1708,8 @@ impl Lion {
         if raw_dir == 0 || (raw_dir > 0) != (self.facing == Facing::Right) {
             return;
         }
-        let Some((_, _, px)) = self
-            .fight_pull
-            .iter()
-            .find(|(from, to, _)| {
-                self.fight_elapsed >= *from && self.fight_elapsed <= *to
-            })
+        let Some((_, _, px)) =
+            self.fight_pull.iter().find(|(from, to, _)| self.fight_elapsed >= *from && self.fight_elapsed <= *to)
         else {
             return;
         };
@@ -1781,11 +1749,7 @@ impl Lion {
     /// counted against them (`hit_from`). What a player SEES of that
     /// window is a separate question, answered state by state there.
     fn holds_body_ticks(&self) -> i64 {
-        self.chisel_ticks
-            .max(self.pry_ticks)
-            .max(self.dive_ticks)
-            .max(self.exit_ticks)
-            .max(0)
+        self.chisel_ticks.max(self.pry_ticks).max(self.dive_ticks).max(self.exit_ticks).max(0)
     }
 
     /// Take a hit from the side of the world at `from_x`: energy down
@@ -1833,11 +1797,7 @@ impl Lion {
         // nothing over it: the blink goes. Under water the pose is his
         // own and holds no other signal, so there the window is still
         // shown (`holds_body_ticks`).
-        self.blink_cd = if self.chisel_ticks > 0 || self.pry_ticks > 0 {
-            0.0
-        } else {
-            self.hurt_cd
-        };
+        self.blink_cd = if self.chisel_ticks > 0 || self.pry_ticks > 0 { 0.0 } else { self.hurt_cd };
         if self.chisel_ticks > 0 || self.pry_ticks > 0 || self.diving() || self.diving_out() {
             return true; // hit, but the tool or the water keeps the body
         }
@@ -2182,11 +2142,7 @@ impl Lion {
     /// he came to rest at it.
     fn met_a_wall(&mut self, face: f32) {
         if (self.walled_at - face).abs() >= 0.01 {
-            log::debug!(
-                "a wall at {face:.0} stops him at ({:.0},{:.0})",
-                self.x,
-                self.y
-            );
+            log::debug!("a wall at {face:.0} stops him at ({:.0},{:.0})", self.x, self.y);
             self.walled_at = face;
         }
     }
@@ -2224,12 +2180,24 @@ impl Lion {
         // count itself (the feed-scale law of `docs/engine-conventions.md`
         // keeps every `rows::` call naming its scale, and every such
         // call is the caller's).
-        if self.step_departure() { return; }
-        if self.step_deflation() { return; }
-        if self.step_departed() { return; }
-        if self.step_swim(terrain) { return; }
-        if self.step_chisel() { return; }
-        if self.step_walkman(input) { return; }
+        if self.step_departure() {
+            return;
+        }
+        if self.step_deflation() {
+            return;
+        }
+        if self.step_departed() {
+            return;
+        }
+        if self.step_swim(terrain) {
+            return;
+        }
+        if self.step_chisel() {
+            return;
+        }
+        if self.step_walkman(input) {
+            return;
+        }
 
         self.step_hit();
 
@@ -2325,11 +2293,7 @@ impl Lion {
             // by the level's own region it holds, exactly as the states'
             // `lock` rows and their `G=0,0` say. See `Water::carries_to`.
             if let Some(to) = self.dive_carry_to {
-                self.y = if self.y < to {
-                    (self.y + COLUMN_CARRY_PX_PER_S * PHYS_DT).min(to)
-                } else {
-                    self.y
-                };
+                self.y = if self.y < to { (self.y + COLUMN_CARRY_PX_PER_S * PHYS_DT).min(to) } else { self.y };
             }
             if self.dive_ticks == 0 {
                 self.dive_done = 0;
@@ -2430,11 +2394,7 @@ impl Lion {
                 self.grounding = None;
                 self.vy = -JUMP_VELOCITY;
                 self.in_jump = true;
-                log::info!(
-                    "the lion cuts his way up the rock to ({:.0},{:.0}) and jumps out",
-                    self.x,
-                    self.y
-                );
+                log::info!("the lion cuts his way up the rock to ({:.0},{:.0}) and jumps out", self.x, self.y);
             } else if self.chisel_ticks == 0 {
                 // One pass of the rows done: `GOTO_REL 3`, again — and
                 // another pull at the rock, whose blow the next pass will
@@ -2471,9 +2431,7 @@ impl Lion {
                 None
             } else {
                 match phase {
-                    Walkman::Sitting(_) if asked_to_go => {
-                        Some(Walkman::Ending(self.walkman_end_rows))
-                    }
+                    Walkman::Sitting(_) if asked_to_go => Some(Walkman::Ending(self.walkman_end_rows)),
                     Walkman::Sitting(1) => Some(Walkman::Playing(0)),
                     Walkman::Sitting(t) => Some(Walkman::Sitting(t - 1)),
                     Walkman::Playing(_) if asked_to_go => {
@@ -2677,8 +2635,7 @@ impl Lion {
                         // asking goes on. The weapon goes back to the bag
                         // when it stops.
                         if self.chain_asked(raw_use_held) {
-                            self.fight_blow =
-                                (self.fight_blow + 1) % self.fight_blows.len();
+                            self.fight_blow = (self.fight_blow + 1) % self.fight_blows.len();
                             self.fight_blow_runs += 1;
                             self.fight_press_tick = NEVER;
                             self.arm_blow();
@@ -2700,7 +2657,7 @@ impl Lion {
                         }
                     }
                 }
-            },
+            }
             2 => {
                 if self.fight_gives_way(input) {
                     // The sheathe gives way too: a player who wants the
@@ -2740,7 +2697,7 @@ impl Lion {
                         }
                     }
                 }
-            },
+            }
             _ => {}
         }
     }
@@ -2753,7 +2710,6 @@ impl Lion {
     /// work is actually done.
     fn step_gestures(&mut self, input: &StepInput) -> StepInput {
         let planted = StepInput {
-
             dir: 0,
 
             push: 0,
@@ -2782,10 +2738,7 @@ impl Lion {
             // while either runs, the keys do not steer the lion. His
             // script says the same — the reaction is raised over every
             // state, and a fight state has no walk or jump in it.
-            if self.fight_phase == 1
-                && self.fight_variant != FightVariant::Up
-                && self.grounded()
-            {
+            if self.fight_phase == 1 && self.fight_variant != FightVariant::Up && self.grounded() {
                 self.vx = 0.0;
             }
             planted
@@ -2945,9 +2898,7 @@ impl Lion {
 
         // Buffered/coyote jump: a press inside BUFFER_TICKS is honoured on
         // any tick we are back on (or still on) ground inside COYOTE_TICKS.
-        if self.tick - self.last_press_tick <= BUFFER_TICKS
-            && self.tick - self.last_ground_tick <= COYOTE_TICKS
-        {
+        if self.tick - self.last_press_tick <= BUFFER_TICKS && self.tick - self.last_ground_tick <= COYOTE_TICKS {
             self.vy = -JUMP_VELOCITY;
             self.grounding = None;
             self.jump_cut = false;
@@ -2997,7 +2948,6 @@ impl Lion {
 pub fn approach(v: f32, target: f32, max_delta: f32) -> f32 {
     (target - v).abs().min(max_delta).copysign(target - v) + v
 }
-
 
 /// The lion's half of the fixed step, as `Game` methods:
 /// the verbs the input asks him for, his body through the level, and
@@ -3081,116 +3031,109 @@ impl Game {
             return;
         };
         let (ww, _) = world_size(level);
-            if input.equip_pressed {
-                let before = self.world.inventory.selected();
-                self.world.inventory.cycle_selected();
-                if before.is_some() && before != self.world.inventory.selected() {
-                    // The tool out of his hand: the wind-up's other named
-                    // exit, `A_KAMIEN_PR(1)=!K_F3` / `A_KILOF_PR(1)=!K_F4`.
-                    // Whatever was in his hand, this key takes it away, so
-                    // the pose that was holding it out stops with it.
-                    lion.end_wind();
-                }
-                log::info!("equipment: {}", self.world.inventory.selected().map_or("none", ItemKind::label));
+        if input.equip_pressed {
+            let before = self.world.inventory.selected();
+            self.world.inventory.cycle_selected();
+            if before.is_some() && before != self.world.inventory.selected() {
+                // The tool out of his hand: the wind-up's other named
+                // exit, `A_KAMIEN_PR(1)=!K_F3` / `A_KILOF_PR(1)=!K_F4`.
+                // Whatever was in his hand, this key takes it away, so
+                // the pose that was holding it out stops with it.
+                lion.end_wind();
             }
-                let from_x = lion.x;
-                // The climbable is offered WITH the clock of the pose that
-                // draws it: the climb then rises one pull per cycle of
-                // those rows, so a hand keeps the grip it took
-                // (`Lion::set_climb`, `lion::CLIMB_PULL_PX`).
-                let zone = climb_zone(&self.world.gadgets, level, lion);
-                // The climbable is offered WITH the pace it is taken at:
-                // what the prop's own pose draws, never below the speed
-                // this level's own data asks of a climb — its ladder
-                // pose draws 31 px/s and that was called too slow, its
-                // rope draws 59 and is left exactly there. The poses
-                // keep their authored clocks in both cases
-                // (`climb_pace_px_per_s` + `offered_climb_pace` →
-                // `Lion::set_climb`).
-                let pose = if zone.is_some_and(|z| z.rope) {
-                    &self.world.rope_timeline
-                } else {
-                    &self.world.ladder_timeline
-                };
-                let pace = pose
-                    .as_ref()
-                    .map_or(0.0, |tl| offered_climb_pace(&level.manifest, tl));
-                lion.set_climb(zone, pace);
-                // The level's water, offered like a climbable is: the
-                // lion's own states decide when he goes into it. Every
-                // fall that still runs is part of that water this tick.
-                lion.set_water(water_this_tick(self.world.water_box, &self.world.water, &self.world.falls));
-                // And the level's place for the pickaxe, offered the same
-                // way: the box decides when the lion's own state answers.
-                lion.set_chisel(self.world.chisel_zone);
-                // His own verbs, and the level's water: read as edges of
-                // states the simulation already runs, so nothing here
-                // decides whether a verb happened. Captured before the
-                // step because the step is what changes them.
-                let was = (lion.in_jump(), lion.diving(), lion.diving_out());
-                lion.step(input, terrain, ww);
-                // And answered with the level's OWN word for each, which
-                // is the row its sound list names: row 1 is `jump.wav`;
-                // row 4 is `wpad.wav` — "fall in", the same word the
-                // authored `A_WPAD` this state is made of; and row 25 is
-                // `lewzwody.wav` = `lew` + `wody`, the lion in the water,
-                // which is the state `A_WYJSCIE` (the way out) actually
-                // is. That last row is also the one row of the list asked
-                // for a LOWER rate than the rest (13 400 against 16 400):
-                // the sound of him in the water is pitched down, and the
-                // asked-rate law in `sound` is what makes that audible
-                // rather than a number in a manifest.
-                if !was.0 && lion.in_jump() {
-                    self.world.sound.play("jump.wav");
-                }
-                if !was.1 && lion.diving() {
-                    self.world.sound.play("wpad.wav");
-                }
-                if !was.2 && lion.diving_out() {
-                    self.world.sound.play("lewzwody.wav");
-                }
-                // The pickaxe at the rock: once per PULL, not once per
-                // press. `A_KILOF`'s rows loop (`GOTO_REL 3`) and every
-                // pass of them is one pull at the rock — the state's own
-                // log says "N px a pull" — and row 8 of the level's list
-                // is `kilof.wav`, named for the class this level puts that
-                // tool under (`KILOF`), 108 ms long: one chip. Playing it
-                // at the press and nowhere else is what made a five-pull
-                // climb sound like one tap. And it is asked at the BLOW,
-                // not the pass opening: the state's `m` word row is the
-                // row that commands the lift and draws the pickaxe fully
-                // into the rock, and its art cycles the retained rows at
-                // uniform steps — so that row, `ChiselPass::chop`, IS the
-                // visible blow. Asked at the opening, the chip rang 0.8 s
-                // before the picture hit the wall (2026-11-30).
-                if lion.just_chopped() {
-                    self.world.sound.play("kilof.wav");
-                }
-                // Both water states end only at their own length
-                // (`AC_BREAK_NEXT`), and the last one hands to `A_DRAP` —
-                // the pose this engine already runs as the lion's ordinary
-                // ground state, so the hand-back is the platformer taking
-                // him again. Said out loud because it is where the level's
-                // authored chain stops being the only thing running.
-                if self.world.prev_diving_out && !lion.diving() {
-                    log::info!(
-                        "A_WYJSCIE ends after its {} rows: the lion is at ({:.0},{:.0}), {} px above the ground it can find",
-                        lion.dive_done(),
-                        lion.x,
-                        lion.y,
-                        terrain
-                            .support(lion.x, lion.y, 12.0)
-                            .map_or(-1.0, |(_, y)| y - lion.y)
-                    );
-                }
-                self.world.prev_diving_out = lion.diving_out();
-                // Running water keeps the shore out of reach: a step
-                // into the flow is refused (a step out of it never is).
-                if let Some(water) = &self.world.water
-                    && !water.allows_step(from_x, lion.x, lion.y) {
-                    lion.x = from_x;
-                    lion.vx = 0.0;
-                }
+            log::info!("equipment: {}", self.world.inventory.selected().map_or("none", ItemKind::label));
+        }
+        let from_x = lion.x;
+        // The climbable is offered WITH the clock of the pose that
+        // draws it: the climb then rises one pull per cycle of
+        // those rows, so a hand keeps the grip it took
+        // (`Lion::set_climb`, `lion::CLIMB_PULL_PX`).
+        let zone = climb_zone(&self.world.gadgets, level, lion);
+        // The climbable is offered WITH the pace it is taken at:
+        // what the prop's own pose draws, never below the speed
+        // this level's own data asks of a climb — its ladder
+        // pose draws 31 px/s and that was called too slow, its
+        // rope draws 59 and is left exactly there. The poses
+        // keep their authored clocks in both cases
+        // (`climb_pace_px_per_s` + `offered_climb_pace` →
+        // `Lion::set_climb`).
+        let pose = if zone.is_some_and(|z| z.rope) { &self.world.rope_timeline } else { &self.world.ladder_timeline };
+        let pace = pose.as_ref().map_or(0.0, |tl| offered_climb_pace(&level.manifest, tl));
+        lion.set_climb(zone, pace);
+        // The level's water, offered like a climbable is: the
+        // lion's own states decide when he goes into it. Every
+        // fall that still runs is part of that water this tick.
+        lion.set_water(water_this_tick(self.world.water_box, &self.world.water, &self.world.falls));
+        // And the level's place for the pickaxe, offered the same
+        // way: the box decides when the lion's own state answers.
+        lion.set_chisel(self.world.chisel_zone);
+        // His own verbs, and the level's water: read as edges of
+        // states the simulation already runs, so nothing here
+        // decides whether a verb happened. Captured before the
+        // step because the step is what changes them.
+        let was = (lion.in_jump(), lion.diving(), lion.diving_out());
+        lion.step(input, terrain, ww);
+        // And answered with the level's OWN word for each, which
+        // is the row its sound list names: row 1 is `jump.wav`;
+        // row 4 is `wpad.wav` — "fall in", the same word the
+        // authored `A_WPAD` this state is made of; and row 25 is
+        // `lewzwody.wav` = `lew` + `wody`, the lion in the water,
+        // which is the state `A_WYJSCIE` (the way out) actually
+        // is. That last row is also the one row of the list asked
+        // for a LOWER rate than the rest (13 400 against 16 400):
+        // the sound of him in the water is pitched down, and the
+        // asked-rate law in `sound` is what makes that audible
+        // rather than a number in a manifest.
+        if !was.0 && lion.in_jump() {
+            self.world.sound.play("jump.wav");
+        }
+        if !was.1 && lion.diving() {
+            self.world.sound.play("wpad.wav");
+        }
+        if !was.2 && lion.diving_out() {
+            self.world.sound.play("lewzwody.wav");
+        }
+        // The pickaxe at the rock: once per PULL, not once per
+        // press. `A_KILOF`'s rows loop (`GOTO_REL 3`) and every
+        // pass of them is one pull at the rock — the state's own
+        // log says "N px a pull" — and row 8 of the level's list
+        // is `kilof.wav`, named for the class this level puts that
+        // tool under (`KILOF`), 108 ms long: one chip. Playing it
+        // at the press and nowhere else is what made a five-pull
+        // climb sound like one tap. And it is asked at the BLOW,
+        // not the pass opening: the state's `m` word row is the
+        // row that commands the lift and draws the pickaxe fully
+        // into the rock, and its art cycles the retained rows at
+        // uniform steps — so that row, `ChiselPass::chop`, IS the
+        // visible blow. Asked at the opening, the chip rang 0.8 s
+        // before the picture hit the wall (2026-11-30).
+        if lion.just_chopped() {
+            self.world.sound.play("kilof.wav");
+        }
+        // Both water states end only at their own length
+        // (`AC_BREAK_NEXT`), and the last one hands to `A_DRAP` —
+        // the pose this engine already runs as the lion's ordinary
+        // ground state, so the hand-back is the platformer taking
+        // him again. Said out loud because it is where the level's
+        // authored chain stops being the only thing running.
+        if self.world.prev_diving_out && !lion.diving() {
+            log::info!(
+                "A_WYJSCIE ends after its {} rows: the lion is at ({:.0},{:.0}), {} px above the ground it can find",
+                lion.dive_done(),
+                lion.x,
+                lion.y,
+                terrain.support(lion.x, lion.y, 12.0).map_or(-1.0, |(_, y)| y - lion.y)
+            );
+        }
+        self.world.prev_diving_out = lion.diving_out();
+        // Running water keeps the shore out of reach: a step
+        // into the flow is refused (a step out of it never is).
+        if let Some(water) = &self.world.water
+            && !water.allows_step(from_x, lion.x, lion.y)
+        {
+            lion.x = from_x;
+            lion.vx = 0.0;
+        }
     }
 
     /// His verbs, answered in the level's own order: the use key
@@ -3200,114 +3143,93 @@ impl Game {
         let (Some(level), Some(lion)) = (&self.world.level, &mut self.world.lion) else {
             return;
         };
-                // The level's own machinery, last: it answers what the
-                // lion did this tick. The use key starts the authored
-                // stone gesture; the boulder comes loose at the row of
-                // that gesture where its art has the stick bite.
-                if input.use_pressed && self.world.pry_target.is_none() && !lion.chiselling() {
-                    // A weapon in hand answers first: his own attack state.
-                    // The pose is the one his script's raisers describe —
-                    // `A_FIGHT(1)=K_FIRE,K_F1` on the ground, `A_FIGHT_DOWN
-                    // (1)=…,K_DOWN,…` with Down held, `A_FIGHT_UP(1)=…,
-                    // K_GEN1,…` on air — and the hand is the weapon he holds.
-                    let fought = start_fight(
-                        lion,
-                        &self.world.fight,
-                        &self.world.inventory,
-                        input.down,
-                        &mut self.world.active_fight,
-                    );
-                    if !fought {
-                        // The pickaxe into the rock is asked NEXT: where the
-                        // level's `KILOF_PL` box answers, that same key is
-                        // `A_KILOF` — his own state, raised by that box and
-                        // named for that tool (`A_KILOF(1)=K_FIRE,AC_KILOF,
-                        // K_F4`) — and not a gesture at a stone.
-                        if !start_chisel(lion, &mut self.world.inventory) {
-                            let pry = self.world.pry_ticks;
-                            self.world.pry_target = start_pry(
-                                &self.world.boulders,
-                                level,
-                                lion,
-                                &mut self.world.inventory,
-                                pry,
-                                &self.world.sound,
-                            );
-                            if self.world.pry_target.is_none() {
-                                // Neither the rock nor a stone is here. His
-                                // script's own second answer to this very
-                                // press: the tool held out (`A_KAMIEN_PR`
-                                // with the stick, `A_KILOF_PR` with the
-                                // pickaxe) until the key is let go.
-                                start_wind(lion, &self.world.wind_ups, &self.world.inventory);
-                            }
-                        }
+        // The level's own machinery, last: it answers what the
+        // lion did this tick. The use key starts the authored
+        // stone gesture; the boulder comes loose at the row of
+        // that gesture where its art has the stick bite.
+        if input.use_pressed && self.world.pry_target.is_none() && !lion.chiselling() {
+            // A weapon in hand answers first: his own attack state.
+            // The pose is the one his script's raisers describe —
+            // `A_FIGHT(1)=K_FIRE,K_F1` on the ground, `A_FIGHT_DOWN
+            // (1)=…,K_DOWN,…` with Down held, `A_FIGHT_UP(1)=…,
+            // K_GEN1,…` on air — and the hand is the weapon he holds.
+            let fought =
+                start_fight(lion, &self.world.fight, &self.world.inventory, input.down, &mut self.world.active_fight);
+            if !fought {
+                // The pickaxe into the rock is asked NEXT: where the
+                // level's `KILOF_PL` box answers, that same key is
+                // `A_KILOF` — his own state, raised by that box and
+                // named for that tool (`A_KILOF(1)=K_FIRE,AC_KILOF,
+                // K_F4`) — and not a gesture at a stone.
+                if !start_chisel(lion, &mut self.world.inventory) {
+                    let pry = self.world.pry_ticks;
+                    self.world.pry_target =
+                        start_pry(&self.world.boulders, level, lion, &mut self.world.inventory, pry, &self.world.sound);
+                    if self.world.pry_target.is_none() {
+                        // Neither the rock nor a stone is here. His
+                        // script's own second answer to this very
+                        // press: the tool held out (`A_KAMIEN_PR`
+                        // with the stick, `A_KILOF_PR` with the
+                        // pickaxe) until the key is let go.
+                        start_wind(lion, &self.world.wind_ups, &self.world.inventory);
                     }
-                } else if lion.fight_queued()
-                    && start_fight(
-                        lion,
-                        &self.world.fight,
-                        &self.world.inventory,
-                        input.down,
-                        &mut self.world.active_fight,
-                    )
-                {
-                    // A press made in the middle of a swing, answered now
-                    // that the machete is back in the bag: the chain was
-                    // never cut, and the player who pressed twice gets two
-                    // swings (see `Lion::fight_queued`).
-                    lion.fight_press_spent();
-                    log::info!("the buffered press answers with the next swing");
                 }
-                // The throw key: his own `A_RZUT`, which his script
-                // raises on `K_ALT` out of the standing states. What he
-                // throws is the fruit in the bag, whatever his hand holds
-                // — the record writes no tool condition and no
-                // ammunition rule, so the bag is where "he has nothing to
-                // throw" is answered. The fruit is NOT spent at the
-                // press: it is spent at the row its own picture lets go,
-                // so a throw cut short by a blow costs nothing.
-                if input.throw_pressed && self.world.throw_rows > 0 {
-                    start_throw(lion, &mut self.world.inventory, self.world.throw_rows);
-                }
-                if lion.throwing()
-                    && lion.throw_done() == self.world.throw_release_rows
-                    && let Some(record) = &self.world.throw_record
-                {
-                    if self.world.inventory.spend_fruit() {
-                        let (hx, hy) = throw_hand(lion);
-                        let id = self.world.throw_id;
-                        self.world.throw_id += 1;
-                        self.world.thrown.push(Thrown::new(record, (hx, hy), lion.facing, id));
-                        // Row 7 is `rzut.wav` — `rzut`, "throw": the level's
-                        // word for the act, and the act is this row, the one
-                        // its own art has no fruit in.
-                        self.world.sound.play("rzut.wav");
-                        log::info!(
-                            "the fruit leaves his hand at ({hx:.0},{hy:.0}): tick {} of the \
+            }
+        } else if lion.fight_queued()
+            && start_fight(lion, &self.world.fight, &self.world.inventory, input.down, &mut self.world.active_fight)
+        {
+            // A press made in the middle of a swing, answered now
+            // that the machete is back in the bag: the chain was
+            // never cut, and the player who pressed twice gets two
+            // swings (see `Lion::fight_queued`).
+            lion.fight_press_spent();
+            log::info!("the buffered press answers with the next swing");
+        }
+        // The throw key: his own `A_RZUT`, which his script
+        // raises on `K_ALT` out of the standing states. What he
+        // throws is the fruit in the bag, whatever his hand holds
+        // — the record writes no tool condition and no
+        // ammunition rule, so the bag is where "he has nothing to
+        // throw" is answered. The fruit is NOT spent at the
+        // press: it is spent at the row its own picture lets go,
+        // so a throw cut short by a blow costs nothing.
+        if input.throw_pressed && self.world.throw_rows > 0 {
+            start_throw(lion, &mut self.world.inventory, self.world.throw_rows);
+        }
+        if lion.throwing()
+            && lion.throw_done() == self.world.throw_release_rows
+            && let Some(record) = &self.world.throw_record
+        {
+            if self.world.inventory.spend_fruit() {
+                let (hx, hy) = throw_hand(lion);
+                let id = self.world.throw_id;
+                self.world.throw_id += 1;
+                self.world.thrown.push(Thrown::new(record, (hx, hy), lion.facing, id));
+                // Row 7 is `rzut.wav` — `rzut`, "throw": the level's
+                // word for the act, and the act is this row, the one
+                // its own art has no fruit in.
+                self.world.sound.play("rzut.wav");
+                log::info!(
+                    "the fruit leaves his hand at ({hx:.0},{hy:.0}): tick {} of the \
                              throw, the row its art has no fruit in it",
-                            self.world.throw_release_rows
-                        );
-                    } else {
-                        log::debug!(
-                            "the hand opens on nothing at ({:.0},{:.0}): the bag is empty",
-                            lion.x,
-                            lion.y
-                        );
-                    }
-                }
-                if let Some(target) = self.world.pry_target {
-                    if lion.pry_done() >= self.world.pry_push_ticks
-                        && let Some(b) = self.world.boulders.iter_mut().find(|b| b.src_index == target)
-                        && let Some(obj) = level.manifest.objects.get(target)
-                        && b.release(obj)
-                    {
-                        log::info!("boulder at ({:.0},{:.0}) pried loose", b.x, b.foot_y);
-                    }
-                    if !lion.prying() {
-                        self.world.pry_target = None;
-                    }
-                }
+                    self.world.throw_release_rows
+                );
+            } else {
+                log::debug!("the hand opens on nothing at ({:.0},{:.0}): the bag is empty", lion.x, lion.y);
+            }
+        }
+        if let Some(target) = self.world.pry_target {
+            if lion.pry_done() >= self.world.pry_push_ticks
+                && let Some(b) = self.world.boulders.iter_mut().find(|b| b.src_index == target)
+                && let Some(obj) = level.manifest.objects.get(target)
+                && b.release(obj)
+            {
+                log::info!("boulder at ({:.0},{:.0}) pried loose", b.x, b.foot_y);
+            }
+            if !lion.prying() {
+                self.world.pry_target = None;
+            }
+        }
     }
 
     /// A fresh state — or a fresh blow of the same attack — replays
@@ -3358,8 +3280,7 @@ impl Game {
                     | Action::Hit
                     | Action::Departure
                     | Action::Death
-            )
-                && self.world.prev_action != Some(action)
+            ) && self.world.prev_action != Some(action)
         {
             // Fresh jump or fresh grip: replay the state from frame 0
             // even if we held the previous state's last frame.
@@ -3374,7 +3295,6 @@ impl Game {
         // plays exactly the rows the state is running.
         self.world.armed_blow = lion.fight_blow_rows().cloned();
     }
-
 }
 
 #[cfg(test)]

@@ -204,13 +204,10 @@ impl KeyMap {
 /// (the keys this game binds), case-insensitive. A config naming a
 /// key outside it is refused by name; the rebinding screen (P6)
 /// completes the set from there.
-pub fn parse_binding_map(
-    entries: &BTreeMap<String, Vec<String>>,
-) -> Result<BTreeMap<KeyAction, Vec<KeyCode>>, String> {
+pub fn parse_binding_map(entries: &BTreeMap<String, Vec<String>>) -> Result<BTreeMap<KeyAction, Vec<KeyCode>>, String> {
     let mut out = BTreeMap::new();
     for (name, keys) in entries {
-        let action = parse_action_name(name)
-            .ok_or_else(|| format!("unknown key action '{name}' in the config"))?;
+        let action = parse_action_name(name).ok_or_else(|| format!("unknown key action '{name}' in the config"))?;
         if keys.is_empty() {
             // An action with no key is unreachable — the rebinding
             // screen (P6+) will make unbinding a thing on purpose;
@@ -219,10 +216,8 @@ pub fn parse_binding_map(
         }
         let mut parsed = Vec::with_capacity(keys.len());
         for k in keys {
-            parsed.push(
-                parse_key_name(k)
-                    .ok_or_else(|| format!("unknown key name '{k}' for {}", action.config_name()))?,
-            );
+            parsed
+                .push(parse_key_name(k).ok_or_else(|| format!("unknown key name '{k}' for {}", action.config_name()))?);
         }
         out.insert(action, parsed);
     }
@@ -232,9 +227,7 @@ pub fn parse_binding_map(
 fn parse_action_name(name: &str) -> Option<KeyAction> {
     // The config names ARE `KeyAction::config_name` — matched through
     // the table, so a variant can never be added without a name.
-    ALL_ACTIONS
-        .into_iter()
-        .find(|a| a.config_name() == name)
+    ALL_ACTIONS.into_iter().find(|a| a.config_name() == name)
 }
 
 /// Every action, for the config vocabulary and its tests.
@@ -374,11 +367,7 @@ mod tests {
         for (key, action) in &expected {
             assert_eq!(map.action(*key), Some(*action), "{} carries its action", key_name(*key));
         }
-        assert_eq!(
-            map.by_key.len(),
-            expected.len(),
-            "and nothing else is bound"
-        );
+        assert_eq!(map.by_key.len(), expected.len(), "and nothing else is bound");
         // An unbound key means nothing (the `F12` no version binds).
         assert_eq!(map.action(KeyCode::F12), None);
     }
@@ -401,9 +390,7 @@ mod tests {
     fn binding_map(entries: &[(&str, &[&str])]) -> BTreeMap<String, Vec<String>> {
         entries
             .iter()
-            .map(|(action, keys)| {
-                (action.to_string(), keys.iter().map(|k| k.to_string()).collect())
-            })
+            .map(|(action, keys)| (action.to_string(), keys.iter().map(|k| k.to_string()).collect()))
             .collect()
     }
 
@@ -413,11 +400,8 @@ mod tests {
     #[test]
     fn a_config_rebinds_the_actions_it_names_and_only_those() {
         let mut map = KeyMap::defaults();
-        let overrides = parse_binding_map(&binding_map(&[
-            ("jump", &["KeyJ"]),
-            ("use_tool", &["KeyX", "KeyC"]),
-        ]))
-        .expect("a well-shaped binding map parses");
+        let overrides = parse_binding_map(&binding_map(&[("jump", &["KeyJ"]), ("use_tool", &["KeyX", "KeyC"])]))
+            .expect("a well-shaped binding map parses");
         map.rebind(overrides).expect("no clash: C is free, X stays its own");
         assert_eq!(map.action(KeyCode::KeyJ), Some(KeyAction::Jump), "the new jump key");
         assert_eq!(map.action(KeyCode::Space), None, "and Space means nothing now");
@@ -435,8 +419,7 @@ mod tests {
     fn a_config_that_cannot_be_honoured_says_so() {
         assert!(parse_binding_map(&binding_map(&[("fly", &["KeyJ"])])).is_err());
         assert!(parse_binding_map(&binding_map(&[("jump", &["Banana"])])).is_err());
-        assert!(parse_binding_map(&binding_map(&[("jump", &[])]))
-            .is_err());
+        assert!(parse_binding_map(&binding_map(&[("jump", &[])])).is_err());
         let mut map = KeyMap::defaults();
         let clash = parse_binding_map(&binding_map(&[("move_left", &["Space"])])).unwrap();
         let err = map.rebind(clash).unwrap_err();

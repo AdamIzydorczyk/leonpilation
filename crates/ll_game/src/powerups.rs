@@ -60,7 +60,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::entities::BALLOON_ENERGY;
-use crate::lion::{Lion, StepInput, PHYS_DT};
+use crate::lion::{Lion, PHYS_DT, StepInput};
 use ll_cook::manifest::PlacedObject;
 use ll_render::SpriteMode;
 
@@ -128,9 +128,7 @@ impl Effect {
     /// boxes' own `div=`).
     pub fn duration(self) -> Option<f32> {
         match self {
-            Effect::Invisibility
-            | Effect::Invincibility
-            | Effect::InvertedControls => Some(EFFECT_SECONDS),
+            Effect::Invisibility | Effect::Invincibility | Effect::InvertedControls => Some(EFFECT_SECONDS),
             Effect::Health | Effect::ExtraLife => None,
         }
     }
@@ -143,13 +141,7 @@ impl Effect {
     /// level is a later milestone.
     pub fn pool(flights: bool) -> Vec<Effect> {
         debug_assert!(!flights, "flight joins the pool with the prop itself");
-        vec![
-            Effect::Health,
-            Effect::ExtraLife,
-            Effect::Invisibility,
-            Effect::Invincibility,
-            Effect::InvertedControls,
-        ]
+        vec![Effect::Health, Effect::ExtraLife, Effect::Invisibility, Effect::Invincibility, Effect::InvertedControls]
     }
 
     /// Parse `--power` so a scenario names the effect it expects
@@ -160,8 +152,9 @@ impl Effect {
             "life" => Ok(Effect::ExtraLife),
             "invisibility" | "invisible" => Ok(Effect::Invisibility),
             "armor" | "invincibility" => Ok(Effect::Invincibility),
-            "inverted" | "invert" | "controls" | "inversion"
-            | "control inversion" | "control-inversion" => Ok(Effect::InvertedControls),
+            "inverted" | "invert" | "controls" | "inversion" | "control inversion" | "control-inversion" => {
+                Ok(Effect::InvertedControls)
+            }
             _ => Err(format!("this level cannot give {s}")),
         }
     }
@@ -197,12 +190,7 @@ impl Powers {
         for (_, left) in self.on.iter_mut() {
             *left -= 1;
         }
-        let gone: Vec<Effect> = self
-            .on
-            .iter()
-            .filter(|(_, left)| *left <= 0)
-            .map(|(e, _)| *e)
-            .collect();
+        let gone: Vec<Effect> = self.on.iter().filter(|(_, left)| *left <= 0).map(|(e, _)| *e).collect();
         self.on.retain(|(_, left)| *left > 0);
         gone
     }
@@ -213,10 +201,7 @@ impl Powers {
 
     /// Steps left on an effect, for the log that reports it starting.
     pub fn steps_left(&self, effect: Effect) -> i64 {
-        self.on
-            .iter()
-            .find(|(e, _)| *e == effect)
-            .map_or(0, |(_, left)| *left)
+        self.on.iter().find(|(e, _)| *e == effect).map_or(0, |(_, left)| *left)
     }
 
     /// Whether what an animal does to him reaches him now. Both of the
@@ -238,11 +223,7 @@ impl Powers {
     /// `Effect::InvertedControls`: the book names the effect and no
     /// readable word says what it covers.
     pub fn steer(&self, dir: i32) -> i32 {
-        if self.active(Effect::InvertedControls) {
-            -dir
-        } else {
-            dir
-        }
+        if self.active(Effect::InvertedControls) { -dir } else { dir }
     }
 
     /// How his own art is drawn. The invisible lion is his outline and
@@ -255,11 +236,7 @@ impl Powers {
     /// This is the whole engine-side rule, in one place; what the pixels
     /// actually do is `ll_render::SpriteMode::Outline`.
     pub fn lion_mode(&self) -> SpriteMode {
-        if self.active(Effect::Invisibility) {
-            SpriteMode::Outline
-        } else {
-            SpriteMode::Normal
-        }
+        if self.active(Effect::Invisibility) { SpriteMode::Outline } else { SpriteMode::Normal }
     }
 }
 
@@ -276,9 +253,7 @@ impl Draw {
     pub fn new(forced: Option<Effect>, seed: Option<u64>) -> Self {
         Self {
             state: seed.unwrap_or_else(|| {
-                SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .map_or(0x2d65, |d| d.as_nanos() as u64)
+                SystemTime::now().duration_since(UNIX_EPOCH).map_or(0x2d65, |d| d.as_nanos() as u64)
             }),
             forced,
         }
@@ -389,11 +364,7 @@ pub(crate) fn grant(effect: Effect, lion: &mut Lion, powers: &mut Powers, lives:
 /// extent: the book names the effect and nothing readable says what it
 /// covers (see `Effect::InvertedControls`).
 pub(crate) fn steer_input(powers: &Powers, input: StepInput) -> StepInput {
-    StepInput {
-        dir: powers.steer(input.dir),
-        push: powers.steer(input.push),
-        ..input
-    }
+    StepInput { dir: powers.steer(input.dir), push: powers.steer(input.push), ..input }
 }
 
 /// The effects the lion starts a level under. Only a test aid
@@ -404,11 +375,7 @@ pub(crate) fn start_powers(under: Option<Effect>) -> Powers {
     let mut powers = Powers::default();
     if let Some(effect) = under {
         powers.raise(effect);
-        log::info!(
-            "the lion starts the level under {} ({:.1} s)",
-            effect.label(),
-            effect.duration().unwrap_or(0.0)
-        );
+        log::info!("the lion starts the level under {} ({:.1} s)", effect.label(), effect.duration().unwrap_or(0.0));
     }
     powers
 }
@@ -425,15 +392,14 @@ pub(crate) fn start_powers(under: Option<Effect>) -> Powers {
 pub(crate) const ARMOR_BEND_PX: f32 = 4.0;
 pub(crate) const ARMOR_BAND_PX: f32 = 12.0;
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    use ll_cook::manifest::Manifest;
-    use std::path::Path;
     use crate::entities::{box_pop_seconds, level_surprises};
     use crate::lion::ENERGY_AT_START;
+    use ll_cook::manifest::Manifest;
+    use std::path::Path;
     #[test]
     fn the_same_seed_draws_the_same_effects() {
         let mut a = Draw::new(None, Some(7));
@@ -446,10 +412,7 @@ mod tests {
             took_b.push(b.give(&pool, |_| true).unwrap());
         }
         assert_eq!(took_a, took_b, "the order comes from the seed");
-        assert!(
-            took_a.windows(2).any(|w| w[0] != w[1]),
-            "and it is a draw, not one effect every time: {took_a:?}"
-        );
+        assert!(took_a.windows(2).any(|w| w[0] != w[1]), "and it is a draw, not one effect every time: {took_a:?}");
     }
 
     #[test]
@@ -468,11 +431,7 @@ mod tests {
     fn a_forced_effect_is_the_one_that_lands() {
         let mut draw = Draw::new(Some(Effect::Health), Some(3));
         let pool = Effect::pool(false);
-        assert_eq!(
-            draw.give(&pool, |_| true),
-            Some(Effect::Health),
-            "--power names what the box hands over"
-        );
+        assert_eq!(draw.give(&pool, |_| true), Some(Effect::Health), "--power names what the box hands over");
         assert_eq!(
             draw.give(&pool, |_| false),
             None,
@@ -487,16 +446,8 @@ mod tests {
     fn inverted_controls_turn_his_steer_and_leave_him_on_the_same_clock() {
         let mut powers = Powers::default();
         let keys = |p: &Powers| (p.steer(1), p.steer(-1), p.steer(0));
-        assert_eq!(
-            keys(&powers),
-            (1, -1, 0),
-            "as normal, a key says what it says"
-        );
-        assert_eq!(
-            Effect::InvertedControls.duration(),
-            Some(EFFECT_SECONDS),
-            "timed, like the other two"
-        );
+        assert_eq!(keys(&powers), (1, -1, 0), "as normal, a key says what it says");
+        assert_eq!(Effect::InvertedControls.duration(), Some(EFFECT_SECONDS), "timed, like the other two");
         powers.raise(Effect::InvertedControls);
         assert_eq!(keys(&powers), (-1, 1, 0), "turned, they point the other way");
         let steps = (f64::from(EFFECT_SECONDS) / f64::from(PHYS_DT)).round() as usize;
@@ -516,18 +467,10 @@ mod tests {
     }
 
     #[test]
-    fn a_box_offers_only_the_effects_that_level_supports() {        assert_eq!(
-            Effect::pool(false)
-                .iter()
-                .map(|e| e.label())
-                .collect::<Vec<_>>(),
-            vec![
-                "health",
-                "an extra life",
-                "invisibility",
-                "the predator's armor",
-                "inverted controls"
-            ],
+    fn a_box_offers_only_the_effects_that_level_supports() {
+        assert_eq!(
+            Effect::pool(false).iter().map(|e| e.label()).collect::<Vec<_>>(),
+            vec!["health", "an extra life", "invisibility", "the predator's armor", "inverted controls"],
             "ZARIA.01 places no prop, so it offers no flight"
         );
     }
@@ -537,10 +480,7 @@ mod tests {
         let mut powers = Powers::default();
         powers.raise(Effect::Invincibility);
         assert!(powers.active(Effect::Invincibility), "raised, it holds");
-        assert!(
-            !powers.takes_damage(),
-            "and the armor keeps the animals off him"
-        );
+        assert!(!powers.takes_damage(), "and the armor keeps the animals off him");
         let steps = (EFFECT_SECONDS / PHYS_DT).round() as i64;
         let mut gone = Vec::new();
         for _ in 0..steps {
@@ -594,19 +534,11 @@ mod tests {
         powers.raise(Effect::Invincibility);
         assert_eq!(powers.lion_mode(), SpriteMode::Normal, "the armor hides nothing");
         powers.raise(Effect::Invisibility);
-        assert_eq!(
-            powers.lion_mode(),
-            SpriteMode::Outline,
-            "invisible, only his outline stands"
-        );
+        assert_eq!(powers.lion_mode(), SpriteMode::Outline, "invisible, only his outline stands");
         for _ in 0..(EFFECT_SECONDS / PHYS_DT).round() as i64 {
             powers.tick();
         }
-        assert_eq!(
-            powers.lion_mode(),
-            SpriteMode::Normal,
-            "and the level's art is his again when the effect is over"
-        );
+        assert_eq!(powers.lion_mode(), SpriteMode::Normal, "and the level's art is his again when the effect is over");
     }
 
     #[test]
@@ -620,8 +552,7 @@ mod tests {
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
     /// What this level's question-mark boxes may hand over is what its
@@ -639,17 +570,8 @@ mod tests {
             "the level places its two boxes at (680,450) and (1720,250)"
         );
         assert_eq!(
-            power_effects(&m.objects)
-                .iter()
-                .map(|e| e.label())
-                .collect::<Vec<_>>(),
-            vec![
-                "health",
-                "an extra life",
-                "invisibility",
-                "the predator's armor",
-                "inverted controls"
-            ],
+            power_effects(&m.objects).iter().map(|e| e.label()).collect::<Vec<_>>(),
+            vec!["health", "an extra life", "invisibility", "the predator's armor", "inverted controls"],
             "no SMIGLO prop on this level, so no flight"
         );
 
@@ -672,8 +594,7 @@ mod tests {
         );
         lion.set_energy(ENERGY_AT_START - 10.0);
         assert!(
-            grant(Effect::Health, &mut lion, &mut powers, &mut lives)
-                && lion.energy() == ENERGY_AT_START,
+            grant(Effect::Health, &mut lion, &mut powers, &mut lives) && lion.energy() == ENERGY_AT_START,
             "and the same cap holds him at full"
         );
 
@@ -732,10 +653,7 @@ mod tests {
         // The cap is on the counter, not on the reward: one spent and
         // the box's offer is good again.
         lives -= 1;
-        assert!(
-            grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives),
-            "at eight a life is his to take again"
-        );
+        assert!(grant(Effect::ExtraLife, &mut lion, &mut powers, &mut lives), "at eight a life is his to take again");
         assert_eq!(lives, MAX_LIVES, "and it fills the digit back up");
     }
     /// The whole of the inversion is one answer, given once, to the
@@ -759,19 +677,12 @@ mod tests {
         };
         let powers = Powers::default();
         let as_pressed = steer_input(&powers, pressed);
-        assert_eq!(
-            as_pressed, pressed,
-            "as normal, the world takes the keys exactly as they were pressed"
-        );
+        assert_eq!(as_pressed, pressed, "as normal, the world takes the keys exactly as they were pressed");
 
         let mut turned = Powers::default();
         turned.raise(Effect::InvertedControls);
         let turned = steer_input(&turned, pressed);
-        assert_eq!(
-            (turned.dir, turned.push),
-            (-1, -1),
-            "turned, he walks the other way and his aim turns with him"
-        );
+        assert_eq!((turned.dir, turned.push), (-1, -1), "turned, he walks the other way and his aim turns with him");
         assert_eq!(
             (
                 turned.jump_pressed,
@@ -800,10 +711,7 @@ mod tests {
         let authored: Vec<(i32, &str, i32, i32)> = boxes
             .iter()
             .map(|b| {
-                let power = m.objects[b.src_index]
-                    .power
-                    .as_ref()
-                    .expect("the level wrote its boxes");
+                let power = m.objects[b.src_index].power.as_ref().expect("the level wrote its boxes");
                 (power.sample, power.effects.as_str(), power.count, power.div)
             })
             .collect();
@@ -813,20 +721,14 @@ mod tests {
             "one pick each, no divisor, and the letters the level chose"
         );
         assert_eq!(
-            level_surprises(&m.objects, false)
-                .iter()
-                .map(|b| b.charges)
-                .collect::<Vec<_>>(),
+            level_surprises(&m.objects, false).iter().map(|b| b.charges).collect::<Vec<_>>(),
             vec![1, 1],
             "and the game gives a box exactly the picks its record authored"
         );
         // The difficulty word doubles them — `0x3e657: mov ebx,[obj+0xf2];
         // add ebx,ebx` — which is the instruction book's second box.
         assert_eq!(
-            level_surprises(&m.objects, true)
-                .iter()
-                .map(|b| b.charges)
-                .collect::<Vec<_>>(),
+            level_surprises(&m.objects, true).iter().map(|b| b.charges).collect::<Vec<_>>(),
             vec![2, 2],
             "the word doubles every box, as the original's reader does"
         );
@@ -850,20 +752,9 @@ mod tests {
         let m = zaria();
         let letters: Vec<&str> = level_surprises(&m.objects, false)
             .iter()
-            .map(|b| {
-                m.objects[b.src_index]
-                    .power
-                    .as_ref()
-                    .expect("the level wrote its boxes")
-                    .effects
-                    .as_str()
-            })
+            .map(|b| m.objects[b.src_index].power.as_ref().expect("the level wrote its boxes").effects.as_str())
             .collect();
-        assert_eq!(
-            letters,
-            vec!["CCA", "CAFG"],
-            "what each box may pick, as the level wrote it"
-        );
+        assert_eq!(letters, vec!["CCA", "CAFG"], "what each box may pick, as the level wrote it");
         assert_eq!(
             power_effects(&m.objects),
             Effect::pool(false),

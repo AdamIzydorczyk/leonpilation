@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
-use clap::Parser;
 use crate::cook;
 use crate::pipeline;
-use ll_format::{llrs, mov, pal, pcx, pcm, plt, seq, des};
+use anyhow::{Context, Result};
+use clap::Parser;
+use ll_format::{des, llrs, mov, pal, pcm, pcx, plt, seq};
 
 #[derive(Parser)]
 #[command(name = "ll-cook", about = "Lew Leon asset inspector / converter")]
@@ -120,24 +120,10 @@ fn read(file: &PathBuf) -> Result<Vec<u8>> {
     std::fs::read(file).with_context(|| format!("reading {}", file.display()))
 }
 
-fn cook_cmd(
-    data: &Path,
-    originals: &Path,
-    reference: &Path,
-    out: &Path,
-    level: &str,
-    laws: &Path,
-) -> Result<()> {
+fn cook_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path, level: &str, laws: &Path) -> Result<()> {
     let laws = crate::bake_laws::BakeLaws::load(laws)?;
-    let summary = pipeline::run(&pipeline::CookOptions {
-        data,
-        originals,
-        reference,
-        out,
-        level,
-        laws: &laws,
-    })
-    .map_err(|e| anyhow::anyhow!("{e:#}"))?;
+    let summary = pipeline::run(&pipeline::CookOptions { data, originals, reference, out, level, laws: &laws })
+        .map_err(|e| anyhow::anyhow!("{e:#}"))?;
     println!(
         "cooked {} (layers={} sheets={} animations={} objects={} polylines={} regions={} \
          walls={} sounds={})",
@@ -211,13 +197,7 @@ fn hexkey(key: &[u8; 14]) -> String {
 fn dump(file: PathBuf, block: Option<String>, record: Option<String>) -> Result<()> {
     let bytes = read(&file)?;
     let c = llrs::Container::parse(&bytes).context("parsing container")?;
-    println!(
-        "# {} llrs v1 cap={} actual={} data@{:#x}",
-        file.display(),
-        c.capacity(),
-        c.actual(),
-        c.data_start()
-    );
+    println!("# {} llrs v1 cap={} actual={} data@{:#x}", file.display(), c.capacity(), c.actual(), c.data_start());
     for s in c.slots() {
         println!(
             "  id={} off={:#x} size={:#x} {}",
@@ -273,9 +253,8 @@ fn dump(file: PathBuf, block: Option<String>, record: Option<String>) -> Result<
             }
         }
         if let Some(rec_name) = record {
-            let rec = c
-                .block_find(&slot, &rec_name)?
-                .with_context(|| format!("record {rec_name} not in block {name}"))?;
+            let rec =
+                c.block_find(&slot, &rec_name)?.with_context(|| format!("record {rec_name} not in block {name}"))?;
             summarize(&c, &rec, &rec_name)?;
         }
     }
@@ -293,13 +272,7 @@ fn summarize(c: &llrs::Container, rec: &llrs::Slot, name: &str) -> Result<()> {
         "pcm" => {
             let layer = pcm::PcmLayer::decode(payload).context("decoding pcm")?;
             let painted = layer.painted.iter().filter(|&&p| p != 0).count();
-            println!(
-                "  pcm: {}x{} tile_h={} painted_px={}",
-                layer.width,
-                layer.height,
-                layer.tile_height,
-                painted
-            );
+            println!("  pcm: {}x{} tile_h={} painted_px={}", layer.width, layer.height, layer.tile_height, painted);
         }
         "seq" => {
             let blob = seq::SeqBlob::parse(payload).context("decoding seq")?;

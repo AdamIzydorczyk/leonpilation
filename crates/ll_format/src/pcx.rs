@@ -26,11 +26,7 @@ pub struct PcxImage {
 impl PcxImage {
     pub fn decode(payload: &[u8]) -> Result<Self> {
         if payload.len() < HEADER_LEN + PALETTE_LEN {
-            return Err(FormatError::Truncated {
-                want: HEADER_LEN + PALETTE_LEN,
-                at: 0,
-                have: payload.len(),
-            });
+            return Err(FormatError::Truncated { want: HEADER_LEN + PALETTE_LEN, at: 0, have: payload.len() });
         }
         let mut cur = Cursor::at(payload, 0);
         let manufacturer = cur.u8()?;
@@ -85,11 +81,7 @@ impl PcxImage {
         let mut y = 0usize;
         // Decode until the rows are full; junk after the stream is ignored.
         while y < height && cur.pos() < rle_end {
-            let n = if cur.remaining() > rle_end - cur.pos() {
-                rle_end - cur.pos()
-            } else {
-                cur.remaining()
-            };
+            let n = if cur.remaining() > rle_end - cur.pos() { rle_end - cur.pos() } else { cur.remaining() };
             let _ = n;
             let byte = match cur.u8() {
                 Ok(b) => b,
@@ -98,11 +90,7 @@ impl PcxImage {
             if cur.pos() > rle_end {
                 break;
             }
-            let (count, single) = if byte & 0xC0 == 0xC0 {
-                (byte as usize & 0x3F, None)
-            } else {
-                (1, Some(byte))
-            };
+            let (count, single) = if byte & 0xC0 == 0xC0 { (byte as usize & 0x3F, None) } else { (1, Some(byte)) };
             let value = match single {
                 Some(v) => v,
                 None => cur.u8()?,

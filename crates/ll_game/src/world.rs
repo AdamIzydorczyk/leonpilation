@@ -12,43 +12,40 @@
 
 use std::collections::BTreeMap;
 
-
 use anyhow::Result;
 use ll_cook::manifest::StateTimeline;
 use ll_render::Renderer;
 
+use crate::PRY_PUSH_ROW;
 use crate::assets::{self, LevelAssets};
 use crate::combat::{FightKit, load_fight};
-use crate::config::{spawn_point, Args, Audio};
+use crate::config::{Args, Audio, spawn_point};
 use crate::creatures::Creature;
 use crate::entities::{
-    Balloon, Crown, SurpriseBox, WindUp, chisel_pass, level_balloons,
-    level_chisel, level_crowns, level_surprises, load_wind_ups,
+    Balloon, Crown, SurpriseBox, WindUp, chisel_pass, level_balloons, level_chisel, level_crowns, level_surprises,
+    load_wind_ups,
 };
 use crate::follow::FollowCam;
 use crate::gadgets::Gadget;
 use crate::items::{self, Inventory, ItemKind, WorldItem};
 use crate::kind_of;
 use crate::level_build::{
-    Owner, actors, level_falls, level_gadgets, level_water, level_walls, object_animator,
-    ownership, palm_platforms, split_in_the_water, throw_state_ticks, world_size,
+    Owner, actors, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership, palm_platforms,
+    split_in_the_water, throw_state_ticks, world_size,
 };
-use crate::playback::{find_timeline, look_timeline};
-use crate::lion::{
-    self, Action, ChiselZone, Facing, FightSpec, Lion, Water, PHYS_DT,
-};
+use crate::lion::{self, Action, ChiselZone, Facing, FightSpec, Lion, PHYS_DT, Water};
 use crate::mechanics::{self, Boulder, Supply, Waterfall};
 use crate::playback::Animator;
+use crate::playback::{find_timeline, look_timeline};
+use crate::powerups::START_LIVES;
+use crate::powerups::start_powers;
 use crate::powerups::{Draw, Powers};
 use crate::present::{build_water_tracks, sheet_frame};
 use crate::rows;
 use crate::sound;
 use crate::terrain::Terrain;
-use crate::thrown::{ThrowRecord, Thrown, THROW_ARM};
+use crate::thrown::{THROW_ARM, ThrowRecord, Thrown};
 use crate::view::cam_view;
-use crate::PRY_PUSH_ROW;
-use crate::powerups::START_LIVES;
-use crate::powerups::start_powers;
 /// One level: everything this engine read out of the level's records —
 /// the lion's authored states and their clocks, the animals, machines
 /// and props placed on the map, the water and its machinery, and the
@@ -432,9 +429,7 @@ impl World {
         }
         // The level's water, at the level's own pace — its word
         // first, the command's for one run (`Args::water_speed`).
-        wd.water_speed = args
-            .water_speed
-            .unwrap_or(level.manifest.gameplay.water_speed);
+        wd.water_speed = args.water_speed.unwrap_or(level.manifest.gameplay.water_speed);
         let (sx, sy) = spawn_point(args, &level);
         let mut lion = Lion::new(sx, sy);
         // The scenario's starting life when the command asks for
@@ -448,12 +443,9 @@ impl World {
         wd.idle_timeline = find_timeline(&level.manifest.animations, "A_DRAP", "idle").cloned();
         wd.jump_timeline = find_timeline(&level.manifest.animations, "A_JUMP", "jump").cloned();
         wd.ladder_timeline = find_timeline(&level.manifest.animations, "A_WSP", "climb").cloned();
-        wd.rope_timeline =
-            find_timeline(&level.manifest.animations, "A_WSP_LIN", "climb_r").cloned();
-        wd.lookup_timeline =
-            look_timeline(&level.manifest.animations, "A_LOOKUP", "look_up", None);
-        wd.lookdown_timeline =
-            look_timeline(&level.manifest.animations, "A_LOOKDOWN", "look_dn", Some(4));
+        wd.rope_timeline = find_timeline(&level.manifest.animations, "A_WSP_LIN", "climb_r").cloned();
+        wd.lookup_timeline = look_timeline(&level.manifest.animations, "A_LOOKUP", "look_up", None);
+        wd.lookdown_timeline = look_timeline(&level.manifest.animations, "A_LOOKDOWN", "look_dn", Some(4));
         // The Walkman, and the wait it comes out of. `[A_DRAP]` writes
         // `A_TO_BOR(1)=AC_TIME`: when its own clock runs out and nothing
         // else has asked him for anything, he sits down with a radio. That
@@ -463,12 +455,9 @@ impl World {
         // `the_levels_stand_is_a_measured_wait_in_fixed_steps`). `[A_TO_BOR]` and
         // `[A_BOR_END]` are art and nothing else (`F=0,0 G=0,0` on every
         // row), so their states run exactly as long as their rows play.
-        wd.walkman_sit =
-            find_timeline(&level.manifest.animations, "A_TO_BOR", "idle").cloned();
-        wd.walkman_play =
-            find_timeline(&level.manifest.animations, "A_BORRING", "borring").cloned();
-        wd.walkman_end =
-            find_timeline(&level.manifest.animations, "A_BOR_END", "borring").cloned();
+        wd.walkman_sit = find_timeline(&level.manifest.animations, "A_TO_BOR", "idle").cloned();
+        wd.walkman_play = find_timeline(&level.manifest.animations, "A_BORRING", "borring").cloned();
+        wd.walkman_end = find_timeline(&level.manifest.animations, "A_BOR_END", "borring").cloned();
         wd.walkman_sit_ticks = wd.walkman_sit.as_ref().map_or(0, rows::row_clock_ticks);
         wd.walkman_end_ticks = wd.walkman_end.as_ref().map_or(0, rows::row_clock_ticks);
         wd.standing_cycle = wd.idle_timeline.as_ref().map_or(0.0, rows::row_clock_seconds);
@@ -491,11 +480,8 @@ impl World {
         // leaves the hand: frames 1..6 of the `throw` sheet still hold
         // the coconut (the exact 12×13 sprite is in frames 3, 4 and 5),
         // and the last two draw the arm finished with nothing in it.
-        wd.throw_timeline =
-            find_timeline(&level.manifest.animations, "A_RZUT", "throw").cloned();
-        let (rows, release) = wd.throw_timeline
-            .as_ref()
-            .map_or((0, 0), throw_state_ticks);
+        wd.throw_timeline = find_timeline(&level.manifest.animations, "A_RZUT", "throw").cloned();
+        let (rows, release) = wd.throw_timeline.as_ref().map_or((0, 0), throw_state_ticks);
         wd.throw_rows = rows;
         wd.throw_release_rows = release;
         // The thrown body is the level's own `POCISK`, the same class as
@@ -526,8 +512,7 @@ impl World {
         // What one pass of the climb is worth is read out of the state's
         // own rows — the loop it writes and the `m 9,-40` inside it — so
         // the engine invents neither the reach of a pull nor its pace.
-        wd.chisel_timeline =
-            find_timeline(&level.manifest.animations, "A_KILOF", "use").cloned();
+        wd.chisel_timeline = find_timeline(&level.manifest.animations, "A_KILOF", "use").cloned();
         let pass = wd.chisel_timeline.as_ref().and_then(chisel_pass);
         if let (Some(tl), Some(p)) = (wd.chisel_timeline.as_mut(), &pass) {
             // Keep only the rows the cycle actually runs. The authored
@@ -605,10 +590,7 @@ impl World {
                 Some(f) => format!(
                     "{} hand(s), {} attack state(s)",
                     f.hands.len(),
-                    f.hands
-                        .iter()
-                        .map(|(_, s)| s.iter().filter(|x| x.is_some()).count())
-                        .sum::<usize>()
+                    f.hands.iter().map(|(_, s)| s.iter().filter(|x| x.is_some()).count()).sum::<usize>()
                 ),
                 None => "this level's lion has no attack states".into(),
             }
@@ -623,8 +605,7 @@ impl World {
         let easy = args.easy.unwrap_or(level.manifest.gameplay.easy);
         wd.surprises = level_surprises(&level.manifest.objects, easy);
         if !wd.surprises.is_empty() {
-            let charges: Vec<String> =
-                wd.surprises.iter().map(|b| b.charges.to_string()).collect();
+            let charges: Vec<String> = wd.surprises.iter().map(|b| b.charges.to_string()).collect();
             log::info!(
                 "the level's question-mark boxes: {} wearing {} {}",
                 wd.surprises.len(),
@@ -651,12 +632,9 @@ impl World {
         wd.exit_timeline = find_timeline(&level.manifest.animations, "A_WYJSCIE", "dry").cloned();
         // The ending: the lion's own departure state, at the same ÷4 row
         // clock its art plays at, so the two of them leave together.
-        wd.departure_timeline =
-            find_timeline(&level.manifest.animations, "A_ODLOT", "end").cloned();
+        wd.departure_timeline = find_timeline(&level.manifest.animations, "A_ODLOT", "end").cloned();
         wd.departure_ticks =
-            wd.departure_timeline.as_ref().map_or(0, |tl| {
-                rows::state_ticks(tl, rows::TIME_FEED_SCALE)
-            });
+            wd.departure_timeline.as_ref().map_or(0, |tl| rows::state_ticks(tl, rows::TIME_FEED_SCALE));
         wd.departure_seconds = wd.departure_ticks as f32 * PHYS_DT;
         // What a life costs, in rows: the deflation played once, plus the
         // looped rows up to the state's OWN exit — `A_DEAD(33)` on a
@@ -673,9 +651,7 @@ impl World {
         // The row its own `GOTO_REL` cycles back to: the cut's picture is
         // played once through the puffing half and then cycles those rows
         // and only those, however many copies the tune asks for.
-        wd.death_loop = wd.death_rows
-            .as_ref()
-            .map_or(0, rows::tail_loop_start);
+        wd.death_loop = wd.death_rows.as_ref().map_or(0, rows::tail_loop_start);
         wd.death_ticks = wd.death_timeline.as_ref().map_or(0, |t| {
             let all: u32 = t.timeline.iter().map(|(_, d)| *d).sum();
             let exit = t
@@ -685,13 +661,8 @@ impl World {
                 .and_then(|(_, row, _)| row.as_deref()?.parse::<usize>().ok())
                 .unwrap_or(t.timeline.len());
             let loop_start = rows::tail_loop_start(t);
-            let extra: u32 = t
-                .timeline
-                .iter()
-                .skip(loop_start)
-                .take(exit.saturating_sub(t.timeline.len()))
-                .map(|(_, d)| *d)
-                .sum();
+            let extra: u32 =
+                t.timeline.iter().skip(loop_start).take(exit.saturating_sub(t.timeline.len())).map(|(_, d)| *d).sum();
             rows::row_tick(all + extra, rows::TIME_FEED_SCALE)
         });
         wd.death_seconds = wd.death_ticks as f32 * PHYS_DT;
@@ -727,25 +698,20 @@ impl World {
         // the generic playback by the one `Owner` table — computed
         // here, once, and asked by name everywhere else.
         wd.object_owners = ownership(&level.manifest.objects);
-        wd.object_anims = level
-            .manifest
-            .objects
-            .iter()
-            .zip(&wd.object_owners)
-            .map(|(o, owner)| object_animator(o, *owner))
-            .collect();
+        wd.object_anims =
+            level.manifest.objects.iter().zip(&wd.object_owners).map(|(o, owner)| object_animator(o, *owner)).collect();
         wd.creatures = actors(&level, &wd.object_owners);
         // Which of them the level gave something to throw. ZARIA.01 ends
         // both its bird records with `POCISK,jajo.ani,jajo.mov,0,0` — a
         // body of the fruit class, in that class's own egg art, standing
         // at the animal — and an animal whose record wrote no such line
         // has no ammunition and never throws.
-        wd.ammo = wd.creatures
+        wd.ammo = wd
+            .creatures
             .iter()
             .filter_map(|c| {
                 let parent = level.manifest.objects[c.src_index].pos;
-                ThrowRecord::carried_by(&level.manifest.objects, "POCISK", parent)
-                    .map(|r| (c.src_index, r))
+                ThrowRecord::carried_by(&level.manifest.objects, "POCISK", parent).map(|r| (c.src_index, r))
             })
             .collect();
         for c in &mut wd.creatures {
@@ -759,9 +725,12 @@ impl World {
                 wd.ammo.len(),
                 wd.ammo
                     .keys()
-                    .map(|i| format!("{} at ({},{})", kind_of(&level.manifest.objects, *i),
+                    .map(|i| format!(
+                        "{} at ({},{})",
+                        kind_of(&level.manifest.objects, *i),
                         level.manifest.objects[*i].pos.x,
-                        level.manifest.objects[*i].pos.y))
+                        level.manifest.objects[*i].pos.y
+                    ))
                     .collect::<Vec<_>>()
                     .join(", ")
             );
@@ -778,8 +747,7 @@ impl World {
                     Some(o) => o,
                     None => continue,
                 };
-                let climbable = obj.kind.eq_ignore_ascii_case("LINA")
-                    || obj.kind.eq_ignore_ascii_case("DRABINKA");
+                let climbable = obj.kind.eq_ignore_ascii_case("LINA") || obj.kind.eq_ignore_ascii_case("DRABINKA");
                 if climbable && g.park(obj) {
                     let_down += 1;
                 }
@@ -803,11 +771,7 @@ impl World {
             log::debug!(
                 "the level's walls: {} records: {}",
                 walls.len(),
-                walls
-                    .iter()
-                    .map(|w| format!("x={} y={}..{}", w.x, w.top, w.bottom))
-                    .collect::<Vec<_>>()
-                    .join(", ")
+                walls.iter().map(|w| format!("x={} y={}..{}", w.x, w.top, w.bottom)).collect::<Vec<_>>().join(", ")
             );
         }
         terrain.add_walls(&walls);
@@ -816,16 +780,10 @@ impl World {
         // The lake and the boulders above it: the level's own
         // machinery, built from the placements' boxes so the physics
         // bodies match the art.
-        wd.water = level
-            .manifest
-            .objects
-            .iter()
-            .enumerate()
-            .find(|(_, o)| Supply::is_water(o))
-            .and_then(|(i, o)| {
-                let (w, h) = sheet_frame(&level, &o.anims[0].sheet, 0).map(|f| (f.w, f.h))?;
-                Supply::from_placed(i, o, (w, h))
-            });
+        wd.water = level.manifest.objects.iter().enumerate().find(|(_, o)| Supply::is_water(o)).and_then(|(i, o)| {
+            let (w, h) = sheet_frame(&level, &o.anims[0].sheet, 0).map(|f| (f.w, f.h))?;
+            Supply::from_placed(i, o, (w, h))
+        });
         wd.boulders = level
             .manifest
             .objects
@@ -845,10 +803,7 @@ impl World {
                 "the stones and the bodies they present: {}",
                 wd.boulders
                     .iter()
-                    .map(|b| format!(
-                        "x={:.0} foot={:.0} body {:.0}x{:.0}",
-                        b.x, b.foot_y, b.w, b.h
-                    ))
+                    .map(|b| format!("x={:.0} foot={:.0} body {:.0}x{:.0}", b.x, b.foot_y, b.w, b.h))
                     .collect::<Vec<_>>()
                     .join(", ")
             );

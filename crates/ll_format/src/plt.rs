@@ -32,10 +32,7 @@ pub fn parse(text: &str) -> Result<GroundDoc> {
     let mut doc = GroundDoc::default();
     let mut lines = text.lines().map(|l| l.trim()).filter(|l| !l.is_empty());
     let header = loop {
-        let l = lines.next().ok_or(FormatError::Text {
-            line: 0,
-            reason: "no count header line".into(),
-        })?;
+        let l = lines.next().ok_or(FormatError::Text { line: 0, reason: "no count header line".into() })?;
         if !l.starts_with('#') {
             break l;
         }
@@ -59,9 +56,8 @@ pub fn parse(text: &str) -> Result<GroundDoc> {
             if pair.is_empty() {
                 continue;
             }
-            let (xs, ys) = pair
-                .split_once(',')
-                .ok_or(FormatError::Text { line: lineno, reason: format!("bad pair {pair:?}") })?;
+            let (xs, ys) =
+                pair.split_once(',').ok_or(FormatError::Text { line: lineno, reason: format!("bad pair {pair:?}") })?;
             let x = xs
                 .trim()
                 .parse::<i32>()
@@ -74,10 +70,7 @@ pub fn parse(text: &str) -> Result<GroundDoc> {
         }
         if points.len() >= 2 {
             if points.len() as u32 - 1 != segments_declared {
-                log::warn!(
-                    "plt line {lineno}: declares {segments_declared} segments, has {}",
-                    points.len() - 1
-                );
+                log::warn!("plt line {lineno}: declares {segments_declared} segments, has {}", points.len() - 1);
             }
             doc.polylines.push(GroundPolyline { points, segments_declared });
         }

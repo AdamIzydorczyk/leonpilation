@@ -11,15 +11,15 @@ use crate::assets::{self, LevelAssets};
 use crate::creatures::{self, Creature};
 use crate::entities::is_surprise_box;
 use crate::gadgets::{self, Gadget};
-use crate::lion::Water;
-use crate::playback::Animator;
 use crate::lion::PHYS_DT;
-use crate::playback::find_timeline;
-use crate::rows::{self, Tempo};
+use crate::lion::Water;
 use crate::mechanics::{Boulder, Supply, Waterfall};
+use crate::playback::Animator;
+use crate::playback::find_timeline;
 use crate::present;
+use crate::rows::{self, Tempo};
+use crate::rows::{TIME_FEED_SCALE, row_tick};
 use crate::terrain::Wall;
-use crate::rows::{row_tick, TIME_FEED_SCALE};
 
 /// Who drives a placement — the ONE answer, computed once when the level is
 /// built (docs/archive/REFACTOR-PLAN.md P1: this is what replaces the
@@ -137,11 +137,7 @@ pub(crate) fn level_walls(level: &LevelAssets) -> Vec<Wall> {
         .walls
         .iter()
         .map(|b| {
-            let (x, top, bottom) = ll_format::blk::face(&ll_format::blk::Blockade {
-                x: b.x,
-                y: b.y,
-                len: b.len,
-            });
+            let (x, top, bottom) = ll_format::blk::face(&ll_format::blk::Blockade { x: b.x, y: b.y, len: b.len });
             Wall { x: x as f32, top: top as f32, bottom: bottom as f32 }
         })
         .collect()
@@ -149,9 +145,7 @@ pub(crate) fn level_walls(level: &LevelAssets) -> Vec<Wall> {
 
 /// The authored crown lines of every PALMA placement. Split out so
 /// the selection rule is testable without loaded assets.
-pub(crate) fn palm_crowns(
-    objects: &[PlacedObject],
-) -> Vec<Vec<ll_cook::manifest::PointI32>> {
+pub(crate) fn palm_crowns(objects: &[PlacedObject]) -> Vec<Vec<ll_cook::manifest::PointI32>> {
     objects
         .iter()
         .filter(|o| o.kind.eq_ignore_ascii_case("PALMA") && o.collision.len() >= 2)
@@ -210,11 +204,7 @@ pub(crate) fn object_animator(obj: &PlacedObject, owner: Owner) -> Option<Animat
         time: anim.time,
         pull: Vec::new(),
     };
-    let tempo = if is_surprise_box(obj) {
-        Tempo::Cycle(creatures::anim_seconds(anim))
-    } else {
-        Tempo::LegacyLoop
-    };
+    let tempo = if is_surprise_box(obj) { Tempo::Cycle(creatures::anim_seconds(anim)) } else { Tempo::LegacyLoop };
     let mut a = Animator::new();
     a.set_timeline(&tl, tempo);
     Some(a)
@@ -228,11 +218,8 @@ pub(crate) fn object_animator(obj: &PlacedObject, owner: Owner) -> Option<Animat
 /// with this; the test asks the same question of the same manifest.
 pub(crate) fn level_falls(manifest: &Manifest) -> Vec<Waterfall> {
     let placed = &manifest.objects;
-    let heads: BTreeSet<(i32, i32)> = placed
-        .iter()
-        .filter(|o| Waterfall::is_member(o))
-        .filter_map(|o| o.group.map(|g| (g.x, g.y)))
-        .collect();
+    let heads: BTreeSet<(i32, i32)> =
+        placed.iter().filter(|o| Waterfall::is_member(o)).filter_map(|o| o.group.map(|g| (g.x, g.y))).collect();
     heads
         .iter()
         .filter_map(|(hx, hy)| {
@@ -248,10 +235,8 @@ pub(crate) fn level_falls(manifest: &Manifest) -> Vec<Waterfall> {
                 let sheet = manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
                 // The same clamp `sheet_frame` applies: a frame index past
                 // the end of the sheet draws its last frame.
-                let f = sheet
-                    .frames
-                    .get(anim.frame as usize)
-                    .or_else(|| sheet.frames.last())?;                Some((
+                let f = sheet.frames.get(anim.frame as usize).or_else(|| sheet.frames.last())?;
+                Some((
                     o.pos.x as f32 - f.source_anchor.x as f32,
                     o.pos.y as f32 - f.source_anchor.y as f32,
                     f.w as f32,
@@ -266,9 +251,7 @@ pub(crate) fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option
     let region = regions.iter().find(|r| r.kind == "DRECT")?;
     let dive = find_timeline(anims, "A_WPAD", "wet")?;
     let out = find_timeline(anims, "A_WYJSCIE", "dry")?;
-    let ticks = |tl: &StateTimeline| {
-        tl.timeline.iter().map(|(_, d)| row_tick(*d, TIME_FEED_SCALE)).sum()
-    };
+    let ticks = |tl: &StateTimeline| tl.timeline.iter().map(|(_, d)| row_tick(*d, TIME_FEED_SCALE)).sum();
     let mut w = Water::from_rect(region.rect, ticks(dive), ticks(out));
     // The exit state's commands, read as written. `pos` is absolute — the
     // same world coordinates the placements and ground lines use — and
@@ -289,10 +272,7 @@ pub(crate) fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option
 }
 
 pub(crate) fn world_size(level: &LevelAssets) -> (f32, f32) {
-    (
-        level.manifest.level.world_size.w as f32,
-        level.manifest.level.world_size.h as f32,
-    )
+    (level.manifest.level.world_size.w as f32, level.manifest.level.world_size.h as f32)
 }
 
 /// The line a body has to fall past to be out of this level. The level's
@@ -325,9 +305,7 @@ pub(crate) fn throw_state_ticks(tl: &StateTimeline) -> (i64, i64) {
     }
     let mut a = Animator::new();
     a.set_timeline(tl, Tempo::Cycle(rows as f32 * PHYS_DT));
-    let release = (1..=rows)
-        .find(|_| a.advance_entry(PHYS_DT) == last)
-        .unwrap_or(rows);
+    let release = (1..=rows).find(|_| a.advance_entry(PHYS_DT) == last).unwrap_or(rows);
     (rows, release)
 }
 
@@ -350,9 +328,7 @@ pub(crate) fn split_in_the_water<T>(
     let (mut dry, mut wet) = (Vec::new(), Vec::new());
     for p in placed {
         let i = src_index(&p);
-        let in_water = objects
-            .get(i)
-            .is_some_and(|o| water.lives_in_the_water(&o.pos, falls));
+        let in_water = objects.get(i).is_some_and(|o| water.lives_in_the_water(&o.pos, falls));
         if in_water {
             hidden.push(i);
             wet.push(p);
@@ -367,17 +343,16 @@ pub(crate) fn split_in_the_water<T>(
 mod tests {
     use super::*;
 
-    use ll_cook::manifest::Manifest;
-    use std::path::Path;
     use crate::entities::{Crown, level_crowns};
     use crate::thrown::ThrowRecord;
+    use ll_cook::manifest::Manifest;
+    use std::path::Path;
     /// The cooked level, read the way the game reads it: a crown's
     /// contract is its own record, not this engine's invention, so the
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
     /// The level writes ammunition: both its birds end their own records
@@ -391,11 +366,7 @@ mod tests {
     fn the_level_s_birds_carry_their_own_eggs() {
         let m = zaria();
         for kind in ["SEP", "SEP2"] {
-            let bird = m
-                .objects
-                .iter()
-                .find(|o| o.kind == kind)
-                .unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
+            let bird = m.objects.iter().find(|o| o.kind == kind).unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
             let egg = ThrowRecord::carried_by(&m.objects, "POCISK", bird.pos)
                 .unwrap_or_else(|| panic!("{kind}'s own record carries a POCISK line"));
             let obj = &m.objects[egg.src_index];
@@ -414,10 +385,7 @@ mod tests {
             "the lion's throw still reads the free-placed record"
         );
         assert_eq!(
-            m.objects
-                .iter()
-                .filter(|o| o.attached_to.is_some() && o.kind == "POCISK")
-                .count(),
+            m.objects.iter().filter(|o| o.attached_to.is_some() && o.kind == "POCISK").count(),
             2,
             "and only the two ammunition lines of the animals' records were re-parented"
         );
@@ -441,23 +409,14 @@ mod tests {
             "its standing state IS gated — that is why the machine claimed it"
         );
         assert!(
-            level_gadgets(&m.objects, &ownership(&m.objects))
-                .iter()
-                .all(|g| g.src_index != crown.src_index),
+            level_gadgets(&m.objects, &ownership(&m.objects)).iter().all(|g| g.src_index != crown.src_index),
             "and the machine does not have it"
         );
 
         // And nothing takes the crown back: the turning state is the
         // last state this placement has.
-        let reached = Crown {
-            turned: true,
-            ..crown.clone()
-        };
-        assert_eq!(
-            obj.anims[reached.showing(obj)].state,
-            "A_TWIST",
-            "reached, it is turning — and stays turning"
-        );
+        let reached = Crown { turned: true, ..crown.clone() };
+        assert_eq!(obj.anims[reached.showing(obj)].state, "A_TWIST", "reached, it is turning — and stays turning");
     }
     /// What drives a placement is decided by its record. The level's
     /// last vulture is the case that shows the difference: `SEP2`
@@ -474,10 +433,7 @@ mod tests {
         let m = zaria();
         let machines = level_gadgets(&m.objects, &ownership(&m.objects));
         let armed = |kind: &str| {
-            m.objects
-                .iter()
-                .enumerate()
-                .any(|(i, o)| o.kind == kind && machines.iter().any(|g| g.src_index == i))
+            m.objects.iter().enumerate().any(|(i, o)| o.kind == kind && machines.iter().any(|g| g.src_index == i))
         };
         for kind in ["PALMA", "KATAPULT", "DRABINKA", "LINA", "POCISK"] {
             assert!(armed(kind), "{kind} rests behind a gate: a machine");
@@ -528,17 +484,11 @@ mod tests {
         assert_eq!(crowns.len(), 3, "every authored crown becomes terrain");
         assert_eq!(
             crowns[1],
-            vec![
-                ll_cook::manifest::PointI32 { x: 885, y: 380 },
-                ll_cook::manifest::PointI32 { x: 947, y: 380 },
-            ]
+            vec![ll_cook::manifest::PointI32 { x: 885, y: 380 }, ll_cook::manifest::PointI32 { x: 947, y: 380 },]
         );
         // A palm without an authored line contributes no platform.
         let mut bare = palm_at(700, [(1, 2), (3, 4)]);
         bare.collision = Vec::new();
-        assert!(
-            palm_crowns(std::slice::from_ref(&bare)).is_empty(),
-            "no crown line, no platform"
-        );
+        assert!(palm_crowns(std::slice::from_ref(&bare)).is_empty(), "no crown line, no platform");
     }
 }

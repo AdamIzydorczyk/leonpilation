@@ -160,13 +160,7 @@ impl Mixer {
     /// A mixer for a device of `channels` channels, at the shipped
     /// defaults; `Sound::open` hands it the launch's audio instead.
     fn new(channels: usize) -> Self {
-        Self {
-            voices: Vec::new(),
-            channels,
-            solo: None,
-            master: MASTER,
-            max_voices: MAX_VOICES,
-        }
+        Self { voices: Vec::new(), channels, solo: None, master: MASTER, max_voices: MAX_VOICES }
     }
 }
 
@@ -217,11 +211,7 @@ impl Mixer {
                 for (c, sum) in sums.iter_mut().enumerate() {
                     // `at` counts DEVICE frames; a stereo buffer holds
                     // `channels` samples of it per frame.
-                    let s = if v.channels == 2 {
-                        v.data[v.at * 2 + c]
-                    } else {
-                        v.data[v.at]
-                    };
+                    let s = if v.channels == 2 { v.data[v.at * 2 + c] } else { v.data[v.at] };
                     *sum += s * v.gain;
                 }
             }
@@ -230,11 +220,7 @@ impl Mixer {
                 // A one-channel device gets the mean of the two sides:
                 // the module's pan sends real content to BOTH, and
                 // taking only the left would quietly drop the right.
-                let side = if sides == 1 {
-                    (sums[0] + sums[1]) * 0.5
-                } else {
-                    sums[c % 2]
-                };
+                let side = if sides == 1 { (sums[0] + sums[1]) * 0.5 } else { sums[c % 2] };
                 let mixed = (side * self.master).clamp(-0.999_5, 0.999_5);
                 *channel = <T as cpal::Sample>::from_sample(mixed);
             }
@@ -305,12 +291,7 @@ impl Sound {
     /// `audio` is the launch's mix (`config::Audio`): the master
     /// gain and the voice bound. Without it every value sits at the
     /// module's shipped defaults.
-    pub fn open(
-        bundle: &Path,
-        manifest: &Manifest,
-        muted: bool,
-        audio: &crate::config::Audio,
-    ) -> Self {
+    pub fn open(bundle: &Path, manifest: &Manifest, muted: bool, audio: &crate::config::Audio) -> Self {
         if muted {
             log::info!("sound: --mute — the level runs silent");
             return Self::default();
@@ -320,10 +301,8 @@ impl Sound {
             log::info!("sound: no output device — the level runs silent");
             return Self::default();
         };
-        let name = device
-            .description()
-            .map(|d| d.name().to_owned())
-            .unwrap_or_else(|_| "the default output".to_string());
+        let name =
+            device.description().map(|d| d.name().to_owned()).unwrap_or_else(|_| "the default output".to_string());
         let config = match device.default_output_config() {
             Ok(c) => c,
             Err(e) => {
@@ -333,10 +312,7 @@ impl Sound {
         };
         let rate = config.sample_rate();
         let by_index = load(bundle, &manifest.sounds, rate);
-        let by_name = by_index
-            .values()
-            .map(|s| (s.name.clone(), Arc::clone(s)))
-            .collect();
+        let by_name = by_index.values().map(|s| (s.name.clone(), Arc::clone(s))).collect();
         // The level's tune, rendered once here so the device thread only
         // ever plays a sample. Not started: `play_music` starts it, with
         // the level — and the M key stops and starts it again.
@@ -361,15 +337,7 @@ impl Sound {
                      level asked for",
                     by_index.len()
                 );
-                Self {
-                    by_index,
-                    by_name,
-                    music,
-                    death,
-                    mixer: Some(mixer),
-                    _stream: Some(stream),
-                    rate,
-                }
+                Self { by_index, by_name, music, death, mixer: Some(mixer), _stream: Some(stream), rate }
             }
             Err(e) => {
                 log::info!("sound: {name} would not open ({e}): the level runs silent");
@@ -511,11 +479,7 @@ impl Sound {
     /// says what it says every tick.
     pub fn stand_off(&self, name: &str) {
         let Some(mixer) = &self.mixer else { return };
-        mixer
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .voices
-            .retain(|v| !(v.standing && v.name == name));
+        mixer.lock().unwrap_or_else(|p| p.into_inner()).voices.retain(|v| !(v.standing && v.name == name));
     }
 
     /// Whether this level HAS a tune the M key can mean. A level that
@@ -615,11 +579,7 @@ impl Sound {
             Ok(r) if r > 0 => secs / r,
             _ => 0,
         };
-        log::info!(
-            "sound: {} plays for {secs} s for {who}, looping at frame {}",
-            music.name,
-            music.loop_at
-        );
+        log::info!("sound: {} plays for {secs} s for {who}, looping at frame {}", music.name, music.loop_at);
         let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
         mixer.voices.push(Voice {
             name: music.name.clone(),
@@ -642,12 +602,8 @@ impl Sound {
     pub fn play_film(&self, name: &str, pcm: &[u8], channels: usize) {
         let Some(mixer) = &self.mixer else { return };
         let channels = channels.max(1);
-        let flat: Vec<f32> = pcm
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
-            .collect();
+        let flat: Vec<f32> =
+            pcm.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect();
         let mut data: Vec<f32> = Vec::with_capacity(flat.len());
         if channels == 1 {
             data = resample(&flat, is::AUDIO_RATE, self.rate);
@@ -655,10 +611,7 @@ impl Sound {
             let (stereo, _) = flat.as_chunks::<2>();
             let left: Vec<f32> = stereo.iter().map(|c| c[0]).collect();
             let right: Vec<f32> = stereo.iter().map(|c| c[1]).collect();
-            let (l, r) = (
-                resample(&left, is::AUDIO_RATE, self.rate),
-                resample(&right, is::AUDIO_RATE, self.rate),
-            );
+            let (l, r) = (resample(&left, is::AUDIO_RATE, self.rate), resample(&right, is::AUDIO_RATE, self.rate));
             for i in 0..l.len().min(r.len()) {
                 data.push(l[i]);
                 data.push(r[i]);
@@ -681,11 +634,7 @@ impl Sound {
     /// it played is not an error: the key states the STATE.
     pub fn stop_film(&self, name: &str) {
         let Some(mixer) = &self.mixer else { return };
-        mixer
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .voices
-            .retain(|v| v.name != format!("film:{name}"));
+        mixer.lock().unwrap_or_else(|p| p.into_inner()).voices.retain(|v| v.name != format!("film:{name}"));
     }
 
     /// Takes the tune away — the M key. Whether it played is not an
@@ -693,11 +642,7 @@ impl Sound {
     pub fn stop_music(&self) {
         let Some(mixer) = &self.mixer else { return };
         let Some(music) = &self.music else { return };
-        mixer
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .voices
-            .retain(|v| !(v.standing && v.name == music.name));
+        mixer.lock().unwrap_or_else(|p| p.into_inner()).voices.retain(|v| !(v.standing && v.name == music.name));
     }
 
     /// How long a loaded sample runs on this device: its frame count at
@@ -790,13 +735,7 @@ fn load_music(bundle: &Path, track: Option<&MusicTrack>, device_rate: u32) -> Op
     // device's, the seam scaled like any other position.
     let mono: Vec<Vec<f32>> = (0..2)
         .map(|c| {
-            let one: Vec<f32> = song
-                .samples
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|f| f32::from(f[c]) / 32768.0)
-                .collect();
+            let one: Vec<f32> = song.samples.as_chunks::<2>().0.iter().map(|f| f32::from(f[c]) / 32768.0).collect();
             resample(&one, modmusic::RATE, device_rate)
         })
         .collect();
@@ -806,8 +745,7 @@ fn load_music(bundle: &Path, track: Option<&MusicTrack>, device_rate: u32) -> Op
         return None;
     }
     let ratio = f64::from(device_rate) / f64::from(modmusic::RATE);
-    let loop_at = ((f64::from(u32::try_from(song.loop_frame.min(frames - 1)).unwrap_or(u32::MAX))
-        * ratio) as usize)
+    let loop_at = ((f64::from(u32::try_from(song.loop_frame.min(frames - 1)).unwrap_or(u32::MAX)) * ratio) as usize)
         .min(device_frames - 1);
     let mut data = Vec::with_capacity(device_frames * 2);
     for f in 0..device_frames {
@@ -821,12 +759,7 @@ fn load_music(bundle: &Path, track: Option<&MusicTrack>, device_rate: u32) -> Op
         module.patterns,
         device_frames / usize::try_from(device_rate).unwrap_or(1),
     );
-    Some(Arc::new(Music {
-        name: track.name.clone(),
-        data: Arc::from(data.into_boxed_slice()),
-        channels: 2,
-        loop_at,
-    }))
+    Some(Arc::new(Music { name: track.name.clone(), data: Arc::from(data.into_boxed_slice()), channels: 2, loop_at }))
 }
 
 /// The resample: the samples relabelled to `asked` Hz, then taken to
@@ -901,7 +834,6 @@ fn start(
     }
 }
 
-
 /// The tune's own switch, as a `Game` method (here since 2026-12-01):
 /// the key's dispatch stays with the state that owns the window,
 /// and the press edge stays there with it; what the switch DOES is
@@ -929,26 +861,10 @@ mod tests {
     /// A one-shot voice and a standing one: the mixer's own shape, and the
     /// only difference between them is the flag.
     fn shot(data: Buffer) -> Voice {
-        Voice {
-            name: "t.wav".to_string(),
-            data,
-            at: 0,
-            channels: 1,
-            loop_at: 0,
-            standing: false,
-            gain: 1.0,
-        }
+        Voice { name: "t.wav".to_string(), data, at: 0, channels: 1, loop_at: 0, standing: false, gain: 1.0 }
     }
     fn standing(data: Buffer) -> Voice {
-        Voice {
-            name: "t.wav".to_string(),
-            data,
-            at: 0,
-            channels: 1,
-            loop_at: 0,
-            standing: true,
-            gain: 1.0,
-        }
+        Voice { name: "t.wav".to_string(), data, at: 0, channels: 1, loop_at: 0, standing: true, gain: 1.0 }
     }
 
     /// A sine at `hz` over `ms` milliseconds, sampled at `rate`.
@@ -966,7 +882,8 @@ mod tests {
     /// Cycles per second, counted the only way that needs no FFT: the
     /// zero crossings, across the buffer's own length.
     fn measured_hz(v: &[f32], rate: u32) -> f64 {
-        let crossings = f64::from(u32::try_from(v.windows(2).filter(|w| (w[0] < 0.0) != (w[1] < 0.0)).count()).unwrap());
+        let crossings =
+            f64::from(u32::try_from(v.windows(2).filter(|w| (w[0] < 0.0) != (w[1] < 0.0)).count()).unwrap());
         crossings * f64::from(rate) / (2.0 * f64::from(u32::try_from(v.len()).unwrap()))
     }
 
@@ -976,10 +893,7 @@ mod tests {
     #[test]
     fn the_asked_rate_changes_the_length_and_the_pitch() {
         let src = tone(8_000, 200.0, 1_000);
-        assert!(
-            (measured_hz(&src, 8_000) - 200.0).abs() < 1.0,
-            "the test's own tone, first"
-        );
+        assert!((measured_hz(&src, 8_000) - 200.0).abs() < 1.0, "the test's own tone, first");
 
         // Asked at its own rate onto the same device: nothing to hear.
         let same = resample(&src, 8_000, 8_000);
@@ -990,11 +904,7 @@ mod tests {
         // An octave DOWN from the rate it was recorded at: the sound
         // lasts twice as long and the tone is half the frequency.
         let slow = resample(&src, 4_000, 8_000);
-        assert_eq!(
-            slow.len(),
-            src.len() * 2,
-            "it lasts frames/asked seconds, not frames/recorded seconds"
-        );
+        assert_eq!(slow.len(), src.len() * 2, "it lasts frames/asked seconds, not frames/recorded seconds");
         assert!((measured_hz(&slow, 8_000) - 100.0).abs() < 1.0);
 
         // And UP, which is what every row of ZARIA.01 asks: a file
@@ -1025,11 +935,7 @@ mod tests {
         mixer.voices.push(shot(Arc::from(tone(1_000, 50.0, 1_000))));
         let mut out = vec![0.0f32; 1_000];
         mixer.fill(&mut out);
-        assert_eq!(
-            mixer.voices[0].at,
-            1_000,
-            "one frame of the sample per device frame, and no further"
-        );
+        assert_eq!(mixer.voices[0].at, 1_000, "one frame of the sample per device frame, and no further");
         let peak = out.iter().fold(0.0f32, |m, s| m.max(s.abs()));
         assert!(peak > 0.0 && peak <= MASTER + 1e-3, "one voice peaks at the master gain");
         // Its end is noticed at the NEXT callback: the cost of mixing in
@@ -1050,10 +956,7 @@ mod tests {
         let mut out = vec![0.0f32; 10];
         mixer.fill(&mut out);
         assert_eq!(&out[..4], &[0.5 * MASTER; 4], "its four frames play");
-        assert!(
-            out[4..].iter().all(|s| *s == 0.0),
-            "and the callback's remaining six frames hold nothing from it"
-        );
+        assert!(out[4..].iter().all(|s| *s == 0.0), "and the callback's remaining six frames hold nothing from it");
         assert_eq!(mixer.voices[0].at, 10, "the read position still walks the callback");
     }
 
@@ -1064,10 +967,7 @@ mod tests {
         let mut out = vec![0.0f32; 10];
         mixer.fill(&mut out);
         assert_eq!(out[0], out[1], "mono in, both channels out");
-        assert!(
-            (out[0] - 0.5 * MASTER).abs() < 1e-3,
-            "scaled once per frame, not once per channel"
-        );
+        assert!((out[0] - 0.5 * MASTER).abs() < 1e-3, "scaled once per frame, not once per channel");
         // Ten samples of a stereo device is five frames: the voice moved
         // five, not ten.
         assert_eq!(mixer.voices[0].at, 5);
@@ -1128,10 +1028,7 @@ mod tests {
                 .map(|n| {
                     // Eight frames of a flat level, so the same bank can
                     // also be asked what gets started and stopped.
-                    let s = Sample {
-                        name: (*n).to_string(),
-                        data: Arc::from(vec![0.5f32; 8]),
-                    };
+                    let s = Sample { name: (*n).to_string(), data: Arc::from(vec![0.5f32; 8]) };
                     ((*n).to_string(), Arc::new(s))
                 })
                 .collect(),
@@ -1143,11 +1040,7 @@ mod tests {
     /// stands and what is taken away.
     fn stage(names: &[&str]) -> Sound {
         let bank = bank(names);
-        Sound {
-            by_name: bank.by_name,
-            mixer: Some(Arc::new(Mutex::new(Mixer::new(1)))),
-            ..Sound::default()
-        }
+        Sound { by_name: bank.by_name, mixer: Some(Arc::new(Mutex::new(Mixer::new(1)))), ..Sound::default() }
     }
 
     /// What the level's water is worth at a distance: full at the water,
@@ -1219,10 +1112,7 @@ mod tests {
         }
         let live = s.mixer.as_ref().unwrap().lock().unwrap();
         assert!(live.voices.iter().any(|v| v.standing), "the water outlives the crowd");
-        assert!(
-            live.voices.iter().filter(|v| !v.standing).count() <= MAX_VOICES,
-            "the one-shots are what gets capped"
-        );
+        assert!(live.voices.iter().filter(|v| !v.standing).count() <= MAX_VOICES, "the one-shots are what gets capped");
         drop(live);
         s.stand_off("wodospad.wav");
         s.stand_off("wodospad.wav");
@@ -1234,18 +1124,12 @@ mod tests {
     /// module's constant. The constant is only the default.
     #[test]
     fn a_launch_master_rules_the_mix() {
-        let mut mixer = Mixer {
-            master: 0.25,
-            ..Mixer::new(1)
-        };
+        let mut mixer = Mixer { master: 0.25, ..Mixer::new(1) };
         mixer.voices.push(shot(Arc::from(tone(1_000, 50.0, 1_000))));
         let mut out = vec![0.0f32; 50];
         mixer.fill(&mut out);
         let peak = out.iter().fold(0.0f32, |m, s| m.max(s.abs()));
-        assert!(
-            peak > 0.0 && peak <= 0.25 + 1e-3,
-            "the launch's master caps the peak, not the shipped one"
-        );
+        assert!(peak > 0.0 && peak <= 0.25 + 1e-3, "the launch's master caps the peak, not the shipped one");
     }
 
     /// The voice bound belongs to the mixer too: the launch's
@@ -1327,10 +1211,7 @@ mod tests {
         mixer.voices.push(v);
         let mut out = vec![0.0f32; 10];
         mixer.fill(&mut out);
-        let want: Vec<f32> = [0u32, 1, 2, 3, 2, 3, 2, 3, 2, 3]
-            .iter()
-            .map(|i| *i as f32 / 10.0 * MASTER)
-            .collect();
+        let want: Vec<f32> = [0u32, 1, 2, 3, 2, 3, 2, 3, 2, 3].iter().map(|i| *i as f32 / 10.0 * MASTER).collect();
         for (got, want) in out.iter().zip(&want) {
             assert!((got - want).abs() < 1e-6, "the intro (0,1) plays once");
         }
@@ -1498,7 +1379,6 @@ mod tests {
         assert!(load_music(&dir, Some(&gone), modmusic::RATE).is_none(), "unreadable bytes");
     }
 
-
     /// What the game plays on a pickup is read out of this level, and
     /// the reading only holds while the level says what it says today.
     /// The tools name a row on their own member lines (`KIJ.GRP`,
@@ -1519,26 +1399,15 @@ mod tests {
             fruit.len(),
             fruit.iter().filter(|o| o.sound.is_some()).count()
         );
-        let row = |n: u32| {
-            m.sounds
-                .iter()
-                .find(|s| s.index == n)
-                .map(|s| s.name.as_str())
-                .unwrap_or("<no such row>")
-        };
+        let row = |n: u32| m.sounds.iter().find(|s| s.index == n).map(|s| s.name.as_str()).unwrap_or("<no such row>");
         assert_eq!(row(9), "kokos.wav", "the fruit's own row");
         assert_eq!(row(10), "przedm.wav", "the tools' authored row");
         assert!(
-            m.objects
-                .iter()
-                .filter(|o| o.kind == "GRABOBJ")
-                .all(|o| o.sound == Some(10)),
+            m.objects.iter().filter(|o| o.kind == "GRABOBJ").all(|o| o.sound == Some(10)),
             "both tool placements still ask row 10 themselves"
         );
         assert!(
-            m.sheets
-                .iter()
-                .any(|s| s.name == "pocisk_kokos" && s.png.contains("kokos")),
+            m.sheets.iter().any(|s| s.name == "pocisk_kokos" && s.png.contains("kokos")),
             "the fruit's art is named for the same word as that sample"
         );
     }
@@ -1550,8 +1419,7 @@ mod tests {
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
 }

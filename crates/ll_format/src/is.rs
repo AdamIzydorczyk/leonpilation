@@ -188,12 +188,7 @@ impl<'a> Stream<'a> {
         let mut p = CHUNKS;
         while p + 7 <= bytes.len() {
             // u8 kind, u32 total length (from this header), u16 tail.
-            let len = u32::from_le_bytes([
-                bytes[p + 1],
-                bytes[p + 2],
-                bytes[p + 3],
-                bytes[p + 4],
-            ]) as usize;
+            let len = u32::from_le_bytes([bytes[p + 1], bytes[p + 2], bytes[p + 3], bytes[p + 4]]) as usize;
             if len < 7 || p + len > bytes.len() {
                 break;
             }
@@ -208,13 +203,8 @@ impl<'a> Stream<'a> {
     /// player fed them one at a time.
     pub fn decode(&self) -> Result<Movie> {
         let n = self.width * self.height;
-        let mut d = Decoder {
-            bytes: self.bytes,
-            fb: vec![0u8; n],
-            width: self.width,
-            height: self.height,
-            modex: self.modex,
-        };
+        let mut d =
+            Decoder { bytes: self.bytes, fb: vec![0u8; n], width: self.width, height: self.height, modex: self.modex };
         let mut frames = Vec::with_capacity(self.chunks.len());
         let mut audio = Vec::new();
         let mut repeat = self.initial_repeat;
@@ -235,11 +225,7 @@ impl<'a> Stream<'a> {
                         ]) as usize;
                         let at = pos + 5;
                         if at + len > self.bytes.len() {
-                            return Err(FormatError::Truncated {
-                                want: len,
-                                at,
-                                have: self.bytes.len() - at,
-                            });
+                            return Err(FormatError::Truncated { want: len, at, have: self.bytes.len() - at });
                         }
                         audio.extend_from_slice(&self.bytes[at..at + len]);
                         pos = at + len;
@@ -257,11 +243,7 @@ impl<'a> Stream<'a> {
                     OP_PAL => {
                         let at = pos + 1;
                         if at + 768 > self.bytes.len() {
-                            return Err(FormatError::Truncated {
-                                want: 768,
-                                at,
-                                have: self.bytes.len() - at,
-                            });
+                            return Err(FormatError::Truncated { want: 768, at, have: self.bytes.len() - at });
                         }
                         pal.copy_from_slice(&self.bytes[at..at + 768]);
                         pos += 769;
@@ -298,11 +280,7 @@ struct Decoder<'a> {
 
 impl<'a> Decoder<'a> {
     fn byte(&self, at: usize) -> Result<&u8> {
-        self.bytes.get(at).ok_or(FormatError::Truncated {
-            want: 1,
-            at,
-            have: self.bytes.len(),
-        })
+        self.bytes.get(at).ok_or(FormatError::Truncated { want: 1, at, have: self.bytes.len() })
     }
 
     /// The band's four segment start offsets in the framebuffer.
@@ -402,12 +380,7 @@ impl<'a> Decoder<'a> {
                         }
                     }
                     OP_LUT2 => {
-                        let t = [
-                            *self.byte(pos)?,
-                            *self.byte(pos + 1)?,
-                            *self.byte(pos + 2)?,
-                            *self.byte(pos + 3)?,
-                        ];
+                        let t = [*self.byte(pos)?, *self.byte(pos + 1)?, *self.byte(pos + 2)?, *self.byte(pos + 3)?];
                         pos += 4;
                         for _ in 0..len {
                             let c = *self.byte(pos)?;
@@ -420,11 +393,7 @@ impl<'a> Decoder<'a> {
                     }
                     OP_LUT4 => {
                         if pos + 16 > self.bytes.len() {
-                            return Err(FormatError::Truncated {
-                                want: 16,
-                                at: pos,
-                                have: self.bytes.len() - pos,
-                            });
+                            return Err(FormatError::Truncated { want: 16, at: pos, have: self.bytes.len() - pos });
                         }
                         let t = &self.bytes[pos..pos + 16];
                         pos += 16;
@@ -546,11 +515,7 @@ mod tests {
             let at = seg * 640;
             // The bit (7 - seg) picks column 0 of every segment and the
             // bit (3 - seg) picks its column 1 — 0xF0 paints [11, 10].
-            assert_eq!(
-                &m.frames[0].indexed[at..at + 8],
-                &[11, 10, 11, 10, 11, 10, 11, 10],
-                "segment {seg}"
-            );
+            assert_eq!(&m.frames[0].indexed[at..at + 8], &[11, 10, 11, 10, 11, 10, 11, 10], "segment {seg}");
         }
     }
 

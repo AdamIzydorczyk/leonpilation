@@ -150,9 +150,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                     // object's property line, that object not being a
                     // bounded walker, keeps its own authored position.
                     let (px, py, attached_to) = match (after_props, out.last()) {
-                        (true, Some(p)) if is_patrol_actor(p) => {
-                            (p.x + x, p.y + y, Some((p.x, p.y)))
-                        }
+                        (true, Some(p)) if is_patrol_actor(p) => (p.x + x, p.y + y, Some((p.x, p.y))),
                         _ => (x, y, None),
                     };
                     after_props = false;
@@ -211,18 +209,13 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                     // numbers are an offset from the animal, and here that
                     // offset is nothing: the animal carries it.
                     let (px, py, attached_to) = match (after_props, x, y, out.last()) {
-                        (true, 0, 0, Some(p)) if is_patrol_actor(p) => {
-                            (p.x, p.y, Some((p.x, p.y)))
-                        }
+                        (true, 0, 0, Some(p)) if is_patrol_actor(p) => (p.x, p.y, Some((p.x, p.y))),
                         _ => (x, y, None),
                     };
                     let mut after_y = ys.split_whitespace();
                     after_y.next(); // the coordinate itself
                     let params = after_y
-                        .chain(
-                            rest.iter()
-                                .flat_map(|f| f.split(|c: char| c == ',' || c.is_whitespace())),
-                        )
+                        .chain(rest.iter().flat_map(|f| f.split(|c: char| c == ',' || c.is_whitespace())))
                         .filter_map(|t| t.trim().parse().ok())
                         .collect();
                     after_props = false;
@@ -287,10 +280,7 @@ pub fn parse_regions(text: &str) -> Vec<Region> {
         let (Some((x1, y1)), Some((x2, y2))) = (split_point(a), split_point(b)) else {
             continue;
         };
-        out.push(Region {
-            kind: kind.to_owned(),
-            rect: [x1, y1, x2, y2],
-        });
+        out.push(Region { kind: kind.to_owned(), rect: [x1, y1, x2, y2] });
     }
     out
 }
@@ -302,9 +292,7 @@ fn is_ident(s: &str) -> bool {
 /// True if `s` is two or more `x,y` integer points joined by `;`.
 fn points_ok(s: &str) -> bool {
     let mut pts = s.split(';');
-    let first_ok = pts
-        .next()
-        .is_some_and(|p| split_point(p).is_some());
+    let first_ok = pts.next().is_some_and(|p| split_point(p).is_some());
     first_ok && pts.all(|p| split_point(p).is_some()) && s.contains(';')
 }
 

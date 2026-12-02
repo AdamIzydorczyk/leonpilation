@@ -54,11 +54,7 @@ pub struct Entry {
 /// unframed — a game missing one boot screen still starts
 /// (`a_launch_without_boot_screens_opens_on_the_menu`).
 pub fn chain(data: &Path) -> Vec<PathBuf> {
-    ["LOGO.IS", "INTRO_P.IS", "PRAWA.IS"]
-        .iter()
-        .map(|f| data.join(f))
-        .filter(|p| p.is_file())
-        .collect()
+    ["LOGO.IS", "INTRO_P.IS", "PRAWA.IS"].iter().map(|f| data.join(f)).filter(|p| p.is_file()).collect()
 }
 
 /// The cursor's one law: it stays on the list, and stepping past an
@@ -68,11 +64,7 @@ pub fn move_cursor(count: usize, at: usize, up: bool) -> usize {
     if count == 0 {
         return 0;
     }
-    if up {
-        (at + count - 1) % count
-    } else {
-        (at + 1) % count
-    }
+    if up { (at + count - 1) % count } else { (at + 1) % count }
 }
 
 #[cfg(test)]
@@ -102,10 +94,7 @@ mod tests {
             std::fs::write(dir.join(name), b"").expect("a fixture file");
         }
         let names = |dir: &std::path::Path| -> Vec<String> {
-            chain(dir)
-                .iter()
-                .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
-                .collect()
+            chain(dir).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect()
         };
         assert_eq!(
             names(&dir),
@@ -115,11 +104,7 @@ mod tests {
         // One screen absent: skipped, not fatal, and the others keep
         // their order — the same law as a level bundle with no card.
         std::fs::remove_file(dir.join("INTRO_P.IS")).expect("drop one");
-        assert_eq!(
-            names(&dir),
-            ["LOGO.IS", "PRAWA.IS"],
-            "a boot screen that is not there is passed over"
-        );
+        assert_eq!(names(&dir), ["LOGO.IS", "PRAWA.IS"], "a boot screen that is not there is passed over");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

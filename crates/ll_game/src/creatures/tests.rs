@@ -1,10 +1,10 @@
-use ll_cook::manifest::Manifest;
-use std::path::Path;
+use super::*;
 use crate::attached_pictures;
 use crate::creatures;
-use super::*;
-use crate::lion::{PHYS_DT, LION_CONTACT_DAMAGE};
+use crate::lion::{LION_CONTACT_DAMAGE, PHYS_DT};
+use ll_cook::manifest::Manifest;
 use ll_cook::manifest::{ObjectPhysics, PointI32};
+use std::path::Path;
 
 fn worm() -> PlacedObject {
     PlacedObject {
@@ -117,11 +117,8 @@ fn worm() -> PlacedObject {
         damage: Some(15),
         energy: Some(20),
         power: None,
-        sound: None,            physics: Some(ObjectPhysics {
-            accel: [100.0, 0.0],
-            cap: [40.0, 0.0],
-            gravity: [0.0, 100.0],
-        }),
+        sound: None,
+        physics: Some(ObjectPhysics { accel: [100.0, 0.0], cap: [40.0, 0.0], gravity: [0.0, 100.0] }),
         group: None,
         attached_to: None,
         plane: None,
@@ -182,11 +179,7 @@ fn bird() -> PlacedObject {
         (11, 400, true),
     ];
     o.anims[3].loops = vec![(13, 10)];
-    o.anims[3].physics = Some(ObjectPhysics {
-        accel: [0.0, 0.0],
-        cap: [20.0, 30.0],
-        gravity: [0.0, 70.0],
-    });
+    o.anims[3].physics = Some(ObjectPhysics { accel: [0.0, 0.0], cap: [20.0, 30.0], gravity: [0.0, 70.0] });
     o.anims[3].launch = (1..=8).map(|r| (r, 0.0, -70.0)).collect();
     o
 }
@@ -320,15 +313,8 @@ fn a_throwing_animal_aims_where_the_lion_was_when_the_gesture_began() {
         }
     }
     assert!(threw, "the gesture still throws what it was carrying");
-    assert_eq!(
-        c.throw_aim(),
-        aimed,
-        "aimed where he STOOD when it began, not where he got to"
-    );
-    assert!(
-        moved > aimed.0 + 100.0,
-        "and by now he is far down the ledge: {moved} vs {aimed:?}"
-    );
+    assert_eq!(c.throw_aim(), aimed, "aimed where he STOOD when it began, not where he got to");
+    assert!(moved > aimed.0 + 100.0, "and by now he is far down the ledge: {moved} vs {aimed:?}");
 }
 
 /// A lion standing next to the animal is met by the animal: its
@@ -405,8 +391,7 @@ fn pacing_rows_hold_the_last_frame_never_an_index() {
     // drawing the last real frame — nothing indexes frame usize::MAX.
     let mut obj = worm();
     obj.anims[0].by_x = false;
-    obj.anims[0].timeline =
-        vec![(0, 100, true), (1, 100, true), (NO_ART_FRAME, 4400, false)];
+    obj.anims[0].timeline = vec![(0, 100, true), (1, 100, true), (NO_ART_FRAME, 4400, false)];
     let mut c = Creature::from_placed(0, &obj, FRAME).unwrap();
     // 40 fixed steps = 1/3 s of wall clock → row-clock feed 4/3 s:
     // deep inside the authored hold (past the 0.2 s of art rows).
@@ -423,10 +408,7 @@ fn pacing_rows_hold_the_last_frame_never_an_index() {
 fn flat() -> Terrain {
     // The real ZARIA start ground sits at y≈681 for these placements
     // (`pos.y + rest-frame height`): spawn exactly on the surface.
-    Terrain::from_polylines(
-        &[vec![PointI32 { x: 0, y: 681 }, PointI32 { x: 900, y: 681 }]],
-        700.0,
-    )
+    Terrain::from_polylines(&[vec![PointI32 { x: 0, y: 681 }, PointI32 { x: 900, y: 681 }]], 700.0)
 }
 
 fn spawn() -> Creature {
@@ -493,11 +475,7 @@ fn a_rhino_notices_a_lion_the_other_end_of_its_strip_away() {
     for _ in 0..120 {
         c.step(PHYS_DT, &terrain, lion, true, 700.0);
     }
-    assert!(
-        c.x > from + 20.0,
-        "a lion 110 px along the ledge is met, not waited for: {from} → {}",
-        c.x
-    );
+    assert!(c.x > from + 20.0, "a lion 110 px along the ledge is met, not waited for: {from} → {}", c.x);
     assert_eq!(c.facing, Facing::Right, "and it turned to face him");
 
     // The floor is the rhino's, not a general widening: the same
@@ -521,20 +499,13 @@ fn a_rhino_notices_a_lion_the_other_end_of_its_strip_away() {
 
     // And it is a floor, not a ceiling: a record that already asks
     // for more keeps the more.
-    let wide = PlacedObject {
-        scope: vec![300, 150],
-        ..nos.clone()
-    };
+    let wide = PlacedObject { scope: vec![300, 150], ..nos.clone() };
     let mut wide = Creature::from_placed(0, &wide, FRAME).expect("the rhino is an actor");
     let stood = wide.x;
     for _ in 0..120 {
         wide.step(PHYS_DT, &terrain, (stood + 250.0, 680.0), true, 700.0);
     }
-    assert!(
-        wide.x > stood + 20.0,
-        "an authored range wider than the floor is kept: {stood} → {}",
-        wide.x
-    );
+    assert!(wide.x > stood + 20.0, "an authored range wider than the floor is kept: {stood} → {}", wide.x);
 }
 
 #[test]
@@ -622,10 +593,7 @@ fn an_animal_with_no_attack_rows_bites_with_its_body() {
     fish.damage = Some(20);
     let c = Creature::from_placed(0, &fish, FRAME).expect("a fish is an actor");
     assert_eq!(c.attack_damage(), 20.0, "the authored bite is loaded");
-    assert!(
-        c.bites_on_contact(),
-        "and its body is the only thing that can pay it"
-    );
+    assert!(c.bites_on_contact(), "and its body is the only thing that can pay it");
 
     // The worm that DOES have `A_ATAK` is not met that way: its
     // bite belongs to the strike of its rows, and the rows say when
@@ -638,10 +606,7 @@ fn an_animal_with_no_attack_rows_bites_with_its_body() {
     assert!(!w.bites_on_contact(), "rows exist, so the rows decide");
     w.step(PHYS_DT, &terrain, (w.x + 30.0, 680.0), true, 700.0);
     assert!(w.attacking, "its own state answers the lion");
-    assert!(
-        !w.striking() && !w.bites_on_contact(),
-        "and its wind-up bites nobody — that is the old rule, kept"
-    );
+    assert!(!w.striking() && !w.bites_on_contact(), "and its wind-up bites nobody — that is the old rule, kept");
 }
 
 /// The notice range this level authors (`scope=40`) is smaller than
@@ -652,10 +617,7 @@ fn an_animal_with_no_attack_rows_bites_with_its_body() {
 /// aims it, and `current_frame` is what the draw reads.
 #[test]
 fn its_attack_turns_to_face_the_lion_it_is_biting() {
-    let narrow = PlacedObject {
-        scope: vec![10],
-        ..worm()
-    };
+    let narrow = PlacedObject { scope: vec![10], ..worm() };
     let mut c = Creature::from_placed(0, &narrow, FRAME).expect("worm is an actor");
     let terrain = flat();
     for _ in 0..400 {
@@ -721,11 +683,7 @@ fn its_bite_is_open_where_its_own_rows_arm_it() {
     spider.anims[1].timeline = (0..12).map(|i| (i as usize, 400, true)).collect();
     spider.anims[1].atc = vec![(6, 11)];
     let mut c = Creature::from_placed(0, &spider, FRAME).expect("the spider is an actor");
-    assert_eq!(
-        c.strike_at,
-        Some((0.6, 1.2)),
-        "rows 6…11 of twelve, in the seconds its own state runs them"
-    );
+    assert_eq!(c.strike_at, Some((0.6, 1.2)), "rows 6…11 of twelve, in the seconds its own state runs them");
 
     let terrain = flat();
     for _ in 0..60 {
@@ -1000,10 +958,7 @@ fn a_worm_takes_two_blow_and_then_its_own_death() {
     // context of creatures"). The window it armed still runs —
     // nothing else is asked of a body that is going out.
     assert!(!c.blinking(), "the death art is shown whole, no blink over it");
-    assert!(
-        !c.hit_by_lion(9, LION_CONTACT_DAMAGE),
-        "and the killing blow's window still keeps the next one off"
-    );
+    assert!(!c.hit_by_lion(9, LION_CONTACT_DAMAGE), "and the killing blow's window still keeps the next one off");
 }
 
 /// The rows a dying body repeats are the rows its own death names.
@@ -1048,18 +1003,9 @@ fn a_dying_body_repeats_the_rows_its_own_death_asks_for() {
         }
         clock += PHYS_DT;
     }
-    assert!(
-        way_in.contains(&0) && way_in.contains(&7),
-        "the way in plays the opening rows once: {way_in:?}"
-    );
-    assert!(
-        after.iter().all(|f| *f >= 8),
-        "and those rows do not come back: {after:?}"
-    );
-    assert!(
-        after.contains(&11) && after.contains(&8),
-        "the rows it asked for cycle, in order: {after:?}"
-    );
+    assert!(way_in.contains(&0) && way_in.contains(&7), "the way in plays the opening rows once: {way_in:?}");
+    assert!(after.iter().all(|f| *f >= 8), "and those rows do not come back: {after:?}");
+    assert!(after.contains(&11) && after.contains(&8), "the rows it asked for cycle, in order: {after:?}");
 }
 
 /// A body that is already dying falls: the level's pits do not send it
@@ -1074,21 +1020,14 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
     // A perch with nothing under it: the level's bird dies on a ledge
     // whose ground line stops before the path under it does, and the
     // two do not meet over most of the bird's own bounds.
-    let terrain = Terrain::from_polylines(
-        &[vec![PointI32 { x: 280, y: 450 }, PointI32 { x: 400, y: 450 }]],
-        700.0,
-    );
+    let terrain = Terrain::from_polylines(&[vec![PointI32 { x: 280, y: 450 }, PointI32 { x: 400, y: 450 }]], 700.0);
     let obj = bird();
     let mut c = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
     let perch_y = c.y;
     for _ in 0..120 {
         c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, 700.0);
     }
-    assert!(
-        (c.y - perch_y).abs() < 2.0,
-        "alive, it stands on its perch: y={:.0}",
-        c.y
-    );
+    assert!((c.y - perch_y).abs() < 2.0, "alive, it stands on its perch: y={:.0}", c.y);
 
     // Two blows and the bird is beaten — and its own record, which
     // writes `F 0,-70` rows into `[A_DEAD]`, takes it off the perch.
@@ -1101,10 +1040,7 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
                 c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, 700.0);
             }
         }
-        assert!(
-            c.hit_by_lion(id, LION_CONTACT_DAMAGE),
-            "the swing at {id} lands: its window has run"
-        );
+        assert!(c.hit_by_lion(id, LION_CONTACT_DAMAGE), "the swing at {id} lands: its window has run");
     }
     assert_eq!(c.phase(), Phase::Dying, "out of life: its `A_DEAD` plays");
 
@@ -1119,11 +1055,7 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
         assert_eq!(obj.anims[anim_i].state, "A_DEAD", "its dying art owns the body");
         seen.push(frame);
         c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, 700.0);
-        assert!(
-            c.y > perch_y - 1.0,
-            "a dying body is never back on its perch: y={:.0}",
-            c.y
-        );
+        assert!(c.y > perch_y - 1.0, "a dying body is never back on its perch: y={:.0}", c.y);
         assert!(
             !c.dying_finished(),
             "and it is not taken out in mid-air: y={:.0}, {:.2} s of rows left",
@@ -1134,10 +1066,7 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
         lowest = lowest.max(c.y);
         steps += 1;
     }
-    assert!(
-        c.left_the_level(700.0),
-        "it falls to the bottom edge of the map, not back to its post: {lowest:.0}"
-    );
+    assert!(c.left_the_level(700.0), "it falls to the bottom edge of the map, not back to its post: {lowest:.0}");
     // The fall is a fall: it is under the `G` its own `A_DEAD` writes
     // (0,70) and nothing holds it back — the parachute is the ART, and
     // that art is still playing all the way down. `sep_death` has ten
@@ -1148,20 +1077,10 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
         u.dedup();
         u.len()
     };
-    assert!(
-        distinct >= 4,
-        "its dying art keeps cycling down the whole way: {} frames",
-        distinct
-    );
-    assert!(
-        fastest > 100.0,
-        "nothing slows the body artificially: {fastest:.0} px/s"
-    );
+    assert!(distinct >= 4, "its dying art keeps cycling down the whole way: {} frames", distinct);
+    assert!(fastest > 100.0, "nothing slows the body artificially: {fastest:.0} px/s");
     let secs = f64::from(steps) * f64::from(PHYS_DT);
-    assert!(
-        secs > 1.5,
-        "and it takes the level's whole height to get there: {secs:.1} s"
-    );
+    assert!(secs > 1.5, "and it takes the level's whole height to get there: {secs:.1} s");
 }
 
 /// The other side of that law: an animal that is still ALIVE and fell
@@ -1170,10 +1089,7 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
 /// player has not beaten it).
 #[test]
 fn a_living_animal_that_falls_out_of_the_map_is_back_at_its_post() {
-    let terrain = Terrain::from_polylines(
-        &[vec![PointI32 { x: 0, y: 450 }, PointI32 { x: 300, y: 450 }]],
-        700.0,
-    );
+    let terrain = Terrain::from_polylines(&[vec![PointI32 { x: 0, y: 450 }, PointI32 { x: 300, y: 450 }]], 700.0);
     let obj = bird();
     let mut c = Creature::from_placed(0, &obj, FRAME).expect("the bird is placed");
     let perch_y = c.y;
@@ -1192,14 +1108,8 @@ fn a_living_animal_that_falls_out_of_the_map_is_back_at_its_post() {
     }
     assert_eq!(c.phase(), Phase::Alive, "falling is not how an animal dies here");
     assert!(fell, "walking off the end of its ledge it does fall");
-    assert!(
-        back_on_perch,
-        "and the pit sends it back to its perch, deepest {deepest:.0}"
-    );
-    assert!(
-        deepest < 700.0 + PIT_RESPAWN_MARGIN + 10.0,
-        "it is never left below the level's pit line: {deepest:.0}"
-    );
+    assert!(back_on_perch, "and the pit sends it back to its perch, deepest {deepest:.0}");
+    assert!(deepest < 700.0 + PIT_RESPAWN_MARGIN + 10.0, "it is never left below the level's pit line: {deepest:.0}");
 }
 
 #[test]
@@ -1269,10 +1179,7 @@ fn the_level_s_last_animal_holds_at_its_death_instead_of_dying() {
     assert!(last.hit_by_lion(1, LION_CONTACT_DAMAGE), "80 - 35 = 45");
     assert_eq!(last.hp(), 45.0);
     assert!(!last.hit_by_lion(1, LION_CONTACT_DAMAGE), "one swing, one hit");
-    assert!(
-        !last.hit_by_lion(2, LION_CONTACT_DAMAGE),
-        "and the next swing is kept off by the window"
-    );
+    assert!(!last.hit_by_lion(2, LION_CONTACT_DAMAGE), "and the next swing is kept off by the window");
     assert!(last.blinking(), "the struck body blinks while the window runs");
     let step_past_window = |c: &mut Creature| {
         while c.blinking() {
@@ -1299,201 +1206,147 @@ fn the_level_s_last_animal_holds_at_its_death_instead_of_dying() {
     assert!(ordinary.dying_finished(), "a real death ends at its rows");
 }
 
-    /// The cooked level, read the way the game reads it: a crown's
-    /// contract is its own record, not this engine's invention, so the
-    /// test reads that record off the shipped bundle.
-    fn zaria() -> Manifest {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
-        ron::from_str(&text).expect("parse manifest.ron")
+/// The cooked level, read the way the game reads it: a crown's
+/// contract is its own record, not this engine's invention, so the
+/// test reads that record off the shipped bundle.
+fn zaria() -> Manifest {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
+    ron::from_str(&text).expect("parse manifest.ron")
+}
+/// The level's own bird, on the level's own ground: beaten on its
+/// perch, it keeps its dying art for the whole way down and comes
+/// down on the path under the perch. The record's rows are the
+/// animation and the fall is longer than the animation, so the rows
+/// its last row asks to repeat are what the player is left looking
+/// at — never the walk frame the placement would otherwise stand in,
+/// and never a blink-out in mid-air.
+#[test]
+fn a_shot_bird_falls_and_keeps_its_own_parachute() {
+    use crate::lion::LION_CONTACT_DAMAGE;
+    let m = zaria();
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    let (i, bird) = m.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
+    let run = bird.anims.iter().position(|a| a.state == "A_RUN").unwrap();
+    let sheet = m.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("its walk sheet is baked");
+    let rest = &sheet.frames[creatures::rest_frame(bird)];
+    let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32)).expect("the bird is placed");
+    for _ in 0..120 {
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
     }
-    /// The level's own bird, on the level's own ground: beaten on its
-    /// perch, it keeps its dying art for the whole way down and comes
-    /// down on the path under the perch. The record's rows are the
-    /// animation and the fall is longer than the animation, so the rows
-    /// its last row asks to repeat are what the player is left looking
-    /// at — never the walk frame the placement would otherwise stand in,
-    /// and never a blink-out in mid-air.
-    #[test]
-    fn a_shot_bird_falls_and_keeps_its_own_parachute() {
-        use crate::lion::LION_CONTACT_DAMAGE;
-        let m = zaria();
-        let world_h = m.level.world_size.h as f32;
-        let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
-        let (i, bird) = m
-            .objects
-            .iter()
-            .enumerate()
-            .find(|(_, o)| o.kind == "SEP")
-            .expect("ZARIA.01 places a bird");
-        let run = bird.anims.iter().position(|a| a.state == "A_RUN").unwrap();
-        let sheet = m
-            .sheets
-            .iter()
-            .find(|s| s.name == bird.anims[run].sheet)
-            .expect("its walk sheet is baked");
-        let rest = &sheet.frames[creatures::rest_frame(bird)];
-        let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32))
-            .expect("the bird is placed");
-        for _ in 0..120 {
+    let perch = c.y;
+    for id in 1..=3 {
+        // Each swing waits out the hurt window the last one armed
+        // — exactly the reaction's own rows, blink and all.
+        while c.blinking() {
             c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
         }
-        let perch = c.y;
-        for id in 1..=3 {
-            // Each swing waits out the hurt window the last one armed
-            // — exactly the reaction's own rows, blink and all.
-            while c.blinking() {
-                c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
-            }
-            c.hit_by_lion(id, LION_CONTACT_DAMAGE);
-        }
-        assert_eq!(c.phase(), Phase::Dying, "three blows and it is beaten");
+        c.hit_by_lion(id, LION_CONTACT_DAMAGE);
+    }
+    assert_eq!(c.phase(), Phase::Dying, "three blows and it is beaten");
 
-        let mut seen = Vec::new();
-        let mut frames = Vec::new();
-        for _ in 0..900 {
-            c.advance_playback(bird, PHYS_DT);
-            let (a, frame, _) = c.current_frame(bird);
-            seen.push(bird.anims[a].state.clone());
-            frames.push(frame);
-            c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
-        }
-        let other: Vec<&String> = seen.iter().filter(|s| s.as_str() != "A_DEAD").collect();
-        assert!(other.is_empty(), "states seen while it fell: {other:?}");
-        // It left its perch and the path under it took it: 165 px down,
-        // and it is still not `dying_finished` until it is standing there.
-        assert!(
-            c.y > perch + 100.0 && c.y < world_h,
-            "the perch at {perch:.0}, the body came down to {:.0}",
-            c.y
-        );
+    let mut seen = Vec::new();
+    let mut frames = Vec::new();
+    for _ in 0..900 {
+        c.advance_playback(bird, PHYS_DT);
+        let (a, frame, _) = c.current_frame(bird);
+        seen.push(bird.anims[a].state.clone());
+        frames.push(frame);
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+    }
+    let other: Vec<&String> = seen.iter().filter(|s| s.as_str() != "A_DEAD").collect();
+    assert!(other.is_empty(), "states seen while it fell: {other:?}");
+    // It left its perch and the path under it took it: 165 px down,
+    // and it is still not `dying_finished` until it is standing there.
+    assert!(c.y > perch + 100.0 && c.y < world_h, "the perch at {perch:.0}, the body came down to {:.0}", c.y);
 
-        let top = frames.iter().max().unwrap();
-        let dead = bird
-            .anims
-            .iter()
-            .find(|a| a.state == "A_DEAD")
-            .expect("its death art is in the record");
-        let baked = m
-            .sheets
-            .iter()
-            .find(|s| s.name == dead.sheet)
-            .map_or(0, |s| s.frames.len());
-        assert!(
-            *top < baked,
-            "every frame it asks of its own death sheet exists: {top} of {baked}"
-        );
+    let top = frames.iter().max().unwrap();
+    let dead = bird.anims.iter().find(|a| a.state == "A_DEAD").expect("its death art is in the record");
+    let baked = m.sheets.iter().find(|s| s.name == dead.sheet).map_or(0, |s| s.frames.len());
+    assert!(*top < baked, "every frame it asks of its own death sheet exists: {top} of {baked}");
 
-        // …and the record says which of those frames to repeat: its last
-        // row writes `GOTO_REL -3`, so the bird hangs under its
-        // parachute over and over and never stands up again mid-air.
-        assert_eq!(
-            dead.loops,
-            vec![(13, 10)],
-            "the row its own last row jumps back to"
-        );
-        let hangs = dead.timeline[10].0;
-        let late = &frames[frames.len() / 2..];
-        assert!(
-            late.iter().all(|f| *f >= hangs),
-            "past its first pass it only hangs under the parachute: {late:?}"
-        );
-        assert!(
-            late.contains(&dead.timeline[13].0),
-            "and the last of those frames keeps drawing"
-        );
-    }
-    /// What "answers through its own animal body" costs for the fish:
-    /// the lake's `RYBA` records carry `damage=` and ONE art state,
-    /// `A_RUN`. No attack state means no rows to spend the authored
-    /// bite in, which is why the engine asks the body instead
-    /// (`Creature::bites_on_contact`). Read from the data, because that
-    /// rule is only right while the data stays this shape.
-    /// Read from the cooked level, because when an animal's blow is out
-    /// is its record's business and not this engine's: every animal of
-    /// ZARIA.01 writes `ATC_ON`…`ATC_OFF` inside its own `A_ATAK`, and
-    /// they are DIFFERENT fractions of the state — the spider's bite is
-    /// the last six rows of twelve, the sep's rows 5…10 of twelve, the
-    /// louse's rows 4…8 of eight, the rhino's rows 4…8 of nine. One
-    /// shape cannot serve all of them, and the one this engine invented
-    /// opened the spider's hit half a second before its art was out.
-    #[test]
-    fn the_level_s_animals_arm_their_bites_in_their_own_rows() {
-        let m = zaria();
-        let windows = |kind: &str| -> Vec<(usize, usize)> {
-            m.objects
-                .iter()
-                .filter(|o| o.kind == kind)
-                .map(|o| {
-                    o.anims
-                        .iter()
-                        .find(|a| a.state == "A_ATAK")
-                        .and_then(|a| a.atc.first().copied())
-                        .unwrap_or_else(|| panic!("{kind}'s attack state arms no window"))
-                })
-                .collect()
-        };
-        for (kind, want) in [
-            ("PAJAK", (6, 11)),
-            ("SEP", (4, 9)),
-            ("SEP2", (4, 9)),
-            ("LICHA", (3, 7)),
-            ("NOSOROG", (3, 7)),
-        ] {
-            let got = windows(kind);
-            assert!(
-                !got.is_empty() && got.iter().all(|w| *w == want),
-                "{kind} arms {got:?}, its record writes {want:?}"
-            );
-        }
-    }
-    #[test]
-    fn the_level_s_fish_have_authored_damage_and_no_attack_state() {
-        let m = zaria();
-        let fish: Vec<&PlacedObject> =
-            m.objects.iter().filter(|o| creatures::is_swimmer(o)).collect();
-        assert_eq!(fish.len(), 2, "the level places two, in its pool");
-        for o in &fish {
-            assert!(o.damage.is_some_and(|d| d > 0), "{} bites", o.kind);
-            assert!(
-                o.anims.iter().all(|a| a.state != "A_ATAK"),
-                "{} has no attack rows to spend it in",
-                o.kind
-            );
-        }
-    }
-    /// The picture authored inside an animal's own record is that animal's
-    /// — the rhino's armour. Read as a placement of its own, its numbers
-    /// put it at the world corner (20,29), 1700 px from the animal it
-    /// belongs to. This is the cooked half of that; the draw half is the
-    /// `--shot` check recorded in README.
-    #[test]
-    fn the_rhino_s_armour_is_authored_inside_the_rhino() {
-        let m = zaria();
-        let rhino = m
-            .objects
+    // …and the record says which of those frames to repeat: its last
+    // row writes `GOTO_REL -3`, so the bird hangs under its
+    // parachute over and over and never stands up again mid-air.
+    assert_eq!(dead.loops, vec![(13, 10)], "the row its own last row jumps back to");
+    let hangs = dead.timeline[10].0;
+    let late = &frames[frames.len() / 2..];
+    assert!(late.iter().all(|f| *f >= hangs), "past its first pass it only hangs under the parachute: {late:?}");
+    assert!(late.contains(&dead.timeline[13].0), "and the last of those frames keeps drawing");
+}
+/// What "answers through its own animal body" costs for the fish:
+/// the lake's `RYBA` records carry `damage=` and ONE art state,
+/// `A_RUN`. No attack state means no rows to spend the authored
+/// bite in, which is why the engine asks the body instead
+/// (`Creature::bites_on_contact`). Read from the data, because that
+/// rule is only right while the data stays this shape.
+/// Read from the cooked level, because when an animal's blow is out
+/// is its record's business and not this engine's: every animal of
+/// ZARIA.01 writes `ATC_ON`…`ATC_OFF` inside its own `A_ATAK`, and
+/// they are DIFFERENT fractions of the state — the spider's bite is
+/// the last six rows of twelve, the sep's rows 5…10 of twelve, the
+/// louse's rows 4…8 of eight, the rhino's rows 4…8 of nine. One
+/// shape cannot serve all of them, and the one this engine invented
+/// opened the spider's hit half a second before its art was out.
+#[test]
+fn the_level_s_animals_arm_their_bites_in_their_own_rows() {
+    let m = zaria();
+    let windows = |kind: &str| -> Vec<(usize, usize)> {
+        m.objects
             .iter()
-            .find(|o| o.kind == "NOSOROG")
-            .expect("ZARIA.01 places a rhino");
-        let pics: Vec<(usize, &PlacedObject)> = attached_pictures(&m, rhino).collect();
-        assert_eq!(pics.len(), 1, "and it carries exactly its own armour");
-        let pic = pics[0].1;
-        assert_eq!(
-            (pic.pos.x, pic.pos.y),
-            (rhino.pos.x + 20, rhino.pos.y + 29),
-            "at the authored offset from the animal, not at the world corner"
-        );
-        assert_eq!(pic.attached_to, Some(rhino.pos), "and it says whose it is");
-        assert_eq!(
-            attached_pictures(&m, m.objects.iter().find(|o| o.kind == "SEP").unwrap())
-                .count(),
-            0,
-            "a bird's carried body is ammunition, not a picture it leaves behind"
-        );
-        assert_eq!(
-            m.objects.iter().filter(|o| o.attached_to.is_some()).count(),
-            3,
-            "one image and the two bodies the level's birds carry — nothing else re-parented"
-        );
+            .filter(|o| o.kind == kind)
+            .map(|o| {
+                o.anims
+                    .iter()
+                    .find(|a| a.state == "A_ATAK")
+                    .and_then(|a| a.atc.first().copied())
+                    .unwrap_or_else(|| panic!("{kind}'s attack state arms no window"))
+            })
+            .collect()
+    };
+    for (kind, want) in [("PAJAK", (6, 11)), ("SEP", (4, 9)), ("SEP2", (4, 9)), ("LICHA", (3, 7)), ("NOSOROG", (3, 7))]
+    {
+        let got = windows(kind);
+        assert!(!got.is_empty() && got.iter().all(|w| *w == want), "{kind} arms {got:?}, its record writes {want:?}");
     }
+}
+#[test]
+fn the_level_s_fish_have_authored_damage_and_no_attack_state() {
+    let m = zaria();
+    let fish: Vec<&PlacedObject> = m.objects.iter().filter(|o| creatures::is_swimmer(o)).collect();
+    assert_eq!(fish.len(), 2, "the level places two, in its pool");
+    for o in &fish {
+        assert!(o.damage.is_some_and(|d| d > 0), "{} bites", o.kind);
+        assert!(o.anims.iter().all(|a| a.state != "A_ATAK"), "{} has no attack rows to spend it in", o.kind);
+    }
+}
+/// The picture authored inside an animal's own record is that animal's
+/// — the rhino's armour. Read as a placement of its own, its numbers
+/// put it at the world corner (20,29), 1700 px from the animal it
+/// belongs to. This is the cooked half of that; the draw half is the
+/// `--shot` check recorded in README.
+#[test]
+fn the_rhino_s_armour_is_authored_inside_the_rhino() {
+    let m = zaria();
+    let rhino = m.objects.iter().find(|o| o.kind == "NOSOROG").expect("ZARIA.01 places a rhino");
+    let pics: Vec<(usize, &PlacedObject)> = attached_pictures(&m, rhino).collect();
+    assert_eq!(pics.len(), 1, "and it carries exactly its own armour");
+    let pic = pics[0].1;
+    assert_eq!(
+        (pic.pos.x, pic.pos.y),
+        (rhino.pos.x + 20, rhino.pos.y + 29),
+        "at the authored offset from the animal, not at the world corner"
+    );
+    assert_eq!(pic.attached_to, Some(rhino.pos), "and it says whose it is");
+    assert_eq!(
+        attached_pictures(&m, m.objects.iter().find(|o| o.kind == "SEP").unwrap()).count(),
+        0,
+        "a bird's carried body is ammunition, not a picture it leaves behind"
+    );
+    assert_eq!(
+        m.objects.iter().filter(|o| o.attached_to.is_some()).count(),
+        3,
+        "one image and the two bodies the level's birds carry — nothing else re-parented"
+    );
+}

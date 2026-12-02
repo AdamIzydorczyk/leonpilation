@@ -17,8 +17,7 @@ use ll_cook::extract::ExtractManifest;
 /// does — from the workspace root, which is where every command in
 /// AGENTS.md runs from.
 fn manifest() -> Result<ExtractManifest> {
-    let path =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/original/MANIFEST.ron");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/original/MANIFEST.ron");
     let text = std::fs::read_to_string(&path).context("reading the vendored record manifest")?;
     Ok(ron::from_str(&text)?)
 }
@@ -32,8 +31,7 @@ fn the_vendored_records_are_the_lengths_the_manifest_states() -> Result<()> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/original");
     let mut descriptor_files = 0;
     for r in &m.records {
-        let bytes = std::fs::read(root.join(&r.out))
-            .with_context(|| format!("the manifest names {}", r.out))?;
+        let bytes = std::fs::read(root.join(&r.out)).with_context(|| format!("the manifest names {}", r.out))?;
         assert_eq!(bytes.len() as u64, r.bytes, "{} has drifted from the manifest", r.out);
         if r.what.starts_with("level descriptor record") {
             descriptor_files += 1;
@@ -43,10 +41,7 @@ fn the_vendored_records_are_the_lengths_the_manifest_states() -> Result<()> {
             assert!(d.get("dir").is_some(), "{} names no level", r.out);
         }
     }
-    assert_eq!(
-        descriptor_files, 13,
-        "the shipped game wires thirteen chapters, one descriptor each"
-    );
+    assert_eq!(descriptor_files, 13, "the shipped game wires thirteen chapters, one descriptor each");
     Ok(())
 }
 

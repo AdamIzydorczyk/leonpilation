@@ -21,11 +21,7 @@ pub struct Segment {
 impl Segment {
     /// Surface height at `x` (y grows down); `None` outside the span.
     fn y_at(&self, x: f32) -> Option<f32> {
-        let (lo, hi) = if self.x1 <= self.x2 {
-            (self.x1, self.x2)
-        } else {
-            (self.x2, self.x1)
-        };
+        let (lo, hi) = if self.x1 <= self.x2 { (self.x1, self.x2) } else { (self.x2, self.x1) };
         if !(lo..=hi).contains(&x) {
             return None;
         }
@@ -110,22 +106,12 @@ impl Terrain {
         if d.abs() < f32::EPSILON {
             return None;
         }
-        let (near, far) = if d > 0.0 {
-            (from_x + half_w, to_x + half_w)
-        } else {
-            (from_x - half_w, to_x - half_w)
-        };
+        let (near, far) = if d > 0.0 { (from_x + half_w, to_x + half_w) } else { (from_x - half_w, to_x - half_w) };
         let (lo, hi) = (near.min(far), near.max(far));
         self.walls
             .iter()
             .filter(|w| w.top < feet && w.bottom > head)
-            .filter(|w| {
-                if d > 0.0 {
-                    w.x > lo - 0.01 && w.x <= hi
-                } else {
-                    w.x >= lo && w.x < hi + 0.01
-                }
-            })
+            .filter(|w| if d > 0.0 { w.x > lo - 0.01 && w.x <= hi } else { w.x >= lo && w.x < hi + 0.01 })
             .map(|w| w.x)
             .min_by(|a, b| (a - near).abs().total_cmp(&(b - near).abs()))
     }
@@ -161,13 +147,7 @@ impl Terrain {
     /// The same swept landing query with one surface asked to keep out:
     /// a body that was standing on a ledge and was let go of it must not
     /// be caught by that same ledge on its way past.
-    pub fn surface_below_ignoring(
-        &self,
-        x: f32,
-        from: f32,
-        to: f32,
-        ignore: Option<usize>,
-    ) -> Option<(usize, f32)> {
+    pub fn surface_below_ignoring(&self, x: f32, from: f32, to: f32, ignore: Option<usize>) -> Option<(usize, f32)> {
         self.segs
             .iter()
             .enumerate()
@@ -182,9 +162,7 @@ impl Terrain {
     /// has the path below it well inside its `scope=` box, and its own
     /// ground lies between it and every lion walking that path.
     pub fn line_crosses_ground(&self, from: (f32, f32), to: (f32, f32)) -> bool {
-        self.segs
-            .iter()
-            .any(|s| segments_cross(from, to, (s.x1, s.y1), (s.x2, s.y2)))
+        self.segs.iter().any(|s| segments_cross(from, to, (s.x1, s.y1), (s.x2, s.y2)))
     }
 
     /// The surface closest to `foot_y` within `tol` of it, crossing `x`.
@@ -203,9 +181,7 @@ impl Terrain {
 /// The orientation test, with the collinear cases folded in by asking
 /// whether an endpoint lies on the other segment.
 fn segments_cross(a: (f32, f32), b: (f32, f32), c: (f32, f32), d: (f32, f32)) -> bool {
-    let side = |p: (f32, f32), q: (f32, f32), r: (f32, f32)| {
-        (q.0 - p.0) * (r.1 - p.1) - (q.1 - p.1) * (r.0 - p.0)
-    };
+    let side = |p: (f32, f32), q: (f32, f32), r: (f32, f32)| (q.0 - p.0) * (r.1 - p.1) - (q.1 - p.1) * (r.0 - p.0);
     let on = |p: (f32, f32), q: (f32, f32), r: (f32, f32)| {
         let (lo, hi) = (p.0.min(q.0), p.0.max(q.0));
         let (y0, y1) = (p.1.min(q.1), p.1.max(q.1));
@@ -254,30 +230,18 @@ mod tests {
     fn the_ground_between_two_points_is_the_line_that_asks_for_it() {
         let t = ground(); // floor y=100 [0..100], slope to y=80, terrace y=40 [120..140]
         // Along one surface: nothing stands between two bodies walking it.
-        assert!(
-            !t.line_crosses_ground((20.0, 80.0), (90.0, 78.0)),
-            "a line above the floor is clear"
-        );
+        assert!(!t.line_crosses_ground((20.0, 80.0), (90.0, 78.0)), "a line above the floor is clear");
         // Straight down through it.
-        assert!(
-            t.line_crosses_ground((50.0, 20.0), (50.0, 120.0)),
-            "a line down through the floor is cut by it"
-        );
+        assert!(t.line_crosses_ground((50.0, 20.0), (50.0, 120.0)), "a line down through the floor is cut by it");
         // The terrace over the floor: what a body standing ON it sees of
         // the ground under it — the bird on a ledge over a path.
         assert!(
             t.line_crosses_ground((130.0, 30.0), (130.0, 60.0)),
             "its own ground stands between a body on a platform and the ground under it"
         );
-        assert!(
-            !t.line_crosses_ground((160.0, 30.0), (160.0, 60.0)),
-            "past its edge the view is open again"
-        );
+        assert!(!t.line_crosses_ground((160.0, 30.0), (160.0, 60.0)), "past its edge the view is open again");
         // Touching counts: a line ending on the surface met it.
-        assert!(
-            t.line_crosses_ground((20.0, 60.0), (60.0, 100.0)),
-            "a line that ends on the ground has crossed it"
-        );
+        assert!(t.line_crosses_ground((20.0, 60.0), (60.0, 100.0)), "a line that ends on the ground has crossed it");
     }
 
     #[test]

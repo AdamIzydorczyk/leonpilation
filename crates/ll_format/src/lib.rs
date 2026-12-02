@@ -14,16 +14,16 @@
 //! - Numeric oddities in the original data are surfaced, never silently
 //!   repaired; engine-side tuning belongs to the cooker/game, not here.
 
-pub mod byte;
 pub mod blk;
+pub mod byte;
 pub mod des;
 pub mod is;
 pub mod llrs;
 pub mod modmusic;
 pub mod mov;
 pub mod pal;
-pub mod pcx;
 pub mod pcm;
+pub mod pcx;
 pub mod plt;
 pub mod seq;
 pub mod wav;

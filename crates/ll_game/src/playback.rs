@@ -101,14 +101,9 @@ impl Animator {
     /// at the far end never plays the rows past its end at all, so they
     /// are not in the cycle.
     fn cycle_seconds(&self) -> f32 {
-        let sum = |rows: &[(usize, u32)]| {
-            rows.iter()
-                .map(|(_, d)| self.row_seconds(*d))
-                .sum::<f32>()
-        };
+        let sum = |rows: &[(usize, u32)]| rows.iter().map(|(_, d)| self.row_seconds(*d)).sum::<f32>();
         match self.tempo {
-            Tempo::LegacyLoop | Tempo::LegacyHold | Tempo::LegacyLoopFrom(_)
-            | Tempo::StateFeedFrom(_) => {
+            Tempo::LegacyLoop | Tempo::LegacyHold | Tempo::LegacyLoopFrom(_) | Tempo::StateFeedFrom(_) => {
                 sum(&self.timeline)
             }
             Tempo::LegacyLoopBetween(from, to) => {
@@ -129,12 +124,7 @@ impl Animator {
     /// list.
     fn cycle_back(&self) -> Option<(usize, usize, f32, f32)> {
         let span_seconds = |range: std::ops::Range<usize>| {
-            self.timeline
-                .get(range)
-                .unwrap_or(&[])
-                .iter()
-                .map(|(_, d)| self.row_seconds(*d))
-                .sum::<f32>()
+            self.timeline.get(range).unwrap_or(&[]).iter().map(|(_, d)| self.row_seconds(*d)).sum::<f32>()
         };
         let (from, to) = match self.tempo {
             Tempo::LegacyLoop => (0, self.timeline.len()),
@@ -242,15 +232,8 @@ pub(crate) fn draw_mirror(authored: bool, facing_right: bool) -> bool {
     authored == facing_right
 }
 
-pub(crate) fn find_timeline<'a>(
-    anims: &'a [StateTimeline],
-    state: &str,
-    sheet: &str,
-) -> Option<&'a StateTimeline> {
-    anims
-        .iter()
-        .find(|a| a.state == state)
-        .or_else(|| anims.iter().find(|a| a.sheet == sheet))
+pub(crate) fn find_timeline<'a>(anims: &'a [StateTimeline], state: &str, sheet: &str) -> Option<&'a StateTimeline> {
+    anims.iter().find(|a| a.state == state).or_else(|| anims.iter().find(|a| a.sheet == sheet))
 }
 
 /// The pace a climb may go at, read off the art that draws it: the pull
@@ -378,12 +361,7 @@ pub(crate) fn stretch_deflation(tl: &StateTimeline, tune_seconds: f32) -> StateT
     if loop_at == 0 {
         return stretched;
     }
-    let tail: Vec<(usize, u32)> = stretched
-        .timeline
-        .iter()
-        .skip(loop_at)
-        .copied()
-        .collect();
+    let tail: Vec<(usize, u32)> = stretched.timeline.iter().skip(loop_at).copied().collect();
     let tail_ms: u32 = tail.iter().map(|(_, d)| *d).sum();
     if tail_ms == 0 {
         return stretched;
@@ -424,9 +402,9 @@ pub(crate) fn object_state_timeline(obj: &PlacedObject, state: &str) -> Option<S
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
     use crate::lion::PHYS_DT;
     use crate::present::DEFLATION_STREAK_FRAME;
+    use std::path::Path;
     /// A cut that ends in the middle of its own music reads as a picture
     /// that was cut off (the user, 2026-11-30: the deflation "seems be
     /// cutted, and music is longer than animation"). It is held to the
@@ -479,16 +457,9 @@ mod tests {
     #[test]
     fn a_lost_life_runs_at_one_pace_from_its_first_row_to_its_last() {
         let m = zaria();
-        let tl = m
-            .animations
-            .iter()
-            .find(|a| a.state == "A_DEAD")
-            .expect("the deflation's rows");
+        let tl = m.animations.iter().find(|a| a.state == "A_DEAD").expect("the deflation's rows");
         let held = stretch_deflation(tl, 14.8);
-        assert!(
-            held.timeline.len() > tl.timeline.len(),
-            "the cut is still held to the length of its tune"
-        );
+        assert!(held.timeline.len() > tl.timeline.len(), "the cut is still held to the length of its tune");
         let one = held.timeline[0].1;
         assert!(one > 0, "the record's rows have a length");
         for (row, (_, d)) in held.timeline.iter().enumerate() {
@@ -510,8 +481,7 @@ mod tests {
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
     /// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),
@@ -556,16 +526,10 @@ mod tests {
     #[test]
     fn a_climb_goes_at_the_pace_its_own_art_pulls_at() {
         let m = zaria();
-        for (state, art, want) in [
-            ("A_WSP", "climb", 30.9f32),
-            ("A_WSP_LIN", "climb_r", 58.8),
-        ] {
+        for (state, art, want) in [("A_WSP", "climb", 30.9f32), ("A_WSP_LIN", "climb_r", 58.8)] {
             let tl = find_timeline(&m.animations, state, art).expect("the climb's rows");
             let pace = climb_pace_px_per_s(&m, tl).expect("and its frames draw a pull");
-            assert!(
-                (pace - want).abs() < 0.5,
-                "{state} measures {pace} px/s, expected {want}"
-            );
+            assert!((pace - want).abs() < 0.5, "{state} measures {pace} px/s, expected {want}");
             let record = lion::CLIMB_PACE_FALLBACK_PX_PER_S;
             assert!(
                 pace / record > 0.5 && pace / record < 2.0,

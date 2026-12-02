@@ -152,8 +152,7 @@ pub(crate) fn row_clock_ticks(tl: &StateTimeline) -> i64 {
 /// The tick one of a state's rows BEGINS at, at that same art clock —
 /// where a `smpauto` row asks.
 pub(crate) fn row_start_clock_ticks(tl: &StateTimeline, row: usize) -> i64 {
-    (tl.timeline.iter().take(row).map(|(_, d)| *d as f32).sum::<f32>() / 1000.0 / PHYS_DT).round()
-        as i64
+    (tl.timeline.iter().take(row).map(|(_, d)| *d as f32).sum::<f32>() / 1000.0 / PHYS_DT).round() as i64
 }
 
 /// Wall-clock length of one playthrough of a time-fed object state at a
@@ -199,11 +198,8 @@ pub(crate) fn object_row_start_seconds(anim: &ObjectAnim, row: usize, feed: f32)
 /// 5,4,3,2,1, and `[A_KILOF]` returns at row 11 to row 2 and only then has
 /// the thirteen rows of letting go.
 pub(crate) fn loop_rows(tl: &StateTimeline) -> Tempo {
-    let authored = tl
-        .loops
-        .iter()
-        .find(|(at, to)| *at < tl.timeline.len() && *to > 0 && *to < tl.timeline.len())
-        .copied();
+    let authored =
+        tl.loops.iter().find(|(at, to)| *at < tl.timeline.len() && *to > 0 && *to < tl.timeline.len()).copied();
     let Some((at, from)) = authored else {
         return Tempo::LegacyLoop;
     };
@@ -242,10 +238,7 @@ pub(crate) fn span_loop(tl: &StateTimeline) -> Tempo {
 /// are only ever appended after them.
 #[must_use]
 pub(crate) fn tail_loop_start(tl: &StateTimeline) -> usize {
-    tl.loops
-        .iter()
-        .find(|(_, to)| *to < tl.timeline.len())
-        .map_or(0, |(_, to)| *to)
+    tl.loops.iter().find(|(_, to)| *to < tl.timeline.len()).map_or(0, |(_, to)| *to)
 }
 
 /// A look gesture plays its rows ONCE, at the state-feed clock

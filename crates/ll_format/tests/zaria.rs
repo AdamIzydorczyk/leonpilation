@@ -15,7 +15,7 @@
 mod common;
 
 use common::{carried, disc_file, fixture, input};
-use ll_format::{des, llrs, mov, pcx, pcm, seq, wav};
+use ll_format::{des, llrs, mov, pcm, pcx, seq, wav};
 
 /// The CD's containers, resolved by the harness's one order: this
 /// repository's copy, the disc named by `$LL_CD`, then an announced
@@ -45,11 +45,7 @@ fn etapy_container_lists_zaria01_stage_block() {
     assert_eq!(zaria.id, 2);
     assert_eq!(zaria.size, 0x1450);
     let recs = c.block(zaria).unwrap();
-    let named: Vec<String> = recs
-        .iter()
-        .filter(|r| r.id == 1)
-        .filter_map(|r| r.name.clone())
-        .collect();
+    let named: Vec<String> = recs.iter().filter(|r| r.id == 1).filter_map(|r| r.name.clone()).collect();
     assert_eq!(named.len(), 33);
     assert!(named.iter().any(|n| n == "PLAN1.PCM"));
     assert!(named.iter().any(|n| n == "PLAN3.PCX"));
@@ -159,8 +155,8 @@ fn every_seq_in_the_lion_leaf_parses_and_consumes_exactly() {
     assert_eq!(leaf_recs.iter().filter(|r| r.id == 1).count(), 27);
     for rec in c.block(&leaf).unwrap() {
         if rec.id == 1 && rec.name.as_deref().is_some_and(|n| n.ends_with(".SEQ")) {
-            let blob = seq::SeqBlob::parse(c.payload(&rec).unwrap())
-                .unwrap_or_else(|e| panic!("{}: {e}", rec.name.unwrap()));
+            let blob =
+                seq::SeqBlob::parse(c.payload(&rec).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", rec.name.unwrap()));
             assert!(!blob.frames().is_empty());
         }
     }
@@ -242,8 +238,7 @@ seq=move
 
 #[test]
 fn level_des_and_placement_files() {
-    let d = des::LevelDes::parse("dir=zaria.01\npozycja=50,640\ntlo=plan3.pcx,plan2.pcm,plan1.pcm\n")
-        .unwrap();
+    let d = des::LevelDes::parse("dir=zaria.01\npozycja=50,640\ntlo=plan3.pcx,plan2.pcm,plan1.pcm\n").unwrap();
     assert_eq!(d.get("pozycja"), Some("50,640"));
     assert_eq!(d.get("missing"), None);
 
@@ -277,10 +272,7 @@ fn zaria1_level_descriptor_from_the_carried_record() {
     // would be cooking different bytes (the same law `extract`'s
     // byte-for-byte write and the manifest's SHA-256s hold).
     let bytes = std::fs::read(carried("data/original/des/ZARIA1.DES")).unwrap();
-    assert!(
-        bytes.windows(2).any(|w| w == b"\r\n"),
-        "the checkout rewrote the record's line endings"
-    );
+    assert!(bytes.windows(2).any(|w| w == b"\r\n"), "the checkout rewrote the record's line endings");
     assert_eq!(d.get("dir"), Some("zaria.01"));
     assert_eq!(d.get("pozycja"), Some("50,640"));
     assert_eq!(d.get("main_back"), Some("2"));
@@ -319,18 +311,14 @@ fn the_carried_descriptor_is_the_record_leveldes_holds() {
 #[test]
 fn sound_archive_is_269_wavs_all_of_them_mono_pcm() {
     let Some(c) = load_container("SOUND") else { return };
-    let wavs: Vec<&llrs::Slot> = c
-        .slots()
-        .iter()
-        .filter(|s| s.id == 1 && s.name.as_deref().is_some_and(|n| n.ends_with(".WAV")))
-        .collect();
+    let wavs: Vec<&llrs::Slot> =
+        c.slots().iter().filter(|s| s.id == 1 && s.name.as_deref().is_some_and(|n| n.ends_with(".WAV"))).collect();
     assert_eq!(wavs.len(), 269, "the other 22 records are .MOD tracks");
     let mut rates = std::collections::BTreeMap::new();
     let mut widths = std::collections::BTreeMap::new();
     for slot in &wavs {
         let name = slot.name.clone().unwrap_or_default();
-        let w = wav::Wave::parse(c.payload(slot).unwrap())
-            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        let w = wav::Wave::parse(c.payload(slot).unwrap()).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(w.format.format, wav::PCM_INT, "{name} is not plain PCM");
         assert_eq!(w.format.channels, 1, "{name} is not mono");
         assert!(!w.data.is_empty(), "{name} has no samples");

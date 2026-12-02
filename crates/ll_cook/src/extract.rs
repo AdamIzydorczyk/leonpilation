@@ -92,18 +92,12 @@ pub fn extract(container: &Path, out: &Path) -> Result<ExtractManifest> {
         std::fs::create_dir_all(path.parent().unwrap())
             .with_context(|| format!("creating {}", path.parent().unwrap().display()))?;
         std::fs::write(&path, payload).with_context(|| format!("writing {rel}"))?;
-        manifest.records.push(VendoredRecord {
-            name,
-            out: rel,
-            bytes: payload.len() as u64,
-            what: describe(&c, slot),
-        });
+        manifest.records.push(VendoredRecord { name, out: rel, bytes: payload.len() as u64, what: describe(&c, slot) });
     }
 
-    let ron = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
-        .context("serialising MANIFEST.ron")?;
-    std::fs::create_dir_all(out)
-        .with_context(|| format!("creating {}", out.display()))?;
+    let ron =
+        ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default()).context("serialising MANIFEST.ron")?;
+    std::fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
     std::fs::write(out.join("MANIFEST.ron"), ron.as_bytes())
         .with_context(|| format!("writing {}/MANIFEST.ron", out.display()))?;
     Ok(manifest)
@@ -166,8 +160,7 @@ pub struct SliceSpec {
 /// Reads one `--slice` argument. The split is on the first `=`: a slot
 /// key is printable ASCII and an output path never holds one.
 pub fn parse_slice_spec(arg: &str) -> Result<SliceSpec> {
-    let (record, out) =
-        arg.split_once('=').ok_or_else(|| anyhow!("--slice wants RECORD=OUT, got {arg:?}"))?;
+    let (record, out) = arg.split_once('=').ok_or_else(|| anyhow!("--slice wants RECORD=OUT, got {arg:?}"))?;
     if record.trim().is_empty() || out.trim().is_empty() {
         return Err(anyhow!("--slice wants a record name and an output path, got {arg:?}"));
     }
@@ -179,12 +172,9 @@ pub fn parse_slice_spec(arg: &str) -> Result<SliceSpec> {
 fn record_slot(c: &llrs::Container, path: &str) -> Result<llrs::Slot> {
     let mut steps = path.split('/').map(str::trim).filter(|s| !s.is_empty());
     let first = steps.next().ok_or_else(|| anyhow!("empty record path"))?;
-    let mut slot =
-        c.find(first).cloned().ok_or_else(|| anyhow!("no record {first:?} in the container"))?;
+    let mut slot = c.find(first).cloned().ok_or_else(|| anyhow!("no record {first:?} in the container"))?;
     for step in steps {
-        slot = c
-            .block_find(&slot, step)?
-            .ok_or_else(|| anyhow!("no record {step:?} inside {:?}", slot.name))?;
+        slot = c.block_find(&slot, step)?.ok_or_else(|| anyhow!("no record {step:?} inside {:?}", slot.name))?;
     }
     Ok(slot)
 }
@@ -192,20 +182,14 @@ fn record_slot(c: &llrs::Container, path: &str) -> Result<llrs::Slot> {
 /// How a container is named in a manifest: by file name, never by a path
 /// that only makes sense on the machine that read it.
 pub fn container_name(path: &Path) -> String {
-    path.file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| path.display().to_string())
+    path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.display().to_string())
 }
 
 /// Write the named slices verbatim under `out` and merge them into
 /// `<out>/FIXTURES.ron`: this call's container replaces its own record
 /// there and every other container's stays as it was, so slices taken
 /// from two originals share one honest manifest.
-pub fn extract_slices(
-    container: &Path,
-    out: &Path,
-    specs: &[SliceSpec],
-) -> Result<FixtureManifest> {
+pub fn extract_slices(container: &Path, out: &Path, specs: &[SliceSpec]) -> Result<FixtureManifest> {
     let raw = std::fs::read(container).with_context(|| format!("reading {}", container.display()))?;
     let c = llrs::Container::parse(&raw).with_context(|| format!("parsing {}", container.display()))?;
     let name = container_name(container);
@@ -217,10 +201,8 @@ pub fn extract_slices(
         slices: Vec::new(),
     };
     for spec in specs {
-        let slot = record_slot(&c, &spec.record)
-            .with_context(|| format!("record {} of {}", spec.record, name))?;
-        let payload =
-            c.payload(&slot).with_context(|| format!("record {} of {}", spec.record, name))?;
+        let slot = record_slot(&c, &spec.record).with_context(|| format!("record {} of {}", spec.record, name))?;
+        let payload = c.payload(&slot).with_context(|| format!("record {} of {}", spec.record, name))?;
         let path = out.join(&spec.out);
         std::fs::create_dir_all(path.parent().unwrap())
             .with_context(|| format!("creating {}", path.parent().unwrap().display()))?;
@@ -237,8 +219,7 @@ pub fn extract_slices(
 
     let path = out.join(FIXTURES_FILE);
     let mut manifest = match std::fs::read_to_string(&path) {
-        Ok(text) => ron::from_str::<FixtureManifest>(&text)
-            .with_context(|| format!("reading {}", path.display()))?,
+        Ok(text) => ron::from_str::<FixtureManifest>(&text).with_context(|| format!("reading {}", path.display()))?,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             FixtureManifest { format_version: FIXTURES_VERSION, sources: Vec::new() }
         }
@@ -269,10 +250,8 @@ pub fn extract_slices(
 
     let ron_text = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
         .with_context(|| format!("serialising {FIXTURES_FILE}"))?;
-    std::fs::create_dir_all(out)
-        .with_context(|| format!("creating {}", out.display()))?;
-    std::fs::write(&path, ron_text.as_bytes())
-        .with_context(|| format!("writing {}", path.display()))?;
+    std::fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
+    std::fs::write(&path, ron_text.as_bytes()).with_context(|| format!("writing {}", path.display()))?;
     Ok(manifest)
 }
 
@@ -295,7 +274,9 @@ fn record_file_name(name: &str) -> Result<String> {
 /// guess dressed as a fact. A nested index block is named by what it
 /// points at, because that is what its bytes are.
 fn describe(c: &llrs::Container, slot: &llrs::Slot) -> String {
-    if slot.id == 2 && let Ok(block) = c.block(slot) {
+    if slot.id == 2
+        && let Ok(block) = c.block(slot)
+    {
         let mut names: Vec<String> = block.iter().filter_map(|r| r.name.clone()).collect();
         names.sort();
         names.dedup();
@@ -538,8 +519,7 @@ mod tests {
         let second = dir.join("ANIMACJE");
         std::fs::write(&second, container().0).unwrap();
 
-        extract_slices(&first, &out, &[parse_slice_spec("ENG=records/eng").unwrap()])
-            .expect("the first container");
+        extract_slices(&first, &out, &[parse_slice_spec("ENG=records/eng").unwrap()]).expect("the first container");
         extract_slices(&second, &out, &[parse_slice_spec("BELKA.DES=records/belka").unwrap()])
             .expect("the second container");
         // Re-taking one slice rewrites its record and leaves the rest.

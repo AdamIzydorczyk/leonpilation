@@ -5,24 +5,20 @@
 //! The hit law is the record's: a blow lands only inside the rows its state
 //! armed with `ATC_ON`…`ATC_OFF`.
 
-use ll_cook::manifest::{PlacedObject, StateTimeline};
 use crate::mechanics::{body_push, solid_word};
+use ll_cook::manifest::{PlacedObject, StateTimeline};
 
 use crate::assets::LevelAssets;
 use crate::creatures::{Creature, Phase};
 use crate::entities::{
-    BALLOON_ENERGY, Balloon, Crown, SurpriseBox, balloon_pop_seconds, box_pop_seconds,
-    crown_twist_seconds,
+    BALLOON_ENERGY, Balloon, Crown, SurpriseBox, balloon_pop_seconds, box_pop_seconds, crown_twist_seconds,
 };
 use crate::items::{Inventory, ItemKind};
-use crate::lion::{
-    self, Blow, ENERGY_AT_START, FightSpec, FightVariant, Facing, Lion,
-    LION_CONTACT_DAMAGE, PHYS_DT,
-};
+use crate::level_build::world_size;
+use crate::lion::{self, Blow, ENERGY_AT_START, Facing, FightSpec, FightVariant, LION_CONTACT_DAMAGE, Lion, PHYS_DT};
 use crate::playback::Animator;
 use crate::powerups::{ARMOR_TOUCH, Draw, Effect, Powers};
 use crate::sound;
-use crate::level_build::world_size;
 /// Where a lion's own picture's box is: the level asks `lion_body`, a
 /// test answers with a plain box. It is asked again for every body in
 /// his way, because an earlier push has already moved him and the next
@@ -30,13 +26,10 @@ use crate::level_build::world_size;
 type LionBox<'a> = &'a dyn Fn(&Lion) -> Option<(f32, f32, f32, f32)>;
 
 use crate::playback::{find_timeline, object_state_timeline};
-use crate::rows::{row_start_ticks, state_ticks, Tempo, TIME_FEED_SCALE};
 use crate::powerups::{grant, power_effects};
 use crate::present::lion_body;
-use crate::{
-    animal_left_behind, kind_of, lion_strike_box,
-    lose_a_life, object_picture_box,
-};
+use crate::rows::{TIME_FEED_SCALE, Tempo, row_start_ticks, state_ticks};
+use crate::{animal_left_behind, kind_of, lion_strike_box, lose_a_life, object_picture_box};
 
 /// Is a clock position inside one of a state's armed windows? THE
 /// one test both directions of a blow pass through: a blow is out
@@ -115,10 +108,7 @@ impl FightKit {
     /// engine would rather do nothing than borrow the other weapon's
     /// art and call it the packa.
     pub(crate) fn spec(&self, held: ItemKind, variant: FightVariant) -> Option<&FightSpec> {
-        self.hands
-            .iter()
-            .find(|(k, _)| *k == held)
-            .and_then(|(_, specs)| specs[variant.index()].as_ref())
+        self.hands.iter().find(|(k, _)| *k == held).and_then(|(_, specs)| specs[variant.index()].as_ref())
     }
 }
 
@@ -167,13 +157,7 @@ pub(crate) fn state_blow_spans(tl: &StateTimeline) -> Vec<(usize, usize)> {
     let Some(last) = tl.timeline.len().checked_sub(1) else {
         return Vec::new();
     };
-    let fork = tl
-        .loops
-        .iter()
-        .map(|(row, _)| *row)
-        .max()
-        .unwrap_or(last)
-        .min(last);
+    let fork = tl.loops.iter().map(|(row, _)| *row).max().unwrap_or(last).min(last);
     if tl.atc.len() >= 2 {
         let mut spans = Vec::new();
         let mut from = 0;
@@ -292,8 +276,7 @@ pub(crate) fn hands_off(tl: &StateTimeline) -> Option<&str> {
     tl.transitions
         .iter()
         .find(|(target, _, cond)| {
-            target.as_str() != tl.state.as_str()
-                && cond.split(',').any(|c| c.trim() == "AC_BREAK_NEXT")
+            target.as_str() != tl.state.as_str() && cond.split(',').any(|c| c.trim() == "AC_BREAK_NEXT")
         })
         .map(|(target, _, _)| target.as_str())
 }
@@ -368,9 +351,7 @@ pub(crate) fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
             // their attacks end at themselves. The transitions are
             // baked verbatim; this only reads them.
             let chain_on_press = tl.transitions.iter().any(|(target, row, keys)| {
-                target == &tl.state
-                    && row.as_deref() == Some("x")
-                    && keys.split(',').any(|key| key.trim() == "K_FIRE")
+                target == &tl.state && row.as_deref() == Some("x") && keys.split(',').any(|key| key.trim() == "K_FIRE")
             });
             // Whether the key HELD (not only pressed) keeps that chain
             // going. Nothing here tells: all four ground states write the
@@ -521,7 +502,9 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     let objects = &level.manifest.objects;
 
     // His blow, only at the rows his own state armed it.
-    if lion.fight_hit_open() && let Some(body) = lion_body(level, lion, held) {
+    if lion.fight_hit_open()
+        && let Some(body) = lion_body(level, lion, held)
+    {
         let strike = lion_strike_box(body, lion.facing);
         for c in creatures.iter_mut() {
             if c.phase() == Phase::Dying || !boxes_hit(strike, c.body_box()) {
@@ -624,10 +607,7 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     // either: the blink means nobody is home to bite.
     if let Some(lion_box) = lion_body(level, lion, held) {
         for c in creatures.iter_mut() {
-            if c.phase() != Phase::Alive
-                || c.hurt_window() > 0.0
-                || c.attack_damage() <= 0.0
-            {
+            if c.phase() != Phase::Alive || c.hurt_window() > 0.0 || c.attack_damage() <= 0.0 {
                 continue;
             }
             let (from_rows, from_body) = (c.striking(), c.bites_on_contact());
@@ -693,12 +673,12 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
         }
 
         // Out of energy: a life is spent, and the next one starts again
-    // at the last spot he marked — the level's start until he reaches a
-    // crown, that crown's spot after — the same law the pit is answered
-    // with (see `lose_a_life`).
-    if lion.out_of_energy() {
-        lose_a_life(lives, lion, *checkpoint, "out of energy", death_ticks);
-    }
+        // at the last spot he marked — the level's start until he reaches a
+        // crown, that crown's spot after — the same law the pit is answered
+        // with (see `lose_a_life`).
+        if lion.out_of_energy() {
+            lose_a_life(lives, lion, *checkpoint, "out of energy", death_ticks);
+        }
 
         // Bodies in the lion's way: what a meeting does is said in
         // `push_lion_off_bodies`, and his box is the one the bites
@@ -760,12 +740,7 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
             a.set_timeline(tl, Tempo::LegacyHold);
             a.restart();
         }
-        log::info!(
-            "the balloon at ({:.0},{:.0}) pops: energy {:.0}",
-            b.x,
-            b.y,
-            lion.energy()
-        );
+        log::info!("the balloon at ({:.0},{:.0}) pops: energy {:.0}", b.x, b.y, lion.energy());
     }
 
     // Question-mark boxes: the level placed the box, authored what it
@@ -783,11 +758,7 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
             // The last pick's pop has played out: the original wrote
             // `-1` into the box's own energy when it spent that charge,
             // and an object with no energy is gone.
-            log::info!(
-                "the question-mark box at ({:.0},{:.0}) is out of picks and goes",
-                s.x,
-                s.y
-            );
+            log::info!("the question-mark box at ({:.0},{:.0}) is out of picks and goes", s.x, s.y);
             hidden.push(s.src_index);
         }
         if s.popping() {
@@ -826,19 +797,10 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
                 // What runs for a while says how long, so a scenario can
                 // ask for the moment it stops.
                 if let Some(secs) = e.duration() {
-                    log::info!(
-                        "the lion is under {} for {} steps ({:.1} s)",
-                        e.label(),
-                        powers.steps_left(e),
-                        secs
-                    );
+                    log::info!("the lion is under {} for {} steps ({:.1} s)", e.label(), powers.steps_left(e), secs);
                 }
             }
-            None => log::info!(
-                "the question-mark box at ({:.0},{:.0}) opens on nothing it can give",
-                s.x,
-                s.y
-            ),
+            None => log::info!("the question-mark box at ({:.0},{:.0}) opens on nothing it can give", s.x, s.y),
         }
     }
 
@@ -884,11 +846,7 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
             a.set_timeline(tl, Tempo::Cycle(seconds));
             a.restart();
         }
-        log::info!(
-            "the crown at ({:.0},{:.0}) turns: a lost life comes back there",
-            c.x,
-            c.y
-        );
+        log::info!("the crown at ({:.0},{:.0}) turns: a lost life comes back there", c.x, c.y);
     }
 
     // The level's ending. An animal whose own death state is a hold is
@@ -933,11 +891,8 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
             c.y
         );
     }
-    let gone: Vec<usize> = creatures
-        .iter()
-        .filter(|c| c.dying_finished() || c.left_the_level(wh))
-        .map(|c| c.src_index)
-        .collect();
+    let gone: Vec<usize> =
+        creatures.iter().filter(|c| c.dying_finished() || c.left_the_level(wh)).map(|c| c.src_index).collect();
     if !gone.is_empty() {
         creatures.retain(|c| !c.dying_finished() && !c.left_the_level(wh));
         hidden.extend(gone);
@@ -996,10 +951,7 @@ pub(crate) fn push_lion_off_bodies(
             Some(b) => b,
             None => break,
         };
-        let (over_x, over_y) = (
-            (here.2 - body.0).min(body.2 - here.0),
-            (here.3 - body.1).min(body.3 - here.1),
-        );
+        let (over_x, over_y) = ((here.2 - body.0).min(body.2 - here.0), (here.3 - body.1).min(body.3 - here.1));
         if over_x <= 0.0 || over_y <= 0.0 || over_x >= over_y {
             continue;
         }
@@ -1029,11 +981,11 @@ pub(crate) fn boxes_hit(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> boo
 mod tests {
     use super::*;
 
-    use ll_cook::manifest::Manifest;
-    use std::path::Path;
     use crate::creatures;
     use crate::rows;
     use crate::terrain::Terrain;
+    use ll_cook::manifest::Manifest;
+    use std::path::Path;
     #[test]
     fn the_blow_spans_his_own_rows_write() {
         // The law `state_blow_spans` answers is the one his own rows
@@ -1118,10 +1070,7 @@ mod tests {
 
         let mut plain = attack_rows(9, &[(2, 5)], &[]);
         plain.state = "A_KAMIEN".to_string();
-        assert!(
-            fight_end(&plain, &anims).is_none(),
-            "a state writing neither ends at its last row"
-        );
+        assert!(fight_end(&plain, &anims).is_none(), "a state writing neither ends at its last row");
     }
     #[test]
     fn the_packa_puts_itself_away_and_the_machete_has_its_sheathe() {
@@ -1133,18 +1082,14 @@ mod tests {
         let m = zaria();
         let kit = load_fight(&m.animations).expect("the level's lion writes fight states");
         let sheathe = find_timeline(&m.animations, "A_FIGHT_END", "fight").expect("its sheathe");
-        let machete = kit
-            .spec(ItemKind::Machete, FightVariant::Ground)
-            .expect("the machete's ground blow");
+        let machete = kit.spec(ItemKind::Machete, FightVariant::Ground).expect("the machete's ground blow");
         assert_eq!(
             machete.end_timeline.as_ref().map(|t| &t.timeline),
             Some(&sheathe.timeline),
             "the machete's own line names `A_FIGHT_END(1)=AC_BREAK_NEXT`"
         );
 
-        let packa = kit
-            .spec(ItemKind::Packa, FightVariant::Ground)
-            .expect("the packa's ground thrust");
+        let packa = kit.spec(ItemKind::Packa, FightVariant::Ground).expect("the packa's ground thrust");
         let hidden = packa.end_timeline.as_ref().expect("the packa hides itself");
         assert_eq!(hidden.sheet, "fight2", "with art of the hand it is holding");
         assert_eq!(
@@ -1181,16 +1126,11 @@ mod tests {
         // begun.
         let m = zaria();
         let kit = load_fight(&m.animations).expect("the level's lion writes fight states");
-        for (kind, states) in [
-            (ItemKind::Machete, ["A_FIGHT", "A_FIGHT_DOWN"]),
-            (ItemKind::Packa, ["A_FG_PACKA", "A_FG_PACKA_DN"]),
-        ] {
-            for (variant, state) in [FightVariant::Ground, FightVariant::Down]
-                .into_iter()
-                .zip(states)
-            {
-                let tl =
-                    find_timeline(&m.animations, state, "").expect("the state the level writes");
+        for (kind, states) in
+            [(ItemKind::Machete, ["A_FIGHT", "A_FIGHT_DOWN"]), (ItemKind::Packa, ["A_FG_PACKA", "A_FG_PACKA_DN"])]
+        {
+            for (variant, state) in [FightVariant::Ground, FightVariant::Down].into_iter().zip(states) {
+                let tl = find_timeline(&m.animations, state, "").expect("the state the level writes");
                 let armed = tl.atc.first().expect("the state arms its strike").0;
                 assert!(armed > 0, "{state} opens with rows before its strike");
                 let spec = kit.spec(kind, variant).expect("the pose the level writes");
@@ -1199,13 +1139,9 @@ mod tests {
                     full.timeline.timeline[0], tl.timeline[0],
                     "the FIRST press keeps the drawing-of-the-weapon opening"
                 );
-                let cycle = spec
-                    .cycle_replay
-                    .as_ref()
-                    .expect("a chaining state has a cycle version of its first blow");
+                let cycle = spec.cycle_replay.as_ref().expect("a chaining state has a cycle version of its first blow");
                 assert_eq!(
-                    cycle.timeline.timeline[0],
-                    tl.timeline[armed],
+                    cycle.timeline.timeline[0], tl.timeline[armed],
                     "{state} {variant:?}: the cycle begins at the row the state's own \
                      `ATC_ON` arms — not at the reach into the backpack"
                 );
@@ -1214,18 +1150,12 @@ mod tests {
                     Some(0),
                     "the cycle's strike is open from its first tick"
                 );
-                assert!(
-                    cycle.atk_ticks < full.atk_ticks,
-                    "and it is the shorter strike, not the whole opening state"
-                );
+                assert!(cycle.atk_ticks < full.atk_ticks, "and it is the shorter strike, not the whole opening state");
             }
         }
         for kind in [ItemKind::Machete, ItemKind::Packa] {
             let spec = kit.spec(kind, FightVariant::Up).expect("the pose the level writes");
-            assert!(
-                spec.cycle_replay.is_none(),
-                "the air poses never chain, so they have no cycle to trim"
-            );
+            assert!(spec.cycle_replay.is_none(), "the air poses never chain, so they have no cycle to trim");
         }
     }
     #[test]
@@ -1243,11 +1173,7 @@ mod tests {
         assert_eq!(blows[0].atk_ticks, 12 * row, "rows 0..=11");
         assert_eq!(blows[0].windows, vec![(5 * row, 11 * row)], "armed at its rows 5..=10");
         assert_eq!(blows[0].pull, vec![(6 * row, 7 * row, 100.0 * lion::FC_PX_PER_UNIT)]);
-        assert_eq!(
-            blows[1].atk_ticks,
-            7 * row,
-            "rows 12..=18: the row it loops from ends the blow"
-        );
+        assert_eq!(blows[1].atk_ticks, 7 * row, "rows 12..=18: the row it loops from ends the blow");
         assert_eq!(
             blows[1].windows,
             vec![(3 * row, 7 * row)],
@@ -1256,10 +1182,7 @@ mod tests {
         );
         assert_eq!(
             blows[1].pull,
-            vec![
-                (1, row, 100.0 * lion::FC_PX_PER_UNIT),
-                (5 * row, 6 * row, 120.0 * lion::FC_PX_PER_UNIT),
-            ]
+            vec![(1, row, 100.0 * lion::FC_PX_PER_UNIT), (5 * row, 6 * row, 120.0 * lion::FC_PX_PER_UNIT),]
         );
     }
     /// The cooked level, read the way the game reads it: a crown's
@@ -1267,8 +1190,7 @@ mod tests {
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
     /// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),
@@ -1299,11 +1221,7 @@ mod tests {
     /// `A_DRAP`. That line, not this engine, decides what an attack ends
     /// with.
     fn hands_off_rows(mut tl: StateTimeline, target: &str) -> StateTimeline {
-        tl.transitions = vec![(
-            target.to_string(),
-            Some("1".to_string()),
-            "AC_BREAK_NEXT".to_string(),
-        )];
+        tl.transitions = vec![(target.to_string(), Some("1".to_string()), "AC_BREAK_NEXT".to_string())];
         tl
     }
     /// The row each of this level's attacks lands on, measured by the
@@ -1319,20 +1237,13 @@ mod tests {
     fn every_attack_of_this_level_names_the_row_its_art_reaches_on() {
         let m = zaria();
         for kind in ["NOSOROG", "PAJAK", "LICHA", "SEP", "SEP2"] {
-            let obj = m
-                .objects
-                .iter()
-                .find(|o| o.kind == kind)
-                .unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
+            let obj = m.objects.iter().find(|o| o.kind == kind).unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
             let atk = obj
                 .anims
                 .iter()
                 .find(|a| a.state == "A_ATAK")
                 .unwrap_or_else(|| panic!("and {kind} attacks with its own state"));
-            let (on, off) = *atk
-                .atc
-                .first()
-                .unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
+            let (on, off) = *atk.atc.first().unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
             let row = atk.contact.expect("{kind}'s art moves: it names a row");
             assert!(
                 on <= row && row <= off,
@@ -1359,25 +1270,12 @@ mod tests {
         let m = zaria();
         let world_h = m.level.world_size.h as f32;
         let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
-        let (i, rhino) = m
-            .objects
-            .iter()
-            .enumerate()
-            .find(|(_, o)| o.kind == "NOSOROG")
-            .expect("ZARIA.01 places a rhinoceros");
-        let run = rhino
-            .anims
-            .iter()
-            .position(|a| a.state == "A_RUN")
-            .expect("and it walks");
-        let sheet = m
-            .sheets
-            .iter()
-            .find(|s| s.name == rhino.anims[run].sheet)
-            .expect("its walk sheet is baked");
+        let (i, rhino) =
+            m.objects.iter().enumerate().find(|(_, o)| o.kind == "NOSOROG").expect("ZARIA.01 places a rhinoceros");
+        let run = rhino.anims.iter().position(|a| a.state == "A_RUN").expect("and it walks");
+        let sheet = m.sheets.iter().find(|s| s.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(rhino)];
-        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32))
-            .expect("the rhinoceros is placed");
+        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32)).expect("the rhinoceros is placed");
 
         // Stand the lion right in front of it: the reach that opens the
         // gesture is the rhino's own, and it is already covering him.
@@ -1415,33 +1313,17 @@ mod tests {
         let m = zaria();
         let world_h = m.level.world_size.h as f32;
         let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
-        let (i, rhino) = m
-            .objects
-            .iter()
-            .enumerate()
-            .find(|(_, o)| o.kind == "NOSOROG")
-            .expect("ZARIA.01 places a rhinoceros");
-        let run = rhino
-            .anims
-            .iter()
-            .position(|a| a.state == "A_RUN")
-            .expect("and it walks");
-        let sheet = m
-            .sheets
-            .iter()
-            .find(|s| s.name == rhino.anims[run].sheet)
-            .expect("its walk sheet is baked");
+        let (i, rhino) =
+            m.objects.iter().enumerate().find(|(_, o)| o.kind == "NOSOROG").expect("ZARIA.01 places a rhinoceros");
+        let run = rhino.anims.iter().position(|a| a.state == "A_RUN").expect("and it walks");
+        let sheet = m.sheets.iter().find(|s| s.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(rhino)];
-        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32))
-            .expect("the rhinoceros is placed");
+        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32)).expect("the rhinoceros is placed");
         for _ in 0..120 {
             c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), true, world_h);
         }
         assert_eq!(c.phase(), Phase::Alive, "it stands there, alive");
-        let is_body = rhino
-            .anims
-            .get(c.active_anim())
-            .and_then(|a| solid_word(a.solid.as_deref()));
+        let is_body = rhino.anims.get(c.active_anim()).and_then(|a| solid_word(a.solid.as_deref()));
         assert_eq!(
             is_body,
             Some(false),

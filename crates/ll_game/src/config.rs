@@ -243,10 +243,7 @@ pub struct Args {
 /// `--window W,H` value parser.
 fn parse_wh(s: &str) -> Result<(u32, u32), String> {
     let (w, h) = s.split_once(',').ok_or_else(|| "expected W,H".to_owned())?;
-    let (w, h) = (
-        w.trim().parse::<u32>().map_err(|_| "bad W")?,
-        h.trim().parse::<u32>().map_err(|_| "bad H")?,
-    );
+    let (w, h) = (w.trim().parse::<u32>().map_err(|_| "bad W")?, h.trim().parse::<u32>().map_err(|_| "bad H")?);
     if w < 64 || h < 64 {
         return Err("the window is at least 64x64".to_owned());
     }
@@ -256,25 +253,16 @@ fn parse_wh(s: &str) -> Result<(u32, u32), String> {
 /// `--spawn X,Y` value parser.
 fn parse_xy(s: &str) -> Result<(i32, i32), String> {
     let (x, y) = s.split_once(',').ok_or_else(|| "expected X,Y".to_owned())?;
-    Ok((
-        x.trim().parse().map_err(|_| "bad X")?,
-        y.trim().parse().map_err(|_| "bad Y")?,
-    ))
+    Ok((x.trim().parse().map_err(|_| "bad X")?, y.trim().parse().map_err(|_| "bad Y")?))
 }
 
 /// `--give` value parser: the things the lion can be given, by the name
 /// the HUD shows them under — the tools, and the fruit he throws.
 fn parse_item(s: &str) -> Result<ItemKind, String> {
-    [
-        ItemKind::Machete,
-        ItemKind::Packa,
-        ItemKind::Pickaxe,
-        ItemKind::Stick,
-        ItemKind::Coconut,
-    ]
-    .into_iter()
-    .find(|k| k.label().eq_ignore_ascii_case(s))
-    .ok_or_else(|| format!("unknown tool {s}"))
+    [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick, ItemKind::Coconut]
+        .into_iter()
+        .find(|k| k.label().eq_ignore_ascii_case(s))
+        .ok_or_else(|| format!("unknown tool {s}"))
 }
 
 /// Where the lion starts: the `--spawn` override (scenario tests
@@ -295,9 +283,7 @@ impl Args {
     /// anything reads it: `--assets` as given, or the catalog's
     /// answer (`levels`) stamped by `run`.
     pub(crate) fn bundle(&self) -> &std::path::Path {
-        self.assets
-            .as_deref()
-            .expect("the launch resolves the level before anything loads one")
+        self.assets.as_deref().expect("the launch resolves the level before anything loads one")
     }
 }
 
@@ -315,10 +301,7 @@ pub struct Audio {
 
 impl Default for Audio {
     fn default() -> Self {
-        Self {
-            master: sound::MASTER,
-            voices: sound::MAX_VOICES,
-        }
+        Self { master: sound::MASTER, voices: sound::MAX_VOICES }
     }
 }
 
@@ -406,8 +389,7 @@ impl Launch {
     pub fn resolve(args: &Args) -> Result<Self, String> {
         let file = match &args.config {
             Some(path) => {
-                let text = std::fs::read_to_string(path)
-                    .map_err(|e| format!("{}: {e}", path.display()))?;
+                let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
                 parse_file(&text)?
             }
             None => ConfigFile::default(),
@@ -429,16 +411,13 @@ fn merge(args: &Args, file: &ConfigFile) -> Launch {
         None => audio_defaults,
     };
     Launch {
-        window: args
-            .window
-            .or_else(|| file.window.as_ref().map(|w| (w.width, w.height))),
+        window: args.window.or_else(|| file.window.as_ref().map(|w| (w.width, w.height))),
         zoom: args.zoom.or(file.zoom).unwrap_or(DEFAULT_ZOOM),
         audio,
         hud_scale: file.hud_scale.unwrap_or(DEFAULT_HUD_SCALE),
         title_beat: file.title_beat.unwrap_or(DEFAULT_TITLE_BEAT),
         ending_beat: file.ending_beat.unwrap_or(DEFAULT_ENDING_BEAT),
-        rebindings: keymap::parse_binding_map(&file.bindings)
-            .expect("parse_file already parsed the bindings"),
+        rebindings: keymap::parse_binding_map(&file.bindings).expect("parse_file already parsed the bindings"),
     }
 }
 
@@ -560,10 +539,9 @@ mod tests {
     /// beside the rest — the file is parsed whole or refused whole.
     #[test]
     fn one_config_names_everything_and_the_bindings_come_too() {
-        let file = parse_file(
-            r#"ConfigFile(zoom: Some(2.0), bindings: { "jump": ["KeyJ"], "use_tool": ["KeyX", "KeyC"] })"#,
-        )
-        .expect("bindings ride the same file");
+        let file =
+            parse_file(r#"ConfigFile(zoom: Some(2.0), bindings: { "jump": ["KeyJ"], "use_tool": ["KeyX", "KeyC"] })"#)
+                .expect("bindings ride the same file");
         let l = merge(&args(&[]), &file);
         assert_eq!(l.rebindings.len(), 2, "both rebindings survive the merge");
         assert_eq!(l.zoom, 2.0);
@@ -580,7 +558,10 @@ mod tests {
             parse_file(r#"ConfigFile(window: Some(WindowSection(width: 8, height: 600)))"#).is_err(),
             "a window that cannot hold a picture"
         );
-        assert!(parse_file(r#"ConfigFile(audio: Some(AudioSection(vol: Some(0.5))))"#).is_err(), "no guessing past `vol`");
+        assert!(
+            parse_file(r#"ConfigFile(audio: Some(AudioSection(vol: Some(0.5))))"#).is_err(),
+            "no guessing past `vol`"
+        );
         assert!(parse_file(r#"ConfigFile(bindings: { "fly": ["KeyJ"] })"#).is_err());
         assert!(parse_file(r#"ConfigFile(window: Some(WindowSection(width: 1280)))"#).is_err(), "a half window");
     }
@@ -612,8 +593,7 @@ mod tests {
         assert_eq!(asked.easy, Some(true));
         assert_eq!(asked.energy, Some(30.0));
         assert_eq!(asked.water_speed, Some(90.0));
-        let declined =
-            Args::parse_from(["ll-game", "--dry-falls", "false", "--easy", "false"]);
+        let declined = Args::parse_from(["ll-game", "--dry-falls", "false", "--easy", "false"]);
         assert_eq!(declined.dry_falls, Some(false), "a level that said yes can be declined");
         assert_eq!(declined.easy, Some(false));
         let quiet = Args::parse_from(["ll-game"]);

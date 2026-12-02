@@ -42,12 +42,7 @@ fn renders_anchored_and_mirrored_sprites() {
     let full = [0u32, 0, 4, 4];
 
     // Unanchored: sprite drawn at world (10, 5) at 8x8 px (2x zoom).
-    let plain = Sprite {
-        tex,
-        src: full,
-        dst: [10.0, 5.0, 8.0, 8.0],
-        mode: SpriteMode::Normal,
-    };
+    let plain = Sprite { tex, src: full, dst: [10.0, 5.0, 8.0, 8.0], mode: SpriteMode::Normal };
     // Anchored at its center, placed at (40, 20), mirrored.
     let mirrored = Sprite::anchored(tex, full, [2, 2], 40.0, 20.0, true);
 
@@ -105,22 +100,14 @@ fn outline_mode_keeps_the_edge_and_drops_the_inside() {
     // neighbouring frame and call the edge an interior.
     let block = renderer.upload_rgba("block", 16, 16, &solid([255, 0, 255, 255], 16, 16));
     let frame = [4u32, 4, 8, 8];
-    let at_frame = Sprite {
-        tex: block,
-        src: frame,
-        dst: [0.0, 0.0, 8.0, 8.0],
-        mode: SpriteMode::Normal,
-    };
+    let at_frame = Sprite { tex: block, src: frame, dst: [0.0, 0.0, 8.0, 8.0], mode: SpriteMode::Normal };
     renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &[at_frame]);
     let rgba = renderer.read_rgba(&target).unwrap();
     // The frame's texels 4..12 land on pixels 0..8.
     assert_eq!(at(&rgba, 0, 0), [255, 0, 255, 255], "normal mode paints the whole frame");
     assert_eq!(at(&rgba, 1, 1), [255, 0, 255, 255], "including its inside");
 
-    let outline = Sprite {
-        mode: SpriteMode::Outline,
-        ..at_frame
-    };
+    let outline = Sprite { mode: SpriteMode::Outline, ..at_frame };
     renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &[outline]);
     let rgba = renderer.read_rgba(&target).unwrap();
     assert_eq!(at(&rgba, 0, 0), [255, 0, 255, 255], "top-left corner of the shape");
@@ -145,12 +132,7 @@ fn outline_mode_keeps_the_edge_and_drops_the_inside() {
         }
     }
     let blob = renderer.upload_rgba("blob", 8, 8, &body);
-    let blob = Sprite {
-        tex: blob,
-        src: [0, 0, 8, 8],
-        dst: [32.0, 0.0, 8.0, 8.0],
-        mode: SpriteMode::Outline,
-    };
+    let blob = Sprite { tex: blob, src: [0, 0, 8, 8], dst: [32.0, 0.0, 8.0, 8.0], mode: SpriteMode::Outline };
     renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &[blob]);
     let rgba = renderer.read_rgba(&target).unwrap();
     assert_eq!(at(&rgba, 33, 4), [0, 255, 0, 255], "the body's own edge pixel");
@@ -177,24 +159,9 @@ fn batches_multiple_textures_without_artifacts() {
     let blue = renderer.upload_rgba("blue", 2, 2, &solid([0, 0, 255, 255]));
 
     let sprites = [
-        Sprite {
-            tex: red,
-            src: [0, 0, 2, 2],
-            dst: [0.0, 0.0, 16.0, 16.0],
-            mode: SpriteMode::Normal,
-        },
-        Sprite {
-            tex: blue,
-            src: [0, 0, 2, 2],
-            dst: [4.0, 4.0, 16.0, 16.0],
-            mode: SpriteMode::Normal,
-        }, // drawn over red
-        Sprite {
-            tex: red,
-            src: [0, 0, 2, 2],
-            dst: [48.0, 0.0, 16.0, 16.0],
-            mode: SpriteMode::Normal,
-        }, // same tex again
+        Sprite { tex: red, src: [0, 0, 2, 2], dst: [0.0, 0.0, 16.0, 16.0], mode: SpriteMode::Normal },
+        Sprite { tex: blue, src: [0, 0, 2, 2], dst: [4.0, 4.0, 16.0, 16.0], mode: SpriteMode::Normal }, // drawn over red
+        Sprite { tex: red, src: [0, 0, 2, 2], dst: [48.0, 0.0, 16.0, 16.0], mode: SpriteMode::Normal }, // same tex again
     ];
     renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &sprites);
     let rgba = renderer.read_rgba(&target).unwrap();

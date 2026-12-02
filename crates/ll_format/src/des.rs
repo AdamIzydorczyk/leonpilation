@@ -40,20 +40,16 @@ impl LevelDes {
             if line.is_empty() || line.starts_with(';') || line.starts_with('#') {
                 continue;
             }
-            let (k, v) = line.split_once('=').ok_or(FormatError::Text {
-                line: lineno,
-                reason: format!("no '=' in {line:?}"),
-            })?;
+            let (k, v) = line
+                .split_once('=')
+                .ok_or(FormatError::Text { line: lineno, reason: format!("no '=' in {line:?}") })?;
             entries.push((k.trim().to_string(), v.trim().to_string()));
         }
         Ok(Self { entries })
     }
 
     pub fn get(&self, key: &str) -> Option<&str> {
-        self.entries
-            .iter()
-            .find(|(k, _)| k.eq_ignore_ascii_case(key))
-            .map(|(_, v)| v.as_str())
+        self.entries.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v.as_str())
     }
 }
 
@@ -81,10 +77,8 @@ pub struct PlacementDoc {
 pub fn parse_placement(text: &str) -> Result<PlacementDoc> {
     let mut doc = PlacementDoc::default();
     let mut lines = text.lines().map(|l| l.trim()).filter(|l| !l.is_empty());
-    let header = lines.next().ok_or(FormatError::Text {
-        line: 0,
-        reason: "placement file without count line".into(),
-    })?;
+    let header =
+        lines.next().ok_or(FormatError::Text { line: 0, reason: "placement file without count line".into() })?;
     let declared: u32 = header
         .trim_end_matches(';')
         .parse()
@@ -97,22 +91,31 @@ pub fn parse_placement(text: &str) -> Result<PlacementDoc> {
             match doc.entries.last_mut() {
                 Some(e) => e.props.push((k.trim().to_string(), v.trim().to_string())),
                 None => {
-                    return Err(FormatError::Text {
-                        line: lineno,
-                        reason: "property before any entry".into(),
-                    });
+                    return Err(FormatError::Text { line: lineno, reason: "property before any entry".into() });
                 }
             }
             continue;
         }
         let fields: Vec<&str> = line.split(',').map(str::trim).collect();
         let (class, art, x, y) = match fields.len() {
-            5 => (fields[0].to_string(), vec![fields[1].to_string(), fields[2].to_string()],
-                  parse_coord(fields[3], lineno)?, parse_coord(fields[4], lineno)?),
-            4 => (fields[0].to_string(), vec![fields[1].to_string()],
-                  parse_coord(fields[2], lineno)?, parse_coord(fields[3], lineno)?),
-            3 => ("PICT".to_string(), vec![fields[0].to_string()],
-                  parse_coord(fields[1], lineno)?, parse_coord(fields[2], lineno)?),
+            5 => (
+                fields[0].to_string(),
+                vec![fields[1].to_string(), fields[2].to_string()],
+                parse_coord(fields[3], lineno)?,
+                parse_coord(fields[4], lineno)?,
+            ),
+            4 => (
+                fields[0].to_string(),
+                vec![fields[1].to_string()],
+                parse_coord(fields[2], lineno)?,
+                parse_coord(fields[3], lineno)?,
+            ),
+            3 => (
+                "PICT".to_string(),
+                vec![fields[0].to_string()],
+                parse_coord(fields[1], lineno)?,
+                parse_coord(fields[2], lineno)?,
+            ),
             n => {
                 return Err(FormatError::Text {
                     line: lineno,
@@ -121,14 +124,7 @@ pub fn parse_placement(text: &str) -> Result<PlacementDoc> {
             }
         };
         let is_child = x == 0 && y == 0 && !doc.entries.is_empty();
-        doc.entries.push(PlacedObject {
-            class,
-            art,
-            x,
-            y,
-            props: Vec::new(),
-            is_child_of_previous: is_child,
-        });
+        doc.entries.push(PlacedObject { class, art, x, y, props: Vec::new(), is_child_of_previous: is_child });
     }
     let placed = doc.entries.iter().filter(|e| !e.is_child_of_previous).count() as u32;
     if placed > declared {
@@ -208,10 +204,9 @@ pub fn parse_hud(text: &str) -> Result<Belt> {
             },
             None => (None, line),
         };
-        let (x, y) = pending.take().ok_or(FormatError::Text {
-            line: lineno,
-            reason: "art line without a preceding coordinate".into(),
-        })?;
+        let (x, y) = pending
+            .take()
+            .ok_or(FormatError::Text { line: lineno, reason: "art line without a preceding coordinate".into() })?;
         items.push(HudItem { x, y, name: name.to_owned(), frames_hint });
     }
     Ok(Belt { items, switches })

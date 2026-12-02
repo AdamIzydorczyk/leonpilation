@@ -17,11 +17,9 @@ use std::time::Instant;
 
 use anyhow::Result;
 use clap::Parser;
-use ll_cook::manifest::{BakedLayer, Manifest, PlacedObject, FILM_LEVEL_END};
+use ll_cook::manifest::{BakedLayer, FILM_LEVEL_END, Manifest, PlacedObject};
 
-use ll_render::{
-    Camera, FrameUnavailable, Lens, Renderer, Sprite, TexId, WindowBinding,
-};
+use ll_render::{Camera, FrameUnavailable, Lens, Renderer, Sprite, TexId, WindowBinding};
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -31,14 +29,14 @@ use winit::window::{Window, WindowAttributes, WindowId};
 pub mod assets;
 pub mod combat;
 pub mod config;
-pub mod entities;
 pub mod creatures;
-pub mod gadgets;
-pub mod inputs;
+pub mod entities;
 pub mod films;
 pub mod flow;
 pub mod follow;
+pub mod gadgets;
 pub mod harness;
+pub mod inputs;
 pub mod items;
 pub mod keymap;
 pub mod level_build;
@@ -50,35 +48,32 @@ pub mod playback;
 pub mod powerups;
 pub mod present;
 pub mod rows;
-pub mod state;
 pub mod sound;
+pub mod state;
 pub mod terrain;
-pub mod world;
 pub mod thrown;
 pub mod view;
+pub mod world;
 
 use combat::{FightState, step_fight};
 use config::{Args, Launch};
 use creatures::Creature;
-use entities::{Balloon};
+use entities::Balloon;
 use gadgets::tick_gadgets;
 use harness::{run_shot, sim_target};
 use items::ItemKind;
 use keymap::{KeyAction, KeyMap};
-use lion::{
-    Action, Facing, Lion,
-    StepInput, PHYS_DT,
-};
 use level_build::{death_line, world_size};
-use playback::stretch_deflation;
+use lion::{Action, Facing, Lion, PHYS_DT, StepInput};
 use mechanics::{Boulder, Supply, Waterfall};
+use playback::stretch_deflation;
 use powerups::steer_input;
 use present::lion_body;
 use state::{Game, RunState};
-use world::World;
 use terrain::Terrain;
-use thrown::{step_throws, ThrowRecord, Thrown};
+use thrown::{ThrowRecord, Thrown, step_throws};
 use view::{frame_for, whole_level};
+use world::World;
 
 /// The window side of a run: the window, the renderer that draws through it,
 /// the shared pictures, and the configuration the game was launched with. `App`
@@ -349,10 +344,9 @@ impl Game {
             // The picture's switches — overlay, backdrop, zoom steps:
             // handled by the view. The WINDOW's shape below is the
             // exception: it stays here, with the window.
-            KeyAction::ToggleGround
-            | KeyAction::ToggleBackdrop
-            | KeyAction::ZoomOut
-            | KeyAction::ZoomIn => self.view_key(action, down),
+            KeyAction::ToggleGround | KeyAction::ToggleBackdrop | KeyAction::ZoomOut | KeyAction::ZoomIn => {
+                self.view_key(action, down)
+            }
             KeyAction::ResetLion => {
                 if down {
                     self.reset_lion();
@@ -361,13 +355,12 @@ impl Game {
             // The WINDOW's shape and nothing else (see
             // `KeyAction::ToggleFullscreen`).
             KeyAction::ToggleFullscreen => {
-                if down && !event.repeat
+                if down
+                    && !event.repeat
                     && let Some(window) = self.app.window.as_ref()
                 {
                     let go = window.fullscreen().is_none();
-                    window.set_fullscreen(
-                        go.then_some(winit::window::Fullscreen::Borderless(None)),
-                    );
+                    window.set_fullscreen(go.then_some(winit::window::Fullscreen::Borderless(None)));
                     log::info!("fullscreen: {}", if go { "on" } else { "off" });
                 }
             }
@@ -431,11 +424,8 @@ impl Game {
         // finish that ending — the departure is rows of the same
         // fixed step, so a boundary landing mid-flight would freeze
         // the level's own last picture (see `ending_level`).
-        let sim_stop = if self.ending_level() {
-            u64::MAX
-        } else {
-            sim_target(self.app.args.steps.as_ref(), self.script.as_ref())
-        };
+        let sim_stop =
+            if self.ending_level() { u64::MAX } else { sim_target(self.app.args.steps.as_ref(), self.script.as_ref()) };
         if self.world.level.is_none() || self.world.lion.is_none() || self.world.cam.is_none() {
             return;
         }
@@ -478,8 +468,7 @@ impl Game {
             return;
         };
         self.follow_camera(sim_dt, action);
-        let Some((camera, sprites, armor_lens)) = self.build_frame(action, frame_idx, sim_dt)
-        else {
+        let Some((camera, sprites, armor_lens)) = self.build_frame(action, frame_idx, sim_dt) else {
             return;
         };
         if !self.present(&camera, &sprites, &armor_lens) {
@@ -539,52 +528,45 @@ impl Game {
     /// and cleared, the held flags read as they are, the scripted
     /// run's own record answering when there is one.
     fn tick_input(&mut self) -> StepInput {
-
         // Field-by-field borrows: input flags and world state are disjoint.
-        let dir = if self.app.args.auto_walk {
-            1
+        let dir = if self.app.args.auto_walk { 1 } else { (self.right_held as i32) - (self.left_held as i32) };
+        // `take_presses`). They are read here, not stored: the use key
+        // once stayed latched, and one press of X then worked every
+        // stone the lion walked up to.
+        let (jump_pressed, equip_pressed, use_pressed, throw_pressed) =
+            take_presses(&mut self.jump_latch, &mut self.equip_latch, &mut self.use_latch, &mut self.throw_latch);
+        let input = if let Some(sc) = &self.script {
+            sc.input_at(self.phys_steps)
+        } else if self.app.args.auto_walk {
+            // Walk right, jump in a regular rhythm (headless smoke).
+            StepInput {
+                dir: 1,
+                push: 1,
+                jump_pressed: self.phys_steps % 90 == 60,
+                jump_held: self.phys_steps % 90 >= 60 && self.phys_steps % 90 < 100,
+                up: false,
+                down: false,
+                equip_pressed: false,
+                use_pressed: false,
+                throw_pressed: false,
+                use_held: false,
+            }
         } else {
-            (self.right_held as i32) - (self.left_held as i32)
+            StepInput {
+                dir,
+                push: dir,
+                jump_pressed,
+                jump_held: self.jump_held,
+                up: self.up_held,
+                down: self.down_held,
+                equip_pressed,
+                use_pressed,
+                throw_pressed,
+                use_held: self.use_held,
+            }
         };
-            // `take_presses`). They are read here, not stored: the use key
-            // once stayed latched, and one press of X then worked every
-            // stone the lion walked up to.
-            let (jump_pressed, equip_pressed, use_pressed, throw_pressed) = take_presses(
-                &mut self.jump_latch,
-                &mut self.equip_latch,
-                &mut self.use_latch,
-                &mut self.throw_latch,
-            );
-            let input = if let Some(sc) = &self.script {
-                sc.input_at(self.phys_steps)
-            } else if self.app.args.auto_walk {
-                // Walk right, jump in a regular rhythm (headless smoke).
-                StepInput {
-                    dir: 1,
-                    push: 1,
-                    jump_pressed: self.phys_steps % 90 == 60,
-                    jump_held: self.phys_steps % 90 >= 60 && self.phys_steps % 90 < 100,
-                    up: false,
-                    down: false,
-                    equip_pressed: false, use_pressed: false, throw_pressed: false,
-                    use_held: false,
-                }
-            } else {
-                StepInput {
-                    dir,
-                    push: dir,
-                    jump_pressed,
-                    jump_held: self.jump_held,
-                    up: self.up_held,
-                    down: self.down_held,
-                    equip_pressed,
-                    use_pressed,
-                    throw_pressed,
-                    use_held: self.use_held,
-                }
-            };
-            // Which way those keys point. Answered once, here, before
-            // anything reads them, and nowhere else (`steer_input`).
+        // Which way those keys point. Answered once, here, before
+        // anything reads them, and nowhere else (`steer_input`).
         steer_input(&self.world.powers, input)
     }
 
@@ -599,71 +581,65 @@ impl Game {
         };
         let lion_pos = (lion.x, lion.y);
         let (_, wh) = world_size(level);
-                // The level's ending is a cutscene: while the departure
-                // runs, no animal chases or bites a lion who has left the
-                // level. Only `Lion::start_departure` opens that window,
-                // and only the level's last animal closes it.
-                if !lion.departing() && !lion.departed() {
-                    for c in &mut self.world.creatures {
-                        c.step(PHYS_DT, terrain, lion_pos, lion.grounded(), wh);
+        // The level's ending is a cutscene: while the departure
+        // runs, no animal chases or bites a lion who has left the
+        // level. Only `Lion::start_departure` opens that window,
+        // and only the level's last animal closes it.
+        if !lion.departing() && !lion.departed() {
+            for c in &mut self.world.creatures {
+                c.step(PHYS_DT, terrain, lion_pos, lion.grounded(), wh);
+            }
+            // …and the animals that carry one let go of it at the
+            // row their own reach opens on. An egg is the level's
+            // own `POCISK` body — the art, the smoke and the cost
+            // come from the record the animal's line named — and
+            // what it is aimed at is the lion it was thrown at.
+            step_animal_throws(
+                &mut self.world.creatures,
+                &self.world.ammo,
+                &mut self.world.thrown,
+                &mut self.world.throw_id,
+                &level.manifest.objects,
+            );
+        }
+        // …and what is in the air meets them: a thrown body is a
+        // body of the level's own `POCISK` class, flying its
+        // record's launch, reaching with the window its rows arm.
+        let hit_len = self.world.fight.as_ref().map_or(1, |f| f.hit_len).max(1);
+        step_throws(
+            &mut self.world.thrown,
+            &mut self.world.creatures,
+            lion,
+            lion_body(level, lion, self.world.inventory.selected()),
+            hit_len,
+            &self.world.powers,
+            level,
+            terrain,
+            &self.world.sound,
+        );
+        tick_gadgets(&mut self.world.gadgets, level, lion, &self.world.sound);
+        for it in &mut self.world.items {
+            if it.collect(lion.x, lion.y) {
+                let held = self.world.inventory.add(it.kind);
+                if let Some(i) = it.src_index {
+                    self.world.hidden_objects.push(i);
+                    // What the pickup sounds like is the level's
+                    // answer for that object (`pickup_sound`):
+                    // the tools name a row on their own member
+                    // lines, the fruit names none and takes the
+                    // level's sample for the art it is drawn with.
+                    match pickup_sound(it.kind, level.manifest.objects[i].sound) {
+                        Pickup::Authored(n) => self.world.sound.play_index(n),
+                        Pickup::Named(name) => self.world.sound.play(name),
+                        Pickup::Silent => {}
                     }
-                    // …and the animals that carry one let go of it at the
-                    // row their own reach opens on. An egg is the level's
-                    // own `POCISK` body — the art, the smoke and the cost
-                    // come from the record the animal's line named — and
-                    // what it is aimed at is the lion it was thrown at.
-                    step_animal_throws(
-                        &mut self.world.creatures,
-                        &self.world.ammo,
-                        &mut self.world.thrown,
-                        &mut self.world.throw_id,
-                        &level.manifest.objects,
-                    );
+                    // An authored group is ONE set: picking up
+                    // the tool takes its GWIAZDKI sparkles too.
+                    self.world.hidden_objects.extend(items::group_siblings(&level.manifest.objects, i));
                 }
-                // …and what is in the air meets them: a thrown body is a
-                // body of the level's own `POCISK` class, flying its
-                // record's launch, reaching with the window its rows arm.
-                let hit_len = self.world.fight.as_ref().map_or(1, |f| f.hit_len).max(1);
-                step_throws(
-                    &mut self.world.thrown,
-                    &mut self.world.creatures,
-                    lion,
-                    lion_body(level, lion, self.world.inventory.selected()),
-                    hit_len,
-                    &self.world.powers,
-                    level,
-                    terrain,
-                    &self.world.sound,
-                );
-                tick_gadgets(&mut self.world.gadgets, level, lion, &self.world.sound);
-                for it in &mut self.world.items {
-                    if it.collect(lion.x, lion.y) {
-                        let held = self.world.inventory.add(it.kind);
-                        if let Some(i) = it.src_index {
-                            self.world.hidden_objects.push(i);
-                            // What the pickup sounds like is the level's
-                            // answer for that object (`pickup_sound`):
-                            // the tools name a row on their own member
-                            // lines, the fruit names none and takes the
-                            // level's sample for the art it is drawn with.
-                            match pickup_sound(it.kind, level.manifest.objects[i].sound) {
-                                Pickup::Authored(n) => self.world.sound.play_index(n),
-                                Pickup::Named(name) => self.world.sound.play(name),
-                                Pickup::Silent => {}
-                            }
-                            // An authored group is ONE set: picking up
-                            // the tool takes its GWIAZDKI sparkles too.
-                            self.world.hidden_objects
-                                .extend(items::group_siblings(&level.manifest.objects, i));
-                        }
-                        log::info!(
-                            "collected {} at ({:.0},{:.0}) — holding {held}",
-                            it.kind.label(),
-                            it.x,
-                            it.y
-                        );
-                    }
-                }
+                log::info!("collected {} at ({:.0},{:.0}) — holding {held}", it.kind.label(), it.x, it.y);
+            }
+        }
     }
 
     /// The level's machinery: falls, the lake, the boulders rolling,
@@ -676,24 +652,24 @@ impl Game {
             return;
         };
         let (_, wh) = world_size(level);
-                if step_machinery(
-                    &mut self.world.boulders,
-                    &mut self.world.falls,
-                    &mut self.world.water,
-                    column_speed,
-                    terrain,
-                    &level.manifest,
-                    wh,
-                ) && self.world.water.as_ref().is_some_and(|w| !w.flowing())
-                {
-                    lake_answers_what_it_held(
-                        &mut self.world.creatures,
-                        &mut self.world.waiting_creatures,
-                        &mut self.world.balloons,
-                        &mut self.world.waiting_balloons,
-                        &mut self.world.hidden_objects,
-                    );
-                }
+        if step_machinery(
+            &mut self.world.boulders,
+            &mut self.world.falls,
+            &mut self.world.water,
+            column_speed,
+            terrain,
+            &level.manifest,
+            wh,
+        ) && self.world.water.as_ref().is_some_and(|w| !w.flowing())
+        {
+            lake_answers_what_it_held(
+                &mut self.world.creatures,
+                &mut self.world.waiting_creatures,
+                &mut self.world.balloons,
+                &mut self.world.waiting_balloons,
+                &mut self.world.hidden_objects,
+            );
+        }
     }
 
     /// The level heard and answered where it stands: the falls by
@@ -703,102 +679,98 @@ impl Game {
         let (Some(level), Some(lion)) = (&self.world.level, &mut self.world.lion) else {
             return;
         };
-            // The level's water, heard WHERE IT IS. There is ONE row for it
-            // — `wodospad`, "waterfall", and `ZWODOSPD` is the class this
-            // level places — for three authored columns, so it is one
-            // standing sound, aimed at the nearest column that still flows
-            // and turned down by how far off that water is (`sound::carry`:
-            // full at 150 px, silence past 450, a slope between). At the
-            // lion's own start the nearest water is 1 040 px away and the
-            // falls are not heard at all; walking down to the pool is a
-            // rise. Asking from the state every tick is the shape:
-            // `stand`/`stand_off` are idempotent, so nothing here hunts the
-            // tick a column was plugged and the sound cannot drift out of
-            // step with the water. The lake has no row of its own in this
-            // level's list, so the pool stays silent, and that is the
-            // level's silence, not a gap here.
-            let nearest = self.world.falls
-                .iter()
-                .filter(|f| f.flowing())
-                .map(|f| f.water_distance(lion.x, lion.y))
-                .min_by(f32::total_cmp);
-            match nearest {
-                Some(px) => self.world.sound.stand("wodospad.wav", sound::carry(px)),
-                None => self.world.sound.stand_off("wodospad.wav"),
-            }
-            // The fight, then the balloons, the question-mark boxes and
-            // the crowns, answered once both bodies have moved this tick.
-            // The clocks of what the boxes handed over run on the same
-            // fixed step, and a power-up that has run out is reported:
-            // the player is meant to see it go.
-            for gone in self.world.powers.tick() {
-                log::info!("the lion is no longer under {}", gone.label());
-            }
-            step_fight(
-                lion,
-                &mut FightState {
-                    creatures: &mut self.world.creatures,
-                    fight: self.world.fight.as_ref(),
-                    active: &mut self.world.active_fight,
-                    balloons: &mut self.world.balloons,
-                    surprises: &mut self.world.surprises,
-                    draw: &mut self.world.draw,
-                    powers: &mut self.world.powers,
-                    crowns: &mut self.world.crowns,
-                    inventory: &mut self.world.inventory,
-                    object_anims: &mut self.world.object_anims,
-                    hidden: &mut self.world.hidden_objects,
-                    left_behind: &mut self.world.left_behind,
-                    lives: &mut self.world.lives,
-                    checkpoint: &mut self.world.checkpoint,
-                    departure_ticks: self.world.departure_ticks,
-                    death_ticks: self.world.death_ticks,
-                    sound: &self.world.sound,
-                    level,
-                },
-            );
-            // The swing, at the row the state armed it. `Lion::fight_hit_open`
-            // is the window the original's one law of damage opens
-            // (`ATC_ON`…`ATC_OFF`), so its first tick IS the blow landing,
-            // not a drawing detail — and row 0 of the level's list is
-            // `miecz.wav`: `miecz`, sword. ENGINE READING: ZARIA.01's list
-            // carries one row for a blade and no row for the machete or the
-            // packa by name, and those are the two blades this level puts in
-            // his hand, so the blade row answers the blade's blow. The other
-            // blade-adjacent row, `metal` (1.64 s, a flat envelope), stays
-            // unbound: nothing in the level or the code says what rings like
-            // that, and guessing would be the engine's sound, not the level's.
-            if !self.world.prev_hit_open && lion.fight_hit_open() {
-                self.world.sound.play("miecz.wav");
-            }
-            self.world.prev_hit_open = lion.fight_hit_open();
-            // Falling out of the bottom of the map is answered on the
-            // tick it happens, like every other part of the world here.
-            // It used to sit below the loop — once per FRAME — so the
-            // lion kept falling for a few more steps on a slow frame
-            // than on a fast one, and two runs of one `--steps`
-            // scenario ended on different states with the same step
-            // count (measured: the same `--script w6` from (300,650)
-            // fell below the map at step 700 in both runs, was answered
-            // at step 149 in one and 150 in the other, and their lion
-            // ended 0.2 px apart at step 1100).
-            if lion.fell_out_of_the_world(death_line(level)) {
-                // Out of the world is not a free trip back: it costs the
-                // life, exactly as running out of energy does, and the
-                // reference is plain that this is the shipped law — its
-                // own self-test on THIS level walks five falls and prints
-                // `4,3,2,1,0` and then ends the run. Before this the pit
-                // took nothing, so the level's one lethal feature was a
-                // lift, and the lives the interface counts never moved.
-                let (cx, cy) = self.world.checkpoint;
-                lose_a_life(
-                    &mut self.world.lives,
-                    lion,
-                    (cx, cy),
-                    "down out of the level",
-                    self.world.death_ticks,
-                );
-            }
+        // The level's water, heard WHERE IT IS. There is ONE row for it
+        // — `wodospad`, "waterfall", and `ZWODOSPD` is the class this
+        // level places — for three authored columns, so it is one
+        // standing sound, aimed at the nearest column that still flows
+        // and turned down by how far off that water is (`sound::carry`:
+        // full at 150 px, silence past 450, a slope between). At the
+        // lion's own start the nearest water is 1 040 px away and the
+        // falls are not heard at all; walking down to the pool is a
+        // rise. Asking from the state every tick is the shape:
+        // `stand`/`stand_off` are idempotent, so nothing here hunts the
+        // tick a column was plugged and the sound cannot drift out of
+        // step with the water. The lake has no row of its own in this
+        // level's list, so the pool stays silent, and that is the
+        // level's silence, not a gap here.
+        let nearest = self
+            .world
+            .falls
+            .iter()
+            .filter(|f| f.flowing())
+            .map(|f| f.water_distance(lion.x, lion.y))
+            .min_by(f32::total_cmp);
+        match nearest {
+            Some(px) => self.world.sound.stand("wodospad.wav", sound::carry(px)),
+            None => self.world.sound.stand_off("wodospad.wav"),
+        }
+        // The fight, then the balloons, the question-mark boxes and
+        // the crowns, answered once both bodies have moved this tick.
+        // The clocks of what the boxes handed over run on the same
+        // fixed step, and a power-up that has run out is reported:
+        // the player is meant to see it go.
+        for gone in self.world.powers.tick() {
+            log::info!("the lion is no longer under {}", gone.label());
+        }
+        step_fight(
+            lion,
+            &mut FightState {
+                creatures: &mut self.world.creatures,
+                fight: self.world.fight.as_ref(),
+                active: &mut self.world.active_fight,
+                balloons: &mut self.world.balloons,
+                surprises: &mut self.world.surprises,
+                draw: &mut self.world.draw,
+                powers: &mut self.world.powers,
+                crowns: &mut self.world.crowns,
+                inventory: &mut self.world.inventory,
+                object_anims: &mut self.world.object_anims,
+                hidden: &mut self.world.hidden_objects,
+                left_behind: &mut self.world.left_behind,
+                lives: &mut self.world.lives,
+                checkpoint: &mut self.world.checkpoint,
+                departure_ticks: self.world.departure_ticks,
+                death_ticks: self.world.death_ticks,
+                sound: &self.world.sound,
+                level,
+            },
+        );
+        // The swing, at the row the state armed it. `Lion::fight_hit_open`
+        // is the window the original's one law of damage opens
+        // (`ATC_ON`…`ATC_OFF`), so its first tick IS the blow landing,
+        // not a drawing detail — and row 0 of the level's list is
+        // `miecz.wav`: `miecz`, sword. ENGINE READING: ZARIA.01's list
+        // carries one row for a blade and no row for the machete or the
+        // packa by name, and those are the two blades this level puts in
+        // his hand, so the blade row answers the blade's blow. The other
+        // blade-adjacent row, `metal` (1.64 s, a flat envelope), stays
+        // unbound: nothing in the level or the code says what rings like
+        // that, and guessing would be the engine's sound, not the level's.
+        if !self.world.prev_hit_open && lion.fight_hit_open() {
+            self.world.sound.play("miecz.wav");
+        }
+        self.world.prev_hit_open = lion.fight_hit_open();
+        // Falling out of the bottom of the map is answered on the
+        // tick it happens, like every other part of the world here.
+        // It used to sit below the loop — once per FRAME — so the
+        // lion kept falling for a few more steps on a slow frame
+        // than on a fast one, and two runs of one `--steps`
+        // scenario ended on different states with the same step
+        // count (measured: the same `--script w6` from (300,650)
+        // fell below the map at step 700 in both runs, was answered
+        // at step 149 in one and 150 in the other, and their lion
+        // ended 0.2 px apart at step 1100).
+        if lion.fell_out_of_the_world(death_line(level)) {
+            // Out of the world is not a free trip back: it costs the
+            // life, exactly as running out of energy does, and the
+            // reference is plain that this is the shipped law — its
+            // own self-test on THIS level walks five falls and prints
+            // `4,3,2,1,0` and then ends the run. Before this the pit
+            // took nothing, so the level's one lethal feature was a
+            // lift, and the lives the interface counts never moved.
+            let (cx, cy) = self.world.checkpoint;
+            lose_a_life(&mut self.world.lives, lion, (cx, cy), "down out of the level", self.world.death_ticks);
+        }
     }
 
     fn death_music_audio(&mut self) {
@@ -992,17 +964,15 @@ impl Game {
         let Some(level) = &self.world.level else {
             return;
         };
-            for c in &mut self.world.creatures {
-                if let Some(obj) = level.manifest.objects.get(c.src_index) {
-                    c.advance_playback(obj, sim_dt);
-                }
+        for c in &mut self.world.creatures {
+            if let Some(obj) = level.manifest.objects.get(c.src_index) {
+                c.advance_playback(obj, sim_dt);
             }
+        }
     }
 
     fn follow_camera(&mut self, sim_dt: f32, action: Action) {
-        let (Some(level), Some(lion), Some(cam)) =
-            (&self.world.level, &self.world.lion, &mut self.world.cam)
-        else {
+        let (Some(level), Some(lion), Some(cam)) = (&self.world.level, &self.world.lion, &mut self.world.cam) else {
             return;
         };
         let (ww, wh) = world_size(level);
@@ -1037,9 +1007,7 @@ impl Game {
                     size.height,
                 );
                 match &armor_lens {
-                    Some(lens) => {
-                        renderer.draw_to_window_with_lens(&frame, &rect, camera, sprites, lens)
-                    }
+                    Some(lens) => renderer.draw_to_window_with_lens(&frame, &rect, camera, sprites, lens),
                     None => renderer.draw_to_window(&frame, &rect, camera, sprites),
                 }
                 renderer.end_frame(frame);
@@ -1077,16 +1045,10 @@ impl Game {
             };
             let target = renderer.create_render_target("end-shot", pw, ph);
             if whole_window {
-                let (rect, _) = frame_for(
-                    whole_level(&self.app.args, self.world.level.as_ref()),
-                    self.app.zoom,
-                    pw,
-                    ph,
-                );
+                let (rect, _) =
+                    frame_for(whole_level(&self.app.args, self.world.level.as_ref()), self.app.zoom, pw, ph);
                 match &armor_lens {
-                    Some(lens) => renderer.draw_window_into_with_lens(
-                        &target, &rect, camera, sprites, lens,
-                    ),
+                    Some(lens) => renderer.draw_window_into_with_lens(&target, &rect, camera, sprites, lens),
                     None => renderer.draw_window_into(&target, &rect, camera, sprites),
                 }
             } else {
@@ -1165,10 +1127,8 @@ impl Game {
     /// old code could not reach a deflation under a cut or a
     /// departure before the end; one state per run says so.
     fn sync_run_state(&mut self) {
-        let (deflating, departing) = self.world.lion.as_ref().map_or(
-            (false, false),
-            |l| (l.deflating(), l.departing() || l.departed()),
-        );
+        let (deflating, departing) =
+            self.world.lion.as_ref().map_or((false, false), |l| (l.deflating(), l.departing() || l.departed()));
         match self.run {
             RunState::Playing if deflating => self.run = RunState::Deflating,
             RunState::Deflating if !deflating => {
@@ -1182,9 +1142,7 @@ impl Game {
                     // no frame to stand on and keeps its old law —
                     // the count simply stops — so every pinned
                     // scenario stays exactly the picture it was.
-                    log::info!(
-                        "the last life is spent: the game hands him to the main menu"
-                    );
+                    log::info!("the last life is spent: the game hands him to the main menu");
                     self.world.sound.stop_music();
                     // The deflation's OWN tune goes with him, and the
                     // edge that would bring it back is cleared: the
@@ -1200,12 +1158,12 @@ impl Game {
                     self.run = RunState::Playing;
                 }
             }
-            RunState::Playing | RunState::Deflating
-                if departing => self.run = RunState::LevelEnd { asked: false, film: None },
+            RunState::Playing | RunState::Deflating if departing => {
+                self.run = RunState::LevelEnd { asked: false, film: None }
+            }
             _ => {}
         }
     }
-
 }
 /// The lion being out: one of the lives the interface counts is spent and
 /// the next one starts again at the last spot he marked — the level's start
@@ -1223,13 +1181,7 @@ impl Game {
 /// the count simply stops, and the log says so.
 /// Both ways out of a life are this one law: running out of energy, and
 /// falling past the level's line. A pit is not free in this level.
-fn lose_a_life(
-    lives: &mut u32,
-    lion: &mut Lion,
-    at: (f32, f32),
-    cause: &str,
-    deflate_ticks: i64,
-) {
+fn lose_a_life(lives: &mut u32, lion: &mut Lion, at: (f32, f32), cause: &str, deflate_ticks: i64) {
     if *lives == 0 {
         log::warn!(
             "the lion is {cause} with no lives left: the count stops here; \
@@ -1348,15 +1300,7 @@ fn step_animal_throws(
         let (hx, hy) = c.throwing_hand();
         let id = *next_id;
         *next_id += 1;
-        thrown.push(Thrown::aimed_at(
-            record,
-            (hx, hy),
-            c.facing,
-            c.throw_aim(),
-            id,
-            c.src_index,
-            c.attack_damage(),
-        ));
+        thrown.push(Thrown::aimed_at(record, (hx, hy), c.facing, c.throw_aim(), id, c.src_index, c.attack_damage()));
         let (ax, ay) = c.throw_aim();
         log::info!(
             "the {} at ({:.0},{:.0}) throws what its own record carries: a {} leaves it at \
@@ -1416,10 +1360,7 @@ fn step_machinery(
     }
     if !new_faces.is_empty() {
         terrain.add_walls(&new_faces);
-        log::info!(
-            "the seated stones are part of the rock now: {} faces added",
-            new_faces.len()
-        );
+        log::info!("the seated stones are part of the rock now: {} faces added", new_faces.len());
     }
     let mut changed = false;
     for f in falls.iter_mut() {
@@ -1467,11 +1408,7 @@ fn lake_answers_what_it_held(
     balloons.append(waiting_balloons);
     balloons.sort_by_key(|b| b.src_index);
     hidden.retain(|i| !let_go.contains(i) && !free.contains(i));
-    log::info!(
-        "the water is gone: {} creatures and {} balloons come out of it",
-        let_go.len(),
-        free.len()
-    );
+    log::info!("the water is gone: {} creatures and {} balloons come out of it", let_go.len(), free.len());
 }
 
 /// The drawn art box of one frame at a placement — the exact geometry
@@ -1496,14 +1433,7 @@ fn frame_box(
 fn creature_states(creatures: &[Creature], objects: &[ll_cook::manifest::PlacedObject]) -> String {
     creatures
         .iter()
-        .map(|c| {
-            format!(
-                "{}@({:.0},{:.0})",
-                objects[c.src_index].kind.to_lowercase(),
-                c.x,
-                c.y
-            )
-        })
+        .map(|c| format!("{}@({:.0},{:.0})", objects[c.src_index].kind.to_lowercase(), c.x, c.y))
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -1512,17 +1442,11 @@ fn creature_states(creatures: &[Creature], objects: &[ll_cook::manifest::PlacedO
 /// `None` for the world, and for any plane that moves with the world.
 fn rides_a_plane(layers: &[BakedLayer], obj: &PlacedObject) -> Option<usize> {
     let z = obj.plane?;
-    layers
-        .get(z)
-        .filter(|l| l.scroll != [100, 100])
-        .map(|_| z)
+    layers.get(z).filter(|l| l.scroll != [100, 100]).map(|_| z)
 }
 /// What a placement is called, for the log.
 fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
-    objects.get(src_index).map_or_else(
-        || "creature".to_string(),
-        |o| o.kind.to_lowercase(),
-    )
+    objects.get(src_index).map_or_else(|| "creature".to_string(), |o| o.kind.to_lowercase())
 }
 
 /// What an animal leaves behind when it is ended on the spot: the
@@ -1582,9 +1506,7 @@ pub(crate) fn attached_pictures<'a>(
         .objects
         .iter()
         .enumerate()
-        .filter(move |(_, o)| {
-            o.attached_to == Some(parent.pos) && o.kind.eq_ignore_ascii_case("PICT")
-        })
+        .filter(move |(_, o)| o.attached_to == Some(parent.pos) && o.kind.eq_ignore_ascii_case("PICT"))
 }
 
 /// The box a placement's own picture covers in the world. `pos` is the
@@ -1597,10 +1519,7 @@ pub(crate) fn object_picture_box(manifest: &Manifest, obj: &PlacedObject) -> Opt
     let anim = obj.anims.first()?;
     let sheet = manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
     let f = sheet.frames.get(anim.frame as usize)?;
-    let (left, top) = (
-        obj.pos.x as f32 - f.source_anchor.x as f32,
-        obj.pos.y as f32 - f.source_anchor.y as f32,
-    );
+    let (left, top) = (obj.pos.x as f32 - f.source_anchor.x as f32, obj.pos.y as f32 - f.source_anchor.y as f32);
     Some((left, top, left + f.w as f32, top + f.h as f32))
 }
 
@@ -1615,12 +1534,7 @@ fn take_presses(
     use_key: &mut bool,
     throw_key: &mut bool,
 ) -> (bool, bool, bool, bool) {
-    (
-        std::mem::take(jump),
-        std::mem::take(equip),
-        std::mem::take(use_key),
-        std::mem::take(throw_key),
-    )
+    (std::mem::take(jump), std::mem::take(equip), std::mem::take(use_key), std::mem::take(throw_key))
 }
 
 impl ApplicationHandler for Game {
@@ -1634,12 +1548,7 @@ impl ApplicationHandler for Game {
         }
     }
 
-    fn window_event(
-        &mut self,
-        event_loop: &ActiveEventLoop,
-        _id: WindowId,
-        event: WindowEvent,
-    ) {
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::KeyboardInput { event, .. } => self.on_key(&event, event_loop),
@@ -1717,9 +1626,7 @@ pub fn run() -> std::process::ExitCode {
         // ./assets_cooked/zaria-01` keeps the chain its proper
         // spelling always had; a tree with no catalog to read answers
         // as it always did — the level loads and the chain has no next.
-        args.slug = levels::Catalog::load()
-            .ok()
-            .and_then(|c| levels::slug_of(&c, &bundle).map(str::to_owned));
+        args.slug = levels::Catalog::load().ok().and_then(|c| levels::slug_of(&c, &bundle).map(str::to_owned));
     }
     if let Some(path) = &args.shot
         && args.frames.is_none()
@@ -1758,20 +1665,16 @@ pub fn run() -> std::process::ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::entities::level_balloons;
+    use crate::follow::FollowCam;
     use crate::level_build::{level_falls, split_in_the_water};
     use crate::present::plane_shift;
-    use crate::follow::FollowCam;
-    use crate::entities::{level_balloons};
     use std::path::Path;
 
     /// The shipped catalog's one entry: what a started run stands on,
     /// named the way the catalog names it (slug, name, bundle).
     fn zaria_01() -> levels::Level {
-        levels::Level {
-            slug: "zaria-01".into(),
-            name: "ZARIA.01".into(),
-            path: "assets_cooked/zaria-01".into(),
-        }
+        levels::Level { slug: "zaria-01".into(), name: "ZARIA.01".into(), path: "assets_cooked/zaria-01".into() }
     }
 
     /// The rule itself: an authored row outranks everything; the fruit
@@ -1779,14 +1682,8 @@ mod tests {
     /// silent as the level left it.
     #[test]
     fn a_pickup_asks_the_levels_own_sound_for_that_object() {
-        assert!(matches!(
-            pickup_sound(ItemKind::Pickaxe, Some(10)),
-            Pickup::Authored(10)
-        ));
-        assert!(matches!(
-            pickup_sound(ItemKind::Coconut, None),
-            Pickup::Named("kokos.wav")
-        ));
+        assert!(matches!(pickup_sound(ItemKind::Pickaxe, Some(10)), Pickup::Authored(10)));
+        assert!(matches!(pickup_sound(ItemKind::Coconut, None), Pickup::Named("kokos.wav")));
         assert!(
             matches!(pickup_sound(ItemKind::Coconut, Some(10)), Pickup::Authored(10)),
             "a fruit placement that ever authors a row is heard, not the name"
@@ -1800,25 +1697,13 @@ mod tests {
         // press would work every stone the lion walks up to, and the
         // level's three stations are meant to cost three presses.
         let (mut jump, mut equip, mut use_key, mut throw_key) = (false, false, false, false);
-        assert_eq!(
-            (false, false, false, false),
-            take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key)
-        );
+        assert_eq!((false, false, false, false), take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key));
         jump = true;
         use_key = true;
         throw_key = true;
-        assert_eq!(
-            (true, false, true, true),
-            take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key)
-        );
-        assert_eq!(
-            (false, false, false, false),
-            take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key)
-        );
-        assert_eq!(
-            (false, false, false, false),
-            take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key)
-        );
+        assert_eq!((true, false, true, true), take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key));
+        assert_eq!((false, false, false, false), take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key));
+        assert_eq!((false, false, false, false), take_presses(&mut jump, &mut equip, &mut use_key, &mut throw_key));
     }
 
     /// The cooked level, read the way the game reads it: a crown's
@@ -1826,8 +1711,7 @@ mod tests {
     /// test reads that record off the shipped bundle.
     fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
     /// P4's data path, pinned at the shipped bundle: the level RECORDS
@@ -1848,10 +1732,7 @@ mod tests {
         );
         assert_eq!(m.level.death_line, 1200, "700-tall world + the level's 500 below");
         let band = m.gameplay.climb_pace_min..=m.gameplay.climb_pace_max;
-        assert!(
-            band.contains(&31.0) && band.contains(&58.8),
-            "the level's ladder and rope climbs are still climbs"
-        );
+        assert!(band.contains(&31.0) && band.contains(&58.8), "the level's ladder and rope climbs are still climbs");
     }
 
     /// A stone that has come to rest is part of the rock, not only a
@@ -1882,18 +1763,9 @@ mod tests {
         // Walking into a WAITING stone is not stopped: `A_STOP` and `A_GO`
         // carry no SOLID word, so in the original neither is a body.
         let first = &boulders[0];
-        assert!(
-            first.side_walls(&m.objects[first.src_index]).is_none(),
-            "a held stone presents no faces"
-        );
+        assert!(first.side_walls(&m.objects[first.src_index]).is_none(), "a held stone presents no faces");
         assert_eq!(
-            terrain.wall_ahead(
-                first.x - 80.0,
-                first.x - 50.0,
-                BODY_HALF,
-                first.foot_y - BODY_TOP,
-                first.foot_y
-            ),
+            terrain.wall_ahead(first.x - 80.0, first.x - 50.0, BODY_HALF, first.foot_y - BODY_TOP, first.foot_y),
             None,
             "and nothing in the level stops him there yet"
         );
@@ -1905,42 +1777,20 @@ mod tests {
         // Worked loose and left to the machinery: the same pass that
         // makes its top ground adds its faces.
         for _ in 0..(40.0 / PHYS_DT) as u32 {
-            step_machinery(
-                &mut boulders,
-                &mut Vec::new(),
-                &mut None,
-                0.0,
-                &mut terrain,
-                &m,
-                world_h,
-            );
+            step_machinery(&mut boulders, &mut Vec::new(), &mut None, 0.0, &mut terrain, &m, world_h);
         }
         for b in &boulders {
             let obj = &m.objects[b.src_index];
-            let faces = b
-                .side_walls(obj)
-                .unwrap_or_else(|| panic!("the route ends in its notch: x={}", b.x));
+            let faces = b.side_walls(obj).unwrap_or_else(|| panic!("the route ends in its notch: x={}", b.x));
             assert_eq!(faces.len(), 2, "both of its sides");
-            assert!(
-                faces.iter().all(|w| (w.bottom - b.foot_y).abs() < 0.01),
-                "each face runs down to its feet"
-            );
+            assert!(faces.iter().all(|w| (w.bottom - b.foot_y).abs() < 0.01), "each face runs down to its feet");
             // Walking at its side, on the ground it stands on, he is
             // stopped AT the face rather than walking through the rock.
             let got = terrain
-                .wall_ahead(
-                    b.x - 80.0,
-                    b.x - 50.0,
-                    BODY_HALF,
-                    b.foot_y - BODY_TOP,
-                    b.foot_y,
-                )
+                .wall_ahead(b.x - 80.0, b.x - 50.0, BODY_HALF, b.foot_y - BODY_TOP, b.foot_y)
                 .expect("the stone in front of him is in his way");
             let left = b.x - b.w / 2.0;
-            assert!(
-                (got - left).abs() < 0.01,
-                "stopped at the face at {left:.0}, not {got:.0}"
-            );
+            assert!((got - left).abs() < 0.01, "stopped at the face at {left:.0}, not {got:.0}");
             // Standing on its top he is not inside its own band: the face
             // starts AT the top, so he walks across and off the edge.
             let top = b.foot_y - b.h;
@@ -1963,16 +1813,9 @@ mod tests {
         let m = zaria();
         let balloons = level_balloons(&m.objects);
         // The one east of the three rolling stones, at (1542,272).
-        let east = balloons
-            .iter()
-            .find(|b| b.x > 1500.0 && b.y < 300.0)
-            .expect("the one past the rolling stones");
+        let east = balloons.iter().find(|b| b.x > 1500.0 && b.y < 300.0).expect("the one past the rolling stones");
         let picture = object_picture_box(&m, &m.objects[east.src_index]).expect("its picture");
-        assert_eq!(
-            (picture.2 - picture.0, picture.3 - picture.1),
-            (24.0, 49.0),
-            "a box he can be inside, not a point"
-        );
+        assert_eq!((picture.2 - picture.0, picture.3 - picture.1), (24.0, 49.0), "a box he can be inside, not a point");
 
         // The level's ground, read at its columns, says the authored
         // point is met by nothing: no surface of this level runs
@@ -1980,10 +1823,7 @@ mod tests {
         // floor 400 px below.
         let (px, py) = (east.x + 10.0, east.y + 10.0);
         let at_point = ground_at(&m, px);
-        assert!(
-            at_point.iter().all(|y| (y - py).abs() > 60.0),
-            "nothing stands at the point: {at_point:?}"
-        );
+        assert!(at_point.iter().all(|y| (y - py).abs() > 60.0), "nothing stands at the point: {at_point:?}");
         // …and the surface the PICTURE hangs under ends one body's
         // height above its top: the ledge at (1402..1546, y≈231),
         // whose east end is 4 px inside the picture's own column.
@@ -1994,10 +1834,7 @@ mod tests {
             .filter(|y| *y < picture.1)
             .max_by(|a, b| a.total_cmp(b))
             .expect("the ledge it hangs under");
-        assert!(
-            picture.1 - ledge <= 41.0,
-            "the drop off the ledge lands inside the picture: ledge {ledge}"
-        );
+        assert!(picture.1 - ledge <= 41.0, "the drop off the ledge lands inside the picture: ledge {ledge}");
     }
 
     /// The y of every ground segment of the level that runs across one
@@ -2052,27 +1889,16 @@ mod tests {
     /// objects (`pict_plan*`) and its leaf clusters (`pict_lisc0`).
     #[test]
     fn painted_scenery_drops_out_but_every_interactable_stays() {
-        let placed = |kind: &str| ll_cook::manifest::PlacedObject {
-            kind: kind.into(),
-            ..palm_at(0, [(0, 0), (1, 0)])
-        };
+        let placed = |kind: &str| ll_cook::manifest::PlacedObject { kind: kind.into(), ..palm_at(0, [(0, 0), (1, 0)]) };
         for kind in ["PICT", "ANIBACK", "ANITAB"] {
             assert!(is_decor(&placed(kind)), "{kind} is painted scenery");
         }
         for kind in [
-            "PALMA",    // the pond platforms, and the fruit hangs on them
-            "KORONA",   // a crown line: ground
-            "WODA",     // the swimmers' lane
-            "POCISK",
-            "GRABOBJ",
-            "KAMIEN",
-            "GWIAZDKI", // a pickup's own sparkles
-            "DRABINKA",
-            "LINA",
-            "KATAPULT",
-            "LICHA",
-            "RYBA",
-            "PAJAK",
+            "PALMA",  // the pond platforms, and the fruit hangs on them
+            "KORONA", // a crown line: ground
+            "WODA",   // the swimmers' lane
+            "POCISK", "GRABOBJ", "KAMIEN", "GWIAZDKI", // a pickup's own sparkles
+            "DRABINKA", "LINA", "KATAPULT", "LICHA", "RYBA", "PAJAK",
         ] {
             assert!(!is_decor(&placed(kind)), "{kind} belongs to the gameplay");
         }
@@ -2128,10 +1954,7 @@ mod tests {
         // The drift itself, on the mid plan's authored 85/66.
         let cam = FollowCam::new(1700.0, 640.0, 340.0, 250.0, 2240.0, 700.0);
         let (dx, dy) = plane_shift(&m.layers[1], &cam);
-        assert!(
-            (dx - cam.left * 0.15).abs() < 0.01,
-            "the mid plan lags the camera by 15% sideways"
-        );
+        assert!((dx - cam.left * 0.15).abs() < 0.01, "the mid plan lags the camera by 15% sideways");
         assert!((dy - cam.top * 0.34).abs() < 0.01, "and by 34% up and down");
         // Composed: screen position = authored - 0.85·camera, the law
         // the reference build reads off the film for this one object.
@@ -2151,18 +1974,11 @@ mod tests {
     fn the_draw_order_puts_scenery_behind_and_keeps_authored_order() {
         let m = zaria();
         let back = m.objects.iter().filter(|o| is_backdrop(o)).count();
-        assert!(
-            back > 0 && back < m.objects.len(),
-            "the real bundle has scenery and actors both"
-        );
+        assert!(back > 0 && back < m.objects.len(), "the real bundle has scenery and actors both");
         let order = draw_order(&m.objects);
         let mut same = order.clone();
         same.sort();
-        assert_eq!(
-            same,
-            (0..m.objects.len()).collect::<Vec<usize>>(),
-            "one entry per placement"
-        );
+        assert_eq!(same, (0..m.objects.len()).collect::<Vec<usize>>(), "one entry per placement");
         let flags: Vec<bool> = order.iter().map(|&i| is_backdrop(&m.objects[i])).collect();
         let cut = flags.iter().position(|b| !*b).expect("an interactive placement");
         assert!(
@@ -2223,10 +2039,7 @@ mod tests {
         game.world.lives = 0;
         game.run = RunState::Deflating;
         game.sync_run_state();
-        assert!(
-            matches!(game.run, RunState::Menu(_)),
-            "losing ALL lives brings up the MAIN MENU"
-        );
+        assert!(matches!(game.run, RunState::Menu(_)), "losing ALL lives brings up the MAIN MENU");
         // And the measured half of the law: a run with a step target
         // frames no menu — the count simply stops and the run goes on.
         let Ok(renderer) = pollster::block_on(Renderer::new()) else {
@@ -2238,10 +2051,7 @@ mod tests {
         measured.world.lives = 0;
         measured.run = RunState::Deflating;
         measured.sync_run_state();
-        assert!(
-            matches!(measured.run, RunState::Playing),
-            "a measured run keeps its old honest half"
-        );
+        assert!(matches!(measured.run, RunState::Playing), "a measured run keeps its old honest half");
     }
 
     /// The frame belongs to the game starting itself and to nothing
@@ -2252,9 +2062,7 @@ mod tests {
     #[test]
     fn only_the_game_starting_itself_opens_with_the_frame() {
         let framed = |extra: &[&str]| {
-            opens_with_the_frame(&Args::parse_from(
-                std::iter::once("ll-game").chain(extra.iter().copied()),
-            ))
+            opens_with_the_frame(&Args::parse_from(std::iter::once("ll-game").chain(extra.iter().copied())))
         };
         assert!(framed(&[]), "a bare launch is the game starting itself");
         for aimed in [
@@ -2305,29 +2113,15 @@ mod tests {
         let waiting: Vec<(i32, i32)> = wet.iter().map(|b| (b.x as i32, b.y as i32)).collect();
         assert_eq!(waiting, vec![(1270, 460), (990, 608)], "in the water, they wait");
         assert_eq!(dry.len(), 4, "the four that hang in the air hang there");
-        assert_eq!(
-            hidden.len(),
-            waiting.len(),
-            "and the object pipeline is told to stop drawing them"
-        );
+        assert_eq!(hidden.len(), waiting.len(), "and the object pipeline is told to stop drawing them");
         // The supply is cut: the water lets go of what it held, in the
         // level's own order, and their placements draw again.
         let mut balloons = dry;
         let mut waiting = wet;
-        lake_answers_what_it_held(
-            &mut Vec::new(),
-            &mut Vec::new(),
-            &mut balloons,
-            &mut waiting,
-            &mut hidden,
-        );
+        lake_answers_what_it_held(&mut Vec::new(), &mut Vec::new(), &mut balloons, &mut waiting, &mut hidden);
         assert_eq!(balloons.len(), 6, "all six are hanging again");
         assert!(waiting.is_empty(), "nothing is left waiting");
         assert!(hidden.is_empty(), "and nothing is left hidden");
-        assert!(
-            balloons.windows(2).all(|w| w[0].src_index < w[1].src_index),
-            "in the level's own order"
-        );
+        assert!(balloons.windows(2).all(|w| w[0].src_index < w[1].src_index), "in the level's own order");
     }
-
 }

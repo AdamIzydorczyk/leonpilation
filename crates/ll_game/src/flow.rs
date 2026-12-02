@@ -51,25 +51,15 @@ impl Game {
         // position — so no second prefix here)
         let launch = Launch::resolve(&args).map_err(|e| anyhow::anyhow!("{e}"))?;
         let mut app = App::new(event_loop, args, &launch)?;
-        let script = app
-            .args
-            .script
-            .as_deref()
-            .map(Script::parse)
-            .transpose()
-            .map_err(|e| anyhow::anyhow!("--script: {e}"))?;
+        let script =
+            app.args.script.as_deref().map(Script::parse).transpose().map_err(|e| anyhow::anyhow!("--script: {e}"))?;
         // The launch's rebindings replace the keys of the actions
         // they name, whole; every action they never mention keeps
         // the shipped binding (`keymap`).
         if !launch.rebindings.is_empty() {
-            app.keys
-                .rebind(launch.rebindings.clone())
-                .map_err(|e| anyhow::anyhow!("config: {e}"))?;
+            app.keys.rebind(launch.rebindings.clone()).map_err(|e| anyhow::anyhow!("config: {e}"))?;
         }
-        let renderer = app
-            .renderer
-            .as_mut()
-            .ok_or_else(|| anyhow::anyhow!("init: App::new first"))?;
+        let renderer = app.renderer.as_mut().ok_or_else(|| anyhow::anyhow!("init: App::new first"))?;
         if framed {
             self.app = app;
             self.script = script;
@@ -129,11 +119,10 @@ impl Game {
         // the bundle was opened with. A run with no slug is a raw
         // `--assets` bundle the catalog does not list: no place in the
         // order, so no next.
-        let next = self.app.args.slug.as_deref().and_then(|slug| {
-            levels::Catalog::load()
-                .ok()
-                .and_then(|catalog| levels::next(&catalog, slug).cloned())
-        });
+        let next =
+            self.app.args.slug.as_deref().and_then(|slug| {
+                levels::Catalog::load().ok().and_then(|catalog| levels::next(&catalog, slug).cloned())
+            });
         match next {
             Some(level) if self.start_level(&level) => {}
             // No next, or a next that would not load: the menu,
@@ -151,14 +140,12 @@ impl Game {
         matches!(self.run, RunState::LevelEnd { .. })
     }
 
-
     /// Whether this launch may frame the game with films: only a
     /// start of the game itself. A `--script` or `--steps` run is a
     /// measurement of the level — its pinned pictures must not move
     /// — unless the hidden `--films-always` asks for the chain.
     pub(crate) fn plays_films(&self) -> bool {
-        self.app.args.films_always
-            || (self.app.args.script.is_none() && self.app.args.steps.is_none())
+        self.app.args.films_always || (self.app.args.script.is_none() && self.app.args.steps.is_none())
     }
 
     /// Stand the GAME's boot screens in front of the window: the
@@ -196,10 +183,7 @@ impl Game {
                     continue;
                 }
             };
-            let name = path
-                .file_stem()
-                .map(|s| s.to_string_lossy().to_lowercase())
-                .unwrap_or_default();
+            let name = path.file_stem().map(|s| s.to_string_lossy().to_lowercase()).unwrap_or_default();
             let Ok(stream) = is::Stream::parse(&bytes) else {
                 log::warn!("the boot screen {} does not parse: passing", path.display());
                 continue;
@@ -241,8 +225,7 @@ impl Game {
             _ => None,
         };
         if let Some(rgba) = rgba
-            && let (Some(renderer), Some((tex, _, _))) =
-                (self.app.renderer.as_mut(), self.app.film_tex)
+            && let (Some(renderer), Some((tex, _, _))) = (self.app.renderer.as_mut(), self.app.film_tex)
         {
             renderer.update_rgba(tex, &rgba);
         }
@@ -250,11 +233,9 @@ impl Game {
             RunState::BootScreens { film, .. } => film.as_ref().is_some_and(|p| p.finished()),
             _ => false,
         };
-        let (Some(window), Some(surface), Some((tex, w, h))) = (
-            self.app.window.clone(),
-            &self.app.surface,
-            self.app.film_tex,
-        ) else {
+        let (Some(window), Some(surface), Some((tex, w, h))) =
+            (self.app.window.clone(), &self.app.surface, self.app.film_tex)
+        else {
             return;
         };
         let size = window.inner_size();
@@ -263,30 +244,16 @@ impl Game {
         let [x, y, dw, dh] = films::fit(w as f32, h as f32, sw, sh);
         let mut sprites: Vec<Sprite> = Vec::new();
         if let Some(black) = self.app.black_tex {
-            sprites.push(Sprite {
-                tex: black,
-                src: [0, 0, 1, 1],
-                dst: [0.0, 0.0, sw, sh],
-                mode: SpriteMode::Normal,
-            });
+            sprites.push(Sprite { tex: black, src: [0, 0, 1, 1], dst: [0.0, 0.0, sw, sh], mode: SpriteMode::Normal });
         }
-        sprites.push(Sprite {
-            tex,
-            src: [0, 0, w as u32, h as u32],
-            dst: [x, y, dw, dh],
-            mode: SpriteMode::Normal,
-        });
+        sprites.push(Sprite { tex, src: [0, 0, w as u32, h as u32], dst: [x, y, dw, dh], mode: SpriteMode::Normal });
         if let Some(renderer) = self.app.renderer.as_mut() {
             match renderer.begin_frame(surface) {
                 Ok(frame) => {
                     renderer.draw_to_window(&frame, &rect, &camera, &sprites);
                     renderer.end_frame(frame);
                 }
-                Err(
-                    FrameUnavailable::Outdated
-                    | FrameUnavailable::Lost
-                    | FrameUnavailable::Skipped,
-                ) => {}
+                Err(FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped) => {}
             }
         }
         if over {
@@ -331,11 +298,7 @@ impl Game {
         let entries: Vec<menu::Entry> = catalog
             .levels
             .iter()
-            .map(|l| menu::Entry {
-                slug: l.slug.clone(),
-                name: l.name.clone(),
-                bundle: l.path.clone(),
-            })
+            .map(|l| menu::Entry { slug: l.slug.clone(), name: l.name.clone(), bundle: l.path.clone() })
             .collect();
         // The card path is the level's own word (its manifest names
         // it), read here without loading any level.
@@ -346,9 +309,7 @@ impl Game {
                     Ok(t) => t,
                     Err(_) => return None,
                 };
-                let png = ron::from_str::<Manifest>(&manifest)
-                    .ok()
-                    .and_then(|m| m.title.map(|t| t.png))?;
+                let png = ron::from_str::<Manifest>(&manifest).ok().and_then(|m| m.title.map(|t| t.png))?;
                 let img = match image::open(e.bundle.join(&png)) {
                     Ok(i) => i.to_rgba8(),
                     Err(_) => return None,
@@ -358,10 +319,7 @@ impl Game {
                 Some((renderer.upload_rgba(&format!("menu-{}", e.slug), w, h, &img.into_raw()), w, h))
             })
             .collect();
-        log::info!(
-            "the game's menu: {}",
-            entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>().join(", ")
-        );
+        log::info!("the game's menu: {}", entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>().join(", "));
         self.run = RunState::Menu(MenuFrame { entries, cards, cursor: 0, held: 0.0 });
     }
 
@@ -388,12 +346,7 @@ impl Game {
         let camera = Camera::new(0.0, 0.0, sw, sh);
         let mut sprites: Vec<Sprite> = Vec::new();
         if let Some(black) = self.app.black_tex {
-            sprites.push(Sprite {
-                tex: black,
-                src: [0, 0, 1, 1],
-                dst: [0.0, 0.0, sw, sh],
-                mode: SpriteMode::Normal,
-            });
+            sprites.push(Sprite { tex: black, src: [0, 0, 1, 1], dst: [0.0, 0.0, sw, sh], mode: SpriteMode::Normal });
             if let Some(e) = m.entries.get(m.cursor) {
                 log::trace!("the menu stands on {}", e.name);
             }
@@ -421,12 +374,7 @@ impl Game {
             let [x, y, dw, bh] = band;
             let t = (sh * 0.004).max(2.0);
             for yy in [y, y + bh - t] {
-                sprites.push(Sprite {
-                    tex: black,
-                    src: [0, 0, 1, 1],
-                    dst: [x, yy, dw, t],
-                    mode: SpriteMode::Normal,
-                });
+                sprites.push(Sprite { tex: black, src: [0, 0, 1, 1], dst: [x, yy, dw, t], mode: SpriteMode::Normal });
             }
         }
         match renderer.begin_frame(surface) {
@@ -434,9 +382,7 @@ impl Game {
                 renderer.draw_to_window(&frame, &rect, &camera, &sprites);
                 renderer.end_frame(frame);
             }
-            Err(
-                FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped,
-            ) => {}
+            Err(FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped) => {}
         }
     }
 
@@ -517,11 +463,7 @@ impl Game {
     /// comes down on its beat or on any key, and the level's tune
     /// comes up with it gone, exactly as with a film.
     pub(crate) fn show_title(&mut self) {
-        let Some(png) = self.world.level
-            .as_ref()
-            .and_then(|l| l.manifest.title.as_ref())
-            .map(|t| t.png.clone())
-        else {
+        let Some(png) = self.world.level.as_ref().and_then(|l| l.manifest.title.as_ref()).map(|t| t.png.clone()) else {
             log::info!("no title card in the bundle: the game opens unframed");
             return;
         };
@@ -556,33 +498,18 @@ impl Game {
             return;
         };
         let size = window.inner_size();
-        let (rect, (sw, sh)) = frame_for(
-            whole_level(&self.app.args, self.world.level.as_ref()),
-            self.app.zoom,
-            size.width,
-            size.height,
-        );
+        let (rect, (sw, sh)) =
+            frame_for(whole_level(&self.app.args, self.world.level.as_ref()), self.app.zoom, size.width, size.height);
         let [x, y, dw, dh] = films::fit(w as f32, h as f32, sw, sh);
         let camera = Camera::new(0.0, 0.0, sw, sh);
         // BLACK first, the whole picture: the card's own screen is a
         // black one, and the band this picture's shape leaves beside
         // the card belongs to that screen, not to the level underneath.
-        let card = Sprite {
-            tex,
-            src: [0, 0, w, h],
-            dst: [x, y, dw, dh],
-            mode: SpriteMode::Normal,
-        };
+        let card = Sprite { tex, src: [0, 0, w, h], dst: [x, y, dw, dh], mode: SpriteMode::Normal };
         let sprites: Vec<Sprite> = match self.app.black_tex {
-            Some(black) => vec![
-                Sprite {
-                    tex: black,
-                    src: [0, 0, 1, 1],
-                    dst: [0.0, 0.0, sw, sh],
-                    mode: SpriteMode::Normal,
-                },
-                card,
-            ],
+            Some(black) => {
+                vec![Sprite { tex: black, src: [0, 0, 1, 1], dst: [0.0, 0.0, sw, sh], mode: SpriteMode::Normal }, card]
+            }
             None => vec![card],
         };
         match renderer.begin_frame(surface) {
@@ -590,9 +517,7 @@ impl Game {
                 renderer.draw_to_window(&frame, &rect, &camera, &sprites);
                 renderer.end_frame(frame);
             }
-            Err(
-                FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped,
-            ) => {}
+            Err(FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped) => {}
         }
         if over {
             self.finish_title("has been read");
@@ -617,7 +542,9 @@ impl Game {
     /// presentation in the window, and let the player's clock run.
     /// The level's tune stands down while the film speaks.
     pub(crate) fn start_film(&mut self, role: &str) {
-        let Some(file) = self.world.level
+        let Some(file) = self
+            .world
+            .level
             .as_ref()
             .and_then(|l| l.manifest.films.iter().find(|f| f.role == role))
             .map(|f| f.file.clone())
@@ -640,15 +567,8 @@ impl Game {
             return;
         };
         let name = file.rsplit('/').next().unwrap_or(&file).trim_end_matches(".is").to_owned();
-        let secs: f64 = movie
-            .frames
-            .iter()
-            .map(|p| u64::from(p.hold.max(1)) as f64 / 70.0)
-            .sum();
-        log::info!(
-            "the film {name} starts: {} presentations over {secs:.1} s of film",
-            movie.frames.len(),
-        );
+        let secs: f64 = movie.frames.iter().map(|p| u64::from(p.hold.max(1)) as f64 / 70.0).sum();
+        log::info!("the film {name} starts: {} presentations over {secs:.1} s of film", movie.frames.len(),);
         self.world.sound.stop_music();
         if !self.app.args.mute {
             self.world.sound.play_film(&name, &movie.audio, movie.channels);
@@ -686,8 +606,7 @@ impl Game {
         let RunState::LevelEnd { film, .. } = &mut self.run else { return };
         if let Some(player) = film.as_mut()
             && let Some(rgba) = player.next_rgba()
-            && let (Some(renderer), Some((tex, _, _))) =
-                (&mut self.app.renderer, self.app.film_tex)
+            && let (Some(renderer), Some((tex, _, _))) = (&mut self.app.renderer, self.app.film_tex)
         {
             renderer.update_rgba(tex, &rgba);
         }
@@ -702,28 +621,17 @@ impl Game {
             return;
         };
         let size = window.inner_size();
-        let (rect, (sw, sh)) = frame_for(
-            whole_level(&self.app.args, self.world.level.as_ref()),
-            self.app.zoom,
-            size.width,
-            size.height,
-        );
+        let (rect, (sw, sh)) =
+            frame_for(whole_level(&self.app.args, self.world.level.as_ref()), self.app.zoom, size.width, size.height);
         let [x, y, dw, dh] = films::fit(w as f32, h as f32, sw, sh);
         let camera = Camera::new(0.0, 0.0, sw, sh);
-        let sprites = [Sprite {
-            tex,
-            src: [0, 0, w as u32, h as u32],
-            dst: [x, y, dw, dh],
-            mode: SpriteMode::Normal,
-        }];
+        let sprites = [Sprite { tex, src: [0, 0, w as u32, h as u32], dst: [x, y, dw, dh], mode: SpriteMode::Normal }];
         match renderer.begin_frame(surface) {
             Ok(frame) => {
                 renderer.draw_to_window(&frame, &rect, &camera, &sprites);
                 renderer.end_frame(frame);
             }
-            Err(
-                FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped,
-            ) => {}
+            Err(FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped) => {}
         }
         if over {
             self.finish_film("ended");
@@ -752,19 +660,15 @@ impl Game {
 mod tests {
     use super::*;
 
-    use std::path::Path;
-    use ll_render::Renderer;
-    use clap::Parser;
     use crate::config::{Args, Audio};
+    use clap::Parser;
+    use ll_render::Renderer;
+    use std::path::Path;
 
     /// The shipped catalog's one entry: the level a started run
     /// stands on, named the way the catalog names it.
     fn zaria_01() -> levels::Level {
-        levels::Level {
-            slug: "zaria-01".into(),
-            name: "ZARIA.01".into(),
-            path: "assets_cooked/zaria-01".into(),
-        }
+        levels::Level { slug: "zaria-01".into(), name: "ZARIA.01".into(), path: "assets_cooked/zaria-01".into() }
     }
     /// The menu is the catalog (P5 task 2, the catalog law): the
     /// rows are exactly the listed levels — names, bundles, cards —
@@ -781,16 +685,14 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         std::env::set_current_dir(&root).expect("run from the workspace root");
         let catalog = levels::Catalog::load().expect("the shipped catalog loads");
-        let expected: Vec<(&str, &str)> =
-            catalog.levels.iter().map(|l| (l.slug.as_str(), l.name.as_str())).collect();
+        let expected: Vec<(&str, &str)> = catalog.levels.iter().map(|l| (l.slug.as_str(), l.name.as_str())).collect();
         let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
         game.app.renderer = Some(renderer);
         game.show_menu();
         let RunState::Menu(m) = &game.run else {
             panic!("a bare launch stands on the menu");
         };
-        let got: Vec<(&str, &str)> =
-            m.entries.iter().map(|e| (e.slug.as_str(), e.name.as_str())).collect();
+        let got: Vec<(&str, &str)> = m.entries.iter().map(|e| (e.slug.as_str(), e.name.as_str())).collect();
         assert_eq!(got, expected, "implemented means listed");
         assert!(m.cards.iter().all(|c| c.is_some()), "the shipped levels carry their own pictures");
         // And the cursor walks them (the `menu` law, on the real list):
@@ -840,10 +742,7 @@ mod tests {
         game.app.renderer = Some(renderer);
         assert!(game.start_level(&zaria_01()));
         game.level_chain_on();
-        assert!(
-            matches!(game.run, RunState::Menu(_)),
-            "no next in the catalog: the menu lists what CAN be played"
-        );
+        assert!(matches!(game.run, RunState::Menu(_)), "no next in the catalog: the menu lists what CAN be played");
         // And the menu it returns to still works: the same level the
         // run just finished stands there, startable again.
         game.start_selected();
@@ -863,17 +762,9 @@ mod tests {
         let dir = std::env::temp_dir().join("leo-bogus-boot-chain");
         std::fs::create_dir_all(&dir).expect("a temp data dir");
         std::fs::write(dir.join("LOGO.IS"), b"not a film").expect("write the bogus screen");
-        let mut game = Game::empty(Args::parse_from([
-            "ll-game",
-            "--mute",
-            "--data",
-            dir.to_str().unwrap(),
-        ]));
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute", "--data", dir.to_str().unwrap()]));
         game.start_boot_screens();
-        assert!(
-            matches!(game.run, RunState::Menu(_)),
-            "the unparseable screen is passed over and the menu stands"
-        );
+        assert!(matches!(game.run, RunState::Menu(_)), "the unparseable screen is passed over and the menu stands");
     }
     /// P3's Exit, made checkable: a level comes and goes while the
     /// window is nowhere in the picture. `World::load` asks a
@@ -889,11 +780,9 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
         // `--mute`: loading a level opens its sound bank like the
         // game does; a unit test has no business asking for a device.
-        let args =
-            Args::parse_from(["ll-game", "--assets", dir.to_str().unwrap(), "--mute"]);
-        let first =
-            World::load(&args, Launch::default().zoom, &Audio::default(), &mut renderer)
-                .expect("the level loads offscreen");
+        let args = Args::parse_from(["ll-game", "--assets", dir.to_str().unwrap(), "--mute"]);
+        let first = World::load(&args, Launch::default().zoom, &Audio::default(), &mut renderer)
+            .expect("the level loads offscreen");
         assert!(first.level.is_some() && first.lion.is_some() && first.terrain.is_some());
         assert!(!first.creatures.is_empty(), "the level's animals come with it");
         let animals = first.creatures.len();

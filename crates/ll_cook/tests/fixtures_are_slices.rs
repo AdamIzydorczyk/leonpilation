@@ -31,8 +31,7 @@ fn fixture_manifests() -> Vec<(std::path::PathBuf, FixtureManifest)> {
             continue;
         }
         let text = std::fs::read_to_string(&path).expect("reading the fixture manifest");
-        let manifest: FixtureManifest =
-            ron::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let manifest: FixtureManifest = ron::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         assert_eq!(
             manifest.format_version,
             ll_cook::extract::FIXTURES_VERSION,
@@ -58,8 +57,7 @@ fn every_fixture_is_the_record_its_manifest_claims() {
                 assert_eq!(ll_cook::sha256::hex(&bytes), slice.sha256, "{}: hash", slice.out);
             }
 
-            let Some(container) =
-                input(&format!("data/{}", source.container), &format!("LEO/{}", source.container))
+            let Some(container) = input(&format!("data/{}", source.container), &format!("LEO/{}", source.container))
             else {
                 eprintln!(
                     "skip: {} is not here, so its {} fixture slices are checked against their \
@@ -79,9 +77,9 @@ fn every_fixture_is_the_record_its_manifest_claims() {
             );
             for slice in &source.slices {
                 let end = slice.offset as usize + slice.bytes as usize;
-                let original = raw.get(slice.offset as usize..end).unwrap_or_else(|| {
-                    panic!("{}: nothing at {}..{end}", source.container, slice.offset)
-                });
+                let original = raw
+                    .get(slice.offset as usize..end)
+                    .unwrap_or_else(|| panic!("{}: nothing at {}..{end}", source.container, slice.offset));
                 let here = std::fs::read(dir.join(&slice.out)).expect("the fixture file");
                 assert_eq!(
                     here, original,

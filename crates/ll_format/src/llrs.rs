@@ -88,11 +88,7 @@ impl<'a> Container<'a> {
         let actual = cur.u32()?;
         let data_start = HEADER_SIZE + SLOT_SIZE * capacity as usize;
         if data_start > bytes.len() {
-            return Err(FormatError::OutOfRange {
-                what: "data_start",
-                at: 8,
-                value: data_start as i64,
-            });
+            return Err(FormatError::OutOfRange { what: "data_start", at: 8, value: data_start as i64 });
         }
         let mut slots = Vec::new();
         for _ in 0..capacity {
@@ -131,18 +127,14 @@ impl<'a> Container<'a> {
 
     /// Case-insensitive lookup of a printable top-level key.
     pub fn find(&self, name: &str) -> Option<&Slot> {
-        self.slots
-            .iter()
-            .find(|s| s.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name)))
+        self.slots.iter().find(|s| s.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name)))
     }
 
     /// Payload bytes of a slot.
     pub fn payload(&self, slot: &Slot) -> Result<&'a [u8]> {
         let start = slot.data_off as usize;
         let end = start + slot.size as usize;
-        self.bytes
-            .get(start..end)
-            .ok_or(FormatError::OutOfRange { what: "slot payload", at: start, value: end as i64 })
+        self.bytes.get(start..end).ok_or(FormatError::OutOfRange { what: "slot payload", at: start, value: end as i64 })
     }
 
     /// Parse a nested index block (slot with id == 2) into its slot records.
@@ -170,18 +162,13 @@ impl<'a> Container<'a> {
         }
         let used_cnt = recs.iter().filter(|r| r.id != 0).count();
         if used_cnt != used as usize {
-            log::warn!(
-                "llrs block {:?}: header claims {used} used, {used_cnt} found",
-                slot.name
-            );
+            log::warn!("llrs block {:?}: header claims {used} used, {used_cnt} found", slot.name);
         }
         Ok(recs)
     }
 
     /// Find a printable record inside a nested block.
     pub fn block_find(&self, slot: &Slot, name: &str) -> Result<Option<Slot>> {
-        Ok(self.block(slot)?.into_iter().find(|r| {
-            r.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name))
-        }))
+        Ok(self.block(slot)?.into_iter().find(|r| r.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name))))
     }
 }

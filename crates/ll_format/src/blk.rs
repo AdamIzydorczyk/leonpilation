@@ -33,11 +33,7 @@ pub struct Blockade {
 
 /// The wall the record covers: `(x, top, bottom)`, sign-normalised.
 pub fn face(b: &Blockade) -> (i32, i32, i32) {
-    let (lo, hi) = if b.len < 0 {
-        (b.y + b.len, b.y)
-    } else {
-        (b.y, b.y + b.len)
-    };
+    let (lo, hi) = if b.len < 0 { (b.y + b.len, b.y) } else { (b.y, b.y + b.len) };
     (b.x, lo, hi)
 }
 
@@ -46,15 +42,9 @@ pub fn face(b: &Blockade) -> (i32, i32, i32) {
 /// loader gives (it reports nothing about a short file and reads no further).
 pub fn parse(text: &str) -> Result<Vec<Blockade>> {
     let mut numbers = numbers(text);
-    let count = numbers.next().ok_or(FormatError::Text {
-        line: 0,
-        reason: "no count header".into(),
-    })?;
+    let count = numbers.next().ok_or(FormatError::Text { line: 0, reason: "no count header".into() })?;
     if count < 0 {
-        return Err(FormatError::Text {
-            line: 0,
-            reason: format!("negative record count {count}"),
-        });
+        return Err(FormatError::Text { line: 0, reason: format!("negative record count {count}") });
     }
     // A short file keeps the zero the engine's record constructor wrote
     // for every number it never reached, exactly as its loader does.
@@ -94,11 +84,7 @@ impl Iterator for Numbers<'_> {
                     continue;
                 }
             };
-            let start = if bytes[self.at].is_ascii_digit() {
-                self.at
-            } else {
-                self.at + 1
-            };
+            let start = if bytes[self.at].is_ascii_digit() { self.at } else { self.at + 1 };
             let mut end = start;
             while end < bytes.len() && bytes[end].is_ascii_digit() {
                 end += 1;
@@ -138,10 +124,7 @@ mod tests {
         let walls = parse(" 2 100,300,50 \n 200\n400 \n").expect("a stream of numbers");
         assert_eq!(
             walls,
-            vec![
-                Blockade { x: 100, y: 300, len: 50 },
-                Blockade { x: 200, y: 400, len: 0 }
-            ],
+            vec![Blockade { x: 100, y: 300, len: 50 }, Blockade { x: 200, y: 400, len: 0 }],
             "two records, the second with no length"
         );
         assert!(parse("\n").is_err(), "no count is not a blokady file");

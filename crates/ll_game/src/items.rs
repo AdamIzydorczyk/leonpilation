@@ -115,10 +115,7 @@ impl WorldItem {
     /// halo — walking past it or brushing it mid-jump collects,
     /// passing fully below or leaping well above does not.
     fn touches(&self, lion_x: f32, lion_y: f32) -> bool {
-        lion_x > self.x - 22.0
-            && lion_x < self.x + 22.0
-            && lion_y > self.y - 34.0
-            && lion_y - 56.0 < self.y
+        lion_x > self.x - 22.0 && lion_x < self.x + 22.0 && lion_y > self.y - 34.0 && lion_y - 56.0 < self.y
     }
 
     /// Collect by the lion at `(x, y)`; returns true only on the
@@ -220,11 +217,7 @@ impl Inventory {
     /// (the starting kit is never lost, so in practice it always
     /// is), else the first thing in the kit.
     pub fn selected(&self) -> Option<ItemKind> {
-        if self.count(self.selected) > 0 {
-            Some(self.selected)
-        } else {
-            self.kit().first().copied()
-        }
+        if self.count(self.selected) > 0 { Some(self.selected) } else { self.kit().first().copied() }
     }
 
     /// Cycle to the next thing held (the player's equipment key).
@@ -258,12 +251,7 @@ pub fn group_siblings(objects: &[ll_cook::manifest::PlacedObject], idx: usize) -
     let Some(g) = objects[idx].group else {
         return Vec::new();
     };
-    objects
-        .iter()
-        .enumerate()
-        .filter(|(j, o)| *j != idx && o.group == Some(g))
-        .map(|(j, _)| j)
-        .collect()
+    objects.iter().enumerate().filter(|(j, o)| *j != idx && o.group == Some(g)).map(|(j, _)| j).collect()
 }
 
 /// The level's whole pickup set, read off its authored placements:
@@ -273,17 +261,14 @@ pub fn group_siblings(objects: &[ll_cook::manifest::PlacedObject], idx: usize) -
 pub fn authored_pickups(objects: &Manifest) -> Vec<WorldItem> {
     let mut out = Vec::new();
     for (i, o) in objects.objects.iter().enumerate() {
-        let kind = if o.kind.eq_ignore_ascii_case("POCISK")
-            && o.anims.iter().any(|a| a.sheet == "pocisk_kokos")
-        {
+        let kind = if o.kind.eq_ignore_ascii_case("POCISK") && o.anims.iter().any(|a| a.sheet == "pocisk_kokos") {
             ItemKind::Coconut
         } else if o.kind.eq_ignore_ascii_case("GRABOBJ") {
             match o.anims.first().and_then(|a| grabobj_kind(&a.sheet)) {
                 Some(k) => k,
                 None => {
                     if let Some(a) = o.anims.first() {
-                        log::warn!("unknown GRABOBJ art {} at ({},{}) — not pickable",
-                            a.sheet, o.pos.x, o.pos.y);
+                        log::warn!("unknown GRABOBJ art {} at ({},{}) — not pickable", a.sheet, o.pos.x, o.pos.y);
                     }
                     continue;
                 }
@@ -305,8 +290,7 @@ mod tests {
 
     fn zaria() -> Manifest {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let text = std::fs::read_to_string(dir.join("manifest.ron"))
-            .expect("cooked ZARIA.01 manifest (test needs it)");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
     }
 
@@ -322,16 +306,10 @@ mod tests {
         let fruit_authored = m
             .objects
             .iter()
-            .filter(|o| {
-                o.kind.eq_ignore_ascii_case("POCISK")
-                    && o.anims.iter().any(|a| a.sheet == "pocisk_kokos")
-            })
+            .filter(|o| o.kind.eq_ignore_ascii_case("POCISK") && o.anims.iter().any(|a| a.sheet == "pocisk_kokos"))
             .count();
         assert!(fruit_authored >= 10, "the map hangs real fruit");
-        assert_eq!(
-            items.iter().filter(|i| i.kind == ItemKind::Coconut).count(),
-            fruit_authored
-        );
+        assert_eq!(items.iter().filter(|i| i.kind == ItemKind::Coconut).count(), fruit_authored);
         for kind in [ItemKind::Stick, ItemKind::Pickaxe] {
             assert_eq!(
                 items.iter().filter(|i| i.kind == kind).count(),
@@ -464,12 +442,9 @@ mod tests {
     /// art they are: machete, packa (bag on a stick), stick, pickaxe.
     #[test]
     fn every_tool_maps_to_its_frame_in_the_belt() {
-        for (kind, frame) in [
-            (ItemKind::Machete, 0),
-            (ItemKind::Packa, 1),
-            (ItemKind::Stick, 2),
-            (ItemKind::Pickaxe, 3),
-        ] {
+        for (kind, frame) in
+            [(ItemKind::Machete, 0), (ItemKind::Packa, 1), (ItemKind::Stick, 2), (ItemKind::Pickaxe, 3)]
+        {
             assert_eq!(kind.tools_frame(), Some(frame));
         }
         assert_eq!(ItemKind::Coconut.tools_frame(), None, "fruit has its own panel");

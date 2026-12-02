@@ -136,23 +136,11 @@ mod tests {
     use super::*;
 
     fn frames(holds: &[u32]) -> Vec<Presentation> {
-        holds
-            .iter()
-            .map(|&h| Presentation {
-                indexed: vec![0, 1],
-                rgb: [0; 768],
-                hold: h,
-            })
-            .collect()
+        holds.iter().map(|&h| Presentation { indexed: vec![0, 1], rgb: [0; 768], hold: h }).collect()
     }
 
     fn player(holds: &[u32]) -> FilmPlayer {
-        let movie = Movie {
-            frames: frames(holds),
-            audio: Vec::new(),
-            channels: 1,
-            decoded: holds.len(),
-        };
+        let movie = Movie { frames: frames(holds), audio: Vec::new(), channels: 1, decoded: holds.len() };
         FilmPlayer::new("test", 2, 1, &movie)
     }
 
@@ -187,18 +175,10 @@ mod tests {
     /// the frame shows what the codec saw when it showed it.
     #[test]
     fn the_pixels_are_the_indices_through_the_palette_in_force() {
-        let mut p = Presentation {
-            indexed: vec![1, 0],
-            rgb: [0; 768],
-            hold: 1,
-        };
+        let mut p = Presentation { indexed: vec![1, 0], rgb: [0; 768], hold: 1 };
         p.rgb[0..3].copy_from_slice(&[10, 20, 30]);
         p.rgb[3..6].copy_from_slice(&[1, 2, 3]);
-        assert_eq!(
-            rgba(&p),
-            vec![1, 2, 3, 255, 10, 20, 30, 255],
-            "index 1 first, then 0, each opaque"
-        );
+        assert_eq!(rgba(&p), vec![1, 2, 3, 255, 10, 20, 30, 255], "index 1 first, then 0, each opaque");
     }
 
     /// The fit: as large as fits, centred, shape kept. 320×200 into a
