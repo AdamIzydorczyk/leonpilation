@@ -44,7 +44,7 @@ use crate::present::{build_water_tracks, sheet_frame};
 use crate::rows;
 use crate::sound;
 use crate::terrain::Terrain;
-use crate::thrown::{THROW_ARM, ThrowRecord, Thrown};
+use crate::thrown::{THROW_ARM, THROW_ID_BASE, ThrowRecord, Thrown};
 use crate::tunables::{self, Tunables};
 use crate::view::cam_view;
 /// One level: everything this engine read out of the level's records —
@@ -351,7 +351,7 @@ impl World {
             throw_record: None,
             ammo: BTreeMap::new(),
             thrown: Vec::new(),
-            throw_id: 1,
+            throw_id: THROW_ID_BASE,
             chisel_zone: None,
             chisel_timeline: None,
             chisel_seconds: 0.0,

@@ -367,6 +367,7 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("creatures.ATTACK_BOX", "the authored attack box"),
     ("creatures.LION_MID", "the lion's authored mid-body for a bite line"),
     ("thrown.THROW_HAND", "the authored hand offset a throw starts from"),
+    ("thrown.THROW_ID_BASE", "a counting base, not a feel number: it keeps a throw's gesture id off the lion's swing ids"),
     ("present.DEFLATION_STREAK_FRAME", "the authored deflation row's streak frame"),
     ("present.SCREEN_W", "the authored belt screen's width"),
     ("present.SCREEN_H", "the authored belt screen's height"),

@@ -962,6 +962,24 @@ fn a_worm_takes_two_blow_and_then_its_own_death() {
     assert!(!c.hit_by_lion(9, LION_CONTACT_DAMAGE), "and the killing blow's window still keeps the next one off");
 }
 
+/// A thrown fruit's number and the lion's swing numbers are separate
+/// counts: the fruit spends a gesture id of its own range
+/// (`thrown::THROW_ID_BASE`) and the lion's swings (`Lion::fight_id`)
+/// count from 1, so no swing can be silently disarmed by a throw that
+/// happened to carry the same number. They collided at 1 until
+/// 2026-12-02 — the throw-first scenario's first machete blow could
+/// never land on the body the fruit had just hit.
+#[test]
+fn a_thrown_fruits_number_never_disarms_the_lions_first_swing() {
+    let mut c = Creature::from_placed(0, &worm(), FRAME, Tunables::default()).expect("worm is an actor");
+    assert!(
+        c.hit_by_lion(crate::thrown::THROW_ID_BASE, 5.0),
+        "a body thrown in the level's own number range lands its blow"
+    );
+    assert!(!c.hit_budget.open(crate::thrown::THROW_ID_BASE), "that gesture's blow is spent");
+    assert!(c.hit_budget.open(1), "and the lion's first swing still carries its own");
+}
+
 /// The rows a dying body repeats are the rows its own death names.
 /// `[A_DEAD]` of `SEP.MOV` ends its last row `-12,400,GOTO_REL -3`,
 /// and the cook keeps that word (`ObjectAnim::loops`): the body plays

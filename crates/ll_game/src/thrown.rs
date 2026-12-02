@@ -96,6 +96,19 @@ pub const THROW_ARM: f32 = 620.0;
 /// watch. Shorter and it is a shot; longer and it hangs in the air.
 pub const THROW_SECONDS: f32 = 0.55;
 
+/// The numbers the level's throws count themselves by. A body remembers
+/// the id of the gesture that hit it so one gesture lands one hit
+/// (`BlowBudget`) — so the fruit's numbers and the lion's swings
+/// (`Lion::fight_id`, which counts from 1) must never share one, or a
+/// throw that spent a number silently disarms the first swing of that
+/// number against that body. They collided at 1 until 2026-12-02: the
+/// throw-then-machete scenario's first blow could never land, the fruit
+/// having just spent the very id that swing would carry. The armor's
+/// touch holds its own number for the same reason
+/// (`powerups::ARMOR_TOUCH`); throws start here, far above any run's
+/// swing count and below any overflow.
+pub const THROW_ID_BASE: u32 = 1 << 16;
+
 /// A thrown body of the level's own `POCISK` class: which placement's
 /// record it flies under, the state that draws it, the launch the record
 /// writes, and the smoke it has (if any). Found once at load, because the
