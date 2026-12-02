@@ -1,4 +1,4 @@
-# leo-v2 — a new 2D engine for "Lew Leon" (Longsoft, 1997)
+# leonpilation — a new 2D engine for "Lew Leon" (Longsoft, 1997)
 
 A from-scratch Rust engine that reads the original game's assets, cooks
 them to modern formats, and runs the game — today the full ZARIA.01

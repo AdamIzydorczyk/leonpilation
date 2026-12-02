@@ -94,7 +94,10 @@ docs/roadmap/ (`v1.0` = full end-to-end game). Inspect with
 
 ## History hygiene
 
-Solo repo, no remote: rewriting local history (rebase, amend,
+Solo repo, one remote (`origin` is
+`github.com/AdamIzydorczyk/leonpilation` — the former `open-leo`
+was deleted and this named in its place, 2026-12-02, JOURNAL):
+rewriting local history (rebase, amend,
 filter-branch) is fine until something is pushed. Commit as reviewed
 steps — no WIP/fixup noise; intermediate tuning goes into the body of
 one step.

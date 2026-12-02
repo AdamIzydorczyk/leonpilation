@@ -1,4 +1,4 @@
-# AGENTS.md — leo-v2
+# AGENTS.md — leonpilation
 
 A faithful Rust recompile of the 1997 platformer "Lew Leon" (Longsoft). Four
 crates: `ll_format` (legacy parsers), `ll_cook` (asset cooking, offline),

@@ -4,7 +4,7 @@ type: explanation
 
 # Architecture — the shape of the system
 
-This page explains why leo-v2 is shaped the way it is: four crates, what is
+This page explains why leonpilation is shaped the way it is: four crates, what is
 allowed to cross the boundaries between them, how `ll_game`'s modules group,
 and how a run actually flows — process start through the boot chain, the
 title card, the menu, and the level switch. It is explanation, not a task
@@ -36,7 +36,7 @@ formats and one API — the cooked bundle (`manifest.ron` + PNGs), the raw
 ```mermaid
 flowchart LR
     DATA["data - the read-only original game tree"]
-    subgraph ws ["the leo-v2 workspace"]
+    subgraph ws ["the leonpilation workspace"]
         LLF["ll_format - parsers for the legacy formats"]
         COOK["ll_cook - offline conversion, the ll-cook binary"]
         RENDER["ll_render - wgpu renderer, no game knowledge"]
