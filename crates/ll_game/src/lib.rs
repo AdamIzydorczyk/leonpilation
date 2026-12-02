@@ -235,6 +235,7 @@ impl Game {
             script: None,
             run: RunState::Boot,
             progress: Default::default(),
+            boot_sound: Default::default(),
             framed_start: false,
         }
     }

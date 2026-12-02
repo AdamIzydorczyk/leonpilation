@@ -292,25 +292,9 @@ impl Sound {
     /// gain and the voice bound. Without it every value sits at the
     /// module's shipped defaults.
     pub fn open(bundle: &Path, manifest: &Manifest, muted: bool, audio: &crate::config::Audio) -> Self {
-        if muted {
-            log::info!("sound: --mute — the level runs silent");
-            return Self::default();
-        }
-        let host = cpal::default_host();
-        let Some(device) = host.default_output_device() else {
-            log::info!("sound: no output device — the level runs silent");
+        let Some((mixer, stream, rate)) = Self::raise(muted, audio, "the level") else {
             return Self::default();
         };
-        let name =
-            device.description().map(|d| d.name().to_owned()).unwrap_or_else(|_| "the default output".to_string());
-        let config = match device.default_output_config() {
-            Ok(c) => c,
-            Err(e) => {
-                log::info!("sound: {name} has no usable configuration ({e}): the level is silent");
-                return Self::default();
-            }
-        };
-        let rate = config.sample_rate();
         let by_index = load(bundle, &manifest.sounds, rate);
         let by_name = by_index.values().map(|s| (s.name.clone(), Arc::clone(s))).collect();
         // The level's tune, rendered once here so the device thread only
@@ -321,6 +305,53 @@ impl Sound {
         // for the same reason. Nothing in the level asks for it: it is
         // asked at a deflation, by `play_death_music`.
         let death = load_music(bundle, manifest.death_music.as_ref(), rate);
+        log::info!("sound: {rate} Hz — {} samples ready, played at the rates the level asked for", by_index.len());
+        Self { by_index, by_name, music, death, mixer: Some(mixer), _stream: Some(stream), rate }
+    }
+
+    /// The mixer the boot chain stands on. A boot movie's sound is
+    /// INSIDE its own `.IS` — the `ESC` regions are its PCM, and the
+    /// picture counts its blocks off that same audio clock — so the
+    /// chain stands on its own mixer to say them: no samples, no tunes,
+    /// nothing a level names. The level's mixer takes the speakers when
+    /// a level comes; `--mute` or no device, and the chain runs silent.
+    /// (Asked 2026-12-02: the logo and intro are NOT silent — the
+    /// cutscene reader this engine verified against the shipped game's
+    /// own carries their audio; the silence claimed here was wrong and
+    /// is retracted.)
+    #[must_use]
+    pub fn open_screen(muted: bool, audio: &crate::config::Audio) -> Self {
+        let Some((mixer, stream, rate)) = Self::raise(muted, audio, "the boot chain") else {
+            return Self::default();
+        };
+        log::info!("sound: {rate} Hz — the boot chain carries its films' own sound");
+        Self { mixer: Some(mixer), _stream: Some(stream), rate, ..Self::default() }
+    }
+
+    /// The shared opening both constructors use: the default output
+    /// device and the mixer it reads. `what` names, in the log, what
+    /// runs silent when the device declines. `None` is the quiet case
+    /// — muted, no device, no usable configuration, or no start.
+    fn raise(muted: bool, audio: &crate::config::Audio, what: &str) -> Option<(Arc<Mutex<Mixer>>, cpal::Stream, u32)> {
+        if muted {
+            log::info!("sound: --mute — {what} runs silent");
+            return None;
+        }
+        let host = cpal::default_host();
+        let Some(device) = host.default_output_device() else {
+            log::info!("sound: no output device — {what} runs silent");
+            return None;
+        };
+        let name =
+            device.description().map(|d| d.name().to_owned()).unwrap_or_else(|_| "the default output".to_string());
+        let config = match device.default_output_config() {
+            Ok(c) => c,
+            Err(e) => {
+                log::info!("sound: {name} has no usable configuration ({e}): {what} is silent");
+                return None;
+            }
+        };
+        let rate = config.sample_rate();
         let mixer = Arc::new(Mutex::new(Mixer {
             master: audio.master,
             max_voices: audio.voices,
@@ -329,19 +360,14 @@ impl Sound {
         match start(&device, &config, &mixer) {
             Ok(stream) => {
                 if let Err(e) = stream.play() {
-                    log::info!("sound: {name} would not start ({e}): the level runs silent");
-                    return Self::default();
+                    log::info!("sound: {name} would not start ({e}): {what} runs silent");
+                    return None;
                 }
-                log::info!(
-                    "sound: {name} at {rate} Hz — {} samples ready, played at the rates the \
-                     level asked for",
-                    by_index.len()
-                );
-                Self { by_index, by_name, music, death, mixer: Some(mixer), _stream: Some(stream), rate }
+                Some((mixer, stream, rate))
             }
             Err(e) => {
-                log::info!("sound: {name} would not open ({e}): the level runs silent");
-                Self::default()
+                log::info!("sound: {name} would not open ({e}): {what} runs silent");
+                None
             }
         }
     }
@@ -637,6 +663,17 @@ impl Sound {
         mixer.lock().unwrap_or_else(|p| p.into_inner()).voices.retain(|v| v.name != format!("film:{name}"));
     }
 
+    /// Whether a film's own audio voice is on this mixer — the boot
+    /// chain's test asks, to be sure a boot film's embedded sound was
+    /// started and that taking the screen down stops it. A muted or
+    /// device-less run is never playing, which is the same answer.
+    #[must_use]
+    pub fn film_playing(&self, name: &str) -> bool {
+        self.mixer.as_ref().is_some_and(|mixer| {
+            mixer.lock().unwrap_or_else(|p| p.into_inner()).voices.iter().any(|v| v.name == format!("film:{name}"))
+        })
+    }
+
     /// Takes the tune away — the M key. Whether it played is not an
     /// error: the key states the STATE, like every other standing ask.
     pub fn stop_music(&self) {
@@ -858,6 +895,25 @@ impl Game {
 mod tests {
     use super::*;
     use crate::tunables::Tunables;
+
+    /// The boot chain's ask, with no device in sight: a film's voice
+    /// stands on the mixer while its screen does and is gone when the
+    /// screen comes down — the chain plays its films' own PCM (the
+    /// `.IS` `ESC` regions) and never leaves a voice over the next
+    /// picture. A muted or device-less run (`Sound::default`) has no
+    /// voice to start at all, which is the same silence everywhere.
+    #[test]
+    fn a_film_voice_stands_till_its_screen_comes_down() {
+        let s = Sound { mixer: Some(Arc::new(Mutex::new(Mixer::new(2)))), rate: 44_100, ..Sound::default() };
+        let pcm: Vec<u8> = (0..is::BLOCK_FRAMES).flat_map(|i| (i as i16).to_le_bytes()).collect();
+        s.play_film("logo", &pcm, 1);
+        assert!(s.film_playing("logo"), "the movie's voice stands while its screen does");
+        s.stop_film("logo");
+        assert!(!s.film_playing("logo"), "taking the screen down stops its voice");
+        let quiet = Sound::default();
+        quiet.play_film("logo", &pcm, 1);
+        assert!(!quiet.film_playing("logo"), "a quiet run never has a voice to stop");
+    }
 
     /// A one-shot voice and a standing one: the mixer's own shape, and the
     /// only difference between them is the flag.

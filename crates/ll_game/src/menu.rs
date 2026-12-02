@@ -303,10 +303,12 @@ pub struct WordArt {
 
 /// A chapter arrow, exactly as its record carries it: the standing
 /// pose, the START pose (its frame 1 — the arrow with the invitation
-/// word drawn into it), the second pose the original drew alongside for
-/// the chosen ask, and the level's own cursive name. Every frame keeps
-/// its own record anchor, which IS its place on the map — the map
-/// needs no spots of its own for these.
+/// word drawn into it), a dimmed second pose the record also carries
+/// (frame 2 — read here because the record carries it, NEVER drawn:
+/// the map's selected state is the arrow and the title, in the
+/// records' own colours, 2026-12-02), and the level's own cursive
+/// name. Every frame keeps its own record anchor, which IS its place
+/// on the map — the map needs no spots of its own for these.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct ArrowArt {
     pub pose: Option<Composed>,

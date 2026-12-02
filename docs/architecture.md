@@ -303,11 +303,18 @@ How the chain is entered and walked, end to end:
   level's films, but no level owns these. Each is decoded by the same
   `ll_format::is` codec and presented by `films::FilmPlayer` on the film's
   own audio clock (the codec has no fps; it counts 1/70 s DMA blocks).
-  They play silent — a film's speakers are the level's mixer, and no level
-  exists yet. A missing file is passed over with a word; an empty chain
-  opens on the menu at once. Any fresh key takes down the screen it stands
-  on — the skip-on-key law of every authored cut — and held-key repeats
-  are not presses.
+  The films SPEAK with the sound inside their own files: the codec's
+  `ESC` regions are their PCM, and the chain stands on its own mixer
+  (`sound::Sound::open_screen`, then `play_film` like any level film) —
+  a boot movie's speakers are its own, no level needed (retracted same
+  day: an earlier sentence here claimed these screens were silent, and
+  that claim rested on no record; `the_boot_movies_carry_their_own_sound`
+  pins the PCM the shipped files hold). `PRAWA` carries none — its
+  silence is the record's own. A missing file is passed over with a word;
+  an empty chain opens on the menu at once. Any fresh key takes down the
+  screen it stands on — the skip-on-key law of every authored cut — and
+  held-key repeats are not presses; taking a screen down stops its voice
+  too, so a skipped film does not finish its sound over the next picture.
 - **The menu.** The menu is the game's own map: `show_menu` reads the
   catalog *at that moment* — the level arrows are exactly
   `assets_cooked/levels.ron`, implemented means on the map, never more
@@ -335,18 +342,25 @@ How the chain is entered and walked, end to end:
   (`AUTORZY`, `OPCJE`, for
   a credits and an options screen) says so and keeps the map; showing a
   corner is not promising an answer. Each chapter is the record's own
-  four-frame chain (`LEVEL01…LEVEL11.SEQ`: the arrow, the arrow with
-  the START invitation drawn into it, a second arrow pose, and the
-  level's own cursive name). The press is the ask made visible: an
-  ASKED map — one a key, a hover or a click has touched — draws its
-  chosen arrow's second pose over the standing one and the chapter's
-  name above it, and a started run's unlocked chapters keep their names
-  at rest; a map nobody has asked yet presses nothing, so the press is
-  a state one can SEE change (asked 2026-12-02: "on hover mouse to
-  'start' arrow it should be 'pressed' and title should change to
-  sprite 'ZARIA I'"). The ask SWITCHES the title: the chosen
+  four-frame chain
+  (`LEVEL01…LEVEL11.SEQ`: the arrow, the arrow with the START
+  invitation drawn into it, a dimmed second arrow pose, and the
+  level's own cursive name) — and the map draws THREE of them. The
+  dimmed third frame is NEVER drawn: read through the records' own
+  palette, that frame is greys where the standing arrow is reds, and
+  the records' own selected state is the arrow and the title (measured
+  from the records 2026-12-02; the owner rejected the grey the same day
+  — "there is something wrong with color" — and grey-over-red was this
+  engine's invention, not the record's). The press is the ask made
+  visible: an ASKED map — one a key, a hover or a click has touched —
+  stands its chosen arrow on its own red arrow frame and raises the
+  chapter's name over it, and a started run's unlocked chapters keep
+  their names at rest; a map nobody has asked yet raises no name, so
+  the press is a state one can SEE change (asked 2026-12-02: "on hover
+  mouse to 'start' arrow it should be 'pressed' and title should change
+  to sprite 'ZARIA I'"). The ask SWITCHES the title: the chosen
   invitation drops its word — the record's own pressed frame carries
-  none — and what stands there is the pressed pose and the name, never
+  none — and what stands there is the red arrow and the name, never
   word and name at once ("\"start\" title should switch between ZARIA
   I, not be showed both at once", same day). An arrow's ask is its
   WHOLE picture — pose,

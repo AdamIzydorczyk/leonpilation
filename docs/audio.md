@@ -483,6 +483,30 @@ audio thread never reaches the simulation. The asked rate shows in the logs
 "collected stick at (224,237) — holding 1", and "sound: przedm.wav plays
 for 1300 ms at the asked rate".
 
+### The films' own audio — a `.IS` speaks for itself
+
+A film's sound is INSIDE its own file: the `.IS` codec's `ESC` regions
+are raw PCM — s16le at 22 050 Hz in DMA blocks of 1/70 s — and the same
+clock walks the picture (`ll_format::is`: "the DMA clock the video counts
+on is the sample clock"). A level's chapter film plays that PCM through
+the level's mixer, `play_film`.
+
+The boot chain — `LOGO.IS`, `PRAWA.IS`, `INTRO_P.IS` — has no level to
+stand on, so it stands on its own mixer: `Sound::open_screen` raises a
+mixer with no samples and no tunes, and the film's own PCM is its only
+voice. The mixer is let go when the menu takes the window; the next
+mixer to be asked belongs to a level. `--mute` or no output device, and
+the chain runs silent on the same code paths.
+
+This repository's pin of 2026-12-02, set straight the day the owner said
+"logo and intro are not silent be construction": the shipped files carry
+`LOGO.IS` 703 080 bytes of stereo PCM (≈7.97 s), `INTRO_P.IS` 8 497 810
+bytes of mono (≈192.7 s); `PRAWA.IS` — the licence screen — carries
+NONE, its silence is its own. Asserted by
+`the_boot_movies_carry_their_own_sound`. An earlier claim here and in
+the engine, that the boot screens were silent "by construction", was
+retracted that day: it rested on no record.
+
 ## Further reading
 
 * The states, rows and the `smpauto`/`ATC_ON` machinery: [gameplay-mechanics.md](gameplay-mechanics.md).

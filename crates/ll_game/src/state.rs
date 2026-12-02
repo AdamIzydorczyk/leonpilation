@@ -74,6 +74,12 @@ pub(crate) struct Game {
     /// edges `start_level` and `level_chain_on`). No measurement ever
     /// sees it; it is why the map can name its arrows and unlock them.
     pub(crate) progress: menu::Progress,
+    /// The mixer the boot chain stands on: a boot movie's sound is
+    /// inside its own `.IS` (the `ESC` regions' PCM), and it speaks
+    /// through this (`sound::Sound::open_screen`, `play_film`). It is
+    /// set down when the menu takes the window — the next mixer to be
+    /// asked is a level's. Quiet until a launch starts the chain.
+    pub(crate) boot_sound: crate::sound::Sound,
     /// Recorded ONCE by `main`, before anything can move: this launch
     /// is the game starting itself — no level named, no scenario
     /// measured, no picture asked for. That is what opens with the
@@ -137,15 +143,17 @@ pub(crate) struct WordPaint {
     pub(crate) label: Paint,
 }
 
-/// One chapter arrow as uploaded: the standing pose, the START pose, the
-/// second pose the chosen ask holds, the level's own cursive name, and —
-/// where the chapter's record is not — a sheet label to stand in for the
-/// whole thing. Every real part keeps its record anchor, so all of a
+/// One chapter arrow as uploaded: the standing red arrow, the START
+/// pose, the level's own cursive name, and — where the chapter's record
+/// is not — a sheet label to stand in for the whole thing. The record's
+/// third frame, a dimmed grey second pose, is deliberately NOT uploaded:
+/// the map never draws it (its selected state is the arrow and the
+/// title, in the records' own colours — see [`Game::draw_arrows`],
+/// 2026-12-02). Every real part keeps its record anchor, so all of a
 /// chapter's frames land as one picture.
 pub(crate) struct ArrowPaint {
     pub(crate) pose: Option<Paint>,
     pub(crate) start: Option<Paint>,
-    pub(crate) pose2: Option<Paint>,
     pub(crate) name: Option<Paint>,
     pub(crate) label: Paint,
 }

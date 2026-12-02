@@ -83,8 +83,9 @@ impl Game {
             self.last = Instant::now();
             // The v0.2 chain: process start → the GAME's own boot
             // screens → the menu. No chain (a `--data` with none)
-            // opens on the menu directly.
-            self.start_boot_screens();
+            // opens on the menu directly. The chain speaks through the
+            // launch's mix, like a level's mixer would.
+            self.start_boot_screens(&launch.audio);
             return Ok(());
         }
         let args = &app.args;
@@ -176,13 +177,18 @@ impl Game {
     /// Stand the GAME's boot screens in front of the window: the
     /// chain's first file (the raw `.IS` the pinned reader decodes
     /// byte-exactly), presented by its OWN audio clock like every
-    /// film here. They are silent: a film's speakers are the LEVEL's
-    /// mixer (`sound` — the level names its sounds), and no level
-    /// exists yet; the picture's clock is the film's own (the player
-    /// counts the codec's blocks off the wall, the same count the
-    /// audio would drive). A file that will not parse is passed over
-    /// with a word, and an empty chain opens on the menu.
-    pub(crate) fn start_boot_screens(&mut self) {
+    /// film here — and spoken by it too: the sound of these films is
+    /// INSIDE their own files (the codec's `ESC` regions carry the
+    /// PCM), and the chain stands on its own mixer to say them
+    /// (`sound::Sound::open_screen`). This law was set straight on
+    /// 2026-12-02 ("logo and intro are not silent be construction" —
+    /// an earlier claim of silence here, retracted, was read off no
+    /// record at all; the pinned reader and the shipped game's own
+    /// cutscene path both carry the audio). A file that will not parse
+    /// is passed over with a word, and an empty chain opens on the
+    /// menu.
+    pub(crate) fn start_boot_screens(&mut self, audio: &crate::config::Audio) {
+        self.boot_sound = crate::sound::Sound::open_screen(self.app.args.mute, audio);
         let queue = menu::chain(self.app.args.data.as_path());
         if queue.is_empty() {
             self.show_menu();
@@ -223,6 +229,10 @@ impl Game {
                 log::warn!("the boot screen {} has no frames: passing", path.display());
                 continue;
             };
+            // The movie speaks with the sound inside its own file. It is
+            // asked before the first frame stands, like every film here,
+            // so picture and PCM start on one beat.
+            self.boot_sound.play_film(&name, &movie.audio, movie.channels);
             let Some(renderer) = &mut self.app.renderer else {
                 return;
             };
@@ -287,12 +297,15 @@ impl Game {
     }
 
     /// A boot screen is down — its blocks ran out, or a key took it.
-    /// The next asks; the chain's end is the menu.
+    /// The next asks; the chain's end is the menu. Taking the screen
+    /// down stops its voice too: a skipped film does not finish its
+    /// sound over the next picture.
     pub(crate) fn skip_boot(&mut self, how: &str) {
         let RunState::BootScreens { film, .. } = &mut self.run else {
             return;
         };
         if let Some(player) = film.take() {
+            self.boot_sound.stop_film(&player.name);
             log::info!("the boot screen {} {how}", player.name);
         }
         self.next_boot();
@@ -309,6 +322,10 @@ impl Game {
     /// its arrow, drawn plain with its name, because a listed level
     /// is playable whatever picture it carries.
     pub(crate) fn show_menu(&mut self) {
+        // The boot chain's speakers are let go here: the menu plays no
+        // sound of its own, and the next mixer to be asked belongs to a
+        // level.
+        self.boot_sound = crate::sound::Sound::default();
         let catalog = match levels::Catalog::load() {
             Ok(c) => c,
             Err(e) => {
@@ -400,7 +417,6 @@ impl Game {
                 ArrowPaint {
                     pose: frame(a.as_ref().and_then(|a| a.pose.as_ref()), "pose"),
                     start: frame(a.as_ref().and_then(|a| a.start.as_ref()), "start"),
-                    pose2: frame(a.as_ref().and_then(|a| a.pose2.as_ref()), "pose2"),
                     name: frame(a.as_ref().and_then(|a| a.name.as_ref()), "name"),
                     label: up(
                         renderer,
@@ -579,13 +595,16 @@ impl Game {
     /// map offer (`menu::arrows`) — before the first launch the one
     /// invitation, after it the levels' own arrows. The records place
     /// themselves. A map that has been ASKED — a key, a hover, a click
-    /// — shows its cursor: the chosen arrow holds the record's second,
-    /// pressed pose and its own name (asked 2026-12-02: "on hover
-    /// mouse to 'start' arrow it should be 'pressed' and title should
-    /// change to sprite 'ZARIA I'"); a map no one has asked yet shows
-    /// no pressed pose, so the press is a state one can SEE change —
-    /// and its ask SWITCHES the title, the START word giving way to the
-    /// name, never both at once.
+    /// — shows its cursor: its chosen arrow stands on the record's OWN
+    /// arrow frame and raises its name, while an unasked invitation
+    /// stands on the record's "start" frame (asked 2026-12-02: "on
+    /// hover mouse to 'start' arrow it should be 'pressed' and title
+    /// should change to sprite 'ZARIA I'"). The press is the state
+    /// change one can SEE: the START word giving way to the name, never
+    /// both at once, and the arrow staying its own red — the record's
+    /// third frame, a dimmed grey second pose, is NEVER drawn (measured
+    /// from the records and their palette, 2026-12-02; the owner
+    /// rejected grey-over-red as "wrong color" the same day).
     /// A started run's standing arrows keep their names at rest — that
     /// is what the user's shape of 2026-12-02 asked for. An arrow with
     /// no record keeps a sheet label at the fallback place — chosen it
@@ -633,16 +652,15 @@ impl Game {
         }
     }
 
-    /// What the ask adds to the standing picture: the record's second,
-    /// pressed pose — the gray of it against the red is the press — and
-    /// the level's own name, over the asked arrow, kept at rest by the
-    /// unlocked chapters of a run that has begun.
+    /// What the ask adds: the chapter's own name, over the asked arrow
+    /// — the title appearing is the state change one can SEE, in the
+    /// records' own colours throughout. The chapter's chain also carries
+    /// a third frame, a dimmed second pose; the map NEVER draws it: the
+    /// records' own selected state is the arrow and the title (measured
+    /// from the records and their palette, 2026-12-02 — the grey of
+    /// that frame over a red arrow is what the owner rejected as "wrong
+    /// color" the same day).
     fn arrow_press(sprites: &mut Vec<Sprite>, band: &Band, a: &ArrowPaint, press: &Press) {
-        if press.chosen
-            && let Some(p) = a.pose2.as_ref()
-        {
-            place(sprites, p, band, [0, 0]);
-        }
         if (press.chosen || !press.invitation)
             && let Some(p) = a.name.as_ref()
         {
@@ -1299,18 +1317,34 @@ mod tests {
         assert!(m.asked, "standing on an ask IS asking the map");
         let mut asked: Vec<Sprite> = Vec::new();
         Game::draw_arrows(&mut asked, Some(&paint), &band, m, &[0], true);
-        let pressed = paint.arrows[0].pose2.as_ref().expect("the chapter record carries its second, pressed pose");
+        let asked_red = paint.arrows[0].pose.as_ref().expect("the chapter record carries its own red arrow");
         let name = paint.arrows[0].name.as_ref().expect("the chapter record carries the level's own name");
         let has = |v: &[Sprite], p: &Paint| v.iter().any(|s| s.tex == p.tex);
-        assert!(!has(&rest, pressed) && !has(&rest, name), "at rest the map shows the invitation and nothing pressed");
         assert!(
-            has(&asked, pressed) && has(&asked, name),
-            "the asked map shows the pressed pose and the level's own name"
+            !has(&rest, asked_red) && !has(&rest, name),
+            "at rest the map shows the invitation frame and raises no name"
+        );
+        assert!(
+            has(&asked, asked_red) && has(&asked, name),
+            "the asked map stands on the chapter's own red arrow and raises its own name"
         );
         assert!(
             has(&rest, word) && !has(&asked, word),
             "the title SWITCHES: asked, the START word gives way to the name — never both at once"
         );
+        // The dimmed grey second pose is never in the paint at all, so
+        // the map cannot draw it: a chapter uploads exactly its red
+        // arrow, its START frame and its name (the records' own selected
+        // state, 2026-12-02).
+        let drawn = asked
+            .iter()
+            .filter(|s| {
+                s.tex == asked_red.tex
+                    || s.tex == word.tex
+                    || paint.arrows[0].name.as_ref().is_some_and(|n| s.tex == n.tex)
+            })
+            .count();
+        assert_eq!(drawn, asked.len(), "the only chapter art the asked map draws is arrow, word and name");
     }
     /// The other half of the name law: a run that HAS begun keeps its
     /// unlocked chapters named at rest — "after first lauch other
@@ -1345,12 +1379,12 @@ mod tests {
         let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
         let mut rest: Vec<Sprite> = Vec::new();
         Game::draw_arrows(&mut rest, Some(&paint), &band, m, &[0], false);
-        let pressed = paint.arrows[0].pose2.as_ref().expect("the chapter record carries its second pose");
+        let arrow = paint.arrows[0].pose.as_ref().expect("the chapter record carries its own red arrow");
         let name = paint.arrows[0].name.as_ref().expect("the chapter record carries the level's own name");
         let word = paint.arrows[0].start.as_ref().expect("the chapter record carries its START invitation");
         let has = |v: &[Sprite], p: &Paint| v.iter().any(|s| s.tex == p.tex);
         assert!(has(&rest, name), "an unlocked chapter stands named at rest");
-        assert!(!has(&rest, pressed), "the press stays the ask's alone");
+        assert!(has(&rest, arrow), "and stands on its own red arrow, never a dimmed pose");
         assert!(
             !has(&rest, word),
             "the START word is gone once ANY level has begun — it marks a run that has played nothing (asked 2026-12-02)"
@@ -1368,7 +1402,7 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("a temp data dir");
         std::fs::write(dir.join("LOGO.IS"), b"not a film").expect("write the bogus screen");
         let mut game = Game::empty(Args::parse_from(["ll-game", "--mute", "--data", dir.to_str().unwrap()]));
-        game.start_boot_screens();
+        game.start_boot_screens(&crate::config::Audio::default());
         assert!(matches!(game.run, RunState::Menu(_)), "the unparseable screen is passed over and the menu stands");
     }
     /// P3's Exit, made checkable: a level comes and goes while the

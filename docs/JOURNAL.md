@@ -10,6 +10,37 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the pressed arrow keeps its red, and the boot movies speak
+
+Same playing, two more sentences: "arrow when start is hover and name
+of level showed is grey, there is something wrong with color" and "no,
+logo and intro are not silent be construction". Both landed on claims
+this engine had made off no record. THE GREY: reading the chapter
+chain's frames through the palette its own `BACK.PCX` carries (a probe
+through this repository's own readers, 2026-12-02), the standing frame
+paints REDS (menu-palette 243, 239–242, 153–154) and the third frame
+paints only GREYS — so the records' own selected state is the red
+arrow and the cursive title, and the grey pressed pose was this
+engine's invention; the map now never draws that frame (checked the
+same day against the game's own menu path in its decompiled form,
+which shows an arrow and a title for the selected level, its dimmed
+element not among the map's). THE AUDIO: this repository's pinned
+cutscene reader had it written all along — a `.IS`'s `ESC` regions ARE
+its sound, raw s16le at 22 050 Hz, "the DMA clock the video counts on
+is the sample clock" — and measured against the shipped files: LOGO.IS
+holds 703 080 bytes of stereo (≈7.97 s), INTRO_P.IS 8 497 810 bytes
+of mono (≈192.7 s), PRAWA.IS none. The boot chain therefore stands on
+its own mixer (`sound::Sound::open_screen`: no samples, no tunes, the
+film's own PCM its only voice), a taken-down screen stops its voice,
+and the menu lets the mixer go. Pinned by
+`the_boot_movies_carry_their_own_sound` and by the re-pinned
+`hovering_the_start_word_asks_the_map_and_presses_the_arrow` and
+`a_started_run_keeps_its_arrows_named_at_rest`; the laws as shipped
+are docs/audio.md ("The films' own audio") and docs/architecture.md
+§Game flow. Live check the same day: the hovered arrow shows red
+under the green ZARIA I with the word gone, and the boot log says
+"the film logo plays for 7 s".
+
 ## 2026-12-02 — the ask SWITCHES the title; RESTART goes back to the beginning
 
 Two more sentences from the same playing. "start\" title should switch
