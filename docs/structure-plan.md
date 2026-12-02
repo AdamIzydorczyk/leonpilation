@@ -725,7 +725,7 @@ What to fix, ranked:
   `format_version` of its own, so state in `docs/asset-pipeline.md` that the
   catalog schema is pinned to the crate, not versioned like a bundle.
   `refactor[game][levels]: a level entry is its slug`
-- [ ] **H4** `levels::next()` matches on `l.path == current`
+- [x] **H4** `levels::next()` matches on `l.path == current`
   (`levels.rs:70`), where `current` is `args.bundle()` — a user-supplied
   `--assets` string or the catalog's own path. Any spelling difference
   (`./assets_cooked/zaria-01`, an absolute path, a symlink) silently means
@@ -733,6 +733,27 @@ What to fix, ranked:
   bug. Make `bundle()` return the resolved `Level` (identity, not just a path)
   so the run carries its slug, and chain on slug. Pin it with a test using a
   differently spelled path. `fix[game][levels]: the level chain follows the slug, not the spelling`
+  (Landed 2026-12-02. `bundle()` answers a `Resolved` — the bundle exactly as
+  the command or the catalog spelled it, plus the slug of the level it stands
+  on, `None` for a raw bundle the catalog does not list — and `slug_of` is
+  the one reading of the convention H2 pins (the slug IS the bundle
+  directory's name), which is what makes every spelling of a directory the
+  same level without touching the filesystem. `Args` carries the slug in an
+  `#[arg(skip)]` field — not a flag, so the CLI's truth is still `Args` with
+  nothing added — stamped once by `run()` (both the catalog branch and the
+  raw door) and restamped by `start_level`, which now takes the level and
+  writes slug and bundle together so they cannot point apart; `next` takes a
+  slug. Red before green, on the pre-fix tree: `--assets
+  ./assets_cooked/zaria-01` through `bundle()` and `next()` answered `None`;
+  the same ask is now `the_chain_follows_the_slug_not_the_spelling_of_the_path`
+  (`./`, a doubled slash, a trailing slash, an absolute path) and answers
+  `zaria-02`, with the bundle still opened exactly as spelled. Verified: 399
+  tests (one added), clippy warning-free, `golden.sh check` and
+  `accept.sh check` byte-identical with no warn lines, and the raw door by
+  hand — `ll_game --seed 0 --mute --assets ./assets_cooked/zaria-01 --shot`
+  → `loaded level ZARIA.01`, the log identical to the `opening-rest` anchor
+  and the picture hash `b86343d2…`, the anchor's. `architecture.md` now names
+  the slug as what the chain follows (it said "the running bundle").)
 - [ ] **H5** Order is implicit file position, which is fine for one entry and
   thin for twelve. Before v0.3 lands the remaining levels "grouped by world",
   add an explicit check that the catalog's order matches the authored

@@ -269,9 +269,11 @@ How the chain is entered and walked, end to end:
 - **Composition.** `main()` parses `Args`, records whether this launch is
   the game starting itself — `opens_with_the_frame`: no `--level`, no
   `--assets`, no `--shot`, no `--script`, no `--steps`, no `--frames` —
-  and resolves the bundle once through the catalog (`levels::bundle`:
+  and resolves the level once through the catalog (`levels::bundle`:
   `--assets` raw path wins, else the `--level` slug, else the catalog's
-  own default; an unlisted slug is refused naming what IS known). A bare
+  own default; an unlisted slug is refused naming what IS known — and the
+  answer carries the level's slug beside the bundle, since the chain
+  follows that identity, not the spelling of a path). A bare
   `--shot` takes the windowless short path. Otherwise `Game::empty` stands
   in `RunState::Boot` and the winit loop starts; `resumed` calls `init`.
 - **Boot.** `init` resolves `config::Launch` (default → file → flag),
@@ -325,11 +327,16 @@ How the chain is entered and walked, end to end:
   asked exactly once, the level's own ending film: the bundle's `.IS` for
   the role `ll_cook::manifest::FILM_LEVEL_END` borrows the window, and it
   must be seen for `config::Launch::ending_beat` before a key may cut it.
-  When the film stands down, `level_chain_on()` asks the catalog:
-  `levels::next` walks the catalog's order — the authored `.NN` suffixes
-  read as stage numbers — and a next entry is started by the same
-  `start_level`; where the catalog lists none (today: only `zaria-01` is
-  registered), the menu takes the run. A measured run never frames an
+  When the film stands down, `level_chain_on()` asks the catalog for the
+  entry after the level the run stands on. That level is named by its
+  slug, which `Args` carries from the launch's one resolution and every
+  `start_level` restamps: a bundle has one identity, so no spelling of a
+  path (`./assets_cooked/…`, an absolute path, a symlink) can put a run
+  outside the order — comparing path strings did (2026-12-02).
+  `levels::next` walks the catalog's order by that slug — the authored
+  `.NN` suffixes read as stage numbers — and a next entry is started by
+  the same `start_level`; where the catalog lists none (today: only
+  `zaria-01` is registered), the menu takes the run. A measured run never frames an
   ending film: it records the ending and enters `Ended`, letting go of the
   window.
 - **The state table, once more.** `frame()` early-returns for every state

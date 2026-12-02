@@ -1695,15 +1695,31 @@ pub fn run() -> std::process::ExitCode {
     // string baked into `Args` (P4): `--assets` already names a raw
     // bundle; otherwise `--level`'s slug, or the catalog's own
     // default, decides — once, here, so every consumer downstream
-    // (the offscreen `--shot` included) sees the same bundle.
+    // (the offscreen `--shot` included) sees the same bundle. And
+    // with it, WHICH level that bundle is, by slug: the level chain
+    // follows that identity, so a run is not thrown out of the order
+    // by the spelling of a path.
     if args.assets.is_none() {
         match levels::Catalog::load().and_then(|c| levels::bundle(&args, &c)) {
-            Ok(dir) => args.assets = Some(dir),
+            Ok(level) => {
+                args.assets = Some(level.path);
+                args.slug = level.slug;
+            }
             Err(e) => {
                 eprintln!("error: {e}");
                 return std::process::ExitCode::FAILURE;
             }
         }
+    } else if let Some(bundle) = args.assets.clone() {
+        // The raw door: the bundle opens exactly as the command
+        // spelled it. When its directory is a listed level, the run
+        // stands on that level all the same, and `--assets
+        // ./assets_cooked/zaria-01` keeps the chain its proper
+        // spelling always had; a tree with no catalog to read answers
+        // as it always did — the level loads and the chain has no next.
+        args.slug = levels::Catalog::load()
+            .ok()
+            .and_then(|c| levels::slug_of(&c, &bundle).map(str::to_owned));
     }
     if let Some(path) = &args.shot
         && args.frames.is_none()
@@ -1747,6 +1763,16 @@ mod tests {
     use crate::follow::FollowCam;
     use crate::entities::{level_balloons};
     use std::path::Path;
+
+    /// The shipped catalog's one entry: what a started run stands on,
+    /// named the way the catalog names it (slug, name, bundle).
+    fn zaria_01() -> levels::Level {
+        levels::Level {
+            slug: "zaria-01".into(),
+            name: "ZARIA.01".into(),
+            path: "assets_cooked/zaria-01".into(),
+        }
+    }
 
     /// The rule itself: an authored row outranks everything; the fruit
     /// with no row takes the level's `kokos.wav`; anything else stays as
@@ -2191,10 +2217,7 @@ mod tests {
         std::env::set_current_dir(&root).expect("run from the workspace root");
         let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
         game.app.renderer = Some(renderer);
-        assert!(
-            game.start_level("ZARIA.01", std::path::Path::new("assets_cooked/zaria-01")),
-            "the level stands"
-        );
+        assert!(game.start_level(&zaria_01()), "the level stands");
         // The last life is spent and its cut has run its length: the
         // mirror's `Deflating → !deflating` edge with the count at zero.
         game.world.lives = 0;
@@ -2211,7 +2234,7 @@ mod tests {
         };
         let mut measured = Game::empty(Args::parse_from(["ll-game", "--mute", "--steps", "10"]));
         measured.app.renderer = Some(renderer);
-        assert!(measured.start_level("ZARIA.01", std::path::Path::new("assets_cooked/zaria-01")));
+        assert!(measured.start_level(&zaria_01()));
         measured.world.lives = 0;
         measured.run = RunState::Deflating;
         measured.sync_run_state();

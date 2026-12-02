@@ -47,6 +47,15 @@ pub struct Args {
     /// the names the catalog does have.
     #[arg(long, value_name = "SLUG")]
     pub(crate) level: Option<String>,
+    /// NOT a flag — the launch's answer, kept beside the bundle it
+    /// resolved to: which listed level this run stands on, by its
+    /// slug. `run()` stamps it once, `start_level` restamps it
+    /// whenever the game itself moves to another level, and it is
+    /// `None` for a raw `--assets` bundle the catalog does not list.
+    /// The level chain follows THIS, because a level has one identity
+    /// however the spelling of its bundle's path changed (`levels`).
+    #[arg(skip)]
+    pub(crate) slug: Option<String>,
     /// The game's own source-data directory, where the boot screens
     /// (`LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS` — `menu::chain`) stand
     /// as raw films: they belong to the GAME, not to a level bundle,

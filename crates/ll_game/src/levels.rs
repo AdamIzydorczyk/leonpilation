@@ -58,35 +58,70 @@ impl Catalog {
 /// The next level after the one a run is standing on: the catalog's
 /// order IS the level order (the authored `.NN` suffixes read as
 /// stage numbers, ROADMAP v0.3), so the next level is the entry
-/// after the one whose bundle is running. `None` when the catalog
-/// has none after it — which is what makes "finishing a level
-/// starts the next … else returns to the menu" answerable from
-/// data: with only ZARIA.01 registered, a finished level returns
-/// to the menu, because there is no next to start (ROADMAP:
-/// "Skipped until the menu and ZARIA.02 exist"). A run on a raw
-/// `--assets` bundle is not in the list and so has no next either.
-pub fn next<'a>(catalog: &'a Catalog, current: &Path) -> Option<&'a Level> {
-    let at = catalog.levels.iter().position(|l| l.path == current)?;
+/// after the one whose SLUG the run carries. A slug, not a path: a
+/// bundle has one identity however the command spelled its directory,
+/// and comparing path strings — what this did until 2026-12-02 — made
+/// `--assets ./assets_cooked/zaria-01` read as a level the catalog had
+/// never heard of. `None` when the catalog has none after it — which is
+/// what makes "finishing a level starts the next … else returns to the
+/// menu" answerable from data: with only ZARIA.01 registered, a
+/// finished level returns to the menu, because there is no next to start
+/// (ROADMAP: "Skipped until the menu and ZARIA.02 exist"). A run on a
+/// raw `--assets` bundle the catalog does not list carries no slug and
+/// so has no next either.
+pub fn next<'a>(catalog: &'a Catalog, current: &str) -> Option<&'a Level> {
+    let at = catalog.levels.iter().position(|l| l.slug == current)?;
     catalog.levels.get(at + 1)
 }
 
-/// Which bundle a run loads: an explicit `--assets` path — a raw
-/// bundle, registered or not, the harness's door — else the
-/// `--level` slug, else the catalog's own default. A named slug the
-/// catalog doesn't have is refused with what IS known, not run as a
-/// guess (`api-parse-dont-validate`).
-pub fn bundle(args: &crate::config::Args, catalog: &Catalog) -> Result<PathBuf, String> {
+/// The level a launch resolved to: the bundle to open, spelled exactly
+/// as the command or the catalog spelled it, and the identity of the
+/// level it stands on. The bundle says what to load; the slug says
+/// WHICH level that is, and the level chain follows the identity
+/// (`next`), never the spelling of the path.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Resolved {
+    pub path: PathBuf,
+    /// The slug when the catalog lists that bundle; `None` for a raw
+    /// bundle it does not list — such a run has no place in the order.
+    pub slug: Option<String>,
+}
+
+/// The listed level a bundle directory IS, by the one convention the
+/// catalog states in its own header and
+/// `the_shipped_catalog_names_what_exists` pins: the slug is the
+/// bundle directory's name. So any spelling of the same directory —
+/// `./assets_cooked/…`, a doubled slash, an absolute path, a symlink
+/// into it — is the same level and has the same next. A directory the
+/// catalog does not list is a raw bundle: it answers nothing here.
+pub fn slug_of<'a>(catalog: &'a Catalog, bundle: &Path) -> Option<&'a str> {
+    let name = bundle.file_name().and_then(|name| name.to_str())?;
+    catalog.levels.iter().find(|l| l.slug == name).map(|l| l.slug.as_str())
+}
+
+/// Which bundle a run loads and which level it stands on: an explicit
+/// `--assets` path — a raw bundle, registered or not, the harness's
+/// door — else the `--level` slug, else the catalog's own default. A
+/// named slug the catalog doesn't have is refused with what IS known,
+/// not run as a guess (`api-parse-dont-validate`).
+pub fn bundle(args: &crate::config::Args, catalog: &Catalog) -> Result<Resolved, String> {
     if let Some(path) = &args.assets {
-        return Ok(path.clone());
+        return Ok(Resolved {
+            path: path.clone(),
+            slug: slug_of(catalog, path).map(str::to_owned),
+        });
     }
     let slug = match &args.level {
         Some(s) => s.clone(),
         None => catalog.default.clone(),
     };
-    catalog.find(&slug).map(|l| l.path.clone()).ok_or_else(|| {
-        let known: Vec<&str> = catalog.levels.iter().map(|l| l.slug.as_str()).collect();
-        format!("no level '{slug}' — the catalog knows: {}", known.join(", "))
-    })
+    catalog
+        .find(&slug)
+        .map(|l| Resolved { path: l.path.clone(), slug: Some(l.slug.clone()) })
+        .ok_or_else(|| {
+            let known: Vec<&str> = catalog.levels.iter().map(|l| l.slug.as_str()).collect();
+            format!("no level '{slug}' — the catalog knows: {}", known.join(", "))
+        })
 }
 
 #[cfg(test)]
@@ -170,20 +205,27 @@ mod tests {
 
     /// The asks in order: `--assets` raw, `--level` by slug, silence
     /// through the catalog's default — and an unlisted slug refused
-    /// with the names that ARE known.
+    /// with the names that ARE known. The bundle is the answer as it
+    /// was spelled; the level it stands on travels with it.
     #[test]
     fn a_level_is_asked_for_by_path_or_by_slug() {
         let cat = catalog();
         let raw = Args::parse_from(["ll-game", "--assets", "/tmp/some-bundle"]);
-        assert_eq!(bundle(&raw, &cat).unwrap(), PathBuf::from("/tmp/some-bundle"));
+        let resolved = bundle(&raw, &cat).unwrap();
+        assert_eq!(resolved.path, PathBuf::from("/tmp/some-bundle"));
+        assert_eq!(resolved.slug, None, "a bundle the catalog does not list is no level of this game");
         let by_slug = Args::parse_from(["ll-game", "--level", "zaria-01"]);
         assert_eq!(
             bundle(&by_slug, &cat).unwrap(),
-            PathBuf::from("assets_cooked/zaria-01")
+            Resolved {
+                path: PathBuf::from("assets_cooked/zaria-01"),
+                slug: Some("zaria-01".into()),
+            },
+            "the ask by slug is the entry: its bundle AND its identity"
         );
         let quiet = Args::parse_from(["ll-game"]);
         assert_eq!(
-            bundle(&quiet, &cat).unwrap(),
+            bundle(&quiet, &cat).unwrap().path,
             PathBuf::from("assets_cooked/zaria-01"),
             "the default is the catalog's, not `Args`'"
         );
@@ -192,25 +234,72 @@ mod tests {
         assert!(err.contains("zaria-02") && err.contains("zaria-01"), "refused, naming what exists: {err}");
     }
 
+    /// The chain answers the LEVEL, not the spelling of its path: the
+    /// same bundle written `./assets_cooked/zaria-01`, with a doubled
+    /// slash, with a trailing one, or absolute, is the same level and
+    /// has the same next. What this pins: `next` used to compare
+    /// `l.path == args.bundle()`, so any other spelling answered "no
+    /// next level" — a data bug wearing a game-flow bug's clothes
+    /// (fixed 2026-12-02).
+    #[test]
+    fn the_chain_follows_the_slug_not_the_spelling_of_the_path() {
+        let mut cat = catalog();
+        cat.levels.push(Level {
+            slug: "zaria-02".into(),
+            name: "ZARIA.02".into(),
+            path: "assets_cooked/zaria-02".into(),
+        });
+        for spelling in [
+            "./assets_cooked/zaria-01",
+            "assets_cooked//zaria-01",
+            "assets_cooked/zaria-01/",
+            "/home/player/another-tree/assets_cooked/zaria-01",
+        ] {
+            let args = Args::parse_from(["ll-game", "--assets", spelling]);
+            let here = bundle(&args, &cat).expect("a raw bundle always loads");
+            assert_eq!(
+                here.path,
+                PathBuf::from(spelling),
+                "the bundle opens exactly as the command spelled it"
+            );
+            assert_eq!(
+                here.slug.as_deref(),
+                Some("zaria-01"),
+                "{spelling} stands on the level its directory names"
+            );
+            assert_eq!(
+                next(&cat, here.slug.as_deref().expect("a listed bundle has an identity"))
+                    .map(|l| l.slug.as_str()),
+                Some("zaria-02"),
+                "and the chain answers the same for every spelling of it"
+            );
+        }
+    }
+
     /// The next level is the order of the file: second after
-    /// first, none after last, none for a bundle that is not
-    /// listed (the raw `--assets` door).
+    /// first, none after last, none for a slug the file does not
+    /// name, and no identity at all for a bundle it does not list
+    /// (the raw `--assets` door).
     #[test]
     fn the_next_level_is_the_catalogs_order() {
         let mut cat = catalog();
-        assert!(next(&cat, Path::new("assets_cooked/zaria-01")).is_none(), "one level: no next");
+        assert!(next(&cat, "zaria-01").is_none(), "one level: no next");
         cat.levels.push(Level {
             slug: "zaria-02".into(),
             name: "ZARIA.02".into(),
             path: "assets_cooked/zaria-02".into(),
         });
         assert_eq!(
-            next(&cat, Path::new("assets_cooked/zaria-01")).map(|l| l.slug.as_str()),
+            next(&cat, "zaria-01").map(|l| l.slug.as_str()),
             Some("zaria-02"),
             "the entry after the running one"
         );
-        assert!(next(&cat, Path::new("assets_cooked/zaria-02")).is_none(), "last has no next");
-        assert!(next(&cat, Path::new("/tmp/raw-bundle")).is_none(), "a raw bundle is not in the order");
+        assert!(next(&cat, "zaria-02").is_none(), "last has no next");
+        assert!(next(&cat, "zaria-03").is_none(), "a slug the file does not name has no next");
+        assert!(
+            slug_of(&cat, Path::new("/tmp/raw-bundle")).is_none(),
+            "a raw bundle is not in the order at all"
+        );
     }
 
     /// The boundary refuses at every level of the file: a name the

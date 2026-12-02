@@ -123,11 +123,19 @@ impl Game {
     pub(crate) fn level_chain_on(&mut self) {
         log::info!("the level's end has played: the game asks the catalog for the next");
         self.world.sound.stop_music();
-        let next = levels::Catalog::load()
-            .ok()
-            .and_then(|c| levels::next(&c, self.app.args.bundle()).cloned());
+        // The run stands on a level BY ITS SLUG — `Args::slug`, stamped
+        // once at launch and restamped by every `start_level` — and the
+        // chain follows that identity, never the spelling of the path
+        // the bundle was opened with. A run with no slug is a raw
+        // `--assets` bundle the catalog does not list: no place in the
+        // order, so no next.
+        let next = self.app.args.slug.as_deref().and_then(|slug| {
+            levels::Catalog::load()
+                .ok()
+                .and_then(|catalog| levels::next(&catalog, slug).cloned())
+        });
         match next {
-            Some(level) if self.start_level(&level.name, &level.path) => {}
+            Some(level) if self.start_level(&level) => {}
             // No next, or a next that would not load: the menu,
             // which lists what CAN be played and says so.
             _ => self.show_menu(),
@@ -450,18 +458,24 @@ impl Game {
     pub(crate) fn start_selected(&mut self) {
         let RunState::Menu(m) = &self.run else { return };
         let Some(e) = m.entries.get(m.cursor).cloned() else { return };
-        if self.start_level(&e.name, &e.bundle) {
-            log::info!("the menu starts: {}", e.name);
+        // A menu row IS a catalog entry — its three fields are the
+        // entry's, because the menu is the catalog — so starting it is
+        // the same call the chain makes, with the level named.
+        let level = levels::Level { slug: e.slug, name: e.name, path: e.bundle };
+        if self.start_level(&level) {
+            log::info!("the menu starts: {}", level.name);
         }
     }
 
     /// The one way a NEW level is started — from the menu or from
     /// the previous level's end, the same two calls P3 pinned as
     /// the level switch — and whether it stood. The run puts itself
-    /// on it and opens it the way the game opens one: its own title
-    /// card, its tune with the card down.
-    pub(crate) fn start_level(&mut self, name: &str, bundle: &std::path::Path) -> bool {
-        self.app.args.assets = Some(bundle.to_path_buf());
+    /// on it, by slug and bundle together so the two can never point
+    /// at different levels, and opens it the way the game opens one:
+    /// its own title card, its tune with the card down.
+    pub(crate) fn start_level(&mut self, level: &levels::Level) -> bool {
+        self.app.args.slug = Some(level.slug.clone());
+        self.app.args.assets = Some(level.path.clone());
         let loaded = {
             let Some(renderer) = &mut self.app.renderer else { return false };
             World::load(&self.app.args, self.app.zoom, &self.app.launch.audio, renderer)
@@ -490,7 +504,7 @@ impl Game {
                 true
             }
             Err(err) => {
-                log::error!("{name} does not load: {err:#}");
+                log::error!("{} does not load: {err:#}", level.name);
                 false
             }
         }
@@ -742,6 +756,16 @@ mod tests {
     use ll_render::Renderer;
     use clap::Parser;
     use crate::config::{Args, Audio};
+
+    /// The shipped catalog's one entry: the level a started run
+    /// stands on, named the way the catalog names it.
+    fn zaria_01() -> levels::Level {
+        levels::Level {
+            slug: "zaria-01".into(),
+            name: "ZARIA.01".into(),
+            path: "assets_cooked/zaria-01".into(),
+        }
+    }
     /// The menu is the catalog (P5 task 2, the catalog law): the
     /// rows are exactly the listed levels — names, bundles, cards —
     /// in the order the file has them, and the cursor's law is the
@@ -814,7 +838,7 @@ mod tests {
         std::env::set_current_dir(&root).expect("run from the workspace root");
         let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
         game.app.renderer = Some(renderer);
-        assert!(game.start_level("ZARIA.01", std::path::Path::new("assets_cooked/zaria-01")));
+        assert!(game.start_level(&zaria_01()));
         game.level_chain_on();
         assert!(
             matches!(game.run, RunState::Menu(_)),
