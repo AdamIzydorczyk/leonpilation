@@ -634,7 +634,7 @@ Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
 
 ## Phase G — Guardrails
 
-- [ ] **G1** `scripts/size.sh` — a size ratchet in the existing `scripts/`
+- [x] **G1** `scripts/size.sh` — a size ratchet in the existing `scripts/`
   style (bash, a `record`/`check` pair like `accept.sh`), over
   `uvx lizard --languages rust` (1.26.1, verified to run offline from the local
   uv cache). Baseline, measured today: 59 functions in `src/` over CCN>20 or
@@ -649,6 +649,33 @@ Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
   file over a stated ceiling, so an 84 MB original cannot quietly come back.
   Set the budgets **after** Phase D, so the check is honest; ratchet down
   as E lands. Document it in `docs/testing-and-harness.md`.
+  (Landed 2026-12-02. The box's baseline numbers were read before D and E
+  ran; the honest numbers it lands with, same instrument: 60 functions in
+  `src/` over CCN>20 or NLOC>60 (E2's own after-number, re-measured: 66
+  including `tests/`), 16 of them over 100 NLOC in `src/` (18 including
+  `tests/`). The ratchet records per file its raw lines, its largest
+  function's NLOC and its CCN — the box's column shape with raw file
+  LINES where it said file NLOC, because `wc -l` is the tool a bash gate
+  has and the box itself counts test files in lines; function numbers
+  from `uvx lizard==1.26.1`, pinned, offline from the uv cache. 78 files
+  record within budget at landing (largest file 3,381 lines; largest
+  function 385-NLOC at CCN 70 — the World::load constructor D5 named as
+  staying whole). The `*` row carries the shared function budget (100,
+  the number G3 mirrors into clippy.toml; the disagreement check is live
+  the moment that file exists, and a per-file budget above the shared
+  number needs a named `#[allow(clippy::too_many_lines)]` in that file
+  — the ratchet is never looser than the lint). The `tree` row: no blob
+  in HEAD over 20 MiB — between the largest thing shipped (koniec.is
+  riding the bundle, 18,789,872 bytes) and the largest original J6
+  removed (INTRO_P.IS, 28,739,392 bytes). Wired into `accept.sh check`
+  as its final `== guardrails ==` step. Proven by breaking it: +1 line
+  in cli.rs → "is 349 lines, over its budget of 348"; a 1 MiB ceiling →
+  "HEAD carries a 18789872-byte blob … over the tree ceiling"; a new
+  `.rs` → "no budget row — a new file is budgeted by review, not by
+  silence". All restored, and the guardrail is green inside accept.
+  Verified: 400 tests (the known-flaky windowed test failed once in the
+  three full runs and passed in all others — the flakiness C2 recorded),
+  clippy warning-free, golden and accept diffs empty.)
   `chore[harness]: a size ratchet in the accept harness`
 - [ ] **G2** `scripts/refs-check.sh` — fail on any reference to a path that is
   not in the tree: a `docs/…md` link, an `ADR NNNN`, a retired plan's phase ID

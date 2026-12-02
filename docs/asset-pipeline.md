@@ -401,11 +401,12 @@ naming exactly the keys the manifest carries is part of what makes a
 cooked tree inspectable, and the names are the level's own. At 768 KiB
 that trade loses.
 
-**Trigger to reopen:** PNG bytes past ~20 MB (the twelve authored
-levels at this ratio land near 9 MB, so the arithmetic only stops
-being trivial past that), or a per-level bundle that no longer fits a
-download budget. Reopening is a decision for `docs/JOURNAL.md` and a
-`FORMAT_VERSION` bump, not a quiet cook change.
+**Trigger to reopen:** PNG bytes past ~20 MB — measured across the whole
+cooked tree, not one level; ZARIA.01 contributes 4,327,036 bytes, so a
+dozen levels of similar size would be over that line on their own. Or a
+per-level bundle that no longer fits a download budget. Reopening is a
+decision for `docs/JOURNAL.md` and a `FORMAT_VERSION` bump, not a quiet
+cook change.
 
 ## Legacy format modules
 

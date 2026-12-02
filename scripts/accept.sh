@@ -178,4 +178,15 @@ for slug in "${recipes[@]}"; do
     WORK=""
 done
 
+# The guardrails over the tree itself, run from the gate because there
+# is no CI — only this harness and .githooks/commit-msg. Sizes:
+# scripts/size.sh check refuses a file that grew past scripts/size-budget.tsv
+# without a recorded re-budget, and any blob in HEAD over the stated
+# weight ceiling — the originals this repository removed from its
+# history cannot come back quietly.
+if [ "$MODE" = check ]; then
+    echo "== guardrails =="
+    scripts/size.sh check
+fi
+
 echo "all accept recipes ${MODE}d"
