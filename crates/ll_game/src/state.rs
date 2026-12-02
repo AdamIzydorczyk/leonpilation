@@ -120,6 +120,13 @@ pub(crate) struct MenuFrame {
     /// on the START arrow must press it — a press standing lit from
     /// the first frame is no state change to see).
     pub(crate) asked: bool,
+    /// The screen a corner stands over the map: `OPCJE`/`AUTORZY`
+    /// open theirs (asked 2026-12-02: "add rest of positions in
+    /// options autors and options"). While it stands the map's keys
+    /// and pointer read the SCREEN — its rows, its switches — and the
+    /// corner's own word or Escape puts the map back. The run's
+    /// memory (`Progress`) is kept untouched behind a screen.
+    pub(crate) screen: Option<menu::Screen>,
 }
 
 /// One picture uploaded for the map: its texture, its size, and the
@@ -145,24 +152,29 @@ pub(crate) struct WordPaint {
 
 /// One chapter arrow as uploaded: the standing red arrow, the START
 /// pose, the level's own cursive name, and — where the chapter's record
-/// is not — a sheet label to stand in for the whole thing. The record's
-/// third frame, a dimmed grey second pose, is deliberately NOT uploaded:
-/// the map never draws it (its selected state is the arrow and the
-/// title, in the records' own colours — see [`Game::draw_arrows`],
-/// 2026-12-02). Every real part keeps its record anchor, so all of a
-/// chapter's frames land as one picture.
+/// is not — a sheet label of its catalog name to stand in for the whole
+/// thing. A chapter the records do not carry and the catalog does not
+/// list has no name to draw, so the label is `None` and the chapter
+/// simply draws nothing. The record's third frame, a dimmed grey second
+/// pose, is deliberately NOT uploaded: the map never draws it (its
+/// selected state is the arrow and the title, in the records' own
+/// colours — see [`Game::draw_arrows`], 2026-12-02). Every real part
+/// keeps its record anchor, so all of a chapter's frames land as one
+/// picture.
 pub(crate) struct ArrowPaint {
     pub(crate) pose: Option<Paint>,
     pub(crate) start: Option<Paint>,
     pub(crate) name: Option<Paint>,
-    pub(crate) label: Paint,
+    pub(crate) label: Option<Paint>,
 }
 
 /// The map's uploaded pictures: the island ground, one word per corner,
-/// one chapter arrow per catalog entry, the invitation word, and the
-/// mouse pointer. `back` and the real arrow frames are absent where the
-/// container was not; the words, names and pointer fall back to labels
-/// drawn from the sheet, so the layout stands regardless (see `menu` and
+/// one chapter arrow per chapter the map HAS (every chapter the records
+/// carry, and the catalog's count too — `menu::read_art`), the
+/// invitation word, the mouse pointer, and the corner screens' parts.
+/// `back` and the real arrow frames are absent where the container was
+/// not; the words, names and pointer fall back to labels drawn from the
+/// sheet, so the layout stands regardless (see `menu` and
 /// `flow::paint_menu`).
 pub(crate) struct MenuPaint {
     pub(crate) back: Option<(TexId, u32, u32)>,
@@ -170,6 +182,21 @@ pub(crate) struct MenuPaint {
     pub(crate) arrows: Vec<ArrowPaint>,
     pub(crate) invitation: Option<Paint>,
     pub(crate) pointer: Option<Paint>,
+    pub(crate) screen: ScreenPaint,
+}
+
+/// The corner screens' parts: the block's own `OPTIONS.PCX` plate
+/// (`None` where the record is not — the screen then stands on the
+/// plain ground, like every other missing art costs only its art),
+/// one label per option row, the two state words, the credits lines,
+/// and the back row every screen ends with.
+pub(crate) struct ScreenPaint {
+    pub(crate) plate: Option<(TexId, u32, u32)>,
+    pub(crate) options: Vec<Paint>,
+    pub(crate) on: Paint,
+    pub(crate) off: Paint,
+    pub(crate) back: Paint,
+    pub(crate) credits: Vec<Paint>,
 }
 
 pub(crate) struct TitleShow {

@@ -263,6 +263,8 @@ stateDiagram-v2
     BootScreens --> Menu: the boot queue is down
     Menu --> TitleCard: Space confirms an arrow
     Menu --> Menu: a corner RESTART sets the run's memory down - back to first launch
+    Menu --> Menu: the corners OPCJE and AUTORZY raise their screens over the map; POWROT or Escape puts the map back
+    Menu --> Menu: an arrow the run has not reached or this engine has not built says so and keeps the map
     Menu --> Ended: a corner WYJSCIE lets go of the window
     TitleCard --> Playing: its beat runs out, or any fresh key
     Playing --> Deflating: a life is spent
@@ -316,9 +318,15 @@ How the chain is entered and walked, end to end:
   held-key repeats are not presses; taking a screen down stops its voice
   too, so a skipped film does not finish its sound over the next picture.
 - **The menu.** The menu is the game's own map: `show_menu` reads the
-  catalog *at that moment* — the level arrows are exactly
-  `assets_cooked/levels.ron`, implemented means on the map, never more
-  and never less — and stands the original's island map (`ANIMACJE` →
+  catalog *at that moment*, but the map stands EVERY chapter it has —
+  the chapters the `MENU` block carries in its own chains (the records
+  run `LEVEL01…LEVEL11`) and the chapters the catalog lists, whichever
+  counts more. A chapter this engine has not compiled stands too
+  (asked 2026-12-02: "rest of arrows to rest of levels (even for now
+  not implemented)"), which supersedes the map-menu's first law,
+  "implemented means on the map, never more and never less": progress
+  decides not which arrows stand but what they ANSWER (below). The map
+  stands on the original's island (`ANIMACJE` →
   `MENU` → `BACK.PCX`, 320×200) in the window's letterbox band. Its
   records are read **raw from `--data`** like the boot screens, for the
   same reason: the map belongs to the game, no level owns it; the
@@ -327,21 +335,37 @@ How the chain is entered and walked, end to end:
   anchor field, so a word, an arrow, a chapter name or the mouse cursor
   is drawn straight through the anchor subtraction every placed picture
   obeys, with no places authored here — `the_map_records_are_the_
-  pictures_the_menu_claims` pins the four corner anchors and the chapter
-  chains against the records. The corner words are the records' own
+  pictures_the_menu_claims` and `the_map_carries_every_chapter_chain_
+  and_the_plate` pin the four corner anchors, the eleven chapter
+  chains and the screens' plate against the records. The corner words are the records' own
   cursive (`WYJSCIE/RESTART/AUTORZY/OPCJE.SEQ`, each with the
   emphasized variant the records carry for the selection): the map shows
-  all four. It HONOURS only what the engine can answer — `WYJSCIE` (the
-  run's own let-go) and `RESTART`, which sets the run's memory down and
+  all four, and it ANSWERS all four (asked 2026-12-02: "add rest of
+  positions in options autors and options"), which supersedes the first
+  answer of the two waiting corners, "asking waits and the map says so
+  and stands". `WYJSCIE` is the
+  run's own let-go and `RESTART` sets the run's memory down and
   stands the game back at its FIRST LAUNCH: the map's one START
   invitation up again, every level un-started — the word marks a run
   that has played NOTHING, so a played run shows no word and a run put
   back to its beginning shows the word again (asked 2026-12-02: "if
   level is started at least once, start title should disapeard, clickin
-  restart back game to first lauch state") — and a corner that waits
-  (`AUTORZY`, `OPCJE`, for
-  a credits and an options screen) says so and keeps the map; showing a
-  corner is not promising an answer. Each chapter is the record's own
+  restart back game to first lauch state"). `AUTORZY` and `OPCJE`
+  stand their SCREENS over the map: the block's own `OPTIONS.PCX`
+  plate, read whole with its own palette — where the record is not,
+  the words stand on the plain ground, as everywhere else a missing
+  record costs only its art. OPCJE lists only the switches the engine
+  truly keeps — MUZYKA (the tune `M` owns), DZWIEK (the launch's
+  `--mute` word), LATWY TRYB (its `--easy` word) and WSZYSTKO
+  (the very word `--unlock-all` asks, toggled for this run and stored
+  nowhere — the screen is that word's second door) — with the states
+  WLACZONY/WYLACZONY, and offers no switch it has no state for;
+  AUTORZY names only what the records truly say of the game's making.
+  The rows' places are the engine's own in the plate's free band —
+  the record carries the plate and its corner word, not a list. A
+  `POWROT` row, the corner word that opened the screen, or Escape
+  puts the map back; the run's memory is kept untouched behind a
+  screen. Each chapter is the record's own
   four-frame chain
   (`LEVEL01…LEVEL11.SEQ`: the arrow, the arrow with the START
   invitation drawn into it, a dimmed second arrow pose, and the
@@ -354,7 +378,7 @@ How the chain is entered and walked, end to end:
   engine's invention, not the record's). The press is the ask made
   visible: an ASKED map — one a key, a hover or a click has touched —
   stands its chosen arrow on its own red arrow frame and raises the
-  chapter's name over it, and a started run's unlocked chapters keep
+  chapter's name over it, and a started run's standing chapters keep
   their names at rest; a map nobody has asked yet raises no name, so
   the press is a state one can SEE change (asked 2026-12-02: "on hover
   mouse to 'start' arrow it should be 'pressed' and title should change
@@ -366,25 +390,40 @@ How the chain is entered and walked, end to end:
   WHOLE picture — pose,
   invitation word and all — so standing on any part of it stands on
   the ask. The map's memory is
-  `menu::Progress` on the `Game`: before the run has begun any level
-  exactly ONE arrow stands, the invitation at the first level; once it
-  has, every unlocked level stands named, and `level_chain_on` — the
-  one edge that knows an ending was seen — opens the arrow after the
-  finished level. (Progress lives as long as the run; it is not written
+  `menu::Progress` on the `Game`, and the ANSWER of a confirmed ask is
+  `menu::answer`: a chapter the run has won its way to and this engine
+  has compiled STARTS; a chapter the run has not reached and a chapter
+  this engine has not built say so and keep the map
+  (`a_chapter_that_is_not_built_keeps_the_map`). A temporary launch
+  word — `--unlock-all` or the launch file's `unlock_all` — answers
+  every LISTED chapter as if reached, for this run only: it stores no
+  progress and compiles nothing (asked 2026-12-02: "add option to
+  unlock all temporarly by command/property",
+  `unlock_all_comes_from_the_command_or_the_file`). The invitation
+  word keeps its law: it rides the first un-started chapter until the
+  run begins one, and none after; `level_chain_on` — the
+  one edge that knows an ending was seen — opens the way to the level
+  after the finished one. (Progress lives as long as the run; it is not written
   down between processes — owed work, docs/roadmap/v0.2.md.) The keys
   are the shipped map read differently by this state, on the original
-  map's two axes: Left/Right step within the standing group, Up/Down
-  switch between the arrows and the corner words, the jump key (Space)
-  confirms, Escape ends the run — no new key actions exist. The mouse
+  map's two axes: Left/Right step within the standing group — the
+  chapters, or the rows of an open screen —, Up/Down
+  switch between that group and the corner words, the jump key (Space)
+  confirms, and Escape closes an open screen first or, with none open,
+  ends the run — no new key actions exist. The mouse
   is the SAME ask read by the same state: `flow` tracks the window's
   pointer, the map draws its own cursor there (the `MOUSE.SEQ` record,
   at its own pixels — a cursor never scales with the zoom, or it towers
-  over the words it points at), standing on an arrow or corner HOLDS it
+  over the words it points at), standing on an arrow, corner or screen
+  row HOLDS it
   — the one cursor the keyboard walks — and a left click answers exactly
   what is held. Where the container is not there, the same layout stands
   on the game's black screen at the `FALLBACK_*` places with words and
   names drawn from the 5×7 letter sheet in `menu.rs` — a missing record
-  never takes the menu down. (The sheet is this engine's ONLY invented
+  never takes the menu down; a chapter the records do not carry but the
+  catalog lists takes a sheet name at the `FALLBACK_ARROW_SPOTS` place,
+  and a chapter neither carries draws no name, rather than one invented
+  here. (The sheet is this engine's ONLY invented
   text, and only as that fallback: with its records the map needs no
   letters of ours; the earlier law "the menu invents no text" is the
   record the fallback overrides, docs/JOURNAL.md 2026-12-02.)

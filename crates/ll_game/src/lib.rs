@@ -297,7 +297,7 @@ impl Game {
                         Some(KeyAction::MoveRight) => self.menu_cursor(true),
                         Some(KeyAction::MoveUp) | Some(KeyAction::MoveDown) => self.menu_mode(),
                         Some(KeyAction::Jump) => self.menu_confirm(),
-                        Some(KeyAction::Quit) => event_loop.exit(),
+                        Some(KeyAction::Quit) => self.menu_quit(event_loop),
                         _ => {}
                     }
                 }

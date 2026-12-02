@@ -210,10 +210,10 @@ pub struct Args {
     /// (`0x3e64e: mov eax,ds:0xa9ab4; test eax,eax; 0x3e657: add
     /// ebx,ebx` — the flag is read out of the game's settings at
     /// `0x5e75b`), and the instruction book's line for it is "on the
-    /// easy setting a box gives a second time". This engine has no
-    /// options screen, so the word is given here — and a level can
-    /// make it its own law (`manifest.gameplay.easy`); this asks for
-    /// one run, `--easy false` declines a level that did.
+    /// easy setting a box gives a second time". The OPCJE screen can
+    /// set the word too (2026-12-02); this asks for one run from the
+    /// command, `--easy false` declines a level that did, and the
+    /// screen's toggle lands on the same live word.
     #[arg(long, hide = true, num_args = 0..=1, default_missing_value = "true")]
     pub(crate) easy: Option<bool>,
     /// Render one full-world still (every layer, object, the lion) to a
@@ -231,6 +231,15 @@ pub struct Args {
     /// output device gets anyway.
     #[arg(long)]
     pub(crate) mute: bool,
+    /// The map's temporary word: every chapter the CATALOG lists answers
+    /// as if the run had won its way to it (asked 2026-12-02: "add
+    /// option to unlock all temporarly by command/property"). It
+    /// changes no stored progress — the run's memory stays the run's —
+    /// and it compiles nothing: a chapter this engine has not built
+    /// still answers that it is not built. `--unlock-all` asks it; a
+    /// `--config` file may name `unlock_all` instead.
+    #[arg(long)]
+    pub(crate) unlock_all: bool,
     /// Frame the WHOLE level at once: the view is the level's own
     /// rectangle, the camera cannot move past it, and it is drawn
     /// inside the 16:9 picture at the level's own proportions — the
@@ -352,6 +361,11 @@ pub struct Launch {
     /// The `--tune` flags, name-ordered, replayed last (above the
     /// per-level section, which cannot override a flag).
     pub tune_flags: BTreeMap<String, PropValue>,
+    /// The map's temporary word (see `Args::unlock_all`): every listed
+    /// chapter answers as if reached, for this run only. Nothing under
+    /// the code's named properties — it is a launch knob like the
+    /// window shape, not a level tunable.
+    pub unlock_all: bool,
 }
 
 /// The default frame is 1280×720 — exactly the picture's shape, so
@@ -402,6 +416,7 @@ impl Default for Launch {
             rebindings: BTreeMap::new(),
             tunables: Tunables::default(),
             tune_flags: BTreeMap::new(),
+            unlock_all: false,
         }
     }
 }
@@ -462,6 +477,7 @@ fn merge(
         rebindings: keymap::parse_binding_map(&file.bindings).expect("parse_file already parsed the bindings"),
         tunables: tune,
         tune_flags,
+        unlock_all: args.unlock_all || file.unlock_all.unwrap_or(false),
     }
 }
 
@@ -473,7 +489,8 @@ fn merge(
 /// `ConfigFile(window: Some(WindowSection(width: 1600, height: 900)),
 /// zoom: Some(2.0), audio: Some(AudioSection(master: Some(0.8))),
 /// hud_scale: Some(0.5), title_beat: Some(4.0),
-/// ending_beat: Some(2.0), bindings: { "jump": ["KeyJ"] })` —
+/// ending_beat: Some(2.0), unlock_all: Some(true),
+/// bindings: { "jump": ["KeyJ"] })` —
 /// RON spells an optional value explicitly; a section that is not
 /// written at all is the same as `None`.
 #[derive(Debug, Default, serde::Deserialize)]
@@ -493,6 +510,8 @@ struct ConfigFile {
     title_beat: Option<f32>,
     #[serde(default)]
     ending_beat: Option<f64>,
+    #[serde(default)]
+    unlock_all: Option<bool>,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -583,6 +602,25 @@ mod tests {
         assert_eq!(with_flags.zoom, 4.0, "the flag wins");
         assert_eq!(with_flags.window, Some((800, 600)), "the flag wins");
         assert_eq!(with_flags.title_beat, 1.5, "what no flag speaks for, the file still fills");
+    }
+
+    /// A temporary word, both doors: `--unlock-all` says it, and a
+    /// `--config` file may name `unlock_all` instead (asked
+    /// 2026-12-02: "add option to unlock all temporarly by
+    /// command/property"). The default is the map keeping the run's
+    /// own way; either door opens it for this run only — it is a
+    /// launch word, never stored progress.
+    #[test]
+    fn unlock_all_comes_from_the_command_or_the_file() {
+        let l = merge(&args(&[]), &ConfigFile::default(), &no_props(), BTreeMap::new());
+        assert!(!l.unlock_all, "by default the map keeps the run's own way");
+        let by_flag = merge(&args(&["--unlock-all"]), &ConfigFile::default(), &no_props(), BTreeMap::new());
+        assert!(by_flag.unlock_all, "the command's word opens the listed chapters");
+        let file = parse_file("ConfigFile(unlock_all: Some(true))").expect("the property parses");
+        let by_file = merge(&args(&[]), &file, &no_props(), BTreeMap::new());
+        assert!(by_file.unlock_all, "so does the file's");
+        let off = parse_file("ConfigFile(unlock_all: Some(false))").expect("a declined word parses");
+        assert!(!merge(&args(&[]), &off, &no_props(), BTreeMap::new()).unlock_all, "a file may keep it closed");
     }
 
     /// The one file, every section, the binding vocabulary honoured

@@ -10,6 +10,45 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — every chapter stands, and the opcje and autorzy corners answer
+
+Asked after playing again: "add rest of positions in options autors
+and options, and rest of arrows to rest of levels (even for now not
+implemented), and add option to unlock all temporarly by
+command/property". Three decisions, one record overridden on the
+invariants' own order (playability and consistency above the literal
+reading). STANDING: the map now stands every chapter it HAS — the
+`MENU` block's own `LEVEL01…` chains (a probe through this
+repository's readers counted their end at `LEVEL11`: the twelfth
+chapter of the scope has no arrow record, cross-checked 2026-12-02)
+and the catalog's count, whichever is more — which RETRACTS the map-
+menu's first law, "implemented means on the map, never more and
+never less". Progress decides the answer, not the standing:
+`menu::answer` starts a reached, compiled chapter and keeps the map
+for one the run has not reached or this engine has not built; the
+invitation word's law is unchanged. SCREENS: `OPCJE` and `AUTORZY`
+are no longer waiting corners — they stand their screens over the map
+on the block's own `OPTIONS.PCX` plate (read whole, with its own
+palette; a probe rendered it first: pyramid art over a free purple
+band, and the band is where the rows go — the places are the
+engine's own, the record carries the plate and its corner word, not a
+list). OPCJE offers only switches the engine keeps live (tune, sound,
+easy word, and the same temporary unlock-all word) and AUTORZY claims
+only what the provenance truly names — the 1996 developers' own names
+are carried by no record here, so the screen says none. The word that
+opened a screen, `POWROT`, or Escape puts the map back; the run's
+memory waits behind it untouched. THE TEMPORARY WORD:
+`--unlock-all` or a launch file's `unlock_all` opens the LISTED
+chapters for the run only — stores nothing, compiles nothing — and
+the screen's WSZYSTKO row toggles that same live word. Tests
+renamed with the law (`every_chapter_stands_and_progress_rules_the_
+answers`, `the_map_shows_every_corner_it_has`,
+`the_map_answers_every_corner_it_shows`,
+`a_corner_of_a_screen_opens_it_and_keeps_the_map` in place of the
+waiting-corner test); new ones pin the screens, the answers and the
+word. The law as shipped: docs/architecture.md §Game flow and the
+dated entry in docs/roadmap/v0.2.md.
+
 ## 2026-12-02 — the pressed arrow keeps its red, and the boot movies speak
 
 Same playing, two more sentences: "arrow when start is hover and name

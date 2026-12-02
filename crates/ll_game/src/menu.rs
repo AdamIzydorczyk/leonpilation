@@ -2,9 +2,15 @@
 //! (docs/archive/REFACTOR-PLAN.md P5, docs/roadmap/v0.2.md: "losing
 //! ALL lives brings up
 //! the MAIN MENU; finishing a level … starts the NEXT level …, until then the
-//! window lets go"). The arrows are EXACTLY the level catalog (`levels`):
-//! implemented means on the map — a level select can name no level that cannot be
-//! played, and it cannot hide a level that can.
+//! window lets go"). The map stands EVERY chapter it has — the chapters
+//! its own records carry and the catalog lists, whichever counts more —
+//! whether or not this engine has compiled that chapter yet (asked
+//! 2026-12-02: "rest of arrows to rest of levels (even for now not
+//! implemented)"; this replaces the first law of the map-menu,
+//! "implemented means on the map — never more and never less", at the
+//! owner's order). What progress decides is not which arrows STAND but
+//! which ANSWER: an answer of an implemented chapter starts it, a not
+//! yet finished one and a not yet compiled one say so and keep the map.
 //!
 //! The map wears the GAME's own pictures: the island map of the original
 //! (`ANIMACJE` → `MENU` → `BACK.PCX`), its corner words (`WYJSCIE/
@@ -41,13 +47,18 @@
 //! themselves draw.
 //!
 //! The corner OPTIONS: the map shows every corner its records carry —
-//! `WYJSCIE`, `RESTART`, `OPCJE`, `AUTORZY` — and honours the ones the
-//! engine can answer: `WYJSCIE` (let go of the window) and `RESTART`
-//! (back to the level the run stands on). Asking for `OPCJE` or
-//! `AUTORZY` says so plainly and keeps the map standing — they wait for
-//! an options screen and credits (docs/roadmap/v0.2.md, "Not built").
-//! Showing a corner is not promising an answer; hiding none keeps the
-//! map the picture its records say it is.
+//! `WYJSCIE`, `RESTART`, `OPCJE`, `AUTORZY` — and answers all four:
+//! `WYJSCIE` (let go of the window), `RESTART` (back to the run's
+//! beginning), `OPCJE` (the options screen, standing on the block's own
+//! `OPTIONS.PCX` plate) and `AUTORZY` (the credits screen, on the same
+//! plate). Asked 2026-12-02 — "add rest of positions in options autors
+//! and options" — which replaces the first answer of the two waiting
+//! corners, "asking waits, the map says so and stands": they do not
+//! wait any more. The screens offer only what the engine already keeps
+//! — the tune the M key owns, the level's sound, the easy word the
+//! launch carries — and say nothing it does not have; the credits say
+//! only what its records truly name. Showing a corner is still not
+//! promising more than the engine can answer.
 //!
 //! The map answers MOUSE as well as keys: the pointer is the record's
 //! own (`MOUSE.SEQ`), standing ON the picture; over a standing arrow or
@@ -167,39 +178,70 @@ impl Progress {
     }
 }
 
-/// How many of the listed levels the map may offer: the leading ones the
-/// run has finished, plus the first it has not — that one is the level to
-/// play, so its arrow stands whether or not it has ever been started. The
-/// catalog's order is the game's order (`levels::next`), so "unlocked" is
-/// a prefix and nothing else.
+/// How many of the listed levels the map may ANSWER on the run's own
+/// progress: the leading ones the run has finished, plus the first it
+/// has not — that one is the level to play. The catalog's order is the
+/// game's order (`levels::next`), so "unlocked" is a prefix and nothing
+/// else. This bounds answers, not standing: since 2026-12-02 every
+/// chapter's arrow STANDS whether or not it is unlocked here (see
+/// [`stands`] and [`answer`]).
 pub fn unlocked(slugs: &[String], won: &[String]) -> usize {
     let first_unfinished = slugs.iter().take_while(|s| won.iter().any(|w| w == *s)).count();
     (first_unfinished + 1).min(slugs.len())
 }
 
-/// The arrows standing on the map, as indexes into the listed levels,
-/// in the catalog's order. One law with two faces, in the run's own
-/// words (the user, 2026-12-02): "on beginnig should be arrow to first
-/// level with START, after first lauch other arrow with ZARIA level
-/// name, finishing levels unlock new arrows to next levels" — before the
-/// run has begun any level, exactly ONE arrow stands, an invitation to
-/// the first level; once it has, every UNLOCKED level stands, named,
-/// and a finished level opens the arrow after it.
-pub fn arrows(slugs: &[String], progress: &Progress) -> Vec<usize> {
-    let open = unlocked(slugs, &progress.won);
-    if !progress.ever_started() {
-        // The invitation points at the first level the run has not
-        // begun — while nothing is begun, the first level.
-        let next = slugs[..open].iter().position(|s| !progress.started.iter().any(|p| p == s)).unwrap_or(0);
-        if open > 0 { vec![next] } else { Vec::new() }
-    } else {
-        (0..open).collect()
+/// The chapters standing on the map, as indexes: ALL of them, from the
+/// first launch, in the picture's own order. The owner asked it so on
+/// 2026-12-02 ("rest of arrows to rest of levels (even for now not
+/// implemented)") — the map is the game's chapters, not this run's
+/// shopping list; what a run's progress decides is [`answer`], which
+/// stands are started and which only name themselves. Before the run
+/// has begun any level the invitation word rides one standing arrow
+/// ([`invitation`]) — the word marks a run that has played nothing, a
+/// law unchanged.
+pub fn stands(chapters: usize) -> Vec<usize> {
+    (0..chapters).collect()
+}
+
+/// What a confirmed ask of chapter `i` answers to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    /// Start it — the catalog entry at this index.
+    Play(usize),
+    /// It is listed but the run has not won its way to it: say so and
+    /// keep the map. `unlock_all` (the launch's temporary word,
+    /// 2026-12-02: "add option to unlock all temporarly by
+    /// command/property") lifts this answer for the run.
+    Locked,
+    /// This engine has not compiled this chapter yet: say so and keep
+    /// the map. The arrow stands because the RECORD stands; a chapter
+    /// joins the answers when its records and bundle join the catalog.
+    Unbuilt,
+}
+
+/// The answer of a confirmed ask, chapter by chapter.
+pub fn answer(i: usize, slugs: &[String], progress: &Progress, unlock_all: bool) -> Answer {
+    if i >= slugs.len() {
+        return Answer::Unbuilt;
     }
+    if unlock_all || unlocked(slugs, &progress.won) > i { Answer::Play(i) } else { Answer::Locked }
+}
+
+/// The chapter the invitation word rides while the run has begun NO
+/// level: the first listed one it has not begun — the first, at the
+/// start. `None` once any level has begun (the word marks a run that
+/// has played nothing — asked 2026-12-02), and `None` when the map has
+/// no level to invite to.
+pub fn invitation(slugs: &[String], progress: &Progress) -> Option<usize> {
+    if progress.ever_started() || slugs.is_empty() {
+        return None;
+    }
+    Some(slugs.iter().position(|s| !progress.started.iter().any(|p| p == s)).unwrap_or(0))
 }
 
 /// A corner of the map. The map shows every corner its records carry;
-/// `honoured` says which the engine can answer today — asking for the
-/// rest says so and keeps the map.
+/// each is answered — by an immediate act (`Wyjscie`, `Restart`) or by
+/// the screen it opens (`Opcje`, `Autorzy`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Corner {
     /// Let go of the window — the map's `WYJSCIE`, answered by the run's
@@ -209,9 +251,12 @@ pub enum Corner {
     /// answered by setting the run's progress down: the map stands
     /// again with its one START invitation, every level un-started.
     Restart,
-    /// Credits — the map's `AUTORZY`. Shown; no credits screen yet.
+    /// Credits — the map's `AUTORZY`, answered by the credits screen
+    /// (asked 2026-12-02: "add rest of positions in options autors and
+    /// options").
     Autorzy,
-    /// Options — the map's `OPCJE`. Shown; no options screen yet.
+    /// Options — the map's `OPCJE`, answered by the options screen
+    /// (same ask).
     Opcje,
 }
 
@@ -221,9 +266,15 @@ pub enum Corner {
 pub const CORNERS: [Corner; 4] = [Corner::Wyjscie, Corner::Restart, Corner::Autorzy, Corner::Opcje];
 
 impl Corner {
-    /// Whether the engine has an answer for this corner today.
-    pub const fn honoured(self) -> bool {
-        matches!(self, Self::Wyjscie | Self::Restart)
+    /// The screen this corner opens, if it is answered by a screen
+    /// rather than an immediate act. Every corner the map shows is
+    /// answered one way or the other — asking one never just waits.
+    pub const fn screen(self) -> Option<Screen> {
+        match self {
+            Self::Autorzy => Some(Screen::Autorzy),
+            Self::Opcje => Some(Screen::Opcje),
+            _ => None,
+        }
     }
     /// The ANIMACJE/MENU record whose cursive art draws this corner.
     pub fn record(self) -> &'static str {
@@ -246,6 +297,70 @@ impl Corner {
     }
 }
 
+/// A screen a corner stands over the map: the map's memory is kept
+/// behind it, and its own corner word stands on the screen — the word
+/// that opened it is the word that closes it. The screens stand on the
+/// block's own `OPTIONS.PCX` plate, that record's own full picture;
+/// where the plate is not, the words stand on the plain ground, as
+/// everywhere else the missing art only costs the art.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Screen {
+    /// The options: the engine's own switches, listed on the plate's
+    /// free lower band.
+    Opcje,
+    /// The credits: what the records truly name of the game's making,
+    /// and nothing else.
+    Autorzy,
+}
+
+impl Screen {
+    /// The corner word the screen stands under — the word that opened
+    /// it and the word that closes it.
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Opcje => "opcje",
+            Self::Autorzy => "autorzy",
+        }
+    }
+}
+
+/// The options the OPCJE screen lists — exactly what this engine
+/// already keeps as live state: the tune the `M` key owns
+/// (`music_on`), the level's sound (the launch's `--mute`), the easy
+/// word the launch carries (`--easy`), and the run's temporary
+/// unlock-all word (`--unlock-all`, `config::Launch::unlock_all`) —
+/// the screen's toggle is that same word, held for the run and stored
+/// nowhere. A switch the engine has no state for is not offered. The
+/// words are the sheet's, in the original's language; their places are
+/// the engine's own on the plate — the record carries the plate and
+/// its corner word, not a list — set in the free band below the
+/// plate's art, where OPTIONS.PCX leaves its ground clear.
+pub const OPTION_ITEMS: [&str; 4] = ["MUZYKA", "DZWIEK", "LATWY TRYB", "WSZYSTKO"];
+/// The two states a switch shows.
+pub const OPTION_ON: &str = "WLACZONY";
+pub const OPTION_OFF: &str = "WYLACZONY";
+/// The rows: one per option, top row first, centred on the spot x the
+/// row's name stands at, in the plate's clear band below its art.
+pub const OPTION_ROWS: [[i32; 2]; 4] = [[100, 126], [100, 142], [100, 158], [100, 174]];
+/// Where a row's state word stands, centred on the right half.
+pub const OPTION_VALUE_X: i32 = 240;
+/// The last row of any screen — `POWROT`, back to the map. Every screen
+/// ends with it, so there is always one row that closes what opened.
+pub const SCREEN_BACK_ROW: [i32; 2] = [160, 190];
+/// The word on that row.
+pub const SCREEN_BACK: &str = "POWROT";
+
+/// What the AUTORZY screen says — only what this repository can say
+/// truly of the game's making: its own name, the house and the year
+/// its records and provenance name (docs/provenance.md, the year as
+/// the dated JOURNAL entry of 2026-12-02). The 1996 developers' own
+/// names are carried by no record here, so the screen claims none.
+pub const CREDITS_LINES: [&str; 3] = ["LEW LEON", "LONGSOFT", "ROK 1996"];
+/// The lines' rows, centred by the drawer on the picture's own middle.
+pub const CREDITS_ROWS: [i32; 3] = [64, 96, 124];
+/// The middle the credits lines centre on.
+pub const CREDITS_CENTER_X: i32 = 160;
+
 /// The ask the pointer holds or a click answers: one of the standing
 /// arrows — by its position in the standing list, the same index space
 /// the keyboard's cursor uses — or one corner word. One ask, whichever
@@ -254,6 +369,8 @@ impl Corner {
 pub enum Ask {
     Arrow(usize),
     Corner(usize),
+    /// A row of the options screen, by its index in [`OPTION_ITEMS`].
+    Item(usize),
 }
 
 /// Where the corner words fall back to when their records are not —
@@ -263,10 +380,13 @@ pub enum Ask {
 pub const FALLBACK_WORD_SPOTS: [[i32; 2]; 4] = [[8, 4], [255, 3], [4, 180], [260, 183]];
 
 /// Where a NAME label falls back to when the chapter's record is not —
-/// one per catalog position, in the sea clear of the islands (THE
-/// ENGINE'S OWN, for that fallback alone: where the record IS, its own
-/// anchor places the arrow and name and this table is never asked).
-pub const FALLBACK_ARROW_SPOTS: [[i32; 2]; 11] = [
+/// one per chapter the map may come to have, in the sea clear of the
+/// islands (THE ENGINE'S OWN, for that fallback alone: where the record
+/// IS, its own anchor places the arrow and name and this table is never
+/// asked). The eleventh is the last the container carries; the twelfth
+/// is the scope's last chapter, listed here so a catalog that reaches
+/// it has a place before any record does.
+pub const FALLBACK_ARROW_SPOTS: [[i32; 2]; 12] = [
     [79, 17],   // the first chapter's, at the spot its own record names
     [112, 8],   // the green isle, upper edge
     [172, 4],   // the rocky isle, upper edge
@@ -278,6 +398,7 @@ pub const FALLBACK_ARROW_SPOTS: [[i32; 2]; 11] = [
     [272, 10],  // the far rock at the corner
     [8, 96],    // the open sea left of the map
     [150, 172], // the lower shore's sand
+    [40, 130],  // the open water at the lower left, the twelfth's
 ];
 
 /// One picture this engine has drawn or decoded for the map: RGBA pixels
@@ -300,6 +421,16 @@ pub struct WordArt {
     pub plain: Option<Composed>,
     pub emphasis: Option<Composed>,
 }
+
+/// The map stands one arrow per chapter it HAS: the chapters the
+/// container carries in order from `LEVEL01.SEQ`, and any the catalog
+/// lists beyond them. The container runs to `LEVEL11`; the twelfth
+/// chapter of the scope has no arrow record, and the probe stops there
+/// (the container's own limit — cross-checked against the records
+/// 2026-12-02, `the_map_records_are_the_pictures_the_menu_claims`).
+/// The probe bound is the scope's chapter count, so a fuller container
+/// would still be read; a listed level is never hidden.
+pub const MAX_CHAPTER_RECORDS: usize = 24;
 
 /// A chapter arrow, exactly as its record carries it: the standing
 /// pose, the START pose (its frame 1 — the arrow with the invitation
@@ -327,11 +458,18 @@ pub struct Art {
     pub back: Option<(Vec<u8>, usize, usize)>,
     /// The corner words, one per `CORNERS` entry.
     pub words: Vec<WordArt>,
-    /// The chapter arrows and names, one per catalog entry (index `i` is
-    /// `LEVEL{i+1:02}.SEQ`, the record for the (i+1)-th chapter);
-    /// beyond the eleven the container carries there is no art, and the
-    /// arrow falls back to a label at `FALLBACK_ARROW_SPOTS`.
+    /// The chapter arrows and names, one per chapter the map HAS: index
+    /// `i` is `LEVEL{i+1:02}.SEQ`, the record for the (i+1)-th chapter.
+    /// The container carries the chains through `LEVEL11` — the
+    /// twelfth chapter of the scope has no arrow record, and the probe
+    /// stops at the first chapter whose record is not; a chapter the
+    /// records do not carry but the catalog lists is a `None` slot, and
+    /// its arrow falls back to a label at `FALLBACK_ARROW_SPOTS`.
     pub arrows: Vec<Option<ArrowArt>>,
+    /// `OPTIONS.PCX` — the full-screen plate the block carries for the
+    /// corner screens (`Screen::Opcje`, `Screen::Autorzy`). Read with
+    /// its OWN palette tail: it is a whole picture, not a decoupage.
+    pub options: Option<(Vec<u8>, usize, usize)>,
     /// `MOUSE.SEQ` — the pointer the original drew for the map's mouse.
     pub pointer: Option<Composed>,
 }
@@ -340,30 +478,54 @@ pub struct Art {
 /// failure worth stopping a launch for: an absent container, an absent
 /// block, an undecodable record all answer the same way — that part
 /// stands without its art, and the layout still counts: `words` always
-/// carries one entry per offered corner and `arrows` one per catalog
-/// level, each `None` where no art was read. The palette is `BACK.PCX`'s
-/// own tail: the block's records carry none, and the map is drawn with
-/// exactly that palette, so the words' greens and the arrows' reds are
-/// the records'.
+/// carries one entry per offered corner and `arrows` one per chapter
+/// the map HAS — every chapter the container carries in order, plus
+/// any the catalog lists beyond them — each `None` where no art was
+/// read. The palette is `BACK.PCX`'s own tail:
+/// the block's records carry none, and the map is drawn with exactly
+/// that palette, so the words' greens and the arrows' reds are the
+/// records'. `OPTIONS.PCX` is read with its OWN palette: it is a whole
+/// plate, not a picture cut out of one.
 pub fn read_art(data: &Path, catalog_len: usize) -> Art {
-    let mut art = Art {
-        words: CORNERS.iter().map(|_| WordArt::default()).collect(),
-        arrows: (0..catalog_len).map(|_| None).collect(),
-        ..Art::default()
+    let mut art = Art { words: CORNERS.iter().map(|_| WordArt::default()).collect(), ..Art::default() };
+    let Ok(bytes) = std::fs::read(data.join("ANIMACJE")) else {
+        art.arrows = (0..catalog_len).map(|_| None).collect();
+        return art;
     };
-    let Ok(bytes) = std::fs::read(data.join("ANIMACJE")) else { return art };
-    let Ok(container) = llrs::Container::parse(&bytes) else { return art };
-    let Some(block) = container.find("MENU") else { return art };
-    let Ok(records) = container.block(block) else { return art };
+    let Ok(container) = llrs::Container::parse(&bytes) else {
+        art.arrows = (0..catalog_len).map(|_| None).collect();
+        return art;
+    };
+    let Some(block) = container.find("MENU") else {
+        art.arrows = (0..catalog_len).map(|_| None).collect();
+        return art;
+    };
+    let Ok(records) = container.block(block) else {
+        art.arrows = (0..catalog_len).map(|_| None).collect();
+        return art;
+    };
     let find = |name: &str| -> Option<Vec<u8>> {
         let rec = records.iter().find(|r| r.id != 0 && r.name.as_deref() == Some(name))?;
         container.payload(rec).ok().map(|p| p.to_vec())
     };
+    // The map has one arrow per chapter it HAS: every chapter the
+    // container carries in order from LEVEL01, and the catalog's count
+    // too, whichever is more — a listed level never goes unarrowed, and
+    // an uncompiled chapter the record carries stands on its own art.
+    art.arrows = (0..chapter_count(&find).max(catalog_len)).map(|_| None).collect();
     let Some(palette) = read_back(&find, &mut art) else { return art };
     read_words(&find, &mut art, &palette);
     read_arrows(&find, &mut art, &palette);
+    read_options(&find, &mut art);
     read_pointer(&find, &mut art, &palette);
     art
+}
+
+/// How many chapter chains the block carries, counted from `LEVEL01`
+/// and stopping at the first whose record is not (the container runs to
+/// `LEVEL11`; the bound is the scope's ceiling, not the records').
+fn chapter_count(find: &impl Fn(&str) -> Option<Vec<u8>>) -> usize {
+    (1..=MAX_CHAPTER_RECORDS).take_while(|i| find(&format!("LEVEL{i:02}.SEQ")).is_some()).count()
 }
 
 /// The map's own backdrop, and with it the palette every other picture
@@ -414,6 +576,15 @@ fn read_pointer(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, palette:
     {
         art.pointer = compose(&blob, blob.frames(), |k| k == 0, palette);
     }
+}
+
+/// The screens' plate: `OPTIONS.PCX`, the block's own full picture,
+/// read with its own palette tail — it is a whole screen, not a
+/// decoupage cut from the map's palette.
+fn read_options(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art) {
+    let Some(payload) = find("OPTIONS.PCX") else { return };
+    let Ok(img) = pcx::PcxImage::decode(&payload) else { return };
+    art.options = Some((pcx_rgba(&img), img.width, img.height));
 }
 
 /// The PCX's pixels through its own palette — the menu's palette.
@@ -662,36 +833,49 @@ mod tests {
         assert_eq!(unlocked(&three, &p.won), 1, "the ending, not the visit, is what unlocks");
     }
 
-    /// The run's own words, both faces of one law: before it has begun
-    /// any level the map stands ONE arrow, the invitation at the first
-    /// level; once it has, every unlocked level stands by itself — and
-    /// a win opens the next level's arrow while the invitation stays
-    /// gone.
+    /// The map's chapter law, asked 2026-12-02 ("rest of arrows to
+    /// rest of levels (even for now not implemented)"): EVERY chapter
+    /// the map has stands, from the first launch, and what progress
+    /// rules are the ANSWERS: a listed chapter plays when the run has
+    /// won its way to it, a not-yet-reached one says so, and a chapter
+    /// this engine has not compiled says that. The temporary
+    /// launch-word `unlock_all` lifts the reached-the-way answer for
+    /// every LISTED chapter — never the unbuilt one, which no flag can
+    /// compile. The invitation word keeps its old law: one arrow rides
+    /// it until the run begins a level, and none after.
     #[test]
-    fn one_start_arrow_first_then_the_levels_own_arrows() {
+    fn every_chapter_stands_and_progress_rules_the_answers() {
         let two = slugs(2);
-        // A fresh run: one arrow, at the first level.
+        let all = stands(11);
+        assert_eq!(all, (0..11).collect::<Vec<usize>>(), "the map stands every chapter it has");
         let p = Progress::default();
-        assert_eq!(arrows(&two, &p), vec![0]);
-        // The first launch: the level stands named; nothing else opens
-        // until it is finished.
-        let mut p = Progress::default();
-        p.start("lvl-0");
-        assert_eq!(arrows(&two, &p), vec![0]);
-        // The win: the arrow to the next level joins it.
-        p.win("lvl-0");
-        assert_eq!(arrows(&two, &p), vec![0, 1]);
-        // A run with nothing listed stands no arrows at all (the frame
-        // that could list them let go of the window earlier).
-        assert_eq!(arrows(&[], &Progress::default()), Vec::<usize>::new());
+        assert_eq!(answer(0, &two, &p, false), Answer::Play(0), "the first chapter answers");
+        assert_eq!(answer(1, &two, &p, false), Answer::Locked, "the second waits for the first to end");
+        assert_eq!(answer(2, &two, &p, false), Answer::Unbuilt, "the third is not compiled yet");
+        // A win opens the way, chapter by chapter — the ending, not the
+        // visit (the law `finishing_a_level_unlocks_the_next_arrow` keeps).
+        let mut won = Progress::default();
+        won.win("lvl-0");
+        assert_eq!(answer(1, &two, &won, false), Answer::Play(1), "the win opens the next");
+        // The launch's temporary word: every listed chapter answers for
+        // this run, and an unbuilt chapter still does not.
+        assert_eq!(answer(1, &two, &p, true), Answer::Play(1), "unlock-all opens the listed ones");
+        assert_eq!(answer(2, &two, &p, true), Answer::Unbuilt, "it compiles nothing");
+        // The invitation word, unchanged in law: the one arrow of a run
+        // that has played nothing, and no word once it has.
+        assert_eq!(invitation(&two, &p), Some(0), "the word rides the first un-started chapter");
+        let mut begun = Progress::default();
+        begun.start("lvl-0");
+        assert_eq!(invitation(&two, &begun), None, "a run that has played shows no word");
+        assert_eq!(invitation(&[], &p), None, "no level to invite to, no word");
     }
 
     /// The map shows every corner its records carry — all four, in the
-    /// picture's own order. Showing a corner is not promising an answer
-    /// (the user asked for the corners to appear, 2026-12-02); each is
-    /// named by the original's own record.
+    /// picture's own order. Each is named by the original's own record
+    /// and every one is answered (by an act or by a screen) — showing
+    /// a corner is the records' law, answering it the engine's.
     #[test]
-    fn the_map_shows_every_corner_it_has_and_honours_only_what_it_can() {
+    fn the_map_shows_every_corner_it_has() {
         assert_eq!(CORNERS, [Corner::Wyjscie, Corner::Restart, Corner::Autorzy, Corner::Opcje]);
         for c in CORNERS {
             assert!(!c.record().is_empty() && c.record().ends_with(".SEQ"));
@@ -699,14 +883,24 @@ mod tests {
         }
     }
 
-    /// Of the corners the map shows, the engine ANSWERS exactly two —
-    /// `wyjscie` and `restart`; the rest wait (docs/architecture.md
-    /// §Game flow). No answer stands for an option the engine has none
-    /// for — the law the map-menu's first shape named this.
+    /// Of the corners the map shows, every one is ANSWERED: `wyjscie`
+    /// and `restart` by an immediate act, `opcje` and `autorzy` by the
+    /// screen they open (asked 2026-12-02: "add rest of positions in
+    /// options autors and options"). No corner is left waiting, and no
+    /// answer claims a switch the engine does not keep.
     #[test]
-    fn the_map_offers_only_what_it_can_honour() {
-        let honoured: Vec<_> = CORNERS.iter().filter(|c| c.honoured()).collect();
-        assert_eq!(honoured, vec![&Corner::Wyjscie, &Corner::Restart]);
+    fn the_map_answers_every_corner_it_shows() {
+        // The two that act, and the two that open their screens — all
+        // four have an answer, none of them just waits.
+        assert_eq!(Corner::Opcje.screen(), Some(Screen::Opcje));
+        assert_eq!(Corner::Autorzy.screen(), Some(Screen::Autorzy));
+        assert_eq!(Corner::Wyjscie.screen(), None, "wyjscie acts, it opens no screen");
+        assert_eq!(Corner::Restart.screen(), None, "restart acts, it opens no screen");
+        // The options the OPCJE screen lists are exactly the switches
+        // the engine already keeps; the credits name only what its
+        // records truly say.
+        assert_eq!(OPTION_ITEMS, ["MUZYKA", "DZWIEK", "LATWY TRYB", "WSZYSTKO"]);
+        assert_eq!(CORNERS.iter().filter(|c| c.screen().is_some()).count(), 2);
     }
 
     /// The corner `RESTART` answers by setting the run's memory down:
@@ -723,11 +917,11 @@ mod tests {
         p.start("lvl-0");
         p.win("lvl-0");
         assert!(p.ever_started(), "a played run shows no invitation word");
-        assert_eq!(arrows(&two, &p), vec![0, 1], "its arrows stand named");
+        assert_eq!(invitation(&two, &p), None, "its chapters stand named, the word gone");
         // The corner's whole answer: the run's memory set down again.
         let fresh = Progress::default();
         assert!(!fresh.ever_started(), "back at the beginning, nothing is begun");
-        assert_eq!(arrows(&two, &fresh), vec![0], "the map stands its one invitation again");
+        assert_eq!(invitation(&two, &fresh), Some(0), "the word rides the first arrow again");
     }
 
     /// Every FALLBACK place stands inside the map it is drawn on — the
@@ -736,7 +930,7 @@ mod tests {
     /// records ARE, their own anchors place the pictures instead.
     #[test]
     fn the_fallback_places_stand_on_the_map() {
-        assert_eq!(FALLBACK_ARROW_SPOTS.len(), 11, "the container carries LEVEL01…LEVEL11");
+        assert_eq!(FALLBACK_ARROW_SPOTS.len(), 12, "the eleven the container carries, plus the scope's twelfth");
         for [x, y] in FALLBACK_ARROW_SPOTS.iter().chain(FALLBACK_WORD_SPOTS.iter()) {
             assert!((0..BACK_W as i32).contains(x), "x {x} off the map");
             assert!((0..BACK_H as i32).contains(y), "y {y} off the map");
@@ -790,10 +984,10 @@ mod tests {
     /// the records themselves and the reference recordings of the
     /// original menu): BACK is 320×200; every corner word carries its
     /// plain+emphasized pair and its composed anchor puts it at that
-    /// corner of the picture; every chapter arrow is a four-frame chain
-    /// — arrow, arrow with the invitation word, a second pose, the
-    /// level's own cursive name — each frame landing inside the map at
-    /// its own anchor; and the block carries the mouse pointer.
+    /// corner of the picture; and the block carries the mouse pointer.
+    /// The chapter chains and the screens' plate are the other half of
+    /// the same reading — `the_map_carries_every_chapter_chain_and_the_
+    /// plate`.
     #[test]
     fn the_map_records_are_the_pictures_the_menu_claims() {
         let Some(path) = container() else { return };
@@ -811,6 +1005,32 @@ mod tests {
         assert!(placed[1].0 > 200 && placed[1].1 < 60, "restart stands top-right, at {:?}", placed[1]);
         assert!(placed[2].0 < 90 && placed[2].1 > (h - 60) as i32, "autorzy stands bottom-left, at {:?}", placed[2]);
         assert!(placed[3].0 > 200 && placed[3].1 > (h - 60) as i32, "opcje stands bottom-right, at {:?}", placed[3]);
+        assert!(art.pointer.is_some(), "the block carries its mouse pointer");
+    }
+
+    /// The other half of the reading: EVERY chapter the container
+    /// carries stands on the map — the chains run LEVEL01…LEVEL11 and
+    /// the reading counts them all, whatever the catalog happens to
+    /// list. (The twelfth chapter of the scope has no arrow record;
+    /// the probe stops at the records' end — this repository's own
+    /// reading, cross-checked 2026-12-02.) Each chain is a four-frame
+    /// arrow — arrow, arrow with the invitation word, a second pose,
+    /// the level's own cursive name — each frame landing inside the
+    /// map at its own anchor; and the block carries the screens'
+    /// plate, a full-picture `OPTIONS.PCX`.
+    #[test]
+    fn the_map_carries_every_chapter_chain_and_the_plate() {
+        let Some(path) = container() else { return };
+        let art = read_art(path.parent().unwrap(), 3);
+        let at = |c: &Composed| (-c.anchor[0], -c.anchor[1]); // where a frame STANDS
+        assert_eq!(art.arrows.len(), 11, "the map has every chapter the records carry");
+        for (i, chain) in art.arrows.iter().enumerate() {
+            let chain = chain.as_ref().unwrap_or_else(|| panic!("chapter {} reads", i + 1));
+            assert!(chain.pose.is_some() && chain.name.is_some(), "chapter {} carries its arrow and name", i + 1);
+        }
+        // The block carries the screens' plate too.
+        let Some((_, ow, oh)) = art.options.as_ref() else { panic!("the OPTIONS.PCX plate reads") };
+        assert_eq!((*ow, *oh), (BACK_W, BACK_H), "a full-screen plate, the picture's own size");
         // A whole chapter arrow, a START frame, a second pose and a
         // WIDE name, all of them on the picture: the first chapter is
         // read through the same call a launch makes.
@@ -825,7 +1045,6 @@ mod tests {
         }
         assert!(one.pose.as_ref().unwrap().w >= 16, "a whole arrow, not a speck");
         assert!(one.name.as_ref().unwrap().w > one.name.as_ref().unwrap().h * 3, "a NAME is wide lettering");
-        assert!(art.pointer.is_some(), "the block carries its mouse pointer");
     }
 
     /// The same reading the game runs — through `read_art`, from the
