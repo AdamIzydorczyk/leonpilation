@@ -10,6 +10,63 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the properties: one table, one order, a file pinned to the code
+
+Asked (Phase 10): land "one file-based properties system" for the game.
+Two shape decisions came back with the ask, and they are the whole
+design: a per-level section may NOT override any value the level's own
+cooked `manifest.ron` states — the bundle stays the sole authored source
+of level law — and the hand-authored files live in `config/` beside
+`data/` and `assets_cooked/`, not inside either generated tree.
+
+This REVERSES an older written law: `config.rs`'s header carried "the
+engine's feel constants are law, not config — P4's Exit says so", and
+`docs/engine-conventions.md` said the tuned jump-feel constants "are
+game law". Why that law existed: one number, one source, so a golden's
+picture could never be explained twice. What answers that concern now,
+in the same words: the constants stay in their modules and ARE the
+defaults; `config/game.ron` is generated from the code (never
+hand-typed) and a test refuses any value in it moved off the code's
+constants; the cooked manifest is out of every properties layer's
+reach; and the goldens and accept recipes keep pinning the un-moved
+values — a tuned run is a different game, pinned nowhere. What would
+bring the old law back: a per-level section used to state a level's
+authored law instead of tuning the engine's constants — the user's own
+decision answers it, and it is written where the code reads it, in
+`tunables.rs`.
+
+The mechanism, as shipped: `crates/ll_game/src/tunables.rs` names 62
+properties and their kinds (tick-counted windows are whole TICKS, an
+integers-only kind), and keeps the exception register — 66 named
+exceptions, one sentence each — for every engine constant that is NOT
+a property (the fixed clocks, derived scales, sentinels, record
+vocabulary, authored geometry, test scaffolding). A coverage test
+walks `src/` and fails in both directions: a constant with neither a
+name nor an exception, and an exception that no longer names a
+constant — the register cannot rot. One order for every run: code
+default < `config/game.ron` < the section of `config/levels.ron` for
+the loaded level's slug < `--tune name=value` (repeatable; a flag
+always wins). `config/levels.ron` ships with no section: an authored
+decision about one level has not been made.
+
+Measured 2026-12-02, all of it re-run after the last line changed:
+`cargo test --workspace` 405 passed, 0 failed (the base was 400; +5
+are the new `tunables` and merge tests); clippy zero warnings;
+`./scripts/golden.sh check` ok opening-cat / opening-climb /
+opening-rest — byte-identical, with `config/game.ron` present and read
+by every one of those runs; `./scripts/accept.sh check` all recipes
+checkd, guardrails within the re-recorded budget (the rows grew only
+by their parameter and threading lines). A named override reaches the
+sim, by file and by flag alike: `--script "w0.5,i0.1,j0.55" --steps 90
+--shot` gives the same frame for `jump_velocity` 300 in the file as for
+`--tune jump_velocity=300` (sha 46959433… default, cb0cdc27… both
+tuned ways); an unknown name and a float on a tick-kind name both stop
+the launch with their own words. The grep that counts every constant
+declaration in `crates/ll_game/src/` reports 130 today — 128 distinct
+names, since a few test fixtures share one scaffolding exception;
+reconciling each against name or exception is the coverage test's job,
+not this entry's.
+
 ## 2026-12-02 — the formatter: one pinned style, checked in the gate
 
 The DECIDE box was the user's, and it is answered: stable rustfmt, one

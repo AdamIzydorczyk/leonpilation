@@ -447,8 +447,13 @@ This is the engine's determinism law, written once here; every other doc points 
 AND the row playback run on a fixed 120 Hz step with a render-frame accumulator (clamped
 substeps); only the FRAME loop runs on the window's clock, and the two are kept apart on purpose,
 so the feel — and the picture — is the same at any frame rate. Ground is the cooked polylines as
-one-way swept surfaces; the tuned jump-feel constants and their tests are game law in
-[gameplay mechanics](gameplay-mechanics.md). Even the camera's smoothing —
+one-way swept surfaces; the tuned jump-feel constants are still game law in
+[gameplay mechanics](gameplay-mechanics.md) — as DEFAULTS now: each stays in the module
+that owns it, and one ordered door (`crates/ll_game/src/tunables.rs`: code <
+`config/game.ron` < the loaded level's section of `config/levels.ron` < `--tune`) is the
+only way to tune them. Every golden and accept pin runs at the shipped values, which
+`config/game.ron` states exactly as the code states them — a tuned run is a different
+game, pinned nowhere. Even the camera's smoothing —
 `1 - exp(-rate·dt)` — is fed the simulation's dt and not the frame's, so the view moves with the
 world it is looking at.
 

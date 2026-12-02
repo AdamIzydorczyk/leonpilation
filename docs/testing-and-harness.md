@@ -441,6 +441,11 @@ The truth is `Args` in `crates/ll_game/src/config.rs`; flags marked
 *hidden* are hidden from `--help` but real and documented here. Underscores
 in a field name become dashes (`dry_falls` → `--dry-falls`). Precedence
 for anything a `--config` file can also name: code default → file → flag.
+The game's properties run the same order one layer further — code default
+→ the global properties file `config/game.ron` → the loaded level's
+section of `config/levels.ron` (keyed by slug) → `--tune` — and the name
+table, the kinds, and what no layer may reach (a value the level's own
+cooked manifest states) are `crates/ll_game/src/tunables.rs`.
 The code of the measurement path itself — the step a run stops ON
 (`sim_target` and the scenario settle), the windowless `--shot` still,
 and the run's exit condition (`done`) — lives in
@@ -454,6 +459,7 @@ and the run's exit condition (`done`) — lives in
 | `--assets DIR` | — | A cooked level bundle directory, raw: registered or not — the harness's door. Wins over `--level` and over the catalog's default. |
 | `--data DIR` *(hidden)* | `data` | The game's own source-data directory, where the boot-screen films (`LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS`) stand as raw films; they belong to the game, not to a level bundle. Pointed at an empty directory, the launch runs with no boot screens. |
 | `--config PATH` | — | A launch config file in RON. Every section optional; an unknown name is refused, not guessed past. Names the window, zoom, audio, HUD scale, title/ending beats, and key rebindings by action name. |
+| `--tune NAME=VALUE` | — | Tune one game property for this run — repeatable. The names and their kinds are the one table in `crates/ll_game/src/tunables.rs`; an unknown name, or a value of the kind the name does not take, stops the launch with its own words. A flag sits ABOVE both properties files (the order above); a level's authored law — its death line, its water pace — is not a property and tunes nowhere but in its own cooked manifest. |
 
 ### Measurement and stills
 

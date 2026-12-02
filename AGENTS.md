@@ -58,7 +58,7 @@ Set up once: `git config core.hooksPath .githooks`
   scripts or docs. The original game's own paths are written once, in
   `docs/provenance.md`; an input that is not carried here is named by the
   `$LL_CD` variable and by no path, with an in-repo default for every
-  root (`data/`, `data/original/`, `assets_cooked/`). A fact learned from
+  root (`data/`, `data/original/`, `assets_cooked/`, `config/`). A fact learned from
   someone else's recompile of the game is stated as this repository's own
   pin — the value, asserted by a test, and the date it was cross-checked.
 - `data/` is a **gitignored local copy** of the original game's six raw
@@ -77,6 +77,12 @@ Set up once: `git config core.hooksPath .githooks`
   The cook→manifest→load contract keeps
   `FORMAT_VERSION` discipline: additions bump it and carry `#[serde(default)]`.
 - Never edit `assets_cooked/` by hand — regenerate via `ll_cook`.
+- `config/game.ron` states the code's own default for every named property
+  (pinned by `tunables::the_shipped_files_are_the_codes_own_numbers`) and is
+  regenerated from the code, never hand-typed. A value MOVED there, or a
+  section added to `config/levels.ron`, is an authored decision — the goldens
+  and accept recipes keep pinning the un-moved values. A per-level section
+  may never reach what the level's own `manifest.ron` states.
 - Determinism law: `--script`/`--steps`/`--frames` runs never see films,
   title or menu; `--frames N` is a measurement (exits after N presented
   frames).
