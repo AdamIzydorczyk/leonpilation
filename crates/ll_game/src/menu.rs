@@ -76,7 +76,7 @@ mod tests {
     /// fixture of NAMES, not with the game's bytes: which files join
     /// the chain, in what order, and what a missing one does is a law
     /// of this module, and it holds whether or not anyone here has a
-    /// copy of 1997 on disk. (The bytes themselves are
+    /// copy of 1996 on disk. (The bytes themselves are
     /// `ll_format`'s decode pins, and what a launch with no chain
     /// does is `a_launch_without_boot_screens_opens_on_the_menu`.)
     #[test]

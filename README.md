@@ -1,8 +1,9 @@
-# leonpilation — a new 2D engine for "Lew Leon" (Longsoft, 1997)
+# leonpilation — a new 2D engine for "Lew Leon" (Longsoft, 1996)
 
 A from-scratch Rust engine that reads the original game's assets, cooks
-them to modern formats, and runs the game — today the full ZARIA.01
-level — with an animated, player-controlled lion. The formats and layer
+them to modern formats, and runs the game — the whole game, all twelve
+levels, is the goal; today it plays the full ZARIA.01 — with an
+animated, player-controlled lion. The formats and layer
 conventions were read out of the game's own files, with one earlier
 recompile attempt used only to cross-check them; no architecture was
 copied from it. The originals are handled as read-only and never

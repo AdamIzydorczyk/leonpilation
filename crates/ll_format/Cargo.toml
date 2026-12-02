@@ -1,6 +1,6 @@
 [package]
 name = "ll_format"
-description = "Parsers for Lew Leon (Longsoft 1997) asset formats: llrs containers, SEQ sprite blobs, PCM layer codec, PCX images, PAL/PLT/MOV/DES text grammars."
+description = "Parsers for Lew Leon (Longsoft 1996) asset formats: llrs containers, SEQ sprite blobs, PCM layer codec, PCX images, PAL/PLT/MOV/DES text grammars."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

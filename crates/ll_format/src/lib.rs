@@ -1,4 +1,4 @@
-//! Parsers for the Lew Leon (Longsoft, 1997) original game assets.
+//! Parsers for the Lew Leon (Longsoft, 1996) original game assets.
 //!
 //! Pure, allocation-light parsing over already-loaded bytes: no filesystem,
 //! no GPU, no rendering. Each module covers one container or codec; the

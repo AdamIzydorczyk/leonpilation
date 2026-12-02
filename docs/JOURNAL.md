@@ -10,6 +10,21 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the game's year is 1996, and the scope is its twelve levels
+
+Asked, in one line: "game is from 1996, and it will be run all levels
+not only zaria, correct description".
+
+Decided: the record home, docs/provenance.md, now states **1996** —
+the owner's correction — with the scope stated beside it: this
+recompile is built for the whole game, all twelve levels
+(docs/roadmap/), not one of them. The README and AGENTS headings, the
+`ll_format` crate description and the two code comments that named the
+year follow. Earlier JOURNAL entries and the archived REFACTOR-PLAN
+keep 1997 as written — entries here are never edited — and are read
+against the provenance line. The GitHub repository description says
+the same: 1996, every level the roadmap goal, ZARIA.01 playing today.
+
 ## 2026-12-02 — the v0.1 state is kept on a branch; the repository becomes leonpilation
 
 Asked, in one line: "move current state of project to separated branch

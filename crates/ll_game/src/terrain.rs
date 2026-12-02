@@ -2,7 +2,7 @@
 //!
 //! The polylines are treated as one-way surfaces (you land on them from
 //! above and pass through from below — the standard model for this
-//! silhouette-style 1997 terrain, and it makes tunnelling impossible via
+//! silhouette-style 1996 terrain, and it makes tunnelling impossible via
 //! swept queries). Segments entirely below the world bottom are the
 //! death-pit floor and are dropped: falling past the world is death, not
 //! landing.

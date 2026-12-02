@@ -7,7 +7,11 @@ where it lives here. The rule this doc serves: **this project carries
 the assets it needs, in its own shape, with provenance documented — and
 never depends on, or names, a sibling working copy.**
 
-**The game.** *Lew Leon*, Longsoft, 1997, Poland — a 2D platformer for
+**The game.** *Lew Leon*, Longsoft, 1996, Poland — a 2D platformer for
+DOS. The year is the owner's correction, 2026-12-02; where older
+records in this repository say 1997 they are kept as written and read
+against this line. And the scope this recompile is built for is the
+whole game — all twelve levels (docs/roadmap/) — not one of them.
 DOS. Every original byte this repository reads — the ones it carries
 under `data/original/`, the ones that ride a bundle verbatim, and the
 six it keeps only as a gitignored local copy — is **unmodified**: no
@@ -17,7 +21,7 @@ and they are re-computable: compare `sha256sum` over `data/` and
 
 ## The two original trees
 
-The 1997 release shipped one tree with two halves. This doc names their
+The 1996 release shipped one tree with two halves. This doc names their
 paths as `CD/…` and `CD/LEO_HDD/…`, where `CD` is the root of the retail
 CD's content:
 
@@ -233,7 +237,7 @@ cooks, after which their bundle carries them verbatim, as ZARIA's does:
 
 ## The open question a human owns — redistribution
 
-This repository carries verbatim binaries from a 1997 commercial
+This repository carries verbatim binaries from a 1996 commercial
 release, on the record that *Lew Leon* has been distributed on digital
 storefronts (GOG describes it as available there) and is widely reported
 abandonware — but no licence text granting the right to redistribute

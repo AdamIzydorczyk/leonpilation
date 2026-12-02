@@ -1,6 +1,7 @@
 # AGENTS.md — leonpilation
 
-A faithful Rust recompile of the 1997 platformer "Lew Leon" (Longsoft). Four
+A faithful Rust recompile of the 1996 platformer "Lew Leon" (Longsoft) —
+every level, per the roadmap. Four
 crates: `ll_format` (legacy parsers), `ll_cook` (asset cooking, offline),
 `ll_render` (wgpu renderer), `ll_game` (the engine). **Documentation lives in
 `docs/`** — the engine laws there are decisions, not prose; read
@@ -50,7 +51,7 @@ Set up once: `git config core.hooksPath .githooks`
 
 - Playability and consistency > faithfulness: what the game does at the
   controls, and one rule applied the same way in every case that meets
-  it, outrank what the 1997 build did or what a literal reading of its
+  it, outrank what the 1996 build did or what a literal reading of its
   records implies. A change made on that order names the record it
   overrode in its code comment and its law — the record is cited, never
   quietly dropped. Behaviour, timing, frame-counted laws and the picture
