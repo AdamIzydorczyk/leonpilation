@@ -10,6 +10,51 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the formatter: one pinned style, checked in the gate
+
+The DECIDE box was the user's, and it is answered: stable rustfmt, one
+pinned `rustfmt.toml`, check-only in the accept gate, the reformat
+landed as one commit — the shape (f1) — with the configuration
+`max_width = 120` and `use_small_heuristics = "Max"`. Nothing new is
+installed: `rustfmt 1.11.0-stable` is the toolchain's own formatter,
+and a check inside `scripts/accept.sh` is the only kind of gate this
+repository has.
+
+The drift was re-measured before choosing, and the figures carried in
+the ask did not survive re-measurement. What was written as
+"1,011 / 791 / 954 files" counted rustfmt's per-hunk `Diff in
+file.rs:LINE:` lines, not files — the tree has 78 `.rs` files in total.
+Measured with `cargo fmt --all -- --check` and confirmed against
+apply-then-`git diff`, on this tree, 2026-12-02: rustfmt defaults —
+71 files, net **+3,364** lines; `max_width = 120` — 71 files, net
+**+499**; `max_width = 120` + `use_small_heuristics = "Max"` —
+69 files, net **−3,232**. No configuration gives zero drift: the house
+style is not rustfmt's at any width, and it already runs past width
+100 in 94 lines (110 in 23, 120 in 9, longest 147). The user chose the
+third: the only measured configuration whose reformat cannot grow a
+file, so the size ratchet — which ratchets down only — cannot be
+broken by a wrap.
+
+After: 69 files, +2,280/−5,512, net −3,232 lines; no file grew. The
+ratchet moved with it — `scripts/size.sh record` lowered **68** budget
+rows and widened none (largest file 3,381 → 3,301 lines, largest
+function 385 → 343 NLOC, highest CCN 70 unchanged, the shared `*`
+budget and the tree row untouched). One named
+`#[allow(clippy::too_many_lines)]` in `inputs.rs` died in the pass —
+its test function unwound under the shared 100 — and the ratchet
+refuses a dead exception, so the allow went with it; the length lint
+still reports 0 warnings. The check leg itself was proven by breaking
+it, in `docs/testing-and-harness.md` §The format check.
+
+**Reopens if:** the pinned heuristics unwrap or wrap something the
+code reads worse for — a hand-broken chain the tool insists on joining
+at 120 columns, or a table of aligned literals the tool will not keep
+— then the revisit is a named per-item option (`chain_width`,
+`fn_call_width`, one of their kind), not a wider width; and any time
+the toolchain's rustfmt updates and `--check` speaks up, the drift is
+landed as its own reviewed diff, never smuggled into a behaviour
+commit.
+
 ## 2026-12-02 — I3: the structure work order is deleted, and its name now cites nothing
 
 `docs/structure-plan.md` — 1,523 lines, opened 2026-12-01 as `f468548`
