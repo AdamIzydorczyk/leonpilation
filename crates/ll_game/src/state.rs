@@ -106,6 +106,14 @@ pub(crate) struct MenuFrame {
     /// arrow can hold its emphasized frames while it is held, and so a
     /// click answers exactly what the pointer stands on.
     pub(crate) held_ask: Option<menu::Ask>,
+    /// Whether anything has ASKED this map yet — a key, a hover, a
+    /// click. A resting map draws as the original's own recording does
+    /// (docs/architecture.md §Game flow): arrows red, names shown,
+    /// nothing pressed; the chosen arrow shows its pressed pose only
+    /// once the run is actually steering it (asked 2026-12-02: hover
+    /// on the START arrow must press it — a press standing lit from
+    /// the first frame is no state change to see).
+    pub(crate) asked: bool,
 }
 
 /// One picture uploaded for the map: its texture, its size, and the

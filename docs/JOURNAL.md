@@ -10,6 +10,49 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the ask SWITCHES the title; RESTART goes back to the beginning
+
+Two more sentences from the same playing. "start\" title should switch
+between ZARIA I, not be showed both at once": the chosen invitation now
+drops its word — the pressed pose and the chapter's name stand there,
+never word and name together — and the records agree, the chain's
+pressed frame carries no word. And "if level is started at least once,
+start title should disapeard, clickin restart back game to first lauch
+state": the first half was already this engine's law (the invitation
+stands only while the run has begun NO level) and is now pinned at the
+DRAW as well as the offer; the second half changes a corner's answer —
+RESTART no longer stands the run back on its level (`Progress::
+restart_target` is gone with the law it answered), it sets the run's
+memory DOWN and keeps the map: its one START invitation up again, every
+level un-started. The word marks a run that has played nothing, so
+putting the run back to nothing brings the word back. Pinned by
+`a_corner_of_restart_returns_the_game_to_its_first_launch`,
+`a_restart_brings_the_first_launch_back`, and the word's absence in
+`a_started_run_keeps_its_arrows_named_at_rest`; the law as shipped is
+docs/architecture.md §Game flow.
+
+## 2026-12-02 — the ask shows a press, and the map names its chapter
+
+Same day, again after playing: "on hover mouse to 'start' arrow it should
+be 'pressed' and title should change to sprite 'ZARIA I', btw there no
+music in initial videos". The records carry everything the sentence asks
+for: each chapter's chain holds its second, pressed arrow pose and its
+own big green name (the cross-check against the game's own menu recording
+shows exactly that pressed gray arrow and that name drawn from the map's
+first frame). Decided: an arrow's ask is its WHOLE picture — standing on
+the invitation's word is standing on the arrow; the chosen arrow draws
+the second pose and the chapter's name, and a map nobody has asked yet
+presses nothing, so the press is a change one can SEE; a started run's
+unlocked chapters keep their names at rest, as the day's earlier shape
+asked ("after first lauch other arrow with ZARIA level name"). The music
+half needed no law: the engine has none to play there — the tune is the
+level's, started at `start_level`/`finish_title` and stopped by every
+edge that leaves the level, while the boot screens are silent by
+construction and the map never touches the mixer; the recordings agree.
+Pinned by `hovering_the_start_word_asks_the_map_and_presses_the_arrow`
+and `a_started_run_keeps_its_arrows_named_at_rest`; the law as shipped
+is docs/architecture.md §Game flow.
+
 ## 2026-12-02 — the records place the map, and the map gets its pointer
 
 Asked the same day, after playing the map menu: "menu still dont work … control should be possible in menu both by mouse and by keyboard, start is in different place than arrow and it seem be non interactive (no animation/state change on hold), there is only 'wyjscie' in corner, rest not appears, and there no pointer controlled by mouse/keyboard"; and, correcting an earlier note: "berlo is not a cursor in original name, VERIFY VIDEO WITH MENU". Re-verified against the reference recordings and the records themselves. What the records actually carry (a probe through this repository's own readers, 2026-12-02): every MENU-block picture's anchor IS its place on the 320×200 map — the corner words stand at the four corners, each chapter's four-frame chain places the arrow, the arrow-and-START frame, a second arrow pose and the level's own cursive name — so the engine-authored spot tables were the very reason "start" sat apart from its arrow: the map places ITSELF. The block also carries `MOUSE.SEQ`, the original's own cursor (and `BERLO` is not a cursor at all, as asked: the menu never drew one; its selection is the emphasized word and the second pose). Decided: the corner set is the records' four — the map SHOWS `wyjscie/restart/autorzy/opcje` and HONOURS only what the engine can answer, a corner that waits says so and stands; one selection — `menu::Ask` — is read both by the shipped keys and by the mouse (hover holds, click confirms); the cursor is drawn at its record's own pixels, never scaled with the zoom (asked again the same day: "the pointer … is too big"); and the letter sheet drops to being only the no-records fallback, since the records speak the names and the invitation themselves. Pinned by `the_map_records_are_the_pictures_the_menu_claims` (the corner anchors and chapter chains, this repository's own reading of the records), `the_map_shows_every_corner_it_has_and_honours_only_what_it_can`, `a_corner_that_waits_keeps_the_map`, `a_click_answers_only_the_ask_the_pointer_holds`, `the_fallback_places_stand_on_the_map`. The law as shipped is docs/architecture.md §Game flow; the shape went to docs/roadmap/v0.2.md beside the day's first entry.

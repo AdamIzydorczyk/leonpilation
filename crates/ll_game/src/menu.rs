@@ -134,17 +134,18 @@ pub fn move_cursor(count: usize, at: usize, up: bool) -> usize {
 pub struct Progress {
     started: Vec<String>,
     won: Vec<String>,
-    last: Option<String>,
 }
 
 impl Progress {
-    /// The run has begun a level — from an arrow, from a restart, from
-    /// the chain: every real level start goes through `start_level`.
+    /// The run has begun a level — from an arrow or from the chain:
+    /// every real level start goes through `start_level`. A corner
+    /// `RESTART` does not start one: it sets this whole memory down
+    /// and puts the game back at its first launch (the user asked,
+    /// 2026-12-02: "clickin restart back game to first lauch state").
     pub fn start(&mut self, slug: &str) {
         if !self.started.iter().any(|s| s == slug) {
             self.started.push(slug.to_owned());
         }
-        self.last = Some(slug.to_owned());
     }
     /// The run has seen a level's ending: the arrow to the NEXT level
     /// unlocks with it (docs/roadmap/v0.2.md, the user's shape:
@@ -163,19 +164,6 @@ impl Progress {
     /// `unlocked`, and the flow's tests ask for them directly.
     pub fn wins(&self) -> &[String] {
         &self.won
-    }
-    /// The level a corner `RESTART` restarts: the one the run last stood
-    /// on; where it never stood on one, the next one the map offers. One
-    /// rule for both cases — restart is the level the game would put the
-    /// player back at.
-    pub fn restart_target(&self, slugs: &[String]) -> Option<usize> {
-        if let Some(last) = &self.last
-            && let Some(at) = slugs.iter().position(|s| s == last)
-        {
-            return Some(at);
-        }
-        let unlocked = unlocked(slugs, &self.won);
-        (0..unlocked).find(|i| !self.started.iter().any(|s| *s == slugs[*i])).or((unlocked > 0).then_some(0))
     }
 }
 
@@ -217,8 +205,9 @@ pub enum Corner {
     /// Let go of the window — the map's `WYJSCIE`, answered by the run's
     /// existing end law.
     Wyjscie,
-    /// Back to the level the run stands on — the map's `RESTART`,
-    /// answered by `Progress::restart_target` through `start_level`.
+    /// Back to the game's first-launch state — the map's `RESTART`,
+    /// answered by setting the run's progress down: the map stands
+    /// again with its one START invitation, every level un-started.
     Restart,
     /// Credits — the map's `AUTORZY`. Shown; no credits screen yet.
     Autorzy,
@@ -718,22 +707,25 @@ mod tests {
         assert_eq!(honoured, vec![&Corner::Wyjscie, &Corner::Restart]);
     }
 
-    /// The restart answers one rule in both cases: the level the run
-    /// last stood on, or — never having stood on one — the next the
-    /// map offers.
+    /// The corner `RESTART` answers by setting the run's memory down:
+    /// the game stands back at its FIRST LAUNCH — nothing begun, the
+    /// map's one invitation up again ("if level is started at least
+    /// once, start title should disapeard, clickin restart back game
+    /// to first lauch state", asked 2026-12-02). So the word is the
+    /// mark of a run that has played NOTHING, and only putting the run
+    /// back to nothing brings it back.
     #[test]
-    fn a_restart_returns_to_the_level_the_run_stands_on() {
+    fn a_restart_brings_the_first_launch_back() {
         let two = slugs(2);
-        let p = Progress::default();
-        assert_eq!(p.restart_target(&two), Some(0), "never started: the first level");
         let mut p = Progress::default();
         p.start("lvl-0");
         p.win("lvl-0");
-        assert_eq!(p.restart_target(&two), Some(0), "the one it last stood on, even when more are open");
-        let mut p2 = Progress::default();
-        p2.start("lvl-1");
-        p2.last = Some("gone".into());
-        assert_eq!(p2.restart_target(&two), Some(0), "a level no list carries answers with the next the map offers");
+        assert!(p.ever_started(), "a played run shows no invitation word");
+        assert_eq!(arrows(&two, &p), vec![0, 1], "its arrows stand named");
+        // The corner's whole answer: the run's memory set down again.
+        let fresh = Progress::default();
+        assert!(!fresh.ever_started(), "back at the beginning, nothing is begun");
+        assert_eq!(arrows(&two, &fresh), vec![0], "the map stands its one invitation again");
     }
 
     /// Every FALLBACK place stands inside the map it is drawn on — the

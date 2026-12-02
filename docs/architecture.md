@@ -262,7 +262,7 @@ stateDiagram-v2
     Boot --> TitleCard: a level-named play - init frames the card
     BootScreens --> Menu: the boot queue is down
     Menu --> TitleCard: Space confirms an arrow
-    Menu --> Playing: a corner RESTART stands the run on its level
+    Menu --> Menu: a corner RESTART sets the run's memory down - back to first launch
     Menu --> Ended: a corner WYJSCIE lets go of the window
     TitleCard --> Playing: its beat runs out, or any fresh key
     Playing --> Deflating: a life is spent
@@ -325,15 +325,33 @@ How the chain is entered and walked, end to end:
   cursive (`WYJSCIE/RESTART/AUTORZY/OPCJE.SEQ`, each with the
   emphasized variant the records carry for the selection): the map shows
   all four. It HONOURS only what the engine can answer — `WYJSCIE` (the
-  run's own let-go) and `RESTART` (the one `start_level`, on the level
-  the run stands on) — and a corner that waits (`AUTORZY`, `OPCJE`, for
+  run's own let-go) and `RESTART`, which sets the run's memory down and
+  stands the game back at its FIRST LAUNCH: the map's one START
+  invitation up again, every level un-started — the word marks a run
+  that has played NOTHING, so a played run shows no word and a run put
+  back to its beginning shows the word again (asked 2026-12-02: "if
+  level is started at least once, start title should disapeard, clickin
+  restart back game to first lauch state") — and a corner that waits
+  (`AUTORZY`, `OPCJE`, for
   a credits and an options screen) says so and keeps the map; showing a
   corner is not promising an answer. Each chapter is the record's own
   four-frame chain (`LEVEL01…LEVEL11.SEQ`: the arrow, the arrow with
   the START invitation drawn into it, a second arrow pose, and the
-  level's own cursive name): the standing arrow draws its pose, the
-  chosen one holds the second pose and keeps its name, and the
-  invitation draws the START frame whole. The map's memory is
+  level's own cursive name). The press is the ask made visible: an
+  ASKED map — one a key, a hover or a click has touched — draws its
+  chosen arrow's second pose over the standing one and the chapter's
+  name above it, and a started run's unlocked chapters keep their names
+  at rest; a map nobody has asked yet presses nothing, so the press is
+  a state one can SEE change (asked 2026-12-02: "on hover mouse to
+  'start' arrow it should be 'pressed' and title should change to
+  sprite 'ZARIA I'"). The ask SWITCHES the title: the chosen
+  invitation drops its word — the record's own pressed frame carries
+  none — and what stands there is the pressed pose and the name, never
+  word and name at once ("\"start\" title should switch between ZARIA
+  I, not be showed both at once", same day). An arrow's ask is its
+  WHOLE picture — pose,
+  invitation word and all — so standing on any part of it stands on
+  the ask. The map's memory is
   `menu::Progress` on the `Game`: before the run has begun any level
   exactly ONE arrow stands, the invitation at the first level; once it
   has, every unlocked level stands named, and `level_chain_on` — the

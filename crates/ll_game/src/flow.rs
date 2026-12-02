@@ -27,6 +27,15 @@ use crate::view::{frame_for, whole_level};
 use crate::world::World;
 use crate::{App, films, levels, menu};
 
+/// Whether one arrow stands chosen (the cursor's ask, from keys or
+/// pointer), whether the run has begun (the invitation law), and the
+/// blink clock's half — what an arrow shows and when.
+struct Press {
+    chosen: bool,
+    invitation: bool,
+    blink: bool,
+}
+
 /// The map's place in the window: the band its authored 320×200 shape
 /// fits and the scale it is drawn at. Every placement below speaks the
 /// map's space through it.
@@ -320,8 +329,15 @@ impl Game {
             .collect();
         self.paint_menu(&entries);
         log::info!("the game's menu: {}", entries.iter().map(|e| e.name.as_str()).collect::<Vec<_>>().join(", "));
-        self.run =
-            RunState::Menu(MenuFrame { entries, cursor: 0, corners: false, held: 0.0, pointer: None, held_ask: None });
+        self.run = RunState::Menu(MenuFrame {
+            entries,
+            cursor: 0,
+            corners: false,
+            held: 0.0,
+            pointer: None,
+            held_ask: None,
+            asked: false,
+        });
         // The map draws its own pointer (the records' `MOUSE.SEQ`);
         // the system's would stand beside it twice.
         if let Some(w) = &self.app.window {
@@ -480,39 +496,14 @@ impl Game {
     /// keys walked to it or the pointer stood on it. It is taken on
     /// MOVING onto an ask; a resting pointer never overrules a key.
     fn pointer_ask(m: &mut MenuFrame, paint: Option<&MenuPaint>, standing: &[usize]) {
-        let inside = |r: (f32, f32, f32, f32), pt: [f32; 2]| {
-            pt[0] >= r.0 && pt[0] < r.0 + r.2 && pt[1] >= r.1 && pt[1] < r.1 + r.3
+        let held = match (m.pointer, paint) {
+            (Some(pt), Some(paint)) => Self::word_over(pt, paint)
+                .map(menu::Ask::Corner)
+                .or_else(|| Self::arrow_over(pt, paint, standing).map(menu::Ask::Arrow)),
+            _ => None,
         };
-        let art_rect = |p: &Paint| (-p.anchor[0] as f32, -p.anchor[1] as f32, p.w as f32, p.h as f32);
-        let sheet_rect = |l: &Paint, spot: [i32; 2], below: bool| {
-            let top = if below { spot[1] as f32 + 6.0 } else { spot[1] as f32 };
-            (spot[0] as f32 - l.w as f32 * 0.5, top, l.w as f32, l.h as f32)
-        };
-        let mut held: Option<menu::Ask> = None;
-        if let (Some(pt), Some(paint)) = (m.pointer, paint) {
-            for (j, w) in paint.words.iter().enumerate() {
-                let hit = match w.plain.as_ref() {
-                    Some(p) => inside(art_rect(p), pt),
-                    None => inside(sheet_rect(&w.label, menu::FALLBACK_WORD_SPOTS[j], false), pt),
-                };
-                if hit {
-                    held = Some(menu::Ask::Corner(j));
-                    break;
-                }
-            }
-            if held.is_none() {
-                for (k, &i) in standing.iter().enumerate() {
-                    let Some(a) = paint.arrows.get(i) else { continue };
-                    let hit = match a.pose.as_ref().or(a.start.as_ref()) {
-                        Some(p) => inside(art_rect(p), pt),
-                        None => inside(sheet_rect(&a.label, menu::FALLBACK_ARROW_SPOTS[i], true), pt),
-                    };
-                    if hit {
-                        held = Some(menu::Ask::Arrow(k));
-                        break;
-                    }
-                }
-            }
+        if held.is_some() {
+            m.asked = true;
         }
         if held != m.held_ask {
             match held {
@@ -528,6 +519,44 @@ impl Game {
             }
             m.held_ask = held;
         }
+    }
+
+    /// The corner word the point stands on: its record's rectangle —
+    /// or the sheet label's rectangle at the fallback place where the
+    /// record is not.
+    fn word_over(pt: [f32; 2], paint: &MenuPaint) -> Option<usize> {
+        paint
+            .words
+            .iter()
+            .enumerate()
+            .find(|(j, w)| match w.plain.as_ref() {
+                Some(p) => inside(art_rect(p), pt),
+                None => inside(sheet_rect(&w.label, menu::FALLBACK_WORD_SPOTS[*j], false), pt),
+            })
+            .map(|(j, _)| j)
+    }
+
+    /// The standing arrow the point stands on, by its position in the
+    /// standing group. An arrow's ask is its WHOLE picture: the standing
+    /// pose and the pose carrying the START word are one invitation, and
+    /// standing on any of its parts stands on the ask (asked
+    /// 2026-12-02: hovering the START arrow must press it — the word is
+    /// part of the arrow); with no record, the label's rectangle at the
+    /// fallback place answers.
+    fn arrow_over(pt: [f32; 2], paint: &MenuPaint, standing: &[usize]) -> Option<usize> {
+        standing
+            .iter()
+            .enumerate()
+            .find(|(_, i)| {
+                paint.arrows.get(**i).is_some_and(|a| match (a.pose.as_ref(), a.start.as_ref()) {
+                    (None, None) => inside(sheet_rect(&a.label, menu::FALLBACK_ARROW_SPOTS[**i], true), pt),
+                    (pose, start) => {
+                        pose.map(art_rect).is_some_and(|r| inside(r, pt))
+                            || start.map(art_rect).is_some_and(|r| inside(r, pt))
+                    }
+                })
+            })
+            .map(|(k, _)| k)
     }
 
     /// The corners: every word the records carry, each in its plain
@@ -549,11 +578,19 @@ impl Game {
     /// The standing arrows: exactly what the run's progress lets the
     /// map offer (`menu::arrows`) — before the first launch the one
     /// invitation, after it the levels' own arrows. The records place
-    /// themselves; a chosen chapter holds its second pose beside the
-    /// standing one and keeps its own name. An arrow with no record
-    /// keeps a sheet label at the fallback place — chosen it blinks,
-    /// the only cue a pictureless map can give; a listed level is
-    /// playable whatever art it has.
+    /// themselves. A map that has been ASKED — a key, a hover, a click
+    /// — shows its cursor: the chosen arrow holds the record's second,
+    /// pressed pose and its own name (asked 2026-12-02: "on hover
+    /// mouse to 'start' arrow it should be 'pressed' and title should
+    /// change to sprite 'ZARIA I'"); a map no one has asked yet shows
+    /// no pressed pose, so the press is a state one can SEE change —
+    /// and its ask SWITCHES the title, the START word giving way to the
+    /// name, never both at once.
+    /// A started run's standing arrows keep their names at rest — that
+    /// is what the user's shape of 2026-12-02 asked for. An arrow with
+    /// no record keeps a sheet label at the fallback place — chosen it
+    /// blinks, the only cue a pictureless map can give; a listed level
+    /// is playable whatever art it has.
     fn draw_arrows(
         sprites: &mut Vec<Sprite>,
         paint: Option<&MenuPaint>,
@@ -563,33 +600,53 @@ impl Game {
         invitation: bool,
     ) {
         let Some(paint) = paint else { return };
-        let blink = m.held.rem_euclid(1.0) < 0.5;
-        let chosen_arrow = if m.corners || standing.is_empty() { None } else { Some(m.cursor % standing.len()) };
+        let chosen_arrow =
+            if m.corners || standing.is_empty() { None } else { m.asked.then(|| m.cursor % standing.len()) };
         for (k, &i) in standing.iter().enumerate() {
             let Some(a) = paint.arrows.get(i) else { continue };
-            let chosen = chosen_arrow == Some(k);
-            if invitation {
-                if let Some(p) = a.start.as_ref() {
-                    place(sprites, p, band, [0, 0]);
-                } else if (chosen || blink)
-                    && let Some(l) = paint.invitation.as_ref()
-                {
-                    place_label(sprites, l, band, menu::FALLBACK_ARROW_SPOTS[i], true);
-                }
-                continue;
+            let press = Press { chosen: chosen_arrow == Some(k), invitation, blink: m.held.rem_euclid(1.0) < 0.5 };
+            Self::arrow_base(sprites, band, paint, a, i, &press);
+            Self::arrow_press(sprites, band, a, &press);
+        }
+    }
+
+    /// One arrow's standing picture: before the run has begun the START
+    /// frame whole — unless the ask stands on it, when the word gives
+    /// way and only the chapter's own pose stays: the title SWITCHES to
+    /// the name the ask draws, word and name are never shown at once
+    /// (asked 2026-12-02: "\"start\" title should switch between ZARIA
+    /// I, not be showed both at once" — the record's own pressed frame
+    /// carries no word either). Where the record is not, a sheet label
+    /// at the fallback place, chosen it blinks, the only cue a
+    /// pictureless map can give.
+    fn arrow_base(sprites: &mut Vec<Sprite>, band: &Band, paint: &MenuPaint, a: &ArrowPaint, i: usize, press: &Press) {
+        let standing_art =
+            if press.invitation && !press.chosen { a.start.as_ref().or(a.pose.as_ref()) } else { a.pose.as_ref() };
+        if let Some(p) = standing_art {
+            place(sprites, p, band, [0, 0]);
+        } else if press.invitation && (press.chosen || press.blink) {
+            if let Some(l) = paint.invitation.as_ref() {
+                place_label(sprites, l, band, menu::FALLBACK_ARROW_SPOTS[i], true);
             }
-            if let Some(p) = a.pose.as_ref() {
-                place(sprites, p, band, [0, 0]);
-            }
-            if chosen && let Some(p) = a.pose2.as_ref() {
-                place(sprites, p, band, [0, 0]);
-            }
-            if let Some(p) = a.name.as_ref() {
-                place(sprites, p, band, [0, 0]);
-            }
-            if a.pose.is_none() && (!chosen || blink) {
-                place_label(sprites, &a.label, band, menu::FALLBACK_ARROW_SPOTS[i], true);
-            }
+        } else if !press.chosen || press.blink {
+            place_label(sprites, &a.label, band, menu::FALLBACK_ARROW_SPOTS[i], true);
+        }
+    }
+
+    /// What the ask adds to the standing picture: the record's second,
+    /// pressed pose — the gray of it against the red is the press — and
+    /// the level's own name, over the asked arrow, kept at rest by the
+    /// unlocked chapters of a run that has begun.
+    fn arrow_press(sprites: &mut Vec<Sprite>, band: &Band, a: &ArrowPaint, press: &Press) {
+        if press.chosen
+            && let Some(p) = a.pose2.as_ref()
+        {
+            place(sprites, p, band, [0, 0]);
+        }
+        if (press.chosen || !press.invitation)
+            && let Some(p) = a.name.as_ref()
+        {
+            place(sprites, p, band, [0, 0]);
         }
     }
 
@@ -613,6 +670,7 @@ impl Game {
         };
         let count = self.menu_group(corners);
         if let RunState::Menu(m) = &mut self.run {
+            m.asked = true;
             m.cursor = menu::move_cursor(count, m.cursor, !forward);
         }
     }
@@ -623,6 +681,7 @@ impl Game {
     pub(crate) fn menu_mode(&mut self) {
         let corners = match &mut self.run {
             RunState::Menu(m) => {
+                m.asked = true;
                 m.corners = !m.corners;
                 m.corners
             }
@@ -640,8 +699,9 @@ impl Game {
     /// pinned as the level switch, `World::load` through the standing
     /// window side and the run put on it, framed by its own card —
     /// or a corner HONOURS its option: `wyjscie` lets go of the
-    /// window as the run's own end law does, `restart` starts the
-    /// level the run stands on (`menu::Progress::restart_target`).
+    /// window as the run's own end law does, `restart` sets the run's
+    /// memory down and stands the game back at its first launch —
+    /// the map with its one START invitation again.
     /// A level that will not load keeps the map standing and says
     /// why: the arrows came from the catalog, so the failure is the
     /// bundle, not the ask.
@@ -655,17 +715,19 @@ impl Game {
                     self.run = RunState::Ended;
                 }
                 menu::Corner::Restart => {
-                    let RunState::Menu(m) = &self.run else { return };
-                    let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
-                    let Some(i) = self.progress.restart_target(&slugs) else {
-                        log::info!("the map's restart finds no level to stand on: the map stays");
-                        return;
-                    };
-                    let Some(e) = m.entries.get(i).cloned() else { return };
-                    let level = levels::Level { slug: e.slug, name: e.name, path: e.bundle };
-                    if self.start_level(&level) {
-                        log::info!("the map's restart: {}", level.name);
-                    }
+                    // Restart returns the game to its FIRST-LAUNCH
+                    // state: the run's progress is set down, every
+                    // level un-started and unwon again, and the map
+                    // stands with its one START invitation (asked
+                    // 2026-12-02: "if level is started at least once,
+                    // start title should disapeard, clickin restart
+                    // back game to first lauch state" — the invitation
+                    // is the game's way of saying NOTHING HAS BEEN
+                    // PLAYED YET, so a run that has played shows no
+                    // word, and a run put back to its beginning shows
+                    // the word again).
+                    self.progress = menu::Progress::default();
+                    log::info!("the map's restart: the run stands back at its beginning");
                 }
                 // The map shows every corner its records carry, but
                 // options and credits have no screen yet — asking waits,
@@ -731,8 +793,9 @@ impl Game {
                 self.world = world;
                 // The run has now BEGUN this level: the map's memory
                 // of the run (`menu::Progress`) is written at this one
-                // edge — from an arrow, a corner restart, or the
-                // chain, every real level start goes through here.
+                // edge — from an arrow or the chain, every real level
+                // start goes through here; a corner RESTART never
+                // starts, it sets this memory down.
                 self.progress.start(&level.slug);
                 // Presses and releases are swallowed while the frame
                 // owns the window, so a key held at a death or at the
@@ -961,6 +1024,27 @@ impl Game {
     }
 }
 
+/// Is a point inside a rectangle on the map's 320×200 band. The map's
+/// asks are answered by the picture's region — the same rectangle the
+/// frame draws — so a hit test and a draw can never drift apart.
+fn inside(r: (f32, f32, f32, f32), pt: [f32; 2]) -> bool {
+    pt[0] >= r.0 && pt[0] < r.0 + r.2 && pt[1] >= r.1 && pt[1] < r.1 + r.3
+}
+
+/// The rectangle an anchored picture covers on the map: the record's
+/// own place, exactly as `place` draws it.
+fn art_rect(p: &Paint) -> (f32, f32, f32, f32) {
+    (-p.anchor[0] as f32, -p.anchor[1] as f32, p.w as f32, p.h as f32)
+}
+
+/// The rectangle a sheet label covers in a missing picture's place —
+/// centred on its fallback spot, `below` standing it one line under,
+/// exactly as `place_label` draws it.
+fn sheet_rect(l: &Paint, spot: [i32; 2], below: bool) -> (f32, f32, f32, f32) {
+    let top = if below { spot[1] as f32 + 6.0 } else { spot[1] as f32 };
+    (spot[0] as f32 - l.w as f32 * 0.5, top, l.w as f32, l.h as f32)
+}
+
 /// Place one uploaded picture at a spot on the map's 320×200 band,
 /// scaled to it, minus the picture's own anchor — the same subtraction
 /// every placed picture obeys (`menu::Composed::anchor`). The records
@@ -1118,11 +1202,12 @@ mod tests {
         game.menu_confirm();
         assert!(matches!(game.run, RunState::Ended), "the map's wyjscie is the run's own let-go");
     }
-    /// The other corner: `restart` starts the level the run stands
-    /// on — the same start the chain makes, through the one
-    /// `start_level`, marked in the run's memory again.
+    /// The other corner: `restart` sets the run's memory down and
+    /// stands the game back at its first launch — the map kept, its
+    /// one invitation up again, nothing begun (asked 2026-12-02:
+    /// "clickin restart back game to first lauch state").
     #[test]
-    fn a_corner_of_restart_stands_the_run_back_on_its_level() {
+    fn a_corner_of_restart_returns_the_game_to_its_first_launch() {
         let Ok(renderer) = pollster::block_on(Renderer::new()) else {
             return; // no adapter: offscreen tests skip, as in `belt_bundle`
         };
@@ -1135,11 +1220,12 @@ mod tests {
         game.menu_mode();
         game.menu_cursor(true); // to RESTART
         game.menu_confirm();
-        assert!(
-            matches!(game.run, RunState::TitleCard(_) | RunState::Playing),
-            "the map's restart stands the run back on its level"
-        );
-        assert_eq!(game.app.args.slug.as_deref(), Some("zaria-01"), "the same level it stood on");
+        assert!(matches!(game.run, RunState::Menu(_)), "the map's restart keeps the map and starts no level");
+        assert!(!game.progress.ever_started(), "the run stands back at its beginning: nothing begun");
+        if let RunState::Menu(m) = &game.run {
+            let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
+            assert_eq!(menu::arrows(&slugs, &game.progress), vec![0], "the map stands its one START invitation again");
+        }
     }
     /// A corner the records show but the engine cannot answer yet —
     /// `opcje`, `autorzy` — says so and keeps the map standing: the
@@ -1173,6 +1259,102 @@ mod tests {
         }
         game.menu_click();
         assert!(matches!(game.run, RunState::Ended), "the click answers the held corner as the key would");
+    }
+    /// The arrow's ask is its whole picture and the press is a state
+    /// one can SEE change (asked 2026-12-02: "on hover mouse to
+    /// 'start' arrow it should be 'pressed' and title should change to
+    /// sprite 'ZARIA I'"). Standing on the invitation's word end holds
+    /// the ask; the map was drawing the invitation with nothing pressed
+    /// before that, and draws the record's second, pressed pose and the
+    /// level's own name after it.
+    #[test]
+    fn hovering_the_start_word_asks_the_map_and_presses_the_arrow() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        if !root.join("data/ANIMACJE").is_file() {
+            eprintln!(
+                "skip: ANIMACJE is not here, and the pressed poses are the records' own (docs/testing-and-harness.md §Input roots)"
+            );
+            return;
+        }
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        game.show_menu();
+        let paint = game.app.menu_paint.take().expect("the map painted once");
+        let RunState::Menu(m) = &mut game.run else { panic!("a bare launch stands on the map") };
+        assert!(!m.asked, "a map nobody has asked yet presses nothing");
+        let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
+        let mut rest: Vec<Sprite> = Vec::new();
+        Game::draw_arrows(&mut rest, Some(&paint), &band, m, &[0], true);
+        // The invitation's word end — the drawn word below the arrow's
+        // head, part of the same ask, not a separate one.
+        let word = paint.arrows[0].start.as_ref().expect("the chapter's invitation is its record's");
+        m.pointer = Some([-word.anchor[0] as f32 + word.w as f32 - 3.0, -word.anchor[1] as f32 + word.h as f32 - 3.0]);
+        Game::pointer_ask(m, Some(&paint), &[0]);
+        assert_eq!(m.held_ask, Some(menu::Ask::Arrow(0)), "standing on the word is standing on the arrow");
+        assert!(!m.corners && m.cursor == 0, "the held ask becomes the one cursor, on the arrow group");
+        assert!(m.asked, "standing on an ask IS asking the map");
+        let mut asked: Vec<Sprite> = Vec::new();
+        Game::draw_arrows(&mut asked, Some(&paint), &band, m, &[0], true);
+        let pressed = paint.arrows[0].pose2.as_ref().expect("the chapter record carries its second, pressed pose");
+        let name = paint.arrows[0].name.as_ref().expect("the chapter record carries the level's own name");
+        let has = |v: &[Sprite], p: &Paint| v.iter().any(|s| s.tex == p.tex);
+        assert!(!has(&rest, pressed) && !has(&rest, name), "at rest the map shows the invitation and nothing pressed");
+        assert!(
+            has(&asked, pressed) && has(&asked, name),
+            "the asked map shows the pressed pose and the level's own name"
+        );
+        assert!(
+            has(&rest, word) && !has(&asked, word),
+            "the title SWITCHES: asked, the START word gives way to the name — never both at once"
+        );
+    }
+    /// The other half of the name law: a run that HAS begun keeps its
+    /// unlocked chapters named at rest — "after first lauch other
+    /// arrow with ZARIA level name" (the user's shape, 2026-12-02) —
+    /// while the pressed pose stays the ask's alone.
+    #[test]
+    fn a_started_run_keeps_its_arrows_named_at_rest() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let Ok(art_here) = root.join("data/ANIMACJE").try_exists() else {
+            eprintln!(
+                "skip: ANIMACJE is not here, and the names are the records' own (docs/testing-and-harness.md §Input roots)"
+            );
+            return;
+        };
+        if !art_here {
+            eprintln!(
+                "skip: ANIMACJE is not here, and the names are the records' own (docs/testing-and-harness.md §Input roots)"
+            );
+            return;
+        }
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        assert!(game.start_level(&zaria_01()), "the run stands on a level first");
+        game.show_menu();
+        let paint = game.app.menu_paint.take().expect("the map painted once");
+        let RunState::Menu(m) = &mut game.run else { panic!("the menu took the run") };
+        assert!(!m.asked, "a fresh map presses nothing even of a started run");
+        let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
+        let mut rest: Vec<Sprite> = Vec::new();
+        Game::draw_arrows(&mut rest, Some(&paint), &band, m, &[0], false);
+        let pressed = paint.arrows[0].pose2.as_ref().expect("the chapter record carries its second pose");
+        let name = paint.arrows[0].name.as_ref().expect("the chapter record carries the level's own name");
+        let word = paint.arrows[0].start.as_ref().expect("the chapter record carries its START invitation");
+        let has = |v: &[Sprite], p: &Paint| v.iter().any(|s| s.tex == p.tex);
+        assert!(has(&rest, name), "an unlocked chapter stands named at rest");
+        assert!(!has(&rest, pressed), "the press stays the ask's alone");
+        assert!(
+            !has(&rest, word),
+            "the START word is gone once ANY level has begun — it marks a run that has played nothing (asked 2026-12-02)"
+        );
     }
     /// The chain's END is the menu (the exit phrase's middle edge,
     /// not a dead file): with a `--data` whose one boot screen does
