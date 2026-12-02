@@ -179,7 +179,10 @@ for slug in "${recipes[@]}"; do
 done
 
 # The guardrails over the tree itself, run from the gate because there
-# is no CI — only this harness and .githooks/commit-msg. Sizes:
+# is no CI — only this harness and .githooks/commit-msg. Format:
+# cargo fmt --all -- --check refuses any .rs that drifted from the
+# style pinned in rustfmt.toml (check-only here; what it names,
+# `cargo fmt --all` fixes). Sizes:
 # scripts/size.sh check refuses a file that grew past scripts/size-budget.tsv
 # without a recorded re-budget, and any blob in HEAD over the stated
 # weight ceiling — the originals this repository removed from its
@@ -189,6 +192,7 @@ done
 # matches a test, a path into someone else's checkout.
 if [ "$MODE" = check ]; then
     echo "== guardrails =="
+    cargo fmt --all -- --check
     scripts/size.sh check
     scripts/refs-check.sh
 fi

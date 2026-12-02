@@ -781,6 +781,43 @@ the same way the script writes the sibling-checkout name it forbids.
 Both probe lines were removed before the commit, and the check was not
 edited to spare them.
 
+### The format check
+
+The same gate runs the third guardrail, over the tree's text style:
+
+```sh
+cargo fmt --all -- --check   # run from the gate; also standalone
+cargo fmt --all              # the fix — landing as its own reviewed diff
+```
+
+It reads the style pinned in `rustfmt.toml` and refuses any `.rs`
+that drifted from it. It is check-only: the gate never rewrites a
+file, and the fix is a change a human reviews like any other. The
+style itself — `max_width = 120` with `use_small_heuristics = "Max"`,
+chosen 2026-12-02 from the three configurations measured — and why
+that one and no other, is the dated JOURNAL entry (2026-12-02, the
+formatter); the short of it: the house style is not rustfmt's at any
+width, and the chosen one is the only measured configuration whose
+reformat cannot grow a file, so it cannot break the size ratchet
+above it.
+
+Proven by breaking it (2026-12-02): one unformatted function appended
+to `crates/ll_game/src/state.rs` —
+
+```text
+Diff in crates/ll_game/src/state.rs:150:
+     Ended,
+ }
+-pub fn drift_probe() -> u32 {let x=1;
+-x+1}
++pub fn drift_probe() -> u32 {
++    let x = 1;
++    x + 1
++}
+```
+
+— and removing the function again returned the leg to silent.
+
 ## Related
 
 - The gameplay laws the recipes exercise: `gameplay-mechanics.md`.
