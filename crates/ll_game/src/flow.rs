@@ -218,10 +218,11 @@ fn screen_paint(renderer: &mut ll_render::Renderer, art: &menu::Art) -> ScreenPa
                     tex: renderer.upload_rgba("menu-opt-authored", *w as u32, *h as u32, rgba),
                     w: *w as u32,
                     h: *h as u32,
-                    // The sheet's words are centred on their spot, so the
-                    // authored label takes the same anchor law: half its
-                    // width and height back from the spot it is given.
-                    anchor: [(*w as i32) / 2, (*h as i32) / 2],
+                    // Not the sheet's centring law but the FORM's: every
+                    // label the form spells ends at `menu::OPTION_LABEL_EDGE`
+                    // (measured from its record), so the authored label is
+                    // anchored at its own right edge and stands there.
+                    anchor: [(*w as i32) - 1, (*h as i32) / 2],
                 })
             })
             .collect(),
@@ -810,6 +811,17 @@ impl Game {
                 if inside(sheet_rect(l, menu::OPTION_ROWS[k], false), pt) {
                     return Some(k);
                 }
+                // The row's authored label answers where it STANDS —
+                // the picture `draw_option_rows` put at the label
+                // column's edge, not the sheet spot behind it.
+                if let Some(p) = s.option_labels.get(k).and_then(|p| p.as_ref()) {
+                    let e = menu::OPTION_LABEL_EDGE;
+                    let rect =
+                        (e[0] as f32 - p.anchor[0] as f32, e[1] as f32 - p.anchor[1] as f32, p.w as f32, p.h as f32);
+                    if inside(rect, pt) {
+                        return Some(k);
+                    }
+                }
                 // The row's control answers too: a word pair where it
                 // stands, a bar across its whole track (the row is a
                 // slider, and a slider is answered by touching it).
@@ -1090,15 +1102,17 @@ impl Game {
     }
 
     /// The OPCJE rows: each answer where the form's own column stands,
-    /// from the record that carries it — and the row the ask stands on
-    /// shows the answer its ask WOULD take: a word pair's emphasized
-    /// frame of the other word, a bar filled to the next level. The same
-    /// reading law either way, so the ask reads before it is taken
-    /// (`OptionValue::asked`; the pairs' four frames are the records',
-    /// read 2026-12-02). A row whose label the form does not spell is
-    /// labelled by the sheet — or by the repository's own art for it,
-    /// `menu::AUTHORED_LABELS` — and a row whose picture is missing
-    /// speaks with the sheet's words, as every missing picture does.
+    /// from the record that carries it — and every row shows the state
+    /// it STANDS, moved only by the ask itself. What the cursor chooses
+    /// is the records' own SELECTION pose: the chosen row holds the
+    /// emphasized frame of its current word, a chosen bar its
+    /// emphasized knob (the pairs' four frames are the records', read
+    /// 2026-12-02; the state-not-the-cursor law is asked 2026-12-02:
+    /// "it should change state only after click, same sliders"). A row
+    /// whose label the form does not spell is labelled by the sheet —
+    /// or by the repository's own art for it, `menu::AUTHORED_LABELS`
+    /// — and a row whose picture is missing speaks its state with the
+    /// sheet's words, as every missing picture does.
     fn draw_option_rows(
         sprites: &mut Vec<Sprite>,
         s: &ScreenPaint,
@@ -1110,7 +1124,9 @@ impl Game {
         for (k, l) in s.options.iter().enumerate() {
             if !menu::row_in_form(k) {
                 match s.option_labels.get(k).and_then(|p| p.as_ref()) {
-                    Some(p) => place(sprites, p, band, menu::OPTION_ROWS[k]),
+                    // The authored label stands by the label column's
+                    // edge, as every label the form spells does.
+                    Some(p) => place(sprites, p, band, menu::OPTION_LABEL_EDGE),
                     None => {
                         if chosen != Some(k) || blink {
                             place_label(sprites, l, band, menu::OPTION_ROWS[k], false);
@@ -1119,7 +1135,15 @@ impl Game {
                 }
             }
             let asking = chosen == Some(k);
-            let shown = if asking { values.value(k).asked() } else { values.value(k) };
+            // The row shows the state it STANDS — always. The cursor
+            // never moves a switch (asked 2026-12-02: "when i touch
+            // cursor in joystick option it changes state to opposite,
+            // it should change state only after click, same sliders");
+            // what the cursor does change is the RECORDS' own selection
+            // pose: the chosen row holds the emphasized frame of its
+            // current word, a chosen bar its emphasized knob. The ask
+            // itself is what moves the state (`Game::toggle_option`).
+            let shown = values.value(k);
             let y = menu::OPTION_ROWS[k][1];
             if menu::value_pair(k) == Some(menu::ValueKind::Slider) {
                 if s.bar_full.is_some() && s.bar_empty.is_some() {
@@ -1135,6 +1159,8 @@ impl Game {
             let pair = match menu::value_pair(k) {
                 Some(menu::ValueKind::Difficulty) => &s.difficulty,
                 Some(menu::ValueKind::YesNo) => &s.yes_no,
+                // Slider rows were answered above; the engine's row
+                // shares the yes/no pair (menu::value_pair).
                 _ => continue,
             };
             let art = if on_row { pair.on.as_ref() } else { pair.off.as_ref() };
@@ -2083,7 +2109,11 @@ mod tests {
         let got: Vec<(&str, &str)> = m.entries.iter().map(|e| (e.slug.as_str(), e.name.as_str())).collect();
         assert_eq!(got, expected, "implemented means listed");
         let paint = game.app.menu_paint.as_ref().expect("the map painted once");
-        assert_eq!(paint.arrows.len(), expected.len(), "every listed level has its arrow and name for the map");
+        // The map carries a slot for every listed level — and when the
+        // records stand where they are (the local copy of `data/`), it
+        // carries the chapters they name too: the map is the game's
+        // chapters, never fewer than the list (`menu::read_art`).
+        assert!(paint.arrows.len() >= expected.len(), "every listed level has its arrow and name for the map");
         assert_eq!(paint.words.len(), menu::CORNERS.len(), "every corner of the map has its word");
         // And the cursor walks the standing group (the `menu` law,
         // on the real list): wrapping an equal number of times stands

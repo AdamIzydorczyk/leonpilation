@@ -471,11 +471,13 @@ pub const OPTION_OFF: &str = "WYLACZONY";
 /// centres at y=62, row 2 at y=84, row 3 at y=102, row 4 at y=124
 /// (measured from the record 2026-12-02). The label x is the CENTRE of
 /// a label the SHEET must spell: four of the five labels are already
-/// painted in the form, so this x only matters for `WSZYSTKO` (the one
-/// label the record has none of) and where the art cannot be read. The
-/// fifth row is below the form's own last line: the record fills its
-/// panel to y=132 and has no line there, so its place is the engine's
-/// own, in the panel's bottom margin, on the same column as the rest.
+/// painted in the form, so this x only matters for the fifth row and
+/// where the art cannot be read — the fifth row's OWN picture, when it
+/// is read, stands by the label column's edge instead, [`OPTION_LABEL_EDGE`].
+/// The fifth row is below the form's own last line: the record fills
+/// its panel to y=132 and has no line there, so its place is the
+/// engine's own, in the panel's bottom margin, on the same columns as
+/// the rest.
 pub const OPTION_ROWS: [[i32; 2]; 5] = [[155, 62], [155, 84], [115, 102], [155, 124], [155, 140]];
 /// The centre of the value column — the x a SHEET word is centred on.
 /// The records place themselves: `TRUDN.SEQ` stands its plain frame at
@@ -484,6 +486,18 @@ pub const OPTION_ROWS: [[i32; 2]; 5] = [[155, 62], [155, 84], [115, 102], [155, 
 /// records 2026-12-02). This is the middle of that column, for the rows
 /// that have no record art or are read without one.
 pub const OPTION_VALUE_X: i32 = 223;
+/// The LABEL column's edge: the x every label the form spells ENDS at.
+/// Measured from `OPCJEBK.SEQ` 2026-12-02: the four label lines' letter
+/// ink stops at frame columns 146–148 — screen x=185–187 — whatever the
+/// word's length, and each word ends with its own colon ("joystick:",
+/// "poziom trudnosc:"), a hand's width before the value column starts
+/// at x=197. The form is right-aligning its labels on this edge, so
+/// the one label the repository authors ([`AUTHORED_LABELS`]) obeys the
+/// same law at its own right edge, colon and all — the fifth row then
+/// reads exactly like the fourth (asked 2026-12-02: "WSZYSTKIE POZIOMY:
+/// TAK/NIE like joystick"). The y is the fifth row's, below the form's
+/// own last line.
+pub const OPTION_LABEL_EDGE: [i32; 2] = [187, 140];
 /// The two slider bars the form paints, as (x0, x1, centre y) — the
 /// record's own bars, measured column by column out of `OPCJEBK.SEQ`:
 /// the frame's rows 74..82 and 92..100, its columns 156..240, i.e.
@@ -540,14 +554,20 @@ pub const SCREEN_BUTTONS: usize = 2;
 /// `TAKNIE.SEQ` on the fourth, and the two rows between them carry a
 /// bar and no word (read from the records 2026-12-02,
 /// `the_option_words_are_the_pairs_the_form_asks_for`).
-/// `WSZYSTKIE POZIOMY`, the engine's own row, has no record at all and
-/// answers with the sheet's words ([`OPTION_ON`]/[`OPTION_OFF`]).
+/// `WSZYSTKIE POZIOMY`, the engine's own row, has no record of its
+/// own — the form spells four labels, not a fifth — but it answers
+/// exactly like the gamepad row, with the yes/no pair: a row for a
+/// switch that is on or off says TAK or NIE in the same column and the
+/// same lettering (asked 2026-12-02: "WSZYSTKIE POZIOMY: TAK/NIE like
+/// joystick").
 #[must_use]
 pub const fn value_pair(row: usize) -> Option<ValueKind> {
     match row {
         0 => Some(ValueKind::Difficulty),
         1 | 2 => Some(ValueKind::Slider),
-        3 => Some(ValueKind::YesNo),
+        // The form's own joystick row and the engine's row below it —
+        // one pair, one lettering, whatever row of its kind asks.
+        3 | 4 => Some(ValueKind::YesNo),
         _ => None,
     }
 }
@@ -563,7 +583,9 @@ pub enum ValueKind {
 
 /// Does the form's own lettering spell this row's label? Rows 0..4 are
 /// the four lines measured out of `OPCJEBK.SEQ`; the fifth is the
-/// engine's row and the sheet must spell it wherever the form stands.
+/// engine's row, and its label is the repository's own art
+/// ([`AUTHORED_LABELS`] — the sheet's word where that picture is not),
+/// standing at the label column's edge [`OPTION_LABEL_EDGE`].
 pub fn row_in_form(row: usize) -> bool {
     row < 4
 }
@@ -656,11 +678,11 @@ pub struct ValueArt {
 /// The screen's value words, one per value KIND the records carry —
 /// never one per row, because the original reuses its words exactly as
 /// it reuses its lettering: the difficulty row reads the difficulty
-/// pair and the gamepad row the yes/no pair. The two sound rows read
-/// neither: the form carries their bars, and [`Art::slider`] their
-/// knob. Every part is optional: where a record is not, that row
-/// speaks with the sheet's words ([`OPTION_ON`], [`OPTION_OFF`]) like
-/// every other missing picture.
+/// pair, and the gamepad row — and the engine's row below it — read
+/// the yes/no pair. The two sound rows read neither: the form carries
+/// their bars, and [`Art::slider`] their knob. Every part is optional:
+/// where a record is not, that row speaks with the sheet's words
+/// ([`OPTION_ON`], [`OPTION_OFF`]) like every other missing picture.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Values {
     /// `TRUDN.SEQ` — trudny / łatwy.
@@ -750,7 +772,8 @@ pub struct Art {
     /// stands it at the bar's filled edge.
     pub slider: WordArt,
     /// The authored labels for rows no record spells, read from
-    /// [`AUTHORED_LABEL_ROOT`], one per [`AUTHORED_LABELS`] entry.
+    /// [`AUTHORED_LABEL_ROOT`], one per option row (`None` except where
+    /// [`AUTHORED_LABELS`] names a picture for that row).
     pub options_labels: Vec<Option<(Vec<u8>, usize, usize)>>,
     /// `MOUSE.SEQ` — the pointer the original drew for the map's mouse.
     pub pointer: Option<Composed>,
@@ -772,7 +795,7 @@ pub fn read_art(data: &Path, catalog_len: usize) -> Art {
     let mut art = Art { words: CORNERS.iter().map(|_| WordArt::default()).collect(), ..Art::default() };
     // The authored labels come first: they belong to the repository, not
     // to the container, and a game with no records still shows them.
-    read_authored(&mut art);
+    read_authored_at(Path::new(AUTHORED_LABEL_ROOT), &mut art);
     let Ok(bytes) = std::fs::read(data.join("ANIMACJE")) else {
         art.arrows = (0..catalog_len).map(|_| None).collect();
         return art;
@@ -884,23 +907,35 @@ fn read_options(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art) {
 /// the same in-repo default `config/` and `assets_cooked/` are, and a
 /// game run from elsewhere simply shows the sheet's word instead.
 pub const AUTHORED_LABEL_ROOT: &str = "art/authored";
-pub const AUTHORED_LABELS: [(&str, &str); 1] = [("WSZYSTKIE POZIOMY", "wszystkie-poziomy.png")];
+/// Which row is the engine's own — the one the form spells no label
+/// for. [`AUTHORED_LABELS`] names its rows by this index.
+pub const ENGINE_ROW: usize = 4;
+/// (row, word, file): the label, per ROW, that the repository authors.
+pub const AUTHORED_LABELS: [(usize, &str, &str); 1] = [(ENGINE_ROW, "WSZYSTKIE POZIOMY", "wszystkie-poziomy.png")];
 
 /// The options' authored labels, read from `art/authored/` beside the
-/// rest of the screen's words: one entry per [`AUTHORED_LABELS`] row,
-/// `None` where the file is not (the row then speaks with the sheet's
-/// words, as everywhere a picture is not).
-fn read_authored(art: &mut Art) {
-    let root = Path::new(AUTHORED_LABEL_ROOT);
-    art.options_labels = AUTHORED_LABELS
-        .iter()
-        .map(|(_, file)| {
-            let img = image::ImageReader::open(root.join(file)).ok()?.with_guessed_format().ok()?.decode().ok()?;
-            let img = img.to_rgba8();
+/// rest of the screen's words: one entry per OPTION ROW (the vector a
+/// drawer indexes by row, `None` on every row the repository authors
+/// nothing for and on any row whose file is not — that row then speaks
+/// with the sheet's words, as everywhere a picture is not).
+fn read_authored_at(root: &Path, art: &mut Art) {
+    art.options_labels = (0..OPTION_ITEMS.len())
+        .map(|row| {
+            let (_, _, file) = AUTHORED_LABELS.into_iter().find(|(r, _, _)| *r == row)?;
+            let path = root.join(file);
+            let img = image::ImageReader::open(&path).ok()?.with_guessed_format().ok()?.decode().ok()?.to_rgba8();
             let (w, h) = (img.width() as usize, img.height() as usize);
             Some((img.into_raw(), w, h))
         })
         .collect();
+    // A tracked file that fails to read is a bug, not a missing record:
+    // say so once. (A clone without the file at all stays silent, as
+    // every missing picture does.)
+    for (row, _, file) in AUTHORED_LABELS {
+        if art.options_labels[row].is_none() && root.join(file).exists() {
+            log::warn!("the authored label {file} is there but did not read");
+        }
+    }
 }
 
 /// The OPCJE screen's own words, every one of them the block's record:
@@ -1468,6 +1503,30 @@ mod tests {
         assert!(art.pointer.is_some(), "the block carries its mouse pointer");
     }
 
+    /// The fifth row's authored label is read FOR ITS ROW: the vector
+    /// `read_authored_at` returns is indexed as the drawer indexes it —
+    /// one entry per option row, the picture standing on the row the
+    /// table names (2026-12-02: the shipped screen drew the sheet's
+    /// word instead, because the row looked its label up by the label
+    /// table's index. "wszystkie poziomy havent sprite"). The art is
+    /// this repository's own, so this test needs no game records.
+    #[test]
+    fn the_authored_label_reads_for_the_row_that_asks_it() {
+        let mut art = Art::default();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../art/authored");
+        read_authored_at(&root, &mut art);
+        assert_eq!(art.options_labels.len(), OPTION_ITEMS.len(), "one entry per option row");
+        for (row, read) in art.options_labels.iter().enumerate() {
+            let want = AUTHORED_LABELS.iter().any(|(r, _, _)| *r == row);
+            assert_eq!(read.is_some(), want, "row {row} carries an authored label exactly when one is authored for it");
+        }
+        let Some((rgba, w, h)) = art.options_labels[ENGINE_ROW].as_ref() else {
+            panic!("the engine's row has its authored label");
+        };
+        assert!(*w > *h * 6, "a WORD, wide lettering ({w}x{h})");
+        assert!(rgba.chunks(4).any(|p| p[3] > 200), "and it paints");
+    }
+
     /// The OPCJE screen is the records' own form, not the engine's
     /// picture of one (asked 2026-12-02: "options not looks like orginal
     /// game options"). What the block carries, pinned against it — this
@@ -1492,6 +1551,28 @@ mod tests {
         let form = art.form.as_ref().expect("the OPCJE form reads");
         assert_eq!((form.w, form.h), (242, 129), "the form is the panel the record draws");
         assert_eq!(stands(form), (39, 4), "and it stands where its own anchor says");
+
+        // The form's labels are RIGHT-ALIGNED on one edge: measured
+        // 2026-12-02, the letter ink of each of the four label lines
+        // stops at frame column 147-148 — whatever the word's length —
+        // and its last drawn mark is a colon (at most 4 px tall: two
+        // dots), so every label ends a hand's width before the value
+        // column at frame x=158 (screen 197). The fifth row's authored
+        // label obeys that same edge.
+        let green = |x: usize, y: usize| -> bool {
+            let p = (y * form.w + x) * 4;
+            let (r, g, b) = (form.rgba[p], form.rgba[p + 1], form.rgba[p + 2]);
+            g > 150 && r < 120 && b < 120
+        };
+        for band in [48usize..66, 70..86, 89..107, 111..128] {
+            let ink: Vec<usize> = (2..150).filter(|x| band.clone().any(|y| green(*x, y))).collect();
+            let last = *ink.last().unwrap_or_else(|| panic!("the form spells a label in rows {band:?}"));
+            assert!((145..=148).contains(&last), "its label ink ends at frame 146-148, not {last}");
+            let tall = band.clone().filter(|y| green(last, *y)).count();
+            assert!(tall <= 4, "and ends on a colon ({tall}px tall), as the record draws every label");
+        }
+        assert_eq!(OPTION_LABEL_EDGE[0], 39 + 148, "the edge the screen right-aligns its own label on is the form's");
+        assert!(OPTION_LABEL_EDGE[0] + 9 < OPTION_VALUE_X, "and keeps the column clear");
 
         // The two value pairs, each four frames.
         for (kind, pair) in [("TRUDN", &art.values.difficulty), ("TAKNIE", &art.values.yes_no)] {
@@ -1536,7 +1617,11 @@ mod tests {
         }
         assert_eq!(value_pair(0), Some(ValueKind::Difficulty), "the form asks the difficulty pair for its first row");
         assert_eq!(value_pair(3), Some(ValueKind::YesNo), "and the yes/no pair for its fourth");
-        assert_eq!(value_pair(4), None, "the engine's own row has no record to ask");
+        assert_eq!(
+            value_pair(4),
+            Some(ValueKind::YesNo),
+            "and the engine's own row reads the same pair as the gamepad row (asked 2026-12-02)"
+        );
         assert!(!row_in_form(4), "the form spells four labels, not the fifth");
 
         // The two bottom words: their records' own places, which are the

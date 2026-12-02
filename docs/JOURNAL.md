@@ -10,6 +10,35 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the options screen answers only when asked, and its fifth row is spelled
+
+Asked over the shipped screen: "in options states of controls changes
+when i swiching between controls... it should change state only after
+click, same sliders". This RETRACTS the same day's preview shape ("the
+chosen row holding the emphasized frame of the answer its ask WOULD
+take"): a row shows the state it stands; the cursor only takes the
+records' own selection pose, the emphasized frame of the CURRENT word
+— which is exactly what the pairs' four frames carry. "wszystkie
+poziomy havent sprite and are not in format", then "WSZYSTKIE POZIOMY:
+TAK/NIE like joystick": the row was indexed wrong — `read_authored`
+built its vector per label-table entry while the drawer indexes per
+option row, so the sheet's word stood where the authored picture
+belongs; the table now names rows, and the row answers with the form's
+yes/no pair like the gamepad row. The label-edge came from the record:
+each of the form's four labels ends its ink at frame column 146–148
+and ends in a colon, so the authored label got its own colon (four
+dots, the artwork's ink — the PNG's size and hash changed, provenance
+updated) and stands by that edge, mouse hit included. Pins:
+the_option_words_are_the_pairs_the_form_asks_for grew the edge and
+colon assertions, the_authored_label_reads_for_the_row_that_asks_it is
+new (no records needed — it is the test the shipped screen failed).
+Also repaired: the_menu_rows_are_exactly_the_registered_levels only
+passed where no chapter records stand — it now asserts the shipped law
+(the map carries the records' chapters, never fewer than the list).
+Live: the screen reads "WSZYSTKIE POZIOMY: nie" in the form's columns
+and walking over JOYSTICK left "tak" standing; only a confirm moves a
+switch. The law is docs/architecture.md §Game flow.
+
 ## 2026-12-02 — the opcje screen is the records' own form, its sound rows are sliders, and the credits are a film
 
 Asked with the original's options screen beside ours: "options not looks

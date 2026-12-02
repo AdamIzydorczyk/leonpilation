@@ -246,10 +246,16 @@ fifth-row label. The form spells four labels and the engine's row has no
 record to ask, and the asked-for word for it — every chapter standing at
 once — has artwork the human supplied (2026-12-02), cleaned to a
 transparent background and kept at its natural height. It is `art/authored/wszystkie-poziomy.png`
-(178×18, SHA-256 `f225c76ea2039737f8a06f2a81c96b57c47341381d212e46b65ab6fc131bc3a3`),
+(184×18, SHA-256 `deb8d21f9c33a7e52a47704ff43e4c0a0ea68fc925a49c26a8f9f4e41445c49f`),
 read at launch through `menu::AUTHORED_LABELS`; where it is not, that row
-speaks with the sheet's words like every other missing picture. Nothing
-else under `art/` exists, and nothing here comes from the disc.
+speaks with the sheet's words like every other missing picture. The
+label carries its trailing colon: measured from the form record the same
+day, every label the form itself spells ends at one column edge with a
+colon ("joystick:"), so the authored word follows that law (the colon's
+four dots were drawn here, in the artwork's own ink and stroke). The
+picture stands by that same edge (`menu::OPTION_LABEL_EDGE`), not the
+sheet's centring spot. Nothing else under `art/` exists, and nothing
+here comes from the disc.
 
 ## The open question a human owns — redistribution
 

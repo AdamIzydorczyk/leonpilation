@@ -317,7 +317,9 @@ pub(crate) struct ScreenPaint {
     pub(crate) form: Option<Paint>,
     pub(crate) options: Vec<Paint>,
     /// The authored label for the row no record spells (`art/authored/`),
-    /// standing where the sheet's word would.
+    /// standing at the label column's edge, `menu::OPTION_LABEL_EDGE` —
+    /// where the sheet's word would NOT be, for the form right-aligns
+    /// its labels and the authored one follows it.
     pub(crate) option_labels: Vec<Option<Paint>>,
     pub(crate) on: Paint,
     pub(crate) off: Paint,

@@ -381,9 +381,16 @@ How the chain is entered and walked, end to end:
    RETRACTS this document's earlier picture, "the rows' places are the
    engine's own in the plate's free band"). The rows are the form's:
    POZIOM TRUDNOSCI answers with the block's `TRUDN.SEQ` pair
-   (trudny/łatwy) and JOYSTICK with `TAKNIE.SEQ` (nie/tak) — each word
-   plain or emphasized, the chosen row holding the emphasized frame of
-   the answer its ask WOULD take, so the ask reads before it is taken.
+   (trudny/łatwy) and JOYSTICK with `TAKNIE.SEQ` (nie/tak). A row
+   shows the state it STANDS, and only the ask itself moves it — the
+   cursor never changes a value; what the cursor changes is the
+   records' own SELECTION pose, the emphasized frame of the row's
+   CURRENT word (each pair carries four frames: both words, each plain
+   then emphasized). This RETRACTS the paragraph's own first shape,
+   "the chosen row holding the emphasized frame of the answer its ask
+   WOULD take" — asked 2026-12-02: "when i touch cursor in joystick
+   option it change state to oposite, it should change state only after
+   click, same sliders".
    The two sound rows are the form's own VOLUME SLIDERS (asked the
    same day: "audio isnt on/off there are sliders to change volume"):
    the bar is the record's, copied out of the form and filled to the
@@ -394,9 +401,17 @@ How the chain is entered and walked, end to end:
    drops and rises with its bar, and both bars at silence IS the
    launch's mute word. Below the form stands the engine's one extra
    row, WSZYSTKIE POZIOMY — the very word `--unlock-all` asks,
-   toggled for this run and stored nowhere — its label the
-   repository's own art (`docs/provenance.md` §Repository-authored art)
-   with the sheet's word behind it. The screen ends with the form's
+   toggled for this run and stored nowhere. It answers like the
+   gamepad row, with the same `TAKNIE.SEQ` pair — the engine's row
+   for a switch that is on or off says TAK or NIE in the same column
+   in the same lettering (asked 2026-12-02: "WSZYSTKIE POZIOMY:
+   TAK/NIE like joystick") — and its label is the repository's own art
+   (`docs/provenance.md` §Repository-authored art) with the sheet's
+   word behind it: the form right-aligns every label it spells on one
+   edge and ends each with a colon, and the authored label obeys that
+   edge (`menu::OPTION_LABEL_EDGE`) — a fifth row drawn as if the
+   form had spelled it.
+   The screen ends with the form's
    two bottom words, and they are two different answers: `OK` keeps
    what the screen set, `ANULUJ` puts every row back as it was when
    the screen opened — the difference the original drew both words for.
@@ -404,7 +419,7 @@ How the chain is entered and walked, end to end:
    switch the engine does not truly keep, and where a record is not,
    that row speaks with the sheet's words: a missing record costs only
    its art. The run's memory is kept untouched behind a screen.
-  screen. Each chapter is the record's own
+   Each chapter is the record's own
   four-frame chain
   (`LEVEL01…LEVEL11.SEQ`: the arrow, the arrow with the START
   invitation drawn into it, a second arrow pose, and the
