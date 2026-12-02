@@ -230,10 +230,13 @@ pub fn answer(i: usize, slugs: &[String], progress: &Progress, unlock_all: bool)
 /// The chapter the invitation word rides while the run has begun NO
 /// level: the first listed one it has not begun — the first, at the
 /// start. `None` once any level has begun (the word marks a run that
-/// has played nothing — asked 2026-12-02), and `None` when the map has
-/// no level to invite to.
-pub fn invitation(slugs: &[String], progress: &Progress) -> Option<usize> {
-    if progress.ever_started() || slugs.is_empty() {
+/// has played nothing — asked 2026-12-02), `None` when the map has
+/// no level to invite to, and `None` while the run's temporary
+/// unlock-all word stands — a run told it may play anywhere asks
+/// nothing ("on, all levels flag start title shouldn appears", asked
+/// 2026-12-02).
+pub fn invitation(slugs: &[String], progress: &Progress, unlock_all: bool) -> Option<usize> {
+    if unlock_all || progress.ever_started() || slugs.is_empty() {
         return None;
     }
     Some(slugs.iter().position(|s| !progress.started.iter().any(|p| p == s)).unwrap_or(0))
@@ -877,11 +880,16 @@ mod tests {
         assert_eq!(answer(2, &two, &p, true), Answer::Unbuilt, "it compiles nothing");
         // The invitation word, unchanged in law: the one arrow of a run
         // that has played nothing, and no word once it has.
-        assert_eq!(invitation(&two, &p), Some(0), "the word rides the first un-started chapter");
+        assert_eq!(invitation(&two, &p, false), Some(0), "the word rides the first un-started chapter");
         let mut begun = Progress::default();
         begun.start("lvl-0");
-        assert_eq!(invitation(&two, &begun), None, "a run that has played shows no word");
-        assert_eq!(invitation(&[], &p), None, "no level to invite to, no word");
+        assert_eq!(invitation(&two, &begun, false), None, "a run that has played shows no word");
+        assert_eq!(invitation(&[], &p, false), None, "no level to invite to, no word");
+        assert_eq!(
+            invitation(&two, &p, true),
+            None,
+            "the unlock-all word silences the invitation: a run told it may play anywhere asks nothing"
+        );
     }
 
     /// The map shows every corner its records carry — all four, in the
@@ -931,11 +939,11 @@ mod tests {
         p.start("lvl-0");
         p.win("lvl-0");
         assert!(p.ever_started(), "a played run shows no invitation word");
-        assert_eq!(invitation(&two, &p), None, "its chapters stand named, the word gone");
+        assert_eq!(invitation(&two, &p, false), None, "its chapters stand named, the word gone");
         // The corner's whole answer: the run's memory set down again.
         let fresh = Progress::default();
         assert!(!fresh.ever_started(), "back at the beginning, nothing is begun");
-        assert_eq!(invitation(&two, &fresh), Some(0), "the word rides the first arrow again");
+        assert_eq!(invitation(&two, &fresh, false), Some(0), "the word rides the first arrow again");
     }
 
     /// Every FALLBACK place stands inside the map it is drawn on — the

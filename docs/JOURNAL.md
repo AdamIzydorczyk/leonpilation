@@ -10,6 +10,23 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the unlock-all word silences the invitation
+
+Asked over the first unlock-all play: "on, all levels flag start
+title shouldn appears". One sentence of the same day's map-menu entry
+is RETRACTED — "the invitation word's law is unchanged". The START
+title marks a run that has played nothing and must be asked where to
+begin; a run told by `--unlock-all` (or the launch file's
+`unlock_all`, or the OPCJE row) that it may play anywhere is asked
+nothing — `menu::invitation` answers None while that word stands,
+and the screen's row takes the title down or brings it back live,
+mid-map. Tests: the answer-law test carries the new assertion and
+`the_unlock_all_word_takes_the_invitation_down` pins the draw —
+without the word the first chapter wears the START frame, with it no
+START frame stands anywhere. Live: `--unlock-all` drew no title; the
+row toggled to WYLACZONY and the title stood up again on the same
+map. The law as shipped is docs/architecture.md §Game flow.
+
 ## 2026-12-02 — the map rests on arrows only, and the press is a move
 
 Asked after playing the standing-map build: "all level names appears

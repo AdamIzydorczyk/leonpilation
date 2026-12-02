@@ -409,7 +409,12 @@ How the chain is entered and walked, end to end:
   unlock all temporarly by command/property",
   `unlock_all_comes_from_the_command_or_the_file`). The invitation
   word keeps its law: it rides the first un-started chapter until the
-  run begins one, and none after; `level_chain_on` — the
+  run begins one, and none after — and none at all while the
+  unlock-all word stands: a run told it may play anywhere is asked to
+  start nothing ("on, all levels flag start title shouldn appears",
+  asked 2026-12-02, `the_unlock_all_word_takes_the_invitation_down`);
+  the screen's row toggling that word takes the title down or brings
+  it back live, mid-map. `level_chain_on` — the
   one edge that knows an ending was seen — opens the way to the level
   after the finished one. (Progress lives as long as the run; it is not written
   down between processes — owed work, docs/roadmap/v0.2.md.) The keys

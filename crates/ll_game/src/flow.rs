@@ -549,11 +549,7 @@ impl Game {
             Self::pointer_screen(m, paint, screen);
             Self::draw_screen(&mut sprites, paint, &band, m, screen, &values);
         } else {
-            let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
-            let standing: Vec<usize> = menu::stands(paint.map(|p| p.arrows.len()).unwrap_or(0));
-            Self::pointer_ask(m, paint, &standing);
-            Self::draw_words(&mut sprites, paint, &band, m);
-            Self::draw_arrows(&mut sprites, paint, &band, m, &standing, menu::invitation(&slugs, &self.progress));
+            Self::frame_map(&mut sprites, paint, &band, m, &self.progress, self.app.launch.unlock_all);
         }
         // The map's own pointer, drawn last, over every ask it stands
         // on. A cursor is NOT a map picture: it is placed at the
@@ -577,6 +573,27 @@ impl Game {
             }
             Err(FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped) => {}
         }
+    }
+
+    /// The map itself, under an ask: the corner words and the chapter
+    /// arrows as the records place them, the standing count from the
+    /// records and catalog, and the invitation read from the run's
+    /// own state and flags — no word once any level has begun, and
+    /// none at all while the unlock-all word stands.
+    fn frame_map(
+        sprites: &mut Vec<Sprite>,
+        paint: Option<&MenuPaint>,
+        band: &Band,
+        m: &mut MenuFrame,
+        progress: &menu::Progress,
+        unlock_all: bool,
+    ) {
+        let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
+        let standing: Vec<usize> = menu::stands(paint.map(|p| p.arrows.len()).unwrap_or(0));
+        Self::pointer_ask(m, paint, &standing);
+        Self::draw_words(sprites, paint, band, m);
+        let invite = menu::invitation(&slugs, progress, unlock_all);
+        Self::draw_arrows(sprites, paint, band, m, &standing, invite);
     }
 
     /// Which ask the pointer STANDS on — the picture it draws is the
@@ -1642,7 +1659,7 @@ mod tests {
         if let RunState::Menu(m) = &game.run {
             let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
             assert_eq!(
-                menu::invitation(&slugs, &game.progress),
+                menu::invitation(&slugs, &game.progress, game.app.launch.unlock_all),
                 Some(0),
                 "the map raises its one START invitation again"
             );
@@ -1916,6 +1933,56 @@ mod tests {
             "the arrow is not doubled under the press: one picture, moved"
         );
     }
+    /// The map's arrows as `frame_menu` draws them, the invitation
+    /// taken from the run's own state and flags.
+    fn map_arrows(game: &Game, paint: &MenuPaint) -> Vec<Sprite> {
+        let RunState::Menu(m) = &game.run else { panic!("the menu took the map") };
+        let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
+        let standing = menu::stands(paint.arrows.len());
+        let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
+        let mut sprites = Vec::new();
+        Game::draw_arrows(
+            &mut sprites,
+            Some(paint),
+            &band,
+            m,
+            &standing,
+            menu::invitation(&slugs, &game.progress, game.app.launch.unlock_all),
+        );
+        sprites
+    }
+
+    /// THE UNLOCK-ALL WORD SILENCES THE INVITATION (asked 2026-12-02:
+    /// "on, all levels flag start title shouldn appears"): while the
+    /// temporary word stands, no chapter carries the START frame —
+    /// every chapter stands as a plain arrow, for a run told it may
+    /// play anywhere is asked to start nothing.
+    #[test]
+    fn the_unlock_all_word_takes_the_invitation_down() {
+        let Some((mut game, paint)) = fresh_map_painted() else { return };
+        let word = paint.arrows[0].start.as_ref().expect("the chapter record carries its START invitation");
+        let arrow = paint.arrows[0].pose.as_ref().expect("the chapter record carries its own red arrow");
+        let has = |v: &[Sprite], p: &Paint| v.iter().any(|s| s.tex == p.tex);
+        // Without the word, the first arrow wears it — the law that
+        // stands, so the next paragraph is not an accident.
+        let RunState::Menu(m) = &game.run else { panic!("a bare launch stands on the map") };
+        let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
+        assert_eq!(
+            menu::invitation(&slugs, &game.progress, false),
+            Some(0),
+            "a run that has played nothing is invited to the first"
+        );
+        let invited = map_arrows(&game, &paint);
+        assert!(has(&invited, word), "the invitation rides the first chapter, in its record's own frame");
+        // With the word up, nothing to invite: no START frame anywhere,
+        // every chapter standing as its own plain arrow.
+        game.app.launch.unlock_all = true;
+        let opened = map_arrows(&game, &paint);
+        let wears_a_word = |s: &Sprite| paint.arrows.iter().any(|a| a.start.as_ref().is_some_and(|p| p.tex == s.tex));
+        assert!(!opened.iter().any(wears_a_word), "no chapter wears the START word under the unlock-all flag");
+        assert!(has(&opened, arrow), "and every chapter stands as its own arrow");
+    }
+
     /// The chain's END is the menu (the exit phrase's middle edge,
     /// not a dead file): with a `--data` whose one boot screen does
     /// not parse, the screen is passed over with a word and the
