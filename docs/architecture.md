@@ -318,14 +318,24 @@ How the chain is entered and walked, end to end:
   held-key repeats are not presses; taking a screen down stops its voice
   too, so a skipped film does not finish its sound over the next picture.
 - **The menu.** The menu is the game's own map: `show_menu` reads the
-  catalog *at that moment*, but the map stands EVERY chapter it has —
-  the chapters the `MENU` block carries in its own chains (the records
-  run `LEVEL01…LEVEL11`) and the chapters the catalog lists, whichever
-  counts more. A chapter this engine has not compiled stands too
-  (asked 2026-12-02: "rest of arrows to rest of levels (even for now
-  not implemented)"), which supersedes the map-menu's first law,
-  "implemented means on the map, never more and never less": progress
-  decides not which arrows stand but what they ANSWER (below). The map
+  catalog *at that moment*, and the map stands the chapters the RUN has
+  reached — the finished prefix plus the one next, the first chapter
+  always (`menu::stands`, which is `menu::unlocked` drawn as arrows) —
+  and EVERY chapter the `MENU` block carries in its own chains (the
+  records run `LEVEL01…LEVEL11`) and the catalog lists, whichever
+  counts more, ONLY while the temporary unlock-all word stands (asked
+  2026-12-02: "all arrows should be visible only with that param/option
+  unlock all", `the_map_stands_the_reached_chapters_and_the_word_stands_all`
+  and `the_map_draws_only_the_arrows_that_stand`). That RETRACTS this
+  document's law of the same day — "the map stands EVERY chapter it has
+  … progress decides not which arrows stand but what they ANSWER",
+  which had itself superseded the map-menu's first law, "implemented
+  means on the map, never more and never less" — at the owner's order:
+  the map is the run's way through the game, and the word is the door
+  that shows the whole of it. What the map CARRIES is unchanged (the
+  records or the catalog, whichever is more), so a chapter with no
+  bundle still stands as an arrow when the word asks for one, and
+  answers that it is not built (below). The map
   stands on the original's island (`ANIMACJE` →
   `MENU` → `BACK.PCX`, 320×200) in the window's letterbox band. Its
   records are read **raw from `--data`** like the boot screens, for the

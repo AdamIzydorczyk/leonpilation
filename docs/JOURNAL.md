@@ -10,6 +10,31 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the map stands only the arrows the run has reached
+
+Asked over a bare `cargo run -p ll_game`, which showed eleven arrows:
+"all arrows should be visible only with that param/option unlock all".
+This RETRACTS the same day's earlier shape ("rest of arrows to rest of
+levels (even for now not implemented)"): standing was every chapter the
+map carries, and progress ruled only the answers. Standing is now the
+run's way through the game — the finished prefix plus the one next, the
+first chapter always (`menu::stands` is `menu::unlocked` drawn as
+arrows) — and the temporary unlock-all word, the flag, the launch
+file's `unlock_all` or the OPCJE row, is what stands every chapter the
+records or the catalog carry. What the map CARRIES is unchanged, so the
+word shows an uncompiled chapter too and it still answers that it is
+not built. `flow::map_standing` is the one answer the picture
+(`frame_map`), the keys (`menu_group`) and the confirm all use, so the
+cursor can never walk past what is drawn; `map_chapters` becomes
+`map_carried`, the carrying half alone. The test grew with the law and
+is renamed (`every_chapter_stands_and_progress_rules_the_answers` →
+`the_map_stands_the_reached_chapters_and_the_word_stands_all`), with
+`the_map_draws_only_the_arrows_that_stand` pinning the same law as
+DRAWN textures: one arrow for a run that has finished nothing, no
+arrow for a chapter the game does not list, and every chapter the
+records carry while the word stands. The law as shipped is
+docs/architecture.md §Game flow.
+
 ## 2026-12-02 — the map's title stands over its arrows
 
 Asked over the same map: "levels titles in menu should be foreground,

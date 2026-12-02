@@ -604,7 +604,7 @@ impl Game {
         unlock_all: bool,
     ) {
         let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
-        let standing: Vec<usize> = menu::stands(paint.map(|p| p.arrows.len()).unwrap_or(0));
+        let standing: Vec<usize> = menu::stands(Self::map_carried(paint, m), &slugs, progress, unlock_all);
         Self::pointer_ask(m, paint, &standing);
         Self::draw_words(sprites, paint, band, m);
         let invite = menu::invitation(&slugs, progress, unlock_all);
@@ -976,21 +976,32 @@ impl Game {
         let RunState::Menu(m) = &self.run else { return 0 };
         match m.screen {
             Some(screen) => screen_rows(screen),
-            None => self.map_chapters(),
+            None => self.map_standing().len(),
         }
     }
 
-    /// How many chapters stand on the map: the count the records were
-    /// read at, and the count the catalog lists — whichever is more,
-    /// the same law `menu::read_art` uses to size the arrows. With no
-    /// window the second is all there is, and the keyboard can still
-    /// walk them.
-    fn map_chapters(&self) -> usize {
-        let listed = match &self.run {
-            RunState::Menu(m) => m.entries.len(),
-            _ => 0,
-        };
-        self.app.menu_paint.as_ref().map(|p| p.arrows.len()).unwrap_or(0).max(listed)
+    /// The chapters the map CARRIES: the count the records were read
+    /// at, and the count the catalog lists — whichever is more, the
+    /// same law `menu::read_art` uses to size the arrows. Standing is a
+    /// subset of this (`menu::stands`: the run's reached prefix, or all
+    /// of it under the unlock-all word); with no window only the
+    /// catalog's count is there to carry.
+    fn map_carried(paint: Option<&MenuPaint>, m: &MenuFrame) -> usize {
+        paint.map(|p| p.arrows.len()).unwrap_or(0).max(m.entries.len())
+    }
+
+    /// Which chapters stand on the map right now — the one answer the
+    /// picture (`frame_map`) and the keys (`menu_group`) both use, so
+    /// the cursor can never walk past what is drawn.
+    fn map_standing(&self) -> Vec<usize> {
+        let RunState::Menu(m) = &self.run else { return Vec::new() };
+        let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
+        menu::stands(
+            Self::map_carried(self.app.menu_paint.as_ref(), m),
+            &slugs,
+            &self.progress,
+            self.app.launch.unlock_all,
+        )
     }
 
     /// Step the cursor WITHIN the group the keys are walking — the
@@ -1125,9 +1136,11 @@ impl Game {
         }
     }
 
-    /// The chapter group's answer, per `menu::answer`.
+    /// The chapter group's answer, per `menu::answer`. The cursor
+    /// indexes the STANDING chapters, which are a prefix of the map's
+    /// order — so that index is also the chapter's number.
     fn menu_chapter_ask(&mut self, cursor: usize) {
-        if cursor >= self.map_chapters() {
+        if cursor >= self.map_standing().len() {
             return;
         }
         let RunState::Menu(m) = &self.run else { return };
@@ -1864,10 +1877,17 @@ mod tests {
             );
             return;
         }
-        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute", "--unlock-all"]));
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
         game.app.renderer = Some(renderer);
+        // The word is asked the way the OPCJE row asks it: a `Game::empty`
+        // run carries `Launch::default()`, and only a real launch's
+        // `App::new` copies the command's words into it.
+        game.app.launch.unlock_all = true;
         game.show_menu();
-        assert!(game.map_chapters() > 1, "the records give the map chapters the catalog does not list");
+        assert!(
+            game.map_standing().len() > 1,
+            "with the word up the records give the map chapters the catalog does not list"
+        );
         game.menu_cursor(true); // to the second chapter
         game.menu_confirm();
         assert!(matches!(game.run, RunState::Menu(_)), "an unbuilt chapter starts no level: the map stays");
@@ -2079,8 +2099,13 @@ mod tests {
     #[test]
     fn a_held_chapters_name_stands_over_every_arrow() {
         let Some((mut game, paint)) = started_run_on_its_map() else { return };
+        // The word is what stands every chapter (the standing law), and
+        // this law is about the whole group — so the map is drawn with
+        // it up.
+        let RunState::Menu(frame) = &game.run else { panic!("a started run stands on its map") };
+        let slugs: Vec<String> = frame.entries.iter().map(|e| e.slug.clone()).collect();
+        let standing: Vec<usize> = menu::stands(paint.arrows.len(), &slugs, &game.progress, true);
         let RunState::Menu(m) = &mut game.run else { panic!("a started run stands on its map") };
-        let standing: Vec<usize> = menu::stands(paint.arrows.len());
         let held = 1.min(standing.len() - 1);
         m.cursor = held;
         m.asked = true;
@@ -2104,7 +2129,8 @@ mod tests {
     fn map_arrows(game: &Game, paint: &MenuPaint) -> Vec<Sprite> {
         let RunState::Menu(m) = &game.run else { panic!("the menu took the map") };
         let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
-        let standing = menu::stands(paint.arrows.len());
+        let standing =
+            menu::stands(paint.arrows.len().max(m.entries.len()), &slugs, &game.progress, game.app.launch.unlock_all);
         let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
         let mut sprites = Vec::new();
         Game::draw_arrows(
@@ -2147,6 +2173,47 @@ mod tests {
         let wears_a_word = |s: &Sprite| paint.arrows.iter().any(|a| a.start.as_ref().is_some_and(|p| p.tex == s.tex));
         assert!(!opened.iter().any(wears_a_word), "no chapter wears the START word under the unlock-all flag");
         assert!(has(&opened, arrow), "and every chapter stands as its own arrow");
+    }
+
+    /// THE MAP STANDS THE RUN'S WAY (asked 2026-12-02: "all arrows
+    /// should be visible only with that param/option unlock all"),
+    /// pinned as DRAWN: the arrow pictures the map puts up are exactly
+    /// the standing chapters — one for a run that has finished nothing
+    /// (the first chapter, always reachable), and every chapter the
+    /// records carry while the temporary word stands.
+    #[test]
+    fn the_map_draws_only_the_arrows_that_stand() {
+        let Some((mut game, paint)) = fresh_map_painted() else { return };
+        let drawn = |sprites: &[Sprite], i: usize| {
+            let a = &paint.arrows[i];
+            [a.pose.as_ref(), a.start.as_ref()].into_iter().flatten().any(|p| sprites.iter().any(|s| s.tex == p.tex))
+        };
+        let closed = map_arrows(&game, &paint);
+        assert!(drawn(&closed, 0), "the first chapter stands, whatever the run has done");
+        let others = (1..paint.arrows.len()).filter(|&i| drawn(&closed, i)).count();
+        assert_eq!(others, 0, "a run that has finished nothing stands no other arrow");
+        // A finished chapter stands the arrow AFTER it — and no further
+        // than the game lists: only ZARIA.01 is registered today, so a
+        // run that has won it still stands one arrow (the next chapter
+        // exists as the record's art, not as a level; `menu::stands`
+        // and `menu::unlocked` bound the way by the catalog, and
+        // `the_map_stands_the_reached_chapters_and_the_word_stands_all`
+        // pins the two-level case).
+        game.progress.win("zaria-01", Some(3));
+        let won_a_run = map_arrows(&game, &paint);
+        assert_eq!(
+            (1..paint.arrows.len()).filter(|&i| drawn(&won_a_run, i)).count(),
+            0,
+            "the way is a prefix over what the game lists: no arrow for a chapter it has none of"
+        );
+        // The word is what shows the whole map.
+        game.app.launch.unlock_all = true;
+        let opened = map_arrows(&game, &paint);
+        assert_eq!(
+            (0..paint.arrows.len()).filter(|&i| drawn(&opened, i)).count(),
+            paint.arrows.len(),
+            "the unlock-all word stands every chapter the map carries"
+        );
     }
 
     /// The chain's END is the menu (the exit phrase's middle edge,

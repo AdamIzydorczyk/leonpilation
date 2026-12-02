@@ -2,15 +2,17 @@
 //! (docs/archive/REFACTOR-PLAN.md P5, docs/roadmap/v0.2.md: "losing
 //! ALL lives brings up
 //! the MAIN MENU; finishing a level … starts the NEXT level …, until then the
-//! window lets go"). The map stands EVERY chapter it has — the chapters
-//! its own records carry and the catalog lists, whichever counts more —
-//! whether or not this engine has compiled that chapter yet (asked
-//! 2026-12-02: "rest of arrows to rest of levels (even for now not
-//! implemented)"; this replaces the first law of the map-menu,
-//! "implemented means on the map — never more and never less", at the
-//! owner's order). What progress decides is not which arrows STAND but
-//! which ANSWER: an answer of an implemented chapter starts it, a not
-//! yet finished one and a not yet compiled one say so and keep the map.
+//! window lets go"). The map stands the chapters the RUN has reached —
+//! the finished prefix plus the one next, the first chapter always —
+//! and every chapter its records or the catalog carries while the
+//! temporary unlock-all word stands (the owner's shape of 2026-12-02:
+//! "all arrows should be visible only with that param/option unlock
+//! all", which retracts their own earlier "rest of arrows to rest of
+//! levels (even for now not implemented)"; that in turn had replaced
+//! the first law of the map-menu, "implemented means on the map —
+//! never more and never less"). What progress decides is which of the
+//! standing chapters ANSWERS: an answer of an implemented chapter
+//! starts it, a not yet compiled one says so and keeps the map.
 //!
 //! The map wears the GAME's own pictures: the island map of the original
 //! (`ANIMACJE` → `MENU` → `BACK.PCX`), its corner words (`WYJSCIE/
@@ -254,13 +256,12 @@ impl Progress {
     }
 }
 
-/// How many of the listed levels the map may ANSWER on the run's own
+/// How many of the listed levels the map may REACH on the run's own
 /// progress: the leading ones the run has finished, plus the first it
 /// has not — that one is the level to play. The catalog's order is the
-/// game's order (`levels::next`), so "unlocked" is a prefix and nothing
-/// else. This bounds answers, not standing: since 2026-12-02 every
-/// chapter's arrow STANDS whether or not it is unlocked here (see
-/// [`stands`] and [`answer`]).
+/// game's order (`levels::next`), so "reached" is a prefix and nothing
+/// else. One answer serves both halves of the map now: the arrows that
+/// STAND (`stands`) and the answers they give (`answer`).
 pub fn unlocked(slugs: &[String], won: &[String]) -> usize {
     let first_unfinished = slugs.iter().take_while(|s| won.iter().any(|w| w == *s)).count();
     (first_unfinished + 1).min(slugs.len())
@@ -293,17 +294,25 @@ pub fn carry_for(slugs: &[String], progress: &Progress, slug: &str, unlock_all: 
     progress.left_at(&slugs[at - 1])
 }
 
-/// The chapters standing on the map, as indexes: ALL of them, from the
-/// first launch, in the picture's own order. The owner asked it so on
-/// 2026-12-02 ("rest of arrows to rest of levels (even for now not
-/// implemented)") — the map is the game's chapters, not this run's
-/// shopping list; what a run's progress decides is [`answer`], which
-/// stands are started and which only name themselves. Before the run
-/// has begun any level the invitation word rides one standing arrow
-/// ([`invitation`]) — the word marks a run that has played nothing, a
-/// law unchanged.
-pub fn stands(chapters: usize) -> Vec<usize> {
-    (0..chapters).collect()
+/// The chapters standing on the map, as indexes: the ones the run has
+/// REACHED — the finished prefix plus the one next, the first chapter
+/// always included — and, while the unlock-all word stands, EVERY
+/// chapter the map carries. The owner set that shape on 2026-12-02
+/// ("all arrows should be visible only with that param/option unlock
+/// all"), RETRACTING their own shape of the same day ("rest of arrows
+/// to rest of levels (even for now not implemented)"), which had the
+/// map stand every chapter it has from the first launch: the map now
+/// shows the run's way through the game, and the temporary word is
+/// what shows the whole of it. `chapters` is what the map CARRIES —
+/// the larger of the records' chapter chains and the catalog's list —
+/// so a chapter with no bundle still stands as an arrow when the word
+/// asks for it, and answers that it is not built ([`answer`], which
+/// also decides which of a reached chapter's arrows starts and which
+/// only names itself). Before the run has begun any level the
+/// invitation word rides one standing arrow ([`invitation`]).
+pub fn stands(chapters: usize, slugs: &[String], progress: &Progress, unlock_all: bool) -> Vec<usize> {
+    let reached = if unlock_all { chapters } else { unlocked(slugs, progress.wins()).min(chapters) };
+    (0..reached).collect()
 }
 
 /// What a confirmed ask of chapter `i` answers to.
@@ -953,22 +962,38 @@ mod tests {
         assert_eq!(unlocked(&three, &p.won), 1, "the ending, not the visit, is what unlocks");
     }
 
-    /// The map's chapter law, asked 2026-12-02 ("rest of arrows to
-    /// rest of levels (even for now not implemented)"): EVERY chapter
-    /// the map has stands, from the first launch, and what progress
-    /// rules are the ANSWERS: a listed chapter plays when the run has
-    /// won its way to it, a not-yet-reached one says so, and a chapter
-    /// this engine has not compiled says that. The temporary
-    /// launch-word `unlock_all` lifts the reached-the-way answer for
-    /// every LISTED chapter — never the unbuilt one, which no flag can
-    /// compile. The invitation word keeps its old law: one arrow rides
-    /// it until the run begins a level, and none after.
+    /// THE MAP STANDS THE RUN'S WAY (asked 2026-12-02: "all arrows
+    /// should be visible only with that param/option unlock all"),
+    /// which RETRACTS the same day's earlier shape ("rest of arrows to
+    /// rest of levels (even for now not implemented)"): a fresh run
+    /// stands ONE arrow — the first chapter, always reachable — and
+    /// each finished chapter stands the arrow after it, never past what
+    /// the game lists. The temporary launch-word `unlock_all` stands
+    /// EVERY chapter the map carries, and compiles nothing: an unlisted
+    /// chapter still answers that it is not built. The answers keep
+    /// their law, and so does the invitation word — one arrow rides it
+    /// until the run begins a level, and none after.
     #[test]
-    fn every_chapter_stands_and_progress_rules_the_answers() {
+    fn the_map_stands_the_reached_chapters_and_the_word_stands_all() {
         let two = slugs(2);
-        let all = stands(11);
-        assert_eq!(all, (0..11).collect::<Vec<usize>>(), "the map stands every chapter it has");
         let p = Progress::default();
+        assert_eq!(
+            stands(11, &two, &p, false),
+            [0],
+            "a fresh run stands one arrow: the first chapter, always reachable"
+        );
+        let mut won = Progress::default();
+        won.win("lvl-0", Some(3));
+        assert_eq!(stands(11, &two, &won, false), [0, 1], "the finished chapter stands the arrow after it");
+        let mut both = won.clone();
+        both.win("lvl-1", Some(2));
+        assert_eq!(stands(11, &two, &both, false), [0, 1], "never past what the game lists");
+        assert_eq!(
+            stands(11, &two, &p, true),
+            (0..11).collect::<Vec<usize>>(),
+            "the unlock-all word stands every chapter the map carries"
+        );
+        assert_eq!(stands(0, &two, &p, true), Vec::<usize>::new(), "a map that carries no chapters stands none");
         assert_eq!(answer(0, &two, &p, false), Answer::Play(0), "the first chapter answers");
         assert_eq!(answer(1, &two, &p, false), Answer::Locked, "the second waits for the first to end");
         assert_eq!(answer(2, &two, &p, false), Answer::Unbuilt, "the third is not compiled yet");
