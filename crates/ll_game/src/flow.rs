@@ -2412,6 +2412,127 @@ mod tests {
         assert!(!game.joystick_on && game.app.launch.unlock_all, "the pad's ear and the run's word unchanged");
     }
 
+    /// The cursor's walk, pinned ahead of the split (docs/roadmap/v0.2.md,
+    /// "Owed work, carried in on 2026-12-03" step 1): `menu_cursor` steps only WITHIN
+    /// the group the keys stand on, `menu_mode` switches which group is
+    /// walked and re-stands the cursor inside the new one, and both
+    /// wrap at either end — over the standing chapters, the corner
+    /// words, and the rows of an open screen. The cursor's own
+    /// arithmetic is `menu`'s law (`the_cursor_stays_on_the_list_and_wraps`);
+    /// what this pins is that the flow asks it of the RIGHT list — the
+    /// one answer `menu_group` gives the picture and the keys — so the
+    /// cursor can never walk past what is drawn. No adapter, no
+    /// records: the groups come from the catalog, the corners and the
+    /// form alone.
+    #[test]
+    fn the_cursor_walks_whichever_group_the_map_stands_on() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.show_menu();
+        let RunState::Menu(m) = &game.run else { panic!("a bare launch stands on the menu") };
+        assert!(!m.corners && m.cursor == 0, "the map opens on the chapter group, at its first arrow");
+        let chapters = game.map_standing().len();
+        assert!(chapters >= 1, "the first chapter always stands");
+        for _ in 0..chapters * 2 + 1 {
+            game.menu_cursor(true);
+            let RunState::Menu(m) = &game.run else { panic!("still the menu") };
+            assert!(!m.corners && m.cursor < chapters, "the chapter group wraps inside itself, never past what stands");
+        }
+        // Up/down switches to the corner group; the cursor re-stands
+        // inside it and the walk cycles every word.
+        game.menu_mode();
+        let RunState::Menu(m) = &game.run else { panic!("still the menu") };
+        assert!(m.corners, "up/down puts the keys on the corner group");
+        assert!(m.cursor < menu::CORNERS.len(), "the cursor re-stands inside the new group");
+        for j in 1..=menu::CORNERS.len() {
+            game.menu_cursor(true);
+            if let RunState::Menu(m) = &game.run {
+                assert_eq!(m.cursor, j % menu::CORNERS.len(), "the corner walk cycles every word");
+            }
+        }
+        // The form's own corner word opens its screen, and the group
+        // becomes the switches plus the form's two bottom words.
+        for _ in 0..3 {
+            game.menu_cursor(true); // wyjscie → restart → autorzy → opcje
+        }
+        game.menu_confirm();
+        let RunState::Menu(m) = &game.run else { panic!("a screen stands over the map") };
+        assert_eq!(m.screen, Some(menu::Screen::Opcje), "the corner's word opens the screen it answers with");
+        assert!(!m.corners && m.cursor == 0, "the screen puts the keys on its rows, at the first");
+        let rows = menu::OPTION_ITEMS.len() + menu::SCREEN_BUTTONS;
+        for k in 1..=rows {
+            game.menu_cursor(true);
+            if let RunState::Menu(m) = &game.run {
+                assert_eq!(m.cursor, k % rows, "the row walk steps through every row and wraps");
+                assert_eq!(m.screen, Some(menu::Screen::Opcje), "walking the rows never closes the screen");
+            }
+        }
+        // The switch works over an open screen too: corners out, rows
+        // back — the cursor re-stands inside each group, never past it.
+        game.menu_mode();
+        if let RunState::Menu(m) = &game.run {
+            assert!(m.corners, "the keys can leave the rows for the corners again");
+        }
+        game.menu_cursor(true);
+        if let RunState::Menu(m) = &game.run {
+            assert_eq!(m.cursor, 1, "and the corner walk still walks the corners");
+        }
+        game.menu_mode();
+        let RunState::Menu(m) = &game.run else { panic!("still the menu") };
+        assert!(!m.corners && m.cursor < rows, "back over the screen, the cursor re-stands inside its rows");
+        assert_eq!(m.screen, Some(menu::Screen::Opcje), "the screen stands through all of it");
+    }
+
+    /// The state-not-cursor law, headless (asked 2026-12-02: "when i
+    /// touch cursor in joystick option it change state to oposite, it
+    /// should change state only after click, same sliders"). 77b37d6
+    /// settled it and verified it at the shipped screen; nothing here
+    /// held it. Walking the OPCJE rows — through the whole group, the
+    /// corners and back — moves NO value; the only edge that moves one
+    /// is the ask, and it moves exactly one row.
+    #[test]
+    fn walking_an_opcje_row_never_moves_its_value() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.show_menu();
+        open_opcje(&mut game);
+        let was = game.option_values();
+        // The whole set of things the cursor can do without asking:
+        // walk the rows past their end, switch to the corners, step,
+        // switch back.
+        for _ in 0..menu::OPTION_ITEMS.len() + menu::SCREEN_BUTTONS + 1 {
+            game.menu_cursor(true);
+        }
+        game.menu_mode();
+        game.menu_cursor(true);
+        game.menu_mode();
+        assert_eq!(
+            game.option_values(),
+            was,
+            "walking the rows stands every value where it was — the cursor moves nothing"
+        );
+        // Only the ask moves it, and exactly its own row: from the
+        // first row, walk to the gamepad row and ask.
+        if let RunState::Menu(m) = &mut game.run {
+            m.cursor = 0;
+        }
+        for _ in 0..3 {
+            game.menu_cursor(true); // POZIOM → MUZYKA → EFEKTY → JOYSTICK
+        }
+        game.menu_confirm();
+        let now = game.option_values();
+        assert_eq!(now.joystick, !was.joystick, "the ask takes the row's next value");
+        assert!(
+            now.difficulty == was.difficulty
+                && now.music == was.music
+                && now.effects == was.effects
+                && now.all_levels == was.all_levels,
+            "and no other row moved"
+        );
+    }
+
     /// A chapter that stands with no level to start — the records'
     /// chapters beyond the catalog's — answers that it is not built
     /// and keeps the map (asked 2026-12-02: the arrows stand "even
