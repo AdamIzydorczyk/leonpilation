@@ -101,13 +101,21 @@ one step.
 
 ## Branches — work happens on `main`
 
-    main     the only working line: every reviewed step lands here
-    (tags)   versions are GOALS, not branches — a version exists
-             when its tag lands on main (docs/roadmap/ defines what
-             each version means; Version tags above says when)
+    main             the only working line: every reviewed step lands here
+    milestone/vN.M   a preservation line, not a working one: when the
+                     next version's work starts, the state `main` had
+                     reached for the version it is leaving is kept at a
+                     branch named after it (`milestone/v0.1`). Cut once
+                     at that moment, never worked on, never tagged; it
+                     exists so the next milestone can start on `main`
+                     with the previous state still reachable
+    (tags)           versions are GOALS, not branches — a version
+                     exists when its tag lands on main (docs/roadmap/
+                     defines what each version means; Version tags
+                     above says when)
 
-No milestone branches, no feature branches: a step that can't be
-judged yet stays uncommitted, not parked on a side branch.
+No feature branches: a step that can't be judged yet stays
+uncommitted, not parked on a side branch.
 Maintenance branches appear only once a released line must receive
 fixes while `main` moves ahead — named after the line they fix
 (`v1.x`-maintenance). Deleted when the line is done.

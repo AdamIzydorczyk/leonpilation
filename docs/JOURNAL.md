@@ -10,6 +10,39 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the v0.1 state is kept on a branch; the repository becomes leonpilation
+
+Asked, in one line: "move current state of project to separated branch
+(as documented) to start next milestone, remove
+github.com/AdamIzydorczyk/open-leo and create new for current project
+named leonpilation".
+
+Decided, two of them:
+
+* **The preservation line.** The Branches law was read against the ask
+  and found to forbid it ("No milestone branches") — so the law
+  changed rather than the work being done off the record. `main`
+  stays the only working line; but when the next version's work
+  starts, the state `main` reached for the version it leaves is kept
+  on a branch named after it, `milestone/vN.M` — cut once, never
+  worked on, never tagged (the `vN.M` name itself stays a tag, and
+  tags and branches sharing one ref name are ambiguous, hence the
+  `milestone/` prefix). The law as shipped: CONTRIBUTING.md
+  §Branches, docs/roadmap/index.md. Under it, `milestone/v0.1` was
+  cut at `9adf31e` and the v0.2 row of the index took the ⬅ next
+  marker. `milestone/v0.1` carries NO tag: v0.1's accept walk
+  ("scripted walk-through of the whole ZARIA.01 to its exit,
+  window-verified", v0.1.md) was not carried to the end, and an
+  untagged version stays unverified wherever its state is kept.
+* **The rename.** The GitHub repository `AdamIzydorczyk/open-leo`
+  (created 2026-11-14, public, last pushed 2026-11-26) is deleted,
+  and `AdamIzydorczyk/leonpilation` takes its place as the project's
+  remote `origin` — full history, tags and the preservation branch
+  pushed to it. The project's own name in README.md, AGENTS.md and
+  docs/architecture.md follows; the archived REFACTOR-PLAN.md keeps
+  the old name, being a record. Nothing about the engine, its laws
+  or the version goals changed — the name names the repository only.
+
 ## 2026-12-02 — the priority order changes, and three playability fixes land under it
 
 Asked, in one line: "playability over fidelity, doesnt matter how it works in orginal game", then
