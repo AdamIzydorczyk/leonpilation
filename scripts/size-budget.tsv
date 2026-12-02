@@ -73,7 +73,7 @@ crates/ll_game/src/sound.rs	1426	48	13
 crates/ll_game/src/state.rs	152	0	0
 crates/ll_game/src/terrain.rs	311	23	13
 crates/ll_game/src/thrown.rs	992	85	20
-crates/ll_game/src/tunables.rs	702	74	73
+crates/ll_game/src/tunables.rs	808	79	72
 crates/ll_game/src/view.rs	268	36	18
 crates/ll_game/src/world.rs	934	354	39
 crates/ll_game/tests/common/mod.rs	220	28	7
