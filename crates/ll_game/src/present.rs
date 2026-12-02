@@ -1102,6 +1102,12 @@ impl Game {
     /// Every placement of the level, in the original's order
     /// (`draw_order`), each drawn through whatever body of this engine
     /// owns it (`level_build::Owner` answers who).
+    // Every placement of the level pushed as a sprite in the original's
+    // order, through whichever body owns it: the push order IS the draw
+    // order (docs/rendering-and-camera.md, "Draw order is exactly
+    // sprite-push order"), so the sequence and the branches that answer
+    // for each owner belong in one function.
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn placement_sprites(&mut self, sprites: &mut Vec<Sprite>, blink_off: bool, sim_dt: f32) {
         let Some(level) = &self.world.level else {
             return;

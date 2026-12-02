@@ -405,6 +405,14 @@ impl World {
     /// `a_level_comes_and_goes...` proves the headless half). `audio` is the
     /// launch's mix — the only sound a level load starts, through the bank its
     /// bundle names.
+    // The load of one level, kept as ONE constructor on purpose: a level
+    // comes and goes in a single call while the window stands
+    // (docs/archive/REFACTOR-PLAN.md P3; docs/architecture.md, "Inside
+    // ll_game: the module families as they are" — world.rs is the unit
+    // that loads and unloads whole). Splitting the load into pieces would
+    // put half of the level's records outside the one place that says
+    // what a load is.
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn load(args: &Args, zoom: f32, audio: &Audio, renderer: &mut Renderer) -> Result<Self> {
         let mut wd = World::boot(args);
         let level = assets::load(renderer, args.bundle())?;

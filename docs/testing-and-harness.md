@@ -649,6 +649,41 @@ over its budget of 348 — split it, or re-record and say why`; a ceiling
 of 1 MiB in the budget → `FAIL: HEAD carries a 18789872-byte blob
 (assets_cooked/zaria-01/films/koniec.is) over the tree ceiling`.
 
+### The length lint, at the ratchet's number
+
+The same budget has a second reader: `clippy.toml` sets
+`too-many-lines-threshold = 100` and `[workspace.lints.clippy]` sets
+`too_many_lines = { level = "warn", priority = 1 }`. The level is set
+at the workspace because that is where this tree already sets its lint
+levels, and one spelling reaches the library, binary, example and
+integration-test targets alike — which is also how the true count came
+out seventeen rather than the plan's estimate of eighteen: fifteen in
+library targets, two in the cook's integration tests. The number is not
+invented: it is the shared function budget in the `*` row of
+`scripts/size-budget.tsv`, and `size.sh check` refuses the two
+disagreeing in either direction, in either place.
+
+Every survivor of the lint carries `#[allow(clippy::too_many_lines)]`
+with the law it answers to written above it — the `.IS` frame grammar,
+the `.PCM` row grammar, the MOD effect table, the cook's pass order,
+the placement records with their parent-offset law, the sprite-push
+order, the animals' and the lion's fight state machines, the GPU boot
+that opens before any window, the level load that stays one
+constructor, the whole-world still, the key-law table, and the two
+cook tests whose scenario is their assertion. The ratchet enforces the
+pairing in both directions: a per-file function budget above the shared
+number without a named allow in that file is refused, and so is an
+allow with no function over the shared number behind it — the
+allow-list is the live edge of the debt register, so a paydown deletes
+a line from it and the check refuses one that outlives its function.
+
+All three were proven by breaking them (2026-12-02): a 107-line
+function in `ll_render` → `warning: this function has too many lines
+(107/100)`; `clippy.toml` at 120 → `FAIL: the budgets disagree: the
+budget shares 100, clippy.toml enforces 120`; one allow removed from
+`pcm.rs` → `FAIL: … budgets a function of 121 over the shared 100, but
+carries no named #[allow(clippy::too_many_lines)]`.
+
 ### Citations must resolve
 
 The same gate runs the other guardrail over the tree's own text:

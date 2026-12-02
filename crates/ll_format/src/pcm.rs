@@ -90,6 +90,12 @@ impl PcmLayer {
         Ok(PcmLayer { width, height, tile_height, indices, painted })
     }
 
+    // One row of a `.PCM` strip: the opcodes must cover EXACTLY 20
+    // dwords, which is the row grammar in this module's docs and the
+    // reason a bad layer fails at a byte offset instead of drawing wrong
+    // (docs/rendering-and-camera.md, "BACKDROP / PARALLAX — the depth
+    // drift is the level's own data").
+    #[allow(clippy::too_many_lines)]
     fn decode_row(
         cur: &mut Cursor<'_>,
         indices: &mut [u8],

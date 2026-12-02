@@ -538,6 +538,11 @@ impl<'m> Player<'m> {
     }
 
     /// Everything one cell does on the tick it starts a row.
+    // One cell of a MOD row, every effect arm of it: the effect table is
+    // the record's, kept verbatim (docs/audio.md, "The tune law — the MOD
+    // verbatim, the player bit-for-bit"). A match statement per effect
+    // would let one arm drift from the row that plays it.
+    #[allow(clippy::too_many_lines)]
     fn row_one(&mut self, c: usize, period: u16, instrument: u8, effect: u8, q: u8) {
         let period = i32::from(period);
         self.voices[c].effect = effect;

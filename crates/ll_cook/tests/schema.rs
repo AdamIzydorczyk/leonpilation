@@ -7,6 +7,11 @@ use ll_cook::manifest::{
     SpriteFrame, SpriteSheet, StateTimeline, TitleCard, FILM_LEVEL_END, FORMAT_VERSION,
 };
 
+// A whole manifest, field for field: what `ll-cook` writes, `ll-game`
+// must read back (docs/asset-pipeline.md, "Bundle and manifest
+// reference"). One literal per type is what makes a new field
+// impossible to ship untested.
+#[allow(clippy::too_many_lines)]
 fn sample() -> Manifest {
     Manifest {
         format_version: FORMAT_VERSION,

@@ -339,6 +339,12 @@ impl<'a> Decoder<'a> {
     /// after it. The grammar and its arithmetic (budgets, cursors,
     /// EOB band skips) follow the module docs exactly, including the
     /// LUT4 budget counting pairs.
+    // One frame of the cutscene codec, start to end: the budgets, the
+    // cursors and the EOB band skips are the grammar this module's docs
+    // record, and the picture they produce is what the golden anchors pin
+    // (docs/asset-pipeline.md, "The `.IS` cutscene codec — the format, and
+    // its clock"). Split it and the arithmetic is read across pieces.
+    #[allow(clippy::too_many_lines)]
     fn frame(&mut self, mut pos: usize) -> Result<usize> {
         // A frame always starts at band 0's segment bases; the 640 path
         // re-bases from the band index every band, the Mode X cursors

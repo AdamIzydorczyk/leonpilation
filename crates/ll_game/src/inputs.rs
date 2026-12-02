@@ -293,6 +293,12 @@ mod tests {
     /// (press edge + hand on the key), `W`/`A` = a direction key held without
     /// walking plus the tool press, `t` = T (one press, nothing held).
     #[test]
+    // The whole key law as one table, one row per intent: the point is
+    // that every verb is checked against the same field footprint in one
+    // place, beside the binding it names. Split across functions and a
+    // row can drift while the table still looks complete
+    // (docs/archive/REFACTOR-PLAN.md P4 — the key map is data).
+    #[allow(clippy::too_many_lines)]
     fn every_verb_moves_exactly_the_fields_the_keyboard_moves() {
         let walked = StepInput {
             dir: 1,

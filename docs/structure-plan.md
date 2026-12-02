@@ -730,7 +730,7 @@ Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
   warning-free, `golden.sh check` and `accept.sh check` byte-identical,
   both guardrail lines green inside accept.)
   `chore[harness]: citations must resolve`
-- [ ] **G3** Enable the length lint, last, and share one budget with G1: set
+- [x] **G3** Enable the length lint, last, and share one budget with G1: set
   `max-lines` in `clippy.toml` and add `#![warn(clippy::too_many_lines)]` to
   the four crate roots. Expect roughly 18 warnings on today's tree (lizard's
   measure of >100 NLOC: ll_format 3, ll_cook 5, ll_render 1, ll_game 9) — get
@@ -741,6 +741,42 @@ Left behind in `main.rs`: `main()`, the `ApplicationHandler` impl, `App`
   roadmap entry that justifies it — that allow-list is the live edge of the
   debt register, and G1 must not be looser than `clippy.toml`. A test or a line
   in `size.sh` should fail if the two budgets disagree.
+  (Landed 2026-12-02, with the box's two deviations recorded. The
+  threshold key is `too-many-lines-threshold` in `clippy.toml` — the
+  box's `max-lines` is not a clippy key — and the level is set in
+  `[workspace.lints.clippy]` (`too_many_lines = { level = "warn",
+  priority = 1 }`, the explicit priority being Cargo's rule for a named
+  lint beside a group), not in the four crate roots: this tree already
+  inherits its lint levels there, and one spelling reaches the binary,
+  example and integration-test targets too. That is what turned the
+  box's estimate of ~18 into the true 17 — measured by running clippy
+  with the lint on, as the box ordered: 15 in library targets, 2 in the
+  cook's integration tests, across 14 files; the box's lizard split
+  (3/5/1/9 = 18) is the same shape read with a different counter.
+  Every survivor carries `#[allow(clippy::too_many_lines)]` with the
+  law it answers to written above it — the `.IS` frame grammar, the
+  `.PCM` row grammar, the MOD effect table, the cook's pass order, the
+  placement records with their parent-offset law, the sprite-push
+  order, the animals' and the lion's fight state machines, the GPU boot
+  that opens before any window, the level load that stays one
+  constructor (the archived plan's P3 law), the whole-world still, the
+  key-law table, and the two cook tests whose scenario is their
+  assertion. The pairing is enforced in both directions now: a
+  per-file budget above the shared number without a named allow in that
+  file, and an allow with no oversized function behind it, are both
+  refused. All of it proven by breaking it: a 107-line function in
+  `ll_render` → "this function has too many lines (107/100)";
+  `clippy.toml` at 120 → "the budgets disagree: the budget shares 100,
+  clippy.toml enforces 120"; one allow removed from `pcm.rs` →
+  "budgets a function of 121 over the shared 100, but carries no named
+  allow"; an allow planted in a file with no oversized function →
+  "the exception is dead; take it out". Restored, and the fourteen
+  files' grown line counts re-recorded by this same commit. Documented
+  in `docs/testing-and-harness.md` ("The length lint, at the
+  ratchet's number"), and the phase closed with a dated entry in
+  `docs/JOURNAL.md`. Verified: 400 tests, clippy warning-free with the
+  lint on, `golden.sh check` and `accept.sh check` byte-identical,
+  both guardrail lines green inside the gate.)
   `chore[repo]: the length lint is on, with one shared budget`
 
 Each paydown needs the guardrail that stops it coming back, or the next

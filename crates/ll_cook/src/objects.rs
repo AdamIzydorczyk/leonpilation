@@ -88,6 +88,12 @@ pub struct Placement {
     pub attached_to: Option<(i32, i32)>,
 }
 
+// One placement record, one pass, including the two offsets the
+// record's own property block carries (docs/asset-pipeline.md, "Level
+// descriptor reference"): a scoped object's numbers are an offset
+// from its parent, and reading them apart from the fields that say so
+// is the bug that put the rhino's armour at the map corner.
+#[allow(clippy::too_many_lines)]
 pub fn parse_placements(text: &str) -> Vec<Placement> {
     let mut out: Vec<Placement> = Vec::new();
     // Whether the line before this one was a property of the placement

@@ -901,6 +901,11 @@ impl Creature {
     /// lion (`physics-tuning`: only ever called with the fixed dt).
     /// `lion_grounded` says whether the lion's foot currently stands on
     /// ground — a thrown animal only aims at a lion who does.
+    // One animal's physics tick: aggro, walk, strike window, bite,
+    // immunity and the end, all on the same clock and the same terrain
+    // laws as the lion (docs/gameplay-mechanics.md, "Animals — the strike
+    // window, the bite, the immunity, the aggro, the end").
+    #[allow(clippy::too_many_lines)]
     pub fn step(
         &mut self,
         dt: f32,

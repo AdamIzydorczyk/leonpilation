@@ -24,7 +24,9 @@
 #    budget above the shared number unless that file carries a named
 #    #[allow(clippy::too_many_lines)] — the allow list is the live
 #    edge of the debt register, and the ratchet is never looser than
-#    the lint.
+#    the lint. The reverse is refused too: an allow with no function
+#    over the shared number behind it is a dead exception, and a dead
+#    record is a wrong one.
 #  * the 'tree' row holds the weight of the tree: no blob in HEAD may
 #    exceed it (git ls-tree -rl HEAD), so a removed original of the
 #    original game cannot come back by accident. 20 MiB sits above
@@ -140,6 +142,16 @@ check)
             [ "$bfn" -gt "$shared" ] || continue
             grep -q 'allow(clippy::too_many_lines)' "$file" || {
                 echo "FAIL: $file budgets a function of $bfn over the shared $shared, but carries no named #[allow(clippy::too_many_lines)]" >&2
+                fails=$((fails+1)); }
+        done <<< "$budget"
+        # 4b. and the reverse: an allow with nothing behind it is dead,
+        # so the register stays the live edge of the debt it records.
+        while IFS=$'\t' read -r file _rest; do
+            case "$file" in '*'|tree) continue ;; esac
+            grep -q 'allow(clippy::too_many_lines)' "$file" || continue
+            fmax=$(awk -F'\t' -v f="$file" '$1==f{print $3; exit}' "$measured")
+            [ "${fmax:-0}" -gt "$shared" ] || {
+                echo "FAIL: $file carries #[allow(clippy::too_many_lines)] but no function over the shared $shared — the exception is dead; take it out" >&2
                 fails=$((fails+1)); }
         done <<< "$budget"
     fi

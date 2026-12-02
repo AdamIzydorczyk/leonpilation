@@ -70,6 +70,12 @@ impl Game {
 
 /// Offscreen full-world still: draws the whole level once and saves it,
 /// so placements can be checked without a window or a playtest.
+// The whole-world still: open the level, draw every layer at its
+// rest frame once, save it. It is the recipe docs/testing-and-harness.md
+// ("Take a whole-world still with no window") and the picture half of
+// the golden anchors; the order of its steps is what makes the file
+// reproducible.
+#[allow(clippy::too_many_lines)]
 pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()> {
     let mut renderer = pollster::block_on(Renderer::new())?;
     let level = assets::load(&mut renderer, args.bundle())?;

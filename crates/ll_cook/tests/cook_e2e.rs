@@ -58,6 +58,11 @@ fn zaria() -> Option<&'static ll_cook::manifest::Manifest> {
 }
 
 #[test]
+// One end-to-end cook, one test: the scenario is the assertion — the
+// whole summary, the counts, and the manifest that reads back
+// (docs/testing-and-harness.md, "Where tests live"). Cutting it into
+// setups would hide which count belongs to which pass.
+#[allow(clippy::too_many_lines)]
 fn cook_zaria01_end_to_end() {
     let Some(i) = inputs() else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");

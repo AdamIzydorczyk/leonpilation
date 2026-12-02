@@ -1,0 +1,14 @@
+# One number, two readers. The length lint is on from
+# [workspace.lints.clippy] in Cargo.toml; this is its threshold. The same
+# value is the shared function budget in the `*` row of
+# scripts/size-budget.tsv — scripts/size.sh check refuses when the two
+# disagree, and refuses any per-file budget above it unless that file
+# carries a named #[allow(clippy::too_many_lines)] with its reason
+# beside it. The ratchet is never looser than the lint.
+#
+# Chosen by running clippy with the lint on over the tree after Phases D
+# and E, not guessed: at 100 the lint fires on 24 functions, every one of
+# them an E-phase survivor or a constructor the plan says stays whole
+# (World::load). 100 is also the default, so what this file does is
+# state the budget where both readers can see it. Measured 2026-12-02.
+too-many-lines-threshold = 100

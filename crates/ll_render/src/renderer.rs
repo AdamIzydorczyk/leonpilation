@@ -288,6 +288,12 @@ pub struct Renderer {
 impl Renderer {
     /// Create instance/adapter/device. Needs no window; errors only when no
     /// GPU backend is usable.
+    // The whole GPU boot in one constructor — instance, adapter, device,
+    // pipelines, samplers, the quad and its uniforms. It opens before any
+    // window exists and carries no game knowledge, which is the crate
+    // boundary (docs/architecture.md, "Four crates, and what crosses their
+    // boundaries").
+    #[allow(clippy::too_many_lines)]
     pub async fn new() -> Result<Self, RenderError> {
         let instance = wgpu::Instance::default();
         let adapter = instance

@@ -72,6 +72,12 @@ pub struct CookSummary {
     pub films: usize,
 }
 
+// The cook in its pass order — layers, sheets, animations, objects,
+// polylines, regions, walls, HUD, sounds, films. That order is the
+// law (docs/asset-pipeline.md, "The pipeline's laws": cook once, ship
+// PNG + RON, the manifest the only contract), and a summary that
+// counts every pass is what the accept recipes read.
+#[allow(clippy::too_many_lines)]
 pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     let level_dir = opts.out.join(opts.level.to_lowercase().replace('.', "-"));
     std::fs::create_dir_all(&level_dir).map_err(|e| CookError::Io {
@@ -534,6 +540,11 @@ impl<'a> BakeCtx<'a> {
 }
 
 #[allow(clippy::too_many_arguments)]
+// Baking every `.SEQ` of the level in one pass: art is looked up in
+// the CD tree first and the HD tree after, the palette is resolved
+// once, and the rest frame of each loop stays first
+// (docs/asset-pipeline.md, "The pipeline's laws").
+#[allow(clippy::too_many_lines)]
 fn bake_animations(
     ctx: &BakeCtx<'_>,
     level_des: &des::LevelDes,
@@ -1169,6 +1180,11 @@ fn bake_sounds(
 /// kind, every art state of the object's script (rest loop first), the
 /// authored position, and the authored behaviour data (bounds=, scope=,
 /// F/T/G physics) that makes creatures walk.
+// The level's placement lists resolved into world instances in the
+// one order the records give them, with the authored behaviour data
+// that makes a creature walk and an attached body hang off its parent
+// (docs/asset-pipeline.md, "Level descriptor reference").
+#[allow(clippy::too_many_lines)]
 fn bake_objects(
     ctx: &BakeCtx<'_>,
     etapy_hd: &Container<'_>,
@@ -1889,6 +1905,11 @@ fn bake_hud(
 /// object draws there, which is what `contact_row` below compares. Only
 /// the object sheets need it; the lion's pass and the layer pass pass an
 /// empty map they never read.
+// One `.SEQ` rendered into one strip PNG, one full source canvas per
+// frame, because the anchor and mirror math has to stay exact
+// (docs/engine-conventions.md, "Sprite anchors are subtracted, and two
+// anchors are kept").
+#[allow(clippy::too_many_lines)]
 fn bake_sheet(
     ctx: &BakeCtx<'_>,
     leaf: &str,

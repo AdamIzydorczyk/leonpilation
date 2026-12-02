@@ -41,6 +41,17 @@ suspicious = "warn"
 style = "warn"
 complexity = "warn"
 perf = "warn"
+# The length lint, on with one budget shared with the size ratchet: the
+# number lives in clippy.toml (`too-many-lines-threshold`) and
+# scripts/size-budget.tsv carries the same value in its `*` row —
+# scripts/size.sh check refuses the disagreement. Every exemption is a
+# named `#[allow(clippy::too_many_lines)]` with the law or roadmap
+# entry beside it; that allow-list is the live edge of the debt
+# register. Set at the workspace, not in four crate roots, so the
+# binary, example and integration-test targets are covered too. The
+# explicit priority is Cargo's rule, not a preference: a named lint has
+# to outrank the groups above it.
+too_many_lines = { level = "warn", priority = 1 }
 
 [workspace.lints.cargo]
 unused_dependencies = "warn"

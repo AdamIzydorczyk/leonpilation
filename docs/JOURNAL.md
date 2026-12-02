@@ -10,6 +10,85 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — G1–G3: two guardrails in the gate, the length lint on with one budget; Phase G is closed
+
+The plan paid `main.rs` down from 9,424 lines and the lion's step from
+390 NLOC, and nothing held the result: there is no CI here, only
+`.githooks/commit-msg` and the accept harness. Phase G put the holding
+into the harness, so the ratchet is a line in the gate rather than a
+habit in review.
+
+`scripts/size.sh` (record/check, like `accept.sh`) measures every `.rs`
+under `crates/` — `src/`, `tests/`, `tests.rs` and `examples/` alike:
+a 3,000-line test file is still a file — its line count and its largest
+function's NLOC and CCN, the function numbers from `uvx lizard==1.26.1`
+(the audit's own instrument, pinned, runs offline from the uv cache) and
+the file count from `wc -l`. Budgets are generated into
+`scripts/size-budget.tsv`, never typed: growth needs a re-record, so
+every budget move is a reviewed diff in the commit that asked for it.
+The honest numbers at landing, same instrument: 78 files within budget,
+largest file 3,381 lines, largest function 385 NLOC at CCN 70 — the
+`World::load` constructor Phase D decided stays whole. The `tree` row
+refuses any blob in `HEAD` over 20 MiB: above the largest thing this
+project ships (`koniec.is` riding the ZARIA.01 bundle, 18,789,872
+bytes), below the largest original J6 took out of the history
+(`INTRO_P.IS`, 28,739,392) — the removed originals cannot come back by
+accident. Both proven by breaking them: +1 line in `cli.rs` → "is 349
+lines, over its budget of 348"; a 1 MiB ceiling → "HEAD carries a
+18789872-byte blob … over the tree ceiling".
+
+`scripts/refs-check.sh` is the guard against the citation rot the audit
+counted thirty-five of. It reads the tracked text (106 files) and
+refuses a link or a path that is not there, the retired ADR mechanism,
+the retired plan named by anything but its archived path, the work
+order cited outside the two places that may point at it, a test name
+that matches no `fn`, any path into somebody else's checkout, and a
+commit that resolves neither here nor through `docs/archive/j6-sha-map.tsv`.
+It found seven true things on its first run — a lion-test comment
+citing a chained-press test by a name that test no longer carries, the
+v0.2 record naming two helpers a later fix had retired, one retired
+climb test cited as if it were live in two places, the flow test's
+header carrying the retired plan's section number, and a made-up
+absolute bundle path that needed naming as an exception — and every one
+of them was fixed in the same commit, which is the evidence the check
+is not theatre. A quoted transcript is not a citation, and a line that
+carries a reference on purpose says so; both rules came from the
+checker tripping on its own documentation.
+
+The length lint is on, at one budget shared with the ratchet:
+`too-many-lines-threshold = 100` in `clippy.toml`, and the `*` row of
+`scripts/size-budget.tsv` carries the same number — `size.sh check`
+refuses when the two disagree, and refuses any per-file budget above it
+unless that file carries the named allow, so the ratchet is never
+looser than the lint. The level is set in
+`[workspace.lints.clippy]`, not in four crate roots: the tree already
+inherits its lint levels there, and one spelling reaches the binary,
+example and integration-test targets, which turned the plan's estimate
+of ~18 into the true 17 — 15 in library targets and 2 in the cook's
+integration tests. Every survivor carries
+`#[allow(clippy::too_many_lines)]` with the law it answers to beside
+it: the `.IS` frame grammar and the `.PCM` row grammar, the MOD effect
+table, the cook's pass order, the placement records with their
+parent-offset law, the sprite-push order, the animals' and the fight's
+state machines, the GPU boot that opens before any window, the level
+load that stays one constructor (the archived plan's P3 law), the
+whole-world still, the key-law table, and the two cook tests whose
+scenario is their assertion. That allow-list is the live edge of the
+debt register: a future paydown deletes a line from it, and the check
+refuses an allow that no longer has a function behind it.
+
+Proven by breaking it: a 107-line function in `ll_render` →
+"this function has too many lines (107/100)"; `clippy.toml` at 120 →
+"the budgets disagree: the budget shares 100, clippy.toml enforces
+120"; one allow removed → "budgets a function of 121 over the shared
+100, but carries no named allow". All restored. Verified at every
+commit of the phase: 400 tests, `clippy --workspace --all-targets`
+warning-free, `golden.sh check` and `accept.sh check` byte-identical,
+with both guardrail lines green inside the gate. The laws these
+guardrails hold were already shipped; what landed is the holding, in
+`docs/testing-and-harness.md` ("The size ratchet", "Citations must
+resolve").
+
 ## 2026-12-02 — E2: the lion's step is a dispatch of fourteen verbs; Phase E is closed
 
 `lion.rs::Lion::step` was 390 NLOC and CCN 131, the worst function in the
