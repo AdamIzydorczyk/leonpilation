@@ -63,7 +63,7 @@ use entities::Balloon;
 use gadgets::tick_gadgets;
 use harness::{run_shot, sim_target};
 use items::ItemKind;
-use keymap::{KeyAction, KeyMap};
+use keymap::{KeyAction, KeyMap, Pad};
 use level_build::{death_line, world_size};
 use lion::{Action, Facing, Lion, PHYS_DT, StepInput};
 use mechanics::{Boulder, Supply, Waterfall};
@@ -213,10 +213,26 @@ impl Game {
         // `World::load`, run by `init`, are what make the first two
         // real.
         let world = World::boot(&args);
+        // Read the launch's word before `App::boot` takes the args.
+        let silent = args.mute;
         Self {
             app: App::boot(args),
             world,
             music_on: true,
+            // The gamepad hears the same verbs as the keyboard until the
+            // OPCJE screen's JOYSTICK row says otherwise (asked
+            // 2026-12-02: the original's options form asks for a joystick
+            // switch, and the engine answers it by reading or ignoring the
+            // pads' events).
+            joystick_on: true,
+            // The two OPCJE sliders start at the top step — which is what
+            // every run was before the screen had bars — and a run asked
+            // for silent stands both at silence, so the screen shows the
+            // launch's word rather than contradicting it.
+            music_volume: if silent { 0 } else { crate::menu::SLIDER_STEPS },
+            effects_volume: if silent { 0 } else { crate::menu::SLIDER_STEPS },
+            pads: None,
+            pad_held: [false; 4],
             death_music: false,
             left_held: false,
             up_held: false,
@@ -252,6 +268,103 @@ impl Game {
         // "saw the grab, no film"). Only a key that was not already
         // down counts as the press that takes a screen down.
         let fresh = down && !event.repeat;
+        // The keyboard is one road into the same `heard`: the map says
+        // what the key MEANS, the state that owns the window says what
+        // the intent DOES. A gamepad walks that same road (`poll_pads`).
+        let action = self.app.keys.action(code);
+        self.heard(action, down, fresh, event_loop);
+    }
+
+    /// The pads' ear opens with the window, once. A machine that gives
+    /// the game no pad device simply has none, like a game with no art
+    /// for one part of a picture: the keyboard answers everything.
+    fn open_pads(&mut self) {
+        if self.pads.is_some() {
+            return;
+        }
+        match gilrs::Gilrs::new() {
+            Ok(gil) => {
+                log::info!("the game hears the gamepads");
+                self.pads = Some(gil);
+            }
+            Err(e) => log::info!("no gamepad: {e}"),
+        }
+    }
+
+    /// One frame's pad events, drained and answered on the road every
+    /// key takes (`heard`). The OPCJE screen's `JOYSTICK` row is the
+    /// original's own fourth switch and this is what it switches: off,
+    /// the events are still drained — a device nobody reads must not
+    /// burst back to life on the next press — and anything the stick
+    /// held is let go, so a walk stops at the switch.
+    fn poll_pads(&mut self, event_loop: &ActiveEventLoop) {
+        let Some(gil) = self.pads.as_mut() else { return };
+        // Read them all, then answer them: the ear is a separate thing
+        // from the run, and one pad event may stand a level up.
+        let mut batch: Vec<gilrs::EventType> = Vec::new();
+        while let Some(ev) = gil.next_event() {
+            if !matches!(ev.event, gilrs::EventType::ButtonRepeated(..)) {
+                batch.push(ev.event);
+            }
+        }
+        for event in batch {
+            match event {
+                gilrs::EventType::ButtonPressed(b, _) => self.pad_ask(pad_button(b), true, event_loop),
+                gilrs::EventType::ButtonReleased(b, _) => self.pad_ask(pad_button(b), false, event_loop),
+                // A held button's repeat is not a press — the same law
+                // the keyboard's auto-repeat carries — and was already
+                // let out of the batch.
+                gilrs::EventType::AxisChanged(axis, v, _) => {
+                    let (neg, pos) = match axis {
+                        gilrs::ev::Axis::LeftStickX | gilrs::ev::Axis::DPadX => (Some(Pad::Left), Some(Pad::Right)),
+                        gilrs::ev::Axis::LeftStickY | gilrs::ev::Axis::DPadY => (Some(Pad::Up), Some(Pad::Down)),
+                        _ => (None, None),
+                    };
+                    for (part, sign) in [(neg, v < 0.0), (pos, v > 0.0)] {
+                        let held = part.is_some() && v.abs() > PAD_DEAD && sign;
+                        self.pad_stick(part, held, event_loop);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// A direction the stick holds. Only a CHANGE of state is an edge:
+    /// a value that merely deepens on the way to the same direction
+    /// asks nothing again.
+    fn pad_stick(&mut self, part: Option<Pad>, held: bool, event_loop: &ActiveEventLoop) {
+        let Some(pad) = part else { return };
+        if pad_held_bit(pad).is_none_or(|k| self.pad_held[k] == held) {
+            return;
+        }
+        self.pad_ask(Some(pad), held, event_loop);
+    }
+
+    /// A pad part's press or release, heard as the verb it carries. The
+    /// held-state bookkeeping is kept whether or not the switch is on,
+    /// so the ear can be shut mid-walk without the walk running on.
+    fn pad_ask(&mut self, part: Option<Pad>, down: bool, event_loop: &ActiveEventLoop) {
+        let Some(pad) = part else { return };
+        let was = pad_held_bit(pad).is_some_and(|k| self.pad_held[k]);
+        if let Some(k) = pad_held_bit(pad) {
+            self.pad_held[k] = down;
+        }
+        let Some(action) = KeyMap::pad_action(pad) else { return };
+        if self.joystick_on {
+            // A pad press is never a repeat of one already held.
+            self.heard(Some(action), down, down, event_loop);
+        } else if was {
+            self.heard(Some(action), false, false, event_loop);
+        }
+    }
+
+    /// One intent, whichever device named it, answered by the state that
+    /// owns the window: first the state table — what a key means while
+    /// a cut, a deflation or the map stands — then the shipped verb
+    /// table. `down` is the held state, `fresh` a press that is not a
+    /// repeat of one already held.
+    fn heard(&mut self, action: Option<KeyAction>, down: bool, fresh: bool, event_loop: &ActiveEventLoop) {
         // A spent life is deflating (`A_DEAD(33)=|K_ANY`): the state's
         // own named way out is any key at all, and it belongs to the
         // deflation alone — the key that skips it is not also a jump.
@@ -291,8 +404,8 @@ impl Game {
             // arrow or corner HOLDS it and a left click confirms it
             // (`menu_click`), one selection read two ways.
             RunState::Menu(_) => {
-                if down && !event.repeat {
-                    match self.app.keys.action(code) {
+                if down && fresh {
+                    match action {
                         Some(KeyAction::MoveLeft) => self.menu_cursor(false),
                         Some(KeyAction::MoveRight) => self.menu_cursor(true),
                         Some(KeyAction::MoveUp) | Some(KeyAction::MoveDown) => self.menu_mode(),
@@ -349,7 +462,7 @@ impl Game {
         // 2026-12-01). Every condition is exactly the one the old `match
         // code` arm carried for that key — held, edge
         // (`!event.repeat`), or press-and-latch — moved with it.
-        let Some(action) = self.app.keys.action(code) else {
+        let Some(action) = action else {
             return;
         };
         match action {
@@ -380,7 +493,7 @@ impl Game {
             // `KeyAction::ToggleFullscreen`).
             KeyAction::ToggleFullscreen => {
                 if down
-                    && !event.repeat
+                    && fresh
                     && let Some(window) = self.app.window.as_ref()
                 {
                     let go = window.fullscreen().is_none();
@@ -392,7 +505,7 @@ impl Game {
             // the simulation (see `KeyAction::ToggleMusic`); what the
             // switch DOES is `sound`'s.
             KeyAction::ToggleMusic => {
-                if down && !event.repeat {
+                if down && fresh {
                     self.toggle_music();
                 }
             }
@@ -1576,7 +1689,9 @@ impl ApplicationHandler for Game {
         if let Err(e) = self.init(event_loop) {
             eprintln!("error: {e:#}");
             event_loop.exit();
+            return;
         }
+        self.open_pads();
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
@@ -1606,6 +1721,7 @@ impl ApplicationHandler for Game {
                 }
             }
             WindowEvent::RedrawRequested => {
+                self.poll_pads(event_loop);
                 self.frame();
                 if self.done() || matches!(self.run, RunState::Ended) {
                     event_loop.exit();
@@ -1620,6 +1736,43 @@ impl ApplicationHandler for Game {
             _ => {}
         }
     }
+}
+
+/// Which held-stick slot a direction occupies, `None` for a part that
+/// is not a direction.
+fn pad_held_bit(pad: Pad) -> Option<usize> {
+    match pad {
+        Pad::Left => Some(0),
+        Pad::Right => Some(1),
+        Pad::Up => Some(2),
+        Pad::Down => Some(3),
+        _ => None,
+    }
+}
+
+/// How far a stick must be from its centre before it means a direction
+/// — a quarter of the way, in the `[-1.0, 1.0]` the device reports.
+/// THIS ENGINE'S number, no record's: a stick at rest must never walk
+/// the lion, and the original's own calibration screen (`KALIBRUJ`) says
+/// the 1996 game drew such a line somewhere too.
+const PAD_DEAD: f32 = 0.25;
+
+/// The library's button names, in this engine's words — the pad map is
+/// `keymap`'s law, and nothing downstream of here knows what `South` is.
+fn pad_button(b: gilrs::ev::Button) -> Option<Pad> {
+    use gilrs::ev::Button;
+    Some(match b {
+        Button::DPadLeft => Pad::Left,
+        Button::DPadRight => Pad::Right,
+        Button::DPadUp => Pad::Up,
+        Button::DPadDown => Pad::Down,
+        Button::South => Pad::Jump,
+        Button::East => Pad::Use,
+        Button::West => Pad::Throw,
+        Button::North => Pad::Equip,
+        Button::Start => Pad::Quit,
+        _ => return None,
+    })
 }
 
 /// Whether a launch means the GAME starting itself: no level named

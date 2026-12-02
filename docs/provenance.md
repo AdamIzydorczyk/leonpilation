@@ -40,7 +40,8 @@ An input the cook needs from outside this repository is named by
 
 Paths under `data/` are byte-for-byte the originals at the `CD/` paths
 named beside them (verified by SHA-256 on 2026-12-01, and re-verified
-after the history rewrite the same day). These six are **not in this
+after the history rewrite the same day; the credits film was filled in
+on 2026-12-02 and verified the same day). These seven are **not in this
 repository**: the rewrite on 2026-12-01 took them out of its history as
 well as its tree. So `data/` is a gitignored local copy that the cook
 reads and never writes, and the hashes below are all this project carries
@@ -58,14 +59,17 @@ Filling `data/` in is a
 | `CD/LEO/INTRO_P.IS` | the intro film (boot chain) | 36,502,850 | `94380145a3563e7183fa284bb052191a39126c4be3f6f3c60ec38c26817dc19a` | `data/INTRO_P.IS` — local copy, gitignored |
 | `CD/LEO/LOGO.IS` | the Longsoft logo film (boot chain, stereo) | 1,437,387 | `674477439f3cb359df6e344936cd0c63eddb381d986b38b0c053a49f9a8184cf` | `data/LOGO.IS` — local copy, gitignored |
 | `CD/LEO/PRAWA.IS` | the rights-notice film (boot chain, no audio at all) | 1,299,947 | `bd33dbf12329904ed3b27a9108b9a610c67dd073dd11d517487e7e43bfbe32e2` | `data/PRAWA.IS` — local copy, gitignored |
+| `CD/LEO/AUTORZY.IS` | the credits film — the authored scroll of names, asked for by the map's `autorzy` corner (2026-12-02) | 2,494,957 | `b14c15773c1ab4180fad297733c774b3654433246f235c778f66a935c23c5942` | `data/AUTORZY.IS` — local copy, gitignored |
 
-The three boot films are the one case where the **game itself**, not the
-cook, reads these bytes: they belong to the GAME rather than to a level,
-so no bundle carries them (`ll_game`'s hidden `--data` points at them,
-default `data`). With no local copy a launch opens without its boot
-screens — a documented state, pinned by
+The three boot films and the credits film are the one case where the
+**game itself**, not the cook, reads these bytes: they belong to the GAME
+rather than to a level, so no bundle carries them (`ll_game`'s hidden
+`--data` points at them, default `data`). With no local copy a launch
+opens without its boot screens — a documented state, pinned by
 `a_launch_without_boot_screens_opens_on_the_menu` — and `--data <CD>/LEO`
-brings them back.
+brings them back; with no credits film the map's `autorzy` corner opens
+the credits as this repository's words instead
+(`a_corner_of_a_screen_opens_it_and_keeps_the_map`).
 
 ## Riding a bundle verbatim — the chapter films
 
@@ -217,14 +221,14 @@ four are the shape the pins that still ask for the disc move to.
 
 ## Not carried yet — the other chapters' films
 
-`CD/LEO/` holds fifteen `.IS` films (141 MB). Five are accounted for
-above (three boot films in `data/`, two chapter films in the bundle).
-The other ten — 82,765,826 bytes — are needed only when their level
-cooks, after which their bundle carries them verbatim, as ZARIA's does:
+`CD/LEO/` holds fifteen `.IS` films (141 MB). Six are accounted for
+above (three boot films and the credits film in `data/`, two chapter
+films in the bundle). The other nine — 80,270,869 bytes — are needed
+only when their level cooks, after which their bundle carries them
+verbatim, as ZARIA's does:
 
 | Original | Size (bytes) | SHA-256 |
 |---|---|---|
-| `CD/LEO/AUTORZY.IS` | 2,494,957 | `b14c15773c1ab4180fad297733c774b3654433246f235c778f66a935c23c5942` |
 | `CD/LEO/ENA1.IS` | 11,227,198 | `c01368b19ec03679f14a9c658572d8385e25df970bfc0eb9ce3aa5bfae56cd46` |
 | `CD/LEO/ENA2.IS` | 4,150,567 | `de90ad434a1b65644d5efec2bc9f746e8362738ed0380c9a0de822b0b1c0f8b4` |
 | `CD/LEO/KADMAR1.IS` | 5,479,847 | `54a22d0560e2e77ef76ad2c991dd35de08425e5a5885da7685b6ac6f5e4d9b6e` |
@@ -234,6 +238,18 @@ cooks, after which their bundle carries them verbatim, as ZARIA's does:
 | `CD/LEO/RAN.IS` | 7,081,422 | `fa011a1d7bb777a00de3d42292d678bd7180f46714866ef5698ba3064b3bbbad` |
 | `CD/LEO/SADES.IS` | 9,825,144 | `4d129c2d6c633c233143e51783e20a1733b0e347b1f48bda2e465ef69f30329b` |
 | `CD/LEO/ZARIA2.IS` | 6,742,837 | `0d7886343dad8e51cea38c4afbc26d6cb94232d4740194eb690347294af168d9` |
+
+## Repository-authored art (`art/`)
+
+One picture in this repository is not the original's: the OPCJE screen's
+fifth-row label. The form spells four labels and the engine's row has no
+record to ask, and the asked-for word for it — every chapter standing at
+once — has artwork the human supplied (2026-12-02), cleaned to a
+transparent background and kept at its natural height. It is `art/authored/wszystkie-poziomy.png`
+(178×18, SHA-256 `f225c76ea2039737f8a06f2a81c96b57c47341381d212e46b65ab6fc131bc3a3`),
+read at launch through `menu::AUTHORED_LABELS`; where it is not, that row
+speaks with the sheet's words like every other missing picture. Nothing
+else under `art/` exists, and nothing here comes from the disc.
 
 ## The open question a human owns — redistribution
 

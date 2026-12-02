@@ -204,7 +204,11 @@ The seams that matter, as the code states them:
   `config/game.ron`, the loaded level's section of `config/levels.ron`,
   the `--tune` flags — and the table of names, kinds and exceptions is
   `tunables.rs`, resolved at each level's load. `keymap.rs` is the data table of
-  what a key can mean; `inputs.rs` feeds the same step input the keyboard
+  what a key can mean; the gamepad's verbs ride a second table in it
+  (`PAD_BINDINGS`, read through `gilrs` at the window root and mapped to
+  the same `KeyAction`s — one ask table for keyboard, mouse and pad;
+  asked 2026-12-02 for the OPCJE JOYSTICK row to mean something), and
+  `inputs.rs` feeds the same step input the keyboard
   would for `--script` scenarios.
 - `harness.rs` is the measurement path out of the frame loop: the settle
   a scripted scenario ends with, the step a run stops ON (`sim_target`,
@@ -263,7 +267,8 @@ stateDiagram-v2
     BootScreens --> Menu: the boot queue is down
     Menu --> TitleCard: Space confirms an arrow
     Menu --> Menu: a corner RESTART sets the run's memory down - back to first launch
-    Menu --> Menu: the corners OPCJE and AUTORZY raise their screens over the map; POWROT or Escape puts the map back
+    Menu --> Menu: the corner OPCJE raises the records' own form over the map; OK keeps what it set, ANULUJ puts the rows back, Escape puts the map back
+    Menu --> BootScreens: the corner AUTORZY plays the game's own credits film when the data root carries it; its end or any fresh key stands the map again
     Menu --> Menu: an arrow the run has not reached or this engine has not built says so and keeps the map
     Menu --> Ended: a corner WYJSCIE lets go of the window
     TitleCard --> Playing: its beat runs out, or any fresh key
@@ -360,21 +365,45 @@ How the chain is entered and walked, end to end:
   that has played NOTHING, so a played run shows no word and a run put
   back to its beginning shows the word again (asked 2026-12-02: "if
   level is started at least once, start title should disapeard, clickin
-  restart back game to first lauch state"). `AUTORZY` and `OPCJE`
-  stand their SCREENS over the map: the block's own `OPTIONS.PCX`
-  plate, read whole with its own palette — where the record is not,
-  the words stand on the plain ground, as everywhere else a missing
-  record costs only its art. OPCJE lists only the switches the engine
-  truly keeps — MUZYKA (the tune `M` owns), DZWIEK (the launch's
-  `--mute` word), LATWY TRYB (its `--easy` word) and WSZYSTKO
-  (the very word `--unlock-all` asks, toggled for this run and stored
-  nowhere — the screen is that word's second door) — with the states
-  WLACZONY/WYLACZONY, and offers no switch it has no state for;
-  AUTORZY names only what the records truly say of the game's making.
-  The rows' places are the engine's own in the plate's free band —
-  the record carries the plate and its corner word, not a list. A
-  `POWROT` row, the corner word that opened the screen, or Escape
-  puts the map back; the run's memory is kept untouched behind a
+   `AUTORZY` answers with the game's OWN credits film when the data
+   root carries `AUTORZY.IS`: the authored scroll of names, played as
+   the boot screens are played — its own audio, ended by its last
+   block or by any fresh key — and the map stands again when it ends
+   (asked 2026-12-02: "click authors should appears movie with list of
+   authors scrolled down"); where the film is not, the corner raises
+   the credits as words on the plate instead, naming only what the
+   records truly say of the game's making. `OPCJE` raises the block's
+   own FORM: `OPCJEBK.SEQ` is one composed panel — its title, its four
+   labels and its two slider bars — standing at its own anchor on the
+   block's `OPTIONS.PCX` plate (asked 2026-12-02: "options not looks
+   like orginal game options"; the form's geometry is what
+   `the_option_words_are_the_pairs_the_form_asks_for` pins, and it
+   RETRACTS this document's earlier picture, "the rows' places are the
+   engine's own in the plate's free band"). The rows are the form's:
+   POZIOM TRUDNOSCI answers with the block's `TRUDN.SEQ` pair
+   (trudny/łatwy) and JOYSTICK with `TAKNIE.SEQ` (nie/tak) — each word
+   plain or emphasized, the chosen row holding the emphasized frame of
+   the answer its ask WOULD take, so the ask reads before it is taken.
+   The two sound rows are the form's own VOLUME SLIDERS (asked the
+   same day: "audio isnt on/off there are sliders to change volume"):
+   the bar is the record's, copied out of the form and filled to the
+   row's level — the engine decides only where the bright part stops —
+   and the knob stands at the filled edge from `SCROLL.SEQ`, anchored
+   at its own middle like the record intended. The levels reach the
+   mixers as gains (`sound::Sound::set_gains`): a tune already playing
+   drops and rises with its bar, and both bars at silence IS the
+   launch's mute word. Below the form stands the engine's one extra
+   row, WSZYSTKIE POZIOMY — the very word `--unlock-all` asks,
+   toggled for this run and stored nowhere — its label the
+   repository's own art (`docs/provenance.md` §Repository-authored art)
+   with the sheet's word behind it. The screen ends with the form's
+   two bottom words, and they are two different answers: `OK` keeps
+   what the screen set, `ANULUJ` puts every row back as it was when
+   the screen opened — the difference the original drew both words for.
+   Escape puts the map back with nothing put back. The screen offers no
+   switch the engine does not truly keep, and where a record is not,
+   that row speaks with the sheet's words: a missing record costs only
+   its art. The run's memory is kept untouched behind a screen.
   screen. Each chapter is the record's own
   four-frame chain
   (`LEVEL01…LEVEL11.SEQ`: the arrow, the arrow with the START

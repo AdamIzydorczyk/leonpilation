@@ -10,6 +10,45 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-02 — the opcje screen is the records' own form, its sound rows are sliders, and the credits are a film
+
+Asked with the original's options screen beside ours: "options not looks
+like orginal game options". The original's screen IS in the records:
+`MENU/OPCJEBK.SEQ` is one composed panel — title, four labels, two
+bars — standing at its own anchor; `TRUDN.SEQ` and `TAKNIE.SEQ` carry
+the value words, four frames each (both words of a pair, each plain
+then emphasized), and the frame ORDER is measured out of the records
+because a swapped pair answers a switch with the wrong word. The screen
+is rebuilt as that form; the chosen row previews the emphasized frame
+of what its ask WOULD take, and the screen ends with the form's two
+words, OK keeping what it set and ANULUJ putting every row back as it
+stood — the POWROT row is gone. Measured placements are pins
+(`the_option_words_are_the_pairs_the_form_asks_for`), and the row list
+is the form's four plus the engine's one unlock-all row, its label the
+repository's own art (`art/authored/`, recorded with its SHA-256 in
+docs/provenance.md). Over the first answer: "audio isnt on/off there
+are sliders to change volume" — right, the form's two bars ARE volume
+sliders: the bar is the record's, copied out and filled to the row's
+level (the engine decides only where the bright part stops), the knob
+from `SCROLL.SEQ` stood at the filled edge (the only record of the
+block anchored at its own middle — a knob is stood AT a spot). The
+levels reach the mixers as gains, live voices included
+(`sound::Sound::set_gains`, pinned by `the_two_bars_move_tunes_and_the_
+worlds_sounds_apart`), and both bars at silence IS the launch's mute
+word. The JOYSTICK row is a real switch: `Game::joystick_on` gates the
+pads' events, and the pads are heard through `gilrs` — winit 0.30 has
+no gamepad at all — mapped to the same verbs as the keyboard
+(`the_pad_answers_the_shipped_verbs`). And "an click authors should
+appears movie with list of authors scrolled down": the game's own
+credits film, `data/AUTORZY.IS` (SHA-256 `b14c1577…` — moved in
+docs/provenance.md from "not carried yet" to the local copy), played as
+the boot cuts are played and the map standing again when it ends;
+where the film is not, the words screen stands as before. Live on the
+window: the panel with its bars and a knob that walks step by step,
+and the authored scroll of names, any key taking it down. The law as
+shipped is docs/architecture.md §Game flow; the shape of the ask and
+its tests are the dated roadmap v0.2 paragraph.
+
 ## 2026-12-02 — the map stands only the arrows the run has reached
 
 Asked over a bare `cargo run -p ll_game`, which showed eleven arrows:

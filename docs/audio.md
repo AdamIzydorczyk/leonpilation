@@ -46,6 +46,20 @@ start of the next callback. The device is OPTIONAL, and so is hearing it:
 with no output device, or with `--mute`, this is a quiet level and the
 simulation cannot tell the difference.
 
+The player's own dials — the OPCJE screen's two volume bars — are two
+multipliers on the mixer: one for TUNES (the level's module, a
+deflation's tune) and one for the world's sounds, each 0.0..=1.0 on top
+of the master, applied to every live voice as it is read
+(`sound::Mixer::{music_gain, effects_gain}`, asked by
+`sound::Sound::set_gains`; `the_two_bars_move_tunes_and_the_worlds_
+sounds_apart` pins that one bar moves only its kind, live). They are a
+speaker choice like the config's `audio` master, not a level's word —
+"NO volume is authored" stands — and they change nothing the simulation
+can tell: a level that names no tune, and a run whose bars both stand at
+silence, are the same quiet, and both bars at silence IS the launch's
+mute word, kept in step from the screen (asked 2026-12-02: "audio isnt
+on/off there are sliders to change volume").
+
 ## The sounds — every row the level names, and what asks for it
 
 `ZARIA1.DES` names the level's own sound list — `sample=sample.des` —

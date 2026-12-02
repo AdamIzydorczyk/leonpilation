@@ -36,6 +36,30 @@ pub(crate) struct Game {
     /// with `--mute` simply never starts anything, and the key still
     /// records what the player wants for the levels that can.
     pub(crate) music_on: bool,
+    /// Whether the gamepad is heard at all — the OPCJE screen's
+    /// `JOYSTICK` row, the original's own fourth switch (asked
+    /// 2026-12-02: "options not looks like orginal game options"). An
+    /// intention like `music_on`, never a world state: it decides only
+    /// whether the pads' events reach the same verbs the keys drive.
+    pub(crate) joystick_on: bool,
+    /// The two volume LEVELS the OPCJE screen's bars stand at, in
+    /// `menu::SLIDER_STEPS` steps — the original form's own two sliders
+    /// (asked 2026-12-02: "audio isnt on/off there are sliders to change
+    /// volume"). Intentions like `music_on`, never world state: the
+    /// mixer turns them into gains (`sound::Sound::set_gains`) and a
+    /// level that names no tune or a run with nothing to hear simply
+    /// never starts a voice.
+    pub(crate) music_volume: u32,
+    pub(crate) effects_volume: u32,
+    /// The pads' ear: opened with the window, and heard only while
+    /// `joystick_on` stands. `None` when the machine gives the game no
+    /// pad device at all — the keyboard answers everything either way.
+    pub(crate) pads: Option<gilrs::Gilrs>,
+    /// Which of the four directions the left stick holds right now, in
+    /// the order `pad_bit` names. A stick is a STATE, not a press: the
+    /// held directions are what turn its value changes into the same
+    /// down/up edges the keys carry.
+    pub(crate) pad_held: [bool; 4],
     /// Whether the deflation's OWN tune is on the speakers. A world
     /// state, not an intention like `music_on`: it is the edge between
     /// one frame of a deflation and the next that starts and stops that
@@ -100,6 +124,91 @@ pub(crate) struct Game {
 /// only clock is the wall's, the same a title card keeps. The
 /// pictures it draws are the window side's — [`MenuPaint`], uploaded
 /// once and kept like the shared textures.
+/// What the OPCJE screen stands on: one field per row of
+/// `menu::OPTION_ITEMS`, in that order, whatever kind of answer the row
+/// shows. One type for the whole screen means its drawing, its ask and
+/// its `ANULUJ` word all read the same thing — a screen can never show
+/// a state it would not put back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Options {
+    /// Row 1, `TRUDN.SEQ`: hard (false) or easy (true).
+    pub(crate) difficulty: bool,
+    /// Row 2, the form's first bar: the level's tune, at a level.
+    pub(crate) music: u32,
+    /// Row 3, the form's second bar: the level's sound, at a level.
+    pub(crate) effects: u32,
+    /// Row 4, `TAKNIE.SEQ`: whether the pads are heard.
+    pub(crate) joystick: bool,
+    /// Row 5, the engine's own row: every chapter stands this run.
+    pub(crate) all_levels: bool,
+}
+
+/// The state of one row of the OPCJE screen: a switch with two words,
+/// or a slider with levels. Same type for the drawing, the ask and the
+/// `ANULUJ` word, so a row cannot be shown one way and put back another.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OptionValue {
+    Bool(bool),
+    Level(u32),
+}
+
+impl OptionValue {
+    /// The value this row's ask would take — what the row shows while
+    /// the ask stands on it, so the ask reads before it is taken. A
+    /// switch flips; a slider steps up and comes back to silence after
+    /// its top step, which is the only order a row with one key has.
+    #[must_use]
+    pub(crate) fn asked(self) -> Self {
+        match self {
+            Self::Bool(on) => Self::Bool(!on),
+            Self::Level(v) => Self::Level((v + 1) % (menu::SLIDER_STEPS + 1)),
+        }
+    }
+
+    /// Does this value mean "on" — the state the sheet's words and the
+    /// form's bars both read from.
+    #[must_use]
+    pub(crate) fn is_on(self) -> bool {
+        match self {
+            Self::Bool(on) => on,
+            Self::Level(v) => v > 0,
+        }
+    }
+}
+
+impl Options {
+    /// One row's state, by its index in `menu::OPTION_ITEMS`.
+    #[must_use]
+    pub(crate) fn value(&self, row: usize) -> OptionValue {
+        match row {
+            0 => OptionValue::Bool(self.difficulty),
+            1 => OptionValue::Level(self.music),
+            2 => OptionValue::Level(self.effects),
+            3 => OptionValue::Bool(self.joystick),
+            _ => OptionValue::Bool(self.all_levels),
+        }
+    }
+
+    /// …and putting one row's state down.
+    pub(crate) fn set(&mut self, row: usize, value: OptionValue) {
+        match row {
+            0 => self.difficulty = matches!(value, OptionValue::Bool(true)),
+            1 => {
+                if let OptionValue::Level(v) = value {
+                    self.music = v;
+                }
+            }
+            2 => {
+                if let OptionValue::Level(v) = value {
+                    self.effects = v;
+                }
+            }
+            3 => self.joystick = matches!(value, OptionValue::Bool(true)),
+            _ => self.all_levels = matches!(value, OptionValue::Bool(true)),
+        }
+    }
+}
+
 pub(crate) struct MenuFrame {
     pub(crate) entries: Vec<menu::Entry>,
     pub(crate) cursor: usize,
@@ -130,6 +239,12 @@ pub(crate) struct MenuFrame {
     /// corner's own word or Escape puts the map back. The run's
     /// memory (`Progress`) is kept untouched behind a screen.
     pub(crate) screen: Option<menu::Screen>,
+    /// What the switches stood at when the screen opened — the answer of
+    /// the form's own `ANULUJ` word, which puts back what the screen
+    /// changed before it puts the map back (asked 2026-12-02: "options
+    /// not looks like orginal game options"; the original's screen
+    /// carries both words, and they are two different answers).
+    pub(crate) screen_was: Option<Options>,
 }
 
 /// One picture uploaded for the map: its texture, its size, and the
@@ -196,11 +311,62 @@ pub(crate) struct MenuPaint {
 /// and the back row every screen ends with.
 pub(crate) struct ScreenPaint {
     pub(crate) plate: Option<(TexId, u32, u32)>,
+    /// `OPCJEBK.SEQ` — the form's own panel of lettering, standing at
+    /// its record's place; `None` where the record is not, and then the
+    /// sheet spells the labels at `menu::OPTION_ROWS` instead.
+    pub(crate) form: Option<Paint>,
     pub(crate) options: Vec<Paint>,
+    /// The authored label for the row no record spells (`art/authored/`),
+    /// standing where the sheet's word would.
+    pub(crate) option_labels: Vec<Option<Paint>>,
     pub(crate) on: Paint,
     pub(crate) off: Paint,
-    pub(crate) back: Paint,
+    /// The value words by KIND, as the records carry them, and the two
+    /// bottom words (OK keeps the screen's settings, ANULUJ puts back
+    /// what they were).
+    pub(crate) difficulty: ValuePaint,
+    pub(crate) yes_no: ValuePaint,
+    pub(crate) ok: Option<Paint>,
+    pub(crate) ok_em: Option<Paint>,
+    pub(crate) cancel: Option<Paint>,
+    pub(crate) cancel_em: Option<Paint>,
+    /// The sheet's words for the two bottom rows, standing only where
+    /// their records do not.
+    pub(crate) ok_word: Paint,
+    pub(crate) cancel_word: Paint,
+    /// The form's own slider bars, copied out of the form record: the
+    /// bar as the record drew it, and the same bar with its body in the
+    /// record's own dark green — the empty part of the groove. Every
+    /// colour is the record's; the engine decides only where the bright
+    /// part stops (`menu::slider_fill`). `None` where the form is not.
+    pub(crate) bar_full: Option<Paint>,
+    pub(crate) bar_empty: Option<Paint>,
+    /// The record's own knob for those bars, plain and emphasized —
+    /// stood at the filled edge of a row's bar.
+    pub(crate) knob: Option<Paint>,
+    pub(crate) knob_em: Option<Paint>,
     pub(crate) credits: Vec<Paint>,
+}
+
+/// One value word in its two states' art: a row asks which of these it
+/// shows by what its switch IS (`menu::ValueArt`).
+pub(crate) struct ValuePaint {
+    pub(crate) off: Option<Paint>,
+    pub(crate) off_em: Option<Paint>,
+    pub(crate) on: Option<Paint>,
+    pub(crate) on_em: Option<Paint>,
+}
+
+impl ValuePaint {
+    /// Stands a point on this word, drawn centred on the row's `spot` —
+    /// the value column is a row's most obvious ask, so the pointer
+    /// reading a screen answers the row its value stands in.
+    pub(crate) fn over(&self, pt: [f32; 2], spot: [i32; 2]) -> bool {
+        [self.off.as_ref(), self.off_em.as_ref(), self.on.as_ref(), self.on_em.as_ref()]
+            .into_iter()
+            .flatten()
+            .any(|p| crate::flow::inside(crate::flow::word_rect(p, spot), pt))
+    }
 }
 
 pub(crate) struct TitleShow {

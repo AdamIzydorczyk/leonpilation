@@ -72,11 +72,11 @@ Set up once: `git config core.hooksPath .githooks`
   `config::DEFAULT_SAVE` and `--save`). A fact learned from
   someone else's recompile of the game is stated as this repository's own
   pin — the value, asserted by a test, and the date it was cross-checked.
-- `data/` is a **gitignored local copy** of the original game's six raw
-  containers (`ANIMACJE ETAPY SOUND INTRO_P.IS LOGO.IS PRAWA.IS`, 83.9
-  MiB): this repository does not carry them in its history — it carries
-  their SHA-256s in `docs/provenance.md` and the bundles they produced
-  (2026-12-01). What IS tracked is `data/original/`: the level records
+- `data/` is a **gitignored local copy** of the original game's seven raw
+  inputs (`ANIMACJE ETAPY SOUND INTRO_P.IS LOGO.IS PRAWA.IS AUTORZY.IS`,
+  86.2 MiB): this repository does not carry them in its history — it
+  carries their SHA-256s in `docs/provenance.md` and the bundles they
+  produced (2026-12-01; the credits film joined the copy 2026-12-02). What IS tracked is `data/original/`: the level records
   and the two HD containers `ll-cook extract` wrote there; and a crate's
   `tests/fixtures/`: byte slices of the originals that
   `ll-cook extract --slice` wrote for the format pins, each named in the

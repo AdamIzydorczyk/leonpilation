@@ -23,7 +23,10 @@ use winit::event_loop::ActiveEventLoop;
 
 use crate::config::{DEFAULT_SAVE, Launch};
 use crate::inputs::Script;
-use crate::state::{ArrowPaint, Game, MenuFrame, MenuPaint, Paint, RunState, ScreenPaint, TitleShow, WordPaint};
+use crate::state::{
+    ArrowPaint, Game, MenuFrame, MenuPaint, OptionValue, Options, Paint, RunState, ScreenPaint, TitleShow, ValuePaint,
+    WordPaint,
+};
 use crate::view::{frame_for, whole_level};
 use crate::world::World;
 use crate::{App, films, levels, menu};
@@ -51,7 +54,11 @@ struct Band {
 /// row is the one that closes it.
 fn screen_rows(screen: menu::Screen) -> usize {
     match screen {
-        menu::Screen::Opcje => menu::OPTION_ITEMS.len() + 1,
+        // The switches, then the form's own two bottom words — OK and
+        // ANULUJ are rows of the screen's group, walked and clicked like
+        // the switches, because the original drew them as its answer to
+        // that screen.
+        menu::Screen::Opcje => menu::OPTION_ITEMS.len() + menu::SCREEN_BUTTONS,
         menu::Screen::Autorzy => 1,
     }
 }
@@ -115,23 +122,123 @@ fn arrows_paint(renderer: &mut ll_render::Renderer, art: &menu::Art, entries: &[
         .collect()
 }
 
-/// The corner screens' parts: the block's own `OPTIONS.PCX` plate and
-/// every word the screens say, all of the last from the sheet — the
-/// screens name only the switches the engine keeps and the credits'
-/// own named facts.
+/// One word of a screen as the records carry it: its plain frame and
+/// its emphasized one, `None` where the record does not.
+fn word_paint(renderer: &mut ll_render::Renderer, w: &menu::WordArt, tag: &str) -> (Option<Paint>, Option<Paint>) {
+    (w.plain.as_ref().map(|c| up(renderer, tag, c)), w.emphasis.as_ref().map(|c| up(renderer, &format!("{tag}-em"), c)))
+}
+
+/// A value pair (the `TRUDN`/`TAKNIE` records) as screen parts.
+fn value_paint(renderer: &mut ll_render::Renderer, v: &menu::ValueArt, tag: &str) -> ValuePaint {
+    let (off, off_em) = match v.off.as_ref() {
+        Some(w) => word_paint(renderer, w, &format!("{tag}-off")),
+        None => (None, None),
+    };
+    let (on, on_em) = match v.on.as_ref() {
+        Some(w) => word_paint(renderer, w, &format!("{tag}-on")),
+        None => (None, None),
+    };
+    ValuePaint { off, off_em, on, on_em }
+}
+
+/// The corner screens' parts: the block's own `OPTIONS.PCX` plate, its
+/// OPCJE form, and every word the screens say — the words from the
+/// records where the records carry them and from the sheet where they
+/// do not. The screens name only the switches the engine keeps and the
+/// credits' own named facts.
 fn screen_paint(renderer: &mut ll_render::Renderer, art: &menu::Art) -> ScreenPaint {
+    let (ok, ok_em) = word_paint(renderer, &art.ok, "menu-ok");
+    let (cancel, cancel_em) = word_paint(renderer, &art.cancel, "menu-cancel");
+    // The form's two bars, copied out of the form record itself. The
+    // engine owns one thing about them: how far the bright part reaches
+    // (`menu::slider_fill`). Every colour is the record's own — the bar
+    // as it stands, and the same bar with its body in the dark green the
+    // record uses for the bar's own end caps, which is the groove with
+    // nothing filled. No colour here is invented (asked 2026-12-02:
+    // "audio isnt on/off there are sliders to change volume").
+    let bars = art.form.as_ref().and_then(|f| {
+        let (sx, sy) = (-f.anchor[0], -f.anchor[1]); // where the form stands
+        let [tx0, tx1, ty] = menu::OPTION_TRACKS[0];
+        let (x0, y0) = (tx0 - sx, ty - menu::OPTION_BAR_H / 2 - sy);
+        let (w, h) = (tx1 - tx0 + 1, menu::OPTION_BAR_H);
+        if x0 < 1 || y0 < 0 || x0 + w > f.w as i32 || y0 + h > f.h as i32 {
+            return None;
+        }
+        let at = |x: i32, y: i32| ((y as usize) * f.w + x as usize) * 4;
+        // The record's own two greens: the bright body, and the dark of
+        // its end cap one column outside the bar.
+        let g = |x: i32, y: i32| f.rgba[at(x, y) + 1] as u32;
+        let (bright, dark) = (g(x0 + 2, y0 + h / 2), g(x0 - 1, y0 + h / 2));
+        if bright <= dark {
+            return None;
+        }
+        let mid = (bright + dark) / 2;
+        let mut copy = |empty: bool| {
+            let mut rgba = Vec::with_capacity((w as usize) * (h as usize) * 4);
+            for y in 0..h {
+                for x in 0..w {
+                    let p = at(x0 + x, y0 + y);
+                    let mut px = [f.rgba[p], f.rgba[p + 1], f.rgba[p + 2], f.rgba[p + 3]];
+                    if empty && px[1] as u32 > mid {
+                        // Anything brighter than the record's own dark
+                        // green IS its dark green: the bar, emptied.
+                        let d = at(x0 - 1, y0 + y);
+                        px = [f.rgba[d], f.rgba[d + 1], f.rgba[d + 2], 255];
+                    }
+                    rgba.extend_from_slice(&px);
+                }
+            }
+            let tex =
+                renderer.upload_rgba(if empty { "menu-bar-empty" } else { "menu-bar-full" }, w as u32, h as u32, &rgba);
+            Some(Paint { tex, w: w as u32, h: h as u32, anchor: [0, 0] })
+        };
+        Some((copy(false)?, copy(true)?))
+    });
+    let (bar_full, bar_empty) = match bars {
+        Some((full, empty)) => (Some(full), Some(empty)),
+        None => (None, None),
+    };
+    // The bars' knob, from its own record — see [`menu::Art::slider`].
+    let (knob, knob_em) = word_paint(renderer, &art.slider, "menu-knob");
     ScreenPaint {
         plate: art.options.as_ref().map(|(rgba, w, h)| {
             (renderer.upload_rgba("menu-options", *w as u32, *h as u32, rgba), *w as u32, *h as u32)
         }),
+        form: art.form.as_ref().map(|c| up(renderer, "menu-form", c)),
         options: menu::OPTION_ITEMS
             .iter()
             .enumerate()
             .map(|(k, t)| sheet_word(renderer, &format!("menu-opt-{k}"), t))
             .collect(),
+        option_labels: art
+            .options_labels
+            .iter()
+            .map(|l| {
+                l.as_ref().map(|(rgba, w, h)| Paint {
+                    tex: renderer.upload_rgba("menu-opt-authored", *w as u32, *h as u32, rgba),
+                    w: *w as u32,
+                    h: *h as u32,
+                    // The sheet's words are centred on their spot, so the
+                    // authored label takes the same anchor law: half its
+                    // width and height back from the spot it is given.
+                    anchor: [(*w as i32) / 2, (*h as i32) / 2],
+                })
+            })
+            .collect(),
         on: sheet_word(renderer, "menu-opt-on", menu::OPTION_ON),
         off: sheet_word(renderer, "menu-opt-off", menu::OPTION_OFF),
-        back: sheet_word(renderer, "menu-opt-back", menu::SCREEN_BACK),
+        difficulty: value_paint(renderer, &art.values.difficulty, "menu-val-trudn"),
+        yes_no: value_paint(renderer, &art.values.yes_no, "menu-val-taknie"),
+        ok,
+        ok_em,
+        cancel,
+        cancel_em,
+        ok_word: sheet_word(renderer, "menu-word-ok", menu::SCREEN_OK),
+        cancel_word: sheet_word(renderer, "menu-word-cancel", menu::SCREEN_CANCEL),
+        bar_full,
+        bar_empty,
+        knob,
+        knob_em,
         credits: menu::CREDITS_LINES
             .iter()
             .enumerate()
@@ -462,6 +569,7 @@ impl Game {
             held: 0.0,
             pointer: None,
             held_ask: None,
+            screen_was: None,
             asked: false,
             screen: None,
         });
@@ -524,6 +632,10 @@ impl Game {
     /// the sheet label stands at the fallback place and a chosen one
     /// blinks — the only cue a pictureless map can give.
     pub(crate) fn frame_menu(&mut self, dt: f32) {
+        // The switches, read once for the frame — the same list `Game::
+        // option_values` answers for ANULUJ and the row's ask, kept in
+        // step by the row order in `menu::OPTION_ITEMS`.
+        let values = self.option_values();
         let RunState::Menu(m) = &mut self.run else { return };
         let (Some(window), Some(renderer), Some(surface)) =
             (self.app.window.clone(), &mut self.app.renderer, &self.app.surface)
@@ -559,8 +671,6 @@ impl Game {
             // A screen a corner opened stands OVER the map — plate,
             // the corner's own word, and the rows; the map's ground
             // waits behind it, and the run's memory is kept untouched.
-            let values =
-                [self.music_on, !self.app.args.mute, self.app.args.easy == Some(true), self.app.launch.unlock_all];
             Self::pointer_screen(m, paint, screen);
             Self::draw_screen(&mut sprites, paint, &band, m, screen, &values);
         } else {
@@ -696,12 +806,54 @@ impl Game {
         let s = &paint.screen;
         if screen == menu::Screen::Opcje {
             for (k, l) in s.options.iter().enumerate() {
+                let spot = [menu::OPTION_VALUE_X, menu::OPTION_ROWS[k][1]];
                 if inside(sheet_rect(l, menu::OPTION_ROWS[k], false), pt) {
                     return Some(k);
                 }
+                // The row's control answers too: a word pair where it
+                // stands, a bar across its whole track (the row is a
+                // slider, and a slider is answered by touching it).
+                match menu::value_pair(k) {
+                    Some(menu::ValueKind::Difficulty) => {
+                        if s.difficulty.over(pt, spot) {
+                            return Some(k);
+                        }
+                    }
+                    Some(menu::ValueKind::YesNo) => {
+                        if s.yes_no.over(pt, spot) {
+                            return Some(k);
+                        }
+                    }
+                    Some(menu::ValueKind::Slider) => {
+                        let [tx0, tx1, ty] = menu::OPTION_TRACKS[k - 1];
+                        let (h, hw) = (menu::OPTION_BAR_H, 3);
+                        if tx0 - hw <= pt[0] as i32
+                            && pt[0] as i32 <= tx1 + hw
+                            && (pt[1] as i32 - ty).abs() <= h / 2 + hw
+                        {
+                            return Some(k);
+                        }
+                    }
+                    None => {}
+                }
             }
+            let rows = screen_rows(screen);
+            for (off, art, em, sheet, spot) in [
+                (0usize, s.ok.as_ref(), s.ok_em.as_ref(), &s.ok_word, menu::SCREEN_OK_ROW),
+                (1, s.cancel.as_ref(), s.cancel_em.as_ref(), &s.cancel_word, menu::SCREEN_CANCEL_ROW),
+            ] {
+                let over = match (art, em) {
+                    (Some(p), _) => inside(word_rect(p, spot), pt),
+                    (None, Some(p)) => inside(word_rect(p, spot), pt),
+                    (None, None) => inside(sheet_word_rect(sheet, spot), pt),
+                };
+                if over {
+                    return Some(rows - menu::SCREEN_BUTTONS + off);
+                }
+            }
+            return None;
         }
-        if inside(sheet_rect(&s.back, menu::SCREEN_BACK_ROW, false), pt) {
+        if inside(sheet_word_rect(&s.cancel_word, menu::SCREEN_CANCEL_ROW), pt) {
             return Some(screen_rows(screen) - 1);
         }
         None
@@ -861,23 +1013,24 @@ impl Game {
     }
 
     /// A corner screen over the map: the block's own `OPTIONS.PCX`
-    /// plate whole in the map's band (the plain ground where the
-    /// record is not — missing art costs only its art), the corner's
-    /// own word in its emphasized variant at its record anchor, the
-    /// rows, and the back row every screen ends with. The options
-    /// show their CURRENT values — the words are the sheet's, the
-    /// values the engine's own state; the credits say their three
-    /// lines and nothing else. The chosen row stands emphasized:
-    /// a chosen option's state word swaps to the other one it would
-    /// answer with (so the ask reads before it is taken), and a chosen
-    /// word or back row blinks where the sheet draws it.
+    /// plate whole in the map's band, the OPCJE form `OPCJEBK.SEQ` on
+    /// it — the title, the four labels and the two slider tracks, as
+    /// the record spells them — then the switches' answers and the
+    /// form's own two bottom words. Where a record is not, the sheet
+    /// spells its words at the same places instead (missing art costs
+    /// only its art). The options show their CURRENT values; the
+    /// credits say their lines and nothing else. The chosen row stands
+    /// emphasised: an option's value word swaps to the other one its
+    /// ask would answer with (so the ask reads before it is taken), a
+    /// chosen bottom word takes its record's emphasized frame, and a
+    /// sheet word blinks where the sheet draws it.
     fn draw_screen(
         sprites: &mut Vec<Sprite>,
         paint: Option<&MenuPaint>,
         band: &Band,
         m: &MenuFrame,
         screen: menu::Screen,
-        values: &[bool],
+        values: &Options,
     ) {
         let Some(paint) = paint else { return };
         let s = &paint.screen;
@@ -888,6 +1041,11 @@ impl Game {
                 dst: [band.x0, band.y0, 320.0 * band.s, 200.0 * band.s],
                 mode: SpriteMode::Normal,
             });
+        }
+        if screen == menu::Screen::Opcje
+            && let Some(form) = s.form.as_ref()
+        {
+            place(sprites, form, band, [0, 0]);
         }
         // The corner that opened the screen draws itself on it, and
         // while the ask stands on it (the keys in the corner group or
@@ -911,35 +1069,178 @@ impl Game {
             _ => m.asked.then(|| m.cursor % rows).filter(|_| !m.corners),
         };
         if screen == menu::Screen::Opcje {
-            Self::draw_option_rows(sprites, s, band, chosen, &values[0..menu::OPTION_ITEMS.len()], blink);
+            Self::draw_option_rows(sprites, s, band, chosen, values, blink);
+            Self::draw_screen_words(sprites, s, band, chosen, rows, blink);
         } else {
             for (k, l) in s.credits.iter().enumerate() {
                 place_label(sprites, l, band, [menu::CREDITS_CENTER_X, menu::CREDITS_ROWS[k]], false);
             }
-        }
-        if chosen != Some(rows - 1) || blink {
-            place_label(sprites, &s.back, band, menu::SCREEN_BACK_ROW, false);
+            // The credits screen is the one screen the records carry no
+            // form for, so it keeps the sheet's single closing word.
+            Self::draw_word_pair(
+                sprites,
+                band,
+                [None, None],
+                Some(&s.cancel_word),
+                menu::SCREEN_CANCEL_ROW,
+                chosen == Some(rows - 1),
+                blink,
+            );
         }
     }
 
-    /// The OPCJE rows: each name with the state word it stands on —
-    /// and a chosen row shows the OTHER word, the one its ask would
-    /// answer with, so the ask reads before it is taken.
+    /// The OPCJE rows: each answer where the form's own column stands,
+    /// from the record that carries it — and the row the ask stands on
+    /// shows the answer its ask WOULD take: a word pair's emphasized
+    /// frame of the other word, a bar filled to the next level. The same
+    /// reading law either way, so the ask reads before it is taken
+    /// (`OptionValue::asked`; the pairs' four frames are the records',
+    /// read 2026-12-02). A row whose label the form does not spell is
+    /// labelled by the sheet — or by the repository's own art for it,
+    /// `menu::AUTHORED_LABELS` — and a row whose picture is missing
+    /// speaks with the sheet's words, as every missing picture does.
     fn draw_option_rows(
         sprites: &mut Vec<Sprite>,
         s: &ScreenPaint,
         band: &Band,
         chosen: Option<usize>,
-        values: &[bool],
+        values: &Options,
         blink: bool,
     ) {
         for (k, l) in s.options.iter().enumerate() {
-            if chosen != Some(k) || blink {
-                place_label(sprites, l, band, menu::OPTION_ROWS[k], false);
+            if !menu::row_in_form(k) {
+                match s.option_labels.get(k).and_then(|p| p.as_ref()) {
+                    Some(p) => place(sprites, p, band, menu::OPTION_ROWS[k]),
+                    None => {
+                        if chosen != Some(k) || blink {
+                            place_label(sprites, l, band, menu::OPTION_ROWS[k], false);
+                        }
+                    }
+                }
             }
-            let showing = if chosen == Some(k) { !values[k] } else { values[k] };
-            let value = if showing { &s.on } else { &s.off };
-            place_label(sprites, value, band, [menu::OPTION_VALUE_X, menu::OPTION_ROWS[k][1]], false);
+            let asking = chosen == Some(k);
+            let shown = if asking { values.value(k).asked() } else { values.value(k) };
+            let y = menu::OPTION_ROWS[k][1];
+            if menu::value_pair(k) == Some(menu::ValueKind::Slider) {
+                if s.bar_full.is_some() && s.bar_empty.is_some() {
+                    Self::draw_slider(sprites, s, band, k - 1, level_of(shown), asking);
+                    continue;
+                }
+                // No form, no bar: the row says its state in words.
+                let sheet = if shown.is_on() { &s.on } else { &s.off };
+                Self::draw_word_pair(sprites, band, [None, None], Some(sheet), [menu::OPTION_VALUE_X, y], false, false);
+                continue;
+            }
+            let on_row = shown.is_on();
+            let pair = match menu::value_pair(k) {
+                Some(menu::ValueKind::Difficulty) => &s.difficulty,
+                Some(menu::ValueKind::YesNo) => &s.yes_no,
+                _ => continue,
+            };
+            let art = if on_row { pair.on.as_ref() } else { pair.off.as_ref() };
+            let em = if on_row { pair.on_em.as_ref() } else { pair.off_em.as_ref() };
+            let sheet = if on_row { &s.on } else { &s.off };
+            Self::draw_word_pair(sprites, band, [art, em], Some(sheet), [menu::OPTION_VALUE_X, y], asking, blink);
+        }
+    }
+
+    /// One row's bar, filled to the level it shows: the record's own bar
+    /// for the filled part, the record's own emptied groove for the rest,
+    /// both standing exactly where the record drew them — so a row at
+    /// its top step is the record's picture pixel for pixel, and only a
+    /// row below it shows anything the engine decided.
+    fn draw_slider(sprites: &mut Vec<Sprite>, s: &ScreenPaint, band: &Band, track: usize, level: u32, asking: bool) {
+        let (Some(full), Some(empty)) = (s.bar_full.as_ref(), s.bar_empty.as_ref()) else { return };
+        let [tx0, tx1, ty] = menu::OPTION_TRACKS[track];
+        let (wide, h) = (full.w as i32, menu::OPTION_BAR_H);
+        let (fill, y) = (menu::slider_fill(level, tx0, tx1).min(wide), ty - h / 2);
+        let quad = |paint: &Paint, src: i32, at: i32, span: i32| Sprite {
+            tex: paint.tex,
+            src: [src as u32, 0, span as u32, h as u32],
+            dst: [band.x0 + at as f32 * band.s, band.y0 + y as f32 * band.s, span as f32 * band.s, h as f32 * band.s],
+            mode: SpriteMode::Normal,
+        };
+        if fill > 0 {
+            sprites.push(quad(full, 0, tx0, fill));
+        }
+        if fill < wide {
+            sprites.push(quad(empty, fill, tx0 + fill, wide - fill));
+        }
+        // The record's own knob, stood AT the filled edge: `SCROLL.SEQ`
+        // is anchored at its own middle (pinned by
+        // `the_option_words_are_the_pairs_the_form_asks_for`), so the
+        // spot is where its middle stands. A chosen row holds the
+        // record's emphasized knob, as every chosen word does.
+        let knob = if asking { s.knob_em.as_ref() } else { s.knob.as_ref() };
+        if let Some(k) = knob {
+            place(sprites, k, band, [(tx0 + fill).min(tx1), ty]);
+        }
+    }
+
+    /// The screen's two bottom words, OK and ANULUJ, in their records'
+    /// plain and emphasized frames — the sheet's words where the
+    /// records are not.
+    fn draw_screen_words(
+        sprites: &mut Vec<Sprite>,
+        s: &ScreenPaint,
+        band: &Band,
+        chosen: Option<usize>,
+        rows: usize,
+        blink: bool,
+    ) {
+        let rows = rows - menu::SCREEN_BUTTONS;
+        Self::draw_word_pair(
+            sprites,
+            band,
+            [s.ok.as_ref(), s.ok_em.as_ref()],
+            Some(&s.ok_word),
+            menu::SCREEN_OK_ROW,
+            chosen == Some(rows),
+            blink,
+        );
+        Self::draw_word_pair(
+            sprites,
+            band,
+            [s.cancel.as_ref(), s.cancel_em.as_ref()],
+            Some(&s.cancel_word),
+            menu::SCREEN_CANCEL_ROW,
+            chosen == Some(rows + 1),
+            blink,
+        );
+    }
+
+    /// One word of a screen, art first: the record's plain frame, or
+    /// its emphasized one when the ask stands on it, and only where no
+    /// art carries the word, the sheet's — at the place `spot` names
+    /// (the art's own anchor already stands it there, so an art word is
+    /// placed at [0,0]). A sheet word blinks when asked, as everywhere
+    /// else a chosen pictureless word blinks.
+    fn draw_word_pair(
+        sprites: &mut Vec<Sprite>,
+        band: &Band,
+        art: [Option<&Paint>; 2],
+        sheet: Option<&Paint>,
+        spot: [i32; 2],
+        asked: bool,
+        blink: bool,
+    ) {
+        let chosen_art = if asked { art[1].or(art[0]) } else { art[0] };
+        match chosen_art {
+            // The record's own anchor is its place; a row's spot only
+            // moves the word up or down to sit CENTRED on that row, so
+            // one pair's frames serve every row of their kind and the
+            // form's lettering stays exactly where it was drawn.
+            Some(p) => {
+                let centre = -p.anchor[1] + p.h as i32 / 2;
+                place(sprites, p, band, [0, spot[1] - centre]);
+            }
+            None => {
+                if let Some(l) = sheet
+                    && (!asked || blink)
+                {
+                    place_label(sprites, l, band, [spot[0], spot[1] - (l.h as i32 / 2)], false);
+                }
+            }
         }
     }
 
@@ -1109,12 +1410,17 @@ impl Game {
                     // closes it.
                     self.close_screen();
                     log::info!("the {} screen goes back to the map", want.map_or("", |s| s.word()));
+                } else if want == Some(menu::Screen::Autorzy) && self.open_credits_film() {
+                    // The credits play as the game's own film; the map
+                    // stands again when it ends.
                 } else {
+                    let was = Some(self.option_values());
                     if let RunState::Menu(m) = &mut self.run {
                         m.screen = want;
                         m.corners = false;
                         m.cursor = 0;
                         m.held_ask = None;
+                        m.screen_was = was;
                     }
                     log::info!("the map's {} opens the {} screen", corner.word(), want.map_or("", |s| s.word()));
                 }
@@ -1122,18 +1428,61 @@ impl Game {
         }
     }
 
-    /// The open screen's row answer: the last row puts the map back,
-    /// any other row toggles its switch (the credits screen has no
-    /// switches — its one row IS the way back).
+    /// The credits as the game's OWN film. `AUTORZY.IS` is the CD's
+    /// authored scroll of names — asked 2026-12-02: "click authors
+    /// should appears movie with list of authors scrolled down", and
+    /// the records carry exactly that (the file `docs/provenance.md`
+    /// names by its SHA-256). When the data root carries it and a
+    /// picture can stand, it plays as every authored cut here plays —
+    /// spoken through to its last block, or taken down by any NEW key
+    /// like the boot screens and the title card — and when it ends the
+    /// map stands again, the same way the boot chain hands over.
+    /// Where the film is not, this answers false and the caller opens
+    /// the credits as words instead.
+    fn open_credits_film(&mut self) -> bool {
+        let film = self.app.args.data.join("AUTORZY.IS");
+        if !film.is_file() || self.app.renderer.is_none() {
+            return false;
+        }
+        log::info!("the map's autorzy: the credits play as the game's own film");
+        // The cut speaks with the sound inside its own file, so the
+        // screen mixers stands up again for it — `show_menu` let the
+        // boot chain's go when the menu took the window.
+        self.boot_sound = crate::sound::Sound::open_screen(self.app.args.mute, &self.app.launch.audio);
+        self.run = RunState::BootScreens { queue: vec![film], film: None };
+        self.next_boot();
+        true
+    }
+
+    /// The open screen's row answer. The OPCJE screen answers with the
+    /// two words its own form carries: OK keeps what the screen set and
+    /// puts the map back, ANULUJ first puts back what the switches were
+    /// when the screen opened — the difference the original's two words
+    /// exist for (asked 2026-12-02: "options not looks like orginal
+    /// game options"). Any other row toggles its switch. The credits
+    /// screen has no switches: its one row is the way back.
     fn menu_screen_ask(&mut self, screen: menu::Screen, cursor: usize) {
         let rows = screen_rows(screen);
         let k = cursor % rows;
-        if k + 1 == rows {
-            self.close_screen();
-            log::info!("the {} screen goes back to the map", screen.word());
-        } else if screen == menu::Screen::Opcje {
-            self.toggle_option(k);
+        match screen {
+            // The credits keep their one row: the way back.
+            menu::Screen::Autorzy => {}
+            menu::Screen::Opcje => match k {
+                k if k < menu::OPTION_ITEMS.len() => {
+                    self.toggle_option(k);
+                    return;
+                }
+                // ANULUJ, the second of the form's two words.
+                k if k == rows - 1 => {
+                    self.cancel_screen();
+                    log::info!("the opcje screen's anuluj: the switches stand back as they were");
+                }
+                // OK: what the screen set stands.
+                _ => {}
+            },
         }
+        self.close_screen();
+        log::info!("the {} screen goes back to the map", screen.word());
     }
 
     /// The chapter group's answer, per `menu::answer`. The cursor
@@ -1200,33 +1549,90 @@ impl Game {
     /// this run and stored nowhere). The switches
     /// are live words, not a file: asking the screen again puts the
     /// word back.
-    fn toggle_option(&mut self, k: usize) {
-        match k {
-            0 => self.toggle_music(),
-            1 => {
-                self.app.args.mute = !self.app.args.mute;
-                log::info!(
-                    "the options screen sets dzwiek: {}",
-                    if self.app.args.mute { menu::OPTION_OFF } else { menu::OPTION_ON }
-                );
-            }
-            2 => {
-                let now = self.app.args.easy != Some(true);
-                self.app.args.easy = Some(now);
-                log::info!(
-                    "the options screen sets latwy tryb: {}",
-                    if now { menu::OPTION_ON } else { menu::OPTION_OFF }
-                );
-            }
-            3 => {
-                self.app.launch.unlock_all = !self.app.launch.unlock_all;
-                log::info!(
-                    "the options screen sets wszystkie etapy: {}",
-                    if self.app.launch.unlock_all { menu::OPTION_ON } else { menu::OPTION_OFF }
-                );
-            }
-            _ => {}
+    /// The screen's switches as one value bundle, in the order
+    /// `menu::OPTION_ITEMS` lists them. One function answers the drawing,
+    /// the row's ask and the `ANULUJ` word, so a screen can never show a
+    /// state it would not put back.
+    fn option_values(&self) -> Options {
+        Options {
+            difficulty: self.app.args.easy == Some(true),
+            music: self.music_volume,
+            effects: self.effects_volume,
+            joystick: self.joystick_on,
+            all_levels: self.app.launch.unlock_all,
         }
+    }
+
+    /// Putting the screen's state down, every row at once. Each of these
+    /// IS state this engine keeps: the launch's easy word, the two
+    /// volumes the mix plays at, the pads' ear, and the run's temporary
+    /// unlock-all word (stored nowhere, asked 2026-12-02).
+    fn set_options(&mut self, values: Options) {
+        self.app.args.easy = Some(values.difficulty);
+        self.music_volume = values.music;
+        self.effects_volume = values.effects;
+        self.joystick_on = values.joystick;
+        self.app.launch.unlock_all = values.all_levels;
+        self.sync_audio();
+    }
+
+    /// Whether the run has anything to hear at all: both bars at silence.
+    /// That is the one case no device is opened for — which is exactly
+    /// what the launch's `--mute` word means, arrived at from the command
+    /// line (`Game::empty`) and kept in step from here.
+    fn audio_muted(&self) -> bool {
+        self.music_volume == 0 && self.effects_volume == 0
+    }
+
+    /// The volumes reach the mixer that owns the speakers now — the
+    /// level's if one stands, the boot chain's while the chain does — and
+    /// the launch's mute word is put where the volumes say it is, so what
+    /// comes next opens a device the same way.
+    fn sync_audio(&mut self) {
+        let (music, effects) = (menu::slider_gain(self.music_volume), menu::slider_gain(self.effects_volume));
+        self.world.sound.set_gains(music, effects);
+        self.boot_sound.set_gains(music, effects);
+        self.app.args.mute = self.audio_muted();
+    }
+
+    /// `ANULUJ`: put the switches back as they were when the screen
+    /// opened, then let the caller put the map back. A screen that took
+    /// no record (an older `MenuFrame`) restores nothing — the switches
+    /// simply stand where the player left them.
+    fn cancel_screen(&mut self) {
+        let was = match &self.run {
+            RunState::Menu(m) => m.screen_was,
+            _ => return,
+        };
+        let Some(was) = was else { return };
+        self.set_options(was);
+    }
+
+    /// A row's ask takes its next value: a switch flips, a slider steps
+    /// up and comes back to silence after its top step — the only order a
+    /// row with one key has. The log says which row moved, in the form's
+    /// own words.
+    fn toggle_option(&mut self, row: usize) {
+        let mut values = self.option_values();
+        let next = values.value(row).asked();
+        values.set(row, next);
+        match row {
+            0 => log::info!(
+                "the options screen sets poziom trudnosci: {}",
+                if next.is_on() { "latwy" } else { "trudny" }
+            ),
+            1 => log::info!("the options screen sets muzyka: {next:?}"),
+            2 => log::info!("the options screen sets efekty dzwiekowe: {next:?}"),
+            3 => log::info!(
+                "the options screen sets joystick: {}",
+                if next.is_on() { menu::OPTION_ON } else { menu::OPTION_OFF }
+            ),
+            _ => log::info!(
+                "the options screen sets wszystkie poziomy: {}",
+                if next.is_on() { menu::OPTION_ON } else { menu::OPTION_OFF }
+            ),
+        }
+        self.set_options(values);
     }
 
     /// A mouse click answers exactly what the pointer stands on — the
@@ -1346,6 +1752,7 @@ impl Game {
                 self.use_latch = false;
                 self.throw_latch = false;
                 self.run = RunState::Playing;
+                self.sync_audio();
                 self.show_title();
                 true
             }
@@ -1559,13 +1966,23 @@ impl Game {
 /// Is a point inside a rectangle on the map's 320×200 band. The map's
 /// asks are answered by the picture's region — the same rectangle the
 /// frame draws — so a hit test and a draw can never drift apart.
-fn inside(r: (f32, f32, f32, f32), pt: [f32; 2]) -> bool {
+pub(crate) fn inside(r: (f32, f32, f32, f32), pt: [f32; 2]) -> bool {
     pt[0] >= r.0 && pt[0] < r.0 + r.2 && pt[1] >= r.1 && pt[1] < r.1 + r.3
+}
+
+/// What a row's value is worth as a bar level: a switch is silence or
+/// the top step, a slider its own level. Only asked for a slider row;
+/// the other half is here so no row can stop the picture.
+fn level_of(value: OptionValue) -> u32 {
+    match value {
+        OptionValue::Level(v) => v,
+        OptionValue::Bool(on) => u32::from(on) * menu::SLIDER_STEPS,
+    }
 }
 
 /// The rectangle an anchored picture covers on the map: the record's
 /// own place, exactly as `place` draws it.
-fn art_rect(p: &Paint) -> (f32, f32, f32, f32) {
+pub(crate) fn art_rect(p: &Paint) -> (f32, f32, f32, f32) {
     (-p.anchor[0] as f32, -p.anchor[1] as f32, p.w as f32, p.h as f32)
 }
 
@@ -1575,6 +1992,21 @@ fn art_rect(p: &Paint) -> (f32, f32, f32, f32) {
 fn sheet_rect(l: &Paint, spot: [i32; 2], below: bool) -> (f32, f32, f32, f32) {
     let top = if below { spot[1] as f32 + 6.0 } else { spot[1] as f32 };
     (spot[0] as f32 - l.w as f32 * 0.5, top, l.w as f32, l.h as f32)
+}
+
+/// The rectangle a screen word's ART covers, exactly as
+/// `Game::draw_word_pair` draws it: the record's own place moved so the
+/// word's middle stands on the row's spot. A screen's hit test and its
+/// picture come from one place.
+pub(crate) fn word_rect(p: &Paint, spot: [i32; 2]) -> (f32, f32, f32, f32) {
+    let dy = spot[1] - (-p.anchor[1] + p.h as i32 / 2);
+    (-p.anchor[0] as f32, (-p.anchor[1] + dy) as f32, p.w as f32, p.h as f32)
+}
+
+/// …and the rectangle a SHEET word covers where a record does not —
+/// centred on the same spot, as the same drawer stands it.
+fn sheet_word_rect(l: &Paint, spot: [i32; 2]) -> (f32, f32, f32, f32) {
+    (spot[0] as f32 - l.w as f32 * 0.5, spot[1] as f32 - l.h as f32 * 0.5, l.w as f32, l.h as f32)
 }
 
 /// Place one uploaded picture at a spot on the map's 320×200 band,
@@ -1815,50 +2247,109 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// What a row of the OPCJE screen answers with is a switch: the
-    /// tune, the level's sound, the easy word — the ask moves the
-    /// engine's live state, and asking it again puts the word back
-    /// (asked 2026-12-02). The last row puts the map back.
-    #[test]
-    fn an_options_row_toggles_its_switch_and_the_back_row_keeps_the_map() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        std::env::set_current_dir(&root).expect("run from the workspace root");
-        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
-        game.show_menu();
+    /// Opens the OPCJE screen the way the keys do: the corner group, the
+    /// fourth corner's word, and its confirm. Shared by the two screens'
+    /// tests, so neither one drifts from how the map actually asks.
+    fn open_opcje(game: &mut Game) {
         game.menu_mode();
-        game.menu_cursor(true); // to restart…
-        game.menu_cursor(true); // …past autorzy…
-        game.menu_cursor(true); // …to opcje
+        // The walk starts from the corner group's first word, wherever
+        // the rows left the cursor.
+        if let RunState::Menu(m) = &mut game.run {
+            m.cursor = 0;
+        }
+        for _ in 0..3 {
+            game.menu_cursor(true); // wyjscie → restart → autorzy → opcje
+        }
         game.menu_confirm();
         if let RunState::Menu(m) = &game.run {
             assert_eq!(m.screen, Some(menu::Screen::Opcje), "opcje opens its screen");
             assert!(!m.corners, "the keys walk the rows now");
+            assert_eq!(m.cursor, 0, "the screen opens standing on its first row");
         } else {
             panic!("a screen stands over the map, not instead of it");
         }
-        assert!(game.music_on, "the tune stands at first");
-        game.menu_confirm(); // MUZYKA
-        assert!(!game.music_on, "the row toggles the tune");
+    }
+
+    /// What a row of the OPCJE screen answers with is either a switch
+    /// or a volume bar — the form's own shape: the difficulty word, the
+    /// two sound sliders (asked 2026-12-02: "audio isnt on/off there
+    /// are sliders to change volume"), the gamepad, the run's temporary
+    /// unlock word. The ask moves live state, and asking the same row
+    /// again returns it (a switch flips; a bar steps up and comes back
+    /// to silence after its top, the only order one key keeps).
+    ///
+    /// The screen ends with the form's OWN two words, and they are two
+    /// different answers — the reason the original drew both: `OK` keeps
+    /// what the screen set, `ANULUJ` puts the rows back as they were
+    /// when the screen opened ("options not looks like orginal game
+    /// options", asked 2026-12-02).
+    #[test]
+    fn an_options_row_toggles_its_switch_and_the_forms_words_keep_or_put_back() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.show_menu();
+        open_opcje(&mut game);
+        // Row one at a time, in the order the form writes them.
+        assert_eq!(game.app.args.easy, None, "no difficulty word was ever asked");
+        game.menu_confirm(); // POZIOM TRUDNOSCI
+        assert_eq!(game.app.args.easy, Some(true), "the row answers with the launch's own easy word");
         game.menu_confirm();
-        assert!(game.music_on, "asking the row again puts the word back");
-        game.menu_cursor(true); // DZWIEK
+        assert_eq!(game.app.args.easy, Some(false), "asking the row again puts the word back");
+        game.menu_cursor(true); // MUZYKA — one of the form's two bars
+        assert_eq!(game.music_volume, 0, "a run asked silent stands its bars at silence");
         game.menu_confirm();
-        assert!(!game.app.args.mute, "the sound row speaks with the launch's own word");
-        game.menu_cursor(true); // LATWY TRYB
+        assert_eq!(game.music_volume, 1, "the bar steps up one level");
+        game.menu_cursor(true); // EFEKTY DZWIEKOWE — the other bar
         game.menu_confirm();
-        assert_eq!(game.app.args.easy, Some(true), "the easy word lands on the live launch word");
+        assert_eq!(game.effects_volume, 1, "and this one steps the same way");
+        assert!(!game.app.args.mute, "a bar above silence is not a silent run: the launch's word follows");
+        for _ in 1..menu::SLIDER_STEPS {
+            game.menu_confirm();
+        }
+        assert_eq!(game.effects_volume, menu::SLIDER_STEPS, "the ask walks the bar to its top step");
         game.menu_confirm();
-        assert_eq!(game.app.args.easy, Some(false), "and asks back");
-        game.menu_cursor(true); // WSZYSTKIE ETAPY
+        assert_eq!(game.effects_volume, 0, "and comes back to silence after the top");
+        assert!(!game.app.args.mute, "one bar down is not a silent run — the word reads both bars, not one");
         game.menu_confirm();
-        assert!(game.app.launch.unlock_all, "the fourth row is the run's temporary unlock word");
-        game.menu_cursor(true); // POWROT
+        game.menu_cursor(true); // JOYSTICK
+        assert!(game.joystick_on, "the pads are heard at first");
+        game.menu_confirm();
+        assert!(!game.joystick_on, "the fourth row shuts that ear");
+        game.menu_cursor(true); // WSZYSTKIE POZIOMY
+        game.menu_confirm();
+        assert!(game.app.launch.unlock_all, "the fifth row is the run's temporary unlock word");
+        // The form's first word: keeps what the screen set.
+        game.menu_cursor(true);
         game.menu_confirm();
         if let RunState::Menu(m) = &game.run {
-            assert_eq!(m.screen, None, "the last row puts the map back");
+            assert_eq!(m.screen, None, "OK puts the map back");
         }
         assert!(matches!(game.run, RunState::Menu(_)), "the map stands on");
+        assert!(
+            game.music_volume == 1 && game.effects_volume == 1 && !game.joystick_on && game.app.launch.unlock_all,
+            "and every row stands where the screen left it"
+        );
+        // Its second word, from the other side: change a row and let
+        // ANULUJ put it back.
+        open_opcje(&mut game);
+        game.menu_confirm(); // POZIOM TRUDNOSCI again
+        assert_eq!(game.app.args.easy, Some(true), "asked, it stands up again");
+        game.menu_cursor(true); // …down to MUZYKA
+        game.menu_confirm();
+        assert_eq!(game.music_volume, 2, "the bar stands a step higher");
+        for _ in 0..5 {
+            game.menu_cursor(true); // …to ANULUJ, the last row
+        }
+        game.menu_confirm();
+        if let RunState::Menu(m) = &game.run {
+            assert_eq!(m.screen, None, "ANULUJ puts the map back too");
+        }
+        assert_eq!(game.app.args.easy, Some(false), "ANULUJ puts the rows back as they were");
+        assert_eq!(game.music_volume, 1, "every one of them — bars and words alike");
+        assert!(!game.joystick_on && game.app.launch.unlock_all, "the pad's ear and the run's word unchanged");
     }
+
     /// A chapter that stands with no level to start — the records'
     /// chapters beyond the catalog's — answers that it is not built
     /// and keeps the map (asked 2026-12-02: the arrows stand "even

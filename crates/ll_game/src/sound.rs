@@ -124,10 +124,16 @@ struct Voice {
     /// What this voice is worth, 0.0..=1.0 on top of `MASTER`. A one-shot
     /// is 1.0 — it is heard or it is not. A standing voice is the distance
     /// law (`carry`), re-set by `stand` every physics tick, which is why
-    /// walking up to the falls is a rise and not a switch. The level's
-    /// music is 1.0: the module's own mixer already left it the headroom
-    /// the original's four-voice sum needs.
+    /// walking up to the world's sounds at a distance is a rise and not a
+    /// switch. The level's music is 1.0: the module's own mixer already
+    /// left it the headroom the original's four-voice sum needs.
     gain: f32,
+    /// Whether this voice is a TUNE — the level's music or a deflation's —
+    /// rather than one of the world's sounds. That is the split the OPCJE
+    /// screen's two sliders answer to (asked 2026-12-02: "audio isnt
+    /// on/off there are sliders to change volume"); it is what
+    /// `Mixer::{music_gain, effects_gain}` are applied by.
+    music: bool,
 }
 
 impl Voice {
@@ -154,13 +160,31 @@ struct Mixer {
     /// `Mixer::new` starts both at the module's defaults.
     master: f32,
     max_voices: usize,
+    /// The two volume sliders of the OPCJE screen: one multiplier for
+    /// tunes, one for the world's sounds, 0.0..=1.0 on top of `master`.
+    /// Kept HERE, on the mixer the device reads, so a slider moved while
+    /// a tune is playing is heard on the tune that is playing — not only
+    /// on the next one started (asked 2026-12-02: "audio isnt on/off
+    /// there are sliders to change volume"). `Sound::set_gains` answers
+    /// the game's ask; both start at 1.0, which is what every run was
+    /// before the screen had sliders.
+    music_gain: f32,
+    effects_gain: f32,
 }
 
 impl Mixer {
     /// A mixer for a device of `channels` channels, at the shipped
     /// defaults; `Sound::open` hands it the launch's audio instead.
     fn new(channels: usize) -> Self {
-        Self { voices: Vec::new(), channels, solo: None, master: MASTER, max_voices: MAX_VOICES }
+        Self {
+            voices: Vec::new(),
+            channels,
+            solo: None,
+            master: MASTER,
+            max_voices: MAX_VOICES,
+            music_gain: 1.0,
+            effects_gain: 1.0,
+        }
     }
 }
 
@@ -208,11 +232,12 @@ impl Mixer {
                     }
                     v.at = v.loop_at.min(v.frames());
                 }
+                let vg = v.gain * if v.music { self.music_gain } else { self.effects_gain };
                 for (c, sum) in sums.iter_mut().enumerate() {
                     // `at` counts DEVICE frames; a stereo buffer holds
                     // `channels` samples of it per frame.
                     let s = if v.channels == 2 { v.data[v.at * 2 + c] } else { v.data[v.at] };
-                    *sum += s * v.gain;
+                    *sum += s * vg;
                 }
             }
             let sides = frame.len();
@@ -372,6 +397,21 @@ impl Sound {
         }
     }
 
+    /// Sets the two volume sliders' gains: tunes at `music`, the
+    /// world's sounds at `effects`, each 0.0..=1.0 on top of the mix's
+    /// master. The OPCJE screen asks for this whenever a bar moves
+    /// (asked 2026-12-02: "audio isnt on/off there are sliders to
+    /// change volume"); the mixer applies it to every live voice, so a
+    /// tune already playing drops and rises with the bar rather than
+    /// only from its next start. Silent on a run with no device — the
+    /// quiet case `raise` already logged.
+    pub fn set_gains(&self, music: f32, effects: f32) {
+        let Some(mixer) = &self.mixer else { return };
+        let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
+        mixer.music_gain = music.clamp(0.0, 1.0);
+        mixer.effects_gain = effects.clamp(0.0, 1.0);
+    }
+
     /// Plays one row of the level's list by the index an authored
     /// `sample=` addresses. Nothing happens for an index the level does
     /// not have — the cook already warned about that one.
@@ -464,6 +504,7 @@ impl Sound {
             loop_at,
             standing,
             gain,
+            music: false,
         });
     }
 
@@ -615,6 +656,7 @@ impl Sound {
             loop_at: music.loop_at,
             standing: true,
             gain: 1.0,
+            music: true,
         });
     }
 
@@ -653,6 +695,7 @@ impl Sound {
             loop_at: 0,
             standing: false,
             gain: 1.0,
+            music: false,
         });
     }
 
@@ -918,10 +961,28 @@ mod tests {
     /// A one-shot voice and a standing one: the mixer's own shape, and the
     /// only difference between them is the flag.
     fn shot(data: Buffer) -> Voice {
-        Voice { name: "t.wav".to_string(), data, at: 0, channels: 1, loop_at: 0, standing: false, gain: 1.0 }
+        Voice {
+            name: "t.wav".to_string(),
+            data,
+            at: 0,
+            channels: 1,
+            loop_at: 0,
+            standing: false,
+            gain: 1.0,
+            music: false,
+        }
     }
     fn standing(data: Buffer) -> Voice {
-        Voice { name: "t.wav".to_string(), data, at: 0, channels: 1, loop_at: 0, standing: true, gain: 1.0 }
+        Voice {
+            name: "t.wav".to_string(),
+            data,
+            at: 0,
+            channels: 1,
+            loop_at: 0,
+            standing: true,
+            gain: 1.0,
+            music: false,
+        }
     }
 
     /// A sine at `hz` over `ms` milliseconds, sampled at `rate`.
@@ -1001,6 +1062,36 @@ mod tests {
         mixer.fill(&mut next);
         assert!(mixer.voices.is_empty(), "a finished voice is gone, not rewound");
         assert!(next.iter().all(|s| *s == 0.0), "and it leaves silence, not a repeat");
+    }
+
+    /// The OPCJE screen's two bars are two separate dials: a tune's
+    /// gain and the world's sounds' gain, each a multiplier the mixer
+    /// applies to every live voice. So a bar lowered WHILE a voice plays
+    /// is heard by the voice already playing — the whole reason the
+    /// levels live on the mixer and not on the ask that started a voice
+    /// (asked 2026-12-02: "audio isnt on/off there are sliders to
+    /// change volume").
+    #[test]
+    fn the_two_bars_move_tunes_and_the_worlds_sounds_apart() {
+        let mut mixer = Mixer::new(1);
+        let mut tune = standing(Arc::from(tone(1_000, 50.0, 1_000)));
+        tune.music = true;
+        let mut world = shot(Arc::from(tone(1_000, 50.0, 1_000)));
+        world.name = "water.wav".to_string();
+        mixer.voices.push(tune);
+        mixer.voices.push(world);
+        // One bar at silence, the other at half: what reaches the
+        // speakers is ONE tone at half, not two summing.
+        mixer.music_gain = 0.0;
+        mixer.effects_gain = 0.5;
+        let mut out = vec![0.0f32; 1_000];
+        mixer.fill(&mut out);
+        let peak = out.iter().fold(0.0f32, |m, s| m.max(s.abs()));
+        let half = MASTER * 0.5;
+        assert!(
+            (peak - half).abs() < 0.02,
+            "the tune is silent and the water plays at half: peak {peak}, expected {half}"
+        );
     }
 
     #[test]

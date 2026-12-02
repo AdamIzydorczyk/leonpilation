@@ -141,6 +141,48 @@ const DEFAULT_BINDINGS: &[(KeyAction, &[KeyCode])] = &[
     (KeyAction::Quit, &[KeyCode::Escape]),
 ];
 
+/// The parts of a gamepad this engine answers — THIS ENGINE'S names, so
+/// the dispatch hears verbs and never one library's button numbers. The
+/// OPCJE screen's `JOYSTICK` row is the original form's own fourth
+/// switch (asked 2026-12-02: "options not looks like orginal game
+/// options"); a switch that switched nothing would be a lie, so the pads
+/// have a real ear and this row opens or shuts it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pad {
+    /// The left of the D-pad and the left of the left stick.
+    Left,
+    Right,
+    Up,
+    Down,
+    /// The pad's lower face button — the jump key's twin, and the
+    /// menu's confirm, which is the same key.
+    Jump,
+    /// The pad's right face button: the tool.
+    Use,
+    /// The pad's left face button: the throw.
+    Throw,
+    /// The pad's upper face button: change what is carried.
+    Equip,
+    /// The pad's start button: let go of the window, as Escape does.
+    Quit,
+}
+
+/// The pad law, pinned by `the_pad_answers_the_shipped_verbs`: every
+/// named part one intent, and only intents the keyboard already drives.
+/// The triggers and the right stick are not bound — this game has no
+/// analog verb, and a half-bound pad reads worse than none.
+const PAD_BINDINGS: &[(Pad, KeyAction)] = &[
+    (Pad::Left, KeyAction::MoveLeft),
+    (Pad::Right, KeyAction::MoveRight),
+    (Pad::Up, KeyAction::MoveUp),
+    (Pad::Down, KeyAction::MoveDown),
+    (Pad::Jump, KeyAction::Jump),
+    (Pad::Use, KeyAction::Use),
+    (Pad::Throw, KeyAction::Throw),
+    (Pad::Equip, KeyAction::Equip),
+    (Pad::Quit, KeyAction::Quit),
+];
+
 /// The built map: which intent a physical key carries.
 #[derive(Clone)]
 pub struct KeyMap {
@@ -164,6 +206,16 @@ impl KeyMap {
     #[must_use]
     pub fn action(&self, code: KeyCode) -> Option<KeyAction> {
         self.by_key.get(&code).copied()
+    }
+
+    /// What this part of a gamepad MEANS. Not configurable today — the
+    /// original's own joystick was one fixed layout too, and its records
+    /// carry no pad map — but the same law as the keyboard's: the device
+    /// is translated to an INTENT here, and the state that owns the
+    /// window decides what the intent does.
+    #[must_use]
+    pub fn pad_action(pad: Pad) -> Option<KeyAction> {
+        PAD_BINDINGS.iter().find(|(p, _)| *p == pad).map(|(_, a)| *a)
     }
 
     /// Replace the keys of the actions named in `overrides` WHOLE:
@@ -370,6 +422,29 @@ mod tests {
         assert_eq!(map.by_key.len(), expected.len(), "and nothing else is bound");
         // An unbound key means nothing (the `F12` no version binds).
         assert_eq!(map.action(KeyCode::F12), None);
+    }
+
+    /// The pad half of the same law (asked 2026-12-02, with the OPCJE
+    /// screen's `JOYSTICK` switch): every part the engine names answers
+    /// one of the verbs the keyboard already drives — nothing bound that
+    /// no key can do, and nothing the game can do left out of reach.
+    #[test]
+    fn the_pad_answers_the_shipped_verbs() {
+        let expected = [
+            (Pad::Left, KeyAction::MoveLeft),
+            (Pad::Right, KeyAction::MoveRight),
+            (Pad::Up, KeyAction::MoveUp),
+            (Pad::Down, KeyAction::MoveDown),
+            (Pad::Jump, KeyAction::Jump),
+            (Pad::Use, KeyAction::Use),
+            (Pad::Throw, KeyAction::Throw),
+            (Pad::Equip, KeyAction::Equip),
+            (Pad::Quit, KeyAction::Quit),
+        ];
+        for (pad, action) in expected {
+            assert_eq!(KeyMap::pad_action(pad), Some(action), "{pad:?} carries its verb");
+        }
+        assert_eq!(PAD_BINDINGS.len(), expected.len(), "and nothing else is bound");
     }
 
     /// The names a config file writes are the names the map prints —
