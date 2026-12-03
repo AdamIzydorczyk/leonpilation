@@ -125,6 +125,7 @@ flowchart TD
     end
     subgraph screens ["Flow screens"]
         FLOW["flow.rs"]
+        LEVEL_SCREENS["level_screens.rs"]
         MENU["menu/ — root menu.rs"]
         PICTURE["screens.rs"]
         ANSWERS["answers.rs"]
@@ -259,6 +260,13 @@ The seams that matter, as the code states them:
   is the map's MEMORY: the progress written at the run's edges and
   read back at a new process's start, and the lives a chapter starts
   on — the memory's shape itself stays `menu::Progress`.
+- `level_screens.rs` is the LEVEL's own screens — the pause plate, the
+  back-to-menu ask, the help board — stood up from that bundle's
+  `manifest.screens` with the frame-local placement law, and answered
+  by its records' own `key=` lines: the composition (`compose`), the
+  one answering table (`asked_by`), and the two state-table arms
+  (`opening_key`, `standing_key`) all live there; only the arms'
+  dispatch stays in `state_key`, with the window (2026-12-03).
 - `levels.rs` is the catalog (which levels exist, which one is the
   default); `assets.rs` loads one bundle into GPU textures behind the
   version gate; `level_build.rs` is the one classification pass that turns
@@ -303,6 +311,9 @@ stateDiagram-v2
     Menu --> Menu: an arrow the run has not reached or this engine has not built says so and keeps the map
     Menu --> Ended: a corner WYJSCIE lets go of the window
     TitleCard --> Playing: its beat runs out, or any fresh key
+    Playing --> LevelScreen: while the level is at its controls - F1 its help board, P its pause plate, Escape its back-to-menu ask (not the leaving word)
+    LevelScreen --> Playing: the record's own answering word - any key for the plate, N/n/Escape for the ask, Escape or F1 for the help; Left/Right turn the help pages to the numbers the record's own buttons name
+    LevelScreen --> Menu: the ask answered TAK (the record's T) - the map takes the run
     Playing --> Deflating: a life is spent
     Deflating --> Playing: the cut ends and lives remain
     Deflating --> Menu: the last life is spent - a framed run
@@ -573,6 +584,29 @@ How the chain is entered and walked, end to end:
   `DEFAULT_TITLE_BEAT` = 4.0 s, movable from a `--config` file) or on any
   fresh key; the level's tune starts with the card gone. A bundle with no
   card opens unframed.
+- **The level's own screens.** While a level is at its controls, its
+  OWN `.MNU` records can stand a screen in front of its window: `P` the
+  animated `PAUZA` plate, `F1` the `POMOC…` help board — page by page
+  through the pages that block defines, turned to the numbers its own
+  `next`/`prev` buttons carry — and `Escape` the `DOMENU` back-to-menu
+  ask INSTEAD of the leaving word (asked 2026-12-03; a bundle whose
+  records carry no such screen keeps the old word, and says so). The
+  screens are the level's, wholly: composed from that bundle's
+  `manifest.screens` and its `unclaimed/` art by the same frame-local
+  placement law as every other picture here — no measured constants —
+  and answered by one table (`level_screens::asked_by`) read off the
+  records' own `key=` lines, which composition checks line by line
+  against it. Like a title card, a screen borrows the WINDOW: `frame()`
+  presents the frozen world under its pictures and no fixed-step tick
+  runs. Unlike a title card, nothing touches the mixer: the level's tune
+  plays on behind the screen (asked the same day: "that functionality
+  shouldnt stop music in background"). Answered TAK, the ask hands the
+  run to the map by the same edge death's last life uses; answered
+  nie, or with the plate's wildcard key, the level plays again exactly
+  where it stopped. These three keys belong to `RunState::Playing`
+  alone — never over the title, a cut, a film or the map (asked the
+  same day), and the scripted verbs reach them never, so no measurement
+  has ever seen one.
 - **Death hands back.** A spent life deflates — the cut is the lion's own
   rows, and `sync_run_state` mirrors that fact into `Deflating`. Any
   fresh key is the state's named way out (the record's own `|K_ANY`) and
@@ -605,8 +639,9 @@ How the chain is entered and walked, end to end:
   window.
 - **The state table, once more.** `frame()` early-returns for every state
   that owns the window alone (`BootScreens`, `Menu`, `TitleCard`,
-  `LevelEnd` with a film): no input reaches the world, no physics runs,
-  the level is not drawn. `Playing`, `Deflating`, and `LevelEnd` without
+  `LevelScreen`, `LevelEnd` with a film): no input reaches the world, no
+  physics runs, the level is not drawn — a level screen draws the level
+  itself, frozen, under its pictures. `Playing`, `Deflating`, and `LevelEnd` without
   a film all fall through to the same fixed-step world — the deflation's
   frozen step and the ending's unhurried one are the step's own business,
   not extra loop states.

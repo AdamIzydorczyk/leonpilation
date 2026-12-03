@@ -486,8 +486,10 @@ Version 36 added the two halves of "cook what the game holds"
   nothing in the level names by, baked by the same packers into the same
   PNG form and listed in their own section. Separate from `sheets`
   because "a record names this" and "nothing names this" are different
-  facts, and that difference is exactly what a later version reads.
-  Nothing looks them up yet; carrying them is the point.
+  facts, and that difference is exactly what a later version reads. The
+  later version is here: `ll_game::level_screens` draws each level's
+  pause plate, back-to-menu ask and help pages from this section
+  (2026-12-03, docs/JOURNAL.md).
 - `tunes:` and the `boot`/`credits` film roles — media of no level, in
   the second kind of bundle: `screens/` (`crates/ll_cook/src/screens.rs`),
   which has no descriptor, no world and no `gameplay`, and names itself
@@ -506,8 +508,12 @@ is the reader and `crates/ll_cook/src/screens_def.rs` the pass; the level
 bundles carry their `PAUZA`/`DOMENU`/`POMOC…` pages (53 records — they
 exist only in the HD twins; the CD's containers hold none), the screens
 bundle the map, the option form, the asks and the portraits (13). All 66
-are carried, none interpreted beyond the copy; the engine's layout
-constants are checked against them (see §The shipped form, once).
+are carried; the levels' three screens each are read at play time —
+`ll_game::level_screens` interprets their composition and keys into the
+screens that stand over the level (2026-12-03, docs/architecture.md
+§The level's own screens) — and nothing beyond that is interpreted past
+the copy; the engine's layout constants are checked against them (see
+§The shipped form, once).
 
 Version discipline:
 

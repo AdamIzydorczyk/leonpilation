@@ -10,6 +10,67 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — the level's own three screens: help, pause, the ask
+
+Asked with six pictures from the original: "during play level on press
+F1 should appears pomoc/help board (pages switch with arrows in left
+down corner), on press P should appears animated red pause title and
+game should stop, on press esc should appears yellow titles with
+question that back to menu, all assets to it seems be now in unclaimed
+dir… only during play level, not when movies/animation are playing or
+title is showing", then one comment: "that functionality shouldnt stop
+music in background". Every level carries its own — junction three help
+pages, zaria-01 two, ena2 one — and the feature is data-driven per
+block, with no `ll_game` knowledge of any level.
+
+The records answer all of it. Read from the raw `.MNU` text in
+`data/original/hd/ETAPY` and the shipped `manifest.screens`: a
+`button=x,y,<file>,<arg>` arg is the TARGET PAGE ordinal (zaria-01 p1
+`next→2, prev→2`; junction p1 `next→2, prev→3`, p3 `next→1` — the wrap
+is written out page by page, never invented); the `;T||t`, `;N||n`,
+`;Esc` comment lines name the ask's own keys; `key=27,0` closes the
+help; `key=0,1` is the wildcard, the same any-key exit a deflation's
+record names for itself (`A_DEAD(33)=|K_ANY`); 587/589 ride the
+`prev`/`next` buttons, and the measured key codes across all fourteen
+bundles match the engine's bridge exactly — composition cross-checks
+every `key=` line against the answering table at stand-up and warns on
+a record the table would answer differently. The pictures stand by the
+frame-local law alone (`entry − frame.source_anchor`) — the pause plate
+at (116,86), the words at the places its own anchors state — and the
+help `background=` names the block's own 320×200 board; for junction
+that name is its own background LAYER, read as the whole plane. Two
+readings are labeled reconstructions in the code, since "the .MNU
+selector state machines are a CD hole" (the reference build's own words)
+and no source names the unit: the `anime` arg counted in ticks of the
+original's 50 ms engine clock, and the plate cycling all 41 frames.
+`cursor=` and `palette=` are passed over, said why.
+
+The run shape: a new `RunState::LevelScreen` stands only from
+`RunState::Playing`'s state-table arm — the three keys (F1, P; Esc
+becomes the ask instead of the leaving word, only while the records can
+read it) exist nowhere else; the frame presents the frozen world under
+the record's pictures, exactly as a title card borrows the window, so
+no fixed-step tick runs — while the tune plays ON: the ask the user
+added, and the one way the screen shape deliberately differs from the
+card's (nothing touches the mixer; `tak` still stops the tune, because
+that answer takes the run to the map by the edge death's last life
+uses). The scripted verbs are state-keyed and never reach these
+screens, so no measurement, golden or accept recipe has ever seen one.
+
+Evidence: seven tests in `level_screens` — composition positions from
+the shipped records, page targets and wraps per block, the key bridge
+against every shipped `key=` line (66+ lines seen), one answering table
+for all three screens, and in-process pins that the real `frame()`
+never steps the fixed step while a plate stands and that `tak` hands
+the run to the map. The full gate: clippy clean, whole suite green,
+goldens byte-identical, `accept.sh` all recipes with clean cooks; the
+size ratchet re-recorded — the new module and the state tables' few
+lines are the reviewed growth (assets.rs and state_key came back
+SMALLER by splitting their handling to the owning module). The law as
+shipped is docs/architecture.md §The level's own screens; the roadmap's
+"stays unclaimed" line closed with it. Window-verified feel stays
+human: `cargo run -q -p ll_game -- --level zaria-01`, press F1, P, Esc.
+
 ## 2026-12-03 — the screens bundle read at play time, and the 66 `.MNU` records read at all
 
 The ask carried the deferred next-version work (docs/roadmap/v0.3-0.9.md
