@@ -236,7 +236,8 @@ press/retrospective pieces give routes only in passing [13][21][26].
 Its chapter headings are exactly the record names this repository
 carries — ZARIA I, ZARIA II, ENA I, ENA II, LONA, SADES, KADMAR,
 KADMAR II, RAN, KARA, TUNGA, TUNGA II — twelve, in the records' own
-numbering. ⚔ It therefore settles the naming conflict of §3 and §8.2:
+numbering. ⚔ It therefore settles the naming conflict the World
+structure and Conflicts sections both record:
 the "Zaria, Lona, Ran, Tunga" database prose is a corruption, and the
 eGildia titles (*Pierwsze Kroki* etc.) are the levels' display names,
 not their chapters' [26].
