@@ -343,7 +343,7 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("keymap.ALL_ACTIONS", "the whole-action list the key laws are checked against"),
     ("menu.BACK_W", "the island map's authored picture size — the record's own size, not a magnitude"),
     ("menu.BACK_H", "the island map's authored picture size — the record's own size, not a magnitude"),
-    ("menu.CORNERS", "the corners the map shows — a list of choices, not a magnitude"),
+    ("menu/entries.CORNERS", "the corners the map shows — a list of choices, not a magnitude"),
     ("menu.FALLBACK_ARROW_SPOTS", "the places name labels fall back to when a chapter record is not"),
     ("menu.FALLBACK_WORD_SPOTS", "the places corner words fall back to when their records are not"),
     ("menu.INVITATION", "the invitation word, exactly as the map writes it"),

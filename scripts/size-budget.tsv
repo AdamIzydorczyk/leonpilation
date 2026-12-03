@@ -64,7 +64,8 @@ crates/ll_game/src/lion.rs	3337	74	29
 crates/ll_game/src/lion/tests.rs	2717	79	16
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/mechanics.rs	1422	42	8
-crates/ll_game/src/menu.rs	1760	70	14
+crates/ll_game/src/menu/entries.rs	600	39	4
+crates/ll_game/src/menu.rs	1200	70	14
 crates/ll_game/src/playback.rs	584	29	9
 crates/ll_game/src/powerups.rs	775	61	6
 crates/ll_game/src/present.rs	2118	114	32
