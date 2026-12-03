@@ -147,15 +147,19 @@ pub struct Art {
     pub pointer: Option<Composed>,
 }
 
-/// The one authored art the screens carry: `art/authored/`'s PNG for
-/// the fifth row's label, the word the block has no record for. The
-/// owner authored it (2026-12-02, over the OPCJE screen: "here is
-/// tekst for option WSZYSTKO, find way to convert it to png without
-/// background"); it is repository content, tracked and recorded in
-/// docs/provenance.md, never cooked. The root is the working directory,
-/// the same in-repo default `config/` and `assets_cooked/` are, and a
-/// game run from elsewhere simply shows the sheet's word instead.
-pub const AUTHORED_LABEL_ROOT: &str = "art/authored";
+/// The one authored art the screens carry: the PNG for the fifth row's
+/// label, the word the block has no record for. The owner authored it
+/// (2026-12-02, over the OPCJE screen: "here is tekst for option
+/// WSZYSTKO, find way to convert it to png without background"); it is
+/// repository content, tracked and recorded in docs/provenance.md, never
+/// cooked — but it is carried where the game reaches it: inside the
+/// screens bundle, `assets_cooked/screens/authored/`, listed by that
+/// bundle's manifest (`authored:`) and left byte-for-byte by the cook
+/// (see `ll_cook::screens::bake_authored` and `manifest::AuthoredArt`).
+/// The root is the working directory, the same in-repo default
+/// `config/` and `assets_cooked/` are, and a game run from elsewhere
+/// simply shows the sheet's word instead.
+pub const AUTHORED_LABEL_ROOT: &str = "assets_cooked/screens/authored";
 /// Which row is the engine's own — the one the form spells no label
 /// for. [`AUTHORED_LABELS`] names its rows by this index.
 pub const ENGINE_ROW: usize = 4;

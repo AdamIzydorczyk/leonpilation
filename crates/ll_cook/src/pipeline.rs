@@ -17,6 +17,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use crate::unclaimed;
 use ll_format::llrs::Container;
 use ll_format::{blk, des, is, modmusic, mov, pal, pcm, pcx, plt, seq, wav};
 
@@ -61,6 +62,9 @@ pub struct CookSummary {
     pub dir: PathBuf,
     pub layers: usize,
     pub sheets: usize,
+    /// The pictures the level's own blocks carry that no record names
+    /// (`unclaimed::bake`) — counted in the summary like every other pass.
+    pub unclaimed: usize,
     pub animations: usize,
     pub objects: usize,
     pub polylines: usize,
@@ -228,6 +232,12 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
             );
         }
     }
+
+    // The pictures the level's own blocks carry that nothing in the level
+    // names — the interface art every chapter repeats inside itself and
+    // the art of animals the shipped levels never place. Carried, listed
+    // separately, and looked up by nothing today (unclaimed.rs).
+    summary.unclaimed = unclaimed::bake(opts, &level_dir, &etapy_cd, &anim_cd, &palette, &mut manifest)?;
 
     let ron = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
         .map_err(|e| CookError::Format { what: "manifest".into(), message: e.to_string() })?;
@@ -425,11 +435,11 @@ fn bake_layers(
     Ok(world)
 }
 
-fn pal_rgb(p: &pal::Palette) -> Vec<[u8; 3]> {
+pub(crate) fn pal_rgb(p: &pal::Palette) -> Vec<[u8; 3]> {
     p.rgb.to_vec()
 }
 
-fn bake_rgba(indices: &[u8], mask: Option<&[u8]>, palette: &[[u8; 3]]) -> Vec<u8> {
+pub(crate) fn bake_rgba(indices: &[u8], mask: Option<&[u8]>, palette: &[[u8; 3]]) -> Vec<u8> {
     let mut out = vec![0u8; indices.len() * 4];
     for (i, &idx) in indices.iter().enumerate() {
         if mask.is_some_and(|m| m[i] == 0) {
@@ -441,7 +451,7 @@ fn bake_rgba(indices: &[u8], mask: Option<&[u8]>, palette: &[[u8; 3]]) -> Vec<u8
     out
 }
 
-fn write_png(path: &Path, w: usize, h: usize, rgba: &[u8]) -> Result<(), CookError> {
+pub(crate) fn write_png(path: &Path, w: usize, h: usize, rgba: &[u8]) -> Result<(), CookError> {
     std::fs::create_dir_all(path.parent().unwrap_or(path))
         .map_err(|e| CookError::Io { path: path.parent().unwrap_or(path).display().to_string(), source: e })?;
     image::save_buffer_with_format(path, rgba, w as u32, h as u32, image::ColorType::Rgba8, image::ImageFormat::Png)

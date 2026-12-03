@@ -316,7 +316,8 @@ pub(crate) struct ScreenPaint {
     /// sheet spells the labels at `menu::OPTION_ROWS` instead.
     pub(crate) form: Option<Paint>,
     pub(crate) options: Vec<Paint>,
-    /// The authored label for the row no record spells (`art/authored/`),
+    /// The authored label for the row no record spells (the screens
+    /// bundle's `authored/`),
     /// standing at the label column's edge, `menu::OPTION_LABEL_EDGE` —
     /// where the sheet's word would NOT be, for the form right-aligns
     /// its labels and the authored one follows it.

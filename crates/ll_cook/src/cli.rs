@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use crate::cook;
 use crate::pipeline;
+use crate::screens;
 use anyhow::{Context, Result};
 use clap::Parser;
 use ll_format::{des, llrs, mov, pal, pcm, pcx, plt, seq};
@@ -59,6 +60,21 @@ enum Cli {
         #[arg(long, default_value = "assets_cooked/bake_laws.ron")]
         bake_laws: PathBuf,
     },
+    /// Cook the game's own screens — the map's art, the credits portraits,
+    /// the tunes and films that belong to no level — into one bundle
+    /// (`screens/manifest.ron`). No level, no descriptor: see `screens.rs`.
+    Screens {
+        /// Directory holding the original CD containers (ANIMACJE, ETAPY, SOUND, …).
+        #[arg(long)]
+        data: PathBuf,
+        /// The original game's tree (`LEO/`), for the films and the sound
+        /// archive when `--data` does not hold them. Omit for no disc.
+        #[arg(long)]
+        reference: Option<PathBuf>,
+        /// Output directory for the cooked bundle.
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// Write every named record of a container into its own file, with a
     /// MANIFEST.ron recording the original, its SHA-256, and what each
     /// record is. With `--slice`, write ONE record (or one inside an
@@ -106,6 +122,9 @@ pub fn run() -> i32 {
             &bake_laws,
         ),
         Cli::Extract { container, out, slice } => extract_cmd(&container, &out, &slice),
+        Cli::Screens { data, reference, out } => {
+            screens_cmd(&data, reference.as_deref().unwrap_or(std::path::Path::new("")), &out)
+        }
     };
     match result {
         Ok(()) => 0,
@@ -125,17 +144,34 @@ fn cook_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path, level: 
     let summary = pipeline::run(&pipeline::CookOptions { data, originals, reference, out, level, laws: &laws })
         .map_err(|e| anyhow::anyhow!("{e:#}"))?;
     println!(
-        "cooked {} (layers={} sheets={} animations={} objects={} polylines={} regions={} \
+        "cooked {} (layers={} sheets={} unclaimed={} animations={} objects={} polylines={} regions={} \
          walls={} sounds={})",
         summary.dir.display(),
         summary.layers,
         summary.sheets,
+        summary.unclaimed,
         summary.animations,
         summary.objects,
         summary.polylines,
         summary.regions,
         summary.walls,
         summary.sounds,
+    );
+    Ok(())
+}
+
+/// Cook the game's own screens: the map's art, the credits portraits, the
+/// tunes and films that belong to no level (`screens.rs`).
+fn screens_cmd(data: &Path, reference: &Path, out: &Path) -> Result<()> {
+    let summary =
+        screens::run(&screens::ScreensOptions { data, reference, out }).map_err(|e| anyhow::anyhow!("{e:#}"))?;
+    println!(
+        "cooked {} (sheets={} tunes={} films={} authored={})",
+        summary.dir.display(),
+        summary.sheets,
+        summary.tunes,
+        summary.films,
+        summary.authored,
     );
     Ok(())
 }

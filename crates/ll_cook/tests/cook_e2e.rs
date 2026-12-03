@@ -866,3 +866,39 @@ fn an_animation_cell_that_declares_no_shape_is_an_art_hole() {
         );
     }
 }
+
+/// Every level's own block carries the game's interface art — `PAUZA` (the
+/// pause word, thirty frames of it), `TAK`/`NIE`, `POWROT`, `NEXT`/`PREV`,
+/// `MOUSE`, the `POMOC##` help words, the `ANIM0x` frames and the
+/// `BACK.PCX` island — and no descriptor, script or placement list ever
+/// asks for one of them by name. The original keeps a copy inside every
+/// level rather than in a shared archive, so a level's bundle carries its
+/// own. The user asked for exactly this on 2026-12-03 ("cook EVERY asset
+/// in game, used and non used"); what the pass owes is pinned here: the
+/// art is carried, the art a record DOES reach by is never doubled under a
+/// second name, and every picture a manifest names decodes at the size it
+/// states.
+#[test]
+fn the_level_carries_the_interface_art_its_own_block_repeats() {
+    let Some((m, dir)) = cooked("ZARIA.01") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let carried: std::collections::BTreeSet<&str> = m.unclaimed.iter().map(|s| s.name.as_str()).collect();
+    for asked in ["pauza", "tak", "nie", "powrot", "next", "prev", "mouse", "back", "anim00", "pomoc00"] {
+        assert!(carried.contains(asked), "the level's own block carries {asked}, so the bundle carries it too");
+    }
+    let named: std::collections::BTreeSet<&str> =
+        m.sheets.iter().map(|s| s.name.as_str()).chain(m.layers.iter().map(|l| l.name.as_str())).collect();
+    for sheet in &m.unclaimed {
+        assert!(!named.contains(sheet.name.as_str()), "{} stands once in the bundle, not twice", sheet.name);
+        let img = image::open(dir.join(&sheet.png))
+            .unwrap_or_else(|e| panic!("{}: the sheet the manifest names decodes: {e}", sheet.name));
+        assert_eq!(
+            (img.width(), img.height()),
+            (sheet.size.w, sheet.size.h),
+            "{}: the size the manifest states is the picture's size",
+            sheet.name
+        );
+    }
+}

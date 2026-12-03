@@ -167,8 +167,9 @@ fn read_options(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art) {
     art.options = Some((pcx_rgba(&img), img.width, img.height));
 }
 
-/// The options' authored labels, read from `art/authored/` beside the
-/// rest of the screen's words: one entry per OPTION ROW (the vector a
+/// The options' authored labels, read from the screens bundle's
+/// `authored/` beside the rest of the screen's words: one entry per
+/// OPTION ROW (the vector a
 /// drawer indexes by row, `None` on every row the repository authors
 /// nothing for and on any row whose file is not — that row then speaks
 /// with the sheet's words, as everywhere a picture is not).
@@ -402,7 +403,7 @@ mod tests {
     #[test]
     fn the_authored_label_reads_for_the_row_that_asks_it() {
         let mut art = Art::default();
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../art/authored");
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/screens/authored");
         read_authored_at(&root, &mut art);
         assert_eq!(art.options_labels.len(), OPTION_ITEMS.len(), "one entry per option row");
         for (row, read) in art.options_labels.iter().enumerate() {

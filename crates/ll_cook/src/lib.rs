@@ -17,5 +17,8 @@ pub mod cook;
 pub mod extract;
 pub mod manifest;
 pub mod objects;
+pub mod pictures;
 pub mod pipeline;
+pub mod screens;
 pub mod sha256;
+pub mod unclaimed;

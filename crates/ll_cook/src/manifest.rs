@@ -56,7 +56,21 @@ use serde::{Deserialize, Serialize};
 /// below the picture. Every field carries the engine's shipped default, so a
 /// level that says nothing runs exactly as it always did — and a run's numbers
 /// are data either way.
-pub const FORMAT_VERSION: u32 = 35;
+/// 36: `manifest.unclaimed` — the pictures the level's own `ETAPY` and
+/// `ANIMACJE` blocks carry that NOTHING in the level names (see
+/// [`Manifest::unclaimed`]). Found by measuring every record in every
+/// block on 2026-12-03, at the user's ask to cook what the game holds
+/// whether it uses it or not: the pause/help/yes-no/cursor art every
+/// level block repeats, and the art of animals and states the shipped
+/// levels never place. Baked the same way as every other sheet, listed
+/// separately, and looked up by nothing today. The same version adds the
+/// second kind of bundle — the game's own screens (`screens.rs`): the
+/// `ANIMACJE/MENU` map art, the `ETAPY/CHEATS` portraits, the two tunes
+/// no level names (`manifest.tunes`), and the boot and credits films —
+/// and `manifest.authored`, the pictures this repository drew itself and
+/// now carries inside the bundle that uses them instead of beside the
+/// sources.
+pub const FORMAT_VERSION: u32 = 36;
 
 /// How a level runs the engine's generic machines — the law a level authors
 /// about ITSELF (docs/archive/REFACTOR-PLAN.md P4). Until now these were engine
@@ -602,6 +616,16 @@ pub struct MusicTrack {
 /// build does not reach.
 pub const FILM_LEVEL_END: &str = "level_end";
 pub const FILM_GAME_END: &str = "game_end";
+/// The launch's own screens, in the order a boot walks them: the company
+/// logo, the rights screen, the intro (`LOGO.IS`, `PRAWA.IS`,
+/// `INTRO_P.IS`). The user set that order for this engine on 2026-12-02,
+/// and it is the order the original boots in (`menu::chain`). They belong
+/// to the game, not to a level, so they ride the screens bundle and no
+/// other.
+pub const FILM_BOOT: &str = "boot";
+/// The credits film the map's `autorzy` corner asks for (`AUTORZY.IS`) —
+/// the authored scroll of names, played as a film (2026-12-02).
+pub const FILM_CREDITS: &str = "credits";
 
 /// The level's green title card, shown before play as the original shows
 /// it (the user, 2026-11-30: "at begginig should be green titles with
@@ -615,6 +639,19 @@ pub const FILM_GAME_END: &str = "game_end";
 pub struct TitleCard {
     pub name: String,
     pub png: String,
+}
+
+/// A picture this repository drew itself — the one part of a bundle that
+/// is not a cook's output. It lives in the bundle beside the art it joins
+/// (`authored/`), is listed here with its SHA-256 so a change is visible
+/// in the manifest rather than assumed, and the cook leaves the bytes
+/// alone. This is how the repository's own drawings reach the player:
+/// through the same bundle and the same contract as everything else.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AuthoredArt {
+    pub name: String,
+    pub file: String,
+    pub sha256: String,
 }
 
 /// One cutscene film carried by the bundle: the `.IS` bytes verbatim
@@ -934,6 +971,43 @@ pub struct Manifest {
     /// block carries. A level that carries none is `None`.
     #[serde(default)]
     pub title: Option<TitleCard>,
+    /// The pictures this level's own containers carry that no record of
+    /// the level names. Two kinds, and both are the shipped data's own
+    /// holdings, measured record by record on 2026-12-03:
+    ///
+    /// - the interface art every level block repeats — `PAUZA.SEQ` (the
+    ///   pause screen), `TAK`/`NIE` (yes/no), `POWROT` (back),
+    ///   `MOUSE.SEQ` (the pointer), the `POMOC##` help words, the
+    ///   `ANIM0x` frames and the `BACK.PCX` plate. The original ships
+    ///   them inside every level's `ETAPY` block, so they belong to that
+    ///   level's copy, not to a shared archive;
+    /// - the art of animals, states and screens the shipped levels never
+    ///   place — `ANIMACJE` leaf records no `.MOV` and no placement list
+    ///   reaches, and pictures like KADMAR2's `M##.PCX`.
+    ///
+    /// They are baked by the same bakers into the same PNG form and
+    /// listed here rather than in [`Manifest::sheets`] because a sheet
+    /// named by a record and a sheet named by nothing are not the same
+    /// fact, and the difference is what a later version reads: a pause
+    /// screen drawn from `unclaimed` is drawn from the level's own art.
+    /// Nothing looks them up today.
+    #[serde(default)]
+    pub unclaimed: Vec<SpriteSheet>,
+    /// Music this bundle carries that is neither a level's own track
+    /// ([`Manifest::music`]) nor the lost-life tune ([`Manifest::death_music`]).
+    /// Today: the two tunes the SOUND archive holds for the game's own
+    /// screens and no level descriptor names — `MAPKA.MOD`, the tune the
+    /// map plays, and `LOOSER.MOD`, the tune the loser screen plays
+    /// (measured 2026-12-03: every other module in the archive is named
+    /// by some level's `muzyka=` or by the `bake_laws` death-tune table).
+    #[serde(default)]
+    pub tunes: Vec<MusicTrack>,
+    /// Art this repository authored rather than cooked — the one part of a
+    /// bundle that is not the cook's output. The cook lists it, hashes it,
+    /// and never rewrites it; the game reads it through this manifest like
+    /// any other picture (see [`AuthoredArt`]).
+    #[serde(default)]
+    pub authored: Vec<AuthoredArt>,
     /// How this level runs the engine's machines (see [`Gameplay`]): always
     /// cooked — a level that authors nothing still gets the engine's shipped
     /// defaults recorded, so what a run runs by is data, and the game's engine
@@ -967,6 +1041,9 @@ impl Manifest {
             death_music: None,
             films: Vec::new(),
             title: None,
+            unclaimed: Vec::new(),
+            tunes: Vec::new(),
+            authored: Vec::new(),
             gameplay: Gameplay::default(),
         }
     }
