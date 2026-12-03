@@ -1,0 +1,433 @@
+# old -> new commit map for the path-rename rewrite (2026-12-03)
+
+# `git filter-repo --force --path-rename …`, thirty-nine pairs: every
+# path that history still spelled the old way while its bytes stood under
+# their current names. Thirty-seven are pictures in the ZARIA.01 bundle
+# written under a bare record stem (`sheets/k1.png`) before the cook
+# learned to qualify a sheet by the class that owns it
+# (`sheets/kamien_k1.png`); one is the label this repository authored,
+# moved out of `art/authored/` into the bundle that shows it. No blob,
+# message or date was touched.
+#
+# WHAT IT BROKE, recorded here because the next rewrite should not repeat
+# it: at the staged bundle's commit the ZARIA.01 tree held 83 sheets, 36
+# of them already spelled with their class, so those 36 rename pairs
+# collided IN HEAD — the old spelling and the new one named files in the
+# same tree. filter-repo resolved each collision by keeping the old
+# spelling, and HEAD came back 36 files short of what its own manifest
+# asked for: the shipped level would not open. The run printed its own
+# HEAD-tree digest before and after, the digests differed, and the
+# reading of that signal was wrong. Repaired by re-cooking the thirteen
+# targets (build[assets]: restore the zaria-01 sheets the rename rewrite
+# dropped, d444f35); the history that followed the pairs is sound — the
+# old spellings survive only in the commits that named them, the current
+# spellings stand everywhere they are asked for.
+#
+# The rows are the 401 commits that existed when the rewrite ran, paired
+# on index and checked on date and subject. The repair commit came after
+# and has no old SHA: it is named above.
+# Columns: old SHA, new SHA, subject.
+
+
+
+1ccebdaec376db3e7f48171a1711dab5212579e8	e632f704c22deb2061fbffa1f23f3cfdd0db335e	docs[docs]: every original record, where it came from, what reads it
+8c9ae612073c35a85068d1557c797883ff1d65d1	c11a2d60d01715bc1fa375d3290d9333e2c3b473	test[cook]: a level carries the pictures its own screens name
+9492fe122601a882254343336f7d4c8b462c8db6	e3f7ee49db42279cd628274675d5f9ab28c7d610	build[assets]: stage the unclaimed art and the screens the game keeps
+78528cf8de94fd5520dd0bc434cd437953ae7ead	afde789299b9b80e6dcaaf22f201322a54c9b376	feat[cook]: carry the art no level names and the media of no level
+66d663bce0e9c3be6300192c758bb2b029c9e9f1	429ac40f5a58912104c6556667ad7adf3a15280b	docs[docs]: the pack number, and what a duplicated film really costs
+0dc2c0048d4831fcf361d157eefb334f68739191	55dcf742ff313f07381e49db506f20c17bb79604	docs[docs]: what the media holds, and what every level's cook says
+b65a66c43ef54c019537267aebd4b6e4af3c124f	100d55b424aae631908c8b4910f4009203e74747	build[assets]: cook every level the records carry
+49c7a985ff6ef180fe31e8ad18f35936ad86aab7	ec49b7371dd9cbec95eb2d99edf70d81736e9588	fix[cook]: read what the records leave empty, and every level cooks
+294d78c3747bf3e28a53c95d27139ba89ecee01f	a45bf9bc457cdcb073a3c45053f830577c81a7d9	docs[docs]: name the module each menu law stands in
+409601ffa195bdadac69f31c94df76c208acfa59	a599339b34549e7d0476f3120a78365760dbd1a4	fix[game][menu]: the pictureless corner label blinks when chosen
+cbe367616a912298a2373247c593cda08588e302	65e31c203b3be9ac98fc30a636fd9aa5e132655d	refactor[game][records]: one word-frame law reads both word readers
+ef9bb54c56b5dfb02c6529e546d31fef9505679f	3447d62956b665fb3c13fcf1f6579ce7014555b7	refactor[game][menu]: one named cue answers the word drawers
+4f5dbedd36e546bec45e08eee58ff46266f9e880	714c44966d5b424699439ae7719045435e4f7e9f	refactor[game][flow]: the map's memory stands in the map_memory module
+0e58f20469da96551f6bef1c40adb25bfc9a3324	696e6c5a07ea81518ac36299d4c53ae4fe18b3fb	refactor[game][flow]: the answering law stands in the answers module
+5974634e572f31a57937383792045a3dbf7eaee3	4456066c20c6b2f7c933bafb194dcdcf9cda187f	refactor[game][flow]: the screens picture stands in the screens module
+eb768417cdb31781b6bef41e573310e66a8c3b5b	7b31b52e9b1359e68485b027f8dcc48a463cc066	refactor[game][menu]: the readers stand in menu/records
+90d6a9c89cda0755697bc665c01f5f21c10bf4e2	a8ef8a27e1b1ca093567c5bb2a91ab6a6db0d9a7	refactor[game][menu]: the layout law stands in menu/laws
+b23a57344470cbe911bafb9f22696c4bad9145c6	7803eb61cf75c76989ecd7009157d65b4a04485b	refactor[game][menu]: the map's model stands in menu/entries
+bb03da559835d9cef533a01d40a6c63c354b7ef2	47afd1517948d758065d378d1aee503963e25d5a	test[game][menu]: pin the hit rectangles to what the drawer stands
+c547f3ffdbb43b5e2e8534ea31b122ac20f93632	0a49ff74c43d55d747dd19fe444cb610555c01b6	test[game][menu]: pin paint-preparation order and the once-law
+521ced899450dd8bfbbbd824d0b09c497794a73a	7e4110713f6e44a2b779871765642ec4f1e6d305	feat[game][render]: name the zero TexId a placeholder picture can hold
+d3f9aa5f837d16eb2019a7a8e04767cc7563be12	088a0e06e4eba31d6b0d699d92edfbb9b9bdab5b	test[game][menu]: pin the cursor walk and state-not-cursor law
+fc14667e8de89f0a7135dcebb2d18974174fd568	c504c180faf141cf17b9596cdddc848ff1e24edf	docs[game]: plan the menu's structure work, carried in as owed
+42fbd4716abdad0f1dfe6630fb2b537b4aa2d76b	5761ff5d737b3c436ccc57a70cd5b677e8e8d2ca	fix[game]: the fifth label is sized to the form's lettering
+fbc79aa9d77e7c3d8fd983a7850d177299789342	b0b1b27d38311033733fc6545409765066e2cade	feat[game]: the fifth label is the human's word, colon from itself
+cace2230eea590ba8b94b85d75220e4f54fd1553	190af585c412a3c30420ec64ebb76c11e6760ff7	feat[game]: a film answers space, enter, escape — and only those
+77b37d62681e5ab14c3c7a90a5c5b921c152e38b	bda2cc194f85fe6d36221df0ad7273aa572787dd	fix[game]: options rows move only on ask; fifth row reads tak/nie
+c23d2ed4f209f88000afe27775999808c22f37b3	c88a09da50a90c7429af4ebcca458b86fb3abda7	feat[game]: the opcje screen is the form's, the credits a film
+ef7f40e3f1e1f26a3dcdf6a903dd9c3b64691823	e294dd81317ec4bc9995c5fd4edbfdeecdacb6b0	feat[game]: the map stands the reached arrows, unlock-all the rest
+75b7d722b607d653b69f830f5f8503aead76ac45	6eecff7dc491a4fb7ec1adfde13acf35a1c61d75	feat[game]: the map's title stands over its arrows
+7a75392308431f4cb3d2869b49763ea7a4c4b60f	6776008da5fc5afc015721fa81c998e633756f77	feat[game]: the map remembers across runs, and lives carry on
+c9c015c03fb0ecc083ac3d642b73a6a2538f0140	c2855d372d3fa195f6c35f90e2c636ffe33fdec8	feat[game]: the unlock-all word silences the invitation
+374584bd96b23c239afa60d341c6d5eac811c4de	df94878dc53cb1b35421b34c99b898fd4dbbfe34	feat[game]: the map rests on arrows only, and the press is a move
+f4cc6f0c5492bd359a6f2c75e53f067460329cce	c900cad1fbe22483857fabdfca0e702262563f4c	feat[game]: the map stands every chapter, and its corners answer
+e534371927cbfdcf46560fe94ffadf8457ca65da	4607b77c36221cfe0c4860188937d064785daea1	feat[game]: the map keeps its arrow red, and the boot films speak
+0e84d82ddc7f405b743f539b266ffde55fa0eb5f	c026cf2590ccd4fb7143f0aeb6c321e267aca467	feat[game]: the map presses what is asked and names its chapter
+59fe5ab5f861f9b4de27d3d82f7f89b438f907b0	1e8713901e204420ec23b78e5b8b0d568ddddfd1	feat[game]: the map places itself and answers the mouse too
+54ca028281eef131de68a6fc82cb161fa25d9727	61e9a23fdcd777db91c1eb4bf63dd922e5911041	feat[game]: the menu is the game's own map of arrows and corners
+7d87a22dab8812aff8de54ca9c20eb3a48809471	05815da3e2e61e4d832c36336b6c375230d8c5c6	docs[repo]: the journal entry for the two gesture counts and --give
+fef2bfc26fc38c4fc03c1cf6ed112a6ca18a49f5	72a243ab496706f62919955241d35e3f4194bce6	fix[harness]: apply --give in the level's own load, not before it
+db5607270222d4afc54d51e542a18126e1c3f10e	41e6052535d66f2898bc3f79a011346c9e9baad3	fix[game][thrown]: keep a throw's gesture id off the lion's swing ids
+0f3e16c3d54ba22dc905f5db128ab400cc333c0c	5b12c40243ba9f42ee66c6479877a156908019ca	docs[repo]: drop the cook recipe from the README front page
+849be2fa2d93ffef362c8f79f31552649bff56af	3759dfea1e4ff754767092019103a1b339326338	docs[repo]: the game is 1996, and its whole twelve levels are the scope
+788d6d41d0370a6113e760bcee3233f3e95b766d	87a4409c36b8732f3c63abe993e41dd4198016e9	chore[repo]: the project is leonpilation - titles and self-naming
+71893446d85edbbd209cd4fe17c70ddd384331b1	c59518f4a195bf897d3db383e67ef6e1503cea47	docs[repo][git]: a preservation line per version, and v0.1 on one
+9adf31ea982dd80eb45a2534b1b89dec2d1a0dfc	b91ed819f1e838fd1cff5f517c85417978566685	feat[game][zaria-01]: hold the lion off a bird, one bite per attack
+561fc0877bae266787b60b7cb7707bdefdf20128	710710fe32a7a1ad5b203a1f53c8382f290b1f67	docs[repo]: architecture, reconciled with the tree again
+e2886f3228fc976ca0e13db5c91a7b3981c19f36	c76f42a09ce2ec1ac84199132ae5230d79ea4948	docs[harness]: the ratchet sample and allow-list, current again
+e6c6cd5b1436472c247ecdb04f5beebd664d618a	05ddfca0763ef15bfce434513a39e525f6a1a983	chore[harness]: the properties module's rows, grown by its tests
+1b24adbcfb004a51e4a828827303a20413ae19de	5a74eeac942455400ff34cc0f441b9e08fc15eb6	docs[repo]: the properties law, the reversed law, and its why
+cc79011495d32d06c732c024041f44f6802bcf87	aa3cf6ee44b741347f89a9dcd51a92648d7b1918	feat[game]: the shipped properties files, pinned to the code
+91379631787e9b239e647e2eae65bd702d889f21	2691d136f8d0bf47daa4b7f9a672bbf0bffa2913	feat[game]: one table names every property, resolved per level
+b6047b859a2993e8097c95ddedbbeb5ee6bd255d	f38f26716411eca64bae4d6311fe7de5789a5c39	docs[repo]: the formatter, and why this width
+7b8b01c4c929b0fac6ffe333136167ff21b712a4	9607d2ef86c3420b9a8f0d9810c8f7c3fcb8cf78	chore[harness]: the format check joins the accept gate
+4cb264ce6c8980ce46c530c0ea05aeeba8ee9f17	59d85e85fee66a7e656b544a57eef6cdac553121	chore[repo]: rustfmt, with the style pinned in rustfmt.toml
+be0563aae9f732de0d1e392588ad6c4fed2da999	4f904757edfe07f30760b8a444cf29deca8f9dea	docs[repo]: the structure plan is finished and removed
+fcc8421510d963a4021a63c9e9e1161176778f72	30686cc02842f7724d92176f934407776a1a166c	docs[repo]: the leftovers have a home
+1af71b65cae7e1b87cce1f4241b75e9cf881fac7	21f84845bc43cf73b7d00c93c0fc3720b2c50af7	docs[repo]: the declined structure decisions, with their triggers
+796c61f0cddbca0fb516fc6cac0a0c8ce871294e	56fbe97c203a299196560299b901aaab7f67ea33	docs[repo]: the structure plan's measured outcome
+10521fadc61d136febfa633ee0791aca703e3df3	fb97ce080846a5e6470f4decb3addc6aa16da7d5	chore[repo]: the length lint is on, with one shared budget
+7dccfc663acb53956181de0926864a6bc3bd4091	4f4c68823ef498841be529b22985e8a0f6a71302	chore[harness]: citations must resolve
+fc4c7452023b9aef16efa5c373259006395d301e	e9ba4f366f87ed98aacaecf0e61d7446eaac49da	chore[harness]: a size ratchet in the accept harness
+8476111bbed69dab592d48e0e898f207099646ec	68364dd473b7a35b01e5ff58a34739c9e350aeab	docs[cook]: why the cooked tree keeps aliased art
+a9e2ad7fab98e4589a6b0469e7bb2cdf23437728	8f751e1cd5893ad3684aa60396813fead59340a6	docs[repo]: the roadmap splits by version
+02c5f3f9eb706353b38617fbacccc8273abd2a0d	6f97f6ab14fc038fad2ef4efc0ec47d2a360793d	test[game][levels]: the catalog's order is the authored order
+32a2e8d9fe4f043a46a53507927b4b05fca82d27	1aa8b1a9a4f43decdfbc77abfa88e180de710057	fix[game][levels]: the level chain follows the slug, not the spelling
+fb2ff26ccdf248e54f5f6d819f9cf5328dc453c3	3995a8d253ccc67eb2fd8055e6be16ca4feb3bc0	test[game][levels]: the catalog matches the bundles it lists
+c12a6393639c57b03b36eff85ebb2c4a382fa1ef	48999cca3e5d8e90d5967ce10905f2d4a6fc7e93	docs[repo]: tick E2 - the lion's step is a dispatch
+9deef78e94be795a42d21b6b8a14314568675cab	94668ef6eb140707760d2693eaf5f7456f045b6d	refactor[game][lion][verbs]: the water takes him as its own step
+224f1c5ceabd20cb50a1292da7d6a12312549beb	2a108f5540f2c3d5613fdb06da2bae335c91cc17	refactor[game][lion][verbs]: the move meets the level's faces
+51680a99e8dc6a034bfdb90addb933a355a4e74d	6ea65e9bfdc0321c8c41f7a9c8a0836441d3b14f	refactor[game][lion][verbs]: weight and intent belong to walking
+db01efd1b74f364d824072796e0e97ccb0788a61	30253fa1e3abf432d2bcab63dd229eb5b003c343	refactor[game][lion][verbs]: the jump keeps its grace and cut
+aeec2d4a79f544400b7921851db5169df92457ba	aaf703bcddbae849da0ae20205907a26511ff27e	refactor[game][lion][verbs]: the climb grips and rises as one verb
+c50a2a4a70215384a5c32235859a8363d7b2ad9a	9a0e261ade27048ba1566c9cbe313699ed2cde71	refactor[game][lion][verbs]: the gestures plant the input
+a25429a498086d4eb3dcb72b1e73653bf040cca3	3f24c5772d5a29666e4cfdf75c880030d47d4c80	refactor[game][lion][verbs]: the swing chains as one verb
+05f68ff1c61ec50d8c3b4a4f24f8092f0556ef6e	40df9369824a533786fed53ee23cb03b1e680088	refactor[game][lion][verbs]: being hit runs its own clocks
+1d5d32455eb2bf6a61012f40ca7b4117185fe8de	6af1ded530dc6ec15b1f1e678ddcaa3c835f465b	refactor[game][lion][verbs]: the radio sits and stands as one verb
+7034ca2a83eb52a247f10a9b54a0afdb183ada9e	50f855f26207e91513ff2441c23e33a59346d86c	refactor[game][lion][verbs]: the pickaxe climb runs as one verb
+9d0fb5660b621511b5ec38079761ed786bf314bc	97ca56bfd568a06549d6eab3e1325e09d0aa5740	refactor[game][lion][verbs]: the water states run as one verb
+d60e66e1ccbbb178e341d0d10ee525511b01ec6d	8e797fdb6bdb2622d0c76d5b253d9294cca3c11b	refactor[game][lion][verbs]: the ended level asks nothing
+78e6d2461e492da11b9dfb1c9a241b8a5c89d268	4e49b68040ab3d5ecf701366b616e2a04d8925ce	refactor[game][lion][verbs]: the deflation becomes its own step
+0ec4b2265a1317df82b0c1895eeaf53841fdb5e9	a794865d9dda516d94f701a19189354da79326c5	refactor[game][lion][verbs]: the departure becomes its own step
+9bf1a60a72ae754268b233a5fc5d06e8f4ba8f9b	79a85fb0aaad6216bf7339270a5950c223523122	refactor[game][combat]: pass the fight's state as one kit
+3198a0cd71fa3fc0dccd2ca45a822819e75634a4	9cb77a98eef2a0db2ec3a4d7c3f10006f8e9602f	docs[repo]: architecture and journal close out Phase D
+faf25ae591e4cba850a8c565c502d0cd4a874942	1fd45d9c21209fda7965c3e166589b08fcba327c	docs[repo]: tick D9 — the root's tests live with what they test
+865069a37a0abbe7831e9b6fef619534f6d2985f	d683bfc472c15991533ae35db8a5dde36ff3c2e4	refactor[game][tests]: the screen flow is tested in flow
+39ad05c3bbe5a1f4b6235d99536e3485fe2d4c22	daf6b1ac1222ed7ce74ba58537ac1ca7e0017f6c	refactor[game][tests]: the picture's laws are tested in present
+3c611c31e5e7133a83496b6c83ef2c80ccbbce08	bd64279eef341f8054b7bd46654ab81aa7dd53c7	refactor[game][tests]: the machines' touches are tested in gadgets
+ccb5bd0b73782d7902be454bb079c01d7ce42d3a	d9d135c68c586d2a8fef09dee7e8c57990988b42	refactor[game][tests]: the animals' record laws are tested in animals
+688d9063235bf70b27c18bb9b550b00af4d2fc70	91f9e83f51bb99837d46a67696a70dd0a71f7f1f	refactor[game][tests]: what boxes hand over is tested in powerups
+fb466394a117d867a3eb74b83f8de6f16d814731	d4a2c0341617589447026df520746d00bdb57efb	refactor[game][tests]: the level's props are tested where they live
+bf22732e304155f4e7903f47e8a9c96fc7a67421	5aea75bc5ecb3b7e89f3e6888485030b8a08a103	refactor[game][tests]: classification readings are tested in level_build
+cfa12c9df44de0b8ca469efcb28536d67605ced0	42a90db76cc0efd77eba4febe11b7f1e11ce9037	refactor[game][tests]: the lion's asks are tested in the lion
+f2647203b80649767a4a2a3a1ef57a6c3db4fe90	8190b62f9247855aeb9fd667d8a8dda2fa9f1ef4	refactor[game][tests]: the fight's row laws are tested in combat
+8951c2fcfb583afed62d5324776e370fbb869119	852e9c92284d55cfcd3a66424cdcc70f233ef7f1	refactor[game][tests]: the row-list readings are tested in playback
+4d824e97d39e87128e4627460a9dc891fd2db7f3	961fbfb6385d4980892caf32324ab803ceaa03cd	refactor[game][tests]: the scripted-end measurements move to harness
+7c397134c380e82edae21d5a4247f70cfe26f535	ffedb6bade458323e0debf2e61d00682e0d3c4dc	refactor[game][tests]: the ask-not-answer knobs are tested in config
+15a22cef4bb82b313a6b8fa379869b7a1dee90bc	2ed7a6d2bb460852ef4391f945cdc31899c49c31	refactor[game][tests]: the fruit's own sound row is tested in sound
+b504d7338898818eae5bd9335b052e3292d5da1a	a7c85eee660b451bdc58a8becb3aaff4ed9987a9	refactor[game][tests]: the throw's row law is tested where it lives
+91d6c0758e31992ef304d38c084f0ff3fa975f02	f3ead6fc737b8e6880b85cf1365b93640b79b35c	refactor[game][input]: key map keeps meaning; handling to its owner
+587a54b006a0e2d5e17a62b6a0d0bfb7d47ef91a	97a6f13e31847d96e480a92f7eaefd92ac3a765c	refactor[game][combat]: pushes and boxes live with the fight
+f3417f2c0c89e3f45fc5cc3585eca148865d3d46	f4b3d42a20bedd5b01a8c41fb0b521434288effa	refactor[game][playback]: reading a row list lives with the animator
+5571a0d41a1e224e665852b341d2ca9df6dac549	b94990837a833c355662783c735696ef568c04be	refactor[game][powerups]: what a box hands over lives with powers
+f593447a392dfa3c4042ccda4a3f340b89d4b388	c48f52d517a9117ed36a2cfb39bcc8d62e52b681	refactor[game][gadgets]: the level's machines live with gadgets
+9ac9fc3831943f9bdbe4b1726ccc90b9580a5ea1	6ec1fcab7bf5e403caa515b69ec1cb7b13255aea	refactor[game][thrown]: the throw lives with the thrown body
+0660d98614efb1b2fb9afbd08be6c07f6da1729a	d0be4c06294e1f35379319d139b5695f7808fb82	refactor[game][verbs]: the lion's steps live with the lion
+0f073c1d74f260dec28136d27772ea9b455ce0b4	4bc04876fdf2ada1e35043dd6f5cbf38e25aae31	refactor[game][present]: the frame assembles in present
+04be2697b213b6dfa5293911f5f75ac480534c6b	21c5a0ceea02909ee586b27f373d5dfbd793270f	refactor[game][world]: the level's ownership moves out of the root
+e8d0fa55c24061a7ec9f8fb768811727a375aefb	fb31e487725226b65da1192f3be5339a5f23089d	refactor[game][flow]: one module per screen of the run
+02c1e7cbd21733d441a336b5980bd9d45ed61c20	f18e70f531b88d595d239634bdbe89e2295f7dd7	refactor[game][state]: the run-state table out of the root
+131dfb2fedac837ee3798f4d5dfb2af1b3552886	2ec5b1be2c061479bf989150a5e13112f9a879d4	refactor[game][harness]: the measurement path out of the frame loop
+a1df56323114c6dd87dc6e25666e97136d3979f3	7c1c35fb3627d639b4ec333487de17f92eeed41b	refactor[game][config]: the launch surface lives with the configuration
+6af4034305323061e05beac6b1d69d89c6852898	48584a1d451c27e0533f5e5d6d037fba04b46aba	docs[repo][layout]: name the flat module layout as the target
+98540f8611d3e665e295fa69676b9beacb6ab269	f6a60b7775914d8a6f2be72f564a3ec3ff384415	refactor[game]: a library target for the engine, main as the launcher
+7d2d3699c478510124b4594c2303e4e3aa06b7e2	787f04a4611f514f796ab3211b361e0a4e5e01bb	refactor[game][creatures]: the creatures' tests move to their own file
+f38745385f7fa78e72ac2f9fa6009fabd18c3ace	88cbedca7f94579a435eddc3f358a4b9d2b2b945	refactor[game][lion]: the lion's tests move to their own file
+f2d994bc81a9cd0115fb175c61ecf36d733d3051	7fe8f037b56314bc8c8b3bad42a5a83e1ae7cafc	test[format]: byte-slice fixtures so the format pins run everywhere
+2cd5824767228ac9f51fcfb3d147fe27bfb4ba93	e871693905df76e43a562f4f91de09f7dab03ceb	feat[cook]: extract --slice writes a fixture and names its origin
+9821e636605b98f85536942d3f0b145d847bf701	663d287373f51873401fc30344a3716801e73a3e	docs[cook]: cooked bundles are the only shipped asset form
+aea6206725b697f7faa306f240e197b04947eb0b	18edf4f6afe91e317324191c78d49737d59133cb	docs[repo]: nothing in this repo points at another checkout
+72d5fcae290649552ba840102ea08540a77381f1	9685d1268cdfb933e0497c3d2682e93bce15a5e3	chore[repo]: the original's six containers leave the history
+0e4ce93f669e703ced05300c6ba8a44b502f03f9	eef31105ec4bfd908a8b8c58e1aa0e018437a188	test[game]: the boot chain is pinned by names, not by the game's bytes
+7b13973fcaf48835472931b5f5055117b7d91fd7	e3d818f3d7c1baf339df729188ef42f5136555ad	test[harness]: accept.sh finds the CD where it is, or says it cannot
+85bcf52eae2c00a81a8f00e73962c48ab36228ec	1e8b4c0aa1639c95e572d48fa3f961abf63c87b1	test[harness]: the record-level tests stop skipping
+3cca758fe1ce44028c5b4744a4830dc0d4c68cf8	683a2102d2fe2a8742be3367c47fdc100df19f38	chore[repo]: the HD twins and the level records are carried, by hash
+e9e38e219a0e93d269d2380431007cd30b476c6d	041cb5c0941020b91940a092d9819b26d9082405	feat[cook]: the cook reads its level records from this repo
+a8bc9bd947507450f4e5a0269f63313593d70b5f	997a87fcd2494e13e25a5ee2ad14e49b9cd84987	docs[repo]: provenance — where every asset came from in the game
+e64516e5f07ff2f5e9f2d3a3f8b4d2f2aab3f16c	3c66781fb2120cbdd296913491a7c1abe17e5774	test[game][harness]: a cross-process lock for the windowed runs
+dce8b303f4b2e7de5109e4218f6e7a9ea6a11bd2	c454f3987eda349b44fcbc876b4da48b8205091f	docs[game]: state the scope of the one-window guard
+b302a6090b49a18f0740bb89f976debd7f1ed152	c4f6a7bfc5ba160629a8e051bda72c862bafd602	test[game][harness]: one shared harness for the windowed scenarios
+59db11736c292bfc53171487c1647491a4ac4c7f	7a4768414943fd9d76a407aa5d037dee9fa45899	docs[repo]: record retiring the ADR mechanism
+b5ab5685dd1089c03b0d00c86481e1be64b91714	4cb57a53fbf711d9c12fa500e26fbb9d6f5a8c45	docs[repo][adr]: retire the ADR record; citations name the law's home
+2a64fc5fa9c1f08e745c8fe625dc1ac0c95e7a13	384f5820c07a5f505922c07c88de8d5b47dde71d	docs[repo]: decision homes replace the ADR mechanism
+4ad279167646b0d3662cd81b49e180a6086ab70f	ef9c98947ef288f68026a22667a9deda68445e58	docs[repo]: point the plan citations at the archive
+159543eb0fb3d2c654754d69d45dafb90ffcac17	eae8ff0dc30c90c888497b6fb4796811c310b9d2	docs[repo]: archive the retired refactor plan
+04b912d7741305d23364eb5755d116b5d589111b	3bcae9d755fafeb6ff4eb017dca6c64feebe3736	docs[game][rows]: state the window and feed-scale laws in their doc
+8d7d0134f849bc31f4f07e4596c230d7e086f7d5	57ff79e734eb0097b4071478eda5bf7df9ef2fdc	docs[repo]: structure-plan decisions recorded
+f468548091eb802e4ecdbf823d39419fd7d8c7d2	7323dd7465d200d585bdf918b9862b6a4e058250	docs[repo]: the structure plan and its pointers
+8493bca7b06dd2f087d82aae952f8c9de1366491	df4a76fe90e126b04b12f7a412953c71794029c5	docs[repo]: architecture doc points at records that survive
+c322072aeec152d91af6d97f9cba747e748c5804	23839c66a59e62387f5aa145d973ed23adeb0e7b	docs[repo]: the last present-tense registry says catalog
+fb043f5442cd1fad700c774f6b47ceb4b499fb70	26942db07f96fbb8f18db87ec6746561161a46df	docs[repo]: delete the finished refactor plan
+f11bf42e33ef9477d28862a0b1b2bd63d3ed283a	cc990d2cfdc45a0ca4bad97ded48e410a0949c4b	docs[repo]: tick P8 ADR audit — no unrecorded decision
+a8f594a7dc79ee0ff45323171db5498a75e7e6fd	f1a18cfa0acbc0811fcd5ebb3a5027ad24f62cf0	docs[repo]: tick P8 dead-code sweep
+330fe369d6888fdc896cd131d9756c1bc06dc8e5	27c569cb0a57abb7de4113c2387f5f4f5a514389	chore[game][render]: delete what the boundary work left behind
+faa452a809b02ea4f45ebb61f600a9205464bda7	8f74e28233942c805257a929d7d491b5b2460c54	docs[repo]: tick P8 naming pass
+be2b1f23e3482412caccc6c8c0054a6f950767c8	b74c0f10722324e8a76172ccdf1e8ef9dd1404a4	docs[repo]: the level list is the catalog in the docs too
+6f980384e3d019be9f650b8bd8bb093c12e7638a	37bdd368eb02a9efc153e84822184270ecaa3cde	refactor[game][present]: name the deflation half of the cut plain
+3d25f77940a9d486ec6cdc58fcf77df0ce46bb19	f35dafca6c60727f4ccfa43be5380bf322e7d8a2	fix[game][levels]: the engine calls the level list catalog
+24f3257219fafc00cc041d1aefc4902f8a02ee7a	6b95bda8e1a24dbab95818d85829fde26e0b1460	docs[repo]: record the P7 review round and the phase Exit
+d2269b7afd61900566aa0fa04dd2869e3c8d43af	939b97fece46151d7529a1612dd88bd9119f06f6	docs[repo]: agents contract points at the full commit vocab
+930094a79b78be40a33c33b558b4b9d968e4cb20	1a1c39397ad16245b5982f1feb358609ac8d216b	docs[repo]: single-home the climb, pickaxe and fish laws
+8bf9e0f3a857853323a2fcba126c0c7d713048bc	eed04a4bbe25dd7e02af905cdf4dc03447e8b1d9	docs[repo]: cross-link v0.2 to the game-flow docs
+88ca93400e7d720102d3087c92a94bb22e16eee0	79ad6add1a471027cd8231983e57e84b1918b8aa	docs[repo]: add agents contract at repo root
+a899797f2b9bbc801c4685ba8ad50ec03b563f69	f180aa22d69a161a7f91ba5cc5ccd24560a090a8	docs[repo]: readme becomes a short entry point
+07b6d8813f8b0cfd60ad6f9cfd8dae4d688cd35c	92148619c55be8dea00da006b2c91af60bf6aab8	docs[repo]: split README/ROADMAP into docs/ by Diátaxis
+fc5fd729c649368cc9276e2d60fdf064dcca20cd	6584bbcda220ad2dacdcdcd4a195e5f28f18b658	docs[repo]: inventory README/ROADMAP blocks into quadrants
+f60df4982c429fdebc5ebdbd136272654e38f882	53521c85c8612b6f32e3ad9c343ab307df996fc8	docs[repo]: record the P6 review round and the phase Exit
+c7c9364cdccfccd09eb18dfa04082d81550d0ad8	1e1b6c9ae864640cf984d6735d5b15f3e723252e	fix[harness][accept]: no recipe state carries between recipes
+e049179498ef17b422a2bb7b02f05810291da702	9460982cd5d7fd37d1546c43be6d3f4554f4c6b3	docs[cook][laws]: rejoin the law comment, correct its chapter list
+2c0a718707652caa6a155b2ce7c7111e5d7360bd	af24dcd460442c878ce92573b98046204305c492	docs[repo]: tick P6 seam proof
+6385be99e5eb9392a494ae9d65994fc677d596ec	efc89a53008291d1339a6dbe76712c9519508f32	test[harness]: the seam — ZARIA.02 through cook and accept recipe
+26414bd30130f36a450d17a2bc3cf577cbbf9d2d	bd3cfc7b1d714aa1cc33cb0fddc9be5caa33fe41	feat[format][des]: a belt can carry the authored switches
+2e47659b3221b887530a17d319d0230d470c65bb	ddc881651e7ef41c2449872446bd527cb8160273	docs[repo]: tick P6 accept-recipe harness
+48139cb1340d363dd30ba427b383866836597f9b	6cf11c5c275ec1a48961e20b48e34faa4cbdd2c6	feat[harness][accept]: per-level accept recipes, cook + route + feel
+5122ca4a6b66a87ce937e58e6ba2a79ed7f7bcac	fbe6db4b10418053e894eaefda7beb3b8e97b56c	docs[repo]: tick P6 cook-laws task
+ac32dea7c8d1885451f7aa7921d3ff218b8cf667	84be7eeae06cfc4fe56baffbf38b8053761f8c57	refactor[cook][laws]: the chapter death-tunes table becomes data
+411c6bf79a3fbd3a0fc557ab558925c12dfbc6c3	e260ba25b70ba56ef36f5bd47db28e7f1f9e60db	docs[repo]: record the P5 review round and the phase Exit
+f9dfb3176a6433de3d441b0237ee8dd21b877605	bf1dcea455107d392497891bbdffe919a45b176e	fix[game][menu]: bounded runs measure; the menu keeps its silence
+713dab2c4016757d46db6a03884c0f8af9716eb9	6d31de9c12ea87ae53821183b204bd685ca9693e	docs[repo]: tick P5 death-out and win chain
+a7d00a2ac9f09c9f4badfc485881f5dc64cb597d	a92659c07ef12b9bf0d739b016843658047b5a69	feat[game][menu]: the last life and a win hand the run to the frame
+d01d6536fd8a0122c5c25256325e582c9f2dbf45	e69f5416d8a5c3cc65bff6be868cb9ef46d8a5a3	feat[game][menu]: the game's own boot screens stand before the menu
+e662180aa6b7cf3dcfd3eded77649924b52dbe98	09136423482ded374bd8b2faec7acc782caff9a7	docs[repo]: tick P5 menu state and catalog-gated select
+94c672913e3ec81f482023f6cbe64102049ed1ea	ce4d3d0f15dc0d6befa5c6bd74447c716f926a04	test[game][menu]: the menu rows are exactly the registered levels
+8bdda100e81f1d3628b984cf2941f803f77d626e	f62e425b9979c00c05bc8cae66e593b40b1bf4ea	feat[game][menu]: the framed launch opens on a menu, keys start levels
+a8901099414e7a9fe1f10457f20ed838931ff3a7	9f0e61aad1133ff8169ab283a44a75b851e6892c	docs[repo]: record P4 Exit met — all four config doors are data
+8b7f2704b63ba0b9e62b79728851834a29e42726	2c898af4720adfa68a9957f32505b26b220fcbdb	fix[cook][game][zaria-01]: the recorded water default is the shipped 162
+fc50eed84b2d271eea6d63dc6c132189b148bda8	81efa1cd45fc5d09a95cd6066534d9ba8b4fb307	docs[repo]: tick P4 levels.ron catalog — the default level is data
+659803a6601701e721da9c9d860573f1fcb03f9a	ae8204a519cda56534c4219bebc22db8358afc43	feat[game][levels]: a levels.ron catalog; --level picks a slug
+9c03c1926c592455dc4a8af3cd0d3ea36eb82e3d	70f7f686d5921db50bf9f95658e32959d4793507	docs[repo]: tick P4 per-level config — gameplay law is data
+390c7e19a7b0bafe0b479efa722c821e49812fdd	664dab15f396da5b8f2a628715e1daf402dac308	feat[cook][game][zaria-01]: per-level run law lives in the manifest
+7fbe81d9371111c9bbfa31e1bd8757a46e5d8e16	4e49463bbcfeadcb5e75b360d8504b5dd37d58f1	docs[repo]: tick P4 global config file — order pinned by tests
+431afb399db01016780f45245fbaa91df9cc8709	8dc1a200a02d69bef4401b4de56364bd5727ba2c	feat[game][config]: one launch config, default then file then flag
+439d0f8ec892b482cfb60ffd19e3fcad7e56c830	22eef215af22155ee79013333c4bab5a4251949e	docs[repo]: tick P4 key-map-as-data — keyboard half now pinned
+1940955bab7a97f98ae7aa1831b2c5b0f768a89b	7b810ba549bf3cb91c7cc601c10046a9ee6d8d50	feat[game][keymap]: the key map becomes data, with a config file
+9824fe9a5a3588869973189d37a389e862cf7da2	e63448ae3e83d483e39db18324ab391f00c944fc	docs[repo]: record P3 review outcome — promises met, mirror fix landed
+536705bb25804d2551afd78c19ac8d72b2cda75f	20c1573d58a23d5c92408bc61a38480fc128e30c	fix[game][runstate]: re-sync the mirror after the fixed step
+8d1158f9bc3d929a7a04bab9a9cf8364e29f149b	cba9ff5f263a91e733ad0b0cb0af182d84108b8b	docs[repo]: tick P3 App/World + RunState — Exit met via 9d3ad06
+c84d4235859e4ce54b0a3b456785d661e41f460e	e15220fec052fde22912719c14c1a4b02c3f5d7e	test[game]: a level comes and goes, the window never moves
+3fb3c6c3c6e348278e3bb5f3aac2dadbb7a41d51	a06ab6ee71de437d2f2ae356f8b4a11b09085168	refactor[game][runstate]: one state table for the run's flow
+4a05a897183bfd9d5a128816b475eaf99a9eb098	057337b610af511e830c4a2e00f24dc671d2d65d	refactor[game][app-world]: split the run into App, World, and flow
+a77fc160b8b18c7057c574729a6e3c613a3b6d3b	3c23b5ab7bbb72f605d68b8ddaa4fff1f3af21f7	docs[repo]: record P2 review outcome — all promises met
+f69e137e4a7f202fb4646e8b5a631d8d7c94e12c	1fa5610191428cd7267cfefb4142439d5bc240c1	refactor[game]: clear the P2 review residue
+11da9d2c52cda5388f611803500fa0728b32b586	a8ddc43d2a5293892ba1230914d4f13f3536185a	docs[repo]: tick P2 fight-law+MAX_FALL — landed as 71f50a3, P2 Exit met
+4f6b8f4aa681431141094a39abe84738af183245	a4c28eff91372f33fdd7444f9b7f6ef93595313d	refactor[game][combat]: one blow-per-window law, one fall ceiling
+be8703c197d10c36b7a7cc0a9ee1fe2ca0ed08a8	01755518e4f683e0ec1af7de3733b304dab715e7	docs[repo]: tick P2 playback-component — landed as 9778333
+45df4216007afaa504e4d9e02124d34f34e05cad	e1adb351f101a067f44bb30a341cf7d8c8a80d21	refactor[game][playback]: one row-cursor resolve for all bodies
+c28cb735b6e835251a679147a63b03a0709b7758	033978f53586dec2fbc67da5956fd0e29d1d7698	docs[repo]: tick P2 rows-module — landed as c5f1a87 + 6c6d5b5
+0849a929997265edabbe4b17c46e0b2ca92091b3	5f4577fff2edcf6e31ad951658f5f02a0896bc10	refactor[game][rows]: one row-clock law; feed scale is an argument
+ed7c3ef443d281ea822a68cfef58582b5feb3303	f5080c6b7e080ec6c0af4d3b586b7404c8a7c8fd	docs[repo][adr]: record the row-clock unification decision
+4b0494487cb6aa73a64dd39d8d0c50483beebc1f	69878522faa3fd70e9a51370598f2c5b8eb10980	docs[repo]: record the P1 phase review on its tick
+66180aca27dae161937553b8d5af0021afd51bf8	7c110ced0f3f91ff5b049468295c4108db689f12	docs[game]: point moved names at the module that holds them
+3cd7df887a313f898832d0baea28d885c73e04ae	718655b98e5b4c62012f5888c0937023bb6788fb	test[harness]: anchor the frame that starts the lion's sit
+a93a6fffa97d7ff783dc570286c71415a5e4a36d	17c355b2cc232cd2ec456afb9440096cfdb078b4	fix[game][frame]: the frame picture is the action the step left
+f477ec6c67f5f675df24df3082cec456c4662aa7	487fec438f1a6a3fd0a93c7ef8a12fabfafe57d7	refactor[game][level-build]: state the owner precedences in code
+3a9ade0b934f624aa22f58598f712bd649484e2a	b1c604e5cd2ad70a6363bfe3b70e07a5ecd5bb9d	docs[repo]: tick P1 game-empty — landed as 69f16f6
+6a0ec1e486a7fc0905695c07b478897344aac74a	4dcb490532e5f60891e22bcd3f1307b554e60b74	refactor[game][game-empty]: one constructor for the empty game
+3eb95ffb6359645f09d483549d4974623911aee8	fd23baa12c4058b88316955e8e25bca183b8de7e	docs[repo]: name the three blocks above the phase length guide
+05c38e4c0bd1b65ba3fc5a50db51dbd98b2d8253	246dccdbca9267172e366cdfc4cf4d486c4278e6	docs[repo]: tick P1 frame phases — landed as f053cb7
+a353c346c976c3a3c829fc872e7c33d220d501ce	314f11f099fd7bbb28afc8634b934b43b5d8fbc7	refactor[game][frame]: split Game::frame into named phases
+f9598482d39a4fd01c2989962163e2c7a3088e6f	45d5d5149f65a689f8666b55ae2f019b3f714669	docs[repo]: tick P1 level_build — landed as f9a1e7e
+596a810e2ac318d112239f356fff2e562f8befce	40e39e99479fbd084f0346f1c20b24445727f7b7	refactor[game][level-build]: one ownership pass builds the world
+a8851086dac90e15c9b7418739a198cb18cdcfd6	28cd8a49f5771932a15b4346da961811a9a5ac9d	docs[repo]: tick P1 entities module — landed as a378fd6
+3b2f9585e1bec02a22a0a52ad024fccc9a9625ae	6b2520c974d77d99ecd22ed67d0343151a9121bd	refactor[game][entities]: the levels placed things into their own module
+379f53e4775bd6119033f5c5bdcb084db17eea4b	34ca38c8350bd35ced35770f3bdc775c4cd3d6d8	docs[repo]: tick P1 combat module — landed as 775bade
+8b04aeb2bdb302ebad8af8992d8dc26a8115d824	3a61932e664e8dea4f90c0979a4096fffeaa6bea	refactor[game][combat]: the fight machinery into its own module
+130f6841e21cd531dc250a3705df79fc7f0cb105	9715f315739f941eef46d2602bce899384da1635	docs[repo]: tick P1 present module — landed as 5c1a608
+c16aaf9c17b80a4e5ad332c2b59accfbcbecaf8a	f583672da12bb59c1c6cf5c9090fea29db440163	refactor[game][present]: the sprite builders into their own module
+e3bfc7fa4c3143cfc7a3ac2ef8ec50cfd501faac	5bfc2f1b916e0eba9372b130a45ac0602ec73543	docs[repo]: tick P1 view module — landed as 5c2a056
+c6d86124374b82eb359be66ab27f472330e6fd78	a488d7700efed42956ab7df4bc9a2ef0ac3e1aec	chore[repo]: make the golden anchors run anywhere
+647711b2522b2c342819d70ea599acf15e240e08	03ad2c7cc034edefeb8ca3b7d86d7eba17f1962f	docs[repo][keys]: name what the key table does not pin
+4b5b065974f6c7bc65f2da2770cbfe231e2c228e	7a839ffe22eee56077ff2a1c7ba0608c7976afd3	test[harness]: pin the world waiting for the card, seed the flow runs
+4ba56f350424ca1358e33b3df9dc597f16cb0d67	923c8c0df7a96a2d7a66c26d6eeae3ff4efe3356	refactor[game][view]: the letterbox/zoom law into its own module
+5659c2ef549bd3a8dcabe991ed8ce78fce8d7dbe	33e0c8b490e4096c1ed38798220135231e561c57	test[harness]: framing checked against the world, not pixel phase
+6ef2473b510e2ac374ed142602f1d4bc6969d4e4	1d112aff54f8b681e05799f969f11b81871c262d	test[harness]: golden anchors of the level's opening stations
+aa16693a237b84607b26782a65292c246c49af0c	0ee4dca70113f68dc01c10d1c3f44a9e4e3ee760	test[assets]: draw order — scenery behind, belt order, deflation
+b632cac42977f338a09fe1fd8cd61056d224a732	dc7131f9736a28346a16167e9448c5ee6ba6e3f4	test[harness][keys]: the key law as one table, and the jump's carry
+016bea12ed6bd2bb0c3d63819658f9081ec61d90	b2d3b350b77c675fa1168c407ccbf0285396a4d8	test[harness]: pin the launch flow a measured run never frames
+0f7167792501e18fdc90d21f7bac061a5aa64256	f2cd47525e14c994e8289f06f203477cacebff6a	docs[repo]: tick P0 debt register — the plan is the register
+80b750ba992d97bf67584263b44daa1dc9a744ac	4c3d16f92ca5c2b8d3ded214ea2e4523c0614ca3	docs[repo]: tick P0 skills commit — landed as f7ef11b
+ed3c2194c1ba4b25c69611ab4b9a73869d174677	69bed810c41079c80d91218fb81e051a8f74e772	docs[repo]: deep-refactor plan as a session-to-session working spec
+2abbf14a4eead885a5b36b4cbfc8a641d880a9fa	57436ec78549d37985985eba519ffb63daee22b4	chore[repo][skills]: wire doc/workflow catalogs, vendor docs-for-ai
+5dcbf33b7c471b0763d2cc34ae1dc3397b272f4b	ae60678f1a90c13978543f2bc56b2a71b61a4aec	fix[game][fish]: the taller leap lifts the fish, never its water
+4363518ecbe64c7c8878dabe6177595afd55751f	2b69296961fe05b2dde815ba2762997bf4f0b5bd	fix[game][fish]: draw the leap a quarter taller than the art packs
+325fb3fd2de2e74b234540219a4950c7694db186	8a3f85019529ade0014be3c85ef3056d68610eef	fix[lion][fight]: the tool's act is his window, and no blink over it
+b3c710c7022860fec4686983c11148aef13c2765	cb8b8db60bbed44bc4e91367dbfab30ff33efd2a	fix[lion][climb]: five px more up a ladder than the record's forty
+8e8b27d01461697e23df0c5fe9c88f082b1125da	29e0652df62010ea605cc6bb896ce8dcc3a717df	fix[game][props]: the question-mark box turns at the crown's clock
+9c0bb7908d124ea92f1eba093e79b026cb0399ba	d96e95092fe751a14e7f243dc4de5cee7a75b3cd	fix[water][balloons]: what hangs in the water waits for the supply
+d495d83dc529300c07e599237fb9905e0a23a7fa	bc4b824991be6fa81beb709604115ad485609017	fix[game][hud][lives]: the life counter stops at its one digit
+6a8f1b649764987d0a029fa4066214b6f25b1a76	bbf2398162bebf9140ac7e37879cee0792e4f453	fix[lion][water]: the water costs what the level's own bites cost
+1c08bb4407b07316af254ff43ad0b979c1178851	166a6b71b08bb74980d85faabf629cdb44da7f75	fix[creatures][notice]: a rhino notices a lion the length of its ledge
+26f6af6882ea651943af7a7cb360117e85663e8b	79747ca3bbd593b4bf73858969fc09d40385a60f	fix[creatures][throw]: a throw is aimed when its gesture begins
+b7b337b76ffeb3ffcdacf8e296232476b5914f2f	7b499475b37e1ccbb124a879ce34e45229455f55	fix[lion][walkman]: a state's own jump says where its cycle ends
+965f4bda51b73f6c421e5072d99e4183d527701c	0faf7b68c2de1745c8b966dd21518016148f8607	fix[creatures][touch]: the blink keeps bodies off him, not just bites
+b2591536342b8761df6c254b33bf75ff9ea18b95	b3353f57962f6a0bd3283033039aa86825b12408	fix[creatures][attack]: one started attack puts one blow on the lion
+50acef9d03a4d5c789cdf2785885b027223482be	59536bb153ca6cf0ffcd3103af1637194c02eabb	fix[lion][look]: a held look gesture holds its look, at the walk's pace
+bb53b7b65c5c85a3ce6a7f0618e6e308a0417b24	f052ca2844d88d3463fc8c793860954666850588	fix[lion][climb]: no climb is offered under the pace the record writes
+2a1b0818e924fabe87ce7c7b500bebd6ae7cb44c	f0f9d6bfd82e7241a2be9325901ce06cb0427762	fix[lion][climb]: the jump key takes him off a rung, climb keys held
+d1a850e032fbd55d78efdbf5e37ea43685f5e95a	e3feea7d3aecbf757ade1e817dd4ab0ea44fd748	docs[game][climb]: the climb's two paces measured again, and left alone
+392c427d5c3132082a0346c1aaac58c9067f98d4	54992177c4bf1fe74e2fca651f97a0feae1f1c01	fix[game][films]: the end film follows its own animation at once
+f29691d94a1e36ed1ab85fa9f47757e1ecc2245c	7d4eae3abde2dc9925bbd799a4c023db7e2fcf7a	fix[creatures][attack]: an animal's blow lands where its own art reaches
+67c33cf76dc7d177f5118bd8f6b775a1d6b82773	27a48a307d21e3cd5b9d63bcdda0e42fe01d2028	fix[lion][climb]: a climb goes at the pace its own art pulls at
+dc9bef621f28013ada75f935b1b09298320657de	355c858447ee26ce5031e046e50442395af7daac	fix[game][death]: the deflated half runs at its cut's own pace
+65ef227edd835580c3a3253854adc0d58171c464	0b668d1221b2830015f4430966b6b58523392b81	fix[game][death]: the deflated half keeps its tune's two tones
+b03ff0afee2f0639438fd9ac22af58f84eef9cbe	19469df93365b221c09d50d6a183739ce18ff907	fix[game][death]: the spent life's second half goes right
+2359ece22338b8f414499fb30acd5624716477c3	d7c228f6de73f38c81d4b0b8aa959e6255313685	fix[lion][walkman]: the wait keeps the radio it waits with
+4f6fbe0ffe3e9b17cf295d817ffe5ef95e1c8e02	fa988cafc92f66789533a984a1bf254b1b527567	fix[game][camera]: the room is asked for, never thrown at him
+a310d4d00908b5805c22e62b037e48d003671a7d	5c4a6f14285babf2df735e57c2a85f98c95a6da3	fix[game][camera]: the room a run needs is ahead of him, not behind
+6f8f906af4348111d3faee30be33880b404e1872	c7885378cdaa018337d4fcff5aa77d99c9bb590b	feat[game][death]: a lost life plays its own tune, and the cut runs it
+bb3bd31e9e64fac921b835ad66281dcff5408db4	a3b4750011e25a58d94b5fd23c5785fdc1711c0a	feat[lion][items]: collecting the fruit asks the level's kokos row
+b79e77d2d6e8bd316518ad08bb04894f37f5e6c3	f809168a3bf1deaad287840b52ee0bc888fb9926	fix[game][frame]: the zoom frames the view, whole level as an option
+b84f33a735d799492c98f7f3816b7d25455966fc	c84c79a576ee6c249ed44af33dd340d4e51bf729	feat[game][frame]: the picture keeps its 16:9 shape in any window
+e9447000fb4fc31dd4dca3a03eb34686ff18036c	5a06139d789273b2795e9141066fd3aa78c060c3	feat[creatures][grace]: a hit's immunity lasts the hurt animation
+354d009db5e66f527fd3db77ecbfb84fc5f36461	85f3810271709be38dea86b076db91d6b2555a53	feat[creatures][grace]: both sides of a hit keep an immunity and a blink
+3eca3d9a596f9a4d1f49b58e057cd46dafcf4a50	467042350c2b92e916bcc023f8f6681f0bff2f3d	fix[game][films]: a held key is not a press, and the end film is seen
+156f2daa269938f24466239cb641fc0620e6b1ad	dfc266d395f3f24f5fbcdd6a8f8bb37ae4d5f532	feat[game][frame]: a level opens on its title card and ends on its film
+a347eb39bafdcebd72a5774ec62c2aadc9d3872d	96ac9a460d7a6b898f5787cc4134e519b64ce0be	fix[game][death]: one scale and one baseline for the deflation
+c89a285c4cb2a23236e21450a959f94691d56769	f9e7bab07a7565e094286095307ffc2837ff79da	feat[game][death]: a lost life plays its own black-screen deflation
+2d2fb5d3026c0e0e5caba9630182968754b5dd31	c3b0a6f4fca7b0eeb231880cfdf4a0b57be7c602	feat[game][films]: the level opens with its title and ends with its own
+239576f87cde5c74915df12c5cc1bb7660a864d6	32734d46f7b51f590f6124f14dd5e9b3b17baa8d	feat[cook][films]: the level's title and end films ride the bundle whole
+80af3134cd5b0b102073f4529d8bc9fb306bc192	ef8ede3fafff7e50a02abfe2129c58378b6570e1	fix[creatures]: a thrown animal aims only at a lion who stands
+7176d9d1df346acf6dea4302fe5df200eee73537	129f8171a6ded7354660d89ad1151a35e6152644	feat[game][render][lion]: the armor wears a lens, not a mark
+782bff4678048b23decbc7ff2e1fb8aa47b19ac2	ece73e7729b8cae39c29e3df46ba907777a66779	fix[lion][pickaxe]: the chip is heard at the blow, not the reach
+1a87962e8a4fe58a552d6cc130f00af879d533c7	04ab95a1e96db2876dc6c1816df91147ab49169f	fix[game][sound]: a hit answers with what was hit, never with the fruit
+05741ea53f375d76be2a28b125526a5d78430430	52b98b3a9ff68ad1b26588d85b0a7604a0a1749e	feat[lion][walkman]: the radio loops its song, the tune stands down
+c62f362e479bc141bf9497407b1bee3ba350e396	c73f5d958583c7458af9fa77b686d8d52ba4039d	fix[creatures][sound]: an animal's attack is heard at the blow
+98c64d6b0df21d9329487962022ea36e91b25d50	705f216c38cdf35e43b9c222f0fd35fbe9e6131a	feat[format][movies]: the .IS cutscenes decode, frame for frame
+7da0d02b02c44cf605485ec6034056b49dd7450f	a3a655270af7939e96a7f964ada87f90bf15aeac	feat[game][music]: the level's tune plays, M hushes it
+1fe6d435f2baf3b09866694823f84a9fbda8dd5c	21b346bfc176597c73cb7e083ec00a54a13f3335	feat[cook][music]: the level's .MOD rides the bundle whole
+05c15e9586de1070e7c62eb4a5737237d1f991a9	5a2e94a4c53e2eede86bf06eeb0f25a2ec8a9f41	feat[lion][walkman]: he sits down with the radio when standing runs out
+e605aa3f8511fd752e7b7b153a73381751433862	67739c9ba829b520bb25bf18c291c8bc42eb5a7c	feat[cook][art]: a row of a state can name another sheet
+d2e562d86b2ffead564f4b698d7ffc483e5e7bdd	bd29a364151f191123d77cec4bb762b443892fad	feat[gadgets][sound]: the ladder's drop and the plant ask their rows
+4e27cb54f3e5144d51d3fd5b23df4fdab30cfcaa	8276bfa1312273336e0ff494b208d446ddb7dc9c	revert[creatures][sound]: an animal asks where its own state says
+ea48e364f36d22107380d0052f013334114e24e3	86b2b3bcde18d3f0fadb8da44d83a5cf779a41dd	feat[creatures][sound]: an ask before its own bite is heard at the bite
+12a4e16804702370fd3e63fe5c79f61daa70efb1	cf4824984c75fd9bb5ff45def0607886d6da878e	feat[creatures][sound]: the level's animals ask for their own rows
+d20f292ab78b28ef4df60d8507ac2c55ec61b20c	0d03366f9bcbf33d77df64ee150a89145edd3375	feat[cook][sound]: every state says what it sounds like and when
+9b084a8d64476210df5e6cd98f2591b76248d85d	d6ce1ac12f2a9f5b50b078ec69bdb959c3b2663b	feat[game]: the pit costs a life, at the line under the level's art
+ec19f856839c86a58df73e7053dee6643e17676a	03d58282df40f4589573ad6e0d3244fdff296d93	fix[game][sound]: every pull of the pickaxe at the rock is heard
+59693b68d5773dffebf5d4828720b00385da84d2	086987fc316dffaa9dcdab28c67d43b6180ef035	feat[game][sound]: the falls are heard from where the water stands
+db940da201e17725791984f77035b73dc38e66f6	2312a5ffea47f4212a7de4caf6b24552a6ecb8da	fix[game][sound]: an animal's attack is heard at its bite
+13bcbd466f8d526f52f8ef40a44cfd3fe0f4729f	4b672577fcfde8c427bafd9cba978ee6da02eba1	feat[game][sound]: the level's water is heard while its falls run
+1162b3c7c6b1c5d95a3df8cf4c17a444b3616da1	0d11165c8753bc322d543bd4159b7301c6a68fdc	feat[game][sound]: the animals play the rows the level names them by
+5ed1cd751bb54c50a34e9943c4828ea737f84043	3e952abc180a622311b1e23a4151bd0950a572d6	feat[game][sound]: the lion's hands play the rows that name them
+8bbd38fef398cce0102037277011e6c8df43b4b9	b0ba46d42c9738f3a7c1d73c05feaf8202e48c54	fix[game][sound]: a sample that ends inside a callback ends there
+4a2be91bae4a1373a271b52fdce8bfaeb84f0508	cb0efcf25ab589d268b5b65874a78fa40b89f7bf	feat[game][sound]: the lion's own verbs answer with the level's words
+9000be221e1993feb844dc1e4ca91ef817b139bc	0cebab084b3fb7258fe9c6ecb91d9d44a6818dc5	feat[game][sound]: the level plays the sounds its own placements name
+36575cbf0f7ac579be0c25713f440915432e4c42	7262774fbbddd42e77650b950e6999e1fbbfeb0e	feat[cook][sound]: every placement keeps the sample= it wrote
+6f051164e33e0b52efb0e2d406766b20583e548b	c79349c183efb51aa5df5c57cb3b707fafb73080	feat[cook][sound]: the level's own sound list becomes cooked audio
+6ec173936c502e2b7abe1d4ce06c3a5ddfe5300f	7dc50c5dbd19ce2da81fb90a4772f9ff77ad3b0f	docs[game][clock]: say what the settle and the stop are
+a9f2d66ab82341ec6be012c28da5579437acc4d1	5eb75c3ae2b19198aaba2445fcc0c4b5d9aa90e5	fix[game][clock]: the world and its rows advance on the tick
+0203f178a479b16931f794a92edad9fafe7b52d3	2b8cf3f48fb2a2fbd16c57479d1268d50c79a340	feat[game][tools]: the tool key at nothing holds the tool out
+daf247de467477a79c46ba7542c41bec74f1ffde	c570a9b69b0624bea54aa5cc9ced6ceb57e4c2ff	feat[game][powerups]: a box spends the picks it was authored with
+91f32f02bd91f35e893ab642c629ed36f89393be	18412f7c6f2a0f2f35cc091357fab5f6c7a8fa07	feat[cook][powerups]: a box carries the power-up record the level wrote
+c5c80489ac541b1694cb41fcd9ac0ee6f5085739	844eaa55271a7c234ce1ed3475eb0f7739ed9b67	feat[game][powerups]: a box can turn his controls the other way
+c8e58dd794473f326f57427f615d33e1a85e8eba	423c24b7b3f24a4ebb80aa61b092c4769b61ab48	feat[game][powerups]: the armor wears the level's own sparkles
+e1e0b5781f48865846e58cce498d8e1127f4bde3	3ea2de033d3bceba74febc630876a1dced3d5c8a	feat[game][render][lion]: an invisible lion stands as his own outline
+5bbde29d11ffef9c47030ebf0b430c3b23f30d37	339b8a9fc5f36da973f9d9ac93fcba5b250b9a34	feat[game][powerups]: the invisible lion and the predator's armor
+8f1f4ed966d42f82cf15d193d498f6553006865a	0ad1bcabdcf8bfdfad1f55edcddd603574f6b486	feat[game][powerups]: a box draws an effect, not a fruit
+2e2b05875e91e98056085ed7185109f9375f2ff1	d8f9dd2eeb4d974400fb3f02ba87b2c4c8dc5872	fix[cook][creatures]: a dying bird stays under its parachute
+7ed3b78ec1ebe33c2ce14b818851318a552b808d	aac7063d718e0cb125a3fe9ee04c4a75e52f6fdb	feat[game][creatures]: it bites what it can reach, throws at the rest
+5a587e26e92fe6256056745d8421e3c300774125	bf40ef2fd157e0198a1b8d6f421e9a3a605c2917	docs[creatures]: the strike window is the rows the animal writes
+0b3117316b6efab6c1f85f93dd5490ee3d511550	5679e97c14ce600dd09f32325a05117cf42d97bc	fix[game][creatures]: a beaten bird falls out of the level
+fa8e8fc746e5593aa3320b6909275542273ca5db	f87dd1794853fbdb165ae6e7e7277685cbb97045	fix[game][throw]: the arm reaches 207 px, not most of a screen
+32bab8aa1ae11b93d0672c7b38da98f2c94de537	7b3ff67bc8c77dfacd17c7fe749310c83592e0a2	fix[game][throw]: the fruit flies an arm, not the class word
+fc0bb992f93fc757458c4a43e42d1f7c66101909	f05bfbef4b3b4ceb2480acf88f1fb0bb0fa9b477	feat[game][eggs]: the birds throw what their own records carry
+d89391867948c66b55cfe9b3d827701059af01cc	9b69c7993bf0bc3d45f7752ea9aac89aeb3c61be	feat[cook][ammo]: a bird's own POCISK line stays at the bird
+d5734901b08bd6cc0851d085250faed5988520f1	416312654c485a909e16aff30ff457ab69650b16	feat[game][throw]: the fruit leaves the hand at the last row
+023a1048dd5ae89b0a90f54dfb70e492f3428ef7	0c1567f929e127577badfa6c60a818ebd68c074d	feat[cook][launch]: keep the F word that flings a thrown object
+8934ec91eb98ae0ca0d5de996ca5271eb6aa2453	2d44fd1c53a9b0851260c4be11a9831c1e3606ba	fix[game][crown]: a reached crown keeps turning, its state has no exit
+7f5a33cb052dd43f336823533f77cd483d488943	0329f188d0fece358035a5bc58508a823d96d741	fix[game][fight]: both key orders answer, one press per machete blow
+303527bc3a7bddf67c4ba974ee67c74a760c583e	de1662100d9d07d1cd9057a38e9183041859765f	fix[game][camera]: the lead follows a speed, not a sign
+df1a6c918fa4c988decd6071cfba664a8fdb6299	c961e39b2d81a035aeb6e44b9c9a3307157c9b0f	docs[docs][roadmap]: read the two open wall notes against the level data
+d04115d4be8c248d415263f2f089be94e534d8d4	6b1aafc82e5121ec8d339d1f4f9036967e76c437	fix[game][bodies]: an object is a body only while its state says so
+d0a3cd94ed631c016245669dd2c59e6d3eccaeed	5cac312c5fe9602a27de87008ecf730032965b48	fix[game][boulders]: a stone at rest is in his way, not only under him
+08d29723366ff7ea0b362f4c1435a3cfb37960ac	2f3c5f338c57d09db4cbe3fe0b8fdd38982f74d1	feat[game][fight]: the attack chain runs on while the key is held
+0a4578df7a64d1adf45ee5346acc6a59027a0577	6db59ba7d30e259f3b9e6049a748b5fd21e02ed6	feat[game][camera]: a look moves the view that way, to the map's edge
+9101d7fe86f3d28ec76ed3a8c754c23e64ee4405	4b927f5fe1e8dc4f944f422183aeac2ca40a0964	fix[game][fight]: a blow comes from a stand and steps only when asked
+2a59b0573899d531e4209afa40fd1241d7e329e1	1c2a3522f2b9586f61584c8d8dafe3138d81e6d6	fix[game][lion]: a held Down draws the crouch, not a walk it never took
+b309d7bceb9a4a29a5edbe5f7dc9961de868de5c	e52c2cf6b1c23e7faae837360af59bd47dfaa345	fix[game][fight]: an animal's picture lies where its death art lays it
+d8630b93d49eae7f089f060107378a99b4b79701	529d0eba5a1b2bf731c08c12a84d966cba87745a	fix[game][fight]: a chain cycle replays the strike, not the drawing
+7f5a80def0487ee7e385788414b7d7798f013c8f	3549380fec42d43a9f3b95a10437b45584918e20	fix[game][fight]: chained presses cycle the state's own animations
+9172c778284a708325ca204758fd4fd9c55ec950	781b1437c6474bdb6672612130e870165a669591	fix[game][art]: an animal's own picture belongs to the place it dies
+69b0b0c5cd84b40e5cb2cdd813c8121a20ecfb76	70439b0e9d97f21941c95dcf021599b569aad51f	fix[game][fight]: an animal's bite is open where its own rows arm it
+cd871fb34dfcdb5871aac5d9ad33cd23c0199ad7	37d7792e373204df798fc800b7ca52a95bd0aed6	fix[game][fight]: each hand ends with the art its own record carries
+869b372cd3caedc2ac2b5054c8028fe013b08fa2	98d6944eac08d3ccbea6c435f5d3ee4c39da2733	fix[game][art]: a picture inside an animal's record rides that animal
+76292b969fa8210d0d7e142258cf5a301435433b	03f423efbfa19e5d507f854daf27588520044a58	fix[game][fight]: an animal's attack is aimed at the lion it bites
+d4d5cc59322773d35ab1e0852b51ccfbade94108	636332fe10a6d1d2a90ec1ddeb4d1dad705ade69	feat[game][water]: being taken into the water costs him life
+8fd76f483e2eb40827a1a61068e613c115e2ad07	284e6b38e3fad518e74a1b686884c73eefb6a988	fix[game][fish]: an animal with no attack bites with its body
+0ec853902e2deee6c84c2313d08b588af076cffb	f62f23b5f65c2d70732324951ba1e14902ea8d09	fix[game][meet]: a balloon is popped by the picture, not by one point
+2fead68eb80aece2fd4e68467fccbf9a5e977e66	41d070a2e3af17b01976640d85fc52d69909e1df	fix[game][pop]: a balloon bursts with its own burst art
+79a960f3ffbe686058afc645490a1b02b39444cc	b2d8af31c4f1cf10df3b00bd4f10fae5875aa9ec	fix[game][crown]: it turns on screen, not only inside its state
+e48d599031510a6312a9219a5a6e226f2d98886c	c1b86d25c42959bb756d77b7ba0e8e406e88ce55	fix[game][machines]: the last vulture is an animal, not a machine
+80333549c88e430c35eecd7885e51ca69f2d5c20	d89836bc566b4c85687891f2d20410090321ed32	fix[game][kit]: a pickup joins the kit and leaves his hand alone
+a54d4cd93be7a5e33068be9ac92bbb75b7d27bd9	cdd6a6c0a545dbd32a791883480036f2b2faedad	fix[game][planes]: the background snake rides the plan, not the air
+730e91dc10765ee1342360cf49de4f041abe8428	8e8f2791f4f6fb43cc20489cfd88c5b621ef5496	feat[game][end]: the last vulture takes him and flies away
+b806b0bf81f5c375986d80a4fb73b59e71ecb59f	845d923da9568b12bbd69c8f06ebdc70304c0cb9	feat[game][crown]: it turns when he reaches it, and marks the spot
+51217d4b78d8ac972a0739ab82e842c613c63508	abe4d9af08434072ca3fb2ec722bb81ec2131daf	feat[game][fight]: one press is one blow, and a key ends the swing
+e845b3735df9c11c54b8886fce7f11bfb2f83fd6	2486fe40efe1114f2e670aa9a7ce6de1caa200f9	feat[game][lion]: the crouch his own Down key asks for
+968360954b821307fa47f8ad444439e3fc72e407	f19045d62198eb8fb53337eec2005a378723dbf8	fix[game][fight]: the bite lands late, presses wait, the blow steps
+eb068531ff20ba1654980aafee57d8b4bb140e87	9ead8db2e6fba2e18a58967fdad027b604535a92	feat[cook][pull]: keep the FC words a state's rows write
+6d7a2d9b466159efe0b21fdecb14a4838b10cbce	7d2d8c8cbf78cc185b8939d507eee4bedb2ac8ad	fix[game][fight]: swings chain, the air blow ends at itself, a hit shows
+d74cf945743d30476718c1aa123e047eb73844c7	9e176dbf79856e3806185d8177c7bbbfe8441bb7	feat[game][fight]: the lion fights, the level's animals answer
+52e56f1b5aa2a21f586474f03e215f577818d348	6323329423044962b75fcc03c6890df498a089b7	feat[cook][atc]: keep the attack windows a state arms
+9f2541a5025237b2984b7552076cbfbe452f480a	8b385821b313c2f9f245c2993ccb4c5fa83b4044	fix[game][kilof]: a chisel pull takes a second, not a second and a half
+1e2fdcf5dcc13249aab3bb1a55a4b99f0cb814bc	05e1bc3ba6b05d92114576788e62ee3fb6ba81e9	fix[game][kilof]: the chisel art cycles only the loop the state runs
+cdb14723623180813755dce30e298985947bf6a8	63a5f962287ac84b63e3328fd5fd7bee85edf605	fix[game][kilof]: a chisel pull runs at the recorded law, ~28 px/s
+08a0a03fc2bef78eb1343e899eb925c9b88e3e04	3ff751e91e22fee95f0c3e74225c3a8f449a4ad7	feat[game][kilof]: the pickaxe climbs the one rock the level marks
+37f8e83ef3da951ce14d1b707090f2a84dc80e74	e84f9f0ebbd333072aec12a944c01f146eb04615	fix[game][water]: a running column is water, not a surface
+19955a507de6642c7a107c2115af27eaa6a4e01c	bca2f605daac95840f5e9e4c07e0b0f37da75432	feat[game][walls]: the level's walls stop the body, crest is crossable
+3ae36bcfee2825f69627f8f02f19d193bcf59146	b442dbdbdc13d2b84266cb0f19270819eb81cec3	feat[cook][walls]: read the level's own blokady
+66f773f2a23c4d6aa82c8d41f5038d62b7e0c781	4f6191cb665152bb1239a23d4af937c3dcf54f66	fix[game][boulder]: stand on the stone as drawn, not its roll pose
+8b02079159bb7b986285fb6899087e688a692d5b	d0946f7cb6efd0427ea10a2d40517acdaad3775f	feat[game][water]: take the lion into a running fall's column
+598c21100973fd2051967c7611d8da4820768d50	cfcb0d436809fa70975a8d0496d802896e8e4be5	fix[game][tools]: one press of the tool key is one gesture
+d35225ff8befdcac0e0a036797aa40281a1e3466	1eca967c114108a68778fcfb09b4dbf98f52aa7e	feat[game][water]: run the lion's authored dive chain
+4fff3a5e74ed88368b4b163c1cb6a450c6b984e3	feba4bbb33906bc8eab1c684a827eeacac7f139d	feat[cook][lion]: carry what a state commands the body
+d49c968beb475868c13866b99f37597388d2ce1e	de6db55400eccce95354c45865b4acc5d4afe22d	feat[cook]: carry the level's authored region lines
+bcb0aeabd594b157f91cf459b2a7f0a5183c5b76	ff493d29b31b55baa795f586f90130b9c4844f1d	fix[game][water]: the column runs down, not up
+d04ffc0a1701cfa728dcd4cad00a4985b5090ba1	de9f3a093cd7d58b0f01b44c0e9cfbf833acee45	fix[game][water]: tile the column by its own chevron repeat
+be2d3e28c2fde8d8d5879d1e1fafe19b4db25b05	26af314fcf9779e39f0efa58cd3177bdba1d692f	fix[game][water]: the column runs at the authored, calmer rate
+ae94fa78b2fc343b0a55fe676530c1c537c49125	46f0080416f99bcc326e71783f347bd98d1096af	fix[game][water]: a fall's column flows inside its own box
+9facc8fcdd15111107361b14100fdb724ae0a5bc	09873123f36ce097bb88aa5e13e458f53f81e138	feat[game]: one stone per station, water holds the bank
+5445c157e39956411af5bedccb8174aff3ff6f82	3b25ccab0cfe317d4176785c10ec4fb4d19f7843	feat[game]: the boulders close the waterfalls
+f00cf20092cac51d9bb65e4de150e561d8b9408e	2bde7638c53f8789d97c153933546d7dc9801fe6	feat[cook]: group headers place their members, verbatim
+459774c9cc6d6af2eef14635f1351da50c6b5cd2	3e5aef8ba1950ac184f05228e662b350a4bc3a47	fix[game]: the test view drops placed scenery too
+e94ba67908521895f2826a3b9755e8e8a9d0d4d7	731f91665d91d5a201da02816fd00f2bfaf54675	feat[game]: the test view draws the ground as solid lines
+c555585d9d30a2c31b0b3067536a3847ed96900f	521fd787321b3ecbd137356c80704d0144a2b75d	feat[cook][game]: the backdrop drifts at the level's own speeds
+4aaef598d3953f4c7edd17b55468dc9fc7f4374d	3f78ecbcb454f03604bd1e466db56f6c8891f17a	fix[game][items]: the corner slot answers the key, full bag or not
+dc53c763a803b309e539f23ea135c24275fe72d2	384483014adb48d8b6f8649fbf954e20d4dd1add	fix[cook][game][items]: groups are one set; a pickup equips itself
+f8e9d83d8e665bab3ff16a01d71753a5664bd9cb	8ca54f771afcbc5414ef4edefeecaa8ff4952480	fix[game]: consume the equipment latch once per press
+fef91aa5badaa26461712f05cb132827c02db3b8	3799f63580eac510a77cd38b232a168de4ca17df	fix[cook][game][items]: real pickable sprites, starting kit, scaled HUD
+6a08fb1406aafdae12a0ed5b79caff9efce0b0e5	27f1cd53f968a569e93e57d700eb2d4e74585d7a	feat[cook][game][items]: draw the interface from the level's BELKA belt
+fec3843937caa7c2689a47c74bbe68eaee1fa5aa	0a167dac4cf6ec2919658935d5fdb09bb961db1f	fix[game][items]: authored fruit + the original's corner panel
+3f1d1240d24c90b1698f67baa7d3f85cf5210420	0b0fcca15d42a184e892773a48432ae47e497b3e	feat[game][items]: collectible tools + coconuts with corner HUD icons
+df96a0b70c0905dd1b4d93074696858397b73c49	262ad2454f6412abf7a19f68d0c7d4360685dcc5	feat[lion]: walk speed 80 -> 100
+94f4e48f864fdd2a8f0620c7ae911332ec305fa5	70b22e200247176a6f88c552e23368d8fc76cff1	fix[lion]: cap air speed so the lake stones stay steps
+5b658212abfc6368c67c0850642168a231494acd	291e41dae01464b3a6b2ac60abd5a0fc86ec3e05	refactor[lion]: jump tuned to the real lake ledge + terrace hops
+7ee3ade83b72c0dae8028f866be70d05121d9a45	87040d8e7dd976a25f9af25df4b579feda0aeed5	refactor[lion]: jump retuned as one floaty arc, model reverted
+ec871e1e368e72cf2f45688db25bdced3895c3ce	42cb835d0304ff5432ae5c0e62ad60153290d972	feat[lion]: jump carries distance — air thrust + kept momentum
+405d3673f5b9b6c35f464e5766cf418c5e201c22	d825d56b224db7829ecd48244917488b8b3ed445	docs[docs]: swimmer loops ride the row clock, rest rows kept
+57b6ee5fb0b88b51df6fea92ba79c2dec02134a6	74e3bd52e740b32e9a5ab461d067a8d27d90295b	fix[creatures][water]: fish run the engine row clock, keep their rest
+675dbba9bd59e602a5c95410547118ceac71081a	90899363ac2992a8b8e2c586fa8ff353ac8d7184	feat[gadgets][zaria-01]: every palm crown holds the lion
+e54f0f325bae886d48f6673c2afe1c49b48000ca	bb7ef4f253909a187f58f7167d19df6c0dab6a18	chore[repo][git]: roadmap covers all 12 authored levels
+94c21eba9e2c45801c209b0367805f53eb9f2587	3de2549ec96d881ff7620d9ecfa08a529faf2c94	chore[repo][git]: renumber versions, current state becomes v0.0
+827f7871bbed8a3d1eb9099bc2e0b8ae7eff8133	4f72f442a17b1c456e95319398d06550db23295e	chore[repo][git]: roadmap of version goals; work happens on main
+4e36f8d14791eb054c62660381158967b9f5c15f	a7923820fdedff12af3844c7a87e0e6a337e38b1	chore[repo][git]: branches are version milestone lines
+7f25c08978ed9828d999dd1ba5d9997160a3c75b	564edb12b210ba2e283f7bb920b37f678136b415	chore[repo][git]: bracket tags, no separators, branch rules
+c6dcb7d6fec5a7480499b85d193a32bde9ca97d5	07af870b89733d8d9da4b51092648e86c8cf5f37	chore[repo][git]: hierarchical slash-separated commit scopes
+74d3445ab32fe690fef938f1437a71a4c6b5e000	7155219185ddea96fa847442e3ed28ecf3c9dc02	chore[repo]: separate level tag from scope in commit format
+a32daa2418faa53458ae55eb195aa8b8ebac5839	154dad36c468fa4af6997e62b7662184627497a1	chore[repo]: level slugs are scopes for level-specific changes
+387f1816f03ad4045dfa3cb306174abc1a94174f	f833496182509e9181416e09d5b1a35b5754a4af	chore[repo]: add git working conventions and commit-msg hook
+dd54ac770c5a8a57888563b6298991e206660b89	00deeeeed8104d3f3d993ee01ddb26cfa136eeea	feat[gadgets]: only the first palm in authored order holds the lion
+10defce370779c30c8dc211f0ed5424867c88157	b96699082fc26167234554cf1c95da3a31e2e68e	chore[repo]: baseline snapshot of the ZARIA.01 vertical slice
