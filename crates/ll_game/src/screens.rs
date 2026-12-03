@@ -25,6 +25,22 @@ use crate::{films, menu};
 /// Whether one arrow stands chosen (the cursor's ask, from keys or
 /// pointer), whether the run has begun (the invitation law), and the
 /// blink clock's half — what an arrow shows and when.
+/// The light one word is drawn with for one frame: `asked` is
+/// whether the player holds or stands on THIS word — the
+/// emphasized form's question; `blink` is where the blink clock
+/// stands — the pictureless fallback's question: a chosen sheet
+/// word blinks between its frames and one nothing asks or holds
+/// does not stand at all, the only cue a pictureless map can
+/// give. One named value because every drawer asked the same two
+/// bare bools in the same order, and swapping them at a call site
+/// compiles silently. (Named 2026-12-03, the menu-structure step
+/// of docs/roadmap/v0.2.md, "Owed work, carried in on 2026-12-03".)
+#[derive(Clone, Copy)]
+struct Cue {
+    asked: bool,
+    blink: bool,
+}
+
 struct Press {
     chosen: bool,
     invitation: bool,
@@ -728,7 +744,7 @@ impl Game {
         let j = menu::CORNERS.iter().position(|c| *c == corner).unwrap_or(0);
         let word_chosen = m.held_ask == Some(menu::Ask::Corner(j)) || (m.corners && m.cursor == j);
         let blink = m.held.rem_euclid(1.0) < 0.5;
-        Self::draw_one_word(sprites, paint, band, j, word_chosen, blink);
+        Self::draw_one_word(sprites, paint, band, j, Cue { asked: word_chosen, blink });
         let rows = screen_rows(screen);
         // The chosen row follows the ask that HOLDS: the pointer on a
         // row chooses that row, and the pointer on the corner word
@@ -754,8 +770,7 @@ impl Game {
                 [None, None],
                 Some(&s.cancel_word),
                 menu::SCREEN_CANCEL_ROW,
-                chosen == Some(rows - 1),
-                blink,
+                Cue { asked: chosen == Some(rows - 1), blink },
             );
         }
     }
@@ -793,7 +808,7 @@ impl Game {
                     }
                 }
             }
-            let asking = chosen == Some(k);
+            let cue = Cue { asked: chosen == Some(k), blink };
             // The row shows the state it STANDS — always. The cursor
             // never moves a switch (asked 2026-12-02: "when i touch
             // cursor in joystick option it changes state to opposite,
@@ -806,12 +821,19 @@ impl Game {
             let y = menu::OPTION_ROWS[k][1];
             if menu::value_pair(k) == Some(menu::ValueKind::Slider) {
                 if s.bar_full.is_some() && s.bar_empty.is_some() {
-                    Self::draw_slider(sprites, s, band, k - 1, level_of(shown), asking);
+                    Self::draw_slider(sprites, s, band, k - 1, level_of(shown), cue.asked);
                     continue;
                 }
                 // No form, no bar: the row says its state in words.
                 let sheet = if shown.is_on() { &s.on } else { &s.off };
-                Self::draw_word_pair(sprites, band, [None, None], Some(sheet), [menu::OPTION_VALUE_X, y], false, false);
+                Self::draw_word_pair(
+                    sprites,
+                    band,
+                    [None, None],
+                    Some(sheet),
+                    [menu::OPTION_VALUE_X, y],
+                    Cue { asked: false, blink: false },
+                );
                 continue;
             }
             let on_row = shown.is_on();
@@ -825,7 +847,7 @@ impl Game {
             let art = if on_row { pair.on.as_ref() } else { pair.off.as_ref() };
             let em = if on_row { pair.on_em.as_ref() } else { pair.off_em.as_ref() };
             let sheet = if on_row { &s.on } else { &s.off };
-            Self::draw_word_pair(sprites, band, [art, em], Some(sheet), [menu::OPTION_VALUE_X, y], asking, blink);
+            Self::draw_word_pair(sprites, band, [art, em], Some(sheet), [menu::OPTION_VALUE_X, y], cue);
         }
     }
 
@@ -880,8 +902,7 @@ impl Game {
             [s.ok.as_ref(), s.ok_em.as_ref()],
             Some(&s.ok_word),
             menu::SCREEN_OK_ROW,
-            chosen == Some(rows),
-            blink,
+            Cue { asked: chosen == Some(rows), blink },
         );
         Self::draw_word_pair(
             sprites,
@@ -889,8 +910,7 @@ impl Game {
             [s.cancel.as_ref(), s.cancel_em.as_ref()],
             Some(&s.cancel_word),
             menu::SCREEN_CANCEL_ROW,
-            chosen == Some(rows + 1),
-            blink,
+            Cue { asked: chosen == Some(rows + 1), blink },
         );
     }
 
@@ -906,10 +926,9 @@ impl Game {
         art: [Option<&Paint>; 2],
         sheet: Option<&Paint>,
         spot: [i32; 2],
-        asked: bool,
-        blink: bool,
+        cue: Cue,
     ) {
-        let chosen_art = if asked { art[1].or(art[0]) } else { art[0] };
+        let chosen_art = if cue.asked { art[1].or(art[0]) } else { art[0] };
         match chosen_art {
             // The record's own anchor is its place; a row's spot only
             // moves the word up or down to sit CENTRED on that row, so
@@ -921,7 +940,7 @@ impl Game {
             }
             None => {
                 if let Some(l) = sheet
-                    && (!asked || blink)
+                    && (!cue.asked || cue.blink)
                 {
                     place_label(sprites, l, band, [spot[0], spot[1] - (l.h as i32 / 2)], false);
                 }
@@ -932,20 +951,13 @@ impl Game {
     /// One corner word, plain or emphasized, art or sheet label — the
     /// same picture `draw_words` puts on the map, asked for one corner
     /// so a screen can carry its own word.
-    fn draw_one_word(
-        sprites: &mut Vec<Sprite>,
-        paint: &MenuPaint,
-        band: &Band,
-        j: usize,
-        emphasized: bool,
-        blink: bool,
-    ) {
+    fn draw_one_word(sprites: &mut Vec<Sprite>, paint: &MenuPaint, band: &Band, j: usize, cue: Cue) {
         let Some(w) = paint.words.get(j) else { return };
-        let art = if emphasized { &w.emphasis } else { &w.plain };
+        let art = if cue.asked { &w.emphasis } else { &w.plain };
         match art.as_ref() {
             Some(p) => place(sprites, p, band, [0, 0]),
             None => {
-                if !emphasized || blink {
+                if !cue.asked || cue.blink {
                     place_label(sprites, &w.label, band, menu::FALLBACK_WORD_SPOTS[j], false);
                 }
             }
