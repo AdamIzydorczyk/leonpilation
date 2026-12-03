@@ -881,41 +881,88 @@ impl Creature {
     // One animal's physics tick: aggro, walk, strike window, bite,
     // immunity and the end, all on the same clock and the same terrain
     // laws as the lion (docs/gameplay-mechanics.md, "Animals — the strike
-    // window, the bite, the immunity, the aggro, the end").
-    #[allow(clippy::too_many_lines)]
+    // window, the bite, the immunity, the aggro, the end"). The tick is
+    // the parts in that order; each part is the law it names.
     pub fn step(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), lion_grounded: bool, world_h: f32) {
         self.return_to_post(world_h);
+        self.run_clocks(dt);
 
+        // Notice: the authored `scope=` box — and, for an animal the
+        // level gave a thrown body to, the lion on the far side of a
+        // clear line (see `noticed_the_lion`, ENGINE LAW).
+        let noticed = self.noticed_the_lion(lion, terrain);
+        self.run_attack_gesture(dt, terrain, lion, lion_grounded);
+
+        // What the animal SOUNDS like is its state's own word, asked at
+        // the state's own row, on the clock that state's art plays at
+        // (see `sound_of_the_running_state`).
+        self.sound_of_the_running_state();
+
+        // Intent and travel along the authored bounds (see
+        // `walk_the_authored_path`), then the fall the script's `G`
+        // asks for (see `fall_or_stand`).
+        self.walk_the_authored_path(dt, lion, noticed);
+        self.fall_or_stand(dt, terrain);
+    }
+
+    /// A creature that fell into a pit returns to its post — a body
+    /// that is already dying has no post, and is left to fall away
+    /// (`left_the_level`).
+    fn return_to_post(&mut self, world_h: f32) {
+        if self.phase == Phase::Alive && self.y > world_h + self.t.pit_respawn_margin {
+            self.x = self.spawn.0;
+            self.y = self.spawn.1;
+            self.vx = 0.0;
+            self.vy = 0.0;
+            self.grounding = None;
+        }
+    }
+
+    /// The creature's own clocks, all on the tick. The window a landed
+    /// blow armed falls on the same wall clock the reaction's art plays
+    /// at: the blink and the immunity are one window and end with the
+    /// animation (see `blinking`). Hit and dying are the creature's own
+    /// authored states, run on the same row clock their art plays at;
+    /// they own the body for their length — no patrol, no notice, no
+    /// new attack.
+    fn run_clocks(&mut self, dt: f32) {
         self.cooldown = (self.cooldown - dt).max(0.0);
-        // The window a landed blow armed falls on the same wall clock
-        // the reaction's art plays at: the blink and the immunity are
-        // one window and end with the animation (see `blinking`).
         self.hit_cd = (self.hit_cd - dt).max(0.0);
-        // Hit and dying are the creature's own authored states, run on
-        // the same row clock their art plays at; they own the body for
-        // their length — no patrol, no notice, no new attack.
         if self.phase != Phase::Alive {
             self.phase_seconds -= dt;
             if self.phase == Phase::Hit && self.phase_seconds <= 0.0 {
                 self.phase = Phase::Alive;
             }
         }
-        // Notice: the authored `scope=` box — and, for an animal the
-        // level gave a thrown body to, the lion on the far side of a
-        // clear line. ENGINE LAW, and the level is why: both its birds
-        // stand on a ledge that runs OVER the path below them, so a lion
-        // walking that path under the ledge is something a bird on the
-        // ledge has no way to answer — not with its body, not with what
-        // it carries — and an animal that can only watch him walk by is
-        // not aggro, it is scenery. The line is asked of a thrower only:
-        // `scope=` remains the whole answer for an animal whose weapon is
-        // its body, which is what the authored rows are for.
-        let noticed = self.scope.0 > 0.0
+    }
+
+    /// Does this animal notice the lion: the authored `scope=` box —
+    /// and, for an animal the level gave a thrown body to, the lion on
+    /// the far side of a clear line. ENGINE LAW, and the level is why:
+    /// both its birds stand on a ledge that runs OVER the path below
+    /// them, so a lion walking that path under the ledge is something a
+    /// bird on the ledge has no way to answer — not with its body, not
+    /// with what it carries — and an animal that can only watch him walk
+    /// by is not aggro, it is scenery. The line is asked of a thrower
+    /// only: `scope=` remains the whole answer for an animal whose
+    /// weapon is its body, which is what the authored rows are for.
+    fn noticed_the_lion(&self, lion: (f32, f32), terrain: &Terrain) -> bool {
+        self.scope.0 > 0.0
             && (lion.0 - self.x).abs() < self.scope.0
             && (lion.1 - self.y).abs() < self.scope.1
-            && (!self.ammo || !terrain.line_crosses_ground(self.throwing_hand(), lion_aim(lion)));
+            && (!self.ammo || !terrain.line_crosses_ground(self.throwing_hand(), lion_aim(lion)))
+    }
+
+    /// The attack gesture on the tick: a running one holds the aim it
+    /// began with and spends itself, and a new one opens only on the
+    /// animal's own reach. WHERE an animal's attack IS its bite: the
+    /// first tick of the `ATC_ON`…`ATC_OFF` window its own record arms,
+    /// opened no earlier than the row its art reaches on — and not the
+    /// wind-up that leads to it. This is the window damage is spent
+    /// inside, and the lion's blade is taken at the same point
+    /// (`Lion::fight_hit_open`).
+    fn run_attack_gesture(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), lion_grounded: bool) {
         if self.attacking {
-            self.attack_timer -= dt;
             // The aim a gesture was begun with is the aim it is let go
             // with — a throw included. It was the law for a bite (the
             // rows of a BITE hold the aim they started with: a body
@@ -928,6 +975,7 @@ impl Creature {
             // of animation, not same way like mlee attacks"). Nothing
             // here re-aims: while the state runs `dir` is 0, so no other
             // law turns this animal either.
+            self.attack_timer -= dt;
             if self.attack_timer <= 0.0 {
                 self.attacking = false;
                 self.cooldown = self.t.attack_cooldown;
@@ -986,25 +1034,20 @@ impl Creature {
                 if self.throwing { ", and the body it carries goes with it" } else { "" }
             );
         }
+    }
 
-        // WHERE an animal's attack IS its bite: the first tick of the
-        // `ATC_ON`…`ATC_OFF` window its own record arms, opened no
-        // earlier than the row its art reaches on — and not the wind-up
-        // that leads to it. This is the window damage is spent inside,
-        // and the lion's blade is taken at the same point
-        // (`Lion::fight_hit_open`).
-
-        // What the animal SOUNDS like is its state's own word, asked at
-        // the state's own row, on the clock that state's art plays at —
-        // with ONE exception: an ATTACK word written before its own
-        // `ATC_ON` is caught up to that row (`ask_at_strike`), so the
-        // hiss rides the blow, not the wind-up. That is the ear's
-        // ruling of 2026-11-30 — `PAJAKZ.MOV`'s word on its first row
-        // with the bite armed at row 6 reads as a desync, and
-        // playability outranks the record. Hurt and death are
-        // reactions, and they are heard exactly where written:
-        // `NOS.MOV`'s bellows on the first row of `[A_DOSTAL]` IS the
-        // tick the blow lands.
+    /// Ask the running state's own sound row, once. The word is the
+    /// state's own, asked at the state's own row, on the clock that
+    /// state's art plays at — with ONE exception: an ATTACK word written
+    /// before its own `ATC_ON` is caught up to that row
+    /// (`ask_at_strike`), so the hiss rides the blow, not the wind-up.
+    /// That is the ear's ruling of 2026-11-30 — `PAJAKZ.MOV`'s word on
+    /// its first row with the bite armed at row 6 reads as a desync,
+    /// and playability outranks the record. Hurt and death are
+    /// reactions, and they are heard exactly where written: `NOS.MOV`'s
+    /// bellows on the first row of `[A_DOSTAL]` IS the tick the blow
+    /// lands.
+    fn sound_of_the_running_state(&mut self) {
         let state = match self.phase {
             Phase::Dying => 2,
             Phase::Hit => 1,
@@ -1036,11 +1079,16 @@ impl Creature {
                 self.asked_done = true;
             }
         }
+    }
 
-        // Intent: stand while attacking, chase the lion once noticed
-        // (authored `scope=`), otherwise patrol the authored bounds.
-        // Spot-loop swimmers hold their post: the leap lives in the
-        // frames, not in travel.
+    /// The walk law for the tick. Intent: stand while attacking, chase
+    /// the lion once noticed (authored `scope=`), otherwise patrol the
+    /// authored bounds. Spot-loop swimmers hold their post: the leap
+    /// lives in the frames, not in travel. An animal whose script
+    /// writes no sideways `F=`/`T=` has no intent to reach — it stands
+    /// at its post and answers only what comes into its window (the
+    /// still sentry: SNAKE.MOV, `F=0,0 T=0,0`).
+    fn walk_the_authored_path(&mut self, dt: f32, lion: (f32, f32), noticed: bool) {
         let mut dir = if self.swimmer { 0.0 } else { self.dir };
         if !self.swimmer && self.x <= self.bounds.0 {
             dir = 1.0;
@@ -1056,17 +1104,19 @@ impl Creature {
             self.dir = dir;
             self.facing = if dir < 0.0 { Facing::Left } else { Facing::Right };
         }
-
         // Authored acceleration toward the capped intent speed.
         let prev_x = self.x;
         self.vx = approach(self.vx, dir * self.cap, self.accel * dt);
         self.x = (self.x + self.vx * dt).clamp(self.bounds.0, self.bounds.1);
         self.moved += (self.x - prev_x).abs();
+    }
 
-        // Vertical: only for creatures the script grounds (a CHECK_LN
-        // walking state carries G>0; a G=0 script keeps its height).
-        // A dying body obeys the `G` its own `A_DEAD` writes, not the one
-        // its walk does (`SEP.MOV`: `G=0,70` against the 100 of `A_RUN`).
+    /// Vertical: only for creatures the script grounds (a CHECK_LN
+    /// walking state carries G>0; a G=0 script keeps its height — the
+    /// flying shape, PARROT.MOV). A dying body obeys the `G` its own
+    /// `A_DEAD` writes, not the one its walk does (`SEP.MOV`: `G=0,70`
+    /// against the 100 of `A_RUN`).
+    fn fall_or_stand(&mut self, dt: f32, terrain: &Terrain) {
         let g = if self.phase == Phase::Dying && self.dead_gravity > 0.0 { self.dead_gravity } else { self.gravity };
         if g > 0.0 {
             // No `T` limit here: the y side of a state's `T` belongs to
@@ -1098,19 +1148,6 @@ impl Creature {
                     self.grounding = Some(s);
                 }
             }
-        }
-    }
-
-    /// A creature that fell into a pit returns to its post — a body
-    /// that is already dying has no post, and is left to fall away
-    /// (`left_the_level`).
-    fn return_to_post(&mut self, world_h: f32) {
-        if self.phase == Phase::Alive && self.y > world_h + self.t.pit_respawn_margin {
-            self.x = self.spawn.0;
-            self.y = self.spawn.1;
-            self.vx = 0.0;
-            self.vy = 0.0;
-            self.grounding = None;
         }
     }
 
