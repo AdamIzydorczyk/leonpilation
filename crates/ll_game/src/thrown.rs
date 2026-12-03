@@ -495,15 +495,16 @@ pub(crate) fn throw_hand(lion: &Lion) -> (f32, f32) {
 /// in his hand" can be answered. The fruit itself is spent later, at the
 /// row the hand opens (see the tick loop), so a gesture cut short by a
 /// blow costs him nothing.
-pub(crate) fn start_throw(lion: &mut Lion, inventory: &mut Inventory, rows: i64) -> bool {
+pub(crate) fn start_throw(lion: &mut Lion, inventory: &mut Inventory, rows: i64, release_at: i64) -> bool {
     if inventory.count(ItemKind::Coconut) == 0 {
         log::debug!("nothing to throw at ({:.0},{:.0}): the bag is empty", lion.x, lion.y);
         return false;
     }
-    if !lion.start_throw(rows) {
+    if !lion.start_throw(rows, release_at) {
         return false;
     }
-    log::info!("the lion draws back the fruit he carries, {} rows of A_RZUT", rows);
+    let state = if lion.grounded() { "A_RZUT" } else { "A_RZUT_UP" };
+    log::info!("the lion draws back the fruit he carries, {} rows of {state}", rows);
     true
 }
 

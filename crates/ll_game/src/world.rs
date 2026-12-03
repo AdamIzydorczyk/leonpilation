@@ -123,6 +123,9 @@ pub(crate) struct World {
     /// record names no release row; the picture does.
     pub(crate) throw_timeline: Option<StateTimeline>,
     pub(crate) throw_rows: i64,
+    pub(crate) air_throw_timeline: Option<StateTimeline>,
+    pub(crate) air_throw_rows: i64,
+    pub(crate) air_throw_release_rows: i64,
     pub(crate) throw_release_rows: i64,
     /// The level's own record of the class it throws (`POCISK`): the
     /// flight state, the launch its rows write, and the smoke it turns
@@ -355,6 +358,9 @@ impl World {
             pry_push_ticks: 0,
             throw_timeline: None,
             throw_rows: 0,
+            air_throw_timeline: None,
+            air_throw_rows: 0,
+            air_throw_release_rows: 0,
             throw_release_rows: 0,
             throw_record: None,
             ammo: BTreeMap::new(),
@@ -518,39 +524,11 @@ impl World {
         });
         wd.pry_ticks = ticks;
         wd.pry_push_ticks = push;
-        // The throw (A_RZUT, `seq=throw`): eight 300 ms rows at the same
-        // state-feed scale, and the tick its LAST row begins at. That row
-        // — and not the first row of the gesture — is where the fruit
-        // leaves the hand: frames 1..6 of the `throw` sheet still hold
-        // the coconut (the exact 12×13 sprite is in frames 3, 4 and 5),
-        // and the last two draw the arm finished with nothing in it.
-        wd.throw_timeline = find_timeline(&level.manifest.animations, "A_RZUT", "throw").cloned();
-        let (rows, release) = wd.throw_timeline.as_ref().map_or((0, 0), throw_state_ticks);
-        wd.throw_rows = rows;
-        wd.throw_release_rows = release;
-        // The thrown body is the level's own `POCISK`, the same class as
-        // the fruit hanging on its trees: one script for the whole class,
-        // so the first placement that writes a flight answers for all.
-        wd.throw_record = ThrowRecord::find(&level.manifest.objects, "POCISK", &wd.tunables);
-        if let (Some(tl), Some(r)) = (&wd.throw_timeline, &wd.throw_record) {
-            let o = &level.manifest.objects[r.src_index];
-            log::info!(
-                "the lion's throw: {} rows of the `throw` sheet ({} physics ticks), the fruit \
-                 let go {}/{} ticks in, flying the {} record at ({},{}) — its line \
-                 ({:.0},{:.0}) at his arm's {:.0} px/s, {:.2}s of smoke when it lands",
-                tl.timeline.len(),
-                rows,
-                release,
-                rows,
-                o.kind,
-                o.pos.x,
-                o.pos.y,
-                r.launch.0,
-                r.launch.1,
-                THROW_ARM,
-                r.smoke_seconds,
-            );
-        }
+        // The lion's throw: both records his script writes the same ask
+        // in — the standing gesture and its ask on air — and the
+        // `POCISK` body they throw. Read in one place, because the
+        // second is the first's ask taken off the ground.
+        read_throw(&mut wd, &level);
         // The place for the pickaxe, from the level's own boxes: the
         // `KILOF_PL` that raises its state and the `RECT` that ends it.
         // What one pass of the climb is worth is read out of the state's
@@ -984,6 +962,61 @@ impl World {
 /// first chapter and every chapter whose predecessor was never finished
 /// stand on. The rare middle case is named in the log, so a play reads:
 /// a level that starts below its own count says whose number it wears.
+/// The lion's throw, read from the two records his own script writes
+/// the same ask in. The standing gesture (`A_RZUT`, `seq=throw`) is
+/// eight 300 ms rows at the state-feed scale, and the tick its LAST row
+/// begins at is where the fruit leaves the hand: frames 1..6 of the
+/// `throw` sheet still hold the coconut (the exact 12×13 sprite is in
+/// frames 3, 4 and 5), and the last two draw the arm finished with
+/// nothing in it. His air ask (`A_RZUT_UP`, the `i` sheet) is the same
+/// ask between jumps — its own row list at 200 ms and its own release
+/// row, read off its own art by the same last-row law. A level whose
+/// records carry no `i` sheet has no air throw and says nothing.
+fn read_throw(wd: &mut World, level: &LevelAssets) {
+    wd.throw_timeline = find_timeline(&level.manifest.animations, "A_RZUT", "throw").cloned();
+    let (rows, release) = wd.throw_timeline.as_ref().map_or((0, 0), throw_state_ticks);
+    wd.throw_rows = rows;
+    wd.throw_release_rows = release;
+    wd.air_throw_timeline = find_timeline(&level.manifest.animations, "A_RZUT_UP", "i").cloned();
+    let (air_rows, air_release) = wd.air_throw_timeline.as_ref().map_or((0, 0), throw_state_ticks);
+    wd.air_throw_rows = air_rows;
+    wd.air_throw_release_rows = air_release;
+    // The thrown body is the level's own `POCISK`, the same class as
+    // the fruit hanging on its trees: one script for the whole class,
+    // so the first placement that writes a flight answers for all.
+    wd.throw_record = ThrowRecord::find(&level.manifest.objects, "POCISK", &wd.tunables);
+    if let (Some(tl), Some(r)) = (&wd.throw_timeline, &wd.throw_record) {
+        let o = &level.manifest.objects[r.src_index];
+        log::info!(
+            "the lion's throw: {} rows of the `throw` sheet ({} physics ticks), the fruit let go \
+             {}/{} ticks in, flying the {} record at ({},{}) — its line ({:.0},{:.0}) at his \
+             arm's {:.0} px/s, {:.2}s of smoke when it lands",
+            tl.timeline.len(),
+            rows,
+            release,
+            rows,
+            o.kind,
+            o.pos.x,
+            o.pos.y,
+            r.launch.0,
+            r.launch.1,
+            THROW_ARM,
+            r.smoke_seconds,
+        );
+    }
+    if let (Some(tl), Some(r)) = (&wd.air_throw_timeline, &wd.throw_record) {
+        log::info!(
+            "the lion's throw on air: {} rows of the `i` sheet ({} physics ticks), the fruit let \
+             go {}/{} ticks in, on the same {} flight the ground gesture throws",
+            tl.timeline.len(),
+            air_rows,
+            air_release,
+            air_rows,
+            level.manifest.objects[r.src_index].kind,
+        );
+    }
+}
+
 fn lives_at_start(args: &Args, start_lives: u32, carry: Option<u32>) -> u32 {
     if let (None, Some(carry)) = (args.lives, carry) {
         log::info!("the level starts on {carry} lives — what the chapter before left, remembered by the map");

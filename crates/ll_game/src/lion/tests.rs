@@ -2570,7 +2570,7 @@ fn the_throw_gesture_runs_the_rows_its_record_writes() {
     settle(&mut lion, &terrain);
     let (x0, y0) = (lion.x, lion.y);
 
-    assert!(lion.start_throw(72), "on the ground, asked once, it starts");
+    assert!(lion.start_throw(72, 71), "on the ground, asked once, it starts");
     assert_eq!(lion.action(), Action::Throw);
     let mut steps = 0;
     while lion.throwing() && steps < 400 {
@@ -2587,14 +2587,17 @@ fn the_throw_gesture_runs_the_rows_its_record_writes() {
     assert_eq!(lion.throw_done(), 0, "a finished gesture keeps no count");
 
     // Asked again while it is running, it is not a longer gesture.
-    assert!(lion.start_throw(72));
-    assert!(!lion.start_throw(72), "one gesture at a time");
+    assert!(lion.start_throw(72, 71));
+    assert!(!lion.start_throw(72, 71), "one gesture at a time");
     lion.step(&StepInput::default(), &terrain, 2240.0);
     assert!(lion.throwing());
 
-    // Off the ground his script keeps a different record (`A_RZUT_UP`)
-    // and the ground pose hands itself to `A_FALL_DOWN` on air, so
-    // the walk-and-throw ask is refused rather than answered wrong.
+    // Off the ground his script keeps a different record — the `i`
+    // sheet's `A_RZUT_UP`, "the same ask on air" — and the same press
+    // answers it there: the rows run, the body keeps flying (the air
+    // record is not planted), and the release row is the air record's
+    // own. The user asked for this on 2026-12-03: "isnt possible
+    // throwing on jump, animation seems be in assets" — and it is.
     let mut air = Lion::new(400.0, 640.0, Tunables::default());
     settle(&mut air, &terrain);
     let jump = StepInput {
@@ -2613,7 +2616,14 @@ fn the_throw_gesture_runs_the_rows_its_record_writes() {
         air.step(&jump, &terrain, 2240.0);
     }
     assert!(!air.grounded(), "he is off the ground");
-    assert!(!air.start_throw(72), "and the throw is refused");
+    let vy_rise = air.vy;
+    assert!(air.start_throw(48, 47), "the ask runs the air record");
+    assert_eq!(air.action(), Action::ThrowUp, "and his action is the air throw");
+    air.step(&jump, &terrain, 2240.0);
+    assert_eq!(air.throw_done(), 1, "its rows count like any other");
+    assert!(air.vy > vy_rise, "and the flight decelerates under it as any jump's does");
+    assert!(!air.grounded(), "the gesture is not planted on air");
+    assert_eq!(air.throw_release_at(), 47, "released at the AIR record's row");
 }
 
 /// A blow is raised over every state (`AC_ENEMY_ATC` out of `A_RZUT`
@@ -2624,7 +2634,7 @@ fn a_blow_cancels_a_throw_before_the_hand_opens() {
     let terrain = flat_terrain();
     let mut lion = Lion::new(400.0, 640.0, Tunables::default());
     settle(&mut lion, &terrain);
-    assert!(lion.start_throw(72));
+    assert!(lion.start_throw(72, 71));
     for _ in 0..30 {
         lion.step(&StepInput::default(), &terrain, 2240.0);
     }
@@ -2636,7 +2646,7 @@ fn a_blow_cancels_a_throw_before_the_hand_opens() {
 
     // The other states answer the same way: a throw is not asked for
     // in the middle of another one, and does not start over a blow.
-    assert!(!lion.start_throw(72), "not while he is reeling");
+    assert!(!lion.start_throw(72, 71), "not while he is reeling");
 }
 
 #[test]

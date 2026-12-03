@@ -819,6 +819,15 @@ impl Game {
             Action::Throw => {
                 self.world.throw_timeline.as_ref().map(|t| (t, Tempo::Cycle(self.world.throw_rows as f32 * PHYS_DT)))
             }
+            // Letting go on air (A_RZUT_UP, the `i` sheet): the same
+            // pairing with the physics — the row list played once across
+            // exactly the ticks the gesture was given — and the fruit
+            // leaves at this record's own empty-hand row.
+            Action::ThrowUp => self
+                .world
+                .air_throw_timeline
+                .as_ref()
+                .map(|t| (t, Tempo::Cycle(self.world.air_throw_rows as f32 * PHYS_DT))),
             // Cutting holds in the rock (A_KILOF): the authored row loop,
             // played once per pass — the same pass whose `m 9,-40` rows
             // moved him — so the chop and the pull end together.
@@ -1407,6 +1416,10 @@ pub(crate) fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>
         Action::Wind => "stone",
         Action::Pry => "stone",
         Action::Throw => "throw",
+        // The air throw is the `i` sheet — his record's `seq=i`, the
+        // `i.png` the level carries (the user, 2026-12-03: "throwing
+        // animation is in i.png").
+        Action::ThrowUp => "i",
         Action::Chisel => "use",
         Action::Dive => "wet",
         Action::DiveOut => "dry",

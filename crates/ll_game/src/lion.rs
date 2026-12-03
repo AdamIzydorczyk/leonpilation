@@ -359,8 +359,15 @@ pub enum Action {
     /// which row the fruit leaves his hand: the picture answers that, and
     /// the caller releases it at the LAST row, the first one whose art has
     /// no fruit in it (see `start_throw`). The `_UP` variant
-    /// (`A_RZUT_UP`, `seq=i`) is the same ask on air and is not run yet.
+    /// no fruit in it (see `start_throw`). The `_UP` variant
+    /// (`A_RZUT_UP`, `seq=i`) is the same ask on air, and `Action::ThrowUp`
+    /// runs it.
     Throw,
+    /// The same ask on air: `A_RZUT_UP` (`seq=i`), the record his
+    /// script keeps for a throw asked between jumps. Nothing about
+    /// the ask changes — the same press, the same bag, the release
+    /// off the same last-row-of-the-art law — only the record run.
+    ThrowUp,
     /// The authored pickaxe climb (`A_KILOF`, `seq=use`): he cuts holds
     /// in the rock and the state's own rows pull him up them. Only the
     /// level's `KILOF_PL` box starts it; only its `RECT` band ends it.
@@ -520,13 +527,17 @@ pub struct Lion {
     /// puts the tool into the thing. See `start_pry`.
     pry_ticks: i64,
     pry_done: i64,
-    /// Ticks left of the throw (`A_RZUT`, `BY_TIME`), and the ticks of it
-    /// already played. The caller watches `throw_done` for the row the art
-    /// lets go at: the fruit is released at the row where his hand is
-    /// open and empty, never at the first row of the gesture. See
-    /// `start_throw`.
+    /// Ticks left of the throw (the ground record `A_RZUT` or its air
+    /// record `A_RZUT_UP`, both `BY_TIME`), and the ticks of it already
+    /// played. The caller watches `throw_done` for the row the art lets go
+    /// at: the fruit is released at the row where his hand is open and
+    /// empty, never at the first row of the gesture. `throw_release_at` is
+    /// that row of the record THIS gesture runs — read off its own art —
+    /// kept in the body so an air throw can never be released by the
+    /// ground record's count. See `start_throw`.
     throw_ticks: i64,
     throw_done: i64,
+    throw_release_at: i64,
     /// The lion's life. The original starts a level at energy 100 —
     /// the value its own level-start verb stores for the lion
     /// (reference PR-550, ported ll_level.c 0x50380) — and the HUD's
@@ -1494,13 +1505,14 @@ impl Lion {
     // the list is the first one whose art has no fruit in it, and that
     // is the row the caller lets go on.
 
-    /// Let go with what he is carrying: the rows run with the feet
-    /// planted, and the caller watches `throw_done()` for the row that
-    /// opens the hand. Asked for on air it is refused — his script keeps
-    /// a separate record for that (`A_RZUT_UP`, `seq=i`), and its own
-    /// exits hand the ground pose straight to `A_FALL_DOWN` the moment
-    /// it is on air.
-    pub fn start_throw(&mut self, rows: i64) -> bool {
+    /// Let go with what he is carrying: on the ground the rows run with
+    /// the feet planted, on air they are the air record's rows — the
+    /// caller watches `throw_done()` against `throw_release_at()` for the
+    /// row that opens the hand. His script keeps the two records
+    /// (`A_RZUT`, `seq=throw` on the ground; `A_RZUT_UP`, `seq=i` on
+    /// air); which one the ask runs is the caller's reading of the
+    /// ground, and `release_at` is that record's own let-go row.
+    pub fn start_throw(&mut self, rows: i64, release_at: i64) -> bool {
         if self.throw_ticks > 0
             || self.pry_ticks > 0
             || self.hit_ticks > 0
@@ -1510,13 +1522,13 @@ impl Lion {
             || self.departing()
             || self.chiselling()
             || self.climbing
-            || !self.grounded()
             || rows <= 0
         {
             return false;
         }
         self.throw_ticks = rows;
         self.throw_done = 0;
+        self.throw_release_at = release_at;
         // Letting go with anything ends the radio: same reading as the
         // tool above, the press is the player's word.
         self.walkman = None;
@@ -1532,6 +1544,13 @@ impl Lion {
     /// `pry_done()`: the picture, not the caller, says which row lets go.
     pub fn throw_done(&self) -> i64 {
         self.throw_done
+    }
+
+    /// The row of THIS gesture's record where the hand opens empty — the
+    /// ground record's or the air record's, whichever `start_throw` was
+    /// given.
+    pub fn throw_release_at(&self) -> i64 {
+        self.throw_release_at
     }
 
     // ---- fighting and being hit -----------------------------------------
@@ -1998,6 +2017,7 @@ impl Lion {
             pry_done: 0,
             throw_ticks: 0,
             throw_done: 0,
+            throw_release_at: 0,
             energy: t.energy_at_start,
             hurt_cd: 0.0,
             blink_cd: 0.0,
@@ -2159,7 +2179,7 @@ impl Lion {
         } else if self.pry_ticks > 0 {
             Action::Pry
         } else if self.throw_ticks > 0 {
-            Action::Throw
+            if self.grounded() { Action::Throw } else { Action::ThrowUp }
         } else if self.climbing {
             Action::Climb
         } else if self.wind_tool.is_some() {
@@ -2794,13 +2814,17 @@ impl Lion {
             self.pry_ticks -= 1;
             self.pry_done += 1;
             planted
-        } else if self.throw_ticks > 0 && self.grounded() && !self.climbing {
-            // His arm is out and his feet are planted: the same
-            // neutrality as the stone gesture. Losing the ground ends it
-            // (`CHECK_ALL`), and the fruit was never let go.
+        } else if self.throw_ticks > 0 && !self.climbing {
+            // On the ground: his arm is out and his feet are planted,
+            // the same neutrality as the stone gesture. On air the ask
+            // runs the air record (`A_RZUT_UP`, `seq=i`), and the body
+            // keeps flying under the keys — the row list only counts,
+            // like every `Air` frame. Losing the ground mid-gesture ends
+            // the planted pose (`CHECK_ALL`), and the fruit was never
+            // let go.
             self.throw_ticks -= 1;
             self.throw_done += 1;
-            planted
+            if self.grounded() { planted } else { *input }
         } else if self.hit_ticks > 0 || self.fighting() {
             // The hit throws the body and the attack plants the feet:
             // while either runs, the keys do not steer the lion. His
@@ -3270,11 +3294,21 @@ impl Game {
         // throw" is answered. The fruit is NOT spent at the
         // press: it is spent at the row its own picture lets go,
         // so a throw cut short by a blow costs nothing.
-        if input.throw_pressed && self.world.throw_rows > 0 {
-            start_throw(lion, &mut self.world.inventory, self.world.throw_rows);
+        if input.throw_pressed {
+            // The ground record runs on the ground, the air record
+            // (`A_RZUT_UP`) between jumps — the same press, the same
+            // bag, the release read off the record that actually runs.
+            let (rows, release) = if lion.grounded() {
+                (self.world.throw_rows, self.world.throw_release_rows)
+            } else {
+                (self.world.air_throw_rows, self.world.air_throw_release_rows)
+            };
+            if rows > 0 {
+                start_throw(lion, &mut self.world.inventory, rows, release);
+            }
         }
         if lion.throwing()
-            && lion.throw_done() == self.world.throw_release_rows
+            && lion.throw_done() == lion.throw_release_at()
             && let Some(record) = &self.world.throw_record
         {
             if self.world.inventory.spend_fruit() {
@@ -3289,7 +3323,7 @@ impl Game {
                 log::info!(
                     "the fruit leaves his hand at ({hx:.0},{hy:.0}): tick {} of the \
                              throw, the row its art has no fruit in it",
-                    self.world.throw_release_rows
+                    lion.throw_release_at()
                 );
             } else {
                 log::debug!("the hand opens on nothing at ({:.0},{:.0}): the bag is empty", lion.x, lion.y);
@@ -3344,6 +3378,7 @@ impl Game {
                     | Action::Wind
                     | Action::Pry
                     | Action::Throw
+                    | Action::ThrowUp
                     | Action::Chisel
                     | Action::Walkman
                     | Action::Boring
