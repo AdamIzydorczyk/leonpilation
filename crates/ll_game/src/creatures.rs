@@ -884,16 +884,7 @@ impl Creature {
     // window, the bite, the immunity, the aggro, the end").
     #[allow(clippy::too_many_lines)]
     pub fn step(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), lion_grounded: bool, world_h: f32) {
-        // A creature that fell into a pit returns to its post — a body
-        // that is already dying has no post, and is left to fall away
-        // (`left_the_level`).
-        if self.phase == Phase::Alive && self.y > world_h + self.t.pit_respawn_margin {
-            self.x = self.spawn.0;
-            self.y = self.spawn.1;
-            self.vx = 0.0;
-            self.vy = 0.0;
-            self.grounding = None;
-        }
+        self.return_to_post(world_h);
 
         self.cooldown = (self.cooldown - dt).max(0.0);
         // The window a landed blow armed falls on the same wall clock
@@ -1107,6 +1098,19 @@ impl Creature {
                     self.grounding = Some(s);
                 }
             }
+        }
+    }
+
+    /// A creature that fell into a pit returns to its post — a body
+    /// that is already dying has no post, and is left to fall away
+    /// (`left_the_level`).
+    fn return_to_post(&mut self, world_h: f32) {
+        if self.phase == Phase::Alive && self.y > world_h + self.t.pit_respawn_margin {
+            self.x = self.spawn.0;
+            self.y = self.spawn.1;
+            self.vx = 0.0;
+            self.vy = 0.0;
+            self.grounding = None;
         }
     }
 
