@@ -178,8 +178,9 @@ impl Game {
     }
 
     /// Stand the GAME's boot screens in front of the window: the
-    /// chain's first file (the raw `.IS` the pinned reader decodes
-    /// byte-exactly), presented by its OWN audio clock like every
+    /// chain's first file (the `.IS` the pinned reader decodes
+    /// byte-exactly — carried by the screens bundle, raw `--data` only
+    /// without it), presented by its OWN audio clock like every
     /// film here — and spoken by it too: the sound of these films is
     /// INSIDE their own files (the codec's `ESC` regions carry the
     /// PCM), and the chain stands on its own mixer to say them
@@ -192,7 +193,7 @@ impl Game {
     /// menu.
     pub(crate) fn start_boot_screens(&mut self, audio: &crate::config::Audio) {
         self.boot_sound = crate::sound::Sound::open_screen(self.app.args.mute, audio);
-        let queue = menu::chain(self.app.args.data.as_path());
+        let queue = menu::chain(self.app.args.screens.as_path(), self.app.args.data.as_path());
         if queue.is_empty() {
             self.show_menu();
             return;
@@ -740,7 +741,8 @@ pub(crate) mod tests {
     }
 
     /// The chain's END is the menu (the exit phrase's middle edge,
-    /// not a dead file): with a `--data` whose one boot screen does
+    /// not a dead file): with no screens bundle and a `--data` whose
+    /// one boot screen does
     /// not parse, the screen is passed over with a word and the
     /// chain's end stands the menu over the catalog.
     #[test]
@@ -750,7 +752,14 @@ pub(crate) mod tests {
         let dir = std::env::temp_dir().join("leo-bogus-boot-chain");
         std::fs::create_dir_all(&dir).expect("a temp data dir");
         std::fs::write(dir.join("LOGO.IS"), b"not a film").expect("write the bogus screen");
-        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute", "--data", dir.to_str().unwrap()]));
+        let mut game = Game::empty(Args::parse_from([
+            "ll-game",
+            "--mute",
+            "--screens",
+            "no-such-screens-bundle",
+            "--data",
+            dir.to_str().unwrap(),
+        ]));
         game.start_boot_screens(&crate::config::Audio::default());
         assert!(matches!(game.run, RunState::Menu(_)), "the unparseable screen is passed over and the menu stands");
     }

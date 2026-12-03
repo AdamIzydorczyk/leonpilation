@@ -256,21 +256,25 @@ fn screen_paint(renderer: &mut ll_render::Renderer, art: &menu::Art) -> ScreenPa
 }
 
 impl Game {
-    /// Read the map's records (`menu::read_art` — the game's own
-    /// `ANIMACJE`, read raw like the boot screens) and upload their
+    /// Read the map's pictures (`menu::read_art` — the screens bundle
+    /// first, the raw `ANIMACJE` only without it) and upload their
     /// pictures ONCE, kept on `App` between menus like the shared
     /// textures. The names the map must say — the levels' own names
     /// and the invitation — are drawn here from the sheet `menu`
     /// authored, so the corners and arrows keep their words even
-    /// where the container is not (the why of that sheet is the
+    /// where the pictures are not (the why of that sheet is the
     /// `menu` module's head).
     pub(crate) fn paint_menu(&mut self, entries: &[menu::Entry]) {
         if self.app.menu_paint.is_some() {
             return;
         }
-        let art = menu::read_art(&self.app.args.data, entries.len());
+        let art = menu::read_art(&self.app.args.screens, &self.app.args.data, entries.len());
         if art.back.is_none() {
-            log::info!("no map art in {}: the map stands drawn plain", self.app.args.data.display());
+            log::info!(
+                "no map art in {} or {}: the map stands drawn plain",
+                self.app.args.screens.display(),
+                self.app.args.data.display()
+            );
         }
         let Some(renderer) = self.app.renderer.as_mut() else { return };
         let back = art

@@ -70,7 +70,14 @@ use serde::{Deserialize, Serialize};
 /// and `manifest.authored`, the pictures this repository drew itself and
 /// now carries inside the bundle that uses them instead of beside the
 /// sources.
-pub const FORMAT_VERSION: u32 = 36;
+/// 37: `manifest.screens` — the SCREENS the block's `.MNU` records define
+/// (see [`Manifest::screens`], `ll_format::mnu`): the map, the option
+/// form, the restart and continue asks, the calibration screen, and per
+/// level its pause plate, its back-to-menu ask and its help pages. A
+/// record of places, keys and named pictures, copied line for line. The
+/// `.MNU` records exist only in the HD twins (`data/original/hd/`), and
+/// 66 of them are there; none was read before this version.
+pub const FORMAT_VERSION: u32 = 37;
 
 /// How a level runs the engine's generic machines — the law a level authors
 /// about ITSELF (docs/archive/REFACTOR-PLAN.md P4). Until now these were engine
@@ -654,6 +661,42 @@ pub struct AuthoredArt {
     pub sha256: String,
 }
 
+/// One line of a `.MNU` screen definition, exactly as the record wrote
+/// it (`ll_format::mnu`). The kind word names what the line places or
+/// answers — `background`, `cursor`, `static`, `button`, `arrow`,
+/// `anime`, `key`, a slider's `_name` — and the fields after it are the
+/// record's own numbers and names: an x,y offset, a named record, a
+/// trailing argument (a button's answer id, a slider's track, an
+/// animation's pace). A form that carries no number leaves `x`/`y` at
+/// zero because none was written; nothing here is inferred.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScreenEntry {
+    pub kind: String,
+    #[serde(default)]
+    pub value: Option<String>,
+    pub x: i32,
+    pub y: i32,
+    #[serde(default)]
+    pub file: Option<String>,
+    #[serde(default)]
+    pub arg: Option<i32>,
+}
+
+/// A screen the block's own `.MNU` record defines: named by the
+/// record's stem, lower-cased like every other name here, carrying its
+/// lines in the record's order. A screen is not a picture and not a
+/// sheet — it is the original's own description of a whole screen: what
+/// stands behind it, which pictures live on it, and which key answers
+/// which. The level bundles carry their `PAUZA`/`DOMENU`/`POMOC…`
+/// pages; the screens bundle carries the map (`glowne`), the option
+/// form (`opcje`), and the asks (`resetpl`, `potw`, `kalibruj`,
+/// `kontyn`) and portraits (`cheat0n`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScreenDef {
+    pub name: String,
+    pub entries: Vec<ScreenEntry>,
+}
+
 /// One cutscene film carried by the bundle: the `.IS` bytes verbatim
 /// (see the format changelog), decoded and played by the game
 /// (`ll_format::is`). The name is the shipped file's stem, lower-case,
@@ -1008,6 +1051,15 @@ pub struct Manifest {
     /// any other picture (see [`AuthoredArt`]).
     #[serde(default)]
     pub authored: Vec<AuthoredArt>,
+    /// The screens this bundle's own records define, by their own names
+    /// (see [`ScreenDef`]): copied line for line from the block's
+    /// `.MNU` records, which exist only in the HD twins. A level bundle
+    /// carries its pause plate, its back-to-menu ask and its help
+    /// pages; the screens bundle carries the map, the option form, the
+    /// asks and the portraits. Read by nothing today — carrying them is
+    /// what the cook does with everything the records hold.
+    #[serde(default)]
+    pub screens: Vec<ScreenDef>,
     /// How this level runs the engine's machines (see [`Gameplay`]): always
     /// cooked — a level that authors nothing still gets the engine's shipped
     /// defaults recorded, so what a run runs by is data, and the game's engine
@@ -1044,6 +1096,7 @@ impl Manifest {
             unclaimed: Vec::new(),
             tunes: Vec::new(),
             authored: Vec::new(),
+            screens: Vec::new(),
             gameplay: Gameplay::default(),
         }
     }

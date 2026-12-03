@@ -62,17 +62,25 @@ pub struct Args {
     #[arg(skip)]
     pub(crate) slug: Option<String>,
     /// The game's own source-data directory, where the boot screens
-    /// (`LOGO.IS`, `PRAWA.IS`, `INTRO_P.IS` — `menu::chain`) stand
-    /// as raw films: they belong to the GAME, not to a level bundle,
-    /// so the cook never carried them. The name mirrors `ll-cook`'s
-    /// own `--data`. It is the one place the launch reads the
-    /// originals directly — `data/` is a gitignored local copy of the
-    /// game (docs/provenance.md has their hashes), so on a machine
-    /// without one, aim this at its `LEO/` directory or run with no
-    /// boot screens: `--data` pointed at an empty directory runs the
-    /// launch with no boot screens.
+    /// (`LOGO.IS`, `PRAWA.IS`, `INTRO_P.IS` — `menu::chain`) stand as
+    /// raw films. Since the screens bundle is cooked
+    /// (`ll-cook screens`, 2026-12-03) this is the FALLBACK for the
+    /// media that belongs to the game rather than to a level: the
+    /// launch reads that bundle — `--screens` — first, and only
+    /// without it falls back to these raw originals, which are a
+    /// gitignored local copy of the game (docs/provenance.md has their
+    /// hashes). On a machine with neither, aim this at its `LEO/`
+    /// directory or run with no boot screens: `--data` pointed at an
+    /// empty directory runs the launch with no boot screens.
     #[arg(long, value_name = "DIR", default_value = "data", hide = true)]
     pub(crate) data: PathBuf,
+    /// The cooked bundle of the media no level owns — the boot chain,
+    /// the credits film, and from the same bundle the map's pictures:
+    /// the one place the launch reads the game's own screens (`menu`).
+    /// It is carried like any other bundle, so a clone has them; aim
+    /// this elsewhere (or at an empty directory) to run without them.
+    #[arg(long, value_name = "DIR", default_value = "assets_cooked/screens", hide = true)]
+    pub(crate) screens: PathBuf,
     /// Key-map file (RON): rebinds the game's key actions by name —
     /// the actions and their shipped defaults are the data table in
     /// `keymap`, and an action the file does not name keeps its

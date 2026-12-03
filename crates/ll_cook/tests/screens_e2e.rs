@@ -34,6 +34,7 @@ fn the_screens_bundle_carries_what_belongs_to_no_level() {
 
     let summary = ll_cook::screens::run(&ll_cook::screens::ScreensOptions {
         data: &data,
+        originals: &carried("data/original"),
         reference: &reference_root(),
         out: &out,
     })
@@ -46,6 +47,7 @@ fn the_screens_bundle_carries_what_belongs_to_no_level() {
     assert_eq!(summary.tunes, 2, "the map's tune and the loser screen's, which no level names");
     assert_eq!(summary.films, 4, "the launch's three screens and the credits film");
     assert_eq!(summary.authored, 1, "the one label this repository authored");
+    assert_eq!(summary.screens, 13, "the six screens the MENU block defines and the seven portraits' screens");
 
     let text = std::fs::read_to_string(bundle.join("manifest.ron")).expect("the manifest is written");
     let m: ll_cook::manifest::Manifest = ron::from_str(&text).expect("the manifest reads back");
@@ -107,7 +109,12 @@ fn cooking_the_screens_twice_writes_the_same_bytes() {
         return;
     };
     let run = |out: &std::path::Path| {
-        ll_cook::screens::run(&ll_cook::screens::ScreensOptions { data: &data, reference: &reference_root(), out })
+        ll_cook::screens::run(&ll_cook::screens::ScreensOptions {
+            data: &data,
+            originals: &carried("data/original"),
+            reference: &reference_root(),
+            out,
+        })
     };
     let a = std::env::temp_dir().join("leo-cook-test-screens-a");
     let b = std::env::temp_dir().join("leo-cook-test-screens-b");
@@ -136,4 +143,52 @@ fn cooking_the_screens_twice_writes_the_same_bytes() {
             .join("\n")
     };
     assert_eq!(digest(&a), digest(&b), "the same inputs write the same bundle");
+}
+
+/// The screens the two blocks DEFINE, not just the pictures they carry:
+/// every `.MNU` record copied line for line into `manifest.screens`
+/// (`screens_def::bake`, `ll_format::mnu`). The map is the one worth
+/// pinning whole — eleven chapter arrows, four corner buttons, its own
+/// backdrop — and the option form's two sliders, the only non-zero
+/// offsets any `.MNU` writes, which the engine's own row constants are
+/// checked against (crates/ll_game/src/menu/laws.rs).
+#[test]
+fn the_screens_bundle_defines_the_screens_its_records_name() {
+    let Some(data) = data_root() else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let out = std::env::temp_dir().join("leo-cook-test-screens-defs");
+    let _ = std::fs::remove_dir_all(&out);
+    ll_cook::screens::run(&ll_cook::screens::ScreensOptions {
+        data: &data,
+        originals: &carried("data/original"),
+        reference: &reference_root(),
+        out: &out,
+    })
+    .expect("the screens cook runs");
+    let text = std::fs::read_to_string(out.join("screens").join("manifest.ron")).expect("the manifest is written");
+    let m: ll_cook::manifest::Manifest = ron::from_str(&text).expect("the manifest reads back");
+
+    let screens: std::collections::BTreeSet<&str> = m.screens.iter().map(|s| s.name.as_str()).collect();
+    for asked in ["glowne", "opcje", "resetpl", "potw", "kontyn", "kalibruj", "cheat00", "cheat06"] {
+        assert!(screens.contains(asked), "the screens define {asked}");
+    }
+    let map = m.screens.iter().find(|s| s.name == "glowne").expect("the map's own screen definition");
+    let of = |kind: &str| map.entries.iter().filter(|e| e.kind == kind).collect::<Vec<_>>();
+    assert_eq!(of("background")[0].value.as_deref(), Some("back.pcx"), "the map stands on its own plate");
+    assert_eq!(of("arrow").len(), 11, "one arrow per chapter the records carry");
+    assert_eq!(of("arrow")[0].file.as_deref(), Some("level01.seq"), "the first arrow is the first chapter's chain");
+    assert_eq!(of("button")[0].file.as_deref(), Some("wyjscie.seq"), "and its corners are the records' words");
+    let form = m.screens.iter().find(|s| s.name == "opcje").expect("the option form's own screen definition");
+    let slider = |kind: &str| {
+        let e = form.entries.iter().find(|e| e.kind == kind).unwrap();
+        (e.x, e.y, e.file.clone().unwrap(), e.arg.unwrap())
+    };
+    assert_eq!(
+        slider("_music_vol"),
+        (199, 81, "scroll.seq".into(), 70),
+        "the tune bar's track, as the record writes it"
+    );
+    assert_eq!(slider("_sfx_vol"), (200, 101, "scroll.seq".into(), 71), "and the level sound's");
 }

@@ -21,18 +21,23 @@
 //! four-frame chain per chapter: arrow, arrow-and-START, a second arrow
 //! pose, the level's own cursive name) and its mouse pointer
 //! (`MOUSE.SEQ`). Those records belong to the game and not to any level,
-//! so — like the boot screens of `chain`, read by the same law —
-//! they are read RAW from the `--data` tree at runtime; the cook carries
-//! a level's art, no level owns the map. The container records carry no
+//! so they belong to the SCREENS bundle: the cook drew that block once
+//! (`ll-cook screens`) and the launch reads its sheets through the bundle's
+//! manifest — the same law as the boot films of `chain`, whose `.IS` files
+//! the same bundle carries. Only a checkout without that bundle decodes the
+//! container at play time, from `--data` (the cooked reading and the raw
+//! one are one picture, pinned by `the_cooked_sheets_are_the_same_pictures_
+//! the_records_decode`). The container records carry no
 //! palette of their own: `BACK.PCX`'s own tail IS the menu palette, and
-//! it is the one this engine reads the words and arrows with (the greens
+//! it is the one the words and arrows are drawn with — at cook time for a
+//! sheet, at play time for a raw read (the greens
 //! and the reds it draws are the ones in the records — measured
 //! 2026-12-02). And the records carry their PLACES: every word, arrow
 //! and name frame's anchor IS the negated position on the 320×200 map it
 //! stands at — drawing each frame at spot (0,0) through the same
 //! anchor subtraction the whole renderer obeys places the menu exactly
 //! as the original drew it (verified against the reference recordings
-//! and pinned by `the_map_records_are_the_pictures_the_menu_claims`). Where the records
+//! and pinned by `the_map_records_are_the_pictures_the_menu_claims`). Where the pictures
 //! are not, the same layout stands on the game's black screen at the
 //! `FALLBACK_*` places with drawn frames and labels, exactly as a level
 //! with no card keeps its row.
@@ -104,7 +109,7 @@ pub use laws::{
     SCREEN_CANCEL, SCREEN_CANCEL_ROW, SCREEN_OK, SCREEN_OK_ROW, SLIDER_STEPS, ValueKind, row_in_form, slider_fill,
     slider_gain, value_pair,
 };
-pub use records::{chain, read_art};
+pub use records::{SCREENS_BUNDLE, chain, film_for_role, read_art, read_screens_manifest};
 
 /// The menu screen the records are drawn at: `BACK.PCX`'s own size. The
 /// original presented the map in a 640×400 mode over the same art; this

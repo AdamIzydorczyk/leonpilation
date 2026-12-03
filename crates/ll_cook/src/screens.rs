@@ -23,6 +23,13 @@
 //! - the launch's own films — `LOGO.IS`, `PRAWA.IS`, `INTRO_P.IS` — and
 //!   the credits film `AUTORZY.IS`, bytes verbatim as every film rides,
 //!   in the order a boot walks them;
+//! - the screens those blocks DEFINE — the `.MNU` records, which exist
+//!   only in the HD twins (`data/original/hd/`, the same root `cook`
+//!   reads): `GLOWNE` the map, `OPCJE` the option form, `RESETPL`,
+//!   `POTW`, `KONTYN`, `KALIBRUJ`, and one `CHEAT0n` per portrait. A
+//!   screen names no pixels: it is the original's own description of a
+//!   whole screen, and it is carried line for line (`manifest.screens`,
+//!   `screens_def.rs`);
 //! - and what this repository authored for those screens, listed with its
 //!   SHA-256 and never rewritten (see [`AuthoredArt`]).
 //!
@@ -34,6 +41,7 @@ use crate::cook::{CookError, payload, read_file, write_bytes};
 use crate::manifest::{AuthoredArt, FILM_BOOT, FILM_CREDITS, Film, Manifest, MusicTrack, SizeU32, SpriteSheet};
 use crate::pictures;
 use crate::pipeline::{bake_rgba, write_png};
+use crate::screens_def;
 use ll_format::{is, llrs, modmusic, pcm, pcx, seq};
 use std::path::{Path, PathBuf};
 
@@ -73,13 +81,19 @@ pub struct ScreensSummary {
     pub tunes: usize,
     pub films: usize,
     pub authored: usize,
+    /// The `.MNU` screens the two blocks define (`screens_def::bake`)
+    /// — counted like every other pass.
+    pub screens: usize,
 }
 
-/// Options: the CD containers (`data`), the original tree if there is one
+/// Options: the CD containers (`data`), this repository's own records
+/// and HD twins (`originals`, the same root `cook` reads — the only
+/// place `.MNU` screen records exist), the original tree if there is one
 /// (`reference`) and where to write. No level, no law file: nothing here
 /// needs a chapter's law.
 pub struct ScreensOptions<'a> {
     pub data: &'a Path,
+    pub originals: &'a Path,
     pub reference: &'a Path,
     pub out: &'a Path,
 }
@@ -114,6 +128,33 @@ pub fn run(opts: &ScreensOptions<'_>) -> Result<ScreensSummary, CookError> {
         bake_block(&mut manifest, &dir, c, block, palette.as_deref());
     }
     summary.sheets = manifest.sheets.len();
+
+    // The screens the two blocks DEFINE — the map, the option form, the
+    // asks, the portraits. `.MNU` records exist only in the HD twins,
+    // never in the CD containers (measured 2026-12-03), and this
+    // repository carries those twins itself (`data/original/hd/`), so
+    // the ask is the same root `cook` reads and the disc only answers
+    // what is not there. A record is not a picture: its lines are
+    // carried, not drawn (screens_def.rs).
+    let mut anim_hd_candidates = vec![opts.originals.join("hd/ANIMACJE")];
+    let mut etapy_hd_candidates = vec![opts.originals.join("hd/ETAPY")];
+    if !opts.reference.as_os_str().is_empty() {
+        for rel in ["LEO_HDD", "LEO"] {
+            anim_hd_candidates.push(opts.reference.join(format!("{rel}/ANIMACJE")));
+            etapy_hd_candidates.push(opts.reference.join(format!("{rel}/ETAPY")));
+        }
+    }
+    match (anim_hd_candidates.into_iter().find(|p| p.exists()), etapy_hd_candidates.into_iter().find(|p| p.exists())) {
+        (Some(anim_hd), Some(etapy_hd)) => {
+            let anim_raw = read_file(&anim_hd)?;
+            let etapy_raw = read_file(&etapy_hd)?;
+            let anim_hd = llrs::Container::parse(&anim_raw).map_err(fmt_err("hd/ANIMACJE"))?;
+            let etapy_hd = llrs::Container::parse(&etapy_raw).map_err(fmt_err("hd/ETAPY"))?;
+            summary.screens = screens_def::bake(&etapy_hd, "CHEATS", "ETAPY (HD)", "CHEATS", &mut manifest)?;
+            summary.screens += screens_def::bake(&anim_hd, "MENU", "ANIMACJE (HD)", "MENU", &mut manifest)?;
+        }
+        _ => log::debug!("no HD twins: the bundle carries no .MNU screen definitions"),
+    }
 
     for name in TUNES {
         bake_tune(&mut manifest, &dir, sound.as_ref(), name);

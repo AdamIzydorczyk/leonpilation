@@ -1,13 +1,19 @@
-//! The reading of the game's own files: the boot chain's three named
-//! screens, and everything the map wears, decoded out of the `MENU`
-//! block of the game's `ANIMACJE` container. Nothing here draws or
-//! uploads: the shapes these return are `art`'s, the places they land
-//! on are `laws`', and only `flow` puts a pixel on a screen. A missing
-//! container, block or record is never a launch's end — the layout
-//! still counts, and the layout stands on its fallbacks. (Moved out of
-//! the module root on 2026-12-03, the menu-structure step of
-//! docs/roadmap/v0.2.md; the readings, measurements and skip laws
-//! below are unchanged, word for word where they were written.)
+//! The reading of the game's own screens. What the map wears and the
+//! boot chain walks come first from the screens bundle the cook wrote
+//! (`--screens`, `ll-cook screens`): its manifest names the films and
+//! lists the pictures, and its sheets carry them already drawn. Only
+//! where that bundle is not is the raw source read — the `MENU` block
+//! of the `ANIMACJE` container decoded at play time, and the films
+//! under `--data` — the reading this module shipped before the bundle
+//! existed, kept as the fallback and pinned equal to the cooked one.
+//! Nothing here draws or uploads: the shapes these return are `art`'s,
+//! the places they land on are `laws`', and only `flow` puts a pixel
+//! on a screen. A missing bundle, container, block or record is never
+//! a launch's end — the layout still counts, and the layout stands on
+//! its fallbacks. (Moved out of the module root on 2026-12-03, the
+//! menu-structure step of docs/roadmap/v0.2.md; the readings,
+//! measurements and skip laws below are unchanged, word for word where
+//! they were written.)
 
 use std::path::{Path, PathBuf};
 
@@ -18,6 +24,52 @@ use super::{
     ValueArt, WordArt,
 };
 
+/// The bundle the game's OWN media is carried in: the map's pictures,
+/// the credits portraits, the two screen tunes, the boot and credits
+/// films. The cook wrote it (`ll_cook::screens`, `ll-cook screens`); the
+/// launch reads it like any other bundle — through its manifest — so the
+/// menu and the boot screens no longer need the raw containers to be
+/// present. It belongs to no level, so no `--assets` word names it: the
+/// in-repo default, same spelling as the catalog and the authored label.
+pub const SCREENS_BUNDLE: &str = "assets_cooked/screens";
+
+/// The three raw boot films, under the names the game's own directory
+/// carries them by — the fallback for a checkout with no cooked screens
+/// bundle, which is what `--data` was for before the screens bundle
+/// existed (`docs/asset-pipeline.md` §Input trees reference).
+const RAW_BOOT_FILMS: [&str; 3] = ["LOGO.IS", "PRAWA.IS", "INTRO_P.IS"];
+
+/// Read the screens bundle's manifest. `None` with the reason is the
+/// same answer a level bundle gets when its manifest is not there or is
+/// of another format version (`assets::load`): the parts it carried
+/// stand without their art, and the game goes on.
+pub fn read_screens_manifest(bundle: &Path) -> Option<ll_cook::manifest::Manifest> {
+    let file = bundle.join("manifest.ron");
+    let text = match std::fs::read_to_string(&file) {
+        Err(e) => {
+            log::debug!("no screens manifest in {}: {e}", bundle.display());
+            return None;
+        }
+        Ok(t) => t,
+    };
+    match ron::from_str::<ll_cook::manifest::Manifest>(&text) {
+        Ok(manifest) if manifest.format_version != ll_cook::manifest::FORMAT_VERSION => {
+            log::warn!(
+                "the screens manifest is format_version {} (this engine knows {}) — re-cook it; the screens stand \
+                 without what it lists",
+                manifest.format_version,
+                ll_cook::manifest::FORMAT_VERSION
+            );
+            None
+        }
+        Ok(manifest) => Some(manifest),
+        Err(e) => {
+            log::warn!("{} does not parse: {e} — the screens stand without what it lists", file.display());
+            None
+        }
+    }
+}
+
 /// The boot screens: the GAME's own three, in the order a launch walks
 /// them — the company's logo film, the rights screen, the intro
 /// (`LOGO.IS`, `PRAWA.IS`, `INTRO_P.IS`). The user set that order for
@@ -26,20 +78,226 @@ use super::{
 /// repository checked against the game's own records of its screens on
 /// 2026-12-02 and now pins as its own (the test below; the earlier
 /// order this module shipped is corrected in the dated JOURNAL entry of
-/// that date). The cook carries `.IS` files verbatim everywhere else,
-/// but these belong to no level, so no bundle carries them: they stay
-/// raw, read from `--data`, which is a local copy of the game's own
-/// directory (the six originals are gitignored and hash-pinned in
-/// `docs/provenance.md`). The reader (`ll_format::is`, byte-exact
-/// against the original's codec) is the same one the level films ride.
-/// A file that is not there is skipped with a word, exactly as a level
-/// bundle without a card opens unframed — a game missing one boot screen
-/// still starts (`a_launch_without_boot_screens_opens_on_the_menu`).
-pub fn chain(data: &Path) -> Vec<PathBuf> {
-    ["LOGO.IS", "PRAWA.IS", "INTRO_P.IS"].iter().map(|f| data.join(f)).filter(|p| p.is_file()).collect()
+/// that date).
+///
+/// **The order is read, not hardcoded, when the screens bundle is here**:
+/// the cook lists the boot films in that order (`ll_cook::screens::FILMS`),
+/// and `films:` with role `boot` IS the chain — a bundle that carries two
+/// of them boots with two. Without the bundle the module's own name list
+/// stands, as it did before the screens bundle was cooked, aimed at
+/// `--data`, the local copy of the game's directory (those originals are
+/// gitignored and hash-pinned in `docs/provenance.md`). Either way a file
+/// that is not there is skipped with a word, exactly as a level bundle
+/// without a card opens unframed — a game missing one boot screen still
+/// starts (`a_launch_without_boot_screens_opens_on_the_menu`). The reader
+/// (`ll_format::is`, byte-exact against the original's codec) is the same
+/// one the level films ride.
+#[must_use]
+pub fn chain(bundle: &Path, data: &Path) -> Vec<PathBuf> {
+    if let Some(manifest) = read_screens_manifest(bundle) {
+        let queue: Vec<PathBuf> = manifest
+            .films
+            .iter()
+            .filter(|film| film.role == ll_cook::manifest::FILM_BOOT)
+            .map(|film| bundle.join(&film.file))
+            .filter(|p| p.is_file())
+            .collect();
+        if !queue.is_empty() {
+            return queue;
+        }
+        log::info!("the screens bundle lists no boot films: passing to the raw ones");
+    }
+    RAW_BOOT_FILMS.iter().map(|f| data.join(f)).filter(|p| p.is_file()).collect()
 }
 
-/// Read the map's records from `<data>/ANIMACJE`. Nothing here is a
+/// The one film a screen asks for, by role (`FILM_CREDITS` for the map's
+/// `autorzy`): the manifest's path if the bundle lists it and carries it,
+/// `None` otherwise — the caller then answers as it does when a picture
+/// is not, with words instead of a film.
+#[must_use]
+pub fn film_for_role(bundle: &Path, role: &str) -> Option<PathBuf> {
+    let manifest = read_screens_manifest(bundle)?;
+    let film = manifest.films.iter().find(|f| f.role == role)?;
+    let path = bundle.join(&film.file);
+    path.is_file().then_some(path)
+}
+
+/// The map's art: first the screens bundle's cooked sheets
+/// (`read_art_cooked`), and only without them the records decoded out
+/// of `<data>/ANIMACJE` (`read_art_raw`). Either way nothing here is a
+/// failure worth stopping a launch for: an absent bundle, an absent
+/// container, an absent block, an undecodable record all answer the
+/// same way — that part stands without its art, and the layout still
+/// counts: `words` always carries one entry per offered corner and
+/// `arrows` one per chapter the map HAS — every chapter the records
+/// carry in order, plus any the catalog lists beyond them — each
+/// `None` where no art was read.
+pub fn read_art(bundle: &Path, data: &Path, catalog_len: usize) -> Art {
+    read_art_cooked(bundle, catalog_len).unwrap_or_else(|| read_art_raw(data, catalog_len))
+}
+
+/// The same art read out of the screens bundle the cook wrote: the
+/// sheets ARE the block's records, drawn once with the block's own
+/// palette (`ll_cook::screens::bake_block`), their frames carried by
+/// the manifest exactly as the records authored them. `None` — with the
+/// reason said once — when the bundle or the map's own backdrop is not
+/// in it; the caller then asks the container, as it did before the
+/// bundle existed. The two readings are the same picture, pixel for
+/// pixel and anchor for anchor — `the_cooked_sheets_are_the_same_
+/// pictures_the_records_decode` pins that against both inputs.
+fn read_art_cooked(bundle: &Path, catalog_len: usize) -> Option<Art> {
+    let manifest = read_screens_manifest(bundle)?;
+    let find =
+        |name: &str| -> Option<&ll_cook::manifest::SpriteSheet> { manifest.sheets.iter().find(|s| s.name == name) };
+    // The map has one arrow per chapter it HAS, exactly as through the
+    // container: every chapter the bundle carries in order from
+    // `level01`, and the catalog's count too, whichever is more.
+    let chapters = (1..=MAX_CHAPTER_RECORDS).take_while(|i| find(&format!("level{i:02}")).is_some()).count();
+    let image = |name: &str| -> Option<image::RgbaImage> {
+        let sheet = find(name)?;
+        image::ImageReader::open(bundle.join(&sheet.png))
+            .ok()?
+            .with_guessed_format()
+            .ok()?
+            .decode()
+            .ok()
+            .map(|img| img.to_rgba8())
+    };
+    let mut art = Art { words: CORNERS.iter().map(|_| WordArt::default()).collect(), ..Art::default() };
+    // The authored labels come first here too: they belong to the
+    // repository, not to either carrier, and a game with no pictures
+    // still shows them.
+    read_authored_at(Path::new(AUTHORED_LABEL_ROOT), &mut art);
+    art.arrows = (0..chapters.max(catalog_len)).map(|_| None).collect();
+    let back = image("back")?;
+    let (bw, bh) = (back.width() as usize, back.height() as usize);
+    art.back = Some((back.into_raw(), bw, bh));
+    // The palette question is answered at cook time: every `.SEQ` in
+    // the bundle was drawn with `BACK.PCX`'s own tail, and every
+    // `.PCX` with its own. A bundle cooked without the block's palette
+    // carries no word sheets at all, and every read below answers
+    // `None` — the same stand-without-art as the container path.
+    for (i, c) in CORNERS.iter().enumerate() {
+        // The sheet's name is the record's stem, lowercased — the cook's
+        // spelling (`ll_cook::screens::bake_block`), one rule for both.
+        let stem = c.record().rsplit_once('.').map_or(String::new(), |(s, _)| s.to_ascii_lowercase());
+        if let (Some(img), Some(sheet)) = (image(&stem), find(&stem)) {
+            art.words[i] = word_pair_sheets(&img, &sheet.frames);
+        }
+    }
+    for (i, slot) in art.arrows.iter_mut().enumerate() {
+        let stem = format!("level{:02}", i + 1);
+        if let (Some(img), Some(sheet)) = (image(&stem), find(&stem)) {
+            // Frame 2 is not read: it is a grey repainting of the
+            // arrow (the why is ArrowArt's own doc); the press is a move.
+            *slot = Some(ArrowArt {
+                pose: compose_frames(&img, &sheet.frames, |k| k == 0),
+                start: compose_frames(&img, &sheet.frames, |k| k == 1),
+                name: compose_frames(&img, &sheet.frames, |k| k == 3),
+            });
+        }
+    }
+    if let (Some(img), Some(sheet)) = (image("opcjebk"), find("opcjebk")) {
+        art.form = compose_frames(&img, &sheet.frames, |k| k == 0);
+    }
+    let pair = |stem: &str| -> ValueArt {
+        let (Some(img), Some(sheet)) = (image(stem), find(stem)) else { return ValueArt::default() };
+        let one = |plain: usize, emph: usize| WordArt {
+            plain: compose_frames(&img, &sheet.frames, |k| k == plain),
+            emphasis: compose_frames(&img, &sheet.frames, |k| k == emph),
+        };
+        let frames = sheet.frames.len();
+        ValueArt { off: Some(one(0, 1)), on: if frames >= 4 { Some(one(2, 3)) } else { None } }
+    };
+    art.values.difficulty = pair("trudn");
+    art.values.yes_no = pair("taknie");
+    let word = |stem: &str| -> WordArt {
+        let (Some(img), Some(sheet)) = (image(stem), find(stem)) else { return WordArt::default() };
+        word_pair_sheets(&img, &sheet.frames)
+    };
+    art.ok = word("plok");
+    art.cancel = word("anuluj");
+    art.slider = word("scroll");
+    if let (Some(img), Some(sheet)) = (image("options"), find("options")) {
+        // `OPTIONS.PCX` is a whole plate with its own colours: one
+        // frame, no anchor, no cutting-out.
+        art.options = Some((img.into_raw(), sheet.size.w as usize, sheet.size.h as usize));
+    }
+    if let (Some(img), Some(sheet)) = (image("mouse"), find("mouse")) {
+        art.pointer = compose_frames(&img, &sheet.frames, |k| k == 0);
+    }
+    Some(art)
+}
+
+/// One word record's pair, read from its sheet: frame 0 plain, the
+/// rest emphasized — the same pair law as `word_pair`, whichever
+/// carried the frames.
+fn word_pair_sheets(img: &image::RgbaImage, frames: &[ll_cook::manifest::SpriteFrame]) -> WordArt {
+    WordArt { plain: compose_frames(img, frames, |k| k == 0), emphasis: compose_frames(img, frames, |k| k > 0) }
+}
+
+/// The chosen frames of one sheet, composed into ONE picture. Frames
+/// are read **frame-locally** — a pixel of frame `k` stands at `pixel
+/// − that frame's own anchor` — which is the raw path's law exactly:
+/// a `.SEQ`'s poses are authored to land at ONE place, each frame's
+/// anchor written to compensate its own canvas, so adding the strip's
+/// `frame.x` offset here (the offset the RENDERER needs to find a
+/// frame inside the PNG) would slide every pose after the first a
+/// canvas-width to the right. `the_cooked_sheets_are_the_same_pictures_
+/// the_records_decode` is what keeps that arithmetic pinned: anchors
+/// must match, not just pixels. Opaque pixels only: the cook's mask
+/// holes are transparent, and alpha-0 is what the raw mask's 0 meant.
+fn compose_frames(
+    img: &image::RgbaImage,
+    frames: &[ll_cook::manifest::SpriteFrame],
+    take: impl Fn(usize) -> bool,
+) -> Option<Composed> {
+    let mut placed: Vec<(i32, i32, [u8; 4])> = Vec::new();
+    for (i, f) in frames.iter().enumerate() {
+        if !take(i) {
+            continue;
+        }
+        for y in 0..f.h {
+            for x in 0..f.w {
+                let p = img.get_pixel(f.x + x, f.y + y);
+                if p[3] == 0 {
+                    continue;
+                }
+                placed.push((x as i32 - f.source_anchor.x, y as i32 - f.source_anchor.y, p.0));
+            }
+        }
+    }
+    compose_rgba(&placed)
+}
+
+/// Normalize placed pixels into one picture — the union's bounds, and
+/// the anchor that keeps it standing where its frames' own anchors
+/// stood (docs/engine-conventions.md §Sprite anchors are subtracted).
+/// Shared by both readings: the raw path feeds it indices through the
+/// palette, the cooked path pixels already drawn.
+fn compose_rgba(placed: &[(i32, i32, [u8; 4])]) -> Option<Composed> {
+    if placed.is_empty() {
+        return None;
+    }
+    let min_x = placed.iter().map(|(x, _, _)| *x).min()?;
+    let min_y = placed.iter().map(|(_, y, _)| *y).min()?;
+    let w = (placed.iter().map(|(x, _, _)| *x).max()? - min_x + 1) as usize;
+    let h = (placed.iter().map(|(_, y, _)| *y).max()? - min_y + 1) as usize;
+    let mut rgba = vec![0u8; w * h * 4];
+    for (x, y, [r, g, b, a]) in placed {
+        let p = ((*y - min_y) as usize * w + (*x - min_x) as usize) * 4;
+        rgba[p] = *r;
+        rgba[p + 1] = *g;
+        rgba[p + 2] = *b;
+        rgba[p + 3] = *a;
+    }
+    Some(Composed { rgba, w, h, anchor: [-min_x, -min_y] })
+}
+
+/// Read the map's records from `<data>/ANIMACJE`, decoded at play time
+/// — the reading that stood before the screens bundle was cooked, kept
+/// as the fallback for a checkout without it and the cross-check the
+/// cooked sheets are pinned against. Nothing here is a
 /// failure worth stopping a launch for: an absent container, an absent
 /// block, an undecodable record all answer the same way — that part
 /// stands without its art, and the layout still counts: `words` always
@@ -51,7 +309,7 @@ pub fn chain(data: &Path) -> Vec<PathBuf> {
 /// that palette, so the words' greens and the arrows' reds are the
 /// records'. `OPTIONS.PCX` is read with its OWN palette: it is a whole
 /// plate, not a picture cut out of one.
-pub fn read_art(data: &Path, catalog_len: usize) -> Art {
+pub fn read_art_raw(data: &Path, catalog_len: usize) -> Art {
     let mut art = Art { words: CORNERS.iter().map(|_| WordArt::default()).collect(), ..Art::default() };
     // The authored labels come first: they belong to the repository, not
     // to the container, and a game with no records still shows them.
@@ -256,7 +514,7 @@ fn compose(
     take: impl Fn(usize) -> bool,
     palette: &[[u8; 3]],
 ) -> Option<Composed> {
-    let mut placed: Vec<(i32, i32, u8)> = Vec::new();
+    let mut placed: Vec<(i32, i32, [u8; 4])> = Vec::new();
     for (i, f) in frames.iter().enumerate() {
         if !take(i) {
             continue;
@@ -269,28 +527,13 @@ fn compose(
             for x in 0..raster.width {
                 let p = y * raster.width + x;
                 if raster.mask[p] != 0 {
-                    placed.push((x as i32 - ax, y as i32 - ay, raster.indices[p]));
+                    let [r, g, b] = palette[raster.indices[p] as usize];
+                    placed.push((x as i32 - ax, y as i32 - ay, [r, g, b, 255]));
                 }
             }
         }
     }
-    if placed.is_empty() {
-        return None;
-    }
-    let min_x = placed.iter().map(|(x, _, _)| *x).min()?;
-    let min_y = placed.iter().map(|(_, y, _)| *y).min()?;
-    let w = (placed.iter().map(|(x, _, _)| *x).max()? - min_x + 1) as usize;
-    let h = (placed.iter().map(|(_, y, _)| *y).max()? - min_y + 1) as usize;
-    let mut rgba = vec![0u8; w * h * 4];
-    for (x, y, idx) in placed {
-        let [r, g, b] = palette[idx as usize];
-        let p = ((y - min_y) as usize * w + (x - min_x) as usize) * 4;
-        rgba[p] = r;
-        rgba[p + 1] = g;
-        rgba[p + 2] = b;
-        rgba[p + 3] = 255;
-    }
-    Some(Composed { rgba, w, h, anchor: [-min_x, -min_y] })
+    compose_rgba(&placed)
 }
 
 #[cfg(test)]
@@ -311,23 +554,24 @@ mod tests {
     /// does is `a_launch_without_boot_screens_opens_on_the_menu`.)
     #[test]
     fn the_boot_chain_is_the_named_screens_that_exist() {
+        let nowhere = std::env::temp_dir().join("leo-no-such-screens-bundle");
         let empty = std::env::temp_dir().join("leo-no-such-boot-dir");
-        assert!(chain(&empty).is_empty(), "no files, no chain");
+        assert!(chain(&nowhere, &empty).is_empty(), "no files, no chain");
         let dir = std::env::temp_dir().join("leo-boot-chain");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a fixture dir");
         // Written out of order on purpose, with a film the game does
         // not boot with (`ZARIA1.IS` — a LEVEL's ending, in a level
-        // bundle) among them: the chain is a name list, not a
-        // directory listing.
+        // bundle) among them: with no bundle the chain is a name list,
+        // not a directory listing.
         for name in ["INTRO_P.IS", "ZARIA1.IS", "PRAWA.IS", "LOGO.IS"] {
             std::fs::write(dir.join(name), b"").expect("a fixture file");
         }
-        let names = |dir: &std::path::Path| -> Vec<String> {
-            chain(dir).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect()
+        let names = |paths: &[PathBuf]| -> Vec<String> {
+            paths.iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect()
         };
         assert_eq!(
-            names(&dir),
+            names(&chain(&nowhere, &dir)),
             ["LOGO.IS", "PRAWA.IS", "INTRO_P.IS"],
             "the company first, then the rights, then the intro — the order the user set on 2026-12-02 and this \
              repository pins as its own"
@@ -335,8 +579,79 @@ mod tests {
         // One screen absent: skipped, not fatal, and the others keep
         // their order — the same law as a level bundle with no card.
         std::fs::remove_file(dir.join("PRAWA.IS")).expect("drop one");
-        assert_eq!(names(&dir), ["LOGO.IS", "INTRO_P.IS"], "a boot screen that is not there is passed over");
+        assert_eq!(
+            names(&chain(&nowhere, &dir)),
+            ["LOGO.IS", "INTRO_P.IS"],
+            "a boot screen that is not there is passed over"
+        );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// With the screens bundle, **the manifest is the chain**: the
+    /// order is the cook's (`ll_cook::screens::FILMS`, written out to
+    /// `films:`), the role `boot` says which films boot and which do
+    /// not, and a listed film whose bytes are not in the bundle is
+    /// passed over. Built from the manifest type and a hand-typed
+    /// order — no game bytes needed, so it runs everywhere.
+    #[test]
+    fn the_boot_chain_reads_the_screens_manifest() {
+        use ll_cook::manifest::{FILM_BOOT, FILM_CREDITS, Film};
+        let dir = std::env::temp_dir().join("leo-screens-chain");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("films")).expect("a fixture bundle");
+        let manifest = |films: Vec<Film>| {
+            let mut m = ll_cook::manifest::Manifest::new("SCREENS");
+            m.films = films;
+            ron::ser::to_string_pretty(&m, ron::ser::PrettyConfig::default()).expect("a manifest")
+        };
+        // The order the fixture writes is NOT the boot order: the
+        // chain must follow the manifest, and the credits film must
+        // not boot.
+        std::fs::write(
+            dir.join("manifest.ron"),
+            manifest(vec![
+                Film { name: "autorzy".into(), file: "films/autorzy.is".into(), role: FILM_CREDITS.into() },
+                Film { name: "intro_p".into(), file: "films/intro_p.is".into(), role: FILM_BOOT.into() },
+                Film { name: "logo".into(), file: "films/logo.is".into(), role: FILM_BOOT.into() },
+                Film { name: "prawa".into(), file: "films/prawa.is".into(), role: FILM_BOOT.into() },
+            ]),
+        )
+        .expect("write the manifest");
+        for f in ["intro_p.is", "logo.is", "prawa.is"] {
+            std::fs::write(dir.join("films").join(f), b"").expect("a fixture film");
+        }
+        let raw = std::env::temp_dir().join("leo-raw-boot-never-asked");
+        let got = chain(&dir, &raw);
+        assert_eq!(
+            got.iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect::<Vec<_>>(),
+            ["intro_p.is", "logo.is", "prawa.is"],
+            "the manifest's order and role decide the chain, and the raw names are not asked"
+        );
+        assert!(got.iter().all(|p| p.starts_with(&dir)), "the chain points inside the bundle");
+        // A listed film the bundle does not carry is passed over; the
+        // launch still boots what IS there.
+        std::fs::remove_file(dir.join("films/logo.is")).expect("drop one");
+        assert_eq!(
+            chain(&dir, &raw).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect::<Vec<_>>(),
+            ["intro_p.is", "prawa.is"],
+            "a film the bundle lost is skipped, as a missing boot screen always was"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The shipped default is the bundle the cook writes, and the
+    /// authored-label root is inside it: one spelling for the game's
+    /// own media, checked against the constant rather than trusted.
+    #[test]
+    fn the_screens_bundle_default_is_the_cooks_own_path() {
+        use clap::Parser as _;
+        assert_eq!(SCREENS_BUNDLE, "assets_cooked/screens");
+        assert_eq!(super::super::AUTHORED_LABEL_ROOT, format!("{SCREENS_BUNDLE}/authored"));
+        assert_eq!(
+            crate::config::Args::parse_from(["ll-game"]).screens.to_str().unwrap().replace('\\', "/"),
+            SCREENS_BUNDLE,
+            "`--screens` defaults to the bundle the screens cook writes"
+        );
     }
     // --- the authored pictures themselves, on the machine that has them ---
 
@@ -376,7 +691,7 @@ mod tests {
     #[test]
     fn the_map_records_are_the_pictures_the_menu_claims() {
         let Some(path) = container() else { return };
-        let art = read_art(path.parent().unwrap(), 3);
+        let art = read_art_raw(path.parent().unwrap(), 3);
         let (_, w, h) = art.back.as_ref().expect("the island map reads");
         assert_eq!((*w, *h), (BACK_W, BACK_H), "the map is its authored size");
         let at = |c: &Composed| (-c.anchor[0], -c.anchor[1]); // where a frame STANDS
@@ -433,7 +748,7 @@ mod tests {
     #[test]
     fn the_option_words_are_the_pairs_the_form_asks_for() {
         let Some(path) = container() else { return };
-        let art = read_art(path.parent().unwrap(), 3);
+        let art = read_art_raw(path.parent().unwrap(), 3);
         let stands = |c: &Composed| (-c.anchor[0], -c.anchor[1]);
         let middle = |c: &Composed| (stands(c).0 + c.w as i32 / 2, stands(c).1 + c.h as i32 / 2);
 
@@ -547,7 +862,7 @@ mod tests {
     #[test]
     fn the_map_carries_every_chapter_chain_and_the_plate() {
         let Some(path) = container() else { return };
-        let art = read_art(path.parent().unwrap(), 3);
+        let art = read_art_raw(path.parent().unwrap(), 3);
         let at = |c: &Composed| (-c.anchor[0], -c.anchor[1]); // where a frame STANDS
         assert_eq!(art.arrows.len(), 11, "the map has every chapter the records carry");
         for (i, chain) in art.arrows.iter().enumerate() {
@@ -637,14 +952,53 @@ mod tests {
     }
 
     /// The same reading the game runs — through `read_art`, from the
-    /// directory an actual launch would carry — with no container at
-    /// all: no part has art, but the layout still counts, and nothing
-    /// fails. The drawing's law needs no art to hold.
+    /// directory an actual launch would carry — with no bundle and no
+    /// container at all: no part has art, but the layout still counts,
+    /// and nothing fails. The drawing's law needs no art to hold.
     #[test]
     fn the_map_stands_without_its_art_when_the_container_is_not() {
-        let art = read_art(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../no-such-tree"), 3);
+        let nowhere = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../no-such-tree");
+        let art = read_art(&nowhere, &nowhere, 3);
         assert_eq!(art.back, None, "no container, no map, no error");
         assert!(art.words.iter().all(|w| *w == WordArt::default()));
         assert_eq!(art.arrows, vec![None; 3], "the layout still counts the levels");
+    }
+
+    /// The two readings are ONE picture. Asked of the cooked screens
+    /// bundle and of the raw container, the map answers field for
+    /// field — the same bytes, the same sizes, the same anchors — so
+    /// the launch may read the bundle and every pin measured against
+    /// the records (this module's, `screens`' and the goldens') keeps
+    /// its word. The cook draws the block's `.SEQ`s with `BACK.PCX`'s
+    /// own tail and its `.PCX`s with their own, exactly as the play-time
+    /// decode does; this test is what that "exactly" means, byte for
+    /// byte. Needs both inputs: the bundle this repository carries and
+    /// a copy of the container, and says so when the copy is not here
+    /// (docs/testing-and-harness.md §Input roots).
+    #[test]
+    fn the_cooked_sheets_are_the_same_pictures_the_records_decode() {
+        let Some(path) = container() else { return };
+        let bundle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(SCREENS_BUNDLE);
+        if !bundle.join("manifest.ron").is_file() {
+            eprintln!(
+                "skip: no screens bundle at {} — run `ll-cook screens` (docs/asset-pipeline.md)",
+                bundle.display()
+            );
+            return;
+        }
+        let raw = read_art_raw(path.parent().unwrap(), 3);
+        let cooked = read_art_cooked(&bundle, 3).expect("the shipped bundle reads");
+        assert_eq!(raw.back, cooked.back, "the island map is the same picture");
+        assert_eq!(raw.options, cooked.options, "the corner screens' plate is the same picture");
+        assert_eq!(raw.words, cooked.words, "every corner word is the same pair, standing the same place");
+        assert_eq!(raw.arrows, cooked.arrows, "every chapter arrow is the same three pictures");
+        assert_eq!(raw.form, cooked.form, "the OPCJE form is the same panel");
+        assert_eq!(raw.values, cooked.values, "the value pairs are the same words");
+        assert_eq!(
+            (raw.ok, raw.cancel, raw.slider),
+            (cooked.ok, cooked.cancel, cooked.slider),
+            "the screen's words and the slider knob are the same pairs"
+        );
+        assert_eq!(raw.pointer, cooked.pointer, "the pointer is the same picture");
     }
 }

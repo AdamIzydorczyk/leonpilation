@@ -158,7 +158,8 @@ pub struct Art {
 /// (see `ll_cook::screens::bake_authored` and `manifest::AuthoredArt`).
 /// The root is the working directory, the same in-repo default
 /// `config/` and `assets_cooked/` are, and a game run from elsewhere
-/// simply shows the sheet's word instead.
+/// simply shows the sheet's word instead. The spelling is pinned
+/// against `records::SCREENS_BUNDLE` by a test.
 pub const AUTHORED_LABEL_ROOT: &str = "assets_cooked/screens/authored";
 /// Which row is the engine's own — the one the form spells no label
 /// for. [`AUTHORED_LABELS`] names its rows by this index.

@@ -67,6 +67,12 @@ enum Cli {
         /// Directory holding the original CD containers (ANIMACJE, ETAPY, SOUND, …).
         #[arg(long)]
         data: PathBuf,
+        /// This repository's own records and HD twins, vendored under
+        /// `data/original/` by `extract` — the only place the `.MNU`
+        /// screen definitions exist. Read first; the reference tree
+        /// answers only what is not carried here.
+        #[arg(long, default_value = "data/original")]
+        originals: PathBuf,
         /// The original game's tree (`LEO/`), for the films and the sound
         /// archive when `--data` does not hold them. Omit for no disc.
         #[arg(long)]
@@ -122,8 +128,8 @@ pub fn run() -> i32 {
             &bake_laws,
         ),
         Cli::Extract { container, out, slice } => extract_cmd(&container, &out, &slice),
-        Cli::Screens { data, reference, out } => {
-            screens_cmd(&data, reference.as_deref().unwrap_or(std::path::Path::new("")), &out)
+        Cli::Screens { data, originals, reference, out } => {
+            screens_cmd(&data, &originals, reference.as_deref().unwrap_or(std::path::Path::new("")), &out)
         }
     };
     match result {
@@ -144,12 +150,13 @@ fn cook_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path, level: 
     let summary = pipeline::run(&pipeline::CookOptions { data, originals, reference, out, level, laws: &laws })
         .map_err(|e| anyhow::anyhow!("{e:#}"))?;
     println!(
-        "cooked {} (layers={} sheets={} unclaimed={} animations={} objects={} polylines={} regions={} \
+        "cooked {} (layers={} sheets={} unclaimed={} screens={} animations={} objects={} polylines={} regions={} \
          walls={} sounds={})",
         summary.dir.display(),
         summary.layers,
         summary.sheets,
         summary.unclaimed,
+        summary.screens,
         summary.animations,
         summary.objects,
         summary.polylines,
@@ -162,13 +169,14 @@ fn cook_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path, level: 
 
 /// Cook the game's own screens: the map's art, the credits portraits, the
 /// tunes and films that belong to no level (`screens.rs`).
-fn screens_cmd(data: &Path, reference: &Path, out: &Path) -> Result<()> {
-    let summary =
-        screens::run(&screens::ScreensOptions { data, reference, out }).map_err(|e| anyhow::anyhow!("{e:#}"))?;
+fn screens_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path) -> Result<()> {
+    let summary = screens::run(&screens::ScreensOptions { data, originals, reference, out })
+        .map_err(|e| anyhow::anyhow!("{e:#}"))?;
     println!(
-        "cooked {} (sheets={} tunes={} films={} authored={})",
+        "cooked {} (sheets={} screens={} tunes={} films={} authored={})",
         summary.dir.display(),
         summary.sheets,
+        summary.screens,
         summary.tunes,
         summary.films,
         summary.authored,

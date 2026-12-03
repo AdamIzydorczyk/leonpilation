@@ -17,6 +17,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use crate::screens_def;
 use crate::unclaimed;
 use ll_format::llrs::Container;
 use ll_format::{blk, des, is, modmusic, mov, pal, pcm, pcx, plt, seq, wav};
@@ -73,6 +74,9 @@ pub struct CookSummary {
     pub hud: usize,
     pub sounds: usize,
     pub films: usize,
+    /// The `.MNU` screens the level's own HD blocks define
+    /// (`screens_def::bake`) — counted like every other pass.
+    pub screens: usize,
 }
 
 // The cook in its pass order — layers, sheets, animations, objects,
@@ -238,6 +242,15 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
     // the art of animals the shipped levels never place. Carried, listed
     // separately, and looked up by nothing today (unclaimed.rs).
     summary.unclaimed = unclaimed::bake(opts, &level_dir, &etapy_cd, &anim_cd, &palette, &mut manifest)?;
+
+    // The screens the block's own `.MNU` records define — the pause
+    // plate, the back-to-menu ask, the help pages. They exist only in
+    // the HD twins, and a record is not a picture: the lines are
+    // carried, not drawn (screens_def.rs). `ETAPY` first: like its
+    // interface art, the level's own copy of a screen is the one that
+    // is carried.
+    summary.screens = screens_def::bake(&etapy_hd, opts.level, "ETAPY (HD)", opts.level, &mut manifest)?;
+    summary.screens += screens_def::bake(&anim_hd, opts.level, "ANIMACJE (HD)", opts.level, &mut manifest)?;
 
     let ron = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
         .map_err(|e| CookError::Format { what: "manifest".into(), message: e.to_string() })?;

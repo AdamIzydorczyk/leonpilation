@@ -3,8 +3,8 @@
 
 use ll_cook::manifest::{
     AuthoredArt, BakedLayer, Blockade, FILM_LEVEL_END, FORMAT_VERSION, Film, Gameplay, Ground, HudItem, LevelInfo,
-    Manifest, MusicTrack, ObjectAnim, ObjectPhysics, PlacedObject, PointI32, Region, SizeU32, SoundEvent, SoundFormat,
-    SpriteFrame, SpriteSheet, StateTimeline, TitleCard,
+    Manifest, MusicTrack, ObjectAnim, ObjectPhysics, PlacedObject, PointI32, Region, ScreenDef, ScreenEntry, SizeU32,
+    SoundEvent, SoundFormat, SpriteFrame, SpriteSheet, StateTimeline, TitleCard,
 };
 
 // A whole manifest, field for field: what `ll-cook` writes, `ll-game`
@@ -173,6 +173,23 @@ fn sample() -> Manifest {
             name: "wszystkie-poziomy".into(),
             file: "authored/wszystkie-poziomy.png".into(),
             sha256: "0000000000000000000000000000000000000000000000000000000000000000".into(),
+        }],
+        // FORMAT_VERSION 37's section: the screens the block's `.MNU`
+        // records define, copied line for line — the pause plate here,
+        // as a level's own block writes it.
+        screens: vec![ScreenDef {
+            name: "pauza".into(),
+            entries: vec![
+                ScreenEntry {
+                    kind: "anime".into(),
+                    value: None,
+                    x: 0,
+                    y: 0,
+                    file: Some("pauza.seq".into()),
+                    arg: Some(2),
+                },
+                ScreenEntry { kind: "key".into(), value: None, x: 0, y: 1, file: None, arg: None },
+            ],
         }],
         // The per-level run law (docs/archive/REFACTOR-PLAN.md P4) —
         // deliberately NOT the defaults: the round trip must prove every field

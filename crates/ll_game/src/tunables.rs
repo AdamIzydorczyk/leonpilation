@@ -392,6 +392,8 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("inputs.HOLD_L", "the input table's key encoding"),
     ("inputs.NO_KEY", "the input table's key encoding"),
     ("levels.FILE", "the catalog's path — an input root, not a magnitude"),
+    ("menu/records.SCREENS_BUNDLE", "the screens bundle's path — an input root, not a magnitude"),
+    ("menu/records.RAW_BOOT_FILMS", "the three raw fallback names — a name list, not a magnitude"),
     ("lib.PRY_PUSH_ROW", "the authored row index the prying push plays on"),
     ("films.BLOCKS_PER_SECOND", "the .IS film's wire rate — a format law"),
     ("harness.SCRIPT_SETTLE_TICKS", "the harness's own settling wait — a measurement, not a game value"),

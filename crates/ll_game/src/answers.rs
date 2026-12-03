@@ -195,7 +195,10 @@ impl Game {
     /// authored scroll of names — asked 2026-12-02: "click authors
     /// should appears movie with list of authors scrolled down", and
     /// the records carry exactly that (the file `docs/provenance.md`
-    /// names by its SHA-256). When the data root carries it and a
+    /// names by its SHA-256). The screens bundle lists it under the
+    /// role `credits` (`ll_cook::screens`, `manifest::FILM_CREDITS`);
+    /// without that bundle the raw `--data` copy is asked, as before.
+    /// When a copy of it is there and a
     /// picture can stand, it plays as every authored cut here plays —
     /// spoken through to its last block, or taken down by the three
     /// asking words (`keymap::ends_film`: Space, Enter, Escape — asked
@@ -205,7 +208,8 @@ impl Game {
     /// Where the film is not, this answers false and the caller opens
     /// the credits as words instead.
     fn open_credits_film(&mut self) -> bool {
-        let film = self.app.args.data.join("AUTORZY.IS");
+        let film = menu::film_for_role(&self.app.args.screens, ll_cook::manifest::FILM_CREDITS)
+            .unwrap_or_else(|| self.app.args.data.join("AUTORZY.IS"));
         if !film.is_file() || self.app.renderer.is_none() {
             return false;
         }

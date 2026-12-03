@@ -143,11 +143,12 @@ fn framing_never_moves_the_measured_world() {
 /// chain's end brings the menu. The chain is long (the films keep
 /// their own clocks), so this half of the proof stops at its front:
 /// the first boot screen is up before the menu would be, and no
-/// level stands until the frame is answered. `--data` aims the
-/// chain, and the boot screens are the one input the launch reads as
-/// raw originals (§Input roots in docs/testing-and-harness.md): this
-/// leg aims `--data` at a local copy under `data/` or at the disc
-/// named by `$LL_CD`, and with neither it says it cannot run. The
+/// level stands until the frame is answered. The chain rides the
+/// screens bundle (`--screens`, default `assets_cooked/screens`), so
+/// this leg asks nothing outside the repository; only when that
+/// bundle is not checked out does it fall back to aiming `--data` at
+/// a local copy under `data/` or at the disc named by `$LL_CD`, and
+/// with none of the three it says it cannot run. The
 /// other half (no chain ⇒ menu at once) is
 /// [`a_launch_without_boot_screens_opens_on_the_menu`], which needs
 /// nothing and runs everywhere. The run
@@ -159,11 +160,16 @@ fn a_bare_launch_opens_on_the_menu() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
-    let Some(boot) = common::boot_root() else {
-        return;
-    };
-    let boot = boot.to_str().unwrap();
-    let out = run_until_stopped(&["--mute", "--data", boot], std::time::Duration::from_secs(3));
+    let mut args = vec!["--mute"];
+    let boot;
+    if !repo_root().join("assets_cooked/screens").join("films/logo.is").is_file() {
+        let Some(b) = common::boot_root() else {
+            return;
+        };
+        boot = b.to_str().unwrap().to_owned();
+        args.extend(["--data", &boot]);
+    }
+    let out = run_until_stopped(&args, std::time::Duration::from_secs(3));
     let log = game_log(&out);
     assert!(
         log_contains(&log, "the film logo starts: the game's own boot screen"),
@@ -179,8 +185,9 @@ fn a_bare_launch_opens_on_the_menu() {
     );
 }
 
-/// The other half of the frame's front: `--data` pointed where no
-/// boot screen is makes the chain empty — and the launch opens on
+/// The other half of the frame's front: no screens bundle and `--data`
+/// pointed where no boot screen is makes the chain empty — and the
+/// launch opens on
 /// the menu at once, listing the registered levels. Implemented
 /// means listed; a game without its boot screens still starts.
 #[test]
@@ -191,7 +198,10 @@ fn a_launch_without_boot_screens_opens_on_the_menu() {
     }
     let empty = std::env::temp_dir().join("leo-no-boot-here");
     std::fs::create_dir_all(&empty).expect("an empty data dir");
-    let out = run_until_stopped(&["--mute", "--data", empty.to_str().unwrap()], std::time::Duration::from_secs(3));
+    let out = run_until_stopped(
+        &["--mute", "--screens", empty.to_str().unwrap(), "--data", empty.to_str().unwrap()],
+        std::time::Duration::from_secs(3),
+    );
     let log = game_log(&out);
     assert!(
         log_contains(&log, "the game's menu: ZARIA.01"),

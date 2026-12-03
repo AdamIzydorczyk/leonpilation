@@ -958,3 +958,34 @@ fn the_level_carries_every_picture_its_own_screens_name() {
     }
     assert!(asked >= 20, "the screens ask for their art by name ({asked} asks seen)");
 }
+
+/// And the record half of the same debt: the `.MNU` screens ride the
+/// bundle's manifest line for line, in the container's own order
+/// (`screens_def::bake`, `ll_format::mnu`). ZARIA.01's block writes four —
+/// two help pages, the pause plate, the back-to-menu ask — and the pause
+/// plate is worth pinning whole: its `anime` names `pauza.seq` at a pace
+/// of 2 and `key=0,1` is the engine's own "any key continues" answer.
+/// Nothing reads the section yet (step 4 of the roadmap does); carrying
+/// it is what the cook does with everything the records hold.
+#[test]
+fn the_screens_the_level_defines_ride_its_manifest() {
+    let Some(m) = zaria() else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let names: Vec<&str> = m.screens.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, ["pomoc1", "pomoc2", "pauza", "domenu"], "the block's own four screens, in its own order");
+    let pauza = m.screens.iter().find(|s| s.name == "pauza").expect("the pause plate is one of them");
+    use ll_cook::manifest::ScreenEntry;
+    assert_eq!(
+        pauza.entries,
+        [
+            ScreenEntry { kind: "anime".into(), value: None, x: 0, y: 0, file: Some("pauza.seq".into()), arg: Some(2) },
+            ScreenEntry { kind: "key".into(), value: None, x: 0, y: 1, file: None, arg: None },
+        ],
+        "the pause plate, exactly as PAUZA.MNU writes it"
+    );
+    let ask = m.screens.iter().find(|s| s.name == "domenu").expect("the back-to-menu ask is one of them");
+    let plate = ask.entries.iter().find(|e| e.kind == "static").expect("a plate stands behind the ask");
+    assert_eq!(plate.file.as_deref(), Some("powrot.seq"), "and it is the record's own plate");
+}

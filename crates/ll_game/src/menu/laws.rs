@@ -1,12 +1,20 @@
 //! Where everything the menu draws STANDS: the option form's rows,
 //! columns, bars and bottom words, the credits' lines, the places a
 //! word or an arrow falls back to when its record is not, and which
-//! value a row answers with. Every number here is a reading of the
-//! block's own records (measured, and said so where it was measured)
-//! or is named as the engine's own; nothing here draws or uploads
-//! anything. (Moved out of the module root on 2026-12-03, the menu-
-//! structure step of docs/roadmap/v0.2.md; the laws and their
-//! measurements are unchanged, word for word where they were written.)
+//! value a row answers with. Every number here belongs to a record:
+//! the block's `.MNU` definitions (carried by the screens bundle —
+//! `manifest.screens`, `ll_cook::screens_def`) name the pictures and
+//! their offsets, and each picture's own anchor names where it stands.
+//! `tests::the_option_form_stands_where_its_record_puts_it` and
+//! `tests::the_map_stands_where_its_record_puts_it` read
+//! that bundle and checks every row against every constant; where a
+//! number was read off the pictures instead of the record, this file
+//! says so and says which. Nothing here draws or uploads anything.
+//! (Moved out of the module root on 2026-12-03, the menu-structure
+//! step of docs/roadmap/v0.2.md; the .MNU check of 2026-12-03 found
+//! every constant it could reach standing where the records put it —
+//! one corner fallback place, measured off the record's ink, moved to
+//! the record's own place.)
 
 /// The options the OPCJE screen lists, in the order the block's own
 /// form `OPCJEBK.SEQ` writes them: the difficulty word, the tune, the
@@ -46,7 +54,11 @@ pub const OPTION_OFF: &str = "WYLACZONY";
 /// The fifth row is below the form's own last line: the record fills
 /// its panel to y=132 and has no line there, so its place is the
 /// engine's own, in the panel's bottom margin, on the same columns as
-/// the rest.
+/// the rest. `OPCJE.MNU` carries the same reading in the records it
+/// places on those rows: `_difficulty_select=0,0,trudn.seq` stands its
+/// word centred on y=62 (the first row) and `_joystick_select=0,0,
+/// taknie.seq` on y=123.5 (the fourth) — the two rows the record check
+/// at the end of this file pins.
 pub const OPTION_ROWS: [[i32; 2]; 5] = [[155, 62], [155, 84], [115, 102], [155, 124], [155, 140]];
 /// The centre of the value column — the x a SHEET word is centred on.
 /// The records place themselves: `TRUDN.SEQ` stands its plain frame at
@@ -75,7 +87,13 @@ pub const OPTION_LABEL_EDGE: [i32; 2] = [187, 140];
 /// volume controls, not switches (asked 2026-12-02: "audio isnt on/off
 /// there are sliders to change volume"): the engine answers them with
 /// [`SLIDER_STEPS`] levels and fills the record's own bar to the level
-/// it stands at ([`slider_fill`], [`OPTION_BAR_H`]).
+/// it stands at ([`slider_fill`], [`OPTION_BAR_H`]). `OPCJE.MNU` owns
+/// these rows in its own words — `_music_vol=199,81,scroll.seq,70` and
+/// `_sfx_vol=200,101,scroll.seq,71` stand the knob (whose anchor is
+/// its own middle) on the two bars — and the record's rows agree with
+/// the measured ones within one pixel (81 against 82, 101 against
+/// 100): the bar itself, a painted thing, stays measured from the
+/// plate that paints it.
 pub const OPTION_TRACKS: [[i32; 3]; 2] = [[195, 279, 82], [195, 279, 100]];
 /// How tall the record's own bar is — the band its colours stand in.
 pub const OPTION_BAR_H: i32 = 9;
@@ -105,10 +123,13 @@ pub fn slider_fill(level: u32, x0: i32, x1: i32) -> i32 {
 
 /// The screen's two bottom words, which the block carries as its own
 /// records: `PLOK.SEQ` frames OK (plain, emphasized) and `ANULUJ.SEQ`
-/// ANULUJ. They are the screen's rows after the switches: OK keeps what
-/// the screen set and puts the map back; ANULUJ first puts back what
-/// the switches were when the screen opened, then puts the map back —
-/// the two answers the original's two words ask for.
+/// ANULUJ — `OPCJE.MNU` places both at offset 0,0 (`button=0,0,
+/// plok.seq,1`, `button=0,0,anuluj.seq,0`) and their anchors stand
+/// them centred on these rows. They are the screen's rows after the
+/// switches: OK keeps what the screen set and puts the map back;
+/// ANULUJ first puts back what the switches were when the screen
+/// opened, then puts the map back — the two answers the original's two
+/// words ask for.
 pub const SCREEN_OK_ROW: [i32; 2] = [112, 186];
 pub const SCREEN_CANCEL_ROW: [i32; 2] = [184, 186];
 pub const SCREEN_OK: &str = "OK";
@@ -171,10 +192,15 @@ pub const CREDITS_ROWS: [i32; 3] = [64, 96, 124];
 pub const CREDITS_CENTER_X: i32 = 160;
 
 /// Where the corner words fall back to when their records are not —
-/// the same four places the records' own anchors name (THE ENGINE'S
-/// OWN only for that fallback; `the_fallback_places_stand_on_the_map`
-/// keeps them inside).
-pub const FALLBACK_WORD_SPOTS: [[i32; 2]; 4] = [[8, 4], [255, 3], [4, 180], [260, 183]];
+/// the four places `GLOWNE.MNU`'s own corner buttons name: its four
+/// `button=0,0,…` lines (`wyjscie.seq`, `restart.seq`, `autorzy.seq`,
+/// `opcje.seq` in CORNERS order), each frame standing where its own
+/// anchor says at the record's zero offset. The first was (8,4), a
+/// reading of the record's INK; the record's own place is (5,4), and
+/// one rule now stands every corner where its record stands it — the
+/// record is cited, not dropped (`ll_format::mnu`, the record check in
+/// this file's tests).
+pub const FALLBACK_WORD_SPOTS: [[i32; 2]; 4] = [[5, 4], [255, 3], [4, 180], [260, 183]];
 
 /// Where a NAME label falls back to when the chapter's record is not —
 /// one per chapter the map may come to have, in the sea clear of the
@@ -200,8 +226,176 @@ pub const FALLBACK_ARROW_SPOTS: [[i32; 2]; 12] = [
 
 #[cfg(test)]
 mod tests {
+    use super::super::records::{SCREENS_BUNDLE, read_screens_manifest};
     use super::super::{BACK_H, BACK_W};
-    use super::{FALLBACK_ARROW_SPOTS, FALLBACK_WORD_SPOTS};
+    use super::{
+        FALLBACK_ARROW_SPOTS, FALLBACK_WORD_SPOTS, OPTION_ROWS, OPTION_TRACKS, OPTION_VALUE_X, SCREEN_CANCEL_ROW,
+        SCREEN_OK_ROW,
+    };
+    use crate::menu::CORNERS;
+    use ll_cook::manifest::{ScreenEntry, SpriteFrame};
+    use std::path::Path;
+
+    /// The screens bundle, read exactly as a launch reads it — from a
+    /// unit test that is two directories up (the same root the other
+    /// in-crate pins take, §Input roots). A record line places a frame
+    /// at its offset and the frame's OWN anchor compensates its own
+    /// canvas (the frame-local law of §The picture contract,
+    /// docs/asset-pipeline.md), so the pair says exactly where a
+    /// picture stands. `stands` is that pair; `middle` adds the frame's
+    /// own middle, which is where the drawer centres a word.
+    struct Recorded(ll_cook::manifest::Manifest);
+
+    impl Recorded {
+        fn load() -> Self {
+            let bundle = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(SCREENS_BUNDLE);
+            Self(
+                read_screens_manifest(&bundle)
+                    .expect("the screens bundle is an input this repository carries — docs/provenance.md"),
+            )
+        }
+        fn screen(&self, name: &str) -> &ll_cook::manifest::ScreenDef {
+            self.0
+                .screens
+                .iter()
+                .find(|s| s.name == name)
+                .unwrap_or_else(|| panic!("the screens bundle defines {name}"))
+        }
+        fn frame(&self, sheet: &str, i: usize) -> &SpriteFrame {
+            self.0
+                .sheets
+                .iter()
+                .find(|s| s.name == sheet)
+                .unwrap_or_else(|| panic!("the screens bundle carries the sheet {sheet}"))
+                .frames
+                .get(i)
+                .unwrap_or_else(|| panic!("{sheet} carries frame {i}"))
+        }
+        fn ask(&self, screen: &str, kind: &str, file: Option<&str>) -> &ScreenEntry {
+            self.screen(screen)
+                .entries
+                .iter()
+                .find(|e| {
+                    e.kind == kind && file.is_none_or(|f| e.file.as_deref().is_some_and(|g| g.eq_ignore_ascii_case(f)))
+                })
+                .unwrap_or_else(|| {
+                    panic!("{screen}.MNU writes {kind}{}", file.map_or(String::new(), |f| format!(" naming {f}")))
+                })
+        }
+        fn stands(e: &ScreenEntry, f: &SpriteFrame) -> (i32, i32) {
+            (e.x - f.source_anchor.x, e.y - f.source_anchor.y)
+        }
+        fn middle(e: &ScreenEntry, f: &SpriteFrame) -> (i32, i32) {
+            let at = Self::stands(e, f);
+            (at.0 + f.w as i32 / 2, at.1 + f.h as i32 / 2)
+        }
+    }
+
+    /// The option form, row for row against `OPCJE.MNU`. Where a
+    /// constant was measured off the plate art rather than a record
+    /// line — the bars, whose length no line states, and the bottom
+    /// words' middle, where the cooked canvas is the record's declared
+    /// box and the ink sits a pixel inside it — the check says so with
+    /// its tolerance instead of hiding it.
+    #[test]
+    fn the_option_form_stands_where_its_record_puts_it() {
+        let r = Recorded::load();
+        let (ask, frame, stands, middle) =
+            (|s, k, f| r.ask(s, k, f), |s, i| r.frame(s, i), Recorded::stands, Recorded::middle);
+
+        // The record places the panel at 0,0; its own anchor stands it
+        // at (39,4), exactly as the rows' reading says.
+        let form = ask("opcje", "static", Some("opcjebk.seq"));
+        assert_eq!((form.x, form.y), (0, 0), "the panel is placed by its anchor alone");
+        assert_eq!(stands(form, frame("opcjebk", 0)), (39, 4), "and its anchor IS its place on the screen");
+
+        // The value column: the difficulty word measures it — the
+        // record stands `TRUDN.SEQ` centred on OPTION_VALUE_X, on the
+        // difficulty row — and the yes/no pair stands inside the same
+        // column, on the gamepad row (its own word is shorter, so it
+        // shares the column's edge, not its middle).
+        let trudn = ask("opcje", "_difficulty_select", Some("trudn.seq"));
+        let d = frame("trudn", 0);
+        assert_eq!(
+            middle(trudn, d).0,
+            OPTION_VALUE_X,
+            "the value column is the middle of the word the record stands on it"
+        );
+        assert!((middle(trudn, d).1 - OPTION_ROWS[0][1]).abs() <= 1, "and it stands on the difficulty row");
+        let taknie = ask("opcje", "_joystick_select", Some("taknie.seq"));
+        let n = frame("taknie", 0);
+        let col = |e: &ScreenEntry, f: &SpriteFrame| stands(e, f).0..stands(e, f).0 + f.w as i32;
+        assert!(
+            col(taknie, n).start >= col(trudn, d).start && col(taknie, n).end <= col(trudn, d).end,
+            "the yes/no pair stands inside the same column"
+        );
+        assert!((middle(taknie, n).1 - OPTION_ROWS[3][1]).abs() <= 1, "on the gamepad row");
+
+        // The two slider bars: no line states a bar's length — that is
+        // the plate's own painting, measured column by column — but
+        // every line agrees on the row: the knob's anchor is its own
+        // middle, and the record stands that middle on the bar.
+        for (kind, track) in [("_music_vol", OPTION_TRACKS[0]), ("_sfx_vol", OPTION_TRACKS[1])] {
+            let knob = ask("opcje", kind, Some("scroll.seq"));
+            assert!((knob.y - track[2]).abs() <= 1, "{kind} stands its knob on the bar centred at y={}", track[2]);
+            assert!((track[0]..=track[1]).contains(&knob.x), "and within the bar's length");
+        }
+
+        // The two bottom words, one row each — the record places both
+        // at 0,0 and their anchors stand them centred on these rows
+        // (±1: the cooked canvas is the record's declared box and the
+        // ink sits inside it).
+        for (file, spot) in [("plok.seq", SCREEN_OK_ROW), ("anuluj.seq", SCREEN_CANCEL_ROW)] {
+            let word = ask("opcje", "button", Some(file));
+            let f = frame(file.rsplit_once('.').unwrap().0, 0);
+            let at = middle(word, f);
+            assert!(
+                (at.0 - spot[0]).abs() <= 1 && (at.1 - spot[1]).abs() <= 1,
+                "{file} is centred on {spot:?}, not {at:?}"
+            );
+        }
+    }
+
+    /// The map, corner and chapter against `GLOWNE.MNU`: the four
+    /// corner words fall back to their records' OWN places — the
+    /// button line and the frame's anchor, no measurement between (this
+    /// is what moved the first spot from (8,4) to (5,4) on
+    /// 2026-12-03) — and every chapter chain stands on the map at its
+    /// record's anchor, the first fallback spot being the first
+    /// record's place, as its comment claims.
+    #[test]
+    fn the_map_stands_where_its_record_puts_it() {
+        let r = Recorded::load();
+        for (j, corner) in CORNERS.iter().enumerate() {
+            let word = r.ask("glowne", "button", Some(corner.record()));
+            let stem = corner.record().rsplit_once('.').unwrap().0.to_ascii_lowercase();
+            let at = Recorded::stands(word, r.frame(&stem, 0));
+            assert_eq!(
+                at,
+                FALLBACK_WORD_SPOTS[j].into(),
+                "{}'s fallback place is its record's own place",
+                corner.word()
+            );
+        }
+        let arrows: Vec<&ScreenEntry> = r.screen("glowne").entries.iter().filter(|e| e.kind == "arrow").collect();
+        assert_eq!(arrows.len(), 11, "one arrow per chapter the records carry");
+        for (i, a) in arrows.iter().enumerate() {
+            let stem = format!("level{:02}", i + 1);
+            assert!(
+                a.file.as_deref().is_some_and(|f| f.eq_ignore_ascii_case(&format!("{stem}.seq"))),
+                "the {} arrow names {stem}.seq",
+                i + 1
+            );
+            let at = Recorded::stands(a, r.frame(&stem, 0));
+            assert!(
+                (0..BACK_W as i32).contains(&at.0) && (0..BACK_H as i32).contains(&at.1),
+                "the {stem} chain stands on the map, at {at:?}"
+            );
+            if i == 0 {
+                assert_eq!(at, FALLBACK_ARROW_SPOTS[0].into(), "the first fallback spot is the record's own place");
+            }
+        }
+    }
 
     /// Every FALLBACK place stands inside the map it is drawn on — the
     /// places this engine authors for the no-record case may be the

@@ -19,6 +19,7 @@ pub mod byte;
 pub mod des;
 pub mod is;
 pub mod llrs;
+pub mod mnu;
 pub mod modmusic;
 pub mod mov;
 pub mod pal;
