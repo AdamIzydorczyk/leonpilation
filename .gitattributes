@@ -2,8 +2,11 @@
 * text=auto
 
 # Engine assets are binary — never diff or merge them.
+# Both spellings: the CD's own films are `*.IS`, and a cooked bundle
+# carries them lowercased (`films/koniec.is`), which `*.IS` does not name.
 *.png binary
 *.IS binary
+*.is binary
 data/ANIMACJE binary
 data/ETAPY binary
 data/SOUND binary
