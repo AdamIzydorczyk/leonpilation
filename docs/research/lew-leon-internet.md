@@ -174,6 +174,37 @@ official-style descriptions, and retrospective playthroughs:
   the credits — strong evidence these are the developers' own debug
   codes, not trainer hacks [13].
 
+### The scepter (`BERLO`) — no source explains it (asked 2026-12-03)
+
+The internet has nothing on the scepter. Every source above was
+re-checked: not one review, description, cheat list or retrospective
+names a *berło*/scepter or its use. The items the web does name are
+apples (thrown), the knife, the digging-stick, boots (eGildia) and the
+watering can at a marked task (Power Play); none is the scepter. The
+game's own manual leaflet — the one piece of paper that listed the
+items and controls (no in-game tutorial: Pograne) — is not scanned
+anywhere online that we can find; the Gambler 06/97 "Poradnik" scan is
+the closest printed guide and its text layer does not exist [8][6][10].
+
+What the records answer (this repository's own reading, since the web
+is silent — authority per `docs/provenance.md`): the raw containers
+carry eight `BERLO,dummy|none,berlo.mov|kberlo.mov,X,Y` placements
+across the levels (three of them visible in cooked manifests: ENA-03 at
+(5000,100), KADMAR-07 at (81,90), KADMAR2 at (1016,1150)). The script
+field is `dummy`/`none` — no AI script, a prop; its art is
+`BERLO.SEQ`. The cooked law is: idle 31-frame cycle, a `A_TWIST`
+answered on the lion's contact (the `K_GEN1` gate — pinned as contact
+in `crates/ll_cook/src/manifest.rs`), and an `A_DEAD` state. Nothing
+in the data binds any further effect to it. ⚔ So from the records it
+is a sceptre — an emblem of kingship standing in the scenery, which
+twists when Leo touches it, consistent with the crown theme; whether
+the 1996 build gave touching it any consequence no text says. The
+remaining honest witnesses are the moving ones: Zax37's let's-play
+covers the chapters; watching the frames at those spots on ENA and
+KADMAR would answer the question visually [22]. (Note already ruled
+here in 2026-12-02, docs/JOURNAL.md: `BERLO` is **not** the menu
+cursor — the menu's own cursor is `MOUSE.SEQ`.)
+
 ## 5. What modern players report seeing (1996 build, as shipped)
 
 Useful for acceptance context — descriptions of the original build's
