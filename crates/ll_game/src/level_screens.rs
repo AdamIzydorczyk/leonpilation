@@ -1211,6 +1211,40 @@ mod tests {
         assert!(matches!(game.run, RunState::Menu(_)), "T answers the records own tak: the map takes the run");
     }
 
+    /// The ask's tak takes the level's speakers down with the run
+    /// (asked 2026-12-03: "walkman music keeps playing in the main
+    /// menu after leaving play" — the sit's song stood when the ask
+    /// answered yes, and the menu heard it ever after). The game's own
+    /// mute keeps the real device away; the mixer is the test's, so
+    /// the question stays about WHICH voices stand, never about a card.
+    #[test]
+    fn the_asks_tak_takes_the_levels_speakers_down_with_it() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        assert!(game.start_level(&zaria_01()));
+        game.run = RunState::Playing;
+        // The level's own bank and tunes on a test mixer — the rows,
+        // names and rates are the shipped ones, no device is involved.
+        game.world.sound = crate::sound::Sound::open_for_tests(std::path::Path::new("assets_cooked/zaria-01"));
+        // The level heard and standing as if the lion had walked to its
+        // water and sat down with his radio: the tune, the waterfall,
+        // and the song its `[A_BORRING sample=2]` row names.
+        game.world.sound.play_music();
+        game.world.sound.stand("wodospad.wav", 1.0);
+        game.world.sound.stand_index(2, 1.0);
+        game.world.walkman_song = Some(2);
+        assert_eq!(game.world.sound.standing_voices(), 3, "the tune, the water and the radio all stand");
+        assert!(game.open_level_screen(ScreenKind::QuitAsk));
+        game.answer_level_screen(None, Some(KeyCode::KeyT));
+        assert!(matches!(game.run, RunState::Menu(_)), "the tak still takes the map");
+        assert_eq!(game.world.sound.standing_voices(), 0, "and nothing of the level plays under the menu");
+    }
+
     /// The ask is interactive (asked 2026-12-03): the walk stands on
     /// a word — the left key takes the left word, the walk wraps —
     /// and the confirm word answers the word that stands. Nie answered

@@ -331,6 +331,21 @@ impl Game {
         // sound of its own, and the next mixer to be asked belongs to a
         // level.
         self.boot_sound = crate::sound::Sound::default();
+        // And the level's speakers stand down with it. A menu plays no
+        // sound of its own, so EVERYTHING the level asked to stand — its
+        // tune, the nearest waterfall, and a walkman still running when
+        // its ask screen answered yes (the user, 2026-12-03: "walkman
+        // music keeps playing in the main menu after leaving play") —
+        // belongs to the level the run just left. The radio's asking
+        // state goes with it: a pending song would answer a menu that
+        // no longer hears a world. The edges above may have stopped the
+        // tune already; `stop_music` and `stand_all_off` are nothing
+        // twice.
+        self.world.walkman_song = None;
+        self.world.walkman_ask = None;
+        self.world.walkman_asked = false;
+        self.world.sound.stop_music();
+        self.world.sound.stand_all_off();
         let catalog = match levels::Catalog::load() {
             Ok(c) => c,
             Err(e) => {

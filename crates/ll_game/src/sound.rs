@@ -546,7 +546,35 @@ impl Sound {
     /// says what it says every tick.
     pub fn stand_off(&self, name: &str) {
         let Some(mixer) = &self.mixer else { return };
-        mixer.lock().unwrap_or_else(|p| p.into_inner()).voices.retain(|v| !(v.standing && v.name == name));
+        let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
+        let before = mixer.voices.len();
+        mixer.voices.retain(|v| !(v.standing && v.name == name));
+        if mixer.voices.len() != before {
+            // The taking-down of a standing voice, said like its
+            // asking is: `stand_index` logs when a song starts, and
+            // this says the moment it was taken away.
+            log::debug!("sound: {name} stands down");
+        }
+    }
+
+    /// Takes down every standing voice at once: the end of a level's
+    /// playing is the end of everything its world asked to run — its
+    /// tune (`stop_music` reaches that one alone), the nearest fall, a
+    /// walkman still sitting. Asked 2026-12-03: the walkman's song kept
+    /// playing under the main menu after the level's ask screen took the
+    /// run out of the level, because the menu edge stopped only the
+    /// tune. One-shots are their own business: each ends with its own
+    /// buffer.
+    pub fn stand_all_off(&self) {
+        let Some(mixer) = &self.mixer else { return };
+        let mut mixer = mixer.lock().unwrap_or_else(|p| p.into_inner());
+        let gone: Vec<String> = mixer.voices.iter().filter(|v| v.standing).map(|v| v.name.clone()).collect();
+        if gone.is_empty() {
+            return;
+        }
+        mixer.voices.retain(|v| !v.standing);
+        // Said like the asking is: what stood gets named as it goes.
+        log::debug!("sound: what the level had standing goes down with it: {}", gone.join(", "));
     }
 
     /// Whether this level HAS a tune the M key can mean. A level that
@@ -554,6 +582,41 @@ impl Sound {
     #[must_use]
     pub fn has_music(&self) -> bool {
         self.music.is_some()
+    }
+
+    /// The level's whole bank and both tunes, stood on a mixer of the
+    /// tests' own with no device in sight: the questions about WHICH
+    /// voices stand, answerable the same on any machine. This is
+    /// `open` without `raise` — same rows, same names, same rates.
+    #[cfg(test)]
+    pub(crate) fn open_for_tests(bundle: &std::path::Path) -> Self {
+        let text =
+            std::fs::read_to_string(bundle.join("manifest.ron")).expect("the level's manifest (the test needs it)");
+        let manifest: ll_cook::manifest::Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        let rate = 44_100;
+        let by_index = load(bundle, &manifest.sounds, rate);
+        let by_name = by_index.values().map(|s| (s.name.clone(), Arc::clone(s))).collect();
+        let music = load_music(bundle, manifest.music.as_ref(), rate);
+        let death = load_music(bundle, manifest.death_music.as_ref(), rate);
+        Self {
+            by_index,
+            by_name,
+            music,
+            death,
+            mixer: Some(Arc::new(Mutex::new(Mixer::new(rate as usize)))),
+            _stream: None,
+            rate,
+        }
+    }
+
+    /// How many voices stand right now: the test asks whether a run
+    /// left any of a level's speakers running behind it.
+    #[cfg(test)]
+    #[must_use]
+    pub(crate) fn standing_voices(&self) -> usize {
+        self.mixer
+            .as_ref()
+            .map_or(0, |m| m.lock().unwrap_or_else(|p| p.into_inner()).voices.iter().filter(|v| v.standing).count())
     }
 
     /// Starts the level's tune and leaves it running, end to its loop
@@ -1265,6 +1328,43 @@ mod tests {
         s.stand_off("wodospad.wav");
         s.stand_off("wodospad.wav");
         assert!(s.mixer.as_ref().unwrap().lock().unwrap().voices.iter().all(|v| !v.standing));
+    }
+
+    /// The end of a level's playing is the end of everything its world
+    /// asked to stand: the tune, the water, a radio still sitting. A
+    /// menu is not a place any of them belongs (asked 2026-12-03: the
+    /// walkman's song outlived the level and played under the main
+    /// menu, because leaving through the ask screen stopped only the
+    /// tune). One-shots are unaffected — each ends with its own buffer.
+    #[test]
+    fn the_end_of_a_levels_playing_takes_every_standing_voice_down() {
+        let mut s = stage(&["wodospad.wav", "metal.wav", "au.wav"]);
+        // The radio asks by its row index, as `[A_BORRING sample=…]`
+        // writes: stand it the way the state does.
+        let row = s.by_name.get("metal.wav").cloned().expect("the row is there");
+        s.by_index.insert(1, row);
+        s.stand("wodospad.wav", 1.0);
+        s.stand_index(1, 1.0);
+        s.play("au.wav");
+        {
+            let live = s.mixer.as_ref().unwrap().lock().unwrap();
+            assert_eq!(live.voices.iter().filter(|v| v.standing).count(), 2, "the water and the radio both stand");
+            assert_eq!(
+                live.voices.iter().filter(|v| v.name == "metal.wav").count(),
+                1,
+                "the row is stood by its index"
+            );
+        }
+        s.stand_all_off();
+        let live = s.mixer.as_ref().unwrap().lock().unwrap();
+        assert!(live.voices.iter().all(|v| !v.standing), "both stand down at once");
+        assert!(live.voices.iter().any(|v| !v.standing), "and the one-shot of the last frame is its own business");
+        drop(live);
+        s.stand_all_off();
+        assert!(
+            s.mixer.as_ref().unwrap().lock().unwrap().voices.iter().all(|v| !v.standing),
+            "a second taking-down is nothing new"
+        );
     }
 
     /// The master gain belongs to the mixer now — the launch's
