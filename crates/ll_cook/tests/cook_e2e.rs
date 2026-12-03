@@ -902,3 +902,59 @@ fn the_level_carries_the_interface_art_its_own_block_repeats() {
         );
     }
 }
+
+/// Every level block also carries the game's interface *screens* — not
+/// pictures: `.MNU` records, which say what a screen shows and which key
+/// answers it (`PAUZA.MNU` is `anime=0,0,pauza.seq,2`; `DOMENU.MNU` is a
+/// `powrot.seq` plate with `tak`/`nie` buttons on `T`/`N`/Esc; `POMOC1…3`
+/// are the level's own help pages, naming the `POMOC##` words, the
+/// `ANIM0x` frames and the `NEXT`/`PREV` arrows). Nothing here reads the
+/// screen yet — `ll_game`'s menu layout was measured from the pictures
+/// instead (docs/provenance.md §The game's own screens) — but the picture
+/// half of that debt is exact and belongs pinned: a level's bundle carries
+/// every picture its own screens name, whoever named it. Measured the same
+/// way over all thirteen blocks on 2026-12-03: every one of them holds;
+/// the pin stands for the shipped level.
+#[test]
+fn the_level_carries_every_picture_its_own_screens_name() {
+    let Some((m, _)) = cooked("ZARIA.01") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let bytes = std::fs::read(carried("data/original/hd/ETAPY")).expect("the HD twin is carried here");
+    let hd = ll_format::llrs::Container::parse(&bytes).expect("the HD twin parses");
+    let block = hd.find("ZARIA.01").and_then(|slot| hd.block(slot).ok()).expect("the level's block");
+    let screens: Vec<String> = block
+        .iter()
+        .filter(|rec| rec.id != 2 && rec.name.as_deref().is_some_and(|n| n.to_ascii_lowercase().ends_with(".mnu")))
+        .map(|rec| String::from_utf8_lossy(hd.payload(rec).expect("the record's bytes")).into_owned())
+        .collect();
+    assert!(!screens.is_empty(), "the level's own block carries its interface screens");
+    let has: std::collections::BTreeSet<&str> = m
+        .unclaimed
+        .iter()
+        .map(|s| s.name.as_str())
+        .chain(m.sheets.iter().map(|s| s.name.as_str()))
+        .chain(m.layers.iter().map(|l| l.name.as_str()))
+        .collect();
+    let mut asked = 0;
+    for screen in &screens {
+        for line in screen.lines() {
+            let Some(fields) = line.split_once('=').map(|(_, value)| value) else { continue };
+            for field in fields.split(',') {
+                let field = field.trim().to_ascii_lowercase();
+                let Some(stem) = ["pcx", "pcm", "seq"]
+                    .iter()
+                    .find(|ext| field.ends_with(&format!(".{ext}")))
+                    .and_then(|_| field.rsplit_once('.'))
+                    .map(|(stem, _)| stem)
+                else {
+                    continue;
+                };
+                asked += 1;
+                assert!(has.contains(stem), "the screen {line:?} names {stem}; the bundle carries it");
+            }
+        }
+    }
+    assert!(asked >= 20, "the screens ask for their art by name ({asked} asks seen)");
+}

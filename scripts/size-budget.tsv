@@ -24,7 +24,7 @@ crates/ll_cook/src/screens.rs	294	54	15
 crates/ll_cook/src/sha256.rs	127	36	4
 crates/ll_cook/src/unclaimed.rs	207	54	12
 crates/ll_cook/tests/common/mod.rs	100	20	5
-crates/ll_cook/tests/cook_e2e.rs	904	282	32
+crates/ll_cook/tests/cook_e2e.rs	960	282	32
 crates/ll_cook/tests/fixtures_are_slices.rs	92	42	6
 crates/ll_cook/tests/schema.rs	244	129	6
 crates/ll_cook/tests/screens_e2e.rs	139	68	7
