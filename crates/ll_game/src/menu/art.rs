@@ -99,7 +99,7 @@ pub struct ArrowArt {
 
 /// The map's authored pictures, read from the `MENU` block of the
 /// game's own `ANIMACJE` container. Every part is optional: a game that
-/// cannot read one draws that part plain (`flow::frame_menu`), and says
+/// cannot read one draws that part plain (`screens::frame_menu`), and says
 /// so once.
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Art {
@@ -136,7 +136,7 @@ pub struct Art {
     /// change volume"). Two frames, plain then emphasized, like every
     /// word record — and the one record of the block anchored INSIDE
     /// itself: its anchor is its own middle, so it is the picture you
-    /// stand at a spot rather than by a corner. `flow::draw_slider`
+    /// stand at a spot rather than by a corner. `screens::draw_slider`
     /// stands it at the bar's filled edge.
     pub slider: WordArt,
     /// The authored labels for rows no record spells, read from

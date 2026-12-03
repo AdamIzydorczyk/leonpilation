@@ -294,7 +294,7 @@ pub(crate) struct ArrowPaint {
 /// `back` and the real arrow frames are absent where the container was
 /// not; the words, names and pointer fall back to labels drawn from the
 /// sheet, so the layout stands regardless (see `menu` and
-/// `flow::paint_menu`).
+/// `screens::paint_menu`).
 pub(crate) struct MenuPaint {
     pub(crate) back: Option<(TexId, u32, u32)>,
     pub(crate) words: Vec<WordPaint>,
@@ -367,7 +367,7 @@ impl ValuePaint {
         [self.off.as_ref(), self.off_em.as_ref(), self.on.as_ref(), self.on_em.as_ref()]
             .into_iter()
             .flatten()
-            .any(|p| crate::flow::inside(crate::flow::word_rect(p, spot), pt))
+            .any(|p| crate::screens::inside(crate::screens::word_rect(p, spot), pt))
     }
 }
 

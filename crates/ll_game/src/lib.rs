@@ -48,6 +48,7 @@ pub mod playback;
 pub mod powerups;
 pub mod present;
 pub mod rows;
+pub mod screens;
 pub mod sound;
 pub mod state;
 pub mod terrain;
@@ -109,7 +110,7 @@ struct App {
     menu_paint: Option<state::MenuPaint>,
     /// Where the system mouse stands in the window, in window pixels
     /// (`None` until it first moves in). Only the menu listens to it:
-    /// `flow::frame_menu` maps it onto the map, draws the records'
+    /// `screens::frame_menu` maps it onto the map, draws the records'
     /// pointer there, and a left click answers the ask it stands on.
     pointer: Option<(f64, f64)>,
     /// The key map: what a physical key MEANS (`keymap` is the data
