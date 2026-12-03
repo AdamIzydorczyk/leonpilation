@@ -26,6 +26,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowAttributes, WindowId};
 
+pub mod answers;
 pub mod assets;
 pub mod combat;
 pub mod config;
@@ -407,7 +408,7 @@ impl Game {
                 }
                 !matches!(action, Some(KeyAction::ToggleFullscreen))
             }
-            // The menu's key law lives with the menu (`menu_key`);
+            // The menu's key law lives with the answering law (`answers::menu_key`);
             // the WINDOW's shape is not the map's to swallow, so F11
             // falls through here as under a film (asked 2026-12-02).
             RunState::Menu(_) => {
