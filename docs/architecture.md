@@ -609,10 +609,16 @@ How the chain is entered and walked, end to end:
   same kind of ask (asked 2026-12-03: "powrót do menu is not
   interactive i cant click ore use keyboard to select tak/nie"); the
   walk keys are labeled this engine's in the table, the record keys
-  none. The drawn pointer follows the map's cursor law exactly — it
-   stands at the mouse but holds its record's OWN pixels, never scaling
-   with the view (`cursor_world_rect`, asked the same day: "cursor
-   stretches out instead of moving like in main menu"). While a page
+  none. The drawn pointer IS the map's pointer, one cursor one size:
+   `cursor_world_rect` reproduces `frame_map`'s arithmetic word for
+   word — the sheet and its anchor offset in RAW world px, the place
+   at the canvas scale — and both cameras frame the same `view_size`
+   world, so map and ask agree at every zoom and window (asked the
+   same day, twice: "cursor stretches out instead of moving like in
+   main menu", then "cursor size is not consistent, should be scaled
+   to same size like in main menu"); nothing but the picture itself
+   scales a cursor — never the map's band, never a screen's
+   whole-canvas scale. While a page
    draws that pointer the system cursor is hidden — the map's
    `set_cursor_visible` law again, per page as the records define it:
    every shipped ask and help page names a `cursor=`, no pause plate

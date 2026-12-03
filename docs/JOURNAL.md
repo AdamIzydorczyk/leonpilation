@@ -10,6 +10,33 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — one cursor, one size: the ask's pointer is the map's
+
+The size law went wrong twice in one day. First the ask's pointer
+scaled with the screen canvas (four times the map's), corrected to a
+fixed 24 screen px — which then read wrong next to the map at any
+zoom but 1: "cursor size is not consistent, should be scaled to
+same size like in main menu." Both failures missed the same thing:
+the map never states a SCREEN size. `frame_menu` draws its cursor at
+raw record pixels in the world its camera frames — `view_size(zoom)`,
+the reference picture over the zoom (view.rs) — and only the world's
+scale decides its px on glass. "Never scale with the zoom" (2026-12-02)
+always meant: never with the BAND, the picture it points into; the
+cursor belongs to the picture, and the picture scales.
+
+The menu camera and the level camera frame the same `view_size`
+world at the same units, so one arithmetic serves both:
+`cursor_world_rect` now places at the canvas scale and draws sheet
+and anchor offset in RAW world px — `frame_map`'s numbers word for
+word, no `per_px` anywhere. The correction removed code: the frame
+carries only the canvas point again.
+
+Evidence: `the_ask_pointer_is_the_maps_pointer_size` replaces the
+superseded screen-px pin — three zooms, raw 24×24 world px at each,
+placed anchor-compensated like the map's. Full gate green: clippy
+clean, suite green, goldens byte-identical, accept all recipes; the
+ratchet needed no re-record — the net code shrank.
+
 ## 2026-12-03 — one pointer per screen: the system cursor stands aside
 
 The same playing that found the stretched pointer found its double:
