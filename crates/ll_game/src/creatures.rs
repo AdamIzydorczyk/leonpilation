@@ -149,6 +149,49 @@ pub fn is_swimmer(obj: &PlacedObject) -> bool {
 // swimmer's body IS the placed position, and the whole loop reads
 // as one fish leaping out of a single fixed hole in the water.
 
+/// What kind of blow the lion landed. His own fight states distinguish
+/// them — a swing of the blade against the fruit he throws — and some
+/// animals answer the two differently (`CROCODIL.MOV` names a reaction
+/// for each, see `Creature::named_reactions`), so the kind is carried
+/// to `hit_by_lion` with the blow.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LionBlow {
+    /// A thrown body — the coconut/fruit of `thrown.rs`.
+    Thrown,
+    /// The blade, and the armour that ends a life on touch (`combat.rs`).
+    Blade,
+}
+
+/// A reaction a record names for one kind of blow, read the same way
+/// the plain one is: its state index, its seconds at the object row
+/// clock, and the sound its own row asks.
+#[derive(Clone, Copy)]
+struct NamedReaction {
+    blow: LionBlow,
+    anim: usize,
+    len: f32,
+    ask: Option<(u32, f32)>,
+}
+
+/// The reactions a record names BY THE BLOW, keyed by the kind of
+/// blow each one's name says. A record naming neither builds nothing,
+/// and its plain `A_DOSTAL` answers every blow as it always did.
+fn named_reactions(obj: &PlacedObject, t: &Tunables) -> Vec<NamedReaction> {
+    let name_reaction = |blow: LionBlow, state: &str| -> Option<NamedReaction> {
+        let i = obj.anims.iter().position(|a| a.state == state)?;
+        Some(NamedReaction {
+            blow,
+            anim: i,
+            len: anim_seconds(&obj.anims[i], t.fallback_state_seconds),
+            ask: ask_at(Some(&obj.anims[i])),
+        })
+    };
+    [name_reaction(LionBlow::Thrown, "A_DOSTAL_KOKOSEM"), name_reaction(LionBlow::Blade, "A_DOSTAL_MIECZEM")]
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
 pub fn is_actor(obj: &PlacedObject) -> bool {
     if obj.raw || obj.anims.is_empty() {
         return false;
@@ -292,7 +335,29 @@ pub struct Creature {
     grounding: Option<usize>,
     run_anim: usize,
     atk_anim: Option<usize>,
+    /// The reaction to the blow that landed: the record's plain
+    /// `A_DOSTAL`, or the variant that record named for this kind of
+    /// blow (see `named_reactions`). Re-chosen by `hit_by_lion` as
+    /// each blow lands; what plays between blows is never read.
     hit_anim: Option<usize>,
+    /// Reactions this record names BY THE BLOW. `CROCODIL.MOV` writes
+    /// `[A_DOSTAL_KOKOSEM]` (by the coconut) and `[A_DOSTAL_MIECZEM]`
+    /// (by the sword) and raises them with `A_DOSTAL_KOKOSEM(1)=
+    /// K_GEN3`, `A_DOSTAL_MIECZEM(1)=K_GEN4` — two entries of the
+    /// original's signal table whose raisers are not readable here;
+    /// the NAMES are the readable word, and they name exactly the two
+    /// blows this engine already tells apart at its hit sites: a
+    /// thrown body (`thrown.rs`) and the blade (`combat.rs`). Found by
+    /// the ZARIA.02 census (docs/roadmap, §CENSUS, ZARIA.02,
+    /// 2026-12-03); the plain `A_DOSTAL` of every other record answers
+    /// both, as it always did.
+    named_reactions: Vec<NamedReaction>,
+    /// The plain `A_DOSTAL` this record writes — kept beside the
+    /// variants because one variant playing does not spend the other:
+    /// each new blow re-reads its own answer.
+    hit_base: Option<usize>,
+    hit_base_len: f32,
+    hit_base_ask: Option<(u32, f32)>,
     dead_anim: Option<usize>,
     /// The authored `A_DEAD` waits on `K_NEVER`: this animal's death is
     /// a hold, so it is never taken out (see `death_holds`).
@@ -308,7 +373,8 @@ pub struct Creature {
     strike_at: Option<(f32, f32)>,
     /// Wall-clock lengths of the authored reaction and death states,
     /// at the object row-clock scale — the same clock their art plays
-    /// at, so the state and the animation end together.
+    /// at, so the state and the animation end together. `hit_len`
+    /// follows the reaction the last blow chose.
     hit_len: f32,
     dead_len: f32,
     /// True while the A_ATAK state is playing (the combat pass will
@@ -387,8 +453,12 @@ impl Creature {
         let phys = obj.physics?;
         let run_anim = run_anim_index(obj);
         let atk_anim = obj.anims.iter().position(|a| a.state == "A_ATAK");
-        let hit_anim = obj.anims.iter().position(|a| a.state == "A_DOSTAL");
+        let hit_base = obj.anims.iter().position(|a| a.state == "A_DOSTAL");
         let dead_anim = obj.anims.iter().position(|a| a.state == "A_DEAD");
+        // The reactions named by the blow, read exactly as the plain
+        // one is read. A record that names none (every other animal
+        // here) builds none; the plain answer stays the whole answer.
+        let named_reactions = named_reactions(obj, &t);
         let scope_x = obj.scope.first().copied().unwrap_or(0) as f32;
         let scope_y = obj.scope.get(1).map_or(scope_x, |v| *v as f32);
         // The rhinoceros is the one animal whose authored notice box is
@@ -438,7 +508,12 @@ impl Creature {
             grounding: None,
             run_anim,
             atk_anim,
-            hit_anim,
+            hit_anim: hit_base,
+            named_reactions,
+            hit_base,
+            hit_base_len: hit_base
+                .map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds)),
+            hit_base_ask: ask_at(hit_base.map(|i| &obj.anims[i])),
             dead_anim,
             // Its own `A_DEAD` gated `K_NEVER`: a hold, not a death
             // animation — see `death_holds`.
@@ -452,7 +527,7 @@ impl Creature {
             // the state their own row asks — the ATTACK caught up to
             // its own strike (`ask_at_strike`), the reactions as written.
             ask_attack: atk_anim.and_then(|i| ask_at_strike(&obj.anims[i])),
-            ask_hurt: ask_at(hit_anim.map(|i| &obj.anims[i])),
+            ask_hurt: ask_at(hit_base.map(|i| &obj.anims[i])),
             ask_death: ask_at(dead_anim.map(|i| &obj.anims[i])),
             asked: None,
             asked_state: u8::MAX,
@@ -464,7 +539,7 @@ impl Creature {
                 strike_rows(&obj.anims[atk_anim.unwrap()])
                     .map_or(t.fallback_state_seconds * t.strike_start, |(from, _)| from)
             }),
-            hit_len: hit_anim
+            hit_len: hit_base
                 .map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds)),
             dead_len: dead_anim
                 .map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds)),
@@ -624,9 +699,11 @@ impl Creature {
     /// him). One hit per started attack — the answer says whether this
     /// one was that hit, so the caller does not report a blow that its
     /// own state had already spent. The reaction is the creature's own
-    /// `A_DOSTAL`; at zero life it plays its own `A_DEAD` instead and
-    /// asks to be taken out when that ends.
-    pub fn hit_by_lion(&mut self, fight_id: u32, dmg: f32) -> bool {
+    /// `A_DOSTAL` — or, for a record that names its reactions by the
+    /// blow (`blow`: the blade, or a thrown body), the named variant
+    /// for the kind that landed. At zero life it plays its own
+    /// `A_DEAD` instead and asks to be taken out when that ends.
+    pub fn hit_by_lion(&mut self, fight_id: u32, dmg: f32, blow: LionBlow) -> bool {
         // A dying animal takes no more blows; a reeling one does — and
         // neither does an animal still inside the window its last blow
         // armed, which is exactly its reaction's own rows. The lion's
@@ -654,6 +731,21 @@ impl Creature {
                 self.vy = 0.0;
             }
         } else {
+            // The reaction this record named for the kind of blow that
+            // landed — its own state, its own length, its own sound. A
+            // record that names none for this kind (every other animal
+            // this repository has read) plays the plain `A_DOSTAL`,
+            // exactly as before.
+            let named = self.named_reactions.iter().find(|n| n.blow == blow).copied();
+            self.hit_anim = named.map(|n| n.anim).or(self.hit_base);
+            self.hit_len = named.map_or(self.hit_base_len, |n| n.len);
+            self.ask_hurt = match named {
+                // The variant plays its record's sound, or none — a
+                // named reaction is not answered with the plain one's
+                // word.
+                Some(n) => n.ask,
+                None => self.hit_base_ask,
+            };
             self.phase = Phase::Hit;
             self.phase_seconds = self.hit_len;
         }

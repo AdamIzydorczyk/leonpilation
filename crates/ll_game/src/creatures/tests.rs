@@ -810,7 +810,7 @@ fn being_hit_has_its_own_state_and_its_own_sound() {
     let mut c = Creature::from_placed(0, &nos, FRAME, Tunables::default()).expect("the rhino is an actor");
     let terrain = flat();
     let far = (c.x + 400.0, c.y);
-    c.hit_by_lion(1, 5.0);
+    c.hit_by_lion(1, 5.0, LionBlow::Blade);
     assert_eq!(c.phase(), Phase::Hit);
     c.step(PHYS_DT, &terrain, far, true, 700.0);
     assert_eq!(c.just_asked(), Some(11), "asked on the first row of being hit");
@@ -822,7 +822,7 @@ fn being_hit_has_its_own_state_and_its_own_sound() {
     while c.blinking() {
         c.step(PHYS_DT, &terrain, far, true, 700.0);
     }
-    assert!(c.hit_by_lion(2, 1_000.0), "the window is over: it lands");
+    assert!(c.hit_by_lion(2, 1_000.0, LionBlow::Blade), "the window is over: it lands");
     assert_eq!(c.phase(), Phase::Dying);
     let mut asked = None;
     for tick in 0..60_u32 {
@@ -849,7 +849,7 @@ fn an_animal_the_level_says_nothing_about_makes_nothing() {
     sep.anims[3].sound = None;
     let mut c = Creature::from_placed(0, &sep, FRAME, Tunables::default()).expect("the vulture is an actor");
     let terrain = flat();
-    c.hit_by_lion(1, 1_000.0);
+    c.hit_by_lion(1, 1_000.0, LionBlow::Blade);
     for _ in 0..60 {
         c.step(PHYS_DT, &terrain, (c.x + 400.0, c.y), true, 700.0);
         assert_eq!(c.just_asked(), None, "no word, no sound");
@@ -1019,16 +1019,16 @@ fn a_worm_takes_two_blow_and_then_its_own_death() {
     assert_eq!(c.attack_damage(), 15.0, "and authored damage= is its bite");
     // A worm (authored life 20) cannot take the lion's whole 35;
     // the tougher animals the level places — the rhino at 60 — can.
-    c.hit_by_lion(7, 5.0);
+    c.hit_by_lion(7, 5.0, LionBlow::Blade);
     assert_eq!(c.phase(), Phase::Hit, "its `A_DOSTAL` answers the blow");
     assert_eq!(c.hp(), 15.0);
     // One swing, one hit: the same attack id cannot strike twice.
-    c.hit_by_lion(7, LION_CONTACT_DAMAGE);
+    c.hit_by_lion(7, LION_CONTACT_DAMAGE, LionBlow::Blade);
     assert_eq!(c.hp(), 15.0);
     assert!(c.blinking(), "the body blinks through its whole window");
     // …and neither can the next swing, until the window its first
     // blow armed has run — the reaction's own rows, the lion's law.
-    c.hit_by_lion(8, LION_CONTACT_DAMAGE);
+    c.hit_by_lion(8, LION_CONTACT_DAMAGE, LionBlow::Blade);
     assert_eq!(c.hp(), 15.0, "the second swing is kept off by the window");
     let terrain = flat();
     let far = (c.x + 400.0, c.y);
@@ -1036,7 +1036,7 @@ fn a_worm_takes_two_blow_and_then_its_own_death() {
         c.step(PHYS_DT, &terrain, far, true, 700.0);
     }
     assert!(!c.blinking(), "the blink is the whole window, and ends with it");
-    c.hit_by_lion(8, LION_CONTACT_DAMAGE);
+    c.hit_by_lion(8, LION_CONTACT_DAMAGE, LionBlow::Blade);
     assert_eq!(c.phase(), Phase::Dying, "out of life: its `A_DEAD` plays");
     assert!(!c.dying_finished(), "and it plays to the end of its rows");
     // …and a dying body does not blink on top of its own death art:
@@ -1045,7 +1045,10 @@ fn a_worm_takes_two_blow_and_then_its_own_death() {
     // context of creatures"). The window it armed still runs —
     // nothing else is asked of a body that is going out.
     assert!(!c.blinking(), "the death art is shown whole, no blink over it");
-    assert!(!c.hit_by_lion(9, LION_CONTACT_DAMAGE), "and the killing blow's window still keeps the next one off");
+    assert!(
+        !c.hit_by_lion(9, LION_CONTACT_DAMAGE, LionBlow::Blade),
+        "and the killing blow's window still keeps the next one off"
+    );
 }
 
 /// A thrown fruit's number and the lion's swing numbers are separate
@@ -1059,7 +1062,7 @@ fn a_worm_takes_two_blow_and_then_its_own_death() {
 fn a_thrown_fruits_number_never_disarms_the_lions_first_swing() {
     let mut c = Creature::from_placed(0, &worm(), FRAME, Tunables::default()).expect("worm is an actor");
     assert!(
-        c.hit_by_lion(crate::thrown::THROW_ID_BASE, 5.0),
+        c.hit_by_lion(crate::thrown::THROW_ID_BASE, 5.0, LionBlow::Thrown),
         "a body thrown in the level's own number range lands its blow"
     );
     assert!(!c.hit_budget.open(crate::thrown::THROW_ID_BASE), "that gesture's blow is spent");
@@ -1089,7 +1092,7 @@ fn a_dying_body_repeats_the_rows_its_own_death_asks_for() {
                 c.step(PHYS_DT, &terrain, far, true, 700.0);
             }
         }
-        c.hit_by_lion(id, LION_CONTACT_DAMAGE);
+        c.hit_by_lion(id, LION_CONTACT_DAMAGE, LionBlow::Blade);
     }
     assert_eq!(c.phase(), Phase::Dying);
 
@@ -1145,7 +1148,7 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
                 c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, 700.0);
             }
         }
-        assert!(c.hit_by_lion(id, LION_CONTACT_DAMAGE), "the swing at {id} lands: its window has run");
+        assert!(c.hit_by_lion(id, LION_CONTACT_DAMAGE, LionBlow::Blade), "the swing at {id} lands: its window has run");
     }
     assert_eq!(c.phase(), Phase::Dying, "out of life: its `A_DEAD` plays");
 
@@ -1227,7 +1230,7 @@ fn a_struck_animal_stands_until_its_own_reaction_is_done() {
     let terrain = flat();
     let (x0, y0) = (c.x, c.y);
     let far = (x0 + 400.0, y0);
-    c.hit_by_lion(1, 5.0);
+    c.hit_by_lion(1, 5.0, LionBlow::Blade);
     assert_eq!(c.phase(), Phase::Hit);
     for _ in 0..30 {
         c.step(PHYS_DT, &terrain, far, true, 700.0);
@@ -1281,10 +1284,10 @@ fn the_level_s_last_animal_holds_at_its_death_instead_of_dying() {
     // blow arms — exactly the reaction's own rows, the same law
     // the lion's body keeps, shown as the blink the player sees.
     let terrain = flat();
-    assert!(last.hit_by_lion(1, LION_CONTACT_DAMAGE), "80 - 35 = 45");
+    assert!(last.hit_by_lion(1, LION_CONTACT_DAMAGE, LionBlow::Blade), "80 - 35 = 45");
     assert_eq!(last.hp(), 45.0);
-    assert!(!last.hit_by_lion(1, LION_CONTACT_DAMAGE), "one swing, one hit");
-    assert!(!last.hit_by_lion(2, LION_CONTACT_DAMAGE), "and the next swing is kept off by the window");
+    assert!(!last.hit_by_lion(1, LION_CONTACT_DAMAGE, LionBlow::Blade), "one swing, one hit");
+    assert!(!last.hit_by_lion(2, LION_CONTACT_DAMAGE, LionBlow::Blade), "and the next swing is kept off by the window");
     assert!(last.blinking(), "the struck body blinks while the window runs");
     let step_past_window = |c: &mut Creature| {
         while c.blinking() {
@@ -1293,9 +1296,9 @@ fn the_level_s_last_animal_holds_at_its_death_instead_of_dying() {
     };
     step_past_window(&mut last);
     assert!(!last.blinking(), "the blink IS the window, and ends with it");
-    assert!(last.hit_by_lion(2, LION_CONTACT_DAMAGE));
+    assert!(last.hit_by_lion(2, LION_CONTACT_DAMAGE, LionBlow::Blade));
     step_past_window(&mut last);
-    assert!(last.hit_by_lion(3, LION_CONTACT_DAMAGE), "the last of its life");
+    assert!(last.hit_by_lion(3, LION_CONTACT_DAMAGE, LionBlow::Blade), "the last of its life");
     assert_eq!(last.phase(), Phase::Dying);
     for _ in 0..600 {
         last.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
@@ -1303,7 +1306,7 @@ fn the_level_s_last_animal_holds_at_its_death_instead_of_dying() {
     assert_eq!(last.phase(), Phase::Dying, "a hold does not wear off");
     assert!(!last.dying_finished(), "so it is never taken out");
 
-    ordinary.hit_by_lion(1, LION_CONTACT_DAMAGE);
+    ordinary.hit_by_lion(1, LION_CONTACT_DAMAGE, LionBlow::Blade);
     assert_eq!(ordinary.phase(), Phase::Dying);
     for _ in 0..300 {
         ordinary.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
@@ -1377,6 +1380,59 @@ fn zaria_02_places_twelve_animals_and_every_one_keeps_its_own_shape() {
     }
     assert_eq!(seen, 12, "every animal the level names was built and run");
 }
+
+/// CROCODIL names its reactions by the blow: `[A_DOSTAL_KOKOSEM]`
+/// (coconut) and `[A_DOSTAL_MIECZEM]` (sword), raised from `[A_RUN]`
+/// by `A_DOSTAL_KOKOSEM(1)=K_GEN3` and `A_DOSTAL_MIECZEM(1)=K_GEN4`.
+/// The engine tells those two blows apart at its hit sites already —
+/// a thrown body in `thrown.rs`, the blade in `combat.rs` — so the
+/// reaction played is the one the record named for the blow that
+/// landed: its rows, its length, its own `sample=`. An animal whose
+/// record names only `A_DOSTAL` (every ZARIA.01 animal) is untouched.
+#[test]
+fn zaria_02_s_crocodile_answers_each_blow_with_the_reaction_it_named() {
+    let m = zaria02();
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    let (i, obj) =
+        m.objects.iter().enumerate().find(|(_, o)| o.kind == "CROCODIL").expect("ZARIA.02 places the crocodile");
+    let run = obj.anims.iter().position(|a| a.state == "A_RUN").unwrap();
+    let sheet = m.sheets.iter().find(|s| s.name == obj.anims[run].sheet).expect("its art is baked");
+    let rest = &sheet.frames[creatures::rest_frame(obj)];
+    let mut c = Creature::from_placed(i, obj, (rest.w as i32, rest.h as i32), Tunables::default())
+        .expect("the crocodile is placed");
+    let idx = |state: &str| obj.anims.iter().position(|a| a.state == state).expect("the record names it");
+
+    // A thrown fruit lands: the coconut reaction, for the state's own
+    // length — eleven rows of 200 row-ms on the row clock — and its
+    // own word (its `[A_DOSTAL_KOKOSEM]` asks sample 32 at row 1).
+    assert!(c.hit_by_lion(crate::thrown::THROW_ID_BASE, 5.0, LionBlow::Thrown));
+    assert_eq!(c.active_anim(), idx("A_DOSTAL_KOKOSEM"), "the art named for the fruit");
+    let rows_ms: f32 = obj.anims[idx("A_DOSTAL_KOKOSEM")].timeline.iter().map(|(_, d, _)| *d as f32).sum();
+    assert!(
+        (c.phase_seconds - rows_ms / 1000.0 / TIME_FEED_SCALE).abs() < 0.001,
+        "the reaction runs its own rows, not the fallback"
+    );
+
+    // Wait the reaction out, then the blade lands: the sword reaction.
+    for _ in 0..200 {
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+    }
+    assert_eq!(c.phase(), Phase::Alive, "the reaction played its full length");
+    assert!(c.hit_by_lion(7, 5.0, LionBlow::Blade));
+    assert_eq!(c.active_anim(), idx("A_DOSTAL_MIECZEM"), "the art named for the blade");
+    // And when its life is spent it still dies its own `A_DEAD` death.
+    for id in 20.. {
+        while c.blinking() {
+            c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+        }
+        if c.hit_by_lion(id, 40.0, LionBlow::Blade) && c.phase() == Phase::Dying {
+            assert_eq!(c.active_anim(), idx("A_DEAD"), "the death is the record's one state it does not vary");
+            break;
+        }
+        assert!(id < 40, "the boss must die inside the loop");
+    }
+}
 /// The level's own bird, on the level's own ground: beaten on its
 /// perch, it keeps its dying art for the whole way down and comes
 /// down on the path under the perch. The record's rows are the
@@ -1406,7 +1462,7 @@ fn a_shot_bird_falls_and_keeps_its_own_parachute() {
         while c.blinking() {
             c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
         }
-        c.hit_by_lion(id, LION_CONTACT_DAMAGE);
+        c.hit_by_lion(id, LION_CONTACT_DAMAGE, LionBlow::Blade);
     }
     assert_eq!(c.phase(), Phase::Dying, "three blows and it is beaten");
 
@@ -1560,7 +1616,7 @@ fn a_struck_animal_s_window_is_its_rows_with_the_grace_floor_under_it() {
         c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
     }
     let t = Tunables::default();
-    assert!(c.hit_by_lion(1, 10.0), "the blow lands");
+    assert!(c.hit_by_lion(1, 10.0, LionBlow::Blade), "the blow lands");
     assert!(c.blinking(), "and its window is the blink the player sees");
     let mut steps = 0;
     while c.blinking() {

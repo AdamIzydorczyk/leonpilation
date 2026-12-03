@@ -10,7 +10,7 @@ use crate::tunables::Tunables;
 use ll_cook::manifest::{PlacedObject, StateTimeline};
 
 use crate::assets::LevelAssets;
-use crate::creatures::{Creature, Phase};
+use crate::creatures::{Creature, LionBlow, Phase};
 use crate::entities::{Balloon, Crown, SurpriseBox, balloon_pop_seconds, box_pop_seconds, crown_twist_seconds};
 use crate::items::{Inventory, ItemKind};
 use crate::level_build::world_size;
@@ -514,7 +514,7 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
                 continue;
             }
             let before = c.hp();
-            if !c.hit_by_lion(lion.fight_id(), LION_CONTACT_DAMAGE) {
+            if !c.hit_by_lion(lion.fight_id(), LION_CONTACT_DAMAGE, LionBlow::Blade) {
                 continue; // this swing already spent its hit on this body
             }
             log::info!(
@@ -564,7 +564,7 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
                 continue;
             }
             let life = c.hp().max(0.0);
-            if !c.hit_by_lion(ARMOR_TOUCH, life) {
+            if !c.hit_by_lion(ARMOR_TOUCH, life, LionBlow::Blade) {
                 continue;
             }
             log::info!(

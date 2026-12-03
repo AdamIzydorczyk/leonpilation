@@ -54,7 +54,7 @@ use ll_cook::manifest::{ObjectAnim, PlacedObject, PointI32};
 
 use crate::assets::LevelAssets;
 use crate::combat::boxes_hit;
-use crate::creatures::{Creature, Phase, anim_seconds, timeline_of};
+use crate::creatures::{Creature, LionBlow, Phase, anim_seconds, timeline_of};
 use crate::items::{Inventory, ItemKind};
 use crate::kind_of;
 use crate::level_build::world_size;
@@ -579,7 +579,7 @@ pub(crate) fn step_throws(
                         continue;
                     }
                     let before = c.hp();
-                    if !c.hit_by_lion(t.id(), props.lion_contact_damage) {
+                    if !c.hit_by_lion(t.id(), props.lion_contact_damage, LionBlow::Thrown) {
                         continue;
                     }
                     log::info!(
