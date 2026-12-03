@@ -306,6 +306,14 @@ pub(crate) struct World {
     /// once its `A_DEAD` has played, so this list is what keeps the
     /// picture there.
     pub(crate) left_behind: Vec<(usize, f32, f32, Facing)>,
+    /// The level's own word that it is done, raised by the combat pass
+    /// when the death of an animal whose `A_DEAD` writes `GEN
+    /// AC_XCHG_LEVEL` has run its rows (`Creature::death_asks_level_change`,
+    /// ZARIA.02's crocodile — the census, docs/roadmap, 2026-12-03).
+    /// The run-state mirror reads it exactly as it reads a departing
+    /// lion (`lib::Game::sync_run_state`): one ending state, two ways
+    /// the level can say it has one.
+    pub(crate) level_change_asked: bool,
     /// The game's properties as THIS level's run resolves them: the
     /// launch's base (code < global file), this level's section from
     /// `config/levels.ron`, and the `--tune` flags on top
@@ -401,6 +409,7 @@ impl World {
             inventory: Inventory::starting(),
             hidden_objects: Vec::new(),
             left_behind: Vec::new(),
+            level_change_asked: false,
             tunables: Tunables::default(),
         }
     }

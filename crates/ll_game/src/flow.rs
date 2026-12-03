@@ -160,8 +160,9 @@ impl Game {
         }
     }
 
-    /// Whether the run is standing on its level's ending: the
-    /// departure running, or done and not yet let go. Every mode
+    /// Whether the run is standing on its level's ending: a departure
+    /// running, the level's own change-word raised, or either done and
+    /// not yet let go. Every mode
     /// honours it — the level's own last animation plays out even
     /// under a step target — and no pinned scenario reaches it,
     /// because none of them beats the level's last animal.

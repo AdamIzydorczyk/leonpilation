@@ -466,6 +466,12 @@ pub(crate) struct FightState<'a> {
     pub(crate) object_anims: &'a mut [Option<Animator>],
     pub(crate) hidden: &'a mut Vec<usize>,
     pub(crate) left_behind: &'a mut Vec<(usize, f32, f32, Facing)>,
+    /// The run's word that the level is done: raised by the death of an
+    /// animal whose own `A_DEAD` writes `GEN AC_XCHG_LEVEL` once that
+    /// death's rows have run (`Creature::death_asks_level_change`) —
+    /// the level ending itself from inside its records, where no lion
+    /// departs (the ZARIA.02 census, docs/roadmap, 2026-12-03).
+    pub(crate) level_change_asked: &'a mut bool,
     pub(crate) lives: &'a mut u32,
     pub(crate) checkpoint: &'a mut (f32, f32),
     pub(crate) departure_ticks: i64,
@@ -901,6 +907,24 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     }
     let gone: Vec<usize> =
         creatures.iter().filter(|c| c.dying_finished() || c.left_the_level(wh)).map(|c| c.src_index).collect();
+    // The other ending, said by the animal's own record: a death whose
+    // rows write `GEN AC_XCHG_LEVEL` is the level's word that beating
+    // this animal ENDS the level — no departure, no lion carried off
+    // (ZARIA.02's crocodile; the census, docs/roadmap, 2026-12-03).
+    // The word stands on the last of the death's rows, so the door is
+    // raised when those rows are done — which is what `dying_finished`
+    // says. The run-state mirror and the ending's walk answer this as
+    // they answer a departure: one ending state, two ways a level can
+    // say it has one.
+    if let Some(c) =
+        creatures.iter().find(|c| c.death_asks_level_change() && (c.dying_finished() || c.left_the_level(wh)))
+    {
+        log::info!(
+            "the lion has beaten the level's last {}: its own death's rows write AC_XCHG_LEVEL — the level's word to change the level",
+            kind_of(objects, c.src_index),
+        );
+        *state.level_change_asked = true;
+    }
     if !gone.is_empty() {
         creatures.retain(|c| !c.dying_finished() && !c.left_the_level(wh));
         hidden.extend(gone);

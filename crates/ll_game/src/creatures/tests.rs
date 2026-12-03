@@ -1515,6 +1515,33 @@ fn zaria_02_s_crocodile_answers_each_blow_with_the_reaction_it_named() {
     }
 }
 
+/// The level ends with the words on its boss's death: `CROCODIL.MOV`
+/// writes `GEN AC_SHOW_CROWN` on the first row of its `[A_DEAD]` and
+/// `GEN AC_XCHG_LEVEL` on its last — carried by the cook as
+/// `ObjectAnim::signals` (the ZARIA.02 census, docs/roadmap,
+/// 2026-12-03). The engine reads the end-word: beating this animal
+/// ENDS the level, by the level's own word — and it is the only
+/// animal ZARIA.02 places that says so.
+#[test]
+fn zaria_02_s_crocodile_death_asks_to_change_the_level() {
+    let m = zaria02();
+    let mut askers = Vec::new();
+    for (i, o) in m.objects.iter().enumerate() {
+        if !is_actor(o) {
+            continue;
+        }
+        let run = o.anims.iter().position(|a| a.state == "A_RUN").expect("the animal has its moving state");
+        let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).expect("its art is baked");
+        let rest = &sheet.frames[creatures::rest_frame(o)];
+        let c = Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default())
+            .expect("the animal is placed");
+        if c.death_asks_level_change() {
+            askers.push(o.kind.clone());
+        }
+    }
+    assert_eq!(askers, vec!["CROCODIL".to_string()], "one animal ends this level, and it is the one the level ends on");
+}
+
 /// The level's own bird, on the level's own ground: beaten on its
 /// perch, it keeps its dying art for the whole way down and comes
 /// down on the path under the perch. The record's rows are the

@@ -431,11 +431,14 @@ pub(crate) enum RunState {
     /// only its countdown, and any fresh key is the state's own
     /// named way out (`A_DEAD(33)=|K_ANY`).
     Deflating,
-    /// The level is ending in its OWN two parts: the departure inside
-    /// the world (`asked` false, `film` None), then — asked once,
-    /// the tick its rows run out — the level's ending film standing
-    /// in front of the window (`film` Some). Nothing is let go until
-    /// both are down.
+    /// The level is ending, by either of its two doors: a departing
+    /// lion (the departure inside the world, `asked` false, `film`
+    /// None, then — asked once, the tick its rows run out — the
+    /// level's ending film standing in front of the window, `film`
+    /// Some), or the level's own word `GEN AC_XCHG_LEVEL` written on
+    /// a beaten animal's death rows (ZARIA.02), which opens the same
+    /// state with no departure at all. Nothing is let go until what
+    /// the level asked for is down.
     LevelEnd { asked: bool, film: Option<films::FilmPlayer> },
     /// The ending has fully played (or the run was a measurement and
     /// never framed one): the window may go.

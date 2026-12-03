@@ -927,6 +927,7 @@ impl Game {
                 object_anims: &mut self.world.object_anims,
                 hidden: &mut self.world.hidden_objects,
                 left_behind: &mut self.world.left_behind,
+                level_change_asked: &mut self.world.level_change_asked,
                 lives: &mut self.world.lives,
                 checkpoint: &mut self.world.checkpoint,
                 departure_ticks: self.world.departure_ticks,
@@ -1266,34 +1267,52 @@ impl Game {
             }
         }
 
-        // The level ends with its OWN ending, in the original's two
-        // parts: first the departure cutscene inside the world —
-        // `A_ODLOT`, the vulture taking the lion and flying away
-        // (2026-11-30, the user: "level should be ended by animation
-        // with SEP") — then the level's own film, its named `.IS`
-        // carrying the two of them over the jungle to the credits
-        // (same conversation: "the animation that should appears at
-        // end" — ZARIA1.IS was wrongly opening the level; its frames
-        // are the flight). The two parts are ONE ending: the film is
-        // asked for the tick its rows are done, with NO beat held on
-        // the last one. That beat was a second protection against a
-        // skip the first frame of a film cannot survive, and it is
-        // paid for twice over — the film already asks to be SEEN for
-        // `END_FILM_SEEN`, and a held key stopped being a press
-        // (2026-11-30, after "saw the grab, no film"); what a still
-        // in the middle of a flap reads as, held for two seconds, is
-        // a stall: "the lag between the level's catch animation and
-        // the end film". When the film is down — or in a measurement
-        // run, which never frames itself, without one — the game
-        // lets go of the window (docs/roadmap/v0.2.md: the
-        // end-of-run framing comes with the menu and the next level).
-        // The win chain belongs to the LevelEnd state: `asked` is its
-        // once-only memory (the old `win_film` flag), and no branch
-        // reads it after `Ended`. Same clauses, same frame-by-frame
-        // walk: ask the film once, let go only when it stands down
-        // (or was never in the bundle, or this is a measurement run
-        // that frames nothing).
-        if !self.world.lion.as_ref().is_some_and(|l| l.departed()) {
+        self.walk_level_end();
+    }
+
+    /// The walk of a level's ending, answered every frame once the run
+    /// stands in `LevelEnd`.
+    ///
+    /// The level ends with its OWN ending. Where the level's records
+    /// carry a departure — ZARIA.01 — it comes in the original's two
+    /// parts: first the departure cutscene inside the world —
+    /// `A_ODLOT`, the vulture taking the lion and flying away
+    /// (2026-11-30, the user: "level should be ended by animation
+    /// with SEP") — then the level's own film, its named `.IS`
+    /// carrying the two of them over the jungle to the credits
+    /// (same conversation: "the animation that should appears at
+    /// end" — ZARIA1.IS was wrongly opening the level; its frames
+    /// are the flight). Where a death's own rows write the level's
+    /// word `GEN AC_XCHG_LEVEL` — ZARIA.02, the census in
+    /// docs/roadmap — the word itself ends the level and no lion
+    /// departs: the animal's death is the last picture the level
+    /// shows. Both doors stand in the SAME state and walk the same
+    /// clauses.
+    ///
+    /// The two parts of the departure ending are ONE ending: the film
+    /// is asked for the tick its rows are done, with NO beat held on
+    /// the last one. That beat was a second protection against a
+    /// skip the first frame of a film cannot survive, and it is
+    /// paid for twice over — the film already asks to be SEEN for
+    /// `END_FILM_SEEN`, and a held key stopped being a press
+    /// (2026-11-30, after "saw the grab, no film"); what a still
+    /// in the middle of a flap reads as, held for two seconds, is
+    /// a stall: "the lag between the level's catch animation and
+    /// the end film". When the film is down — or in a measurement
+    /// run, which never frames itself, without one — the game
+    /// lets go of the window (docs/roadmap/v0.2.md: the
+    /// end-of-run framing comes with the menu and the next level).
+    /// The win chain belongs to the LevelEnd state: `asked` is its
+    /// once-only memory (the old `win_film` flag), and no branch
+    /// reads it after `Ended`. Same clauses, same frame-by-frame
+    /// walk: ask the film once, let go only when it stands down
+    /// (or was never in the bundle, or this is a measurement run
+    /// that frames nothing).
+    fn walk_level_end(&mut self) {
+        // Either door: the lion departed, or the beaten animal's death
+        // wrote the level's own word to change the level.
+        let exchanged = self.world.level_change_asked;
+        if !self.world.lion.as_ref().is_some_and(|l| l.departed()) && !exchanged {
             return;
         }
         // `sync_run_state` runs at the top of every frame AND right
@@ -1319,7 +1338,9 @@ impl Game {
     }
 
     /// Derive `Deflating` and `LevelEnd` from the only clocks they
-    /// describe — the lion's own state — at the top of every frame
+    /// describe — the lion's own state, or the level's own word that
+    /// it is done (`world::level_change_asked`, ZARIA.02's crocodile)
+    /// — at the top of every frame
     /// and key, which is exactly when the old code re-probed
     /// `lion.deflating()` and `lion.departing()`. The mirror is read
     /// from the fact, never kept beside it: the state owns its rows,
@@ -1358,7 +1379,7 @@ impl Game {
                     self.run = RunState::Playing;
                 }
             }
-            RunState::Playing | RunState::Deflating if departing => {
+            RunState::Playing | RunState::Deflating if departing || self.world.level_change_asked => {
                 self.run = RunState::LevelEnd { asked: false, film: None }
             }
             _ => {}
@@ -2280,6 +2301,29 @@ mod tests {
         );
         game.phys_steps = 120; // the run's boundary tick has passed
         assert!(!game.done(), "the level's own ending outranks the step count");
+    }
+
+    /// The other level end, read off the records: the death's last row
+    /// writes `GEN AC_XCHG_LEVEL` — the level's own word that it is
+    /// done (the ZARIA.02 census, docs/roadmap, 2026-12-03). The
+    /// world carries that word, and the mirror answers it as it
+    /// answers a departure — with NO lion departing, which is exactly
+    /// what the old gate stood on. A measured run then lets go of its
+    /// end the same measured way.
+    #[test]
+    fn a_level_change_word_ends_the_run_without_a_departure() {
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--steps", "120", "--mute"]));
+        game.world.level_change_asked = true;
+        game.run = RunState::Playing;
+        game.sync_run_state();
+        assert!(
+            matches!(game.run, RunState::LevelEnd { asked: false, film: None }),
+            "the mirror follows the level's word, not the lion"
+        );
+        game.phys_steps = 120;
+        assert!(!game.done(), "the level's own ending outranks the step count");
+        game.walk_level_end();
+        assert!(matches!(game.run, RunState::Ended), "a measured run lets go of its end the same measured way");
     }
 
     /// The chain edge of a death-out (P5, the v0.2 acceptance): the

@@ -405,6 +405,11 @@ pub struct Creature {
     /// The authored `A_DEAD` waits on `K_NEVER`: this animal's death is
     /// a hold, so it is never taken out (see `death_holds`).
     death_holds: bool,
+    /// The authored `A_DEAD` writes `GEN AC_XCHG_LEVEL` on one of its
+    /// rows: the level's own word that the end of this animal's death
+    /// ENDS the level (see `death_asks_level_change` and the ZARIA.02
+    /// census, docs/roadmap/v0.3-0.9.md §CENSUS, ZARIA.02).
+    death_level_change: bool,
     attack_len: f32,
     /// The seconds of its own `A_ATAK` when the blow is out, read from
     /// the `ATC_ON`…`ATC_OFF` rows its record writes (`strike_rows`) —
@@ -561,6 +566,8 @@ impl Creature {
             // Its own `A_DEAD` gated `K_NEVER`: a hold, not a death
             // animation — see `death_holds`.
             death_holds: dead_anim.is_some_and(|i| obj.anims[i].gate.as_deref() == Some("K_NEVER")),
+            death_level_change: dead_anim
+                .is_some_and(|i| obj.anims[i].signals.iter().any(|(_, command)| command == "AC_XCHG_LEVEL")),
             attack_len: atk_anim
                 .map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds)),
             strike_at: atk_anim.and_then(|i| {
@@ -979,6 +986,18 @@ impl Creature {
     /// data, not in this engine's reading of it.
     pub fn death_holds(&self) -> bool {
         self.death_holds
+    }
+
+    /// Whether this animal's own death is the level's end: its authored
+    /// `A_DEAD` writes `GEN AC_XCHG_LEVEL` on one of its rows, the
+    /// level's word that beating this animal CHANGES the level —
+    /// ZARIA.02's crocodile, the last row after its dying art and its
+    /// long hold (the census, docs/roadmap/v0.3-0.9.md §CENSUS,
+    /// ZARIA.02, 2026-12-03). The word is the level's, carried by the
+    /// cook verbatim (`ObjectAnim::signals`); answering it is the
+    /// game's (`world::level_change_asked`).
+    pub fn death_asks_level_change(&self) -> bool {
+        self.death_level_change
     }
 
     /// Advance playback for one rendered frame (the draw path resolves
