@@ -597,10 +597,11 @@ impl World {
                 z.chop_ticks as f32 * PHYS_DT
             );
         }
-        // The two tool wind-ups, from the same script: the answer to the
-        // tool key when neither the level's stone nor its rock is here.
-        // Both are the level's own states on the real gestures' own
-        // sheets, so what a wind-up costs and looks like is read, never
+        // The tool states the level writes for its tool key at nothing,
+        // from the same script: the answer when neither the level's
+        // stone nor its rock is here — and on ZARIA.02 the one pour of
+        // its watering can. All are the level's own states on their own
+        // sheets, so what they cost and look like is read, never
         // guessed (see `lion::start_wind`).
         wd.wind_ups = load_wind_ups(&level.manifest.animations);
         log::info!(
@@ -611,14 +612,24 @@ impl World {
                 wd.wind_ups
                     .iter()
                     .map(|(tool, w)| {
-                        format!(
-                            "{} holds {} out for {:.2} s with {} rows of {}",
-                            tool.label(),
-                            w.state,
-                            w.seconds,
-                            w.timeline.timeline.len(),
-                            w.timeline.sheet
-                        )
+                        if w.runs_out {
+                            format!(
+                                "{} works {} once: {} rows over {:.2} s, ending where its rows do",
+                                tool.label(),
+                                w.state,
+                                w.timeline.timeline.len(),
+                                w.seconds
+                            )
+                        } else {
+                            format!(
+                                "{} holds {} out for {:.2} s with {} rows of {}",
+                                tool.label(),
+                                w.state,
+                                w.seconds,
+                                w.timeline.timeline.len(),
+                                w.timeline.sheet
+                            )
+                        }
                     })
                     .collect::<Vec<_>>()
                     .join("; ")

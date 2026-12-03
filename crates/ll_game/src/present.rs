@@ -1399,9 +1399,11 @@ pub(crate) fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>
         Action::LookDown => "look_dn",
         // The wind-ups are not their own art: `A_KAMIEN_PR` is `seq=stone`
         // and `A_KILOF_PR` is `seq=use` — the real gesture's sheet, wound
-        // up and back down — so which of the two to draw is decided by the
-        // tool the state was started with.
+        // up and back down — so which of the two to draw is decided by
+        // the tool the state was started with. ZARIA.02's `A_KONEWKA`
+        // names `seq=water`, its own sheet of the can at the shoulder.
         Action::Wind if matches!(held, Some(ItemKind::Pickaxe)) => "use",
+        Action::Wind if matches!(held, Some(ItemKind::WateringCan)) => "water",
         Action::Wind => "stone",
         Action::Pry => "stone",
         Action::Throw => "throw",

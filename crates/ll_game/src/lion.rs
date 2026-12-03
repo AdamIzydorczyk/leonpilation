@@ -456,11 +456,16 @@ pub struct Lion {
     /// the climb, and not before the picture hits the wall (2026-11-30).
     chisel_chop: bool,
     /// The tool held out at nothing (`A_KAMIEN_PR` with the stick,
-    /// `A_KILOF_PR` with the pickaxe): `Some(tool)` while the tool key
-    /// is down, that tool is in his hand, and the level has neither a
-    /// stone nor a rock here to work. See `Action::Wind` and
-    /// `start_wind`.
+    /// `A_KILOF_PR` with the pickaxe), or the one pour of the level's
+    /// watering can (`A_KONEWKA`): `Some(tool)` while the pose runs.
+    /// The two winds end differently because their records do: the
+    /// `_PR` pair holds its last row until the tool key is let go
+    /// (`!K_FIRE`), while `A_KONEWKA` names only `AC_BREAK_NEXT` —
+    /// its rows run once and that is the state. `wind_ticks` counts
+    /// down only for that second kind; 0 means the held pose.
+    /// See `Action::Wind` and `start_wind`.
     wind_tool: Option<ItemKind>,
+    wind_ticks: i64,
     /// True only on ticks where a grip actually MOVES the body: the
     /// climb pose advances hand-over-hand while climbing and freezes —
     /// hanging on still must not cycle the animation.
@@ -1106,34 +1111,40 @@ impl Lion {
         true
     }
 
-    // ---- the tool held out at nothing (A_KAMIEN_PR / A_KILOF_PR) ------
+    // ---- the tool at nothing, and the level's one pour -----------------
     //
     /// The tool key answered by nothing: `A_KAMIEN_PR` with the stick in
-    /// hand, `A_KILOF_PR` with the pickaxe. Both are raised by the level's
-    /// own script from `[A_DRAP]` — standing still — with the tool's own
-    /// key word and NOTHING else:
+    /// hand, `A_KILOF_PR` with the pickaxe, and on ZARIA.02 `A_KONEWKA`
+    /// with the watering can. All are raised by the level's own script
+    /// from `[A_DRAP]` — standing still — with the tool's own key word
+    /// and NOTHING else:
     ///
     /// ```text
     /// [A_DRAP] A_KAMIEN(1)   = K_FIRE,AC_STONE,K_F3     the stone answers
     /// [A_DRAP] A_KAMIEN_PR(1)= K_FIRE,         K_F3     nothing there
     /// [A_DRAP] A_KILOF(1)    = K_FIRE,AC_KILOF,K_F4     the rock answers
     /// [A_DRAP] A_KILOF_PR(1) = K_FIRE,         K_F4     nothing there
+    /// [A_DRAP] A_KONEWKA(1)  = K_FIRE,         K_F3     the can, ZARIA.02
     /// ```
     ///
     /// So the wind-up is not this engine's courtesy: it is the record's
     /// own second answer to the same press, and the tool condition is
     /// written on it (`K_F3`/`K_F4`) — a machete in hand, or no tool at
     /// all, raises neither, exactly as pressing here does nothing for
-    /// them. Both are refused off the ground and off a climb: their
+    /// them. All are refused off the ground and off a climb: their
     /// raiser is the standing state, and their records name no air or
-    /// grip variant. What the pose is, its rows say: `0,300 1,300 2,300
-    /// 3,300 2,300 1,300 0,300` on the real gesture's own sheet — he
-    /// lifts the tool out toward what is not there, and the list ends
-    /// back at frame 0, the tool held out. The caller plays it once and
-    /// holds that last row while the key stays down; `end_wind` and the
-    /// key's own release are the only ways out.
-    pub fn start_wind(&mut self, tool: ItemKind) -> bool {
-        if !matches!(tool, ItemKind::Stick | ItemKind::Pickaxe) {
+    /// grip variant. What the pose is, its rows say. The `_PR` pair
+    /// runs `0,300 1,300 2,300 3,300 2,300 1,300 0,300` on the real
+    /// gesture's own sheet — he lifts the tool out toward what is not
+    /// there, and the list ends back at frame 0, the tool held out; the
+    /// caller plays it once and holds that last row while the key stays
+    /// down (`end_wind` and the key's own release are the only ways
+    /// out). `A_KONEWKA` runs 9 rows of its own `water` sheet and names
+    /// `AC_BREAK_NEXT` as its only exit: it is a pour, not a pose, and
+    /// `run_ticks` (its row count, from `entities::load_wind_ups`)
+    /// ends it — the state ends where its rows do.
+    pub fn start_wind(&mut self, tool: ItemKind, run_ticks: i64) -> bool {
+        if !matches!(tool, ItemKind::Stick | ItemKind::Pickaxe | ItemKind::WateringCan) {
             return false;
         }
         if self.wind_tool.is_some()
@@ -1151,6 +1162,7 @@ impl Lion {
             return false;
         }
         self.wind_tool = Some(tool);
+        self.wind_ticks = run_ticks.max(0);
         // His own feet: the state is planted work, like the gesture it
         // stands in for.
         self.vx = 0.0;
@@ -1165,9 +1177,11 @@ impl Lion {
     /// The tool out of his hand: the wind-up's second authored exit,
     /// `A_KAMIEN_PR(1)=!K_F3` and `A_KILOF_PR(1)=!K_F4`. The caller owns
     /// the kit, so it calls this when the tool is spent or cycled away;
-    /// the first exit, `!K_FIRE`, is read from the key in `step`.
+    /// the first exit, `!K_FIRE`, is read from the key in `step`, and a
+    /// pour's own exit is its row count, counted there too.
     pub fn end_wind(&mut self) {
         self.wind_tool = None;
+        self.wind_ticks = 0;
     }
 
     /// Offer (or withdraw) the level's water for the next tick: its
@@ -1318,6 +1332,7 @@ impl Lion {
         self.walkman = None;
         self.climbing = false;
         self.wind_tool = None;
+        self.wind_ticks = 0;
         self.vx = 0.0;
         self.vy = 0.0;
     }
@@ -1948,6 +1963,7 @@ impl Lion {
             climbing_rope: false,
             climb_px_per_s: t.climb_pace_fallback_px_per_s,
             wind_tool: None,
+            wind_ticks: 0,
             climbing_moving: false,
             chisel: None,
             chisel_ticks: 0,
@@ -2189,15 +2205,25 @@ impl Lion {
         // state and the reference build matches them against it.
         let raw_use_held = input.use_held;
 
-        // The tool held out at nothing ends on the live key, exactly as
-        // its record writes it: `A_KAMIEN_PR(1)=!K_FIRE` and
-        // `A_KILOF_PR(1)=!K_FIRE` — the moment the tool key is let go he
-        // is standing normally again. Its other named exit, the tool out
-        // of his hand (`!K_F3`/`!K_F4`), is the caller's (`end_wind`).
-        // Losing the ground ends it too: these two states are raised out
-        // of `[A_DRAP]`, standing still, and neither names an air form.
-        if self.wind_tool.is_some() && (!raw_use_held || !self.grounded()) {
-            self.wind_tool = None;
+        // The tool states end the way their records end. The `_PR`
+        // pair on the live key — `A_KAMIEN_PR(1)=!K_FIRE` and
+        // `A_KILOF_PR(1)=!K_FIRE`, the moment the tool key is let go he
+        // is standing normally again; its other named exit, the tool
+        // out of his hand (`!K_F3`/`!K_F4`), is the caller's
+        // (`end_wind`). `A_KONEWKA` names only `AC_BREAK_NEXT`: it runs
+        // its rows once and ends there, whoever still holds the key —
+        // which is why the pour counts its own ticks. Losing the
+        // ground ends either: all three are raised out of `[A_DRAP]`,
+        // standing still, and none names an air form.
+        if self.wind_tool.is_some() {
+            if self.wind_ticks > 0 {
+                self.wind_ticks -= 1;
+                if self.wind_ticks == 0 || !self.grounded() {
+                    self.wind_tool = None;
+                }
+            } else if !raw_use_held || !self.grounded() {
+                self.wind_tool = None;
+            }
         }
 
         // One verb answers one tick: the first state that owns the tick

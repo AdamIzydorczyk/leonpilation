@@ -290,11 +290,11 @@ fn the_tool_key_at_nothing_holds_the_tool_out_until_the_key_is_let_go() {
     }
     assert!(lion.grounded(), "standing on the level's floor");
     assert!(
-        !lion.start_wind(ItemKind::Machete),
+        !lion.start_wind(ItemKind::Machete, 0),
         "a weapon in hand answers with his attack: neither wind-up's \
          raiser carries K_F1 or K_F2"
     );
-    assert!(lion.start_wind(ItemKind::Stick), "`A_KAMIEN_PR(1)=K_FIRE,K_F3` — the stick");
+    assert!(lion.start_wind(ItemKind::Stick, 0), "`A_KAMIEN_PR(1)=K_FIRE,K_F3` — the stick");
     assert!(lion.wind_tool().is_some(), "the pose is running");
     assert!(matches!(lion.action(), Action::Wind), "the tool pose, not the idle");
     assert_eq!(
@@ -322,7 +322,7 @@ fn the_tool_key_at_nothing_holds_the_tool_out_until_the_key_is_let_go() {
 
     // The other exit, the tool out of his hand (`!K_F3`/`!K_F4`),
     // belongs to the kit, so it is the caller's to call.
-    assert!(lion.start_wind(ItemKind::Pickaxe), "`A_KILOF_PR(1)=K_FIRE,K_F4` — the pickaxe");
+    assert!(lion.start_wind(ItemKind::Pickaxe, 0), "`A_KILOF_PR(1)=K_FIRE,K_F4` — the pickaxe");
     assert_eq!(lion.wind_tool(), Some(ItemKind::Pickaxe), "drawn from `seq=use`");
     lion.end_wind();
     assert!(lion.wind_tool().is_none(), "the tool gone, the pose is over");
@@ -330,7 +330,7 @@ fn the_tool_key_at_nothing_holds_the_tool_out_until_the_key_is_let_go() {
     // A blow ends it as well, and does not hand it back afterwards:
     // `[A_DOSTAL]` is raised out of EVERY state, and neither wind-up
     // names a way back into itself.
-    assert!(lion.start_wind(ItemKind::Stick));
+    assert!(lion.start_wind(ItemKind::Stick, 0));
     lion.hit_from(lion.x + 40.0, 10.0, 20);
     lion.step(&held, &ground, 2000.0);
     assert!(lion.hit_ticks > 0, "the reaction is running");
@@ -343,14 +343,58 @@ fn the_tool_key_at_nothing_holds_the_tool_out_until_the_key_is_let_go() {
     // both states out of `[A_DRAP]` — standing still — and writes no
     // air form of either.
     let mut lion = Lion::new(300.0, 400.0, Tunables::default());
-    assert!(!lion.start_wind(ItemKind::Stick), "not on air");
+    assert!(!lion.start_wind(ItemKind::Stick, 0), "not on air");
     let mut lion = Lion::new(300.0, 599.0, Tunables::default());
     for _ in 0..4 {
         lion.step(&let_go, &ground, 2000.0);
     }
-    assert!(lion.start_wind(ItemKind::Stick));
+    assert!(lion.start_wind(ItemKind::Stick, 0));
     lion.respawn(300.0, 599.0);
     assert!(lion.wind_tool().is_none(), "a pose cut short by a fall is over");
+}
+
+/// ZARIA.02's watering can is the other kind of tool state: `[A_DRAP]
+/// A_KONEWKA(1)=K_FIRE,K_F3` with `AC_BREAK_NEXT` as its only exit —
+/// 9 rows of its own `water` sheet, run once, and the state ends
+/// where its rows do. Unlike the `_PR` pair, letting go of the key
+/// does NOT end it mid-pour; the row count does. (The row count
+/// itself is the level's, read by `entities::load_wind_ups` — tested
+/// against the bundle in `entities::tests`.)
+#[test]
+fn the_watering_can_pours_once_and_ends_where_its_rows_do() {
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(1000, 600)]], 700.0);
+    let let_go = StepInput::default();
+    let mut lion = Lion::new(300.0, 599.0, Tunables::default());
+    for _ in 0..4 {
+        lion.step(&let_go, &ground, 2000.0);
+    }
+    let pour_ticks = 32; // the caller's read of the level's row list
+    assert!(lion.start_wind(ItemKind::WateringCan, pour_ticks), "`A_KONEWKA(1)=K_FIRE,K_F3` — the can");
+    assert!(matches!(lion.action(), Action::Wind), "his own `water` sheet, not the idle");
+
+    // The key let go does not end a pour mid-pour: the state names no
+    // key release among its exits, only `AC_BREAK_NEXT`.
+    for _ in 0..16 {
+        lion.step(&let_go, &ground, 2000.0);
+    }
+    assert!(lion.wind_tool().is_some(), "half the rows run, key long gone, still pouring");
+    for _ in 0..pour_ticks {
+        lion.step(&let_go, &ground, 2000.0);
+    }
+    assert!(lion.wind_tool().is_none(), "the rows are done, and with them the state");
+    assert!(matches!(lion.action(), Action::Idle), "`AC_BREAK_NEXT` toward `A_DRAP`: standing normally again");
+
+    // Not on air — its raiser is `[A_DRAP]`, standing still, like the
+    // pair's — and off the ground mid-pour the pour ends too.
+    let mut lion = Lion::new(300.0, 400.0, Tunables::default());
+    assert!(!lion.start_wind(ItemKind::WateringCan, pour_ticks), "not on air");
+    let mut lion = Lion::new(300.0, 599.0, Tunables::default());
+    for _ in 0..4 {
+        lion.step(&let_go, &ground, 2000.0);
+    }
+    assert!(lion.start_wind(ItemKind::WateringCan, pour_ticks));
+    lion.respawn(300.0, 599.0);
+    assert!(lion.wind_tool().is_none(), "a pour cut short by a fall is over");
 }
 
 #[test]
@@ -2374,7 +2418,7 @@ fn a_tool_held_out_at_nothing_is_hit_like_anything_else() {
     // The pose is held by the key — `A_KILOF_PR(1)=!K_FIRE` is its
     // first way out, so the caller's held key is what keeps it up.
     let hold = StepInput { use_held: true, ..StepInput::default() };
-    assert!(lion.start_wind(ItemKind::Pickaxe), "the pickaxe out at nothing");
+    assert!(lion.start_wind(ItemKind::Pickaxe, 0), "the pickaxe out at nothing");
     for _ in 0..10 {
         lion.step(&hold, &ground, 2000.0);
     }

@@ -17,30 +17,58 @@ use crate::playback::find_timeline;
 use crate::rows::{self, TIME_FEED_SCALE, state_ticks};
 use crate::tunables::Tunables;
 
-/// One of the tool wind-ups (`A_KAMIEN_PR` / `A_KILOF_PR`): the state's
+/// One of the tool states the level writes for its tool key at
+/// nothing: the wind-ups (`A_KAMIEN_PR` / `A_KILOF_PR`) and, on the
+/// levels that name one, the single pour of `A_KONEWKA`. The state's
 /// own rows and the wall-clock length they run at, read the same way as
-/// every other authored one-shot here (`rows::state_ticks`). The rows end back
-/// at their first frame, so playing the list once and holding its last
-/// entry IS the pose: the tool out, waiting.
+/// every other authored one-shot here (`rows::state_ticks`). The `_PR`
+/// rows end back at their first frame, so playing the list once and
+/// holding its last entry IS the pose: the tool out, waiting — and the
+/// record says so, its only exits are the key releases (`!K_FIRE`).
+/// `A_KONEWKA` is the other kind: its rows do not come back and its
+/// only exit is `AC_BREAK_NEXT` — the state IS its rows, run once.
+/// `runs_out` carries that difference straight off the record.
 #[derive(Clone, Debug)]
 pub(crate) struct WindUp {
     pub(crate) state: &'static str,
     pub(crate) timeline: StateTimeline,
     pub(crate) seconds: f32,
+    pub(crate) ticks: i64,
+    pub(crate) runs_out: bool,
 }
 
-/// Read both wind-ups out of the level's own lion script, keyed by the
+/// Read the tool states out of the level's own lion script, keyed by the
 /// tool each one's raiser asks for: `A_KAMIEN_PR(1)=K_FIRE,K_F3` is the
-/// stick's and `A_KILOF_PR(1)=K_FIRE,K_F4` the pickaxe's. A level whose
-/// script has neither has no wind-up, and this engine invents no pose
-/// for it — the key stays silent, as it was before.
+/// stick's and `A_KILOF_PR(1)=K_FIRE,K_F4` the pickaxe's; ZARIA.02
+/// writes `A_KONEWKA(1)=K_FIRE,K_F3` for its watering can — the same
+/// third belt slot as the stick, and that level's own belt art paints
+/// the can in it (`items::ItemKind`, compared 2026-12-03). A level
+/// whose script has none of these has no wind-up, and this engine
+/// invents no pose for it — the key stays silent, as it was before.
 pub(crate) fn load_wind_ups(anims: &[StateTimeline]) -> BTreeMap<ItemKind, WindUp> {
     let mut out = BTreeMap::new();
-    for (state, sheet, tool) in [("A_KAMIEN_PR", "stone", ItemKind::Stick), ("A_KILOF_PR", "use", ItemKind::Pickaxe)] {
+    for (state, sheet, tool) in [
+        ("A_KAMIEN_PR", "stone", ItemKind::Stick),
+        ("A_KILOF_PR", "use", ItemKind::Pickaxe),
+        ("A_KONEWKA", "water", ItemKind::WateringCan),
+    ] {
         if let Some(tl) = find_timeline(anims, state, sheet) {
+            let ticks = state_ticks(tl, TIME_FEED_SCALE);
             out.insert(
                 tool,
-                WindUp { state, timeline: tl.clone(), seconds: state_ticks(tl, TIME_FEED_SCALE) as f32 * PHYS_DT },
+                WindUp {
+                    state,
+                    timeline: tl.clone(),
+                    seconds: ticks as f32 * PHYS_DT,
+                    ticks,
+                    // The record's own end: a state naming
+                    // `AC_BREAK_NEXT` toward standing IS its rows; one
+                    // naming key releases is a held pose.
+                    runs_out: tl
+                        .transitions
+                        .iter()
+                        .any(|(to, _, cond)| to == "A_DRAP" && cond.contains("AC_BREAK_NEXT")),
+                },
             );
         }
     }
@@ -393,13 +421,26 @@ pub(crate) fn start_chisel(lion: &mut Lion, inventory: &mut Inventory) -> bool {
 pub(crate) fn start_wind(lion: &mut Lion, wind: &BTreeMap<ItemKind, WindUp>, inventory: &Inventory) {
     let Some(tool) = inventory.selected() else { return };
     let Some(w) = wind.get(&tool) else { return };
-    if lion.start_wind(tool) {
+    if lion.start_wind(tool, if w.runs_out { w.ticks } else { 0 }) {
         log::info!(
-            "nothing here for the {} — the lion holds it out ({}: {} rows over {:.2} s)",
-            tool.label(),
-            w.state,
-            w.timeline.timeline.len(),
-            w.seconds
+            "{}",
+            if w.runs_out {
+                format!(
+                    "the lion lifts the {} and works it once ({state}: {n} rows over {s:.2} s, and the state ends where its rows do)",
+                    tool.label(),
+                    state = w.state,
+                    n = w.timeline.timeline.len(),
+                    s = w.seconds
+                )
+            } else {
+                format!(
+                    "nothing here for the {} — the lion holds it out ({}: {} rows over {:.2} s)",
+                    tool.label(),
+                    w.state,
+                    w.timeline.timeline.len(),
+                    w.seconds
+                )
+            }
         );
     }
 }
@@ -483,6 +524,55 @@ mod tests {
         // as each state's `seq=` says.
         assert_eq!(lion_sheet_name(Action::Wind, false, Some(ItemKind::Stick)), "stone");
         assert_eq!(lion_sheet_name(Action::Wind, false, Some(ItemKind::Pickaxe)), "use");
+    }
+
+    /// The watering can is ZARIA.02's third tool: the same belt slot as
+    /// ZARIA.01's stick — `K_F3` is the third slot, and this level's
+    /// belt art paints a can where ZARIA.01's paints a stick — and its
+    /// raiser `[A_DRAP] A_KONEWKA(1)=K_FIRE,K_F3` is read off this
+    /// level's lion script. Its only exit toward `[A_DRAP]` is
+    /// `AC_BREAK_NEXT`: the state IS its rows, run once — the opposite
+    /// of the `_PR` pair, whose records name the key releases, and
+    /// which ZARIA.01 still writes unchanged.
+    #[test]
+    fn zaria_02_writes_the_watering_can_and_it_runs_out_with_its_rows() {
+        let m = zaria02();
+        let wind = load_wind_ups(&m.animations);
+        assert_eq!(
+            wind.keys().copied().collect::<Vec<_>>(),
+            vec![ItemKind::WateringCan],
+            "this level writes the can's pour and no `_PR` wind — no stick or pickaxe is placed here"
+        );
+        let w = wind.get(&ItemKind::WateringCan).expect("the raise this level wrote");
+        assert_eq!(
+            (w.state, w.timeline.sheet.as_str()),
+            ("A_KONEWKA", "water"),
+            "its own `seq=water` sheet: the can at the shoulder"
+        );
+        assert_eq!(w.timeline.timeline.len(), 9, "the nine rows of its `[A_KONEWKA]`, verbatim");
+        assert!(
+            w.runs_out,
+            "its transitions name `AC_BREAK_NEXT` toward `[A_DRAP]` and no key release — \
+             the state ends where its rows do"
+        );
+        assert!(
+            (w.seconds - 0.675).abs() < 1e-3,
+            "9 rows at the state-feed ÷4 clock, like the `_PR` pair at the same row widths"
+        );
+        assert_eq!(w.ticks as f32 * PHYS_DT, w.seconds, "the physics and the picture count the same clock");
+        assert_eq!(lion_sheet_name(Action::Wind, false, Some(ItemKind::WateringCan)), "water");
+
+        // The pair stays what it was: records with key-release exits
+        // are held poses, read from the level that writes them.
+        let z1 = load_wind_ups(&zaria().animations);
+        assert!(z1.values().all(|w| !w.runs_out), "ZARIA.01's `_PR` records end on `!K_FIRE` — held poses, untouched");
+    }
+
+    /// The cooked ZARIA.02 bundle, for the states only that level writes.
+    fn zaria02() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
     }
     /// The cooked level, read the way the game reads it: a crown's
     /// contract is its own record, not this engine's invention, so the

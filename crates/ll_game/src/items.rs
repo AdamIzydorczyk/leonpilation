@@ -45,12 +45,21 @@ use ll_cook::manifest::Manifest;
 
 /// Everything the lion can carry. The machete and the insect
 /// swatter (packa) are STARTING equipment — held from the first
-/// frame, never placed on the map. The pickaxe and stick are
-/// unique pickups; coconuts stack. Declaration order is the
+/// frame, never placed on the map. The pickaxe, stick and watering
+/// can are unique pickups; coconuts stack. Declaration order is the
 /// equipment cycle order (tools first, fruit last), and `frame`
 /// is the item's icon in the belt's `tools` sheet — read off the
 /// framed art: 0 the machete blade, 1 the swatter (bag on a
 /// stick), 2 the plain stick, 3 the pickaxe.
+///
+/// The THIRD belt frame is the level's own: ZARIA.01 paints a stick
+/// there and its lion asks `A_KAMIEN(1)=K_FIRE,K_F3` with the stick;
+/// ZARIA.02 paints a watering can there and its lion asks `A_KONEWKA
+/// (1)=K_FIRE,K_F3` with the can — the same slot, this level's tool
+/// (compared pixel-for-pixel across the two cooked `hud/tools.png`,
+/// 2026-12-03; frames 0, 1 and 3 are byte-identical). So
+/// `WateringCan` shares the stick's frame index: no level places
+/// both, and each level's belt says what its slot three holds.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default)]
 pub enum ItemKind {
     #[default]
@@ -58,6 +67,7 @@ pub enum ItemKind {
     Packa,
     Pickaxe,
     Stick,
+    WateringCan,
     Coconut,
 }
 
@@ -68,6 +78,7 @@ impl ItemKind {
             ItemKind::Packa => "packa",
             ItemKind::Pickaxe => "pickaxe",
             ItemKind::Stick => "stick",
+            ItemKind::WateringCan => "watering can",
             ItemKind::Coconut => "coconut",
         }
     }
@@ -79,6 +90,10 @@ impl ItemKind {
             ItemKind::Machete => Some(0),
             ItemKind::Packa => Some(1),
             ItemKind::Stick => Some(2),
+            // The can takes the stick's slot: it is that level's
+            // third belt tool, and its level's art says so (see
+            // `ItemKind`).
+            ItemKind::WateringCan => Some(2),
             ItemKind::Pickaxe => Some(3),
             ItemKind::Coconut => None,
         }
@@ -195,7 +210,7 @@ impl Inventory {
 
     /// The held tools in kit order.
     pub fn tools(&self) -> Vec<ItemKind> {
-        [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick]
+        [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick, ItemKind::WateringCan]
             .into_iter()
             .filter(|k| self.count(*k) > 0)
             .collect()
@@ -239,6 +254,7 @@ fn grabobj_kind(sheet: &str) -> Option<ItemKind> {
     match sheet {
         "grabobj_kijek" => Some(ItemKind::Stick),
         "grabobj_kilof" => Some(ItemKind::Pickaxe),
+        "grabobj_konewka" => Some(ItemKind::WateringCan),
         _ => None,
     }
 }
@@ -440,13 +456,67 @@ mod tests {
 
     /// The `tools` belt sheet holds four framed icons; read off the
     /// art they are: machete, packa (bag on a stick), stick, pickaxe.
+    /// The THIRD slot belongs to the level: ZARIA.02's cooked
+    /// `hud/tools.png` paints a watering can where ZARIA.01's paints
+    /// the stick (compared pixel-for-pixel 2026-12-03; slots 0, 1 and
+    /// 3 byte-identical), and its records ask `K_F3` for the can and
+    /// `K_F3` for the stick respectively. No level places both, so
+    /// they share the frame index.
     #[test]
     fn every_tool_maps_to_its_frame_in_the_belt() {
-        for (kind, frame) in
-            [(ItemKind::Machete, 0), (ItemKind::Packa, 1), (ItemKind::Stick, 2), (ItemKind::Pickaxe, 3)]
-        {
+        for (kind, frame) in [
+            (ItemKind::Machete, 0),
+            (ItemKind::Packa, 1),
+            (ItemKind::Stick, 2),
+            (ItemKind::WateringCan, 2),
+            (ItemKind::Pickaxe, 3),
+        ] {
             assert_eq!(kind.tools_frame(), Some(frame));
         }
         assert_eq!(ItemKind::Coconut.tools_frame(), None, "fruit has its own panel");
+    }
+
+    /// ZARIA.02's `GRABG` group places `grabobj_konewka` at
+    /// (1250,670) with its GWIAZDKI sparkles: the can is a pickable
+    /// like the stick and the pickaxe of other levels — loading its
+    /// bundle names nothing, and collecting it takes the whole group.
+    #[test]
+    fn the_watering_can_of_zaria_02_is_a_pickable_with_its_group() {
+        let m = zaria02();
+        let can = m
+            .objects
+            .iter()
+            .position(|o| {
+                o.kind.eq_ignore_ascii_case("GRABOBJ") && o.anims.iter().any(|a| a.sheet == "grabobj_konewka")
+            })
+            .expect("the record places the can");
+        let picks = authored_pickups(&m);
+        let it = picks
+            .iter()
+            .find(|p| p.src_index == Some(can))
+            .expect("the can is pickable — no unknown-GRABOBJ warn, no skip");
+        assert_eq!(it.kind, ItemKind::WateringCan);
+        assert_eq!((m.objects[can].pos.x, m.objects[can].pos.y), (1250, 670), "the authored spot");
+        let mut joined = group_siblings(&m.objects, can);
+        joined.sort();
+        assert!(
+            !joined.is_empty() && joined.iter().all(|&j| m.objects[j].kind == "GWIAZDKI"),
+            "its sparkles travel with it"
+        );
+        // And nothing else in that level is an unknown `GRABOBJ` art:
+        // the whole load is named.
+        for o in m.objects.iter().filter(|o| o.kind.eq_ignore_ascii_case("GRABOBJ")) {
+            assert!(
+                o.anims.first().is_some_and(|a| grabobj_kind(&a.sheet).is_some()),
+                "{} names a tool this engine carries",
+                o.anims.first().map_or("?", |a| a.sheet.as_str())
+            );
+        }
+    }
+
+    fn zaria02() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
     }
 }
