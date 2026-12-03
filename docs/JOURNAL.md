@@ -10,6 +10,94 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — ZARIA.02 is accepted: the game has a second chapter
+
+The session's plan (census → species split → animals → level end →
+flow proofs → registration → record) walked to its end: the level is
+cooked, clean-loaded, registered in `assets_cooked/levels.ron`, and
+its accept recipe runs it to its exit. Each reading became a law in
+its topic doc, not a note here:
+
+- **A still sentry is an animal.** The census found `SNAKE.MOV`
+  walking nothing (`A_RUN BY_TIME F=0,0 T=0,0`, degenerate bounds)
+  and arming a strike (`ATC_ON` row 4…`ATC_OFF` row 8, scope=100).
+  An armed strike window is now the animal's word over the old
+  reads-what-walks test — the law and its shape (turns with the
+  notice law, keeps its post, re-aims by the gesture law) in
+  [gameplay-mechanics §Animals](gameplay-mechanics.md), pinned by
+  `a_still_sentry_is_an_animal_and_keeps_its_post`. The same records
+  live at TUNGA2.12 and SADES.06 and are read the same way.
+- **A blow answers with the reaction the record named for it.**
+  CROCODIL.MOV names `A_DOSTAL_KOKOSEM` and `A_DOSTAL_MIECZEM` for
+  the coconut and the blade; the engine already told those hits
+  apart, so the reaction played is now the record's own for the kind
+  that landed (`zaria_02_s_crocodile_answers_each_blow_with_the_
+  reaction_it_named`); every animal naming none answers both blows
+  with its plain `A_DOSTAL`, as before.
+- **A death's GEN word can BE the level's end.** The crocodile's
+  `A_DEAD` last row writes `AC_XCHG_LEVEL` (carried as
+  `ObjectAnim::signals`, FORMAT 39): its finished dying rows raise
+  the level's own word and the ending runs with no departing lion —
+  the second door to `LevelEnd`, in
+  [gameplay-mechanics §The end of the level](gameplay-mechanics.md),
+  pinned by `zaria_02_s_crocodile_death_asks_to_change_the_level`
+  and `a_level_change_word_ends_the_run_without_a_departure`.
+- **The ground catches a body its placement buried.** The user's
+  report — the rhino walked below the map — was ZARIA.02's records
+  naming one y for animals of every height, feet 13..33 px under the
+  level's floor. `catch_in_the_ground` stands such a body on the
+  surface its own art's ground names; nothing the ground holds moves,
+  and ZARIA.01's animals are pinned untouched. The law sits with the
+  placement law in
+  [engine-conventions §A creature is a creature](engine-conventions.md).
+
+And the acceptance's flow half — the chain, the second chapter's own
+title card, the map's second arrow, the lives carried across
+processes — is proven against the real catalog by
+`the_win_chain_starts_the_next_listed_level_on_its_own_card` and
+`the_second_level_opens_on_its_own_card`; the old one-level chain pin
+moved to standing at the LAST listed chapter, which also pinned the
+prefix law again: a lone last-chapter win still stands only the
+first arrow. The seam test's stand-in moved with it — RAN.01, the
+next level the records carry — because the law it pins needs a level
+the catalog does NOT list, and ZARIA.02 is listed now. The census'
+open-mechanism line (ZTABL asks, JBRANCH grows) stays open, named in
+the census; what closed it partially is the can, its own entry below.
+
+## 2026-12-03 — the belt's third slot is the level's own
+
+ZARIA.02's `GRABG` group places `grabobj_konewka` — the last
+unknown placement this repository carried — and the census named what
+it is for: the watering can, for the ZTABL/JBRANCH puzzle the level
+was designed around. The question is the belt: the kit has fixed
+art, slots 0..3 machete/packa/stick/pickaxe, and ZARIA.01's can
+would have to displace one of them. It doesn't. Compared
+pixel-for-pixel, the two cooked `hud/tools.png` differ in ONE slot:
+ZARIA.02 paints a can at slot 2 where ZARIA.01 paints the stick,
+slots 0, 1 and 3 byte-identical — and the records agree: ZARIA.01's
+`K_F3` raiser names the stick, ZARIA.02's names `A_KONEWKA`. The
+decision, as the invariant orders it: **the third tool slot is the
+level's own**, and the belt art and the raisers together are the
+record that says which tool stands there. No shipped level places
+the stick and the can both, and the can takes the stick's frame
+index; the kit and its cycle are unchanged otherwise. The law is in
+[gameplay-mechanics §The equipment slot](gameplay-mechanics.md).
+
+The use is read, not invented: `A_KONEWKA`'s raise names only
+`AC_BREAK_NEXT` — nine rows of the `water` sheet, run once, ending
+where the rows do — unlike the `_PR` pairs, which name key releases
+and stay held poses; that distinction now rides the loader
+(`zaria_02_writes_the_watering_can_and_it_runs_out_with_its_rows`).
+The pour plays no sound, and that is stated rather than glossed:
+wind-up poses are silent in this engine — the rock's sound rides the
+blow, never the pose — and `A_KONEWKA`'s `sample=25 konwa.wav` is
+carried by the bundle and not sounded by the pose. It belongs to the
+mechanism's day, not to carrying the can. The
+ZTABL/JBRANCH mechanism the can answers is deliberately NOT built
+this sitting — the census keeps it as the level's open mechanism, and
+the level was accepted with it open: nothing on the route from spawn
+to the crocodile passes it.
+
 ## 2026-12-03 — the one-cursor law has a frame; the whole-level view is another
 
 The question the day's review left open is answered by the owner: the

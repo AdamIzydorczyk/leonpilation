@@ -709,6 +709,10 @@ boundary: `a_measured_run_never_frames` and
 `a_bounded_frames_run_still_exits` hold the law itself;
 `a_framed_launch_holds_the_title_before_the_level` and
 `a_launch_without_boot_screens_opens_on_the_menu` pin the chain's front;
+`the_second_level_opens_on_its_own_card` pins that each chapter frames
+itself with its OWN cooked card — the two shipped cards are different
+bytes, and the line that stands a card names the level it was drawn
+for;
 `the_last_life_brings_up_the_main_menu` pins death's hand-back; and
 `framing_never_moves_the_measured_world` pins the law behind the whole
 design — *a film borrows the window, not the world*: the same steps end
@@ -730,12 +734,16 @@ the sentence the test below pins):
 And it is not prose: the sentence **is a passing test**, `level_seam.rs`
 (`crates/ll_game/tests/level_seam.rs`), test
 `one_catalog_entry_carries_a_new_level_to_the_game`. The test runs every
-half of the sentence: it cooks ZARIA.02 with the ordinary pipeline and the
-shipped `bake_laws.ron` (the data), writes the shipped `levels.ron` with
-exactly one `Level` entry added (the one catalog entry), and runs the
-real `ll-game` binary from that staged tree with `--level zaria-02
---shot` — then asserts the game logs `loaded level ZARIA.02` and draws
-the level it had never heard of. No engine code changed for it.
+half of the sentence: it cooks the stand-in level with the ordinary
+pipeline and the shipped `bake_laws.ron` (the data), writes the shipped
+`levels.ron` with exactly one `Level` entry added (the one catalog
+entry), and runs the real `ll-game` binary from that staged tree with
+`--level ran-01 --shot` — then asserts the game logs `loaded level
+RAN.01` and draws the level it had never heard of. No engine code
+changed for it. The stand-in is RAN.01 since 2026-12-03 and by
+necessity, not preference: ZARIA.02, the test's first subject, joined
+the shipped catalog that day, and the law needs a level the catalog
+has NOT listed — RAN.01 is the next one the records carry.
 
 The third leg, the accept recipe, lives in `scripts/recipes/<slug>.sh` and
 runs through `./scripts/accept.sh record|check`: a clean cook (no warn
@@ -749,9 +757,15 @@ the parser a grammar fact (its belt's `crown=on` switch dialect) —
 answered as a general grammar extension in `ll_format`, not a per-level
 special case; the exit bar prohibits changes to **`ll_game` internals**,
 and a parser learning a new fact about the original's files is the kind of
-edit that stays allowed. Second, ZARIA.02 is deliberately **not** in the
-shipped `levels.ron`: the menu lists only accepted levels, and its
-animals wait for v0.3's gameplay. The catalog order is also the game's
+edit that stays allowed. Second — as written on 2026-12-01, and true until
+ZARIA.02's acceptance closed it on 2026-12-03 — ZARIA.02 was deliberately
+**not** in the shipped `levels.ron`: the menu lists only accepted levels.
+It is accepted now — its data, its recipe with a route to the exit, and
+its catalog entry are all shipped, and the flow around it (its card, the
+map's second arrow, the lives across the boundary, ZARIA.01 chaining into
+it) is proven in `flow::tests::the_win_chain_starts_the_next_listed_level_on_its_own_card`.
+The rule the caveat stood for is unchanged and stands: a listed level is
+an accepted one. The catalog order is also the game's
 order — which is what makes "finishing a level starts the next, else
 returns to the menu" answerable from data alone.
 

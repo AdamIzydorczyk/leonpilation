@@ -119,10 +119,10 @@ impl Game {
     /// that frames its levels keeps its chain (docs/roadmap/v0.2.md,
     /// the user's shape of 2026-11-30): the NEXT level the catalog
     /// lists after this one starts, and where the catalog lists
-    /// none, the MAIN MENU takes the run. With only ZARIA.01
-    /// registered there is no next today — the journal's own
-    /// "Skipped until the menu and ZARIA.02 exist", now answered by
-    /// the menu half of that sentence.
+    /// none, the MAIN MENU takes the run. Both halves stand on real
+    /// levels since ZARIA.02's acceptance, 2026-12-03 — the chain is
+    /// pinned by `the_win_chain_starts_the_next_listed_level_on_its_
+    /// own_card`, the menu edge at the last listed chapter.
     pub(crate) fn level_chain_on(&mut self) {
         log::info!("the level's end has played: the game asks the catalog for the next");
         self.world.sound.stop_music();

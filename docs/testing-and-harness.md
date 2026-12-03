@@ -583,8 +583,10 @@ only heard when the cook itself could not run at all.
 
 A level is its data + one entry in `assets_cooked/levels.ron` + its
 `scripts/recipes/<slug>.sh` — no `ll_game` changes (pinned by
-`crates/ll_game/tests/level_seam.rs`, which cooks ZARIA.02, adds one
-catalog line, and runs the real binary from the staged tree). A recipe is
+`crates/ll_game/tests/level_seam.rs`, which cooks RAN.01, adds one
+catalog line, and runs the real binary from the staged tree — since
+2026-12-03 its first subject ZARIA.02 is accepted and listed, and the
+law needs a level the catalog has not listed). A recipe is
 plain data:
 
 ```sh
@@ -592,12 +594,21 @@ cook_level="ZARIA.02"
 needs_bundle=1
 log_routes=(
     'zaria-02-open|--mute --assets $COOKED_BUNDLE --spawn 50,550 --steps 300 --script i1,w2'
+    'zaria-02-exit|--mute --assets $COOKED_BUNDLE --spawn 1900,550 --steps 4000 --script w0.6,x0.5,...,x0.5,i12'
 )
 shot_routes=(
     'zaria-02-rest|--mute --assets $COOKED_BUNDLE'
 )
-feel_cmd="cargo run -q -p ll_game -- --assets <the cooked zaria-02>  # walk it"
+feel_cmd="cargo run -q -p ll_game -- --level zaria-02  # play it; the map's second arrow; the crocodile ends the level by its own word"
 ```
+
+An accepted level's routes run to its END, not just its opening: the
+exit route above fights the level's last animal, and the run lets go
+of the window on that animal's death-row word (§The end of the level
+in `docs/gameplay-mechanics.md` — the `GEN AC_XCHG_LEVEL` door; a
+measured run frames no film, so it ends at the word). The `...` in
+the script is elision for this page only — the shipped file spells
+every step.
 
 Route arguments carry no quoted spaces — the DSL and the flags fit single
 words. Routes share the golden anchors' mechanism and files

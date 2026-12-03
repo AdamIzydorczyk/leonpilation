@@ -22,6 +22,19 @@ ONLY thing that moves it — a pickup joins the kit and stays there, because a p
 framed `tools` icons (0 machete, 1 packa, 2 stick, 3 pickaxe) and, while fruit is carried, the bowl +count as the LAST entry. The belt places `hud_ikoko` exactly on `hud_tools`: the slot shows ONE
 thing, and a full bag still answers the key. A collect logs no "equipment:" line.
 
+THE THIRD TOOL SLOT IS THE LEVEL'S OWN (2026-12-03, ZARIA.02). ZARIA.02's `GRABG` group places `grabobj_konewka` at (1250,670) with its `GWIAZDKI` sparkles, and the level's cooked `hud/tools.png`
+paints a watering can at slot 2 where ZARIA.01's paints the stick — compared pixel-for-pixel, slots 0, 1 and 3 are byte-identical. The records say the same thing their way: ZARIA.01's `[A_DRAP]`
+raises `A_KAMIEN(1)=K_FIRE,K_F3` — the stick at the rock — and ZARIA.02's raises `A_KONEWKA(1)=K_FIRE,K_F3` in the same corner. The belt art and the raiser together name which tool stands in that
+slot for that level, and no shipped level places both, so the can shares the stick's frame index (`items::tools_frame`) — the kit shape, the cycle and the other three icons are unchanged. The can is a
+pickable like any `GRABG` member: `the_watering_can_of_zaria_02_is_a_pickable_with_its_group`.
+
+THE POUR IS READ FROM THE RAISER AND THE ROWS, NOT INVENTED. `entities::load_wind_ups` reads a level's `A_KONEWKA` raise beside the `_PR` pairs, and `WindUp::runs_out` is derived from what the two
+kinds of transitions write: a `_PR` state names its key releases (`!K_FIRE`) and is a HELD pose — it ends when the key does; `A_KONEWKA` names only `AC_BREAK_NEXT`, so its nine rows of the `water`
+sheet run ONCE at the ÷4 state clock (0.68 s) and the state ends where its rows do (`the_watering_can_pours_once_and_ends_where_its_rows_do`, `zaria_02_writes_the_watering_can_and_it_runs_out_with_its_rows`).
+No sound rides the pose — wind-up poses are silent here, the rock's sound rides its blows — and the level's `sample=25 konwa.wav` is carried, unsounded. What the pour ANSWERS, the three `ZTABL`
+signs and the three growing `JBRANCH` plants, is this level's open mechanism and stands named in the census (docs/roadmap/v0.3-0.9.md §CENSUS, ZARIA.02); the can is carried now, the asking and the
+growing are not built.
+
 ## Water and waterfalls — three falls, three boulders, and what the water costs
 
 ZARIA.01 starts with its three falls RUNNING, columns at x 1077..1127, 1175..1225, 1275..1325 from crests at y≈302..312 into one pool; one fall's column, crest and splash stop together. Three KAMIEN
@@ -238,6 +251,20 @@ death frames orient it for the face it died in — −20 unmirrored facing left,
 reading: the picture belongs to the end of the animal's art. The bird's `POCISK` child (FORMAT_VERSION 23) is ammunition, not a picture — `attached_pictures` is scoped to `PICT`, because a bird that
 dies does not leave its egg down.
 
+A BODY THAT WALKS NOTHING AND ARMS A STRIKE IS STILL AN ANIMAL — A SENTRY (2026-12-03, ZARIA.02). The animal/prop line above asked what a body can walk, and the ZARIA.02 census found records that walk
+nothing and arm a bite instead: `SNAKE.MOV` `[A_RUN] BY_TIME F=0,0 T=0,0` with `[A_ATAK]` armed `-4`…`-8` (`ATC_ON` row 4, `ATC_OFF` row 8), `scope=100`, `energy=60`, `damage=10`, and degenerate
+`bounds=` — the post, not a strip. Read literally those bodies were props, and a lion walking into a coiled snake at (1190,690) walked through it: the level's own ground route standing in the middle of
+its exit path. **ENGINE LAW**: an armed strike window is an animal's word, and it outranks the locomotion test — the binding-invariant order, playability and consistency over a literal reading; the
+records cited as the reading this overrides are the walk-less `A_RUN`s themselves, and they are cited in `creatures::is_actor`. The still shape adds nothing invented: no edge rules, no patrol intent,
+the head turns with the notice law and the body keeps its post, and the strike re-aims by the existing gesture law (`a_still_sentry_is_an_animal_and_keeps_its_post`,
+`a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows` — the bite pinned to the record's rows, not the fallback window). One rule, every case that meets it: TUNGA2.12's twelve `ZWIERZ`-named
+snake sentries and SADES.06's `MEWA` at `scope=0` were props before this and are animals now, exactly as their records count them.
+
+A BLOW ANSWERS WITH THE REACTION THE RECORD NAMED FOR IT (2026-12-03, ZARIA.02). CROCODIL.MOV names two hurt states by the blow that raises them: `[A_DOSTAL_KOKOSEM]` raised by
+`A_DOSTAL_KOKOSEM(1)=K_GEN3`, `[A_DOSTAL_MIECZEM]` by `A_DOSTAL_MIECZEM(1)=K_GEN4`. The engine already tells those hits apart at its hit sites — a thrown body (`thrown.rs`), the blade and the
+armour (`combat.rs`) — so `hit_by_lion` carries which kind landed and the reaction played is the record's own for that kind: its state, its rows at the object row clock, its own `sample=` word. A
+record that names none — every other animal shipped — answers both blows with its plain `A_DOSTAL`, exactly as before; the death is not varied. `zaria_02_s_crocodile_answers_each_blow_with_the_reaction_it_named`.
+
 ## The fish — met by the body, drawn at the water line
 
 The two RYBA in the pool write `damage=20` and ONE art state, `A_RUN`. No attack rows means no strike window and no attack box — and an authored number never asked of anybody is a number the level
@@ -369,6 +396,14 @@ stays as what is drawn while the film opens, and for runs that frame no film at 
 from below is its record: `scope=200` and an `A_RUN` of `by_x` rows — it falls to its ledge, patrols its authored bounds (2060..2200) and bites anything inside that range, but a lion 400 px below is
 outside it, and a patrol with nothing to notice has no attack, only the walk. The plain win scenario is timing-critical (a stunned lion swallows the next press), so it is checked under `--under
 armor`, which keeps the blows off and loses no press.
+
+A DEATH'S `GEN` WORD CAN BE THE LEVEL ENDING ITSELF (2026-12-03, ZARIA.02). The other way a level ends is read off a creature record, not the lion's: ZARIA.02's CROCODIL.MOV `[A_DEAD]` writes
+`GEN AC_XCHG_LEVEL` on its last row — the level's own word to change the level, carried through the cook as `ObjectAnim::signals` (FORMAT_VERSION 39) because the signal table is part of the rows, not
+an afterthought beside them. When an animal whose death carries that word has finished its dying rows, the world raises the word (`World::level_change_asked`) and the run-state mirror answers it as it
+answers a departing lion — end film asked, then the chain — with no `A_ODLOT` and no lion taken off anywhere: for this level the animal's death IS its ending, said by the level itself
+(`zaria_02_s_crocodile_death_asks_to_change_the_level`, `a_level_change_word_ends_the_run_without_a_departure`). A measured run has no film and frames none (the determinism law), so it lets go of the
+window at the word — that is the accept route's end line, `scripts/recipes/zaria-02.sh`. The vulture half of this section is untouched: ZARIA.01 still ends by its `K_NEVER` hold and its `seq=end`
+flight, and the two ways are just that — two ways, each read from the records that name them.
 
 ## The climb — pace measured off the art, and the palms it is not
 

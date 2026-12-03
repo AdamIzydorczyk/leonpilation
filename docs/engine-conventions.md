@@ -85,6 +85,17 @@ Each window is pinned by its own test: `the_walkman_wait_cycles_only_the_rows_it
 `a_dying_body_repeats_the_rows_its_own_death_asks_for` (`creatures.rs`'s test module) holds the
 span — the bird stays under its parachute, never standing and tumbling mid-fall.
 
+### Signal words: `GEN …`
+
+A row can carry a signal word: `GEN K_GENn` for the raise-style signals the lion's states and the
+machinery already act on, and `GEN AC_XCHG_LEVEL` for the one level-changing word the records
+name. Signals are part of the rows, so the cook carries them per state with them
+(`ObjectAnim::signals`, FORMAT_VERSION 39) rather than reading them away — the census of which
+state of which animal writes which word is exactly what a bundle must be able to answer offline.
+What the words DO is a gameplay law, not a row-maths one: the [end-of-level law in
+gameplay-mechanics](gameplay-mechanics.md) says what `AC_XCHG_LEVEL` answers, and the raise
+signals ride the state machines as described there and in §The level's machinery.
+
 ### Art-switch rows: `s <stem> <frame>,<dur>`
 
 A state's rows can name a different sheet: `s <stem> <frame>,<dur>`. The census is the level's
@@ -176,6 +187,20 @@ baked into the manifest but not applied to the lion yet.
 Creature physics is the lion's physics: the same 120 Hz step, the same one-way swept polylines,
 the same `STEP_TOL` ledge tolerance. Their body point is the rest frame's **bottom line**, which
 is why they land standing on the ground instead of floating by the source anchor.
+
+THE GROUND CATCHES A BODY ITS PLACEMENT BURIED (2026-12-03). That placement law — `pos.y` is the sprite's top line, the foot is `pos.y + h_rest` — meets records that do not hold it: ZARIA.02's
+`ZWIERZ2.DES` gives the lizard, both snakes and the rhino one and the same y whatever their art's height, and those feet come 13..33 px UNDER that level's floor (690). A body under every surface in
+its column has nothing to land on: it only falls, and the pit law hauls it back forever — the user saw the rhino walking below the map. **ENGINE LAW**: `creatures::catch_in_the_ground` is the one
+rule, applied at load to every case that meets it — a body with nothing under its feet and its own art's ground above them is stood on that surface; a body the ground already holds, or stands above, is
+the record's own placement and is untouched. The level's ground and the original's own playthrough say the animals stand on the floor: the records name the surface, not the depth. Measured on the
+bundles (`the_ground_catches_an_animal_the_placement_buried`, `zaria_01_s_animals_are_placed_on_their_ground_and_the_catch_touches_none`): five ZARIA.02 bodies are caught, no ZARIA.01 animal moves,
+and other levels carry the same buried placements (TUNGA2.12's snakes, LONA.05's penguins) to be caught the same way.
+
+A CREATURE'S TICK IS ITS LAWS, IN NAMED PARTS (2026-12-03). The owed-work item the v0.3 roadmap carried in closed: `creatures::step` no longer runs one switch over the animals ZARIA.01 authors — it
+runs the tick in the order the laws in this repository were written (`run_clocks`, `noticed_the_lion`, `run_attack_gesture`, `sound_of_the_running_state`, `walk_the_authored_path`, `fall_or_stand`),
+each part carrying its own law comments. New parts read the SHAPES the records write, not the species names — the still sentry (no sideways `F=`) and the flying shape (`G=0`) are data tests, and the
+only species-named branch left is the rhino's notice floor, taken at load like every other load-time reading (`run_anim_index`, `named_reactions`: state names resolve to indices there and once). A
+further kind needs a case only when its records break a shape, and that case belongs in the part whose law it answers. Structure only throughout: goldens and every route byte-identical across the split.
 
 ## Palms are platforms, and physics boxes mirror with the art
 
