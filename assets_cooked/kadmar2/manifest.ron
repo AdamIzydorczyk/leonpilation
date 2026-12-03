@@ -1,5 +1,5 @@
 (
-    format_version: 37,
+    format_version: 38,
     level: (
         name: "KADMAR2",
         world_size: (
@@ -17668,8 +17668,335 @@
             ],
         ),
         (
+            name: "m21",
+            png: "unclaimed/m21.png",
+            size: (
+                w: 320,
+                h: 200,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 320,
+                    h: 200,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "m12",
+            png: "unclaimed/m12.png",
+            size: (
+                w: 330,
+                h: 300,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 330,
+                    h: 300,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "m33",
+            png: "unclaimed/m33.png",
+            size: (
+                w: 220,
+                h: 200,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 220,
+                    h: 200,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "m42",
+            png: "unclaimed/m42.png",
+            size: (
+                w: 120,
+                h: 120,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 120,
+                    h: 120,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "m11",
+            png: "unclaimed/m11.png",
+            size: (
+                w: 330,
+                h: 300,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 330,
+                    h: 300,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "m22",
+            png: "unclaimed/m22.png",
+            size: (
+                w: 320,
+                h: 200,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 320,
+                    h: 200,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "mfake",
+            png: "unclaimed/mfake.png",
+            size: (
+                w: 13,
+                h: 13,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 13,
+                    h: 13,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "m31",
+            png: "unclaimed/m31.png",
+            size: (
+                w: 220,
+                h: 200,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 220,
+                    h: 200,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "m13",
+            png: "unclaimed/m13.png",
+            size: (
+                w: 330,
+                h: 300,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 330,
+                    h: 300,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "m32",
+            png: "unclaimed/m32.png",
+            size: (
+                w: 220,
+                h: 200,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 220,
+                    h: 200,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "m41",
+            png: "unclaimed/m41.png",
+            size: (
+                w: 120,
+                h: 120,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 120,
+                    h: 120,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "m14",
+            png: "unclaimed/m14.png",
+            size: (
+                w: 330,
+                h: 300,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 330,
+                    h: 300,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "krzyzyk_iks",
+            png: "unclaimed/krzyzyk_iks.png",
+            size: (
+                w: 14,
+                h: 17,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 14,
+                    h: 17,
+                    anchor: (
+                        x: 6,
+                        y: 7,
+                    ),
+                    source_anchor: (
+                        x: 6,
+                        y: 7,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+    ],
+    screens_art: [
+        (
             name: "pomoc00",
-            png: "unclaimed/pomoc00.png",
+            png: "screens/pomoc00.png",
             size: (
                 w: 116,
                 h: 30,
@@ -17694,7 +18021,7 @@
         ),
         (
             name: "tak",
-            png: "unclaimed/tak.png",
+            png: "screens/tak.png",
             size: (
                 w: 134,
                 h: 38,
@@ -17734,7 +18061,7 @@
         ),
         (
             name: "next",
-            png: "unclaimed/next.png",
+            png: "screens/next.png",
             size: (
                 w: 34,
                 h: 17,
@@ -17774,7 +18101,7 @@
         ),
         (
             name: "pauza",
-            png: "unclaimed/pauza.png",
+            png: "screens/pauza.png",
             size: (
                 w: 4840,
                 h: 62,
@@ -18399,7 +18726,7 @@
         ),
         (
             name: "pomoc06",
-            png: "unclaimed/pomoc06.png",
+            png: "screens/pomoc06.png",
             size: (
                 w: 122,
                 h: 19,
@@ -18424,7 +18751,7 @@
         ),
         (
             name: "pomoc22",
-            png: "unclaimed/pomoc22.png",
+            png: "screens/pomoc22.png",
             size: (
                 w: 70,
                 h: 50,
@@ -18449,7 +18776,7 @@
         ),
         (
             name: "pomoc10",
-            png: "unclaimed/pomoc10.png",
+            png: "screens/pomoc10.png",
             size: (
                 w: 76,
                 h: 32,
@@ -18474,7 +18801,7 @@
         ),
         (
             name: "pomoc20",
-            png: "unclaimed/pomoc20.png",
+            png: "screens/pomoc20.png",
             size: (
                 w: 52,
                 h: 49,
@@ -18499,7 +18826,7 @@
         ),
         (
             name: "pomoc02",
-            png: "unclaimed/pomoc02.png",
+            png: "screens/pomoc02.png",
             size: (
                 w: 74,
                 h: 33,
@@ -18524,7 +18851,7 @@
         ),
         (
             name: "back",
-            png: "unclaimed/back.png",
+            png: "screens/back.png",
             size: (
                 w: 320,
                 h: 200,
@@ -18549,7 +18876,7 @@
         ),
         (
             name: "anim01",
-            png: "unclaimed/anim01.png",
+            png: "screens/anim01.png",
             size: (
                 w: 562,
                 h: 32,
@@ -19009,7 +19336,7 @@
         ),
         (
             name: "pomoc12",
-            png: "unclaimed/pomoc12.png",
+            png: "screens/pomoc12.png",
             size: (
                 w: 108,
                 h: 20,
@@ -19034,7 +19361,7 @@
         ),
         (
             name: "anim03",
-            png: "unclaimed/anim03.png",
+            png: "screens/anim03.png",
             size: (
                 w: 192,
                 h: 59,
@@ -19164,7 +19491,7 @@
         ),
         (
             name: "prev",
-            png: "unclaimed/prev.png",
+            png: "screens/prev.png",
             size: (
                 w: 34,
                 h: 17,
@@ -19204,7 +19531,7 @@
         ),
         (
             name: "anim05",
-            png: "unclaimed/anim05.png",
+            png: "screens/anim05.png",
             size: (
                 w: 522,
                 h: 25,
@@ -19529,7 +19856,7 @@
         ),
         (
             name: "pomoc18",
-            png: "unclaimed/pomoc18.png",
+            png: "screens/pomoc18.png",
             size: (
                 w: 38,
                 h: 50,
@@ -19554,7 +19881,7 @@
         ),
         (
             name: "pomoc08",
-            png: "unclaimed/pomoc08.png",
+            png: "screens/pomoc08.png",
             size: (
                 w: 66,
                 h: 18,
@@ -19578,108 +19905,8 @@
             ],
         ),
         (
-            name: "m21",
-            png: "unclaimed/m21.png",
-            size: (
-                w: 320,
-                h: 200,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 320,
-                    h: 200,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "m12",
-            png: "unclaimed/m12.png",
-            size: (
-                w: 330,
-                h: 300,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 330,
-                    h: 300,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "m33",
-            png: "unclaimed/m33.png",
-            size: (
-                w: 220,
-                h: 200,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 220,
-                    h: 200,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "m42",
-            png: "unclaimed/m42.png",
-            size: (
-                w: 120,
-                h: 120,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 120,
-                    h: 120,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
             name: "nie",
-            png: "unclaimed/nie.png",
+            png: "screens/nie.png",
             size: (
                 w: 126,
                 h: 38,
@@ -19718,58 +19945,8 @@
             ],
         ),
         (
-            name: "m11",
-            png: "unclaimed/m11.png",
-            size: (
-                w: 330,
-                h: 300,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 330,
-                    h: 300,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "m22",
-            png: "unclaimed/m22.png",
-            size: (
-                w: 320,
-                h: 200,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 320,
-                    h: 200,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
             name: "mouse",
-            png: "unclaimed/mouse.png",
+            png: "screens/mouse.png",
             size: (
                 w: 24,
                 h: 24,
@@ -19793,83 +19970,8 @@
             ],
         ),
         (
-            name: "mfake",
-            png: "unclaimed/mfake.png",
-            size: (
-                w: 13,
-                h: 13,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 13,
-                    h: 13,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "m31",
-            png: "unclaimed/m31.png",
-            size: (
-                w: 220,
-                h: 200,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 220,
-                    h: 200,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "m13",
-            png: "unclaimed/m13.png",
-            size: (
-                w: 330,
-                h: 300,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 330,
-                    h: 300,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
             name: "powrot",
-            png: "unclaimed/powrot.png",
+            png: "screens/powrot.png",
             size: (
                 w: 246,
                 h: 29,
@@ -19893,33 +19995,8 @@
             ],
         ),
         (
-            name: "m32",
-            png: "unclaimed/m32.png",
-            size: (
-                w: 220,
-                h: 200,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 220,
-                    h: 200,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
             name: "anim00",
-            png: "unclaimed/anim00.png",
+            png: "screens/anim00.png",
             size: (
                 w: 646,
                 h: 28,
@@ -20394,7 +20471,7 @@
         ),
         (
             name: "anim02",
-            png: "unclaimed/anim02.png",
+            png: "screens/anim02.png",
             size: (
                 w: 746,
                 h: 35,
@@ -20868,58 +20945,8 @@
             ],
         ),
         (
-            name: "m41",
-            png: "unclaimed/m41.png",
-            size: (
-                w: 120,
-                h: 120,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 120,
-                    h: 120,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "m14",
-            png: "unclaimed/m14.png",
-            size: (
-                w: 330,
-                h: 300,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 330,
-                    h: 300,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
             name: "anim04",
-            png: "unclaimed/anim04.png",
+            png: "screens/anim04.png",
             size: (
                 w: 326,
                 h: 50,
@@ -21079,7 +21106,7 @@
         ),
         (
             name: "pomoc04",
-            png: "unclaimed/pomoc04.png",
+            png: "screens/pomoc04.png",
             size: (
                 w: 110,
                 h: 19,
@@ -21097,31 +21124,6 @@
                     source_anchor: (
                         x: -4,
                         y: -144,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "krzyzyk_iks",
-            png: "unclaimed/krzyzyk_iks.png",
-            size: (
-                w: 14,
-                h: 17,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 14,
-                    h: 17,
-                    anchor: (
-                        x: 6,
-                        y: 7,
-                    ),
-                    source_anchor: (
-                        x: 6,
-                        y: 7,
                     ),
                     water_line: None,
                 ),

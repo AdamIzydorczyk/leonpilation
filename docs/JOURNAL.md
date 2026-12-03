@@ -3102,3 +3102,29 @@ now (`ef398bac…` ×4 at 1100, `b66bfb6a…` ×4 at 720) where it hashed 3
 ways before. This is the check that makes every other `--shot`
 comparison in the docs worth trusting. The law as shipped:
 `docs/engine-conventions.md` (the physics tick is the only clock).
+
+## 2026-12-03 — the carried art is sorted by who names it: `screens/`, and `unclaimed` keeps its word
+
+Asked after the three in-level screens shipped: "unclaimed now seems be
+misleading name for dir". Measured before renaming anything: of the 390
+pictures the carried-art pass holds across the thirteen bundles, 321 are
+named by a `.MNU` line of the same block — the pause plate, the ask's
+words, the pointer, the help pages — and only 69 are named by nothing at
+all. The user was right: the directory held almost entirely CLAIMED art.
+The honest split is the records', not ours, so the cook now reads the
+level's `.MNU` lines BEFORE the pass (the pipeline order flips; the two
+passes were independent) and routes each picture by who asks for it:
+screen-named art stands in the bundle's `screens/` and is listed under
+`manifest.screens_art` (what `ll_game::level_screens` reads first);
+`unclaimed/` and `manifest.unclaimed` keep only the pictures NO record
+names — `POCISK_*`, `GRABOBJ_*`, KADMAR2's `M##.PCX` — and the module
+is `unplaced.rs`: no placement draws these. Same bakers, same PNGs,
+same `debug`-not-`warn` law for an unasked art hole — one carried fact
+sorted honestly. `FORMAT_VERSION` 37→38 with the split on its changelog
+line; the loaders already refuse a version that is not theirs, and all
+thirteen bundles were regenerated in the same run (the cook summary and
+the docs' counts now separate `screens_art=` from `unclaimed=`, and
+`the_level_carries_the_interface_art_its_own_block_repeats` pins both
+halves of the split: the interface art under `screens_art`, never
+doubled, and every name a screen line claims kept out of `unclaimed`).
+`docs/provenance.md` §`unclaimed/` and `screens/` is the account.

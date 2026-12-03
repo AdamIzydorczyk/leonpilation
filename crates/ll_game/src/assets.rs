@@ -13,10 +13,15 @@ pub struct LevelAssets {
     pub layers: BTreeMap<String, TexId>,
     /// Sheet name → texture.
     pub sheets: BTreeMap<String, TexId>,
-    /// Unclaimed-sheet name → texture. The level's own `.MNU` screens
-    /// name exactly these (`manifest.screens` → the `level_screens`
-    /// module), so "unclaimed" means no PLACEMENT names them — the
-    /// screens do (2026-12-03).
+    /// Screen-art-sheet name → texture: the pictures the level's own
+    /// `.MNU` screens name (`manifest.screens` → the `level_screens`
+    /// module), listed by the cook under `manifest.screens_art`
+    /// (2026-12-03).
+    pub screens_art: BTreeMap<String, TexId>,
+    /// Unclaimed-sheet name → texture: pictures of the level's own
+    /// containers that NO record names — no placement and no screen
+    /// line (the split the screens made, 2026-12-03). Carried for the
+    /// records' sake; drawn by nothing.
     pub unclaimed: BTreeMap<String, TexId>,
 }
 
@@ -41,9 +46,13 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     let layers = upload_all(renderer, dir, manifest.layers.iter().map(|l| (l.name.as_str(), l.png.as_str())))?;
     let sheets = upload_all(renderer, dir, manifest.sheets.iter().map(|s| (s.name.as_str(), s.png.as_str())))?;
     // The art no PLACEMENT names is still the level's own: its `.MNU`
-    // screens are, and they name these by file (`level_screens`). The
-    // load log keeps its exact shipped line — the goldens pin it — and
-    // a screen says its own count when it stands.
+    // screens claim some of it by file (`screens_art`, drawn by
+    // `level_screens`) and nothing claims the rest (`unclaimed`, carried
+    // for the records' sake). The load log keeps its exact shipped line
+    // — the goldens pin it — and a screen says its own count when it
+    // stands.
+    let screens_art =
+        upload_all(renderer, dir, manifest.screens_art.iter().map(|s| (s.name.as_str(), s.png.as_str())))?;
     let unclaimed = upload_all(renderer, dir, manifest.unclaimed.iter().map(|s| (s.name.as_str(), s.png.as_str())))?;
     log::info!(
         "loaded level {} ({} layers, {} sheets, {} ground polylines)",
@@ -63,7 +72,7 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
             .collect::<Vec<_>>()
             .join(", ")
     );
-    Ok(LevelAssets { manifest, layers, sheets, unclaimed })
+    Ok(LevelAssets { manifest, layers, sheets, screens_art, unclaimed })
 }
 
 /// One named picture list → name → texture: the same upload for every

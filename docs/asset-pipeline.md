@@ -453,16 +453,20 @@ today — 148 files):
 
 ```text
 assets_cooked/zaria-01/
-  manifest.ron      the contract (format_version: 37)
+  manifest.ron      the contract (format_version: 38)
   layers/           plan1.png 2240×700, plan2.png 960×600, plan3.png 960×475
   sheets/           sprite-sheet PNGs, keyed by the seq= stem, shared across states
   hud/              the authored belt: energia.png, cyfryd.png, tools.png, …
-  unclaimed/        24 PNGs — the level's own art that nothing in the level asks for
+  screens/          24 PNGs — the art the level's OWN `.MNU` screens name
   title/title.png   the level's green card, 320×200, one baked still
   music/            zaria.mod + death.mod — bytes verbatim
   sounds/           27 WAV — bytes verbatim
   films/            zaria1.is + koniec.is — bytes verbatim
 ```
+
+(ZARIA.01 is drawn clean: every unasked picture its block carries is
+claimed by one of its own screens. A bundle like SADES.06 additionally
+carries `unclaimed/` — the 27 pictures NO record names at all.)
 
 The manifest (`crates/ll_cook/src/manifest.rs`) describes what the
 renderer needs to draw the scene, not the legacy pipeline that produced
@@ -488,8 +492,8 @@ Version 36 added the two halves of "cook what the game holds"
   because "a record names this" and "nothing names this" are different
   facts, and that difference is exactly what a later version reads. The
   later version is here: `ll_game::level_screens` draws each level's
-  pause plate, back-to-menu ask and help pages from this section
-  (2026-12-03, docs/JOURNAL.md).
+  pause plate, back-to-menu ask and help pages from what version 38
+  then split this section into.
 - `tunes:` and the `boot`/`credits` film roles — media of no level, in
   the second kind of bundle: `screens/` (`crates/ll_cook/src/screens.rs`),
   which has no descriptor, no world and no `gameplay`, and names itself
@@ -701,12 +705,24 @@ engine work.
   also why the IS codec's audio clock stays intact. Which original each
   verbatim byte is — path in the original game, size, SHA-256 — is
   recorded in `docs/provenance.md`, not restated here.
+
+Version 38 sorted that first section by the level's OWN screen lines
+(2026-12-03, asked: "unclaimed now seems be misleading name for dir"):
+measured over the shipped blocks, of the 390 carried pictures 321 are
+named by a `.MNU` record — the plate, the ask's words, the pointer, the
+help pages — and only 69 are named by nothing. So the cook reads the
+`.MNU` records before that pass now, and the pass routes each picture
+by who claims it: the screen-named art stands in the bundle's `screens/`
+and is listed under `screens_art:` (read first by `ll_game::level_screens`);
+`unclaimed:` and `unclaimed/` keep only the pictures NO record names.
+Same bakers, same PNGs — one carried fact sorted honestly
+(`crates/ll_cook/src/unplaced.rs`, docs/JOURNAL.md).
 - **Warn is a fallback, never decoration** (`crates/ll_cook/src/lib.rs`):
   every degraded path — a record the level names that the trees do not
   hold — logs at `warn`. A clean cook has no warn lines; `scripts/accept.sh`
   checks exactly that. A missing film or title card is a warning, not a
   failure: the level still cooks, and the game frames it with nothing.
-  The other side of the same line (`unclaimed.rs`, 2026-12-03): an art
+  The other side of the same line (`unplaced.rs`, 2026-12-03): an art
   hole in a record **nothing asked for** is said at `debug`, not `warn`.
   The clean-cook law answers a level that was asked for something it does
   not hold, and nothing asked for the unasked art; letting it shout would

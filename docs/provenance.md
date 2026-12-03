@@ -71,7 +71,7 @@ descriptors and 4 index blocks of `LEVELDES` (§The text layer).
 
 | Kind | Read as | Where it ends up |
 |---|---|---|
-| `.SEQ`, `.PCM`, `.PCX` | geometry + palette, resolved at cook time | one PNG per element: `layers/`, `sheets/`, `hud/`, `title/`, the unasked art of a level in `unclaimed/`, the game's own screens in `screens/sheets/` |
+| `.SEQ`, `.PCM`, `.PCX` | geometry + palette, resolved at cook time | one PNG per element: `layers/`, `sheets/`, `hud/`, `title/`, the art of a level's own screens in `screens/`, the unasked art no record names in `unclaimed/`, the game's own screens in `screens/sheets/` |
 | `.WAV` | verbatim | `sounds/` of every level that names it — all 269 are named by at least one level (measured 2026-12-03) |
 | `.MOD` | verbatim | `music/` — 21 of the 22: thirteen level tunes by `muzyka=`, eight per-chapter lost-life tunes by `assets_cooked/bake_laws.ron`, `MAPKA.MOD` and `LOOSER.MOD` by the screens bundle |
 | `.DES`, `.MOV`, `.PLT`, `.BLK`, `.PAL`, `.LST`, `.GRP` | law and text | the level's layers, objects, state timelines, ground, walls, HUD, sound list and palette in its `manifest.ron` — never carried as bytes, always as the numbers they state |
@@ -239,7 +239,7 @@ against them, not a parallel measurement. The picture half stands pinned
 as before: every picture a level's own `.MNU` screens name is in that
 level's bundle (`the_level_carries_every_picture_its_own_screens_name`).
 
-### `unclaimed/` — a level's art that its own records never ask for
+### `unclaimed/` and `screens/` — a level's art its records never place
 
 The level blocks hold **1,147 picture records that no descriptor, script or
 placement list names by**: the interface art every chapter block repeats
@@ -251,12 +251,27 @@ art those particular levels never place (9.53 MB), plus KADMAR2's
 
 Most of that is already in the bundle under a name the class asks by: a
 level places `KAMIEN` and its art is `K1.SEQ`, so the bundle's `sheets/`
-already holds `kamien_k1`. The new pass takes what no such name stands for
-— 390 sheets across the thirteen bundles — and bakes it into
-`unclaimed/<leaf>_<stem>.png`, listed in `manifest.unclaimed`. Separate
-from `sheets` on purpose: "a record names this" and "nothing names this"
-are different facts, and that difference is what a later version reads.
-Nothing looks them up yet; carrying them is the point.
+already holds `kamien_k1`. The pass takes what no such name stands for
+— 390 sheets across the thirteen bundles — and bakes it the same way as
+every other sheet, then sorts it by **who does name it**, because the
+level's own `.MNU` screens do name most of it:
+
+- `screens/<leaf>_<stem>.png`, listed in `manifest.screens_art` — the
+  pictures a `.MNU` line of this block names (`file=`/`value=` for the
+  plate, the ask's words, the pointer, the help pages): 321 of the 390.
+  These are claimed by the level, by its screens; `ll_game::level_screens`
+  draws the pause plate, the back-to-menu ask and the help board from them;
+- `unclaimed/<leaf>_<stem>.png`, listed in `manifest.unclaimed` — the 69
+  pictures NO record names at all (SADES.06's `POCISK_*`, TUNGA2.12's
+  `GRABOBJ_*`, KADMAR2's `M##.PCX`). Nothing looks them up; carrying
+  them is the point.
+
+The split was drawn by the records, not measured by us — the cook reads
+the `.MNU` lines before the pass and routes each picture by its own
+words (asked 2026-12-03: "unclaimed now seems be misleading name for
+dir"). Split from `sheets` on purpose either way: "a placement names
+this", "a screen names this" and "nothing names this" are three
+different facts, and the difference is what a later version reads.
 
 The original keeps the interface art **inside every level** rather than in
 one shared archive, so every bundle carries its own copy of `PAUZA` and the

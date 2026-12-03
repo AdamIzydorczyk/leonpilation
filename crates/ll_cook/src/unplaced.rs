@@ -1,28 +1,34 @@
-//! The pictures a level's own containers carry that nothing in the level
-//! names — the second half of "cook what the game holds".
+//! The pictures a level's own containers carry that no placement of the
+//! level draws — the second half of "cook what the game holds".
 //!
 //! Measured record by record across every block on 2026-12-03, at the
 //! user's ask ("cook EVERY asset in game, used and non used"): the level
 //! blocks hold picture records their own descriptors, scripts and
-//! placement lists never ask by. Two kinds, and both are the shipped
-//! data's own holdings:
+//! placement lists never ask by. The same day's `.MNU` screens turned
+//! out to name most of them, so the pass sorts its pictures into the
+//! two honest answers the records themselves draw (asked 2026-12-03:
+//! "unclaimed now seems be misleading name for dir"):
 //!
-//! - the interface art every chapter block repeats inside itself —
-//!   `PAUZA.SEQ` (the pause word, thirty frames of it), `TAK`/`NIE`,
-//!   `POWROT`, `NEXT`/`PREV`, `MOUSE.SEQ` (the pointer), the `POMOC##`
-//!   help words, the `ANIM0x` frames and the `BACK.PCX` island. The
-//!   original ships them per level, so each level's bundle carries its
-//!   own copy of them: a pause screen drawn faithfully is drawn from the
-//!   level's art, which is where the original kept it;
-//! - the art of animals, projectiles and pickups the shipped levels never
-//!   place — SADES.06's `POCISK_*` cannon and arrow art, TUNGA2.12's
-//!   `GRABOBJ_*` pickups, KADMAR2's `M##.PCX` pictures.
+//! - the pictures the level's own SCREEN records name by — `PAUZA.SEQ`
+//!   (the pause plate), `TAK`/`NIE`/`POWROT`, `NEXT`/`PREV`,
+//!   `MOUSE.SEQ` (the pointer), the `POMOC##` help words, the `ANIM0x`
+//!   frames and the `BACK.PCX` plate. The original ships them per level,
+//!   so each level's bundle carries its own copy of them — a pause
+//!   screen drawn faithfully is drawn from the level's art, which is
+//!   where the original kept it. These are CLAIMED, by the level's
+//!   screens: they stand in the bundle's `screens/` and are listed
+//!   under [`Manifest::screens_art`], which is what
+//!   `ll_game::level_screens` draws from;
+//! - the pictures NO record names at all — SADES.06's `POCISK_*` cannon
+//!   and arrow art, TUNGA2.12's `GRABOBJ_*` pickups, KADMAR2's
+//!   `M##.PCX`. Only these stay under [`Manifest::unclaimed`], a name
+//!   that now says exactly what they are: nothing asks for them.
 //!
-//! They are baked by the same packers into the same PNG form and listed
-//! under [`Manifest::unclaimed`] — a separate list because "a record
-//! names this" and "nothing names this" are different facts, and that
-//! difference is exactly what a later version reads — and it is here:
-//! the level's own `.MNU` screens, `ll_game::level_screens` (2026-12-03).
+//! Both kinds are baked by the same packers into the same PNG form —
+//! "a screen's record names this" and "nothing names this" are the two
+//! facts, and the lists are the split's. The screen half is read off
+//! [`Manifest::screens`] itself, which the pipeline copies into the
+//! manifest before this pass runs.
 //!
 //! Not here: any record a sheet already stands for — the names the
 //! level's own passes baked are collected first and passed over, which
@@ -59,9 +65,11 @@ struct Found<'a> {
     bytes: &'a [u8],
 }
 
-/// Bake every unclaimed picture of one level's two blocks into its
-/// bundle. The count is returned for the cook's summary, which is what
-/// the accept recipes read.
+/// Bake every unplaced picture of one level's two blocks into its
+/// bundle, routing each by who claims it: the level's own screen
+/// records (`screens/`, [`Manifest::screens_art`]) or nothing
+/// (`unclaimed/`, [`Manifest::unclaimed`]). Both counts are returned
+/// for the cook's summary, which is what the accept recipes read.
 pub(crate) fn bake(
     opts: &CookOptions<'_>,
     level_dir: &Path,
@@ -69,8 +77,21 @@ pub(crate) fn bake(
     anim_cd: &Container<'_>,
     palette: &pal::Palette,
     manifest: &mut Manifest,
-) -> Result<usize, CookError> {
+) -> Result<(usize, usize), CookError> {
     let named = named_names(manifest);
+    // Which names the level's OWN `.MNU` records ask by — the split the
+    // records themselves draw (asked: "unclaimed now seems be misleading
+    // name for dir"). A picture a screen line names is claimed by the
+    // level, so it stands with the screens, not in `unclaimed`.
+    let claimed_by_screens: BTreeSet<String> = manifest
+        .screens
+        .iter()
+        .flat_map(|s| s.entries.iter())
+        .flat_map(|e| e.file.iter().chain(e.value.iter()))
+        .filter_map(|f| f.rsplit_once('.'))
+        .filter(|(_, ext)| PICTURES.contains(&ext.to_ascii_lowercase().as_str()))
+        .map(|(stem, _)| stem.to_ascii_lowercase())
+        .collect();
     let mut found: Vec<Found<'_>> = Vec::new();
     if let Some(block) = etapy_cd.find(opts.level).and_then(|slot| etapy_cd.block(slot).ok()) {
         collect(etapy_cd, &block, None, &mut found);
@@ -92,7 +113,7 @@ pub(crate) fn bake(
     }
 
     let pal = pal_rgb(palette);
-    let mut baked = 0;
+    let (mut screens_art, mut unclaimed) = (0, 0);
     for item in found {
         // The name a sheet for this record would carry: an `ETAPY`
         // picture by its stem, an `ANIMACJE` one by leaf and stem —
@@ -110,11 +131,13 @@ pub(crate) fn bake(
         if named.contains(&stem) || named.contains(&sheet_name) {
             continue;
         }
-        if draw(opts, level_dir, &sheet_name, &item, &pal, manifest)?.is_some() {
-            baked += 1;
+        match draw(opts, level_dir, &sheet_name, &item, &pal, &claimed_by_screens, manifest)? {
+            Some(true) => screens_art += 1,
+            Some(false) => unclaimed += 1,
+            None => {}
         }
     }
-    Ok(baked)
+    Ok((screens_art, unclaimed))
 }
 
 /// Every name the level's own passes already stand for, so this pass
@@ -147,24 +170,28 @@ fn collect<'a>(container: &'a Container<'a>, slots: &[Slot], leaf: Option<String
     }
 }
 
-/// Draw one record, write its PNG and list its sheet. `None` when it is
-/// not a picture this reader can draw — the record is there, it holds no
-/// canvas, and the answer is the same as everywhere an art hole is met:
-/// the picture is not invented.
+/// Draw one record, write its PNG and list its sheet — under the
+/// screens when the level's own screen records name it, under
+/// `unclaimed` when nothing does. `Some(true)` when a screen claimed
+/// it, `Some(false)` when nothing did, `None` when it is not a
+/// picture this reader can draw — the record is there, it holds no
+/// canvas, and the answer is the same as everywhere an art hole is
+/// met: the picture is not invented.
 fn draw(
     opts: &CookOptions<'_>,
     level_dir: &Path,
     sheet_name: &str,
     item: &Found<'_>,
     pal: &[[u8; 3]],
+    claimed_by_screens: &BTreeSet<String>,
     manifest: &mut Manifest,
-) -> Result<Option<()>, CookError> {
+) -> Result<Option<bool>, CookError> {
     let ext = item.name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
     let drawn = match ext.as_str() {
         "seq" => match seq::SeqBlob::parse(item.bytes) {
             Ok(blob) => pictures::seq_strip(&blob, &item.name, pal).map(Some),
             Err(e) => {
-                log::debug!("{}: unclaimed {} is not a readable .SEQ ({e})", opts.level, item.name);
+                log::debug!("{}: unplaced {} is not a readable .SEQ ({e})", opts.level, item.name);
                 Ok(None)
             }
         },
@@ -174,7 +201,7 @@ fn draw(
                 Ok(Some(pictures::whole(img.width, img.height, bake_rgba(&img.indices, None, &own))))
             }
             Err(e) => {
-                log::debug!("{}: unclaimed {} is not a readable .PCX ({e})", opts.level, item.name);
+                log::debug!("{}: unplaced {} is not a readable .PCX ({e})", opts.level, item.name);
                 Ok(None)
             }
         },
@@ -185,23 +212,28 @@ fn draw(
                 bake_rgba(&layer.indices, Some(&layer.painted), pal),
             ))),
             Err(e) => {
-                log::debug!("{}: unclaimed {} is not a readable .PCM ({e})", opts.level, item.name);
+                log::debug!("{}: unplaced {} is not a readable .PCM ({e})", opts.level, item.name);
                 Ok(None)
             }
         },
     }?;
     let pane: Option<Drawn> = drawn.filter(|p| p.w > 0 && p.h > 0 && !p.frames.is_empty());
     let Some(pane) = pane else {
-        log::debug!("{}: unclaimed {} draws nothing", opts.level, item.name);
+        log::debug!("{}: unplaced {} draws nothing", opts.level, item.name);
         return Ok(None);
     };
-    let rel = format!("unclaimed/{sheet_name}.png");
+    let (dir, into, claimed) = if claimed_by_screens.contains(sheet_name) {
+        ("screens", &mut manifest.screens_art, true)
+    } else {
+        ("unclaimed", &mut manifest.unclaimed, false)
+    };
+    let rel = format!("{dir}/{sheet_name}.png");
     write_png(&level_dir.join(&rel), pane.w, pane.h, &pane.rgba)?;
-    manifest.unclaimed.push(SpriteSheet {
+    into.push(SpriteSheet {
         name: sheet_name.to_owned(),
         png: rel,
         size: SizeU32 { w: pane.w as u32, h: pane.h as u32 },
         frames: pane.frames,
     });
-    Ok(Some(()))
+    Ok(Some(claimed))
 }

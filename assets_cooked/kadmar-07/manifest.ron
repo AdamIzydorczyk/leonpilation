@@ -1,5 +1,5 @@
 (
-    format_version: 37,
+    format_version: 38,
     level: (
         name: "KADMAR.07",
         world_size: (
@@ -50193,8 +50193,170 @@
     )),
     unclaimed: [
         (
+            name: "schody_schody05",
+            png: "unclaimed/schody_schody05.png",
+            size: (
+                w: 8,
+                h: 23,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 8,
+                    h: 23,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "schody_schody04",
+            png: "unclaimed/schody_schody04.png",
+            size: (
+                w: 12,
+                h: 19,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 12,
+                    h: 19,
+                    anchor: (
+                        x: 10,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 10,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "schody_schody06",
+            png: "unclaimed/schody_schody06.png",
+            size: (
+                w: 12,
+                h: 25,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 12,
+                    h: 25,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "ninja_uj06",
+            png: "unclaimed/ninja_uj06.png",
+            size: (
+                w: 208,
+                h: 54,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 60,
+                    h: 36,
+                    anchor: (
+                        x: 33,
+                        y: 29,
+                    ),
+                    source_anchor: (
+                        x: 33,
+                        y: 29,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 60,
+                    y: 0,
+                    w: 50,
+                    h: 48,
+                    anchor: (
+                        x: 39,
+                        y: 30,
+                    ),
+                    source_anchor: (
+                        x: 39,
+                        y: 30,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 110,
+                    y: 0,
+                    w: 38,
+                    h: 54,
+                    anchor: (
+                        x: 45,
+                        y: 17,
+                    ),
+                    source_anchor: (
+                        x: 45,
+                        y: 17,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 148,
+                    y: 0,
+                    w: 24,
+                    h: 47,
+                    anchor: (
+                        x: 45,
+                        y: 11,
+                    ),
+                    source_anchor: (
+                        x: 45,
+                        y: 11,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 172,
+                    y: 0,
+                    w: 36,
+                    h: 51,
+                    anchor: (
+                        x: 47,
+                        y: 14,
+                    ),
+                    source_anchor: (
+                        x: 47,
+                        y: 14,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+    ],
+    screens_art: [
+        (
             name: "pomoc00",
-            png: "unclaimed/pomoc00.png",
+            png: "screens/pomoc00.png",
             size: (
                 w: 116,
                 h: 30,
@@ -50219,7 +50381,7 @@
         ),
         (
             name: "tak",
-            png: "unclaimed/tak.png",
+            png: "screens/tak.png",
             size: (
                 w: 134,
                 h: 38,
@@ -50259,7 +50421,7 @@
         ),
         (
             name: "next",
-            png: "unclaimed/next.png",
+            png: "screens/next.png",
             size: (
                 w: 34,
                 h: 17,
@@ -50299,7 +50461,7 @@
         ),
         (
             name: "pauza",
-            png: "unclaimed/pauza.png",
+            png: "screens/pauza.png",
             size: (
                 w: 4840,
                 h: 62,
@@ -50924,7 +51086,7 @@
         ),
         (
             name: "pomoc06",
-            png: "unclaimed/pomoc06.png",
+            png: "screens/pomoc06.png",
             size: (
                 w: 122,
                 h: 19,
@@ -50949,7 +51111,7 @@
         ),
         (
             name: "pomoc22",
-            png: "unclaimed/pomoc22.png",
+            png: "screens/pomoc22.png",
             size: (
                 w: 74,
                 h: 48,
@@ -50974,7 +51136,7 @@
         ),
         (
             name: "pomoc10",
-            png: "unclaimed/pomoc10.png",
+            png: "screens/pomoc10.png",
             size: (
                 w: 76,
                 h: 34,
@@ -50999,7 +51161,7 @@
         ),
         (
             name: "pomoc20",
-            png: "unclaimed/pomoc20.png",
+            png: "screens/pomoc20.png",
             size: (
                 w: 38,
                 h: 49,
@@ -51024,7 +51186,7 @@
         ),
         (
             name: "pomoc02",
-            png: "unclaimed/pomoc02.png",
+            png: "screens/pomoc02.png",
             size: (
                 w: 74,
                 h: 33,
@@ -51049,7 +51211,7 @@
         ),
         (
             name: "back",
-            png: "unclaimed/back.png",
+            png: "screens/back.png",
             size: (
                 w: 320,
                 h: 200,
@@ -51074,7 +51236,7 @@
         ),
         (
             name: "anim01",
-            png: "unclaimed/anim01.png",
+            png: "screens/anim01.png",
             size: (
                 w: 576,
                 h: 32,
@@ -51534,7 +51696,7 @@
         ),
         (
             name: "pomoc16",
-            png: "unclaimed/pomoc16.png",
+            png: "screens/pomoc16.png",
             size: (
                 w: 48,
                 h: 48,
@@ -51559,7 +51721,7 @@
         ),
         (
             name: "anim03",
-            png: "unclaimed/anim03.png",
+            png: "screens/anim03.png",
             size: (
                 w: 192,
                 h: 59,
@@ -51689,7 +51851,7 @@
         ),
         (
             name: "prev",
-            png: "unclaimed/prev.png",
+            png: "screens/prev.png",
             size: (
                 w: 34,
                 h: 17,
@@ -51729,7 +51891,7 @@
         ),
         (
             name: "pomoc18",
-            png: "unclaimed/pomoc18.png",
+            png: "screens/pomoc18.png",
             size: (
                 w: 40,
                 h: 51,
@@ -51754,7 +51916,7 @@
         ),
         (
             name: "pomoc08",
-            png: "unclaimed/pomoc08.png",
+            png: "screens/pomoc08.png",
             size: (
                 w: 66,
                 h: 18,
@@ -51779,7 +51941,7 @@
         ),
         (
             name: "nie",
-            png: "unclaimed/nie.png",
+            png: "screens/nie.png",
             size: (
                 w: 126,
                 h: 38,
@@ -51819,7 +51981,7 @@
         ),
         (
             name: "mouse",
-            png: "unclaimed/mouse.png",
+            png: "screens/mouse.png",
             size: (
                 w: 24,
                 h: 24,
@@ -51844,7 +52006,7 @@
         ),
         (
             name: "powrot",
-            png: "unclaimed/powrot.png",
+            png: "screens/powrot.png",
             size: (
                 w: 246,
                 h: 29,
@@ -51869,7 +52031,7 @@
         ),
         (
             name: "anim00",
-            png: "unclaimed/anim00.png",
+            png: "screens/anim00.png",
             size: (
                 w: 646,
                 h: 28,
@@ -52344,7 +52506,7 @@
         ),
         (
             name: "anim02",
-            png: "unclaimed/anim02.png",
+            png: "screens/anim02.png",
             size: (
                 w: 650,
                 h: 30,
@@ -52819,7 +52981,7 @@
         ),
         (
             name: "anim04",
-            png: "unclaimed/anim04.png",
+            png: "screens/anim04.png",
             size: (
                 w: 326,
                 h: 50,
@@ -52979,7 +53141,7 @@
         ),
         (
             name: "pomoc04",
-            png: "unclaimed/pomoc04.png",
+            png: "screens/pomoc04.png",
             size: (
                 w: 110,
                 h: 19,
@@ -53004,7 +53166,7 @@
         ),
         (
             name: "pomoc24",
-            png: "unclaimed/pomoc24.png",
+            png: "screens/pomoc24.png",
             size: (
                 w: 68,
                 h: 51,
@@ -53022,166 +53184,6 @@
                     source_anchor: (
                         x: -214,
                         y: -119,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "schody_schody05",
-            png: "unclaimed/schody_schody05.png",
-            size: (
-                w: 8,
-                h: 23,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 8,
-                    h: 23,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "schody_schody04",
-            png: "unclaimed/schody_schody04.png",
-            size: (
-                w: 12,
-                h: 19,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 12,
-                    h: 19,
-                    anchor: (
-                        x: 10,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 10,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "schody_schody06",
-            png: "unclaimed/schody_schody06.png",
-            size: (
-                w: 12,
-                h: 25,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 12,
-                    h: 25,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "ninja_uj06",
-            png: "unclaimed/ninja_uj06.png",
-            size: (
-                w: 208,
-                h: 54,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 60,
-                    h: 36,
-                    anchor: (
-                        x: 33,
-                        y: 29,
-                    ),
-                    source_anchor: (
-                        x: 33,
-                        y: 29,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 60,
-                    y: 0,
-                    w: 50,
-                    h: 48,
-                    anchor: (
-                        x: 39,
-                        y: 30,
-                    ),
-                    source_anchor: (
-                        x: 39,
-                        y: 30,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 110,
-                    y: 0,
-                    w: 38,
-                    h: 54,
-                    anchor: (
-                        x: 45,
-                        y: 17,
-                    ),
-                    source_anchor: (
-                        x: 45,
-                        y: 17,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 148,
-                    y: 0,
-                    w: 24,
-                    h: 47,
-                    anchor: (
-                        x: 45,
-                        y: 11,
-                    ),
-                    source_anchor: (
-                        x: 45,
-                        y: 11,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 172,
-                    y: 0,
-                    w: 36,
-                    h: 51,
-                    anchor: (
-                        x: 47,
-                        y: 14,
-                    ),
-                    source_anchor: (
-                        x: 47,
-                        y: 14,
                     ),
                     water_line: None,
                 ),

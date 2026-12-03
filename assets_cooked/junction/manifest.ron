@@ -1,5 +1,5 @@
 (
-    format_version: 37,
+    format_version: 38,
     level: (
         name: "JUNCTION",
         world_size: (
@@ -2181,10 +2181,11 @@
         name: "junction",
         png: "title/title.png",
     )),
-    unclaimed: [
+    unclaimed: [],
+    screens_art: [
         (
             name: "pomoc00",
-            png: "unclaimed/pomoc00.png",
+            png: "screens/pomoc00.png",
             size: (
                 w: 116,
                 h: 30,
@@ -2209,7 +2210,7 @@
         ),
         (
             name: "tak",
-            png: "unclaimed/tak.png",
+            png: "screens/tak.png",
             size: (
                 w: 134,
                 h: 38,
@@ -2249,7 +2250,7 @@
         ),
         (
             name: "pomoc32",
-            png: "unclaimed/pomoc32.png",
+            png: "screens/pomoc32.png",
             size: (
                 w: 50,
                 h: 52,
@@ -2274,7 +2275,7 @@
         ),
         (
             name: "next",
-            png: "unclaimed/next.png",
+            png: "screens/next.png",
             size: (
                 w: 34,
                 h: 17,
@@ -2314,7 +2315,7 @@
         ),
         (
             name: "pauza",
-            png: "unclaimed/pauza.png",
+            png: "screens/pauza.png",
             size: (
                 w: 4840,
                 h: 62,
@@ -2939,7 +2940,7 @@
         ),
         (
             name: "pomoc06",
-            png: "unclaimed/pomoc06.png",
+            png: "screens/pomoc06.png",
             size: (
                 w: 122,
                 h: 19,
@@ -2964,7 +2965,7 @@
         ),
         (
             name: "pomoc22",
-            png: "unclaimed/pomoc22.png",
+            png: "screens/pomoc22.png",
             size: (
                 w: 60,
                 h: 49,
@@ -2989,7 +2990,7 @@
         ),
         (
             name: "pomoc10",
-            png: "unclaimed/pomoc10.png",
+            png: "screens/pomoc10.png",
             size: (
                 w: 76,
                 h: 34,
@@ -3014,7 +3015,7 @@
         ),
         (
             name: "pomoc38",
-            png: "unclaimed/pomoc38.png",
+            png: "screens/pomoc38.png",
             size: (
                 w: 46,
                 h: 48,
@@ -3039,7 +3040,7 @@
         ),
         (
             name: "pomoc20",
-            png: "unclaimed/pomoc20.png",
+            png: "screens/pomoc20.png",
             size: (
                 w: 56,
                 h: 64,
@@ -3064,7 +3065,7 @@
         ),
         (
             name: "pomoc02",
-            png: "unclaimed/pomoc02.png",
+            png: "screens/pomoc02.png",
             size: (
                 w: 74,
                 h: 33,
@@ -3089,7 +3090,7 @@
         ),
         (
             name: "pomoc29",
-            png: "unclaimed/pomoc29.png",
+            png: "screens/pomoc29.png",
             size: (
                 w: 22,
                 h: 22,
@@ -3114,7 +3115,7 @@
         ),
         (
             name: "anim01",
-            png: "unclaimed/anim01.png",
+            png: "screens/anim01.png",
             size: (
                 w: 566,
                 h: 32,
@@ -3574,7 +3575,7 @@
         ),
         (
             name: "pomoc16",
-            png: "unclaimed/pomoc16.png",
+            png: "screens/pomoc16.png",
             size: (
                 w: 56,
                 h: 51,
@@ -3599,7 +3600,7 @@
         ),
         (
             name: "anim03",
-            png: "unclaimed/anim03.png",
+            png: "screens/anim03.png",
             size: (
                 w: 224,
                 h: 57,
@@ -3729,7 +3730,7 @@
         ),
         (
             name: "prev",
-            png: "unclaimed/prev.png",
+            png: "screens/prev.png",
             size: (
                 w: 34,
                 h: 17,
@@ -3769,7 +3770,7 @@
         ),
         (
             name: "pomoc28",
-            png: "unclaimed/pomoc28.png",
+            png: "screens/pomoc28.png",
             size: (
                 w: 22,
                 h: 22,
@@ -3794,7 +3795,7 @@
         ),
         (
             name: "pomoc18",
-            png: "unclaimed/pomoc18.png",
+            png: "screens/pomoc18.png",
             size: (
                 w: 56,
                 h: 66,
@@ -3819,7 +3820,7 @@
         ),
         (
             name: "pomoc08",
-            png: "unclaimed/pomoc08.png",
+            png: "screens/pomoc08.png",
             size: (
                 w: 66,
                 h: 18,
@@ -3844,7 +3845,7 @@
         ),
         (
             name: "pomoc34",
-            png: "unclaimed/pomoc34.png",
+            png: "screens/pomoc34.png",
             size: (
                 w: 68,
                 h: 49,
@@ -3869,7 +3870,7 @@
         ),
         (
             name: "pomoc30",
-            png: "unclaimed/pomoc30.png",
+            png: "screens/pomoc30.png",
             size: (
                 w: 22,
                 h: 14,
@@ -3894,7 +3895,7 @@
         ),
         (
             name: "nie",
-            png: "unclaimed/nie.png",
+            png: "screens/nie.png",
             size: (
                 w: 126,
                 h: 38,
@@ -3934,7 +3935,7 @@
         ),
         (
             name: "pomoc26",
-            png: "unclaimed/pomoc26.png",
+            png: "screens/pomoc26.png",
             size: (
                 w: 60,
                 h: 64,
@@ -3959,7 +3960,7 @@
         ),
         (
             name: "mouse",
-            png: "unclaimed/mouse.png",
+            png: "screens/mouse.png",
             size: (
                 w: 24,
                 h: 24,
@@ -3984,7 +3985,7 @@
         ),
         (
             name: "powrot",
-            png: "unclaimed/powrot.png",
+            png: "screens/powrot.png",
             size: (
                 w: 246,
                 h: 29,
@@ -4009,7 +4010,7 @@
         ),
         (
             name: "pomoc31",
-            png: "unclaimed/pomoc31.png",
+            png: "screens/pomoc31.png",
             size: (
                 w: 22,
                 h: 14,
@@ -4034,7 +4035,7 @@
         ),
         (
             name: "anim00",
-            png: "unclaimed/anim00.png",
+            png: "screens/anim00.png",
             size: (
                 w: 646,
                 h: 28,
@@ -4509,7 +4510,7 @@
         ),
         (
             name: "anim02",
-            png: "unclaimed/anim02.png",
+            png: "screens/anim02.png",
             size: (
                 w: 648,
                 h: 30,
@@ -4984,7 +4985,7 @@
         ),
         (
             name: "pomoc36",
-            png: "unclaimed/pomoc36.png",
+            png: "screens/pomoc36.png",
             size: (
                 w: 82,
                 h: 49,
@@ -5009,7 +5010,7 @@
         ),
         (
             name: "anim04",
-            png: "unclaimed/anim04.png",
+            png: "screens/anim04.png",
             size: (
                 w: 330,
                 h: 42,
@@ -5169,7 +5170,7 @@
         ),
         (
             name: "pomoc40",
-            png: "unclaimed/pomoc40.png",
+            png: "screens/pomoc40.png",
             size: (
                 w: 60,
                 h: 52,
@@ -5194,7 +5195,7 @@
         ),
         (
             name: "pomoc04",
-            png: "unclaimed/pomoc04.png",
+            png: "screens/pomoc04.png",
             size: (
                 w: 110,
                 h: 19,
@@ -5219,7 +5220,7 @@
         ),
         (
             name: "pomoc42",
-            png: "unclaimed/pomoc42.png",
+            png: "screens/pomoc42.png",
             size: (
                 w: 68,
                 h: 52,
@@ -5244,7 +5245,7 @@
         ),
         (
             name: "pomoc24",
-            png: "unclaimed/pomoc24.png",
+            png: "screens/pomoc24.png",
             size: (
                 w: 46,
                 h: 49,

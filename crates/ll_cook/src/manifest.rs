@@ -77,7 +77,18 @@ use serde::{Deserialize, Serialize};
 /// record of places, keys and named pictures, copied line for line. The
 /// `.MNU` records exist only in the HD twins (`data/original/hd/`), and
 /// 66 of them are there; none was read before this version.
-pub const FORMAT_VERSION: u32 = 37;
+/// 38: `manifest.screens_art` + the `screens/` directory — the split the
+/// screens themselves made of `unclaimed`. Measured over every shipped
+/// block on 2026-12-03 (asked: "unclaimed now seems be misleading name
+/// for dir"): of 392 carried pictures, 321 are named by a block's own
+/// `.MNU` lines — the plate, the ask's words, the help pages, the
+/// pointer — and only ~71 are named by nothing. A picture the level's
+/// screens name is CLAIMED by the level, by its screen records; the
+/// honest split is theirs, not ours: the screen-named art now stands in
+/// the bundle's `screens/` and is listed under [`Manifest::screens_art`],
+/// and `unclaimed` keeps only what no record names at all. Same bakers,
+/// same PNGs, one carried fact sorted by who asks for it.
+pub const FORMAT_VERSION: u32 = 38;
 
 /// How a level runs the engine's generic machines — the law a level authors
 /// about ITSELF (docs/archive/REFACTOR-PLAN.md P4). Until now these were engine
@@ -1014,28 +1025,35 @@ pub struct Manifest {
     /// block carries. A level that carries none is `None`.
     #[serde(default)]
     pub title: Option<TitleCard>,
-    /// The pictures this level's own containers carry that no record of
-    /// the level names. Two kinds, and both are the shipped data's own
-    /// holdings, measured record by record on 2026-12-03:
-    ///
-    /// - the interface art every level block repeats — `PAUZA.SEQ` (the
-    ///   pause screen), `TAK`/`NIE` (yes/no), `POWROT` (back),
-    ///   `MOUSE.SEQ` (the pointer), the `POMOC##` help words, the
-    ///   `ANIM0x` frames and the `BACK.PCX` plate. The original ships
-    ///   them inside every level's `ETAPY` block, so they belong to that
-    ///   level's copy, not to a shared archive;
-    /// - the art of animals, states and screens the shipped levels never
-    ///   place — `ANIMACJE` leaf records no `.MOV` and no placement list
-    ///   reaches, and pictures like KADMAR2's `M##.PCX`.
+    /// The pictures this level's own containers carry that NO RECORD of
+    /// the level names — neither a placement nor a screen line. Measured
+    /// record by record on 2026-12-03; since then the level's `.MNU`
+    /// records have claimed most of what was here (the interface art,
+    /// the pointer, the help plates), and that art now stands with the
+    /// screens that name it — see [`Manifest::screens_art`]. What stays
+    /// is the second kind: the art of animals, states and pickups the
+    /// shipped levels never place and no screen names — `ANIMACJE` leaf
+    /// records no `.MOV` and no placement list reaches, and pictures
+    /// like KADMAR2's `M##.PCX`.
     ///
     /// They are baked by the same bakers into the same PNG form and
     /// listed here rather than in [`Manifest::sheets`] because a sheet
     /// named by a record and a sheet named by nothing are not the same
-    /// fact, and the difference is what a later version reads: a pause
-    /// screen drawn from `unclaimed` is drawn from the level's own art —
-    /// which is exactly what `ll_game::level_screens` now does with them.
+    /// fact, and the difference is what a later version reads.
     #[serde(default)]
     pub unclaimed: Vec<SpriteSheet>,
+    /// The pictures the level's own SCREEN records name — the plate
+    /// (`PAUZA.SEQ`), the ask's words (`TAK`/`NIE`/`POWROT`), the
+    /// pointer (`MOUSE.SEQ`), the help words (`POMOC##`) and the plates
+    /// behind them (`BACK.PCX`, the `ANIM0x` frames). Named by the
+    /// `.MNU` lines copied under [`Manifest::screens`], so named by the
+    /// level and not unclaimed at all; sorted out of what `unclaimed`
+    /// used to carry when the screens were read (asked 2026-12-03:
+    /// "unclaimed now seems be misleading name for dir"). Baked the same
+    /// way, stood in the bundle's `screens/`, and read by
+    /// `ll_game::level_screens` as the level's own screen art.
+    #[serde(default)]
+    pub screens_art: Vec<SpriteSheet>,
     /// Music this bundle carries that is neither a level's own track
     /// ([`Manifest::music`]) nor the lost-life tune ([`Manifest::death_music`]).
     /// Today: the two tunes the SOUND archive holds for the game's own
@@ -1095,6 +1113,7 @@ impl Manifest {
             films: Vec::new(),
             title: None,
             unclaimed: Vec::new(),
+            screens_art: Vec::new(),
             tunes: Vec::new(),
             authored: Vec::new(),
             screens: Vec::new(),

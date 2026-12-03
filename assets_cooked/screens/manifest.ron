@@ -1,5 +1,5 @@
 (
-    format_version: 37,
+    format_version: 38,
     level: (
         name: "SCREENS",
         world_size: (
@@ -2566,6 +2566,7 @@
     ],
     title: None,
     unclaimed: [],
+    screens_art: [],
     tunes: [
         (
             name: "mapka",

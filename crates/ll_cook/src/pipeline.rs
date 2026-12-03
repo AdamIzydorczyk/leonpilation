@@ -18,7 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use crate::screens_def;
-use crate::unclaimed;
+use crate::unplaced;
 use ll_format::llrs::Container;
 use ll_format::{blk, des, is, modmusic, mov, pal, pcm, pcx, plt, seq, wav};
 
@@ -63,8 +63,11 @@ pub struct CookSummary {
     pub dir: PathBuf,
     pub layers: usize,
     pub sheets: usize,
-    /// The pictures the level's own blocks carry that no record names
-    /// (`unclaimed::bake`) — counted in the summary like every other pass.
+    /// The pictures the level's OWN screen records name (`unplaced::bake`,
+    /// routed to `screens/`) — counted in the summary like every other pass.
+    pub screens_art: usize,
+    /// The pictures the level's own blocks carry that NO record names
+    /// (`unplaced::bake`) — counted in the summary like every other pass.
     pub unclaimed: usize,
     pub animations: usize,
     pub objects: usize,
@@ -237,20 +240,26 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
         }
     }
 
-    // The pictures the level's own blocks carry that nothing in the level
-    // names — the interface art every chapter repeats inside itself and
-    // the art of animals the shipped levels never place. Carried, listed
-    // separately, and looked up by nothing today (unclaimed.rs).
-    summary.unclaimed = unclaimed::bake(opts, &level_dir, &etapy_cd, &anim_cd, &palette, &mut manifest)?;
-
     // The screens the block's own `.MNU` records define — the pause
     // plate, the back-to-menu ask, the help pages. They exist only in
     // the HD twins, and a record is not a picture: the lines are
     // carried, not drawn (screens_def.rs). `ETAPY` first: like its
     // interface art, the level's own copy of a screen is the one that
-    // is carried.
+    // is carried. Read BEFORE the carried-art pass below: the screen
+    // lines say which pictures the level claims, and that is the split
+    // that pass routes by.
     summary.screens = screens_def::bake(&etapy_hd, opts.level, "ETAPY (HD)", opts.level, &mut manifest)?;
     summary.screens += screens_def::bake(&anim_hd, opts.level, "ANIMACJE (HD)", opts.level, &mut manifest)?;
+
+    // The pictures the level's own blocks carry that no placement
+    // draws: the interface art every chapter repeats inside itself —
+    // now routed to the bundle's `screens/`, claimed by the screen
+    // lines above — and the art of animals the shipped levels never
+    // place, which nothing claims and stays under `unclaimed`
+    // (unplaced.rs).
+    let (screens_art, unclaimed) = unplaced::bake(opts, &level_dir, &etapy_cd, &anim_cd, &palette, &mut manifest)?;
+    summary.screens_art = screens_art;
+    summary.unclaimed = unclaimed;
 
     let ron = ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default())
         .map_err(|e| CookError::Format { what: "manifest".into(), message: e.to_string() })?;

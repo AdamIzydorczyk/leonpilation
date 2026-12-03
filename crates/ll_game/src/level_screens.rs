@@ -1,7 +1,7 @@
 //! What the LEVEL shows about itself: the pause plate, the back-to-menu
 //! ask, and the help board — the screens every level's own `.MNU`
 //! records define, carried by that bundle's `manifest.screens` and drawn
-//! from the pictures it carries in `unclaimed/` (asked 2026-12-03:
+//! from the pictures it carries in `screens/` (asked 2026-12-03:
 //! "during play level on press F1 should appears pomoc/help board …
 //! on press P should appears animated red pause title and game should
 //! stop, on press esc should appears yellow titles with question that
@@ -182,13 +182,15 @@ fn stem(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |(s, _)| s)
 }
 
-/// The sheet a screen name names: an `unclaimed/` picture first —
-/// that is where the cook carried everything the screens name, and the
-/// test `the_level_carries_every_picture_its_own_screens_name` holds
-/// it for every block — then one of the level's own sheets. A name
-/// that matches neither but matches a LAYER is the whole plane, read
-/// as one frame: junction's `background=junction.pcx` (the module doc
-/// says so). `None` when the bundle carries no such picture, which the
+/// The sheet a screen name names: a `screens_art` picture first —
+/// the cook sorted the screens' own art there from the records'
+/// `file=`/`value=` lines, and the test
+/// `the_level_carries_every_picture_its_own_screens_name` holds it for
+/// every block — then anything else the bundle carries (a picture no
+/// record names, one of the level's own sheets). A name that matches
+/// none of those but matches a LAYER is the whole plane, read as one
+/// frame: junction's `background=junction.pcx` (the module doc says
+/// so). `None` when the bundle carries no such picture, which the
 /// composer says out loud.
 enum Found {
     Sheet(ll_cook::manifest::SpriteSheet),
@@ -196,7 +198,9 @@ enum Found {
 }
 
 fn picture_named(manifest: &Manifest, name: &str) -> Option<Found> {
-    if let Some(s) = manifest.unclaimed.iter().chain(&manifest.sheets).find(|s| s.name == name) {
+    let listed =
+        manifest.screens_art.iter().chain(&manifest.unclaimed).chain(&manifest.sheets).find(|s| s.name == name);
+    if let Some(s) = listed {
         return Some(Found::Sheet(s.clone()));
     }
     manifest.layers.iter().find(|l| l.name == name).map(|l| Found::Plane(l.clone()))
@@ -503,7 +507,13 @@ impl ScreenShow {
     ) -> Vec<Sprite> {
         let (kx, ky) = (camera.view_width / BACK_W as f32, camera.view_height / BACK_H as f32);
         let texture = |name: &str| {
-            level.layers.get(name).or_else(|| level.unclaimed.get(name)).or_else(|| level.sheets.get(name)).copied()
+            level
+                .screens_art
+                .get(name)
+                .or_else(|| level.unclaimed.get(name))
+                .or_else(|| level.sheets.get(name))
+                .or_else(|| level.layers.get(name))
+                .copied()
         };
         let mut sprites = Vec::new();
         let mut push = |p: &Picture, frame: usize| {

@@ -592,8 +592,9 @@ How the chain is entered and walked, end to end:
   ask INSTEAD of the leaving word (asked 2026-12-03; a bundle whose
   records carry no such screen keeps the old word, and says so). The
   screens are the level's, wholly: composed from that bundle's
-  `manifest.screens` and its `unclaimed/` art by the same frame-local
-  placement law as every other picture here — no measured constants —
+  `manifest.screens` and its `screens/` art (`manifest.screens_art`) by
+  the same frame-local placement law as every other picture here — no
+  measured constants —
   and answered by one table (`level_screens::asked_by`) read off the
   records' own `key=` lines, which composition checks line by line
   against it. The ask INTERACTIVE, as its own record draws it (the

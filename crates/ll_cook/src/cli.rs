@@ -150,11 +150,12 @@ fn cook_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path, level: 
     let summary = pipeline::run(&pipeline::CookOptions { data, originals, reference, out, level, laws: &laws })
         .map_err(|e| anyhow::anyhow!("{e:#}"))?;
     println!(
-        "cooked {} (layers={} sheets={} unclaimed={} screens={} animations={} objects={} polylines={} regions={} \
+        "cooked {} (layers={} sheets={} screens_art={} unclaimed={} screens={} animations={} objects={} polylines={} regions={} \
          walls={} sounds={})",
         summary.dir.display(),
         summary.layers,
         summary.sheets,
+        summary.screens_art,
         summary.unclaimed,
         summary.screens,
         summary.animations,

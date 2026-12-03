@@ -1,5 +1,5 @@
 (
-    format_version: 37,
+    format_version: 38,
     level: (
         name: "RAN.01",
         world_size: (
@@ -43777,8 +43777,340 @@
     )),
     unclaimed: [
         (
+            name: "piorun3",
+            png: "unclaimed/piorun3.png",
+            size: (
+                w: 320,
+                h: 200,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 320,
+                    h: 200,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "piorun2",
+            png: "unclaimed/piorun2.png",
+            size: (
+                w: 320,
+                h: 200,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 320,
+                    h: 200,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "piorun5",
+            png: "unclaimed/piorun5.png",
+            size: (
+                w: 320,
+                h: 200,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 320,
+                    h: 200,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "piorun4",
+            png: "unclaimed/piorun4.png",
+            size: (
+                w: 320,
+                h: 200,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 320,
+                    h: 200,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "piorun1",
+            png: "unclaimed/piorun1.png",
+            size: (
+                w: 320,
+                h: 200,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 320,
+                    h: 200,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "piorun0",
+            png: "unclaimed/piorun0.png",
+            size: (
+                w: 960,
+                h: 400,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 960,
+                    h: 400,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pocisk_granat",
+            png: "unclaimed/pocisk_granat.png",
+            size: (
+                w: 8,
+                h: 22,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 8,
+                    h: 22,
+                    anchor: (
+                        x: 3,
+                        y: 20,
+                    ),
+                    source_anchor: (
+                        x: 3,
+                        y: 20,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pocisk_wybuch",
+            png: "unclaimed/pocisk_wybuch.png",
+            size: (
+                w: 542,
+                h: 97,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 30,
+                    h: 31,
+                    anchor: (
+                        x: 14,
+                        y: 15,
+                    ),
+                    source_anchor: (
+                        x: 14,
+                        y: 15,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 30,
+                    y: 0,
+                    w: 18,
+                    h: 18,
+                    anchor: (
+                        x: 7,
+                        y: 8,
+                    ),
+                    source_anchor: (
+                        x: 7,
+                        y: 8,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 48,
+                    y: 0,
+                    w: 50,
+                    h: 41,
+                    anchor: (
+                        x: 20,
+                        y: 25,
+                    ),
+                    source_anchor: (
+                        x: 20,
+                        y: 25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 98,
+                    y: 0,
+                    w: 90,
+                    h: 75,
+                    anchor: (
+                        x: 45,
+                        y: 45,
+                    ),
+                    source_anchor: (
+                        x: 45,
+                        y: 45,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 188,
+                    y: 0,
+                    w: 112,
+                    h: 97,
+                    anchor: (
+                        x: 51,
+                        y: 56,
+                    ),
+                    source_anchor: (
+                        x: 51,
+                        y: 56,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 300,
+                    y: 0,
+                    w: 72,
+                    h: 66,
+                    anchor: (
+                        x: 31,
+                        y: 36,
+                    ),
+                    source_anchor: (
+                        x: 31,
+                        y: 36,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 372,
+                    y: 0,
+                    w: 86,
+                    h: 72,
+                    anchor: (
+                        x: 39,
+                        y: 41,
+                    ),
+                    source_anchor: (
+                        x: 39,
+                        y: 41,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 458,
+                    y: 0,
+                    w: 84,
+                    h: 76,
+                    anchor: (
+                        x: 37,
+                        y: 43,
+                    ),
+                    source_anchor: (
+                        x: 37,
+                        y: 43,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "bal_ran_uj11a",
+            png: "unclaimed/bal_ran_uj11a.png",
+            size: (
+                w: 62,
+                h: 206,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 62,
+                    h: 206,
+                    anchor: (
+                        x: 13,
+                        y: 102,
+                    ),
+                    source_anchor: (
+                        x: 13,
+                        y: 102,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+    ],
+    screens_art: [
+        (
             name: "pomoc00",
-            png: "unclaimed/pomoc00.png",
+            png: "screens/pomoc00.png",
             size: (
                 w: 116,
                 h: 30,
@@ -43803,7 +44135,7 @@
         ),
         (
             name: "tak",
-            png: "unclaimed/tak.png",
+            png: "screens/tak.png",
             size: (
                 w: 134,
                 h: 38,
@@ -43842,33 +44174,8 @@
             ],
         ),
         (
-            name: "piorun3",
-            png: "unclaimed/piorun3.png",
-            size: (
-                w: 320,
-                h: 200,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 320,
-                    h: 200,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
             name: "pauza",
-            png: "unclaimed/pauza.png",
+            png: "screens/pauza.png",
             size: (
                 w: 4840,
                 h: 62,
@@ -44493,7 +44800,7 @@
         ),
         (
             name: "pomoc06",
-            png: "unclaimed/pomoc06.png",
+            png: "screens/pomoc06.png",
             size: (
                 w: 122,
                 h: 19,
@@ -44517,33 +44824,8 @@
             ],
         ),
         (
-            name: "piorun2",
-            png: "unclaimed/piorun2.png",
-            size: (
-                w: 320,
-                h: 200,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 320,
-                    h: 200,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
             name: "pomoc10",
-            png: "unclaimed/pomoc10.png",
+            png: "screens/pomoc10.png",
             size: (
                 w: 76,
                 h: 32,
@@ -44568,7 +44850,7 @@
         ),
         (
             name: "pomoc02",
-            png: "unclaimed/pomoc02.png",
+            png: "screens/pomoc02.png",
             size: (
                 w: 74,
                 h: 32,
@@ -44593,32 +44875,7 @@
         ),
         (
             name: "back",
-            png: "unclaimed/back.png",
-            size: (
-                w: 320,
-                h: 200,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 320,
-                    h: 200,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "piorun5",
-            png: "unclaimed/piorun5.png",
+            png: "screens/back.png",
             size: (
                 w: 320,
                 h: 200,
@@ -44643,7 +44900,7 @@
         ),
         (
             name: "anim01",
-            png: "unclaimed/anim01.png",
+            png: "screens/anim01.png",
             size: (
                 w: 560,
                 h: 32,
@@ -45103,7 +45360,7 @@
         ),
         (
             name: "anim03",
-            png: "unclaimed/anim03.png",
+            png: "screens/anim03.png",
             size: (
                 w: 192,
                 h: 55,
@@ -45233,7 +45490,7 @@
         ),
         (
             name: "pomoc08",
-            png: "unclaimed/pomoc08.png",
+            png: "screens/pomoc08.png",
             size: (
                 w: 66,
                 h: 18,
@@ -45257,33 +45514,8 @@
             ],
         ),
         (
-            name: "piorun4",
-            png: "unclaimed/piorun4.png",
-            size: (
-                w: 320,
-                h: 200,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 320,
-                    h: 200,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
             name: "nie",
-            png: "unclaimed/nie.png",
+            png: "screens/nie.png",
             size: (
                 w: 126,
                 h: 38,
@@ -45323,7 +45555,7 @@
         ),
         (
             name: "mouse",
-            png: "unclaimed/mouse.png",
+            png: "screens/mouse.png",
             size: (
                 w: 24,
                 h: 24,
@@ -45347,33 +45579,8 @@
             ],
         ),
         (
-            name: "piorun1",
-            png: "unclaimed/piorun1.png",
-            size: (
-                w: 320,
-                h: 200,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 320,
-                    h: 200,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
             name: "powrot",
-            png: "unclaimed/powrot.png",
+            png: "screens/powrot.png",
             size: (
                 w: 246,
                 h: 29,
@@ -45398,7 +45605,7 @@
         ),
         (
             name: "anim00",
-            png: "unclaimed/anim00.png",
+            png: "screens/anim00.png",
             size: (
                 w: 646,
                 h: 28,
@@ -45873,7 +46080,7 @@
         ),
         (
             name: "anim02",
-            png: "unclaimed/anim02.png",
+            png: "screens/anim02.png",
             size: (
                 w: 650,
                 h: 30,
@@ -46348,7 +46555,7 @@
         ),
         (
             name: "anim04",
-            png: "unclaimed/anim04.png",
+            png: "screens/anim04.png",
             size: (
                 w: 316,
                 h: 42,
@@ -46508,7 +46715,7 @@
         ),
         (
             name: "pomoc04",
-            png: "unclaimed/pomoc04.png",
+            png: "screens/pomoc04.png",
             size: (
                 w: 110,
                 h: 19,
@@ -46526,211 +46733,6 @@
                     source_anchor: (
                         x: -15,
                         y: -154,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "piorun0",
-            png: "unclaimed/piorun0.png",
-            size: (
-                w: 960,
-                h: 400,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 960,
-                    h: 400,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "pocisk_granat",
-            png: "unclaimed/pocisk_granat.png",
-            size: (
-                w: 8,
-                h: 22,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 8,
-                    h: 22,
-                    anchor: (
-                        x: 3,
-                        y: 20,
-                    ),
-                    source_anchor: (
-                        x: 3,
-                        y: 20,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "pocisk_wybuch",
-            png: "unclaimed/pocisk_wybuch.png",
-            size: (
-                w: 542,
-                h: 97,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 30,
-                    h: 31,
-                    anchor: (
-                        x: 14,
-                        y: 15,
-                    ),
-                    source_anchor: (
-                        x: 14,
-                        y: 15,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 30,
-                    y: 0,
-                    w: 18,
-                    h: 18,
-                    anchor: (
-                        x: 7,
-                        y: 8,
-                    ),
-                    source_anchor: (
-                        x: 7,
-                        y: 8,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 48,
-                    y: 0,
-                    w: 50,
-                    h: 41,
-                    anchor: (
-                        x: 20,
-                        y: 25,
-                    ),
-                    source_anchor: (
-                        x: 20,
-                        y: 25,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 98,
-                    y: 0,
-                    w: 90,
-                    h: 75,
-                    anchor: (
-                        x: 45,
-                        y: 45,
-                    ),
-                    source_anchor: (
-                        x: 45,
-                        y: 45,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 188,
-                    y: 0,
-                    w: 112,
-                    h: 97,
-                    anchor: (
-                        x: 51,
-                        y: 56,
-                    ),
-                    source_anchor: (
-                        x: 51,
-                        y: 56,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 300,
-                    y: 0,
-                    w: 72,
-                    h: 66,
-                    anchor: (
-                        x: 31,
-                        y: 36,
-                    ),
-                    source_anchor: (
-                        x: 31,
-                        y: 36,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 372,
-                    y: 0,
-                    w: 86,
-                    h: 72,
-                    anchor: (
-                        x: 39,
-                        y: 41,
-                    ),
-                    source_anchor: (
-                        x: 39,
-                        y: 41,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 458,
-                    y: 0,
-                    w: 84,
-                    h: 76,
-                    anchor: (
-                        x: 37,
-                        y: 43,
-                    ),
-                    source_anchor: (
-                        x: 37,
-                        y: 43,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "bal_ran_uj11a",
-            png: "unclaimed/bal_ran_uj11a.png",
-            size: (
-                w: 62,
-                h: 206,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 62,
-                    h: 206,
-                    anchor: (
-                        x: 13,
-                        y: 102,
-                    ),
-                    source_anchor: (
-                        x: 13,
-                        y: 102,
                     ),
                     water_line: None,
                 ),

@@ -874,23 +874,34 @@ fn an_animation_cell_that_declares_no_shape_is_an_art_hole() {
 /// asks for one of them by name. The original keeps a copy inside every
 /// level rather than in a shared archive, so a level's bundle carries its
 /// own. The user asked for exactly this on 2026-12-03 ("cook EVERY asset
-/// in game, used and non used"); what the pass owes is pinned here: the
-/// art is carried, the art a record DOES reach by is never doubled under a
-/// second name, and every picture a manifest names decodes at the size it
-/// states.
+/// in game, used and non used"); the level's own `.MNU` records then
+/// claimed the lot, so the split says where each picture stands (asked
+/// 2026-12-03: "unclaimed now seems be misleading name for dir"): the
+/// screen-named art under `screens/`, and `unclaimed` holds only the
+/// art NO record names. What the pass owes is pinned here: the art is
+/// carried, the art a record DOES reach by is never doubled under a
+/// second name, and every picture a manifest names decodes at the size
+/// it states.
 #[test]
 fn the_level_carries_the_interface_art_its_own_block_repeats() {
     let Some((m, dir)) = cooked("ZARIA.01") else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    let carried: std::collections::BTreeSet<&str> = m.unclaimed.iter().map(|s| s.name.as_str()).collect();
+    let screen_named: std::collections::BTreeSet<&str> = m.screens_art.iter().map(|s| s.name.as_str()).collect();
     for asked in ["pauza", "tak", "nie", "powrot", "next", "prev", "mouse", "back", "anim00", "pomoc00"] {
-        assert!(carried.contains(asked), "the level's own block carries {asked}, so the bundle carries it too");
+        assert!(
+            screen_named.contains(asked),
+            "the level's screens name {asked}, so the bundle carries it under screens_art"
+        );
+        assert!(
+            m.unclaimed.iter().all(|s| s.name != asked),
+            "{asked} is claimed by the screens — it stands in screens/, not in unclaimed/"
+        );
     }
     let named: std::collections::BTreeSet<&str> =
         m.sheets.iter().map(|s| s.name.as_str()).chain(m.layers.iter().map(|l| l.name.as_str())).collect();
-    for sheet in &m.unclaimed {
+    for sheet in m.screens_art.iter().chain(&m.unclaimed) {
         assert!(!named.contains(sheet.name.as_str()), "{} stands once in the bundle, not twice", sheet.name);
         let img = image::open(dir.join(&sheet.png))
             .unwrap_or_else(|e| panic!("{}: the sheet the manifest names decodes: {e}", sheet.name));
@@ -931,9 +942,10 @@ fn the_level_carries_every_picture_its_own_screens_name() {
         .collect();
     assert!(!screens.is_empty(), "the level's own block carries its interface screens");
     let has: std::collections::BTreeSet<&str> = m
-        .unclaimed
+        .screens_art
         .iter()
         .map(|s| s.name.as_str())
+        .chain(m.unclaimed.iter().map(|s| s.name.as_str()))
         .chain(m.sheets.iter().map(|s| s.name.as_str()))
         .chain(m.layers.iter().map(|l| l.name.as_str()))
         .collect();
@@ -953,6 +965,10 @@ fn the_level_carries_every_picture_its_own_screens_name() {
                 };
                 asked += 1;
                 assert!(has.contains(stem), "the screen {line:?} names {stem}; the bundle carries it");
+                assert!(
+                    m.unclaimed.iter().all(|s| s.name != stem),
+                    "the screen {line:?} CLAIMS {stem} — the cook sorts it into screens/, not unclaimed/"
+                );
             }
         }
     }

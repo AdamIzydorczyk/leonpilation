@@ -42,7 +42,7 @@ pub(crate) fn bake(
         return Ok(0);
     };
     // `ANIMACJE` keeps its records inside leaf blocks as well as flat
-    // in the level block (`unclaimed` walks the same shape); an `.MNU`
+    // in the level block (`unplaced` walks the same shape); an `.MNU`
     // is looked for in both. `ETAPY` keeps none — one walk finds all.
     let (flat, leaves): (Vec<_>, Vec<_>) = slots.into_iter().partition(|slot| slot.id != 2);
     let mut groups = vec![flat];

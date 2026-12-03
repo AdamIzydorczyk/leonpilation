@@ -149,14 +149,15 @@ fn sample() -> Manifest {
         death_music: Some(MusicTrack { name: "death.mod".into(), file: "music/death.mod".into() }),
         films: vec![Film { name: "zaria1".into(), file: "films/zaria1.is".into(), role: FILM_LEVEL_END.into() }],
         title: Some(TitleCard { name: "zaria1".into(), png: "title/title.png".into() }),
-        // FORMAT_VERSION 36's three sections, each with a value in it:
-        // the round trip must prove the game reads them, not just that
-        // an absent one keeps working — same rule as `gameplay` below.
-        // The interface art the level's own block repeats and nothing
-        // names, and the screens bundle's tunes and authored labels.
-        unclaimed: vec![SpriteSheet {
+        // FORMAT_VERSION 36's sections with a value in each, and 38's
+        // split of the carried art: the round trip must prove the game
+        // reads them, not just that an absent one keeps working — same
+        // rule as `gameplay` below. The plate the level's OWN screens
+        // name stands with the screens; the art no record names stays
+        // under `unclaimed`.
+        screens_art: vec![SpriteSheet {
             name: "pauza".into(),
-            png: "unclaimed/pauza.png".into(),
+            png: "screens/pauza.png".into(),
             size: SizeU32 { w: 300, h: 20 },
             frames: vec![SpriteFrame {
                 x: 0,
@@ -165,6 +166,20 @@ fn sample() -> Manifest {
                 h: 20,
                 source_anchor: PointI32 { x: 5, y: 10 },
                 anchor: PointI32 { x: 5, y: 10 },
+                water_line: None,
+            }],
+        }],
+        unclaimed: vec![SpriteSheet {
+            name: "pocisk_test".into(),
+            png: "unclaimed/pocisk_test.png".into(),
+            size: SizeU32 { w: 12, h: 8 },
+            frames: vec![SpriteFrame {
+                x: 0,
+                y: 0,
+                w: 12,
+                h: 8,
+                source_anchor: PointI32 { x: 6, y: 4 },
+                anchor: PointI32 { x: 6, y: 4 },
                 water_line: None,
             }],
         }],
