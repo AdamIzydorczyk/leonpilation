@@ -10,6 +10,35 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — one pointer per screen: the system cursor stands aside
+
+The same playing that found the stretched pointer found its double:
+"system and game cursor are visible in same time." True for the ask
+and the help board — they draw the record's `cursor=mouse.seq` while
+the window still showed the system's. The map has always solved this
+(`flow::show_menu`: "the system's would stand beside it twice";
+`start_level` puts it back). The level screens never joined that
+law; `start_level` restored the system cursor and nothing hid it
+again until the next map.
+
+Which screens hide it is the records' own, read per page: the
+shipped data says every `domenu` and every `pomoc` page names a
+`cursor=` line — 12 bundles, all of them — and no `pauza` plate
+ever does. So the ask and the help hide the system cursor while
+they stand, the pause plate keeps it (there is nothing to draw
+beside), and coming down puts it back; answered TAK, `show_menu`
+hides it its own way as always. One function holds the decision
+(`hides_system_cursor`), and `sync_system_cursor` is asked at every
+transition a screen makes: open, turn a page, come down.
+
+Evidence: `the_records_say_which_screens_hide_the_system_cursor`
+walks every staged bundle and asserts, per page, that the decision
+matches what its record carries (ask and help hidden, plate not),
+and that all three screens were seen in every block. Full gate
+green with it: clippy clean, suite green, goldens byte-identical,
+accept all recipes; the file ratchet re-recorded — the reviewed
+growth is this law and its walk of the bundles.
+
 ## 2026-12-03 — the ask's pointer holds its own pixels (a same-day correction)
 
 Played the interactive ask the hour it shipped: "elements are

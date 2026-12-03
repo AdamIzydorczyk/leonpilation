@@ -612,7 +612,12 @@ How the chain is entered and walked, end to end:
   none. The drawn pointer follows the map's cursor law exactly — it
    stands at the mouse but holds its record's OWN pixels, never scaling
    with the view (`cursor_world_rect`, asked the same day: "cursor
-   stretches out instead of moving like in main menu"). The help
+   stretches out instead of moving like in main menu"). While a page
+   draws that pointer the system cursor is hidden — the map's
+   `set_cursor_visible` law again, per page as the records define it:
+   every shipped ask and help page names a `cursor=`, no pause plate
+   does, so the system's stays over a plate (asked the same day:
+   "system and game cursor are visible in same time"). The help
    board's `next`/`prev` buttons hold and answer a
   click the same way, and its confirm word turns the page as the
   reference build's selector reads its pages. Like a title card, a screen borrows the WINDOW: `frame()`
