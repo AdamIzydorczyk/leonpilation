@@ -100,7 +100,10 @@ was deleted and this named in its place, 2026-12-02, JOURNAL):
 rewriting local history (rebase, amend,
 filter-branch) is fine until something is pushed. Commit as reviewed
 steps — no WIP/fixup noise; intermediate tuning goes into the body of
-one step.
+one step. A `filter-repo` rewrite renumbers every commit and drops the
+`origin` remote: it owes a map in `docs/archive/` (the rule and the
+check that reads them are in docs/testing-and-harness.md), and the push
+after it is a force-push.
 
 ## Branches — work happens on `main`
 

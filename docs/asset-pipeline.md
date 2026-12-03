@@ -314,32 +314,60 @@ source, records, docs and cooked art apart from those two films is
 **5.2 MiB**. Said as a number: this repository is now 28.6 MiB, 77% of it
 two films that are the product.
 
-Re-measured 2026-12-03, after every level in the game was cooked and
-staged (§Every level, in one run, above): HEAD holds
-**384.1 MiB of blobs across 1 802 files**, of which **298.0 MiB are the
-22 film copies** that ride the twelve bundles verbatim — ten chapter films
-and twelve copies of the game's end film, every one hashed against the
-SHA-256 recorded in `docs/provenance.md` §Riding a bundle verbatim.
-Everything else — source, records, docs, cooked art and sound — is
-**86 MiB**. What that costs in Git, measured after `git gc`: the working
-tree is **383 MB** and the pack is **139.7 MiB** — twelve identical
-copies of one film are one object, so carrying a film in every bundle is
-free in history and costs only checkout space. (The assets commit's body
+Re-measured 2026-12-03, after every picture and film the records carry
+was cooked and staged (§Every level, in one run, and §The bundle of no
+level, above): HEAD holds **2 216 tracked files, 450.2 MiB of blobs**,
+of which **355.8 MiB are the 27 verbatim film copies** — the
+end film carried by all thirteen bundles, twelve per-level films, and the
+four boot and credits films of the screens bundle, every one hashed
+against the SHA-256 recorded in `docs/provenance.md` §Riding a bundle
+verbatim. Everything else — source, records, docs, cooked art and sound —
+is **94.5 MiB**. What that costs in Git, measured after `git gc`: the
+pack is **174.91 MiB** over 5 900 objects (3 553 blobs, 1 939 trees,
+407 commits, one tag) — every object of the pre-rewrite line is gone
+from the store (its reflog expired, filter-repo's own `.git/filter-repo`
+mapping removed), so what is packed is what the repository actually
+keeps. Those 3 553 blobs are 471 MB of
+uncompressed bytes, which is arithmetic, not duplication: thirteen identical copies of one film are one
+object, so carrying a film in every bundle is free in history and costs
+only checkout space. (The assets commit's body
 said the pack grows "by roughly the same" as the tree: it does not, and
 the number above is the measured one.) The law is the one that made the
 first number what it was:
-anything the game *plays* rides its bundle, so twelve levels carry twelve
-copies of `KONIEC.IS` (17.9 MiB each) rather than one shared copy.
+anything the game *plays* rides its bundle, so thirteen levels carry
+thirteen copies of `KONIEC.IS` (17.9 MiB each) rather than one shared
+copy.
 Sharing it would be a change to that contract, not a tidy-up, and it was
 weighed and left alone in the same sitting.
 
 What that costs, said plainly:
 
-- **Every commit SHA changed** — 279 commits rewritten, none added or
-  dropped, each pair's file list identical apart from the six paths. The
-  old→new map is `docs/archive/j6-sha-map.tsv`, so the SHAs cited in
-  `docs/JOURNAL.md` and the roadmap stay followable. The annotated tag
-  `v0.0` was retargeted with `--tag-name-filter cat`.
+- **Every commit SHA changed — twice.** The first rewrite moved the
+  cooked assets in: 279 commits rewritten, none added or dropped, each
+  pair's file list identical apart from the six paths, mapped by
+  `docs/archive/j6-sha-map.tsv`. The second, the same day, renamed the
+  paths history still spelled the old way while their bytes stood under
+  their current names — 37 ZARIA.01 sheets written under a bare record
+  stem before the cook qualified a sheet by the class that owns it, and
+  the authored label before it moved into the screens bundle: 401 commits
+  rewritten, none added or dropped, no blob, message or date touched,
+  mapped by `docs/archive/j7-sha-map.tsv`. That second run also
+  collided, and the collision is the lesson: a rename pair computed
+  against the current tree pointed 36 old spellings at names that same
+  tree already held, filter-repo kept the old spelling, and HEAD came
+  back 36 files short of its own manifest. The `HEAD tree before/after`
+  digests said so; the reading of them did not. Repaired by re-cooking
+  (`build[assets]: restore the zaria-01 sheets the rename rewrite
+  dropped`), and the pairs re-checked afterwards: an old spelling survives
+  only in a commit whose manifest asked for it. Those maps are why the
+  SHAs cited in `docs/JOURNAL.md` and the roadmap stay followable, and
+  `scripts/refs-check.sh` reads **every** `docs/archive/*-sha-map.tsv`,
+  not one hardcoded file — a rewrite that leaves no map behind breaks the
+  check. The annotated tag `v0.0` was retargeted with
+  `--tag-name-filter cat` and rides both, as do `main` and
+  `milestone/v0.1`: the push after a rewrite like this is a force-push,
+  and `git remote add origin …` has to be repeated because filter-repo
+  drops the remote.
 - **Everyone re-clones**, and `git config core.hooksPath .githooks` is
   per-clone — AGENTS.md's setup line is the whole migration cost.
 - **A cook needs the originals from somewhere.** On a machine with a

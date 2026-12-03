@@ -354,7 +354,10 @@ slot table, which is what makes the slice checkable later.
 | `animacje/lew-zar/i.seq` | `ANIMACJE` → `ZARIA.01/LEW.ZAR/I.SEQ` | 0x153bac | 14,898 | the alternate row dialect (`D9b8`), selected from this record's own frame headers |
 | `sound/zaria.mod` | `SOUND` → `ZARIA.MOD` | 0x2e7a2 | 177,836 | the level's song: 4 channels / 43 positions / 18 samples, and its render bit-for-bit |
 
-216 KiB in all, against a 28.6 MiB pack. The containers they came from are
+216 KiB in all — 0.1% of the 175.16 MiB pack measured 2026-12-03
+(the pack figures live in `docs/asset-pipeline.md` §Input trees
+reference, under the "what is not here" heading, and say why the number
+is what it is). The containers they came from are
 the two named above (§The CD containers and boot films), so their
 SHA-256s are already on this page; the per-slice hashes are in
 `crates/ll_format/tests/fixtures/FIXTURES.ron` — written by the same
@@ -422,7 +425,9 @@ the artwork itself. The picture stands by that same edge
 supplied word (an all-caps 184×18 PNG) was removed from the repository's
 history at the human's ask ("old file remove pernamently from git
 history", 2026-12-02, `git filter-branch` over the range that carried
-it); nothing else under `art/` exists, and nothing here comes from the
+it); the `art/` directory itself is gone now — the picture moved into the
+bundle that shows it on 2026-12-03, as the paragraph above records — and
+nothing here comes from the
 disc.
 
 ## Where the bytes are carried — answered, and what is still open

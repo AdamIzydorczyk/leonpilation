@@ -10,6 +10,92 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — the history cleanup, the collision it hit, and the level that would not open
+
+The third ask of the day ("at the end do cleanup in history to not keep
+duplicates of moved files in git history") was run, and it taught the
+sitting something the plan did not. `git filter-repo --force
+--path-rename …` with thirty-nine pairs — every path that history still
+spelled the old way while its bytes stood under their current names:
+37 ZARIA.01 sheets written under a bare record stem before the cook
+qualified a sheet by the class that owns it, and the authored label moved
+out of `art/authored/` into the screens bundle. The `--paths-from-file`
+form silently did nothing in this build (every hash and the HEAD tree
+digest unchanged, the pack 25% bigger); the repeated `--path-rename`
+argument form worked.
+
+The pairs were wrong, and the wrongness was in the method, not the
+command: they were computed against the current tree, and the current tree
+already held the new spelling. At the staged bundle's commit ZARIA.01
+carried 83 sheets, 36 of them already qualified, so those 36 renames
+collided in HEAD — the old spelling and the new one named files in one
+tree — and filter-repo kept the **old** one. HEAD came back 36 files
+short of what its own manifest asked for. The run printed the HEAD tree
+digest before and after, the digests differed, and the difference was read
+as an expected consequence of renaming instead of as the signal it was.
+The break was visible from the outside the moment a display was in reach:
+`--level zaria-01` printed `error: opening
+assets_cooked/zaria-01/sheets/aniback_pajecz.png: No such file or
+directory`, and the two windowed map tests failed their stage line — on a
+machine **with** an adapter those tests do not skip, and the earlier
+sitting's "460 tests green" was a headless run. Fixed by re-cooking, not
+hand-editing (`build[assets]: restore the zaria-01 sheets the rename
+rewrite dropped`), and the fresh cook of all thirteen targets now equals
+the staged tree file for file.
+
+What the history actually needed was checked pair by pair afterwards: the
+old spellings survive only in the commits whose manifests named them, and
+the qualified spellings stand from the commit that first asked for them —
+so no *renamed* file leaves a second path, and no path that a real
+manifest once asked for was touched. The map is
+`docs/archive/j7-sha-map.tsv` (401 pairs, verified: every target SHA
+exists and its subject matches), and a second half of the SHA rule in
+`docs/testing-and-harness.md` says what a rewrite owes: a map, and a
+check that reads **every** `docs/archive/*-sha-map.tsv` — the first
+rewrite's SHAs resolve only because the first map is still there and the
+second map starts where it ends.
+
+Measured after all of it, replacing the numbers the same day's earlier
+entry left stale: HEAD holds **2 216 tracked files, 450.2 MiB of blobs**,
+of which 27 verbatim film copies are 355.8 MiB and everything else is
+94.5 MiB; the pack is **174.91 MiB** (5 900 objects — 3 553 blobs, 407
+commits — with nothing of the pre-rewrite line left in the store). The
+139.7 MiB written earlier that day was measured before the screens bundle
+and the other films were staged. `scripts/size.sh`'s tree ceiling of
+41 943 040 still holds (largest blob 36 502 850).
+
+Verified, in this order: a fresh cook of all thirteen targets diffed
+against the staged tree — no difference in any file; `--level zaria-01
+--frames 3` — exit 0, no error line, where a moment earlier it had
+printed the missing-PNG error; `cargo test --workspace`, a clean full
+suite — **460 passed, 0
+failed**, the same total as the headless run, and that is the point: the
+suite's count did not change, two of its tests changed from *skipped* to
+*run and passed*, because the stage they stand on is real again;
+`./scripts/golden.sh check` — every anchor ok; `./scripts/accept.sh
+check` — clean-cook and route recipes, and its guardrail half refused a
+dangling map path for real while this entry was being written;
+`scripts/size.sh check` within budget; `./scripts/refs-check.sh` — every
+citation resolves, with the two archived maps chained. That run covered
+the code and the tree; the `chore`/`docs` commits that followed this entry
+touch no code, and the harness one was checked by the refs-check quoted
+above. One flake, and it is the recorded one: a second suite run that
+same day turned `a_framed_launch_holds_the_title_before_the_level` red
+under load, and it passed in 5 s run alone and in the full binary —
+exactly the failure mode the JOURNAL entry of 2026-12-02 already
+describes (a starved frame pump against a wall-clock title beat), cited
+there rather than re-litigated here. The clean run quoted above covered
+that binary in 80 s with no red.
+The remote was re-added after the rewrite (filter-repo drops it,
+as it says it does), and `main`, `milestone/v0.1` and the annotated tag
+`v0.0` were force-pushed with lease guards pinned to the remote's own
+values (`main 0f3e16c→be22bc1`, `milestone/v0.1 9adf31e→b91ed81`,
+`v0.0 5bb3056→de1ae54`). Only then was the local store cleaned: the
+remote-tracking reflogs expired, `.git/filter-repo`'s own old→new mapping
+removed, and `git gc --prune=now` run — until that cleanup the old
+401-commit line was still reachable, which is why the pack first refused
+to shrink.
+
 ## 2026-12-03 — every asset the game holds, cooked; and where every original record lives
 
 The ask (the user, 2026-12-03): "cook EVERY asset in game, used and non

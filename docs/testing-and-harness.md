@@ -716,7 +716,7 @@ So every reference a reader or an agent could follow has to answer:
 | `cites the retired work order` | the 2026-12-01→02 structure work order was deleted when its last phase closed, in either spelling of its name; its outcome is the dated JOURNAL entry and the work it left unrun is in the roadmap files |
 | `test name 'x' matches no fn in crates/` | a backticked name in the descriptive-test-name shape is citable API — test names are cited from docs and comments, so renaming one is a citation change |
 | `an absolute path leaves the repository`, `names a sibling checkout` | a home directory, a mount point, or the other recompile's name — in code, scripts or docs |
-| `commit 'x' resolves neither … nor through docs/archive/j6-sha-map.tsv` | pre-rewrite SHAs stay followable through the map, so a written abbreviation must be a prefix of a mapped pair; a hex token written with `…` is a content hash (the pinned-frame style), not a commit |
+| `commit 'x' resolves neither … nor through docs/archive/…-sha-map.tsv` | pre-rewrite SHAs stay followable through the archived maps — `scripts/refs-check.sh` reads every `docs/archive/*-sha-map.tsv`, one per history rewrite — so a written abbreviation must be a prefix of a mapped pair; a hex token written with `…` is a content hash (the pinned-frame style), not a commit |
 
 `docs/JOURNAL.md` and `docs/archive/**` are dated records and may name
 things that no longer exist — which is the only place the structure work
@@ -728,6 +728,20 @@ command example still has its paths checked. A line that carries such a
 reference on purpose, like the made-up bundle path the level-chain test
 tries, says so with `refs-check: named exception` on that line or the
 one before it.
+
+The SHA rule has a second half, and it is what makes the dated records
+possible. This repository rewrites its history when a move needs one
+(what a rewrite costs and what it did to the numbers is
+`docs/asset-pipeline.md` §Input trees reference), and a rewrite
+renumbers every commit. So a rewrite owes a map in the archive directory
+(`docs/archive/`), named for the sitting that ran it — `j6-sha-map.tsv`,
+`j7-sha-map.tsv` — one file per rewrite, columns old SHA, new SHA,
+subject, written from the
+`git log` taken before and after it and paired on index. The check reads
+every such file, which is what broke on 2026-12-03 when the second
+rewrite landed while the check still named one hardcoded map: the SHAs the
+older dated entries cite were, by then, only reachable through the older
+map, and a citation is supposed to be a route.
 
 What it found the day it landed, all of it true and all of it fixed in
 the same commit: a lion-test comment cited a chained-press test by a
@@ -757,7 +771,7 @@ dangling: docs/rendering-and-camera.md:359: names the retired plan without point
 dangling: docs/rendering-and-camera.md:359: a section number of a retired plan — name the live doc's section instead
 dangling: docs/rendering-and-camera.md:359: test name 'no_such_test_name_at_all_here' matches no fn in crates/
 dangling: docs/rendering-and-camera.md:360: an absolute path leaves the repository (/home/someone/else/project)
-dangling: docs/rendering-and-camera.md:360: commit 'deadbeef9' resolves neither in this repository nor through docs/archive/j6-sha-map.tsv
+dangling: docs/rendering-and-camera.md:360: commit 'deadbeef9' resolves neither in this repository nor through docs/archive/j6-sha-map.tsv docs/archive/j7-sha-map.tsv
 refs: 8 dangling reference(s)
 ```
 
