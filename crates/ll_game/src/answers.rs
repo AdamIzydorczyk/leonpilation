@@ -10,7 +10,8 @@
 //! cursor can never walk past what is drawn. The map's MODEL of an
 //! ask (`Ask`, `Corner`, `answer`, the cursor's arithmetic) is
 //! `menu`'s; the chain that stands these screens up and takes them
-//! down is `flow`'s. (Laws: the §Menus part of docs/architecture.md.
+//! down is `flow`'s. (Laws: the menu part of §Game flow of
+//! docs/architecture.md.
 //! Moved out of the chain on 2026-12-03, the menu-structure step of
 //! docs/roadmap/v0.2.md, "Owed work, carried in on 2026-12-03"; the
 //! answers and the asks quoted with them are unchanged, word for

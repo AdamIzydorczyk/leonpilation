@@ -120,7 +120,11 @@ flowchart TD
         LEVEL_BUILD["level_build.rs"]
     end
     subgraph screens ["Flow screens"]
-        MENU["menu.rs"]
+        FLOW["flow.rs"]
+        MENU["menu/ — root menu.rs"]
+        PICTURE["screens.rs"]
+        ANSWERS["answers.rs"]
+        MEMORY["map_memory.rs"]
         FILMS["films.rs"]
     end
     subgraph clocks ["Row clocks and playback"]
@@ -214,11 +218,14 @@ The seams that matter, as the code states them:
   a scripted scenario ends with, the step a run stops ON (`sim_target`,
   named once so the loop and the exit check cannot answer apart), the
   windowless `--shot` still, and the exit condition (`Game::done`).
-- `flow.rs` is the screen flow: `init` and one `start_*`/`frame_*`/
-  `finish_*` path per state `RunState` names — boot chain, title card,
-  menu, ending film — plus the level switch (`start_level`,
-  `level_chain_on`) and the two questions the flow asks before it
-  moves (`plays_films`, `ending_level`). The dispatch itself
+- `flow.rs` is the screen CHAIN: `init`, the bringing-up and
+  putting-down of each state (`show_menu`, `start_*`/`finish_*`), the
+  level switch (`start_level`, `level_chain_on`) and the two
+  questions the flow asks before it moves (`plays_films`,
+  `ending_level`). The menu's own laws left the chain on 2026-12-03
+  — its picture is `screens.rs`, its answering `answers.rs`, the
+  map's memory `map_memory.rs` — and each module's head states what
+  it owns. The dispatch itself
   (`frame`/`on_key`) stays at the state that owns the window; what
   an `on_key` action DOES is handled by its owner — the lion's
   latches in `lion.rs` (`lion_key`), the picture's switches and the
@@ -228,6 +235,24 @@ The seams that matter, as the code states them:
   2026-12-01). `frame` stays
   with the loop — the fixed step and the presentation order are the
   root's law.
+- `menu/` — flat root `menu.rs`, the same convention as everywhere:
+  a module is a file and its directory, never a `mod.rs` — is the
+  map's MODEL: `entries.rs` what stands and what answering one stands
+  to, `laws.rs` where everything the menu draws stands, `art.rs` the
+  composed shapes and the letter sheet, `records.rs` the reading of
+  the game's own files. The public path stayed `menu::` through that
+  split — no test or citation moved by it.
+- `screens.rs` is the menu's PICTURE: every map and screen picture
+  read and uploaded once, every frame of the map and of its corner
+  screens drawn, and the rectangles those pictures answer with — a
+  hit test and a picture can never drift apart.
+- `answers.rs` is the menu's ANSWERING: the keys' law (`menu_key`),
+  the cursor's walk, the confirmed ask, a click answering exactly the
+  ask the pointer holds, and the one value bundle (`option_values`)
+  the drawing, the row's ask and `ANULUJ` all read. `map_memory.rs`
+  is the map's MEMORY: the progress written at the run's edges and
+  read back at a new process's start, and the lives a chapter starts
+  on — the memory's shape itself stays `menu::Progress`.
 - `levels.rs` is the catalog (which levels exist, which one is the
   default); `assets.rs` loads one bundle into GPU textures behind the
   version gate; `level_build.rs` is the one classification pass that turns
@@ -343,7 +368,7 @@ How the chain is entered and walked, end to end:
   that shows the whole of it. What the map CARRIES is unchanged (the
   records or the catalog, whichever is more), so a chapter with no
   bundle still stands as an arrow when the word asks for one, and
-  answers that it is not built (below). The map
+  answers that it is not built (below). (Since 2026-12-03 the map's picture stands in `screens.rs`, its answering in `answers.rs`, and its memory in `map_memory.rs`; the model — what stands, what an ask is, the progress file — stays `menu`'s.) The map
   stands on the original's island (`ANIMACJE` →
   `MENU` → `BACK.PCX`, 320×200) in the window's letterbox band. Its
   records are read **raw from `--data`** like the boot screens, for the
@@ -508,7 +533,7 @@ How the chain is entered and walked, end to end:
   switch between that group and the corner words, the jump key (Space)
   confirms, and Escape closes an open screen first or, with none open,
   ends the run — no new key actions exist. The mouse
-  is the SAME ask read by the same state: `flow` tracks the window's
+  is the SAME ask read by the same state: `screens` tracks the window's
   pointer, the map draws its own cursor there (the `MOUSE.SEQ` record,
   at its own pixels — a cursor never scales with the zoom, or it towers
   over the words it points at), standing on an arrow, corner or screen
@@ -516,7 +541,7 @@ How the chain is entered and walked, end to end:
   — the one cursor the keyboard walks — and a left click answers exactly
   what is held. Where the container is not there, the same layout stands
   on the game's black screen at the `FALLBACK_*` places with words and
-  names drawn from the 5×7 letter sheet in `menu.rs` — a missing record
+  names drawn from the 5×7 letter sheet in `menu/art.rs` — a missing record
   never takes the menu down; a chapter the records do not carry but the
   catalog lists takes a sheet name at the `FALLBACK_ARROW_SPOTS` place,
   and a chapter neither carries draws no name, rather than one invented
@@ -672,7 +697,12 @@ story in `docs/JOURNAL.md`. What is verifiable in the tree today:
   and the holding in the gate, also 2026-12-02 — `scripts/size.sh` over
   the budgets it generates itself, `scripts/refs-check.sh`, and one length
   budget shared with `clippy.toml`. `accept.sh check` runs both, and
-  `docs/testing-and-harness.md` states what they refuse.
+  `docs/testing-and-harness.md` states what they refuse; and the menu-
+  structure split of 2026-12-03 — `menu.rs` into a module directory
+  behind an unchanged `menu::` path, and `flow.rs` back to the chain
+  alone, its picture, answering and the map's memory standing in
+  `screens`/`answers`/`map_memory`, each with the tests that pin it
+  (dated JOURNAL entry).
 - The engine root itself is not a move waiting to happen: what still
   lives in `lib.rs` (the frame loop and `App`, the fixed-step
   scheduler and its dispatch, the helper tier the seams name above)

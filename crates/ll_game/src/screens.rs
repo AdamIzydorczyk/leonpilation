@@ -8,7 +8,7 @@
 //! carry and where they place it is `menu`'s; the run's chain that
 //! brings these screens up and takes them down is `flow`'s; and the
 //! answering of the asks this module only draws is `answers`'. (Laws:
-//! the §Menus and §Game flow parts of docs/architecture.md. Moved out of the
+//! the menu parts of §Game flow of docs/architecture.md. Moved out of the
 //! flow middle on 2026-12-03, the menu-structure step of
 //! docs/roadmap/v0.2.md, "Owed work, carried in on 2026-12-03"; the
 //! drawing, measurement and skip laws below are unchanged, word for

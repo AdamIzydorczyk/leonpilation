@@ -43,7 +43,7 @@ crates/ll_format/src/wav.rs	240	24	11
 crates/ll_format/tests/common/mod.rs	104	20	5
 crates/ll_format/tests/is.rs	95	12	2
 crates/ll_format/tests/zaria.rs	515	42	8
-crates/ll_game/src/answers.rs	780	61	18
+crates/ll_game/src/answers.rs	781	61	18
 crates/ll_game/src/assets.rs	70	39	8
 crates/ll_game/src/combat.rs	1523	258	70
 crates/ll_game/src/config.rs	714	29	7

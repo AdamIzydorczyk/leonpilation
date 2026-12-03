@@ -10,6 +10,48 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — the menu's structure: two files split, every law moved whole
+
+The plan carried in that morning (docs/roadmap/v0.2.md, "Owed work,
+carried in on 2026-12-03") was executed whole: the two hot files —
+`flow.rs` at 2 851 lines touched by 21 of six weeks' commits,
+`menu.rs` at 1 760 touched by 20 — were split along their roles, one
+named move per commit, every step green. Step 1 first pinned what the
+seams held only in windowed tests: headless pins for the cursor walk
+and the state-not-cursor law, the paint-once order, and the hit
+rectangles answered by exactly what the drawer stands. Step 2 made
+`menu.rs` a module — flat root plus `menu/entries.rs` (the map's
+model), `menu/laws.rs` (where everything stands), `menu/art.rs` (the
+composed shapes and the letter sheet), `menu/records.rs` (the game's
+own readers) — behind an UNCHANGED `menu::` path, so no test or
+citation moved by it; the plan had said `menu/mod.rs`, and the flat
+root is the standing 2026-12-01 spelling. Step 3 gave `flow.rs` back
+to the chain: the menu's picture — paint preparation, all screen
+drawing, the hit-tests with the drawing they test — to `screens.rs`,
+its answering — `menu_key`, the cursor's walk, the click, the one
+options value bundle — to `answers.rs`, and the map's memory to
+`map_memory.rs`; flow went 3 261 → 783 lines and its recorded budget
+tightened with it, which is the ratchet working as planned. Step 4,
+the quality pass on moved code only, kept what the passes found real:
+two positional bools became one named `Cue` (a swapped pair compiles
+silently today and does not afterwards), and the word-frame law that
+`read_words` and the screen-word reader each spelled twice is now
+`word_pair`, stated once with the 2026-12-02 probe note as its
+reason. What the passes found NOT real: `word_paint`/`value_paint`
+turn out to be one law already (the second builds both its words
+through the first), and the `draw_*` parameter lists draw only what
+the drawing needs. The one behaviour change the pass produced is a
+consistency fix the plan had not named: a chosen corner's fallback
+label on a pictureless map now blinks — the law `frame_menu` already
+states and every other pictureless ask already kept; the records'
+corner words always carry their art, so no record is contradicted,
+and a new headless pin fails against the un-fixed drawer. The set of
+test names across the whole split was checked by enumeration:
+identical, plus that one. Step 5: §Game flow and the seams list of
+docs/architecture.md now name the module each law stands in — no
+law's wording changed. Goldens byte-identical and accept clean at
+every one of the twenty commits.
+
 ## 2026-12-03 — the fifth row's word is sized to the form's lettering, past it
 
 Asked over the screen one day after that word shipped: "wszystkie
