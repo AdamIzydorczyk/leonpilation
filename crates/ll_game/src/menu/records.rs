@@ -108,16 +108,25 @@ fn read_back(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art) -> Option<V
 }
 
 /// The corner words, one entry per offered corner, each `None` where no
-/// art was read. A word's frames are complete pictures, not a delta
-/// chain — the probe of 2026-12-02 drew the first one whole and the
-/// second the same word emphasized; that second variant is what the
-/// original used for the selection.
+/// art was read.
 fn read_words(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, palette: &[[u8; 3]]) {
     for (i, c) in CORNERS.iter().enumerate() {
         let Some(payload) = find(c.record()) else { continue };
         let Ok(blob) = seq::SeqBlob::parse(&payload) else { continue };
-        art.words[i].plain = compose(&blob, blob.frames(), |k| k == 0, palette);
-        art.words[i].emphasis = compose(&blob, blob.frames(), |k| k > 0, palette);
+        art.words[i] = word_pair(&blob, palette);
+    }
+}
+
+/// One word record as the pair the menu asks for: its frames are
+/// complete pictures, not a delta chain — the probe of 2026-12-02
+/// drew the first one whole and the second the same word emphasized;
+/// that second variant is what the original used for the selection,
+/// and it is the emphasized frame of the pair (`word_pair` is the
+/// one law `read_words` and `read_screen_words`' words both follow).
+fn word_pair(blob: &seq::SeqBlob, palette: &[[u8; 3]]) -> WordArt {
+    WordArt {
+        plain: compose(blob, blob.frames(), |k| k == 0, palette),
+        emphasis: compose(blob, blob.frames(), |k| k > 0, palette),
     }
 }
 
@@ -212,10 +221,7 @@ fn read_screen_words(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, pal
     let word = |name: &str| -> WordArt {
         let Some(payload) = find(name) else { return WordArt::default() };
         let Ok(blob) = seq::SeqBlob::parse(&payload) else { return WordArt::default() };
-        WordArt {
-            plain: compose(&blob, blob.frames(), |k| k == 0, palette),
-            emphasis: compose(&blob, blob.frames(), |k| k > 0, palette),
-        }
+        word_pair(&blob, palette)
     };
     art.ok = word("PLOK.SEQ");
     art.cancel = word("ANULUJ.SEQ");

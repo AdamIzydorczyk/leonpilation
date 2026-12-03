@@ -69,7 +69,7 @@ crates/ll_game/src/mechanics.rs	1422	42	8
 crates/ll_game/src/menu/art.rs	278	35	7
 crates/ll_game/src/menu/entries.rs	612	39	4
 crates/ll_game/src/menu/laws.rs	218	8	4
-crates/ll_game/src/menu/records.rs	643	70	14
+crates/ll_game/src/menu/records.rs	649	70	14
 crates/ll_game/src/menu.rs	114	0	0
 crates/ll_game/src/playback.rs	584	29	9
 crates/ll_game/src/powerups.rs	775	61	6
