@@ -485,24 +485,27 @@ impl ScreenShow {
     /// camera's whole view, so world px per canvas px is the view's
     /// own scale — the picture stands in front of the window at any
     /// zoom and under a full-level view. A stood word draws its
-    /// second face; the screen's own `cursor=` picture is pushed last,
-    /// at the mouse and at its record's pixels, over every word it
-    /// stands on (the map's pointer law).
+    /// second face. The screen's own `cursor=` picture is NOT one of
+    /// the screen's pictures: pushed last, it stands at the mouse but
+    /// draws at its record's OWN pixels — `per_px` says how many
+    /// world units one screen pixel is, so zoom and window scale the
+    /// picture the pointer points into and never the pointer (the
+    /// map's law, asked 2026-12-03: "cursor stretches out instead of
+    /// moving like in main menu").
     fn page_sprites(
         &self,
         level: &crate::assets::LevelAssets,
         camera: &ll_render::Camera,
-        at: Option<[f32; 2]>,
+        at: Option<([f32; 2], f32)>,
     ) -> Vec<Sprite> {
         let (kx, ky) = (camera.view_width / BACK_W as f32, camera.view_height / BACK_H as f32);
         let texture = |name: &str| {
             level.layers.get(name).or_else(|| level.unclaimed.get(name)).or_else(|| level.sheets.get(name)).copied()
         };
         let mut sprites = Vec::new();
-        let mut push = |p: &Picture, frame: usize, dx: f32, dy: f32| {
+        let mut push = |p: &Picture, frame: usize| {
             let Some(tex) = texture(&p.sheet) else { return };
             let (sx, sy, sw, sh, [l, t, r, b]) = p.frames[frame];
-            let (l, t) = (l + dx, t + dy);
             sprites.push(Sprite {
                 tex,
                 src: [sx, sy, sw, sh],
@@ -511,13 +514,44 @@ impl ScreenShow {
             });
         };
         for (i, p) in self.page().pictures.iter().enumerate() {
-            push(p, self.frame_of(p, i), 0.0, 0.0);
+            push(p, self.frame_of(p, i));
         }
-        if let (Some(pt), Some(c)) = (at, self.page().cursor.as_ref()) {
-            push(c, 0, pt[0], pt[1]);
+        if let (Some((pt, per_px)), Some(c)) = (at, self.page().cursor.as_ref())
+            && let Some(tex) = texture(&c.sheet)
+        {
+            let (sx, sy, sw, sh, _) = c.frames[0];
+            sprites.push(Sprite {
+                tex,
+                src: [sx, sy, sw, sh],
+                dst: cursor_world_rect(camera, per_px, pt, c.frames[0]),
+                mode: SpriteMode::Normal,
+            });
         }
         sprites
     }
+}
+
+/// The drawn pointer's world rectangle: it STANDS at the mouse —
+/// the record's entry offsets riding on that — but its `sw × sh`
+/// record pixels are SCREEN pixels, converted to world units by
+/// `per_px` (world units per screen pixel). This is the map's cursor
+/// law, asked 2026-12-03 ("cursor stretches out instead of moving
+/// like in main menu"): the zoom scales the picture the pointer
+/// points into, never the pointer.
+fn cursor_world_rect(
+    camera: &ll_render::Camera,
+    per_px: f32,
+    pt: [f32; 2],
+    frame: (u32, u32, u32, u32, [f32; 4]),
+) -> [f32; 4] {
+    let (kx, ky) = (camera.view_width / BACK_W as f32, camera.view_height / BACK_H as f32);
+    let (sw, sh, [l, t, ..]) = (frame.2, frame.3, frame.4);
+    [
+        camera.left + pt[0] * kx + l * per_px,
+        camera.top + pt[1] * ky + t * per_px,
+        sw as f32 * per_px,
+        sh as f32 * per_px,
+    ]
 }
 
 /// What a level screen is ASKED by a key: one table, every screen's
@@ -691,29 +725,40 @@ impl Game {
             kind.what(),
             pages.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")
         );
-        let hover = self.screen_pointer().and_then(|pt| pages[0].stands_on(pt));
+        let hover = self
+            .frame_rect()
+            .zip(self.app.pointer)
+            .and_then(|(r, (mx, my))| pages[0].stands_on(Self::pointer_on_canvas(&r, mx, my)));
         self.run = RunState::LevelScreen(Box::new(ScreenShow { kind, pages, page: 0, clock: 0.0, grab: None, hover }));
         true
     }
 
-    /// Where the window's mouse stands on the record's canvas, when a
-    /// window exists to map through: the same inverse of the frame
-    /// rectangle `frame_menu` uses for the map's 320×200.
-    fn screen_pointer(&self) -> Option<[f32; 2]> {
+    /// The rectangle this window's picture is presented into — the
+    /// very one `frame_for` gives the presentation, read for input
+    /// mapping too. `None` with no window (an offscreen test, a
+    /// measurement).
+    fn frame_rect(&self) -> Option<ll_render::DrawRect> {
         let window = self.app.window.as_ref()?;
         let size = window.inner_size();
-        let (rect, _) = crate::view::frame_for(
-            whole_level(&self.app.args, self.world.level.as_ref()),
-            self.app.zoom,
-            size.width,
-            size.height,
-        );
-        self.app.pointer.map(|(mx, my)| {
-            [
-                ((mx - f64::from(rect.x)) * BACK_W as f64 / f64::from(rect.width.max(1))) as f32,
-                ((my - f64::from(rect.y)) * BACK_H as f64 / f64::from(rect.height.max(1))) as f32,
-            ]
-        })
+        Some(
+            crate::view::frame_for(
+                whole_level(&self.app.args, self.world.level.as_ref()),
+                self.app.zoom,
+                size.width,
+                size.height,
+            )
+            .0,
+        )
+    }
+
+    /// Where the window's mouse stands on the record's canvas: the
+    /// same inverse of the frame rectangle `frame_menu` uses for the
+    /// map's 320×200.
+    fn pointer_on_canvas(rect: &ll_render::DrawRect, mx: f64, my: f64) -> [f32; 2] {
+        [
+            ((mx - f64::from(rect.x)) * BACK_W as f64 / f64::from(rect.width.max(1))) as f32,
+            ((my - f64::from(rect.y)) * BACK_H as f64 / f64::from(rect.height.max(1))) as f32,
+        ]
     }
 
     /// Answer the key a standing screen hears. Presses only reach it;
@@ -789,10 +834,21 @@ impl Game {
         }
         let Some((action, frame_idx)) = self.advance_playback(0.0) else { return };
         let Some((camera, mut sprites, armor_lens)) = self.build_frame(action, frame_idx, 0.0) else { return };
-        let at = self.screen_pointer();
+        // Where the mouse stands on the record's canvas, beside the
+        // frame's own scale — world units per screen pixel — so the
+        // drawn pointer can hold its record's OWN pixels at any zoom
+        // and window (the map's cursor law, asked 2026-12-03).
+        let rect = self.frame_rect();
+        let at = match (rect, self.app.pointer) {
+            (Some(rect), Some((mx, my))) => {
+                let pt = Self::pointer_on_canvas(&rect, mx, my);
+                Some((pt, camera.view_width / f64::from(rect.width.max(1)) as f32))
+            }
+            _ => None,
+        };
         {
             let RunState::LevelScreen(show) = &mut self.run else { return };
-            let held = at.and_then(|pt| show.page().stands_on(pt));
+            let held = at.and_then(|(pt, _)| show.page().stands_on(pt));
             show.hover = held;
         }
         {
@@ -801,18 +857,12 @@ impl Game {
                 sprites.append(&mut show.page_sprites(level, &camera, at));
             }
         }
-        let (Some(window), Some(renderer), Some(surface)) =
+        let (Some(_window), Some(renderer), Some(surface)) =
             (self.app.window.clone(), &mut self.app.renderer, &self.app.surface)
         else {
             return;
         };
-        let size = window.inner_size();
-        let (rect, _) = crate::view::frame_for(
-            whole_level(&self.app.args, self.world.level.as_ref()),
-            self.app.zoom,
-            size.width,
-            size.height,
-        );
+        let Some(rect) = rect else { return };
         let frame = match renderer.begin_frame(surface) {
             Ok(frame) => frame,
             Err(FrameUnavailable::Outdated | FrameUnavailable::Lost | FrameUnavailable::Skipped) => return,
@@ -901,6 +951,38 @@ mod tests {
         assert_eq!(page.stands_on([100.0, 120.0]), Some(0), "the pointer stands on tak");
         assert_eq!(page.stands_on([200.0, 120.0]), Some(1), "and on nie");
         assert_eq!(page.stands_on([160.0, 90.0]), None, "the question itself is nobody's button");
+    }
+
+    /// The drawn pointer is never stretched: its world size is its
+    /// record pixels converted by the frame's scale, so its SCREEN
+    /// size is the record's raw pixels at every zoom — the map's
+    /// cursor law (asked 2026-12-03: "cursor stretches out instead
+    /// of moving like in main menu"). Two zooms, one window: the
+    /// picture on screen is identical.
+    #[test]
+    fn the_drawn_pointer_never_stretches() {
+        // The record's own mouse.seq: 24×24, its tip 1 px into the sheet.
+        let frame = (0, 0, 24, 24, [1.0, 0.0, 25.0, 24.0]);
+        let at = [100.0, 50.0]; // where the mouse stands on the record's canvas
+        let rect_w: u32 = 1280; // one window; the camera's view IS its picture
+        for view_w in [320.0, 1280.0] {
+            let camera = ll_render::Camera::new(1000.0, 500.0, view_w, view_w * 0.625);
+            let per_px = view_w / rect_w as f32; // world units per screen px
+            let [dx, dy, dw, dh] = cursor_world_rect(&camera, per_px, at, frame);
+            // World units → screen px is the view's own scale. Everything
+            // here is a power of two: exact in binary floats.
+            let s = rect_w as f32 / view_w;
+            assert_eq!([dw * s, dh * s], [24.0, 24.0], "the record's raw 24×24 pixels, at any zoom");
+            assert_eq!(
+                [(dx - camera.left) * s, (dy - camera.top) * s],
+                // ... and it stands AT the mouse: the canvas point, placed
+                // by the frame's own canvas→frame map, plus the record's
+                // 1 px entry offset counted in SCREEN pixels, never in
+                // the picture's.
+                [at[0] * rect_w as f32 / BACK_W as f32 + 1.0, at[1] * rect_w as f32 / BACK_W as f32,],
+                "at the mouse, at any zoom"
+            );
+        }
     }
 
     /// The help board is the level's OWN: every bundle answers for its
