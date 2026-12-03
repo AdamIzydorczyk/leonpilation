@@ -290,10 +290,16 @@ fn is_ident(s: &str) -> bool {
 }
 
 /// True if `s` is two or more `x,y` integer points joined by `;`.
+/// The authored records end the polyline with a trailing `;` as often
+/// as not — `ANIPL2.DES` writes every plant's grow-shape that way,
+/// `2 0,0;45,-1;105,30;` (found 2026-12-03, when ZARIA.02's JBRANCH
+/// polylines read as no collision at all) — so one trailing empty
+/// field is the line's own terminator, not a broken point.
 fn points_ok(s: &str) -> bool {
-    let mut pts = s.split(';');
+    let body = s.strip_suffix(';').unwrap_or(s);
+    let mut pts = body.split(';');
     let first_ok = pts.next().is_some_and(|p| split_point(p).is_some());
-    first_ok && pts.all(|p| split_point(p).is_some()) && s.contains(';')
+    first_ok && pts.all(|p| split_point(p).is_some()) && body.contains(';')
 }
 
 /// One `x,y` integer point, if `p` is exactly that.
@@ -380,6 +386,9 @@ mod tests {
             1 33,-3\n\
             23,30;53,160\n\
             DRECT,988,645;1340,750\n\
+            JBRANCH,dummy,jbranchl.mov,1140,440\n\
+            id=2\n\
+            3 0,16;26,2;44,-2;62,-2;\n\
             PALMA,palm.ani,palm.mov,820,435\n\
             1 18,40;80,40\n\
             KATAPULT,kat.ani,kat.mov,300,588\n\
@@ -393,6 +402,7 @@ mod tests {
             ("ANIBACK", None, Some("pajecz.mov"), 1280, 390),
             ("PICT", Some("lisc0"), None, 140, 660),
             ("DRABINKA", None, Some("drab.mov"), 180, 510),
+            ("JBRANCH", None, Some("jbranchl.mov"), 1140, 440),
             ("PALMA", None, Some("palm.mov"), 820, 435),
             ("KATAPULT", None, Some("kat.mov"), 300, 588),
             // A group header is a placement too; the cooker expands it.
@@ -415,6 +425,9 @@ mod tests {
         };
         assert_eq!(collide("PALMA").as_deref(), Some("18,40;80,40"));
         assert_eq!(collide("KATAPULT").as_deref(), Some("7,45;40,45"));
+        // The records' own trailing `;` is the polyline's terminator,
+        // not a broken point — ZARIA.02 writes its plants that way.
+        assert_eq!(collide("JBRANCH").as_deref(), Some("0,16;26,2;44,-2;62,-2;"));
         assert_eq!(collide("DRABINKA"), None);
         // The group header names the record holding its members, and
         // the parameter after the coordinates of the KAMIEN line is

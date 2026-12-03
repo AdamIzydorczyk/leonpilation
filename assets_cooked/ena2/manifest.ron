@@ -9240,7 +9240,16 @@
                 y: 635,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 30,
+                    y: 635,
+                ),
+                (
+                    x: 105,
+                    y: 635,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -9398,7 +9407,16 @@
                 y: 469,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 40,
+                    y: 469,
+                ),
+                (
+                    x: 115,
+                    y: 469,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -11943,7 +11961,16 @@
                 y: 0,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1000,
+                    y: 0,
+                ),
+                (
+                    x: 1085,
+                    y: 0,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -12007,7 +12034,16 @@
                 y: 0,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1300,
+                    y: 0,
+                ),
+                (
+                    x: 1385,
+                    y: 0,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -12071,7 +12107,16 @@
                 y: 0,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 580,
+                    y: 0,
+                ),
+                (
+                    x: 630,
+                    y: 0,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -12164,7 +12209,16 @@
                 y: 171,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 52,
+                    y: 171,
+                ),
+                (
+                    x: 82,
+                    y: 171,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -12216,7 +12270,16 @@
                 y: 102,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 64,
+                    y: 102,
+                ),
+                (
+                    x: 114,
+                    y: 102,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -12268,7 +12331,16 @@
                 y: 171,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 242,
+                    y: 171,
+                ),
+                (
+                    x: 292,
+                    y: 171,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -12320,7 +12392,16 @@
                 y: 102,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 309,
+                    y: 102,
+                ),
+                (
+                    x: 359,
+                    y: 102,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -12372,7 +12453,16 @@
                 y: 1111,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1045,
+                    y: 1111,
+                ),
+                (
+                    x: 1095,
+                    y: 1111,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -12444,7 +12534,16 @@
                 y: 1075,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1165,
+                    y: 1075,
+                ),
+                (
+                    x: 1215,
+                    y: 1075,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -12516,7 +12615,16 @@
                 y: 948,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1413,
+                    y: 948,
+                ),
+                (
+                    x: 1463,
+                    y: 948,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -12588,7 +12696,16 @@
                 y: 875,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1500,
+                    y: 875,
+                ),
+                (
+                    x: 1550,
+                    y: 875,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -12660,7 +12777,16 @@
                 y: 883,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1140,
+                    y: 883,
+                ),
+                (
+                    x: 1190,
+                    y: 883,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -12742,7 +12868,16 @@
                 y: 841,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1211,
+                    y: 841,
+                ),
+                (
+                    x: 1261,
+                    y: 841,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -12824,7 +12959,16 @@
                 y: 749,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1313,
+                    y: 749,
+                ),
+                (
+                    x: 1363,
+                    y: 749,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -12906,7 +13050,16 @@
                 y: 820,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1269,
+                    y: 820,
+                ),
+                (
+                    x: 1319,
+                    y: 820,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -12988,7 +13141,16 @@
                 y: 720,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1392,
+                    y: 720,
+                ),
+                (
+                    x: 1442,
+                    y: 720,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -13069,7 +13231,16 @@
                 y: 600,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1323,
+                    y: 600,
+                ),
+                (
+                    x: 1373,
+                    y: 600,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -13150,7 +13321,16 @@
                 y: 1120,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 683,
+                    y: 1120,
+                ),
+                (
+                    x: 713,
+                    y: 1120,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -13230,7 +13410,16 @@
                 y: 962,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 778,
+                    y: 962,
+                ),
+                (
+                    x: 828,
+                    y: 962,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -13310,7 +13499,16 @@
                 y: 809,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 607,
+                    y: 809,
+                ),
+                (
+                    x: 657,
+                    y: 809,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -13390,7 +13588,16 @@
                 y: 701,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 516,
+                    y: 701,
+                ),
+                (
+                    x: 566,
+                    y: 701,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -13470,7 +13677,16 @@
                 y: 680,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 353,
+                    y: 680,
+                ),
+                (
+                    x: 403,
+                    y: 680,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -13550,7 +13766,16 @@
                 y: 568,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1046,
+                    y: 568,
+                ),
+                (
+                    x: 1096,
+                    y: 568,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -13630,7 +13855,16 @@
                 y: 572,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1207,
+                    y: 572,
+                ),
+                (
+                    x: 1257,
+                    y: 572,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -13710,7 +13944,16 @@
                 y: 553,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1332,
+                    y: 553,
+                ),
+                (
+                    x: 1382,
+                    y: 553,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",

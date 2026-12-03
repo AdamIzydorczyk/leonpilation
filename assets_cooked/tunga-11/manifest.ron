@@ -14623,7 +14623,16 @@
                 y: 525,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 3895,
+                    y: 1115,
+                ),
+                (
+                    x: 4420,
+                    y: 1105,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -14772,7 +14781,16 @@
                 y: 0,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1575,
+                    y: 590,
+                ),
+                (
+                    x: 2100,
+                    y: 580,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -14922,7 +14940,16 @@
                 y: 0,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1575,
+                    y: 590,
+                ),
+                (
+                    x: 2100,
+                    y: 580,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -15072,7 +15099,16 @@
                 y: 0,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1575,
+                    y: 590,
+                ),
+                (
+                    x: 2100,
+                    y: 580,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -15222,7 +15258,16 @@
                 y: 0,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1575,
+                    y: 590,
+                ),
+                (
+                    x: 2100,
+                    y: 580,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -15372,7 +15417,16 @@
                 y: 0,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1575,
+                    y: 590,
+                ),
+                (
+                    x: 2100,
+                    y: 580,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -15522,7 +15576,16 @@
                 y: 0,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1575,
+                    y: 590,
+                ),
+                (
+                    x: 2100,
+                    y: 580,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -15672,7 +15735,16 @@
                 y: 0,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1575,
+                    y: 590,
+                ),
+                (
+                    x: 2100,
+                    y: 580,
+                ),
+            ],
             anims: [
                 (
                     state: "A_WAIT",
@@ -17004,7 +17076,16 @@
                 y: 590,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 2130,
+                    y: 590,
+                ),
+                (
+                    x: 2183,
+                    y: 611,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -17041,7 +17122,16 @@
                 y: 554,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 2128,
+                    y: 554,
+                ),
+                (
+                    x: 2192,
+                    y: 564,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -17666,7 +17756,16 @@
                 y: 119,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 2370,
+                    y: 119,
+                ),
+                (
+                    x: 2624,
+                    y: 106,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -17750,7 +17849,16 @@
                 y: 414,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 755,
+                    y: 414,
+                ),
+                (
+                    x: 800,
+                    y: 414,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -17804,7 +17912,16 @@
                 y: 380,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 833,
+                    y: 380,
+                ),
+                (
+                    x: 898,
+                    y: 390,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -17858,7 +17975,16 @@
                 y: 373,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 991,
+                    y: 373,
+                ),
+                (
+                    x: 1051,
+                    y: 388,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -17912,7 +18038,24 @@
                 y: 369,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1160,
+                    y: 369,
+                ),
+                (
+                    x: 1190,
+                    y: 369,
+                ),
+                (
+                    x: 1223,
+                    y: 368,
+                ),
+                (
+                    x: 1295,
+                    y: 379,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -17966,7 +18109,16 @@
                 y: 59,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 19,
+                    y: 59,
+                ),
+                (
+                    x: 94,
+                    y: 59,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -18020,7 +18172,20 @@
                 y: 131,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 107,
+                    y: 131,
+                ),
+                (
+                    x: 152,
+                    y: 140,
+                ),
+                (
+                    x: 155,
+                    y: 143,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -18141,7 +18306,20 @@
                 y: 140,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 149,
+                    y: 140,
+                ),
+                (
+                    x: 195,
+                    y: 146,
+                ),
+                (
+                    x: 198,
+                    y: 149,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -18262,7 +18440,20 @@
                 y: 144,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 198,
+                    y: 144,
+                ),
+                (
+                    x: 246,
+                    y: 146,
+                ),
+                (
+                    x: 249,
+                    y: 149,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -18383,7 +18574,20 @@
                 y: 142,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 241,
+                    y: 142,
+                ),
+                (
+                    x: 289,
+                    y: 144,
+                ),
+                (
+                    x: 292,
+                    y: 147,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -18504,7 +18708,20 @@
                 y: 137,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 283,
+                    y: 137,
+                ),
+                (
+                    x: 328,
+                    y: 130,
+                ),
+                (
+                    x: 331,
+                    y: 133,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -18625,7 +18842,20 @@
                 y: 133,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 326,
+                    y: 133,
+                ),
+                (
+                    x: 373,
+                    y: 126,
+                ),
+                (
+                    x: 376,
+                    y: 129,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -18746,7 +18976,20 @@
                 y: 131,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 373,
+                    y: 131,
+                ),
+                (
+                    x: 419,
+                    y: 126,
+                ),
+                (
+                    x: 422,
+                    y: 130,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -18867,7 +19110,20 @@
                 y: 133,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 409,
+                    y: 133,
+                ),
+                (
+                    x: 455,
+                    y: 134,
+                ),
+                (
+                    x: 458,
+                    y: 137,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -18988,7 +19244,20 @@
                 y: 135,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 459,
+                    y: 135,
+                ),
+                (
+                    x: 504,
+                    y: 140,
+                ),
+                (
+                    x: 507,
+                    y: 143,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -19109,7 +19378,20 @@
                 y: 140,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 501,
+                    y: 140,
+                ),
+                (
+                    x: 545,
+                    y: 150,
+                ),
+                (
+                    x: 548,
+                    y: 153,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -19230,7 +19512,20 @@
                 y: 153,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 549,
+                    y: 153,
+                ),
+                (
+                    x: 592,
+                    y: 161,
+                ),
+                (
+                    x: 595,
+                    y: 164,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -19351,7 +19646,20 @@
                 y: 164,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 596,
+                    y: 164,
+                ),
+                (
+                    x: 641,
+                    y: 170,
+                ),
+                (
+                    x: 644,
+                    y: 173,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -19472,7 +19780,20 @@
                 y: 169,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 637,
+                    y: 169,
+                ),
+                (
+                    x: 685,
+                    y: 172,
+                ),
+                (
+                    x: 688,
+                    y: 175,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -19593,7 +19914,16 @@
                 y: 130,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 853,
+                    y: 130,
+                ),
+                (
+                    x: 941,
+                    y: 130,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -19677,7 +20007,16 @@
                 y: 117,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1253,
+                    y: 117,
+                ),
+                (
+                    x: 1341,
+                    y: 117,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -19761,7 +20100,16 @@
                 y: 141,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 260,
+                    y: 141,
+                ),
+                (
+                    x: 295,
+                    y: 141,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -19843,7 +20191,16 @@
                 y: 395,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1973,
+                    y: 395,
+                ),
+                (
+                    x: 2026,
+                    y: 395,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -19925,7 +20282,16 @@
                 y: 351,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1574,
+                    y: 351,
+                ),
+                (
+                    x: 1627,
+                    y: 351,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -20007,7 +20373,16 @@
                 y: 309,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1765,
+                    y: 309,
+                ),
+                (
+                    x: 1818,
+                    y: 309,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -20091,7 +20466,16 @@
                 y: 285,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1320,
+                    y: 285,
+                ),
+                (
+                    x: 1373,
+                    y: 285,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -20175,7 +20559,16 @@
                 y: 280,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1410,
+                    y: 280,
+                ),
+                (
+                    x: 1463,
+                    y: 280,
+                ),
+            ],
             anims: [
                 (
                     state: "A_IDLE",
@@ -20259,7 +20652,16 @@
                 y: 109,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1678,
+                    y: 109,
+                ),
+                (
+                    x: 1766,
+                    y: 109,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -20343,7 +20745,16 @@
                 y: 200,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1971,
+                    y: 200,
+                ),
+                (
+                    x: 2059,
+                    y: 200,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
@@ -20427,7 +20838,16 @@
                 y: 0,
             ),
             raw: false,
-            collision: [],
+            collision: [
+                (
+                    x: 1420,
+                    y: 0,
+                ),
+                (
+                    x: 1495,
+                    y: 0,
+                ),
+            ],
             anims: [
                 (
                     state: "A_RUN",
