@@ -1012,6 +1012,77 @@ fn a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows() {
     }
 }
 
+/// ZARIA.02's records place their walkers under their own floor —
+/// the law and its cited override are on `catch_in_the_ground`. The
+/// three cases are the whole rule: a body UNDER the surface is stood
+/// on it; a body the surface already holds, and a body the surface is
+/// under, are the record's own placements and stand untouched.
+#[test]
+fn the_ground_catches_an_animal_the_placement_buried() {
+    let o = worm(); // foot line as placed: 650 + 31 = 681
+    let buried = Terrain::from_polylines(&[vec![PointI32 { x: 0, y: 670 }, PointI32 { x: 900, y: 670 }]], 700.0);
+    let mut c = Creature::from_placed(0, &o, FRAME, Tunables::default()).expect("the worm is placed");
+    assert_eq!(c.y, 681.0, "as authored: the foot line stands 11 px under the surface");
+    creatures::catch_in_the_ground(&mut c, &buried);
+    assert_eq!(c.y, 670.0, "the level's surface catches it");
+    assert!(c.grounding.is_some(), "and it stands on that surface, not falls through it");
+    for _ in 0..120 {
+        c.step(PHYS_DT, &buried, (5000.0, 690.0), true, 700.0);
+    }
+    assert_eq!(c.y, 670.0, "and keeps standing while it walks");
+
+    // A body the ground already holds: caught by nothing, because the
+    // record's placement reads true — every ZARIA.01 animal is this
+    // case, and the bundle pin below says so for all of them at once.
+    let held = Terrain::from_polylines(&[vec![PointI32 { x: 0, y: 681 }, PointI32 { x: 900, y: 681 }]], 700.0);
+    let mut standing = Creature::from_placed(0, &o, FRAME, Tunables::default()).expect("the worm is placed");
+    creatures::catch_in_the_ground(&mut standing, &held);
+    assert_eq!(standing.y, 681.0, "on its ground already: the authored place stands");
+
+    // A body the ground is under: it falls its own way, as ever.
+    let free = Terrain::from_polylines(&[vec![PointI32 { x: 0, y: 690 }, PointI32 { x: 900, y: 690 }]], 700.0);
+    let mut falling = Creature::from_placed(0, &o, FRAME, Tunables::default()).expect("the worm is placed");
+    creatures::catch_in_the_ground(&mut falling, &free);
+    assert_eq!(falling.y, 681.0, "above its ground: nothing moves it at load");
+    let _ = &mut falling;
+}
+
+/// The consistency half of that law, read off the first level's own
+/// bundle: ZARIA.02-style placement buries nothing there — every
+/// animal of ZARIA.01 stands where its record placed it, before and
+/// after the catch. (The pin reads the manifest's own ground; the
+/// palms and walls the load adds over it are pinned by the level's
+/// own goldens.)
+#[test]
+fn zaria_01_s_animals_are_placed_on_their_ground_and_the_catch_touches_none() {
+    let m = zaria();
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    let mut checked = 0;
+    for (i, o) in m.objects.iter().enumerate() {
+        if !is_actor(o) {
+            continue;
+        }
+        let run = o.anims.iter().position(|a| a.state == "A_RUN").expect("the animal has its moving state");
+        let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).expect("its art is baked");
+        let rest = &sheet.frames[creatures::rest_frame(o)];
+        let mut c = Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default())
+            .expect("the animal is placed");
+        let born = (c.x, c.y);
+        creatures::catch_in_the_ground(&mut c, &terrain);
+        assert_eq!(
+            (c.x, c.y),
+            born,
+            "the {} at ({},{}) stands where ZARIA.01 placed it — the catch moves nothing here",
+            o.kind,
+            o.pos.x,
+            o.pos.y
+        );
+        checked += 1;
+    }
+    assert!(checked >= 7, "the level's whole roster was asked: {checked}");
+}
+
 /// The placement's authored `energy=` is the animal's life (the
 /// reference's PR-551 read: the class property reader applies these
 /// values), and the `*_hit` / `*_death` sheets its `.MOV` carries
@@ -1364,10 +1435,16 @@ fn zaria_02_places_twelve_animals_and_every_one_keeps_its_own_shape() {
             let rest = &sheet.frames[creatures::rest_frame(o)];
             let mut c = Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default())
                 .expect("the animal is placed");
+            // The level's ground catches what its record placed under
+            // it (`catch_in_the_ground`) — the game load does this at
+            // start, and this test runs animals the way the game runs
+            // them.
+            creatures::catch_in_the_ground(&mut c, &terrain);
             let (born_x, born_y) = (c.x, c.y);
             let lion = (world_h * 10.0, world_h * 10.0); // nowhere near any of them
             for _ in 0..600 {
                 c.step(PHYS_DT, &terrain, lion, true, world_h);
+                assert!(c.y < world_h + 60.0, "the {kind} at its post never walks below the map");
                 if kind == "PARROT" {
                     assert!((c.y - born_y).abs() < 0.01, "a G=0 bird keeps the height it was placed at");
                 }
@@ -1437,6 +1514,7 @@ fn zaria_02_s_crocodile_answers_each_blow_with_the_reaction_it_named() {
         assert!(id < 40, "the boss must die inside the loop");
     }
 }
+
 /// The level's own bird, on the level's own ground: beaten on its
 /// perch, it keeps its dying art for the whole way down and comes
 /// down on the path under the perch. The record's rows are the

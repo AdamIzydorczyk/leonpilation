@@ -20,7 +20,7 @@ use crate::PRY_PUSH_ROW;
 use crate::assets::{self, LevelAssets};
 use crate::combat::{FightKit, load_fight};
 use crate::config::{Args, Launch, spawn_point};
-use crate::creatures::Creature;
+use crate::creatures::{self, Creature};
 use crate::entities::{
     Balloon, Crown, SurpriseBox, WindUp, chisel_pass, level_balloons, level_chisel, level_crowns, level_surprises,
     load_wind_ups,
@@ -818,6 +818,13 @@ impl World {
         terrain.add_walls(&walls);
         // The same lines the physics uses, for the test view.
         wd.ground_lines = ground;
+        // Some levels' animal records place their bodies under their own
+        // ground (see `creatures::catch_in_the_ground`); the level's
+        // surface catches them here, at load, once — before the water
+        // split, the counts, or a single step is taken.
+        for c in &mut wd.creatures {
+            creatures::catch_in_the_ground(c, &terrain);
+        }
         // The lake and the boulders above it: the level's own
         // machinery, built from the placements' boxes so the physics
         // bodies match the art.

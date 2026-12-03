@@ -115,6 +115,9 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     // through it.
     let owners = ownership(&level.manifest.objects);
     let mut creatures = actors(&level, &owners, Tunables::default());
+    for c in &mut creatures {
+        creatures::catch_in_the_ground(c, &terrain);
+    }
     let lion_pos = (lion.x, lion.y);
     let ticks = (args.sim / PHYS_DT).round() as u64;
     for t in 0..ticks {

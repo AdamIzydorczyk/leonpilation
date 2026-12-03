@@ -233,6 +233,49 @@ pub fn spawn_pos(obj: &PlacedObject, rest_frame_h: i32) -> (f32, f32) {
     (obj.pos.x as f32, obj.pos.y as f32 + rest_frame_h as f32)
 }
 
+/// The level's own ground catches an animal its placement buried: when
+/// the record sets the foot line UNDER the surface of its own column
+/// and nothing at all stands under the feet, the body is stood on that
+/// surface. The ZARIA.02 census (docs/roadmap/v0.3-0.9.md §CENSUS,
+/// ZARIA.02, 2026-12-03) is the record this answers: its `ZWIERZ2.DES`
+/// gives the lizard, both snakes and the rhino one and the same `y`
+/// (650; the crocodile 640) whatever their art's height — read as the
+/// placement law above says (the sprite's top line), those feet come
+/// 13..33 px UNDER that level's floor (690), and a body under every
+/// surface in its column has nothing to land on: it only ever falls,
+/// and the pit law hauls it back to a post under the map, forever —
+/// the rhino walking below the world. That level's ground, and the
+/// original's own playthrough with every animal on its floor, say the
+/// records name the surface and not the depth; on this order the
+/// record is cited, not quietly dropped. One rule for every case that
+/// meets it — the same animals of other levels' records are caught the
+/// same way. A body the ground already holds, or a body the ground is
+/// under, is untouched: every ZARIA.01 animal stands exactly where its
+/// record placed it, as ever. Water life is never touched: the pond is
+/// its ground.
+pub fn catch_in_the_ground(c: &mut Creature, terrain: &Terrain) {
+    if c.swimmer {
+        return;
+    }
+    // Anything at all at or under the feet: the body already stands.
+    if terrain.surface_below(c.x, c.y - 1.0, c.y + crate::lion::STEP_TOL).is_some() {
+        return;
+    }
+    // Only the ground the body itself fits under — no surface higher
+    // above the feet than the top of its own art.
+    if let Some((seg, y)) = terrain.surface_above(c.x, c.y, c.top_off) {
+        log::debug!(
+            "the body at ({:.0},{:.0}) stands under the ground it was placed under: the surface at {:.0} catches it",
+            c.x,
+            c.y,
+            y
+        );
+        c.y = y;
+        c.vy = 0.0;
+        c.grounding = Some(seg);
+    }
+}
+
 /// What a creature is doing with its body: walking, taking a hit
 /// (`A_DOSTAL`, the authored `*_hit` sheets), or dying (`A_DEAD`, the
 /// authored `*_death` sheets). The original's own animal scripts carry

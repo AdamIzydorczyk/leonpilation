@@ -156,6 +156,20 @@ impl Terrain {
             .min_by(|a, b| a.1.total_cmp(&b.1))
     }
 
+    /// The ground ABOVE `foot_y` in the column at `x` that stands nearest
+    /// to it, no higher above than `depth`: the mirror of
+    /// [`Terrain::surface_below`], asked by a body the level's own
+    /// placement buried UNDER the ground — it has no surface to land on
+    /// below its feet, and the surface it belongs on is the one its feet
+    /// broke.
+    pub fn surface_above(&self, x: f32, foot_y: f32, depth: f32) -> Option<(usize, f32)> {
+        self.segs
+            .iter()
+            .enumerate()
+            .filter_map(|(i, s)| s.y_at(x).filter(|y| *y <= foot_y && *y >= foot_y - depth).map(|y| (i, y)))
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+    }
+
     /// Whether the level's ground stands ACROSS the straight line from
     /// `from` to `to` — not under its ends, across it. This is the
     /// question a body that sees, or aims, asks: an animal on a ledge
