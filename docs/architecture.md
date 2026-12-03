@@ -609,7 +609,11 @@ How the chain is entered and walked, end to end:
   same kind of ask (asked 2026-12-03: "powrót do menu is not
   interactive i cant click ore use keyboard to select tak/nie"); the
   walk keys are labeled this engine's in the table, the record keys
-  none. The help board's `next`/`prev` buttons hold and answer a
+  none. The drawn pointer follows the map's cursor law exactly — it
+   stands at the mouse but holds its record's OWN pixels, never scaling
+   with the view (`cursor_world_rect`, asked the same day: "cursor
+   stretches out instead of moving like in main menu"). The help
+   board's `next`/`prev` buttons hold and answer a
   click the same way, and its confirm word turns the page as the
   reference build's selector reads its pages. Like a title card, a screen borrows the WINDOW: `frame()`
   presents the frozen world under its pictures and no fixed-step tick

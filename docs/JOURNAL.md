@@ -10,6 +10,36 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — the ask's pointer holds its own pixels (a same-day correction)
+
+Played the interactive ask the hour it shipped: "elements are
+interactive and reacts on mouse, but cursor stretches out instead of
+moving like in main menu." True — the first pass placed the drawn
+pointer at the mouse but scaled it with the picture, exactly the thing
+docs/architecture.md had forbidden for the map's cursor since
+2026-12-02 ("a cursor never scales with the zoom, or it towers over
+the map"). The entry above said the law held; the code scaled both
+position and size by the canvas.
+
+The fix is the map's `frame_menu` shape, read again: the pointer's
+place follows the canvas (the mouse is its entry, anchor-compensated
+in canvas px) but its `sw × sh` record pixels are SCREEN pixels —
+converted to world units by the frame's own `per_px`, world units per
+screen pixel. Same-day correction to the same-day law, so no new
+law: `cursor_world_rect` holds it and the earlier entry's sentence
+stands. `page_sprites` takes the frame's scale beside the canvas
+point; `frame_level_screen` and `open_level_screen` map the window
+pointer through `frame_rect`/`pointer_on_canvas` — `frame_for`'s
+rectangle, the presentation's own, read for input too.
+
+Evidence: `the_drawn_pointer_never_stretches` — two zooms, one
+window: the cursor's screen size is the record's raw 24×24 and it
+stands at the mouse at any zoom (powers of two throughout, exact in
+binary floats). Full gate green with the change: clippy clean, suite
+green, goldens byte-identical, accept all recipes; the file ratchet
+re-recorded — the reviewed growth is the pointer geometry and its
+pin, function budgets untouched.
+
 ## 2026-12-03 — the back-to-menu ask learns to answer a stand and a click
 
 Asked the same day as the screens themselves, after playing them:
