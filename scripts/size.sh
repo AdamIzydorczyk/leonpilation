@@ -29,13 +29,17 @@
 #    record is a wrong one.
 #  * the 'tree' row holds the weight of the tree: no blob in HEAD may
 #    exceed it (git ls-tree -rl HEAD), so a removed original of the
-#    original game cannot come back by accident. 20 MiB sits above
-#    the largest thing the project ships — the chapter film riding
-#    the ZARIA.01 bundle, 18,789,872 bytes — and below the biggest
-#    blob this repository took out of its history (INTRO_P.IS,
-#    28,739,392 bytes; docs/provenance.md). A new file over the line
-#    is a decision (the git-lfs question has its trigger recorded in
-#    docs/asset-pipeline.md), not a quiet commit.
+#    original game cannot come back by accident, and nothing larger is
+#    quietly added. 40 MiB sits above the largest thing the project
+#    now ships — the intro film riding the screens bundle,
+#    36,502,850 bytes (CD/LEO/INTRO_P.IS, hash-pinned in
+#    docs/provenance.md) — a line the owner drew on 2026-12-03 with
+#    the answer to "where do the cooked assets live?" (kept in git: no
+#    git-lfs, no asset package; docs/JOURNAL.md). It replaced a 20 MiB
+#    line written when the largest thing any bundle carried was a
+#    chapter film, 18,789,872 bytes, and raising it is what the
+#    trigger below asked for: that is a decision, in a commit, not a
+#    quiet cook change.
 #
 # If uvx lizard cannot run (no uv, empty cache, no network for the
 # first fetch), this script says so and fails — it has no substitute,
@@ -83,7 +87,11 @@ measure "$TMP/fns.txt" "$TMP/agg.txt" "$TMP/files.txt" "$measured"
 
 case "$MODE" in
 record)
-    shared='*	-	100	-'; tree='tree	20971520	-	-'
+    shared='*	-	100	-'
+    # The ceiling a first record starts from: the same 40 MiB line the
+    # header above explains, written here too so a lost budget file
+    # cannot quietly re-record a lower one.
+    tree='tree	41943040	-	-'
     if [ -e "$BUDGET" ]; then
         got=$(awk -F'\t' '$1=="*"{print; exit}' "$BUDGET")
         [ -n "$got" ] && shared="$got"
@@ -161,7 +169,7 @@ check)
     [ -n "$ceiling" ] || { echo "FAIL: the budget has no tree ceiling row" >&2; exit 1; }
     read -r bigsize bigpath < <(git ls-tree -rl HEAD | sort -k4 -rn | head -1 | awk '{print $4, $5}')
     if [ "${bigsize:-0}" -gt "$ceiling" ]; then
-        echo "FAIL: HEAD carries a $bigsize-byte blob ($bigpath) over the tree ceiling of $ceiling bytes — a 20 MB original does not come back quietly (the git-lfs trigger: docs/asset-pipeline.md)" >&2
+        echo "FAIL: HEAD carries a $bigsize-byte blob ($bigpath) over the tree ceiling of $ceiling bytes — a thing larger than this project carries does not come back quietly; raising the line is a decision for docs/JOURNAL.md, not a commit" >&2
         fails=$((fails+1))
     fi
 

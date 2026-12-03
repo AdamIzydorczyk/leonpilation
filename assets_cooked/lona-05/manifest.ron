@@ -1,5 +1,5 @@
 (
-    format_version: 35,
+    format_version: 36,
     level: (
         name: "LONA.05",
         world_size: (
@@ -41194,6 +41194,2970 @@
         name: "lona",
         png: "title/title.png",
     )),
+    unclaimed: [
+        (
+            name: "pomoc00",
+            png: "unclaimed/pomoc00.png",
+            size: (
+                w: 116,
+                h: 30,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 116,
+                    h: 30,
+                    anchor: (
+                        x: -99,
+                        y: -3,
+                    ),
+                    source_anchor: (
+                        x: -99,
+                        y: -3,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "tak",
+            png: "unclaimed/tak.png",
+            size: (
+                w: 134,
+                h: 38,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 66,
+                    h: 37,
+                    anchor: (
+                        x: -86,
+                        y: -105,
+                    ),
+                    source_anchor: (
+                        x: -86,
+                        y: -105,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 66,
+                    y: 0,
+                    w: 68,
+                    h: 38,
+                    anchor: (
+                        x: -84,
+                        y: -104,
+                    ),
+                    source_anchor: (
+                        x: -84,
+                        y: -104,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "next",
+            png: "unclaimed/next.png",
+            size: (
+                w: 34,
+                h: 17,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 16,
+                    h: 16,
+                    anchor: (
+                        x: -296,
+                        y: -180,
+                    ),
+                    source_anchor: (
+                        x: -296,
+                        y: -180,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 16,
+                    y: 0,
+                    w: 18,
+                    h: 17,
+                    anchor: (
+                        x: -294,
+                        y: -179,
+                    ),
+                    source_anchor: (
+                        x: -294,
+                        y: -179,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pauza",
+            png: "unclaimed/pauza.png",
+            size: (
+                w: 4838,
+                h: 62,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 92,
+                    h: 26,
+                    anchor: (
+                        x: -116,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 92,
+                    y: 0,
+                    w: 106,
+                    h: 26,
+                    anchor: (
+                        x: -109,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -109,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 198,
+                    y: 0,
+                    w: 120,
+                    h: 26,
+                    anchor: (
+                        x: -102,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -102,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 318,
+                    y: 0,
+                    w: 134,
+                    h: 26,
+                    anchor: (
+                        x: -95,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -95,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 452,
+                    y: 0,
+                    w: 146,
+                    h: 26,
+                    anchor: (
+                        x: -89,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -89,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 598,
+                    y: 0,
+                    w: 158,
+                    h: 26,
+                    anchor: (
+                        x: -83,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -83,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 756,
+                    y: 0,
+                    w: 168,
+                    h: 26,
+                    anchor: (
+                        x: -78,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -78,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 924,
+                    y: 0,
+                    w: 176,
+                    h: 26,
+                    anchor: (
+                        x: -74,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -74,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 1100,
+                    y: 0,
+                    w: 182,
+                    h: 26,
+                    anchor: (
+                        x: -71,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -71,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 1282,
+                    y: 0,
+                    w: 186,
+                    h: 26,
+                    anchor: (
+                        x: -69,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -69,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 1468,
+                    y: 0,
+                    w: 188,
+                    h: 26,
+                    anchor: (
+                        x: -68,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -68,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 1656,
+                    y: 0,
+                    w: 186,
+                    h: 26,
+                    anchor: (
+                        x: -69,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -69,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 1842,
+                    y: 0,
+                    w: 178,
+                    h: 25,
+                    anchor: (
+                        x: -72,
+                        y: -87,
+                    ),
+                    source_anchor: (
+                        x: -72,
+                        y: -87,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 2020,
+                    y: 0,
+                    w: 170,
+                    h: 25,
+                    anchor: (
+                        x: -77,
+                        y: -87,
+                    ),
+                    source_anchor: (
+                        x: -77,
+                        y: -87,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 2190,
+                    y: 0,
+                    w: 158,
+                    h: 24,
+                    anchor: (
+                        x: -83,
+                        y: -87,
+                    ),
+                    source_anchor: (
+                        x: -83,
+                        y: -87,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 2348,
+                    y: 0,
+                    w: 146,
+                    h: 24,
+                    anchor: (
+                        x: -89,
+                        y: -87,
+                    ),
+                    source_anchor: (
+                        x: -89,
+                        y: -87,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 2494,
+                    y: 0,
+                    w: 132,
+                    h: 23,
+                    anchor: (
+                        x: -96,
+                        y: -88,
+                    ),
+                    source_anchor: (
+                        x: -96,
+                        y: -88,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 2626,
+                    y: 0,
+                    w: 120,
+                    h: 23,
+                    anchor: (
+                        x: -102,
+                        y: -88,
+                    ),
+                    source_anchor: (
+                        x: -102,
+                        y: -88,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 2746,
+                    y: 0,
+                    w: 108,
+                    h: 23,
+                    anchor: (
+                        x: -108,
+                        y: -88,
+                    ),
+                    source_anchor: (
+                        x: -108,
+                        y: -88,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 2854,
+                    y: 0,
+                    w: 98,
+                    h: 24,
+                    anchor: (
+                        x: -113,
+                        y: -87,
+                    ),
+                    source_anchor: (
+                        x: -113,
+                        y: -87,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 2952,
+                    y: 0,
+                    w: 92,
+                    h: 26,
+                    anchor: (
+                        x: -116,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 3044,
+                    y: 0,
+                    w: 88,
+                    h: 28,
+                    anchor: (
+                        x: -118,
+                        y: -85,
+                    ),
+                    source_anchor: (
+                        x: -118,
+                        y: -85,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 3132,
+                    y: 0,
+                    w: 86,
+                    h: 32,
+                    anchor: (
+                        x: -119,
+                        y: -83,
+                    ),
+                    source_anchor: (
+                        x: -119,
+                        y: -83,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 3218,
+                    y: 0,
+                    w: 84,
+                    h: 36,
+                    anchor: (
+                        x: -120,
+                        y: -81,
+                    ),
+                    source_anchor: (
+                        x: -120,
+                        y: -81,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 3302,
+                    y: 0,
+                    w: 84,
+                    h: 41,
+                    anchor: (
+                        x: -120,
+                        y: -79,
+                    ),
+                    source_anchor: (
+                        x: -120,
+                        y: -79,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 3386,
+                    y: 0,
+                    w: 86,
+                    h: 46,
+                    anchor: (
+                        x: -119,
+                        y: -76,
+                    ),
+                    source_anchor: (
+                        x: -119,
+                        y: -76,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 3472,
+                    y: 0,
+                    w: 86,
+                    h: 51,
+                    anchor: (
+                        x: -119,
+                        y: -74,
+                    ),
+                    source_anchor: (
+                        x: -119,
+                        y: -74,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 3558,
+                    y: 0,
+                    w: 88,
+                    h: 55,
+                    anchor: (
+                        x: -118,
+                        y: -72,
+                    ),
+                    source_anchor: (
+                        x: -118,
+                        y: -72,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 3646,
+                    y: 0,
+                    w: 90,
+                    h: 58,
+                    anchor: (
+                        x: -117,
+                        y: -70,
+                    ),
+                    source_anchor: (
+                        x: -117,
+                        y: -70,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 3736,
+                    y: 0,
+                    w: 90,
+                    h: 61,
+                    anchor: (
+                        x: -117,
+                        y: -69,
+                    ),
+                    source_anchor: (
+                        x: -117,
+                        y: -69,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 3826,
+                    y: 0,
+                    w: 92,
+                    h: 62,
+                    anchor: (
+                        x: -116,
+                        y: -68,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -68,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 3918,
+                    y: 0,
+                    w: 92,
+                    h: 61,
+                    anchor: (
+                        x: -116,
+                        y: -69,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -69,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 4010,
+                    y: 0,
+                    w: 92,
+                    h: 60,
+                    anchor: (
+                        x: -116,
+                        y: -69,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -69,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 4102,
+                    y: 0,
+                    w: 92,
+                    h: 57,
+                    anchor: (
+                        x: -116,
+                        y: -71,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -71,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 4194,
+                    y: 0,
+                    w: 92,
+                    h: 54,
+                    anchor: (
+                        x: -116,
+                        y: -72,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -72,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 4286,
+                    y: 0,
+                    w: 92,
+                    h: 50,
+                    anchor: (
+                        x: -116,
+                        y: -74,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -74,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 4378,
+                    y: 0,
+                    w: 92,
+                    h: 46,
+                    anchor: (
+                        x: -116,
+                        y: -76,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -76,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 4470,
+                    y: 0,
+                    w: 92,
+                    h: 41,
+                    anchor: (
+                        x: -116,
+                        y: -79,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -79,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 4562,
+                    y: 0,
+                    w: 92,
+                    h: 36,
+                    anchor: (
+                        x: -116,
+                        y: -81,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -81,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 4654,
+                    y: 0,
+                    w: 92,
+                    h: 31,
+                    anchor: (
+                        x: -116,
+                        y: -84,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -84,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 4746,
+                    y: 0,
+                    w: 92,
+                    h: 26,
+                    anchor: (
+                        x: -116,
+                        y: -86,
+                    ),
+                    source_anchor: (
+                        x: -116,
+                        y: -86,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pomoc06",
+            png: "unclaimed/pomoc06.png",
+            size: (
+                w: 122,
+                h: 19,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 122,
+                    h: 19,
+                    anchor: (
+                        x: -181,
+                        y: -144,
+                    ),
+                    source_anchor: (
+                        x: -181,
+                        y: -144,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pomoc22",
+            png: "unclaimed/pomoc22.png",
+            size: (
+                w: 64,
+                h: 48,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 64,
+                    h: 48,
+                    anchor: (
+                        x: -184,
+                        y: -114,
+                    ),
+                    source_anchor: (
+                        x: -184,
+                        y: -114,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pomoc10",
+            png: "unclaimed/pomoc10.png",
+            size: (
+                w: 76,
+                h: 35,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 76,
+                    h: 35,
+                    anchor: (
+                        x: -127,
+                        y: -95,
+                    ),
+                    source_anchor: (
+                        x: -127,
+                        y: -95,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pomoc20",
+            png: "unclaimed/pomoc20.png",
+            size: (
+                w: 84,
+                h: 67,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 84,
+                    h: 67,
+                    anchor: (
+                        x: -56,
+                        y: -114,
+                    ),
+                    source_anchor: (
+                        x: -56,
+                        y: -114,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pomoc02",
+            png: "unclaimed/pomoc02.png",
+            size: (
+                w: 74,
+                h: 34,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 74,
+                    h: 34,
+                    anchor: (
+                        x: -228,
+                        y: -54,
+                    ),
+                    source_anchor: (
+                        x: -228,
+                        y: -54,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "back",
+            png: "unclaimed/back.png",
+            size: (
+                w: 320,
+                h: 200,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 320,
+                    h: 200,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "anim01",
+            png: "unclaimed/anim01.png",
+            size: (
+                w: 566,
+                h: 32,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 20,
+                    h: 30,
+                    anchor: (
+                        x: -62,
+                        y: -120,
+                    ),
+                    source_anchor: (
+                        x: -62,
+                        y: -120,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 20,
+                    y: 0,
+                    w: 18,
+                    h: 30,
+                    anchor: (
+                        x: -63,
+                        y: -120,
+                    ),
+                    source_anchor: (
+                        x: -63,
+                        y: -120,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 38,
+                    y: 0,
+                    w: 16,
+                    h: 29,
+                    anchor: (
+                        x: -64,
+                        y: -120,
+                    ),
+                    source_anchor: (
+                        x: -64,
+                        y: -120,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 54,
+                    y: 0,
+                    w: 16,
+                    h: 30,
+                    anchor: (
+                        x: -62,
+                        y: -119,
+                    ),
+                    source_anchor: (
+                        x: -62,
+                        y: -119,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 70,
+                    y: 0,
+                    w: 16,
+                    h: 30,
+                    anchor: (
+                        x: -61,
+                        y: -119,
+                    ),
+                    source_anchor: (
+                        x: -61,
+                        y: -119,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 86,
+                    y: 0,
+                    w: 16,
+                    h: 30,
+                    anchor: (
+                        x: -59,
+                        y: -119,
+                    ),
+                    source_anchor: (
+                        x: -59,
+                        y: -119,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 102,
+                    y: 0,
+                    w: 16,
+                    h: 29,
+                    anchor: (
+                        x: -58,
+                        y: -120,
+                    ),
+                    source_anchor: (
+                        x: -58,
+                        y: -120,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 118,
+                    y: 0,
+                    w: 18,
+                    h: 29,
+                    anchor: (
+                        x: -57,
+                        y: -120,
+                    ),
+                    source_anchor: (
+                        x: -57,
+                        y: -120,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 136,
+                    y: 0,
+                    w: 20,
+                    h: 30,
+                    anchor: (
+                        x: -56,
+                        y: -120,
+                    ),
+                    source_anchor: (
+                        x: -56,
+                        y: -120,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 156,
+                    y: 0,
+                    w: 22,
+                    h: 29,
+                    anchor: (
+                        x: -56,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -56,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 178,
+                    y: 0,
+                    w: 22,
+                    h: 30,
+                    anchor: (
+                        x: -56,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -56,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 200,
+                    y: 0,
+                    w: 24,
+                    h: 30,
+                    anchor: (
+                        x: -56,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -56,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 224,
+                    y: 0,
+                    w: 24,
+                    h: 30,
+                    anchor: (
+                        x: -56,
+                        y: -122,
+                    ),
+                    source_anchor: (
+                        x: -56,
+                        y: -122,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 248,
+                    y: 0,
+                    w: 22,
+                    h: 30,
+                    anchor: (
+                        x: -57,
+                        y: -122,
+                    ),
+                    source_anchor: (
+                        x: -57,
+                        y: -122,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 270,
+                    y: 0,
+                    w: 22,
+                    h: 31,
+                    anchor: (
+                        x: -57,
+                        y: -122,
+                    ),
+                    source_anchor: (
+                        x: -57,
+                        y: -122,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 292,
+                    y: 0,
+                    w: 20,
+                    h: 31,
+                    anchor: (
+                        x: -59,
+                        y: -123,
+                    ),
+                    source_anchor: (
+                        x: -59,
+                        y: -123,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 312,
+                    y: 0,
+                    w: 18,
+                    h: 31,
+                    anchor: (
+                        x: -60,
+                        y: -123,
+                    ),
+                    source_anchor: (
+                        x: -60,
+                        y: -123,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 330,
+                    y: 0,
+                    w: 16,
+                    h: 32,
+                    anchor: (
+                        x: -61,
+                        y: -123,
+                    ),
+                    source_anchor: (
+                        x: -61,
+                        y: -123,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 346,
+                    y: 0,
+                    w: 12,
+                    h: 32,
+                    anchor: (
+                        x: -62,
+                        y: -123,
+                    ),
+                    source_anchor: (
+                        x: -62,
+                        y: -123,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 358,
+                    y: 0,
+                    w: 12,
+                    h: 32,
+                    anchor: (
+                        x: -63,
+                        y: -123,
+                    ),
+                    source_anchor: (
+                        x: -63,
+                        y: -123,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 370,
+                    y: 0,
+                    w: 12,
+                    h: 32,
+                    anchor: (
+                        x: -64,
+                        y: -123,
+                    ),
+                    source_anchor: (
+                        x: -64,
+                        y: -123,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 382,
+                    y: 0,
+                    w: 14,
+                    h: 32,
+                    anchor: (
+                        x: -63,
+                        y: -123,
+                    ),
+                    source_anchor: (
+                        x: -63,
+                        y: -123,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 396,
+                    y: 0,
+                    w: 18,
+                    h: 31,
+                    anchor: (
+                        x: -61,
+                        y: -123,
+                    ),
+                    source_anchor: (
+                        x: -61,
+                        y: -123,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 414,
+                    y: 0,
+                    w: 20,
+                    h: 31,
+                    anchor: (
+                        x: -60,
+                        y: -123,
+                    ),
+                    source_anchor: (
+                        x: -60,
+                        y: -123,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 434,
+                    y: 0,
+                    w: 22,
+                    h: 31,
+                    anchor: (
+                        x: -59,
+                        y: -122,
+                    ),
+                    source_anchor: (
+                        x: -59,
+                        y: -122,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 456,
+                    y: 0,
+                    w: 22,
+                    h: 31,
+                    anchor: (
+                        x: -59,
+                        y: -122,
+                    ),
+                    source_anchor: (
+                        x: -59,
+                        y: -122,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 478,
+                    y: 0,
+                    w: 22,
+                    h: 30,
+                    anchor: (
+                        x: -59,
+                        y: -122,
+                    ),
+                    source_anchor: (
+                        x: -59,
+                        y: -122,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 500,
+                    y: 0,
+                    w: 22,
+                    h: 30,
+                    anchor: (
+                        x: -60,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -60,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 522,
+                    y: 0,
+                    w: 22,
+                    h: 30,
+                    anchor: (
+                        x: -60,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -60,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 544,
+                    y: 0,
+                    w: 22,
+                    h: 29,
+                    anchor: (
+                        x: -61,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -61,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pomoc16",
+            png: "unclaimed/pomoc16.png",
+            size: (
+                w: 72,
+                h: 53,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 72,
+                    h: 53,
+                    anchor: (
+                        x: -59,
+                        y: -49,
+                    ),
+                    source_anchor: (
+                        x: -59,
+                        y: -49,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "anim03",
+            png: "unclaimed/anim03.png",
+            size: (
+                w: 192,
+                h: 56,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 24,
+                    h: 56,
+                    anchor: (
+                        x: -45,
+                        y: -40,
+                    ),
+                    source_anchor: (
+                        x: -45,
+                        y: -40,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 24,
+                    y: 0,
+                    w: 24,
+                    h: 55,
+                    anchor: (
+                        x: -45,
+                        y: -42,
+                    ),
+                    source_anchor: (
+                        x: -45,
+                        y: -42,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 48,
+                    y: 0,
+                    w: 24,
+                    h: 53,
+                    anchor: (
+                        x: -45,
+                        y: -43,
+                    ),
+                    source_anchor: (
+                        x: -45,
+                        y: -43,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 72,
+                    y: 0,
+                    w: 24,
+                    h: 53,
+                    anchor: (
+                        x: -45,
+                        y: -44,
+                    ),
+                    source_anchor: (
+                        x: -45,
+                        y: -44,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 96,
+                    y: 0,
+                    w: 24,
+                    h: 52,
+                    anchor: (
+                        x: -45,
+                        y: -45,
+                    ),
+                    source_anchor: (
+                        x: -45,
+                        y: -45,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 120,
+                    y: 0,
+                    w: 24,
+                    h: 50,
+                    anchor: (
+                        x: -45,
+                        y: -46,
+                    ),
+                    source_anchor: (
+                        x: -45,
+                        y: -46,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 144,
+                    y: 0,
+                    w: 24,
+                    h: 49,
+                    anchor: (
+                        x: -45,
+                        y: -47,
+                    ),
+                    source_anchor: (
+                        x: -45,
+                        y: -47,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 168,
+                    y: 0,
+                    w: 24,
+                    h: 48,
+                    anchor: (
+                        x: -45,
+                        y: -48,
+                    ),
+                    source_anchor: (
+                        x: -45,
+                        y: -48,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "prev",
+            png: "unclaimed/prev.png",
+            size: (
+                w: 34,
+                h: 17,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 16,
+                    h: 16,
+                    anchor: (
+                        x: -278,
+                        y: -180,
+                    ),
+                    source_anchor: (
+                        x: -278,
+                        y: -180,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 16,
+                    y: 0,
+                    w: 18,
+                    h: 17,
+                    anchor: (
+                        x: -276,
+                        y: -179,
+                    ),
+                    source_anchor: (
+                        x: -276,
+                        y: -179,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pomoc18",
+            png: "unclaimed/pomoc18.png",
+            size: (
+                w: 32,
+                h: 48,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 32,
+                    h: 48,
+                    anchor: (
+                        x: -203,
+                        y: -49,
+                    ),
+                    source_anchor: (
+                        x: -203,
+                        y: -49,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pomoc08",
+            png: "unclaimed/pomoc08.png",
+            size: (
+                w: 66,
+                h: 18,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 66,
+                    h: 18,
+                    anchor: (
+                        x: -27,
+                        y: -81,
+                    ),
+                    source_anchor: (
+                        x: -27,
+                        y: -81,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "nie",
+            png: "unclaimed/nie.png",
+            size: (
+                w: 126,
+                h: 38,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 62,
+                    h: 37,
+                    anchor: (
+                        x: -170,
+                        y: -106,
+                    ),
+                    source_anchor: (
+                        x: -170,
+                        y: -106,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 62,
+                    y: 0,
+                    w: 64,
+                    h: 38,
+                    anchor: (
+                        x: -168,
+                        y: -105,
+                    ),
+                    source_anchor: (
+                        x: -168,
+                        y: -105,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "mouse",
+            png: "unclaimed/mouse.png",
+            size: (
+                w: 24,
+                h: 24,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 24,
+                    h: 24,
+                    anchor: (
+                        x: -1,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: -1,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "powrot",
+            png: "unclaimed/powrot.png",
+            size: (
+                w: 246,
+                h: 29,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 246,
+                    h: 29,
+                    anchor: (
+                        x: -36,
+                        y: -60,
+                    ),
+                    source_anchor: (
+                        x: -36,
+                        y: -60,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "anim00",
+            png: "unclaimed/anim00.png",
+            size: (
+                w: 646,
+                h: 28,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 26,
+                    h: 22,
+                    anchor: (
+                        x: -249,
+                        y: -28,
+                    ),
+                    source_anchor: (
+                        x: -249,
+                        y: -28,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 26,
+                    y: 0,
+                    w: 26,
+                    h: 23,
+                    anchor: (
+                        x: -250,
+                        y: -28,
+                    ),
+                    source_anchor: (
+                        x: -250,
+                        y: -28,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 52,
+                    y: 0,
+                    w: 24,
+                    h: 23,
+                    anchor: (
+                        x: -251,
+                        y: -28,
+                    ),
+                    source_anchor: (
+                        x: -251,
+                        y: -28,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 76,
+                    y: 0,
+                    w: 24,
+                    h: 24,
+                    anchor: (
+                        x: -252,
+                        y: -27,
+                    ),
+                    source_anchor: (
+                        x: -252,
+                        y: -27,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 100,
+                    y: 0,
+                    w: 22,
+                    h: 25,
+                    anchor: (
+                        x: -254,
+                        y: -27,
+                    ),
+                    source_anchor: (
+                        x: -254,
+                        y: -27,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 122,
+                    y: 0,
+                    w: 20,
+                    h: 26,
+                    anchor: (
+                        x: -255,
+                        y: -26,
+                    ),
+                    source_anchor: (
+                        x: -255,
+                        y: -26,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 142,
+                    y: 0,
+                    w: 16,
+                    h: 26,
+                    anchor: (
+                        x: -257,
+                        y: -26,
+                    ),
+                    source_anchor: (
+                        x: -257,
+                        y: -26,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 158,
+                    y: 0,
+                    w: 14,
+                    h: 28,
+                    anchor: (
+                        x: -257,
+                        y: -25,
+                    ),
+                    source_anchor: (
+                        x: -257,
+                        y: -25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 172,
+                    y: 0,
+                    w: 10,
+                    h: 28,
+                    anchor: (
+                        x: -257,
+                        y: -25,
+                    ),
+                    source_anchor: (
+                        x: -257,
+                        y: -25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 182,
+                    y: 0,
+                    w: 12,
+                    h: 28,
+                    anchor: (
+                        x: -256,
+                        y: -25,
+                    ),
+                    source_anchor: (
+                        x: -256,
+                        y: -25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 194,
+                    y: 0,
+                    w: 16,
+                    h: 28,
+                    anchor: (
+                        x: -253,
+                        y: -25,
+                    ),
+                    source_anchor: (
+                        x: -253,
+                        y: -25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 210,
+                    y: 0,
+                    w: 20,
+                    h: 27,
+                    anchor: (
+                        x: -251,
+                        y: -26,
+                    ),
+                    source_anchor: (
+                        x: -251,
+                        y: -26,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 230,
+                    y: 0,
+                    w: 24,
+                    h: 26,
+                    anchor: (
+                        x: -249,
+                        y: -26,
+                    ),
+                    source_anchor: (
+                        x: -249,
+                        y: -26,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 254,
+                    y: 0,
+                    w: 26,
+                    h: 25,
+                    anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    source_anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 280,
+                    y: 0,
+                    w: 28,
+                    h: 25,
+                    anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    source_anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 308,
+                    y: 0,
+                    w: 28,
+                    h: 24,
+                    anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    source_anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 336,
+                    y: 0,
+                    w: 28,
+                    h: 24,
+                    anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    source_anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 364,
+                    y: 0,
+                    w: 28,
+                    h: 25,
+                    anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    source_anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 392,
+                    y: 0,
+                    w: 26,
+                    h: 25,
+                    anchor: (
+                        x: -249,
+                        y: -27,
+                    ),
+                    source_anchor: (
+                        x: -249,
+                        y: -27,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 418,
+                    y: 0,
+                    w: 24,
+                    h: 26,
+                    anchor: (
+                        x: -251,
+                        y: -26,
+                    ),
+                    source_anchor: (
+                        x: -251,
+                        y: -26,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 442,
+                    y: 0,
+                    w: 20,
+                    h: 28,
+                    anchor: (
+                        x: -252,
+                        y: -25,
+                    ),
+                    source_anchor: (
+                        x: -252,
+                        y: -25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 462,
+                    y: 0,
+                    w: 16,
+                    h: 28,
+                    anchor: (
+                        x: -254,
+                        y: -25,
+                    ),
+                    source_anchor: (
+                        x: -254,
+                        y: -25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 478,
+                    y: 0,
+                    w: 12,
+                    h: 28,
+                    anchor: (
+                        x: -256,
+                        y: -25,
+                    ),
+                    source_anchor: (
+                        x: -256,
+                        y: -25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 490,
+                    y: 0,
+                    w: 10,
+                    h: 28,
+                    anchor: (
+                        x: -256,
+                        y: -25,
+                    ),
+                    source_anchor: (
+                        x: -256,
+                        y: -25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 500,
+                    y: 0,
+                    w: 14,
+                    h: 27,
+                    anchor: (
+                        x: -252,
+                        y: -25,
+                    ),
+                    source_anchor: (
+                        x: -252,
+                        y: -25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 514,
+                    y: 0,
+                    w: 16,
+                    h: 26,
+                    anchor: (
+                        x: -250,
+                        y: -26,
+                    ),
+                    source_anchor: (
+                        x: -250,
+                        y: -26,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 530,
+                    y: 0,
+                    w: 20,
+                    h: 26,
+                    anchor: (
+                        x: -249,
+                        y: -26,
+                    ),
+                    source_anchor: (
+                        x: -249,
+                        y: -26,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 550,
+                    y: 0,
+                    w: 22,
+                    h: 25,
+                    anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    source_anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 572,
+                    y: 0,
+                    w: 24,
+                    h: 24,
+                    anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    source_anchor: (
+                        x: -248,
+                        y: -27,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 596,
+                    y: 0,
+                    w: 24,
+                    h: 23,
+                    anchor: (
+                        x: -248,
+                        y: -28,
+                    ),
+                    source_anchor: (
+                        x: -248,
+                        y: -28,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 620,
+                    y: 0,
+                    w: 26,
+                    h: 23,
+                    anchor: (
+                        x: -248,
+                        y: -28,
+                    ),
+                    source_anchor: (
+                        x: -248,
+                        y: -28,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "anim02",
+            png: "unclaimed/anim02.png",
+            size: (
+                w: 650,
+                h: 30,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 24,
+                    h: 30,
+                    anchor: (
+                        x: -218,
+                        y: -114,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -114,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 24,
+                    y: 0,
+                    w: 24,
+                    h: 29,
+                    anchor: (
+                        x: -218,
+                        y: -115,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -115,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 48,
+                    y: 0,
+                    w: 24,
+                    h: 28,
+                    anchor: (
+                        x: -219,
+                        y: -116,
+                    ),
+                    source_anchor: (
+                        x: -219,
+                        y: -116,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 72,
+                    y: 0,
+                    w: 24,
+                    h: 27,
+                    anchor: (
+                        x: -219,
+                        y: -116,
+                    ),
+                    source_anchor: (
+                        x: -219,
+                        y: -116,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 96,
+                    y: 0,
+                    w: 22,
+                    h: 26,
+                    anchor: (
+                        x: -220,
+                        y: -117,
+                    ),
+                    source_anchor: (
+                        x: -220,
+                        y: -117,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 118,
+                    y: 0,
+                    w: 20,
+                    h: 25,
+                    anchor: (
+                        x: -222,
+                        y: -117,
+                    ),
+                    source_anchor: (
+                        x: -222,
+                        y: -117,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 138,
+                    y: 0,
+                    w: 18,
+                    h: 24,
+                    anchor: (
+                        x: -223,
+                        y: -118,
+                    ),
+                    source_anchor: (
+                        x: -223,
+                        y: -118,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 156,
+                    y: 0,
+                    w: 16,
+                    h: 23,
+                    anchor: (
+                        x: -224,
+                        y: -118,
+                    ),
+                    source_anchor: (
+                        x: -224,
+                        y: -118,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 172,
+                    y: 0,
+                    w: 14,
+                    h: 22,
+                    anchor: (
+                        x: -222,
+                        y: -119,
+                    ),
+                    source_anchor: (
+                        x: -222,
+                        y: -119,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 186,
+                    y: 0,
+                    w: 16,
+                    h: 20,
+                    anchor: (
+                        x: -220,
+                        y: -120,
+                    ),
+                    source_anchor: (
+                        x: -220,
+                        y: -120,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 202,
+                    y: 0,
+                    w: 20,
+                    h: 20,
+                    anchor: (
+                        x: -219,
+                        y: -120,
+                    ),
+                    source_anchor: (
+                        x: -219,
+                        y: -120,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 222,
+                    y: 0,
+                    w: 22,
+                    h: 20,
+                    anchor: (
+                        x: -218,
+                        y: -120,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -120,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 244,
+                    y: 0,
+                    w: 22,
+                    h: 18,
+                    anchor: (
+                        x: -218,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 266,
+                    y: 0,
+                    w: 24,
+                    h: 18,
+                    anchor: (
+                        x: -218,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 290,
+                    y: 0,
+                    w: 24,
+                    h: 18,
+                    anchor: (
+                        x: -218,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 314,
+                    y: 0,
+                    w: 24,
+                    h: 18,
+                    anchor: (
+                        x: -218,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 338,
+                    y: 0,
+                    w: 24,
+                    h: 18,
+                    anchor: (
+                        x: -218,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 362,
+                    y: 0,
+                    w: 24,
+                    h: 18,
+                    anchor: (
+                        x: -219,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -219,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 386,
+                    y: 0,
+                    w: 24,
+                    h: 18,
+                    anchor: (
+                        x: -219,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -219,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 410,
+                    y: 0,
+                    w: 22,
+                    h: 18,
+                    anchor: (
+                        x: -220,
+                        y: -121,
+                    ),
+                    source_anchor: (
+                        x: -220,
+                        y: -121,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 432,
+                    y: 0,
+                    w: 20,
+                    h: 19,
+                    anchor: (
+                        x: -221,
+                        y: -120,
+                    ),
+                    source_anchor: (
+                        x: -221,
+                        y: -120,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 452,
+                    y: 0,
+                    w: 18,
+                    h: 20,
+                    anchor: (
+                        x: -223,
+                        y: -120,
+                    ),
+                    source_anchor: (
+                        x: -223,
+                        y: -120,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 470,
+                    y: 0,
+                    w: 16,
+                    h: 21,
+                    anchor: (
+                        x: -224,
+                        y: -119,
+                    ),
+                    source_anchor: (
+                        x: -224,
+                        y: -119,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 486,
+                    y: 0,
+                    w: 16,
+                    h: 21,
+                    anchor: (
+                        x: -222,
+                        y: -119,
+                    ),
+                    source_anchor: (
+                        x: -222,
+                        y: -119,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 502,
+                    y: 0,
+                    w: 16,
+                    h: 23,
+                    anchor: (
+                        x: -220,
+                        y: -118,
+                    ),
+                    source_anchor: (
+                        x: -220,
+                        y: -118,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 518,
+                    y: 0,
+                    w: 18,
+                    h: 23,
+                    anchor: (
+                        x: -219,
+                        y: -118,
+                    ),
+                    source_anchor: (
+                        x: -219,
+                        y: -118,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 536,
+                    y: 0,
+                    w: 20,
+                    h: 25,
+                    anchor: (
+                        x: -219,
+                        y: -117,
+                    ),
+                    source_anchor: (
+                        x: -219,
+                        y: -117,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 556,
+                    y: 0,
+                    w: 22,
+                    h: 27,
+                    anchor: (
+                        x: -218,
+                        y: -116,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -116,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 578,
+                    y: 0,
+                    w: 24,
+                    h: 27,
+                    anchor: (
+                        x: -218,
+                        y: -116,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -116,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 602,
+                    y: 0,
+                    w: 24,
+                    h: 29,
+                    anchor: (
+                        x: -218,
+                        y: -115,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -115,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 626,
+                    y: 0,
+                    w: 24,
+                    h: 30,
+                    anchor: (
+                        x: -218,
+                        y: -114,
+                    ),
+                    source_anchor: (
+                        x: -218,
+                        y: -114,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "anim04",
+            png: "unclaimed/anim04.png",
+            size: (
+                w: 354,
+                h: 48,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 34,
+                    h: 47,
+                    anchor: (
+                        x: -143,
+                        y: -46,
+                    ),
+                    source_anchor: (
+                        x: -143,
+                        y: -46,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 34,
+                    y: 0,
+                    w: 32,
+                    h: 48,
+                    anchor: (
+                        x: -143,
+                        y: -45,
+                    ),
+                    source_anchor: (
+                        x: -143,
+                        y: -45,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 66,
+                    y: 0,
+                    w: 32,
+                    h: 48,
+                    anchor: (
+                        x: -142,
+                        y: -45,
+                    ),
+                    source_anchor: (
+                        x: -142,
+                        y: -45,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 98,
+                    y: 0,
+                    w: 32,
+                    h: 47,
+                    anchor: (
+                        x: -142,
+                        y: -46,
+                    ),
+                    source_anchor: (
+                        x: -142,
+                        y: -46,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 130,
+                    y: 0,
+                    w: 34,
+                    h: 47,
+                    anchor: (
+                        x: -142,
+                        y: -46,
+                    ),
+                    source_anchor: (
+                        x: -142,
+                        y: -46,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 164,
+                    y: 0,
+                    w: 38,
+                    h: 47,
+                    anchor: (
+                        x: -139,
+                        y: -46,
+                    ),
+                    source_anchor: (
+                        x: -139,
+                        y: -46,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 202,
+                    y: 0,
+                    w: 40,
+                    h: 47,
+                    anchor: (
+                        x: -135,
+                        y: -46,
+                    ),
+                    source_anchor: (
+                        x: -135,
+                        y: -46,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 242,
+                    y: 0,
+                    w: 40,
+                    h: 48,
+                    anchor: (
+                        x: -132,
+                        y: -45,
+                    ),
+                    source_anchor: (
+                        x: -132,
+                        y: -45,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 282,
+                    y: 0,
+                    w: 38,
+                    h: 48,
+                    anchor: (
+                        x: -134,
+                        y: -45,
+                    ),
+                    source_anchor: (
+                        x: -134,
+                        y: -45,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 320,
+                    y: 0,
+                    w: 34,
+                    h: 48,
+                    anchor: (
+                        x: -138,
+                        y: -45,
+                    ),
+                    source_anchor: (
+                        x: -138,
+                        y: -45,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pomoc04",
+            png: "unclaimed/pomoc04.png",
+            size: (
+                w: 110,
+                h: 19,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 110,
+                    h: 19,
+                    anchor: (
+                        x: -15,
+                        y: -154,
+                    ),
+                    source_anchor: (
+                        x: -15,
+                        y: -154,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "pocisk_snowball",
+            png: "unclaimed/pocisk_snowball.png",
+            size: (
+                w: 10,
+                h: 10,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 10,
+                    h: 10,
+                    anchor: (
+                        x: 4,
+                        y: 4,
+                    ),
+                    source_anchor: (
+                        x: 4,
+                        y: 4,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "wodospad_elem26",
+            png: "unclaimed/wodospad_elem26.png",
+            size: (
+                w: 94,
+                h: 226,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 94,
+                    h: 226,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "wodospad_elem27",
+            png: "unclaimed/wodospad_elem27.png",
+            size: (
+                w: 56,
+                h: 186,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 56,
+                    h: 186,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "wodospad_elem29",
+            png: "unclaimed/wodospad_elem29.png",
+            size: (
+                w: 132,
+                h: 114,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 132,
+                    h: 114,
+                    anchor: (
+                        x: 69,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 69,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "grabobjl_elem20",
+            png: "unclaimed/grabobjl_elem20.png",
+            size: (
+                w: 22,
+                h: 12,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 22,
+                    h: 12,
+                    anchor: (
+                        x: 13,
+                        y: 9,
+                    ),
+                    source_anchor: (
+                        x: 13,
+                        y: 9,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "grabobjl_punkt1",
+            png: "unclaimed/grabobjl_punkt1.png",
+            size: (
+                w: 320,
+                h: 201,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 320,
+                    h: 201,
+                    anchor: (
+                        x: 152,
+                        y: 101,
+                    ),
+                    source_anchor: (
+                        x: 152,
+                        y: 101,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+    ],
+    tunes: [],
+    authored: [],
     gameplay: (
         energy_at_start: 100.0,
         water_speed: 162.0,

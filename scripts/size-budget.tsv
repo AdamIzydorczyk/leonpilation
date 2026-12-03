@@ -5,7 +5,7 @@
 # needs a named #[allow(clippy::too_many_lines)] in that file — see scripts/size.sh for the law.
 # The tree row: no blob in HEAD exceeds field 2, bytes (git ls-tree -rl HEAD).
 *	-	100	-
-tree	20971520	-	-
+tree	41943040	-	-
 crates/ll_cook/examples/art_switches.rs	59	45	8
 crates/ll_cook/examples/leaves.rs	37	29	2
 crates/ll_cook/examples/mod_titles.rs	41	27	7
