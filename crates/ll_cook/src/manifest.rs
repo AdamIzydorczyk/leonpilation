@@ -80,9 +80,9 @@ use serde::{Deserialize, Serialize};
 /// 38: `manifest.screens_art` + the `screens/` directory — the split the
 /// screens themselves made of `unclaimed`. Measured over every shipped
 /// block on 2026-12-03 (asked: "unclaimed now seems be misleading name
-/// for dir"): of 392 carried pictures, 321 are named by a block's own
+/// for dir"): of 390 carried pictures, 321 are named by a block's own
 /// `.MNU` lines — the plate, the ask's words, the help pages, the
-/// pointer — and only ~71 are named by nothing. A picture the level's
+/// pointer — and only 69 are named by nothing. A picture the level's
 /// screens name is CLAIMED by the level, by its screen records; the
 /// honest split is theirs, not ours: the screen-named art now stands in
 /// the bundle's `screens/` and is listed under [`Manifest::screens_art`],

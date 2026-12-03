@@ -68,9 +68,13 @@ const FILMS: [(&str, &str); 4] =
 /// records' (measured against the engine's own reading, `menu::read_back`).
 const BACKPLATE: &str = "BACK.PCX";
 
-/// Where the repository's own drawings for these screens live — inside the
-/// bundle that uses them, so the game reaches them through the manifest
-/// like every other picture. The cook lists these and never writes them.
+/// Where the repository's own drawings for these screens live — inside
+/// the bundle that uses them, so they ride with the game's own screens.
+/// The cook lists these and never writes them; the manifest carries the
+/// list for the records' sake, and the game reads the one label by this
+/// path inside the bundle (`crates/ll_game/src/menu/art.rs`,
+/// `AUTHORED_LABEL_ROOT`), not through the manifest (measured across the
+/// screens chain, 2026-12-03).
 const AUTHORED: &str = "authored";
 
 /// What was produced, for the CLI report.

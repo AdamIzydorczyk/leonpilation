@@ -519,9 +519,13 @@ Version 36 added the two halves of "cook what the game holds"
   `SCREENS`. Its `level.name` is a bundle name, not a chapter.
 - `authored:` — the pictures this repository drew itself, listed with
   their SHA-256 and left byte-for-byte: the one exception to "everything
-  in a bundle is the cook's output", written down because the game
-  reaches them through the manifest like everything else rather than
-  through a path of their own.
+  in a bundle is the cook's output". The list is carried for the
+  records' sake — it is what says what stands in the bundle's
+  `authored/` — and the game does not read through it: the one label is
+  read at a fixed path inside the screens bundle
+  (`crates/ll_game/src/menu/art.rs`, `AUTHORED_LABEL_ROOT`), whatever
+  `--screens` names, and no hash is checked at read time. Measured
+  across the screens chain, 2026-12-03.
 
 Version 37 added `screens:` — the SCREENS the block's own `.MNU` records
 define (2026-12-03, the second half of docs/roadmap/v0.3-0.9.md §Every
@@ -540,7 +544,7 @@ the copy; the engine's layout constants are checked against them (see
 
 Version discipline:
 
-- `pub const FORMAT_VERSION: u32 = 37` lives in `manifest.rs`; the
+- `pub const FORMAT_VERSION: u32 = 38` lives in `manifest.rs`; the
   comment on it records what each version added.
 - **Every addition bumps the version and carries `#[serde(default)]`**,
   so an old bundle still parses with engine defaults.
