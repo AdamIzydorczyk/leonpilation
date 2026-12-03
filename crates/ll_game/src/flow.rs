@@ -455,10 +455,15 @@ impl Game {
     /// comes down on its beat or on any key, and the level's tune
     /// comes up with it gone, exactly as with a film.
     pub(crate) fn show_title(&mut self) {
-        let Some(png) = self.world.level.as_ref().and_then(|l| l.manifest.title.as_ref()).map(|t| t.png.clone()) else {
+        let Some(level) = self.world.level.as_ref() else { return };
+        let Some(png) = level.manifest.title.as_ref().map(|t| t.png.clone()) else {
             log::info!("no title card in the bundle: the game opens unframed");
             return;
         };
+        // The card travels with its own bundle, so naming the level
+        // here is naming which card the window took — the question the
+        // second level's acceptance asks (2026-12-03).
+        let name = level.manifest.level.name.clone();
         let path = self.app.args.bundle().join(&png);
         let img = match image::open(&path) {
             Ok(img) => img.to_rgba8(),
@@ -472,7 +477,7 @@ impl Game {
             return;
         };
         let tex = renderer.upload_rgba("title", w, h, &img.into_raw());
-        log::info!("the level's title card stands: {png} at {w}x{h}");
+        log::info!("the level's title card stands: {name} {png} at {w}x{h}");
         self.run = RunState::TitleCard(TitleShow { tex, w, h, held: 0.0 });
     }
 
