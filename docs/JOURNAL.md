@@ -10,6 +10,59 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — the back-to-menu ask learns to answer a stand and a click
+
+Asked the same day as the screens themselves, after playing them:
+"powrót do menu is not interactive i cant click ore use keyboard to
+select tak/nie and back or not to menu." The feature had read the
+ask's letters and none of its body. The record had said otherwise all
+along: `DOMENU.MNU` carries `cursor=mouse.seq` (a drawn pointer, its
+sheet 24×24 with its tip as anchor), puts an id on every word button,
+keys the letters to those ids (`key=84,1` on tak, `key=78,2`/
+`key=110,2`/`key=27,2` on nie), and paints a second, 1 px larger
+STOOD face on every word's sheet — idle and held, like the map's
+arrows. The interactivity is the record's own; the first pass had
+passed the `cursor=` line over.
+
+The fix applies the map's interaction law to the level's ask, because
+it is the same kind of ask: standing on a word (the pointer, mapped
+window→frame-rect→canvas exactly as `frame_menu` maps the map's
+320×200) holds it; Left/Right walk a stand across the words in canvas
+order, wrapping like the map's cursor; the held face draws while a
+stand is; the confirm word (Space/Enter — the engine's one confirm,
+every ask uses it), a click (the map's `menu_click` law: a click
+answers exactly what it stands on, a click on nothing asks nothing),
+or the record's own letter answers it. The letters T and N/n/Esc
+answer directly wherever a stand is — the records key the words, not
+the stand; the walk keys are labeled this engine's in the table, the
+record keys none. The help board's `next`/`prev` buttons take the
+same stand-and-click, and its confirm word turns a page, matching the
+reference build's selector ("Left/Right/Enter cycle pages"). The
+drawn pointer stands at the mouse at its record's own pixels — the
+map's cursor law again, the zoom scales the picture, never the
+pointer.
+
+The model grew: `Select` (word → answer, in canvas order),
+`Page::stands_on`, `ScreenShow::{grab, hover, stood, walk, turn}`,
+one `apply_ask` dispatching key-answers and click-answers alike, and
+`page_sprites` composing the frame's overlay with stood faces and the
+cursor last. `asks` the same table, `asked_by`, is still the single
+place every screen's law lives.
+
+Evidence: nine `level_screens` tests — the ask's composition now
+pins two faces per word, the walk order, the cursor sheet and the
+standing rectangles; the table gained the walk/confirm rows; two new
+flow tests pin that a walk + confirm answers (tak → the map, nie →
+plays on, wrapping said out) and that a click answers exactly the
+word stood on, nothing standing answering nothing. The full gate:
+clippy clean, whole suite green, goldens byte-identical, `accept.sh`
+all recipes with clean cooks; the ratchet re-recorded — the ask's
+body and its tests are the reviewed growth (its largest functions
+came back under budget by splitting `turn`/`page_sprites` out). The
+law as shipped is docs/architecture.md §The level's own screens
+(its interactive half) — and the feel stays human: press Esc in a
+level, walk with Left/Right, click tak.
+
 ## 2026-12-03 — the level's own three screens: help, pause, the ask
 
 Asked with six pictures from the original: "during play level on press

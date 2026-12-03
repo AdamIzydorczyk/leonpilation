@@ -312,8 +312,8 @@ stateDiagram-v2
     Menu --> Ended: a corner WYJSCIE lets go of the window
     TitleCard --> Playing: its beat runs out, or any fresh key
     Playing --> LevelScreen: while the level is at its controls - F1 its help board, P its pause plate, Escape its back-to-menu ask (not the leaving word)
-    LevelScreen --> Playing: the record's own answering word - any key for the plate, N/n/Escape for the ask, Escape or F1 for the help; Left/Right turn the help pages to the numbers the record's own buttons name
-    LevelScreen --> Menu: the ask answered TAK (the record's T) - the map takes the run
+    LevelScreen --> Playing: the record's own answering word - any key for the plate, N/n/Escape for the ask, Escape or F1 for the help; Left/Right turn the help pages to the numbers the record's own buttons name; a click standing on a word answers it
+    LevelScreen --> Menu: the ask answered TAK - its own letter, or a clicked or confirmed stood tak
     Playing --> Deflating: a life is spent
     Deflating --> Playing: the cut ends and lives remain
     Deflating --> Menu: the last life is spent - a framed run
@@ -596,7 +596,22 @@ How the chain is entered and walked, end to end:
   placement law as every other picture here — no measured constants —
   and answered by one table (`level_screens::asked_by`) read off the
   records' own `key=` lines, which composition checks line by line
-  against it. Like a title card, a screen borrows the WINDOW: `frame()`
+  against it. The ask INTERACTIVE, as its own record draws it (the
+  record is asked for): `DOMENU.MNU` carries a `cursor=mouse.seq`
+  line, ids on its word buttons, a second STOOD face on each word's
+  sheet, and `key=` lines naming which letter answers which id — so
+  standing on a word (its `stands_on` rectangle) or walking onto one
+  (Left/Right, wrapping) holds it and draws that second face, and a
+  click, the confirm word (Space/Enter — the engine's one confirm),
+  or the record's own letter answers it; T answers tak and N/n/Esc
+  nie directly, wherever a stand is. That hover-walk-confirm-click
+  shape is the MAP's law applied to the level's ask because it is the
+  same kind of ask (asked 2026-12-03: "powrót do menu is not
+  interactive i cant click ore use keyboard to select tak/nie"); the
+  walk keys are labeled this engine's in the table, the record keys
+  none. The help board's `next`/`prev` buttons hold and answer a
+  click the same way, and its confirm word turns the page as the
+  reference build's selector reads its pages. Like a title card, a screen borrows the WINDOW: `frame()`
   presents the frozen world under its pictures and no fixed-step tick
   runs. Unlike a title card, nothing touches the mixer: the level's tune
   plays on behind the screen (asked the same day: "that functionality
