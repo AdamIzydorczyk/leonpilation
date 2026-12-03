@@ -11,8 +11,10 @@
 //! forever). A gated state WITHOUT transitions — the catapult, the
 //! palms — plays its one-shot cycle once and re-arms. ZARIA.02 writes
 //! a second shape of wound machine: no `WAIT` row, but its rest
-//! state's only start is keyed to `K_GEN1` on the transition itself
-//! (`is_asked_machine`) — the level's `A_KONEWKA` pour answers it,
+//! state's only start is keyed to the level's ask on the transition
+//! itself (`is_asked_machine`, spelled `K_GEN1` by its signs and
+//! plants and `K_GEN2` by its `TREE`) — the level's `A_KONEWKA` pour
+//! answers it,
 //! and grown plants become ground and springs. Only the impulses are
 //! engine constants: the original's throw lives in the platform
 //! (SOLID-family) code the reference project still lists as unmodeled,
@@ -69,29 +71,46 @@ pub fn is_gadget(obj: &PlacedObject) -> bool {
 /// The other shape of a wound machine, which ZARIA.02 writes: the rest
 /// state carries NO `WAIT` line — it holds its picture because its own
 /// rows key their only start to the level's ask
-/// (`[A_IDLE] A_GROW(1)=K_GEN1`, `[A_IDLE] A_MORPH…(1)=K_GEN1`).
+/// (`[A_IDLE] A_GROW(1)=K_GEN1`, `[A_TO_GROW] A_GROW(1)=K_GEN2`,
+/// `[A_IDLE] A_MORPH…(1)=K_GEN1`).
 /// That is the same waiting the `WAIT K_GEN1` gate says in `DRAB.MOV`,
 /// spelled on the transition instead of the row, and the level's
 /// `A_KONEWKA` pour is its answer (the user, 2026-12-03: the can
 /// "should make the JBRANCH plants grow so the lion can jump on
-/// them"). The shape alone would claim animals, balloons and boxes
-/// whose laws this engine has not written (the census,
-/// docs/roadmap/v0.3-0.9.md §CENSUS), so the family names it out:
-/// the ZTABL sign and the JBRANCH plant, and nothing else.
+/// them", and "that puring close rigno should invoke growing of
+/// tree_tree"). The key's own name is the record's, never the
+/// engine's (see `pour_ask`). The shape alone would claim animals,
+/// balloons and boxes whose laws this engine has not written (the
+/// census, docs/roadmap/v0.3-0.9.md §CENSUS), so the family names it
+/// out: the ZTABL sign, the JBRANCH and TREE plants, and nothing else.
 fn is_asked_machine(obj: &PlacedObject) -> bool {
     is_plant(&obj.kind) || is_sign(&obj.kind)
 }
 
 /// The ZARIA.02 water-raised families. `JBRANCH` grows (and, grown,
-/// is the authored platform and its own `A_JUMP` spring); `ZTABL`
-/// morphs to its answer number. Neither is ever asked by the lion's
-/// body — see `gadget_touches`.
+/// is the authored platform and its own `A_JUMP` spring); `TREE` —
+/// the tree at (750,660) under the can-taught sign at (780,630), in
+/// the rhino's ground — grows into its authored `0,0;60,0` platform
+/// (the user, 2026-12-03: "that pouring close rhino should invoke
+/// growing of tree_tree"); `ZTABL` morphs to its answer number. None
+/// is ever asked by the lion's body — see `gadget_touches`.
 fn is_plant(kind: &str) -> bool {
-    kind.eq_ignore_ascii_case("JBRANCH")
+    kind.eq_ignore_ascii_case("JBRANCH") || kind.eq_ignore_ascii_case("TREE")
 }
 
 fn is_sign(kind: &str) -> bool {
     kind.eq_ignore_ascii_case("ZTABL")
+}
+
+/// The machines the watering can owns: the plants, the sign, and the
+/// ladders its water teaches. The gate is not decoration — ZARIA.02's
+/// `POCISK` fruit wait on the same `K_GEN1` the sign and plants do, so
+/// a pour aimed without a family gate waters fruit and puts machines
+/// in flight that the level hung for a throw. A word that reaches
+/// everything is not the can's word (the user, 2026-12-03: pouring
+/// where none of the puzzle stands "should do nothing").
+fn is_cans_machine(kind: &str) -> bool {
+    is_plant(kind) || is_sign(kind) || kind.eq_ignore_ascii_case("DRABINKA")
 }
 
 /// When the caught lion is released: a fraction of the one-shot
@@ -140,11 +159,13 @@ impl Gadget {
             src_index,
             state: 0,
             // The rest state holds — behind a `WAIT` gate, or asked by
-            // its own keyed transition (see `is_asked_machine`).
-            held: obj
-                .anims
-                .first()
-                .is_some_and(|a| a.gate.is_some() || a.transitions.iter().any(|(_, c)| c == "K_GEN1")),
+            // its own keyed transition (see `is_asked_machine`). The
+            // key's NAME is the record's: ZTABL/JBRANCH write
+            // `K_GEN1`, `TREE` writes `K_GEN2` on its `[A_TO_GROW]`;
+            // the engine asks no machine by a key it never wrote.
+            held: obj.anims.first().is_some_and(|a| a.gate.is_some())
+                || (is_asked_machine(obj)
+                    && obj.anims.first().is_some_and(|a| a.transitions.iter().any(|(_, c)| c.starts_with("K_")))),
             clock: 0.0,
             pending_fling: false,
             fling_ready: false,
@@ -382,9 +403,32 @@ pub(crate) const POUR_REACH: f32 = 150.0;
 /// his control over the jump (cut, steer, chain) is kept.
 pub(crate) const PLANT_SPRING: f32 = 160.0;
 
-/// Whether a pour from `lion` (feet) reaches the machine's box: the
-/// box itself, or an open gap no wider than the reach (`pour_reach`).
-fn pour_reaches(lion: (f32, f32), b: (f32, f32, f32, f32), reach: f32) -> bool {
+/// How far ABOVE the lion's own feet a pour still reaches — measured
+/// to where the machine is ROOTED (its placement anchor), not to its
+/// art. ENGINE LAW, no record states it, read off ZARIA.02's tower at
+/// x≈1300, the level's own three placements at each side of the line:
+/// the plant rooted at (1308,575) MUST answer a lion on the floor at
+/// 690 — 115 px up, the level's first pour ask ("make the JBRANCH
+/// plants grow so the lion can jump on them") — while the sign rooted
+/// at (1310,545), 145 px up, and the ladder rooted at (1350,505),
+/// 185 px up, must NOT answer that ground pour; they wait for the
+/// pour poured from the grown plant up the route (the user,
+/// 2026-12-03: "150 px is ok, but it shouldn't catch object when it
+/// is far upper place of pouring" and "on pouring on ground nothing
+/// should happen in that place"). 130 px sits between the plant and
+/// the sign: water answers machines standing near the lion's level,
+/// not ones rooted on a terrace above him.
+pub(crate) const POUR_UP: f32 = 130.0;
+
+/// Whether a pour from `lion` (feet) reaches the machine: the box
+/// itself, or an open gap no wider than the reach (`pour_reach`), AND
+/// the machine not rooted far above the lion's own level — `root_y` is
+/// the placement's own anchor, what the machine stands on. What is
+/// rooted higher than the pour is poured past, not over (`pour_up`).
+fn pour_reaches(lion: (f32, f32), b: (f32, f32, f32, f32), root_y: f32, reach: f32, up: f32) -> bool {
+    if lion.1 - root_y > up {
+        return false; // the machine is rooted far above the pour
+    }
     let dx = (b.0 - lion.0).max(lion.0 - b.2).max(0.0);
     let dy = (b.1 - lion.1).max(lion.1 - b.3).max(0.0);
     dx * dx + dy * dy <= reach * reach
@@ -510,20 +554,48 @@ fn lay_grown_plant(obj: &PlacedObject, was_state: &str, state: usize, terrain: &
 /// The level's one pour answers the asks it raised itself for:
 /// ZARIA.02 writes `[A_DRAP] A_KONEWKA(1)=K_FIRE,K_F3` — the standing
 /// press with the can — and its signs, plants and ladders hold their
-/// rest frames behind `K_GEN1` (gated in `DRAB.MOV`'s `[A_UP] WAIT
-/// K_GEN1`, keyed on the row in the ZTABL/JBRANCH records). The press
-/// is the player's word — the ask lands on the tick the pose starts,
-/// the same reading the walk-ends-the-radio and the blow-ends-the-
-/// radio edges use.
+/// rest frames behind the level's key (gated in `DRAB.MOV`'s `[A_UP]
+/// WAIT K_GEN1`, keyed on the row in the ZTABL/JBRANCH records — and
+/// on `TREE`'s row as `K_GEN2`, which is that record's own name for
+/// the same ask; the engine never asks a machine by a key it did not
+/// write). The press is the player's word — the ask lands on the tick
+/// the pose starts, the same reading the walk-ends-the-radio and the
+/// blow-ends-the-radio edges use.
 fn answer_the_pour(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &Lion, props: &Tunables) {
     if !g.held() {
         return;
     }
+    // The pour answers the can's own machines — the sign, the plants,
+    // the ladder. A hanging fruit, a rope, a palm or a catapult was
+    // wound for another body and another key; the can is not a
+    // universal lever (the user, 2026-12-03: pouring where nothing of
+    // the puzzle stands "should do nothing").
+    if !is_cans_machine(&obj.kind) {
+        return;
+    }
     let (frame, mirrored) = g.current_frame(obj);
     let Some(b) = gadget_box(level, obj, frame, mirrored) else { return };
-    if pour_reaches((lion.x, lion.y), b, props.pour_reach) && g.answer(obj, "K_GEN1") {
+    let key = pour_ask(obj, g.state_index());
+    let root_y = obj.pos.y as f32;
+    if pour_reaches((lion.x, lion.y), b, root_y, props.pour_reach, props.pour_up) && g.answer(obj, key) {
         log::info!("gadget {} answered by the level's pour", obj.kind.to_lowercase());
     }
+}
+
+/// Which key the pour answers for this machine: the condition its OWN
+/// held state keys its growth to — `TREE`'s `[A_TO_GROW] A_GROW(1)=
+/// K_GEN2` is spelled with the level's second name, `JBRANCH`'s
+/// `[A_IDLE] A_GROW(1)=K_GEN1` with the first — and otherwise the
+/// level's standing key, `K_GEN1`, which is what the ladder's gate
+/// and the sign's morph row carry. Two spellings of the same water,
+/// each read from the record that wrote it.
+fn pour_ask(obj: &PlacedObject, state: usize) -> &str {
+    if is_plant(&obj.kind)
+        && let Some((_, cond)) = obj.anims[state].transitions.iter().find(|(t, _)| t == "A_GROW")
+    {
+        return cond;
+    }
+    "K_GEN1"
 }
 
 /// A grown plant springs the lion that jumps off it: `[A_WAIT]
@@ -831,16 +903,76 @@ mod tests {
         assert_eq!(g.state_index(), 3);
     }
 
+    fn tree() -> PlacedObject {
+        PlacedObject {
+            kind: "TREE".into(),
+            ..{
+                let mut p = ladder();
+                p.pos = PointI32 { x: 750, y: 660 };
+                p.collision = vec![PointI32 { x: 750, y: 660 }, PointI32 { x: 810, y: 660 }];
+                p.anims = vec![
+                    anim("A_TO_GROW", None, &[("A_GROW", "K_GEN2")], vec![(0, 500, false)]),
+                    anim("A_GROW", None, &[("A_WAIT", "AC_BREAK_NEXT")], (1..=8).map(|f| (f, 500, false)).collect()),
+                    anim("A_WAIT", None, &[("A_SHAKE", "AC_START")], vec![(9, 500, false)]),
+                    anim(
+                        "A_SHAKE",
+                        None,
+                        &[("A_WAIT", "AC_TIME")],
+                        vec![(10, 500, false), (11, 500, false), (12, 500, false), (9, 500, false)],
+                    ),
+                ];
+                p
+            }
+        }
+    }
+
+    /// ZARIA.02's third water-raised machine, in the rhino's ground: the
+    /// `TREE` at (750,660) asks by its OWN name — `[A_TO_GROW]
+    /// A_GROW(1)=K_GEN2` — and grown, its authored `0,0;60,0` line is
+    /// ground. The engine asks with the record's key, never its own
+    /// (the user, 2026-12-03: "that puring close rigno should invoke
+    /// growing of tree_tree").
     #[test]
-    fn a_pour_reaches_exactly_its_own_distance() {
+    fn the_tree_answers_the_pour_by_its_own_key_and_its_trunk_becomes_ground() {
+        let obj = tree();
+        assert!(is_gadget(&obj), "`[A_TO_GROW] A_GROW(1)=K_GEN2` is the same waiting");
+        assert_eq!(pour_ask(&obj, 0), "K_GEN2", "the key is read off the record that wrote it");
+        let mut g = Gadget::from_placed(0, &obj, Tunables::default()).expect("the tree is built");
+        assert!(g.held(), "its rest frame holds behind the keyed start");
+        assert!(!g.answer(&obj, "K_GEN1"), "it never wrote that key: no `K_GEN1` answer");
+        assert!(g.answer(&obj, "K_GEN2"), "the pour asks it by its own `K_GEN2`");
+        assert_eq!(g.state_index(), 1, "its `A_GROW` rows are what play");
+        let grow = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
+        g.step(&obj, grow * 2.0);
+        assert_eq!(g.state_index(), 2, "`A_GROW` → `A_WAIT`: the grown tree stands grown");
+
+        let mut ground = crate::terrain::Terrain::from_polylines(&[], 800.0);
+        assert!(ground.surface_below(780.0, 600.0, 700.0).is_none(), "before it grows nothing is there");
+        lay_grown_plant(&obj, "A_GROW", 2, &mut ground);
+        assert!(ground.surface_below(780.0, 600.0, 700.0).is_some(), "the authored `0,0;60,0` line is ground");
+    }
+
+    #[test]
+    fn a_pour_reaches_exactly_its_own_distance_and_no_terrace_above() {
         let box_at = (100.0, 0.0, 200.0, 100.0);
-        assert!(pour_reaches((350.0, 50.0), box_at, 150.0), "a gap of exactly the reach");
-        assert!(!pour_reaches((351.0, 50.0), box_at, 150.0), "one px further is out");
-        assert!(pour_reaches((150.0, 50.0), box_at, 1.0), "inside the box is always in");
-        // ZARIA.02's real first step: the lion on the floor at (1340,690)
-        // reaches the plant whose art stands at (1308,575).
-        assert!(pour_reaches((1340.0, 690.0), (1290.0, 545.0, 1330.0, 585.0), POUR_REACH));
-        assert!(!pour_reaches((1100.0, 690.0), (1290.0, 545.0, 1330.0, 585.0), POUR_REACH));
+        assert!(pour_reaches((350.0, 50.0), box_at, 50.0, 150.0, POUR_UP), "a gap of exactly the reach");
+        assert!(!pour_reaches((351.0, 50.0), box_at, 50.0, 150.0, POUR_UP), "one px further is out");
+        assert!(pour_reaches((150.0, 50.0), box_at, 50.0, 1.0, POUR_UP), "inside the box is always in");
+        // ZARIA.02's tower at x≈1300, the three placements and the line
+        // the user drew (2026-12-03): the plant rooted at (1308,575)
+        // answers the lion on the floor at (1340,690) — 115 px up, the
+        // level's first pour ask — while the sign rooted at (1310,545)
+        // and the ladder rooted at (1350,505) do NOT: "it shouldn't
+        // catch object when it is far upper place of pouring".
+        assert!(pour_reaches((1340.0, 690.0), (1290.0, 545.0, 1330.0, 585.0), 575.0, POUR_REACH, POUR_UP));
+        assert!(!pour_reaches((1100.0, 690.0), (1290.0, 545.0, 1330.0, 585.0), 575.0, POUR_REACH, POUR_UP));
+        assert!(!pour_reaches((1340.0, 690.0), (1290.0, 545.0, 1330.0, 585.0), 545.0, POUR_REACH, POUR_UP));
+        assert!(!pour_reaches((1340.0, 690.0), (1330.0, 505.0, 1370.0, 551.0), 505.0, POUR_REACH, POUR_UP));
+        // and up the route they DO answer: standing on the grown plant
+        // at 575, the sign 30 px above and the ladder 70 px above are
+        // watered as the level's route intends.
+        assert!(pour_reaches((1340.0, 575.0), (1290.0, 545.0, 1330.0, 585.0), 545.0, POUR_REACH, POUR_UP));
+        assert!(pour_reaches((1340.0, 575.0), (1330.0, 505.0, 1370.0, 551.0), 505.0, POUR_REACH, POUR_UP));
     }
 
     #[test]
@@ -863,6 +995,21 @@ mod tests {
             !gadget_touches("ZTABL", (1290.0, 545.0, 1330.0, 585.0), &lion),
             "not even a launched arc — the can owns these asks"
         );
+    }
+
+    /// …and the can owns only its own machines. ZARIA.02's hanging
+    /// `POCISK` fruit wait behind the same `K_GEN1` its sign and plants
+    /// do, so an ungated pour puts fruit in flight and calls machines
+    /// the level never watered (the user, 2026-12-03: pouring where
+    /// nothing of the puzzle stands "should do nothing").
+    #[test]
+    fn the_can_answers_only_its_own_machines_and_no_other_placement() {
+        for kind in ["JBRANCH", "TREE", "ZTABL", "DRABINKA"] {
+            assert!(is_cans_machine(kind), "{kind} is the can's own machine");
+        }
+        for kind in ["POCISK", "BAL", "PALMA", "KATAPULT", "LINA", "SEP", "SURPRISE"] {
+            assert!(!is_cans_machine(kind), "{kind} is wound for another body and another key");
+        }
     }
 
     #[test]

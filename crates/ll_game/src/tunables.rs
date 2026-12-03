@@ -132,6 +132,7 @@ pub struct Tunables {
     pub fling_moment: f32,
     pub plant_spring: f32,
     pub pour_reach: f32,
+    pub pour_up: f32,
     // The animals (creatures.rs).
     pub melee_reach: f32,
     pub attack_cooldown: f32,
@@ -206,6 +207,7 @@ impl Default for Tunables {
             fling_moment: gadgets::FLING_MOMENT,
             plant_spring: gadgets::PLANT_SPRING,
             pour_reach: gadgets::POUR_REACH,
+            pour_up: gadgets::POUR_UP,
             melee_reach: creatures::MELEE_REACH,
             attack_cooldown: creatures::ATTACK_COOLDOWN,
             throw_range: creatures::THROW_RANGE,
@@ -280,6 +282,7 @@ static TABLE: &[(&str, char)] = &[
     ("pit_respawn_margin", 'f'),
     ("plant_spring", 'f'),
     ("pour_reach", 'f'),
+    ("pour_up", 'f'),
     ("reach", 'f'),
     ("rest_tol", 'f'),
     ("rhino_notice_px", 'f'),
@@ -502,6 +505,7 @@ pub(crate) fn apply(t: &mut Tunables, name: &str, v: PropValue) -> Result<(), St
         ('f', "pit_respawn_margin") => t.pit_respawn_margin = v.as_f32(),
         ('f', "plant_spring") => t.plant_spring = v.as_f32(),
         ('f', "pour_reach") => t.pour_reach = v.as_f32(),
+        ('f', "pour_up") => t.pour_up = v.as_f32(),
         ('f', "reach") => t.reach = v.as_f32(),
         ('f', "rest_tol") => t.rest_tol = v.as_f32(),
         ('f', "rhino_notice_px") => t.rhino_notice_px = v.as_f32(),
@@ -698,9 +702,13 @@ mod tests {
     #[test]
     fn dump_game_file() {
         let t = Tunables::default();
-        for (name, kind) in TABLE {
+        // Name-sorted, the order the file states. The table itself is
+        // grouped by owner module, so the round-trip sorts.
+        let mut rows = TABLE.to_vec();
+        rows.sort_by_key(|(name, _)| *name);
+        for (name, kind) in rows {
             let v = match kind {
-                'i' => match *name {
+                'i' => match name {
                     "lift_ticks" => t.lift_ticks.to_string(),
                     "hit_grace_ticks" => t.hit_grace_ticks.to_string(),
                     "coyote_ticks" => t.coyote_ticks.to_string(),
@@ -711,7 +719,7 @@ mod tests {
                     _ => panic!("unhandled int {name}"),
                 },
                 _ => {
-                    let f = match *name {
+                    let f = match name {
                         "air_accel" => t.air_accel,
                         "air_intent" => t.air_intent,
                         "apex_hang" => t.apex_hang,
@@ -753,6 +761,7 @@ mod tests {
                         "pit_respawn_margin" => t.pit_respawn_margin,
                         "plant_spring" => t.plant_spring,
                         "pour_reach" => t.pour_reach,
+                        "pour_up" => t.pour_up,
                         "reach" => t.reach,
                         "rest_tol" => t.rest_tol,
                         "rhino_notice_px" => t.rhino_notice_px,
