@@ -820,18 +820,21 @@ fn a_belt_part_the_level_does_not_carry_is_passed_over() {
 }
 
 /// `JUNCTION` — the hub between levels, which is not a level — is the
-/// record that writes `belka=none`: the authored word for "this level
-/// draws no belt", the same keyword `placement_list_texts` already
-/// answers for the `animacje=`/`zwierzaki=` cells. Reading it as a record
-/// name ended the cook with "none: belt not found in either ETAPY tree".
-/// The hub's records are carried here, so this pin needs no disc.
+/// record that writes `belka=none` and `sample=none`: the authored word
+/// for "this level draws no belt" and "this level has no sounds", the
+/// `animacje=`/`zwierzaki=` cells. Reading either as a record name had
+/// the cook say a not-found warn about a thing the record says the hub
+/// does not have — "none: belt not found in either ETAPY tree", and,
+/// until 2026-12-03, "sample list none not found for JUNCTION". The
+/// hub's records are carried here, so this pin needs no disc.
 #[test]
-fn the_hub_writes_no_belt_and_cooks_without_one() {
+fn the_hub_writes_no_belt_no_sounds_and_cooks_without_them() {
     let Some((m, _dir)) = cooked("JUNCTION") else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
     assert!(m.hud.is_empty(), "a level that says it has no belt gets no belt");
+    assert!(m.sounds.is_empty(), "a level that says it has no sounds gets none");
     assert_eq!(m.level.name, "JUNCTION", "and the hub cooks under its own authored name");
 }
 

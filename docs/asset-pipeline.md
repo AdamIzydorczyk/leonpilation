@@ -104,9 +104,18 @@ On a clone there is no local `data/`, so the same loop runs with
 `--data "$LL_CD/LEO"` — the one order §Cook a level and
 §Input trees reference keep, and the same one `scripts/accept.sh` uses.
 
-All thirteen targets finish, and the screens cook with them. Two of the
-levels speak on the way, and what they say is a gap in the original media,
-not a bug to route around here:
+The loop writes into the tracked tree, and once that is load-bearing:
+the screens cook fills `authored:` by finding the tracked
+`assets_cooked/screens/authored/` directory in the tree it writes into —
+repository content, never cooked (§Bundle and manifest reference). A
+fresh `--out` therefore writes `authored: []`, and its screens manifest
+is not byte-equal to the staged one; nothing else in the loop cares
+where it writes.
+
+All thirteen targets finish, and the screens cook with them. Four of them
+speak on the way — six `warn` lines between them, measured over the loop
+on 2026-12-03 — and what they say is a gap in the original media, not a
+bug to route around here:
 
 - `RAN.01's belt names litm.seq — no such art in either ETAPY tree`,
   and the same for `ikoko.seq` and `crown.seq`: RAN.01 is the one level
@@ -119,15 +128,25 @@ not a bug to route around here:
   fifteen `.IS` films the CD holds — ten chapter films, the game's end
   film and four boot films — and these two levels are the chapters not
   among them.
+- `JUNCTION carries no film JUNCTION.IS`: the hub between levels is no
+  chapter, and no film on the disc names it. Its `sample=none` line is
+  read as `belka=none` has been all along (§The pipeline's laws) — the
+  data's own word for "no sounds", a keyword and not a record to look
+  for — and that reading is from 2026-12-03: the same loop used to say
+  a seventh line, `sample list none not found for JUNCTION`, about a
+  thing the record says the hub does not have.
 
-Both are `warn`, which is the level's own state being said rather than
-invented. Neither level has an accept recipe yet — `scripts/recipes/`
-carries zaria-01 and zaria-02, and adding a level's recipe is part of
-accepting it — but the moment one is written, its clean-cook half refuses
-these three until the data's own answer is accepted (a belt with three
-parts, a level that ends without a cutscene). That is the harness working,
-and it is why those levels' acceptance starts from what the records say
-rather than from inventing the missing bytes.
+All of it is `warn`, which is the level's own state being said rather
+than invented. None of those levels has an accept recipe yet —
+`scripts/recipes/` carries zaria-01 and zaria-02, and adding a level's
+recipe is part of accepting it — but the moment one is written, its
+clean-cook half refuses these until the data's own answer is accepted (a
+belt with three parts, a level that ends without a cutscene). That is
+the harness working, and it is why those levels' acceptance starts from
+what the records say rather than from inventing the missing bytes.
+JUNCTION is never accepted: no recipe, no `levels.ron` entry, and no
+flow in the engine reaches it, so its one line stands in every honest
+run of the loop and no accept bar has to weigh it.
 
 A staged bundle is not a playable level. `assets_cooked/levels.ron` is
 what says which levels the game has (`crates/ll_game/src/levels.rs`),
@@ -728,11 +747,14 @@ Same bakers, same PNGs — one carried fact sorted honestly
   not hold, and nothing asked for the unasked art; letting it shout would
   make the harness's silence mean something else.
 - **A record that carries nothing is read as carrying nothing** (found by
-  cooking every level, 2026-12-03; `pipeline::bake_hud`, `bake_sheet`).
-  Three kinds, and each answer is the one the data's own word asks for:
-  a key whose value is the keyword `none` — `belka=none`, which is what
-  the hub `JUNCTION` writes — names no record, and the level gets no
-  belt, exactly as the `animacje=`/`zwierzaki=` cells are already read;
+  cooking every level, 2026-12-03; `pipeline::bake_hud`, `bake_sheet`,
+  `bake_sounds`). Three kinds, and each answer is the one the data's own
+  word asks for: a key whose value is the keyword `none` — `belka=none`
+  and `sample=none`, which is what the hub `JUNCTION` writes — names no
+  record, and the level gets no belt and no sounds, exactly as the
+  `animacje=`/`zwierzaki=` cells are already read, and neither is a
+  not-found worth a warn (the sample list reached this law late, the
+  same day: the loop used to say `sample list none not found`);
   a record with no geometry at all — the `EDGE####.SEQ` elements in the
   `ANIBACK` cells of RAN.01's and SADES.06's `dymy.des`/`wulkany.des`
   lists, which declare no shape rows — has no canvas to bake, so it is

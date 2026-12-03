@@ -10,6 +10,48 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — `sample=none` is the keyword, not a record
+
+A whole-chain review of the menu asked for the cook loop re-run over all
+thirteen targets (docs/asset-pipeline.md §Every level, in one run). The
+loop speaks six honest lines across four trees, where AGENTS.md had said
+three — and one of the six was a defect, not a gap in the media:
+`sample list none not found for JUNCTION: the level has no sounds`.
+`data/original/des/JUNCTION.DES` line 12 writes `sample=none`, the same
+keyword line 19's `belka=none` carries and the one §The pipeline's laws
+defines: a key whose value is `none` names no record. The sample path
+had no filter, so `bake_sounds` looked the word "none" up in the HD
+block and warned about a thing the record says the hub does not have.
+Fixed on that law's order: the filter joins `bake_sounds` as it already
+stands in `bake_hud` and `placement_list_texts`, and the hub's pin — now
+`the_hub_writes_no_belt_no_sounds_and_cooks_without_them` — says both
+words read as nothing. The hub still speaks one line, `JUNCTION carries
+no film JUNCTION.IS`: the media's own gap, said as a warning, which is
+what the missing-film law asks for.
+
+The same review corrected four stale sentences and no behaviour: the
+`FORMAT_VERSION: u32 = 37` line (the code is 38), the "392 … ~71" count
+in the version-38 changelog (measured 321 named by a block's `.MNU`
+lines and 69 by nothing, the numbers docs/provenance.md already carried),
+the claim that the game reaches an authored label "through the manifest"
+(it reads a fixed path in the screens bundle, `AUTHORED_LABEL_ROOT`, and
+checks no hash at read time), and the missing note that the screens cook
+lists `authored:` only when the tracked directory already stands in the
+tree it writes to — so a fresh `--out` says `authored: []`.
+
+Evidence: the loop re-run to a temp tree — RAN.01 ×3, TUNGA.11 ×1,
+TUNGA2.12 ×1, JUNCTION ×1, all thirteen manifests byte-equal to the
+staged ones except that authored line; before the fix the same loop said
+a seventh line about `sample none`. Full gate after the fix: clippy
+clean, suite green, goldens byte-identical, accept all recipes,
+refs-check clean. The size ratchet moved three rows and is named here for
+it: `pipeline.rs` +7 lines for that law comment, `cook_e2e.rs` +4 for
+the widened pin, `screens.rs` +3 for the corrected note — no function
+grew. One question stayed open, asked
+and unanswered: whether the ask-cursor law's "at every zoom and window"
+(docs/architecture.md §The level's own screens) is meant to reach
+`--world-view`, whose camera does not frame `view_size`.
+
 ## 2026-12-03 — one cursor, one size: the ask's pointer is the map's
 
 The size law went wrong twice in one day. First the ask's pointer

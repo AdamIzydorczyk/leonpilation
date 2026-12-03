@@ -1020,7 +1020,14 @@ fn bake_sounds(
         Some(name) => bake_music(level_dir, sound_c, level, name)?,
         None => None,
     };
-    let Some(list_name) = level_des.get("sample") else {
+    // `sample=none` is the authored word for "this level has no sounds",
+    // the same keyword `belka=none` carries — JUNCTION.DES writes both,
+    // lines 12 and 19 — and the law is the one §The pipeline's laws of
+    // docs/asset-pipeline.md states: a key whose value is the keyword
+    // `none` names no record, so nothing is looked for and nothing is
+    // missing to warn about. Only the hub writes it; every level names a
+    // real list.
+    let Some(list_name) = level_des.get("sample").filter(|name| !name.eq_ignore_ascii_case("none")) else {
         return Ok((Vec::new(), music));
     };
     let Some(sounds) = sound_c else {
