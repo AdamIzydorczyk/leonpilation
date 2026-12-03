@@ -394,6 +394,24 @@ other state here still gets. Not yet read the same way: the animals' states
 animal on THIS level writes a `loops` pair at all, so nothing changes until
 ZARIA.02.
 
+**A LEVEL'S VOICES END WHERE ITS LEVEL ENDS** (2026-12-03, the user:
+"the walkman music keeps playing in the main menu after leaving play").
+Every path out of playing — the in-level Esc's back-to-menu ask answered
+yes, a chain with no next level, the last life spent — passes one edge,
+`flow::show_menu`, and that edge takes the level's audio down with it:
+`Sound::stop_music` for the tune, `Sound::stand_all_off` for every
+standing voice (it debug-logs what it takes down — "what the level had
+standing goes down with it: nin.wav" was the leak in ZARIA.02, the
+radio's `nin.wav` outliving its level), and the radio's asking state
+(`walkman_song/ask/asked`) is cleared, so the menu inherits no asking.
+Death and deflation edges were proven self-cleaning when this was
+root-caused; the ask-YES and chain edges were the leaks. The ask/pause
+screen is deliberately NOT a silence: pausing stops the world, not the
+level — "the level is exactly as it stopped". Pinned by
+`the_end_of_a_levels_playing_takes_every_standing_voice_down`
+(`sound.rs`) and `the_asks_tak_takes_the_levels_speakers_down_with_it`
+(`level_screens.rs`).
+
 ### The tune law — the MOD verbatim, the player bit-for-bit
 
 The level names its tune, the bundle carries it, the engine plays it.

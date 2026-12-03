@@ -3324,3 +3324,50 @@ twelve animals and the engine reports `creatures alive: 10`, and its
 pickable`. The starting prompt for the second session — steps with the
 skills each one loads, the pattern set by v0.2.md §the menu's structure
 — was handed over as the untracked `ZARIA-02-SESSION-PROMPT.md`.
+
+## 2026-12-03 — the pour answers: ZARIA.02's heart is built, and a level's voices end at its edge
+
+The acceptance session's three reports, all fixed the same day. The
+user's words are the citation on the laws, as the invariant asks: "the
+watering-can pour does nothing… it should make JBRANCH plants grow so
+the lion can jump on them", "ladder not roll down", "the walkman music
+keeps playing in the main menu after leaving play".
+
+The audio half went first (committed `fix[game][audio]`): every path
+out of playing passes `flow::show_menu`, and it now takes the tune,
+every standing voice and the radio's asking state down with the level;
+the ask/pause screen keeps them on, on purpose. That law is
+docs/audio.md §The Walkman law.
+
+The mechanism half is the level's census line closing. ZARIA.02 winds
+its six signs/plants with a second shape of the same waiting as
+ZARIA.01's gated ladders — the start keyed to `K_GEN1` on the
+transition, not a `WAIT` row — and the `A_KONEWKA` press answers it:
+signs morph to their numbers, plants grow, and a grown plant lays its
+authored `collide` line as ground and springs the jump off it with
+its own `A_JUMP`; ZARIA.02's ladders, which the old launch-arc-only
+contact could never reach in a level with no catapult, unroll to
+climbable. The reach and the spring are the engine's two named
+numbers (`pour_reach`, `plant_spring`), properties like the fling
+pair; nothing else was invented. The law:
+docs/gameplay-mechanics.md §The pour answers the machines that ask
+`K_GEN1`; the census closes it (docs/roadmap/v0.3-0.9.md §CENSUS,
+ZARIA.02). Measured through in one command, and the log names every
+edge (answered, stands, springs):
+
+```
+cargo run -q -p ll_game -- --level zaria-02 --give "watering can" \
+  --spawn 1360,690 --steps 700 --script 'i0.3,e0.2,e0.2,i0.3,x0.3,i3.2,j0.5,w0.3,j0.5'
+```
+
+The accept baselines for ZARIA.02 re-record on one honest line —
+`gadgets armed: 33`, the six asked machines joined the twenty-seven —
+and the rest shot byte-identical. The size budgets were re-recorded
+with the why in the commit body (two properties through tunables'
+long matches, and the new laws' tests; the `tick_gadgets` growth was
+split into `lay_grown_plant` / `answer_the_pour` / `spring_the_jump`
+instead of raising the function ratchet). `--give` now names the
+watering can, per the law that a mechanism must be verifiable from
+one command. The feel of the puzzle — that the plant is jumpable and
+the spring fair — is the human's half: `cargo run -q -p ll_game --
+--level zaria-02`.
