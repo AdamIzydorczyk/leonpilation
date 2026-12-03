@@ -466,6 +466,11 @@ pub struct Lion {
     /// See `Action::Wind` and `start_wind`.
     wind_tool: Option<ItemKind>,
     wind_ticks: i64,
+    /// True from the tick a watering-can pour starts until the level's
+    /// machines have been asked with it (`take_pour_ask`, one tick).
+    /// The press is the player's word — the same reading as the
+    /// tool-press and blow edges that end the radio.
+    pour_ask: bool,
     /// True only on ticks where a grip actually MOVES the body: the
     /// climb pose advances hand-over-hand while climbing and freezes —
     /// hanging on still must not cycle the animation.
@@ -1163,6 +1168,7 @@ impl Lion {
         }
         self.wind_tool = Some(tool);
         self.wind_ticks = run_ticks.max(0);
+        self.pour_ask = matches!(tool, ItemKind::WateringCan);
         // His own feet: the state is planted work, like the gesture it
         // stands in for.
         self.vx = 0.0;
@@ -1174,6 +1180,13 @@ impl Lion {
         self.wind_tool
     }
 
+    /// Consumes the pour edge: true on the one tick a watering-can
+    /// pose started. The caller (`gadgets::tick_gadgets`) asks the
+    /// level's machines with it; nothing else reads it.
+    pub fn take_pour_ask(&mut self) -> bool {
+        std::mem::replace(&mut self.pour_ask, false)
+    }
+
     /// The tool out of his hand: the wind-up's second authored exit,
     /// `A_KAMIEN_PR(1)=!K_F3` and `A_KILOF_PR(1)=!K_F4`. The caller owns
     /// the kit, so it calls this when the tool is spent or cycled away;
@@ -1182,6 +1195,7 @@ impl Lion {
     pub fn end_wind(&mut self) {
         self.wind_tool = None;
         self.wind_ticks = 0;
+        self.pour_ask = false;
     }
 
     /// Offer (or withdraw) the level's water for the next tick: its
@@ -1964,6 +1978,7 @@ impl Lion {
             climb_px_per_s: t.climb_pace_fallback_px_per_s,
             wind_tool: None,
             wind_ticks: 0,
+            pour_ask: false,
             climbing_moving: false,
             chisel: None,
             chisel_ticks: 0,

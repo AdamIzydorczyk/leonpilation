@@ -53,6 +53,8 @@
     "melee_reach": 60,
     "offered_climb_floor_px_per_s": 45,
     "pit_respawn_margin": 200,
+    "plant_spring": 160,
+    "pour_reach": 150,
     "reach": 56,
     "rest_tol": 1,
     "rhino_notice_px": 150,

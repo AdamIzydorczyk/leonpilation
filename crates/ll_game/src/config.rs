@@ -141,8 +141,9 @@ pub struct Args {
     #[arg(long, value_name = "X,Y", value_parser = parse_xy)]
     pub(crate) spawn: Option<(i32, i32)>,
     /// Test aid: start the level holding these things (`stick`,
-    /// `pickaxe`, `machete`, `packa`, `coconut`, comma separated). A
-    /// mechanism the level only reaches after a long walk still has to be
+    /// `pickaxe`, `machete`, `watering can`, `packa`, `coconut`,
+    /// comma separated). A mechanism the level only reaches after a
+    /// long walk still has to be
     /// verifiable from one command, like every other scenario here.
     #[arg(long, value_name = "ITEM", value_parser = parse_item, value_delimiter = ',', hide = true)]
     pub(crate) give: Vec<ItemKind>,
@@ -303,7 +304,7 @@ fn parse_xy(s: &str) -> Result<(i32, i32), String> {
 /// `--give` value parser: the things the lion can be given, by the name
 /// the HUD shows them under — the tools, and the fruit he throws.
 fn parse_item(s: &str) -> Result<ItemKind, String> {
-    [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick, ItemKind::Coconut]
+    [ItemKind::Machete, ItemKind::Packa, ItemKind::Pickaxe, ItemKind::Stick, ItemKind::WateringCan, ItemKind::Coconut]
         .into_iter()
         .find(|k| k.label().eq_ignore_ascii_case(s))
         .ok_or_else(|| format!("unknown tool {s}"))

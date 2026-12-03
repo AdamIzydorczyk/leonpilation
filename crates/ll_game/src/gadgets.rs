@@ -9,12 +9,16 @@
 //! transition moves to that state (ladder A_UP → A_DROP unroll → via
 //! AC_BREAK_NEXT → A_DOWN, a `K_NEVER` gate = hold the extended frame
 //! forever). A gated state WITHOUT transitions — the catapult, the
-//! palms — plays its one-shot cycle once and re-arms. Only the fling
-//! impulse is an engine constant: the original's throw lives in the
-//! platform (SOLID-family) code the reference project still lists as
-//! unmodeled, so it is a clean tuned value like the lion's own.
+//! palms — plays its one-shot cycle once and re-arms. ZARIA.02 writes
+//! a second shape of wound machine: no `WAIT` row, but its rest
+//! state's only start is keyed to `K_GEN1` on the transition itself
+//! (`is_asked_machine`) — the level's `A_KONEWKA` pour answers it,
+//! and grown plants become ground and springs. Only the impulses are
+//! engine constants: the original's throw lives in the platform
+//! (SOLID-family) code the reference project still lists as unmodeled,
+//! so they are clean tuned values like the lion's own.
 
-use ll_cook::manifest::PlacedObject;
+use ll_cook::manifest::{PlacedObject, PointI32};
 use ll_render::{Sprite, SpriteMode, TexId};
 
 use crate::assets::LevelAssets;
@@ -59,7 +63,35 @@ pub const FLING_DRIFT_X: f32 = -260.0;
 /// it on its rest frame, drawn by a machine that never moves, while
 /// its own animal body went on chasing and hitting the lion.
 pub fn is_gadget(obj: &PlacedObject) -> bool {
-    obj.anims.first().is_some_and(|a| a.gate.is_some())
+    obj.anims.first().is_some_and(|a| a.gate.is_some()) || is_asked_machine(obj)
+}
+
+/// The other shape of a wound machine, which ZARIA.02 writes: the rest
+/// state carries NO `WAIT` line — it holds its picture because its own
+/// rows key their only start to the level's ask
+/// (`[A_IDLE] A_GROW(1)=K_GEN1`, `[A_IDLE] A_MORPH…(1)=K_GEN1`).
+/// That is the same waiting the `WAIT K_GEN1` gate says in `DRAB.MOV`,
+/// spelled on the transition instead of the row, and the level's
+/// `A_KONEWKA` pour is its answer (the user, 2026-12-03: the can
+/// "should make the JBRANCH plants grow so the lion can jump on
+/// them"). The shape alone would claim animals, balloons and boxes
+/// whose laws this engine has not written (the census,
+/// docs/roadmap/v0.3-0.9.md §CENSUS), so the family names it out:
+/// the ZTABL sign and the JBRANCH plant, and nothing else.
+fn is_asked_machine(obj: &PlacedObject) -> bool {
+    is_plant(&obj.kind) || is_sign(&obj.kind)
+}
+
+/// The ZARIA.02 water-raised families. `JBRANCH` grows (and, grown,
+/// is the authored platform and its own `A_JUMP` spring); `ZTABL`
+/// morphs to its answer number. Neither is ever asked by the lion's
+/// body — see `gadget_touches`.
+fn is_plant(kind: &str) -> bool {
+    kind.eq_ignore_ascii_case("JBRANCH")
+}
+
+fn is_sign(kind: &str) -> bool {
+    kind.eq_ignore_ascii_case("ZTABL")
 }
 
 /// When the caught lion is released: a fraction of the one-shot
@@ -89,6 +121,10 @@ pub struct Gadget {
     fling_ready: bool,
     /// Contact state last tick — PALMA crowns answer only the edge.
     was_touching: bool,
+    /// Whether the lion's feet stood on this machine's grown platform
+    /// last tick — the edge of leaving it is the plant's `A_JUMP(1)=
+    /// K_GEN2` ask (see `tick_gadgets`).
+    stood_on: bool,
     /// The row of the level's sound list this machine's running state
     /// asked for on this tick (`just_asked`), from its `sample=` and the
     /// `smpauto` written on one of its rows. `asked_state_done` keeps it
@@ -103,11 +139,17 @@ impl Gadget {
         is_gadget(obj).then(|| Self {
             src_index,
             state: 0,
-            held: obj.anims[0].gate.is_some(),
+            // The rest state holds — behind a `WAIT` gate, or asked by
+            // its own keyed transition (see `is_asked_machine`).
+            held: obj
+                .anims
+                .first()
+                .is_some_and(|a| a.gate.is_some() || a.transitions.iter().any(|(_, c)| c == "K_GEN1")),
             clock: 0.0,
             pending_fling: false,
             fling_ready: false,
             was_touching: false,
+            stood_on: false,
             asked: None,
             asked_done: false,
             t,
@@ -242,6 +284,16 @@ impl Gadget {
             log::debug!("gadget {} state → {target}", obj.kind.to_lowercase());
             self.state = next;
             self.held = obj.anims[next].gate.is_some();
+        } else if self.state != 0 {
+            // A state whose rows end WITHOUT a hand-off stays: asked
+            // again by its own transition lines (`[A_WAIT]`'s
+            // `A_SHAKE(1)=K_GEN1`, `A_JUMP(1)=K_GEN2`) or asked by
+            // nothing at all (the ZTABL's `A_NUMBER` — the answer
+            // number, held for the rest of the level). The rest frame
+            // is not a start line to return to; only a machine still
+            // on its first state re-arms, as the catapult and the
+            // palms do.
+            self.held = true;
         } else {
             self.state = 0; // spring machines (catapult, palms) re-arm
             self.held = true;
@@ -276,6 +328,31 @@ impl Gadget {
         true
     }
 
+    /// Answer one named condition on the held state: the transition its
+    /// own rows keyed to that condition starts, and nothing else moves.
+    /// A state with no such line is not asking this thing — the level's
+    /// pour answers a plant's `A_GROW(1)=K_GEN1`, the jump off a grown
+    /// plant answers its `A_JUMP(1)=K_GEN2`, and neither answer reaches
+    /// any other state. Unlike `touch`, there is no one-shot fallback:
+    /// an ask this machine never wrote is simply not answered.
+    pub fn answer(&mut self, obj: &PlacedObject, cond: &str) -> bool {
+        if !self.held {
+            return false;
+        }
+        let Some(next) = obj.anims[self.state]
+            .transitions
+            .iter()
+            .find(|(_, c)| c == cond)
+            .and_then(|(t, _)| obj.anims.iter().position(|a| &a.state == t))
+        else {
+            return false;
+        };
+        self.state = next;
+        self.held = false;
+        self.rewind();
+        true
+    }
+
     /// True while the plant holds a caught lion through its cocking
     /// gesture (bend and release).
     pub fn winding(&self) -> bool {
@@ -291,16 +368,55 @@ impl Gadget {
     }
 }
 
+/// How far the level's one pour carries its ask. ENGINE LAW — no
+/// record states a reach. The number is read off the level's own
+/// geometry: standing on the ground it reaches the plant shelf at the
+/// first tower of ZARIA.02, and standing on that shelf it reaches the
+/// next step of the route.
+pub(crate) const POUR_REACH: f32 = 150.0;
+
+/// The grown plant's spring: the extra a jump is given as it leaves
+/// the grown shape (`[A_WAIT] A_JUMP(1)=K_GEN2`). ENGINE LAW — the
+/// record writes the spring and the row it sounds like, not its
+/// size. It ADDS to the lion's own jump rather than replacing it, so
+/// his control over the jump (cut, steer, chain) is kept.
+pub(crate) const PLANT_SPRING: f32 = 160.0;
+
+/// Whether a pour from `lion` (feet) reaches the machine's box: the
+/// box itself, or an open gap no wider than the reach (`pour_reach`).
+fn pour_reaches(lion: (f32, f32), b: (f32, f32, f32, f32), reach: f32) -> bool {
+    let dx = (b.0 - lion.0).max(lion.0 - b.2).max(0.0);
+    let dy = (b.1 - lion.1).max(lion.1 - b.3).max(0.0);
+    dx * dx + dy * dy <= reach * reach
+}
+
+/// Whether `feet_y` stands on a point of this authored polyline —
+/// the same one-way surface `Terrain::add_platforms` put down.
+fn feet_on_polyline(poly: &[PointI32], x: f32, feet_y: f32) -> bool {
+    poly.windows(2).any(|w| {
+        let (x1, y1) = (w[0].x as f32, w[0].y as f32);
+        let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+        x1 != x2 && x >= x1.min(x2) && x <= x1.max(x2) && {
+            let t = (x - x1) / (x2 - x1);
+            (y1 + (y2 - y1) * t - feet_y).abs() <= 2.0
+        }
+    })
+}
+
 pub(crate) fn tick_gadgets(
     gadgets: &mut [Gadget],
     level: &LevelAssets,
     lion: &mut Lion,
+    terrain: &mut crate::terrain::Terrain,
+    pour_ask: bool,
     sound: &sound::Sound,
     props: &Tunables,
 ) {
     for g in gadgets {
         let Some(obj) = level.manifest.objects.get(g.src_index) else { continue };
+        let was_state = obj.anims[g.state_index()].state.clone();
         g.step(obj, PHYS_DT);
+        lay_grown_plant(obj, &was_state, g.state_index(), terrain);
         // What a machine sounds like is written on its own state
         // (`sample=` + `smpauto`), so it ASKS, at the row and on the clock
         // its own art plays at: the ladder's `A_DROP` is `drab.wav` at its
@@ -316,38 +432,17 @@ pub(crate) fn tick_gadgets(
         // and only while the lion is still on it. If he walked or
         // jumped off meanwhile, the cycle completes into nothing.
         if g.take_fling() {
-            let still_on = gadget_box(level, obj, 0, obj.anims[0].mirrored).is_some_and(|b| {
-                lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2 && lion.y > b.1 - 40.0 && lion.y < b.1 + 60.0
-            });
-            if still_on {
-                lion.launch(props.fling_velocity, props.fling_drift_x);
-                log::info!("catapult fling at ({:.0},{:.0})", lion.x, lion.y);
-            } else {
-                log::debug!("catapult throw cancelled: the lion left the plant");
-            }
+            catapult_throw(obj, level, lion, props);
             continue;
         }
         if g.winding() {
-            // While the plant animates, its (moving) top is a
-            // temporary one-way surface: the lion can stand on it —
-            // natural idle pose, can walk or jump off like any
-            // ground — and it carries him down through the bend.
-            let (frame, mirrored) = g.current_frame(obj);
-            let Some(b) = gadget_box(level, obj, frame, mirrored) else {
-                continue;
-            };
-            if lion.vy >= 0.0
-                && lion.x + 20.0 > b.0
-                && lion.x - 20.0 < b.2
-                && lion.y >= b.1 - 6.0
-                && lion.y <= b.1 + 30.0
-            {
-                lion.y = b.1;
-                lion.vy = 0.0;
-                lion.set_temp_ground();
-            }
+            carry_on_winding(g, obj, level, lion);
             continue;
         }
+        if pour_ask {
+            answer_the_pour(g, obj, level, lion, props);
+        }
+        spring_the_jump(g, obj, lion, props);
         if !g.held() {
             continue;
         }
@@ -364,6 +459,95 @@ pub(crate) fn tick_gadgets(
     }
 }
 
+/// The catapult lets go: the full cocking gesture first, the impulse
+/// at its upswing (FLING_MOMENT) — and only while the lion is still
+/// on the plant (`still_on`); if he left it mid-gesture the cycle
+/// completes into nothing.
+fn catapult_throw(obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
+    let still_on = gadget_box(level, obj, 0, obj.anims[0].mirrored)
+        .is_some_and(|b| lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2 && lion.y > b.1 - 40.0 && lion.y < b.1 + 60.0);
+    if still_on {
+        lion.launch(props.fling_velocity, props.fling_drift_x);
+        log::info!("catapult fling at ({:.0},{:.0})", lion.x, lion.y);
+    } else {
+        log::debug!("catapult throw cancelled: the lion left the plant");
+    }
+}
+
+/// While the plant animates, its (moving) top is a temporary one-way
+/// surface: the lion can stand on it — natural idle pose, can walk or
+/// jump off like any ground — and it carries him down through the bend.
+fn carry_on_winding(g: &Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion) {
+    let (frame, mirrored) = g.current_frame(obj);
+    let Some(b) = gadget_box(level, obj, frame, mirrored) else {
+        return;
+    };
+    if lion.vy >= 0.0 && lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2 && lion.y >= b.1 - 6.0 && lion.y <= b.1 + 30.0 {
+        lion.y = b.1;
+        lion.vy = 0.0;
+        lion.set_temp_ground();
+    }
+}
+
+/// A grown plant becomes ground. `[A_GROW]`'s rows END at the grown
+/// shape — the `collide` polyline the placement carries (`0,0;45,-
+/// 1;105,30;` under ZARIA.02's first plant) — and that shape IS the
+/// platform the level raised the lion up to (the user, 2026-12-03:
+/// "make the JBRANCH plants grow so the lion can jump on them"). The
+/// boulder's `A_STAND` set this engine's precedent for a platform
+/// that appears during play: `Terrain::add_platforms`, the palm
+/// crown's own one-way surface. The hand-off out of `A_GROW` is the
+/// one edge it happens at — laid once, not re-laid every tick.
+fn lay_grown_plant(obj: &PlacedObject, was_state: &str, state: usize, terrain: &mut crate::terrain::Terrain) {
+    let grown_up =
+        is_plant(&obj.kind) && was_state == "A_GROW" && obj.anims[state].state != "A_GROW" && obj.collision.len() >= 2;
+    if grown_up {
+        terrain.add_platforms(std::slice::from_ref(&obj.collision));
+        log::info!("the plant at ({},{}) stands: its authored shape is ground", obj.pos.x, obj.pos.y);
+    }
+}
+
+/// The level's one pour answers the asks it raised itself for:
+/// ZARIA.02 writes `[A_DRAP] A_KONEWKA(1)=K_FIRE,K_F3` — the standing
+/// press with the can — and its signs, plants and ladders hold their
+/// rest frames behind `K_GEN1` (gated in `DRAB.MOV`'s `[A_UP] WAIT
+/// K_GEN1`, keyed on the row in the ZTABL/JBRANCH records). The press
+/// is the player's word — the ask lands on the tick the pose starts,
+/// the same reading the walk-ends-the-radio and the blow-ends-the-
+/// radio edges use.
+fn answer_the_pour(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &Lion, props: &Tunables) {
+    if !g.held() {
+        return;
+    }
+    let (frame, mirrored) = g.current_frame(obj);
+    let Some(b) = gadget_box(level, obj, frame, mirrored) else { return };
+    if pour_reaches((lion.x, lion.y), b, props.pour_reach) && g.answer(obj, "K_GEN1") {
+        log::info!("gadget {} answered by the level's pour", obj.kind.to_lowercase());
+    }
+}
+
+/// A grown plant springs the lion that jumps off it: `[A_WAIT]
+/// A_JUMP(1)=K_GEN2 sample=24` — its own art and the row it names are
+/// asked when the jump leaves the grown shape. This engine reads that
+/// ask as the level's second condition (`K_GEN2`), raised by the lion
+/// leaving this platform by jump; walking off its edge is gravity, not
+/// an ask. The answer rides the jump he already started — the plant
+/// adds to it, it does not replace it.
+fn spring_the_jump(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
+    if !is_plant(&obj.kind) || obj.collision.len() < 2 {
+        return;
+    }
+    let standing = lion.grounded() && feet_on_polyline(&obj.collision, lion.x, lion.y);
+    if standing {
+        g.stood_on = true;
+    } else if g.stood_on && !lion.grounded() && lion.vy < -50.0 && g.answer(obj, "K_GEN2") {
+        lion.vy -= props.plant_spring;
+        log::info!("the grown plant springs: its `A_JUMP` answers the jump off it at ({:.0},{:.0})", lion.x, lion.y);
+    } else {
+        g.stood_on = false;
+    }
+}
+
 /// Who may trigger a gadget, per family:
 /// - `KATAPULT`: only landing ON it from above (a fling, not a brush);
 /// - `PALMA`: real body contact with the art box only — one sway
@@ -374,6 +558,14 @@ pub(crate) fn tick_gadgets(
 ///   (the level's opening routes the lion through the throw), so a
 ///   running or ordinary jump must not unroll them.
 pub(crate) fn gadget_touches(kind: &str, b: (f32, f32, f32, f32), lion: &Lion) -> bool {
+    if is_plant(kind) || is_sign(kind) {
+        // The lion's body never asks these: their `K_GEN1` is the
+        // level's pour to answer (see `tick_gadgets`). Brushing a
+        // plant or a sign would hand over the puzzle the can exists
+        // for, and the level placed both out of a mere jump's reach
+        // for exactly that reason.
+        return false;
+    }
     if kind.eq_ignore_ascii_case("KATAPULT") {
         return lion.vy > 0.0
             && lion.y > b.1 - 8.0
@@ -580,6 +772,97 @@ mod tests {
         assert!(!is_gadget(&animal), "a gate on a later state is not a machine");
         assert!(Gadget::from_placed(0, &animal, Tunables::default()).is_none(), "…and nothing is built from it");
         assert!(is_gadget(&ladder()), "the ladder's `A_UP` waits behind `K_GEN1`: a machine");
+    }
+
+    /// ZARIA.02's other shape of a wound machine, verbatim from its own
+    /// records (`JBRANCHL.MOV`, block ZARIA.02): no `WAIT` row — the
+    /// rest state's only start is keyed on the transition itself
+    /// (`[A_IDLE] A_GROW(1)=K_GEN1`), and the grown shape carries the
+    /// authored platform (`collide=0,0;45,-1;105,30;`).
+    fn plant() -> PlacedObject {
+        PlacedObject {
+            kind: "JBRANCH".into(),
+            ..{
+                let mut p = ladder();
+                p.pos = PointI32 { x: 1308, y: 575 };
+                p.collision =
+                    vec![PointI32 { x: 1308, y: 575 }, PointI32 { x: 1353, y: 574 }, PointI32 { x: 1413, y: 605 }];
+                p.anims = vec![
+                    anim("A_IDLE", None, &[("A_GROW", "K_GEN1")], vec![(0, 100, false)]),
+                    anim("A_GROW", None, &[("A_WAIT", "AC_BREAK_NEXT")], (1..=5).map(|f| (f, 500, false)).collect()),
+                    anim("A_WAIT", None, &[("A_SHAKE", "K_GEN1"), ("A_JUMP", "K_GEN2")], vec![(5, 100, false)]),
+                    anim("A_JUMP", None, &[("A_WAIT", "AC_BREAK_NEXT")], (6..=13).map(|f| (f, 100, false)).collect()),
+                ];
+                p
+            }
+        }
+    }
+
+    /// The keyed-transition ask IS the winding-up: the plant holds its
+    /// rest frame, answers only the condition its own rows name, and
+    /// stays in any state its rows end in without a hand-off — the
+    /// grown plant stands at `A_WAIT` asking again, and the ZTABL's
+    /// `A_NUMBER` (no transitions at all) holds for the level.
+    #[test]
+    fn a_plant_waits_behind_its_keyed_ask_and_answers_only_that() {
+        let obj = plant();
+        assert!(is_gadget(&obj), "no gate, but `[A_IDLE] A_GROW(1)=K_GEN1` is the same waiting");
+        let mut deco = obj.clone();
+        deco.kind = "PICT".into();
+        assert!(!is_gadget(&deco), "the shape alone does not claim families this engine has not written");
+
+        let mut g = Gadget::from_placed(0, &obj, Tunables::default()).expect("the plant is built");
+        assert!(g.held(), "its rest frame holds behind the keyed start");
+        assert!(!g.answer(&obj, "K_GEN2"), "nothing it never wrote is answered");
+        assert!(g.answer(&obj, "K_GEN1"), "the pour answers `[A_IDLE] A_GROW(1)=K_GEN1`");
+        assert_eq!(g.state_index(), 1, "its `A_GROW` rows are what play");
+        assert!(!g.held());
+
+        let grow = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
+        g.step(&obj, grow * 2.0);
+        assert_eq!(g.state_index(), 2, "`A_GROW` → `A_WAIT` on its `AC_BREAK_NEXT` row");
+        let wait = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
+        g.step(&obj, wait * 2.0);
+        assert!(g.held(), "a grown plant whose rows end without a hand-off STAYS grown");
+        assert_eq!(g.current_frame(&obj).0, 5, "the grown frame");
+        assert_eq!(g.state_index(), 2, "not rewound to the seedling: the rest frame is not a start line");
+
+        assert!(g.answer(&obj, "K_GEN2"), "`[A_WAIT] A_JUMP(1)=K_GEN2` answers the jump off it");
+        assert_eq!(g.state_index(), 3);
+    }
+
+    #[test]
+    fn a_pour_reaches_exactly_its_own_distance() {
+        let box_at = (100.0, 0.0, 200.0, 100.0);
+        assert!(pour_reaches((350.0, 50.0), box_at, 150.0), "a gap of exactly the reach");
+        assert!(!pour_reaches((351.0, 50.0), box_at, 150.0), "one px further is out");
+        assert!(pour_reaches((150.0, 50.0), box_at, 1.0), "inside the box is always in");
+        // ZARIA.02's real first step: the lion on the floor at (1340,690)
+        // reaches the plant whose art stands at (1308,575).
+        assert!(pour_reaches((1340.0, 690.0), (1290.0, 545.0, 1330.0, 585.0), POUR_REACH));
+        assert!(!pour_reaches((1100.0, 690.0), (1290.0, 545.0, 1330.0, 585.0), POUR_REACH));
+    }
+
+    #[test]
+    fn the_grown_shape_reads_as_the_ground_it_was_laid_as() {
+        let poly = plant().collision;
+        // On the authored top: flat run at (1330, ~574.7), slope at (1390, ~593.2).
+        assert!(feet_on_polyline(&poly, 1330.0, 574.5), "feet on the flat run stand on it");
+        assert!(feet_on_polyline(&poly, 1390.0, 594.0), "feet on the slope stand on it");
+        assert!(!feet_on_polyline(&poly, 1330.0, 600.0), "feet 25 px below the shape are on the floor, not it");
+        assert!(!feet_on_polyline(&poly, 1500.0, 605.0), "past its end it is not there");
+    }
+
+    #[test]
+    fn no_body_asks_a_plant_or_a_sign_they_are_the_pours() {
+        let mut lion = Lion::new(1310.0, 570.0, Tunables::default());
+        assert!(!gadget_touches("JBRANCH", (1290.0, 545.0, 1330.0, 585.0), &lion), "standing in it: nothing");
+        let t = Tunables::default();
+        lion.launch(t.fling_velocity, t.fling_drift_x);
+        assert!(
+            !gadget_touches("ZTABL", (1290.0, 545.0, 1330.0, 585.0), &lion),
+            "not even a launched arc — the can owns these asks"
+        );
     }
 
     #[test]

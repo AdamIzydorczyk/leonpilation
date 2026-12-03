@@ -815,7 +815,11 @@ impl Game {
             &self.world.sound,
             &self.world.tunables,
         );
-        tick_gadgets(&mut self.world.gadgets, level, lion, &self.world.sound, &self.world.tunables);
+        // The level's one pour, asked with once: the tick the can's
+        // pose started is the player's word to the machines waiting
+        // behind `K_GEN1` (gadgets::tick_gadgets).
+        let pour_ask = lion.take_pour_ask();
+        tick_gadgets(&mut self.world.gadgets, level, lion, terrain, pour_ask, &self.world.sound, &self.world.tunables);
         for it in &mut self.world.items {
             if it.collect(lion.x, lion.y) {
                 let held = self.world.inventory.add(it.kind);
