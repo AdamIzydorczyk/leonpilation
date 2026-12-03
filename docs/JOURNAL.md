@@ -10,6 +10,41 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — the one-cursor law has a frame; the whole-level view is another
+
+The question the day's review left open is answered by the owner: the
+ask-cursor law's "at every zoom and window" (docs/architecture.md
+§The level's own screens) governs the picture's frame — the 16:9
+`view_size` world both cameras hold at any zoom — and not
+`--world-view`, which is another frame at the level's own proportions
+(docs/rendering-and-camera.md §The whole level at once is an option,
+not the default).
+
+Measured on ZARIA.01, whose world the records give as 2240×700
+(docs/engine-conventions.md), in a 1280×720 window. At zoom 2 the
+camera holds 640×360 world px in a 1280×720 picture: 2 device px per
+world px, so the record's raw 24 px pointer is ~48 px on glass and the
+page's 320×200 canvas covers the whole 1280 px width (4.0 device px per
+canvas px). Under `--world-view` the camera holds 2240×700 fitted at
+the level's proportions — a 1280×400 picture, 0.57 device px per world
+px: the canvas still covers the whole width at the same 4.0 device px,
+while the raw-px pointer falls to ~13.7 px. The plate's size is the
+same in both; the pointer is a third of what it was, because it is
+raw world px and the view grew. Nothing wrong was found — the page
+filling the view is the standing law — but the cursor agreement the
+pin asserts
+(`the_ask_pointer_is_the_maps_pointer_size`, built on `view_size`
+cameras) does not reach that frame, and the docs had said it did.
+
+So the law is scoped, in the docs and in `cursor_world_rect`'s comment,
+to the picture's frame: one cursor one size at every zoom and window
+OF THAT FRAME; the whole-level view follows its own scale and stays a
+run parameter. No behaviour moved and no pin changed. The size ratchet
+moved two rows for the words: `level_screens.rs` 1263 → 1268 lines
+(that scoping note) and `cook_e2e.rs` 1011 → 1010 (the hub pin's
+comment, shortened in this sitting); no function grew — 43 and 282
+NLOC stand.
+
 ## 2026-12-03 — `sample=none` is the keyword, not a record
 
 A whole-chain review of the menu asked for the cook loop re-run over all

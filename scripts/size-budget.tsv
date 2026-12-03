@@ -25,7 +25,7 @@ crates/ll_cook/src/screens.rs	339	54	23
 crates/ll_cook/src/sha256.rs	127	36	4
 crates/ll_cook/src/unplaced.rs	239	60	13
 crates/ll_cook/tests/common/mod.rs	100	20	5
-crates/ll_cook/tests/cook_e2e.rs	1011	282	32
+crates/ll_cook/tests/cook_e2e.rs	1010	282	32
 crates/ll_cook/tests/fixtures_are_slices.rs	92	42	6
 crates/ll_cook/tests/schema.rs	276	157	6
 crates/ll_cook/tests/screens_e2e.rs	194	70	7
@@ -65,7 +65,7 @@ crates/ll_game/src/inputs.rs	355	69	23
 crates/ll_game/src/items.rs	452	34	8
 crates/ll_game/src/keymap.rs	586	65	59
 crates/ll_game/src/level_build.rs	499	28	9
-crates/ll_game/src/level_screens.rs	1263	43	13
+crates/ll_game/src/level_screens.rs	1268	43	13
 crates/ll_game/src/levels.rs	391	39	9
 crates/ll_game/src/lib.rs	2390	57	17
 crates/ll_game/src/lion.rs	3337	74	29

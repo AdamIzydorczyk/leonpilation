@@ -563,10 +563,15 @@ fn hides_system_cursor(show: &ScreenShow) -> bool {
 /// numbers word for word (place at the picture's scale, sheet at
 /// raw px): the menu camera and the level camera frame the same
 /// `view_size` world, so one function states one cursor, one size,
-/// on the map and behind the ask alike. Nothing of the picture the
-/// pointer points into — no band, no canvas scale — scales it
-/// (asked 2026-12-03: "cursor size is not consistent, should be
-/// scaled to same size like in main menu").
+/// on the map and behind the ask alike — at every zoom and window of
+/// THAT frame. Nothing of the picture the pointer points into — no
+/// band, no canvas scale — scales it (asked 2026-12-03: "cursor size
+/// is not consistent, should be scaled to same size like in main
+/// menu"). The frame is part of the law: under `--world-view` the
+/// level camera frames the level's own rectangle instead
+/// (`view::cam_view`), and there a page and its pointer follow that
+/// view's scale — scoped in docs/architecture.md §The level's own
+/// screens, not broken by it.
 fn cursor_world_rect(camera: &ll_render::Camera, pt: [f32; 2], frame: (u32, u32, u32, u32, [f32; 4])) -> [f32; 4] {
     let (kx, ky) = (camera.view_width / BACK_W as f32, camera.view_height / BACK_H as f32);
     let (sw, sh, [l, t, ..]) = (frame.2, frame.3, frame.4);

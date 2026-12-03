@@ -614,12 +614,22 @@ How the chain is entered and walked, end to end:
    `cursor_world_rect` reproduces `frame_map`'s arithmetic word for
    word — the sheet and its anchor offset in RAW world px, the place
    at the canvas scale — and both cameras frame the same `view_size`
-   world, so map and ask agree at every zoom and window (asked the
-   same day, twice: "cursor stretches out instead of moving like in
-   main menu", then "cursor size is not consistent, should be scaled
-   to same size like in main menu"); nothing but the picture itself
-   scales a cursor — never the map's band, never a screen's
-   whole-canvas scale. While a page
+   world, so map and ask agree at every zoom and window OF THAT FRAME
+   (asked the same day, twice: "cursor stretches out instead of moving
+   like in main menu", then "cursor size is not consistent, should be
+   scaled to same size like in main menu"); nothing but the picture
+   itself scales a cursor — never the map's band, never a screen's
+   whole-canvas scale. The frame is what the agreement measures:
+   `--world-view` hands the camera the level's own rectangle instead of
+   `view_size` (docs/rendering-and-camera.md §The whole level at once
+   is an option, not the default), and there a page and its pointer
+   follow THAT view's scale — the plate fills the level's frame and the
+   raw-px pointer rides it, about a third of the map's size on glass
+   (measured on ZARIA.01's 2240×700 rectangle, 2026-12-03,
+   docs/JOURNAL.md). So: one cursor one size across the picture's
+   frame, at every zoom and window; the whole-level view is another
+   frame, at the level's proportions, a run parameter and never the
+   default. While a page
    draws that pointer the system cursor is hidden — the map's
    `set_cursor_visible` law again, per page as the records define it:
    every shipped ask and help page names a `cursor=`, no pause plate
