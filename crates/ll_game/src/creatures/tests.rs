@@ -922,6 +922,92 @@ fn statics_and_props_are_not_actors() {
     }
 }
 
+/// The ZARIA.02 sentry, as its records write it: `SNAKE.MOV`
+/// `[A_RUN]` is `BY_TIME F=0,0 T=0,0` — a station-keeping coil, 11
+/// rows at 400 ms — and `[A_ATAK]` arms `ATC_ON` on row 4 and
+/// `ATC_OFF` on row 8 of ten 200…400 ms rows. `ZWIERZ2.DES` gives it
+/// `scope=100`, `energy=60`, `damage=10`, and degenerate
+/// `bounds=1190,1190`: its post, not a strip.
+fn sentry() -> PlacedObject {
+    let mut s = worm();
+    s.kind = "SNAKE".into();
+    s.pos = PointI32 { x: 1190, y: 650 };
+    // The authored physics: `F=0,0 T=0,0 G=0,100` — no locomotion.
+    s.physics = Some(ObjectPhysics { accel: [0.0, 0.0], cap: [0.0, 0.0], gravity: [0.0, 100.0] });
+    s.bounds = Some([1190, 1190]);
+    s.scope = vec![100];
+    s.damage = Some(10);
+    s.energy = Some(60);
+    // The authored strike window: rows 4…8 (0-based 3…7) of a
+    // ten-row state.
+    if let Some(atak) = s.anims.iter_mut().find(|a| a.state == "A_ATAK") {
+        atak.timeline = (0..10).map(|i| (i as usize, 400, true)).collect();
+        atak.atc = vec![(3, 7)];
+    }
+    s
+}
+
+/// The census found the engine's one missing animal shape (the ZARIA.02
+/// census, docs/roadmap/v0.3-0.9.md): `is_actor` asked what a body can
+/// WALK, and a sentry walks nothing — yet its record notices at 100 px,
+/// arms a strike out of its own rows, answers being hit, and dies. The
+/// invariants put what the game does at the controls above a literal
+/// reading of a record's physics: an idle prop that cannot bite when
+/// the lion steps into the window it armed is the contradiction, and
+/// the sentry is what its record and the film both show (coiled, still,
+/// striking only what comes to it).
+#[test]
+fn a_still_sentry_is_an_animal_and_keeps_its_post() {
+    let obj = sentry();
+    assert!(is_actor(&obj), "a record that arms a strike out of its own rows is an animal");
+    let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the sentry is an actor");
+    let terrain = flat();
+    let (post, foot) = (c.x, c.y);
+    for _ in 0..600 {
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        assert_eq!(c.x, post, "the coil does not travel");
+    }
+    assert!((foot - 681.0).abs() < 0.01, "and it stands on the ground it was placed on");
+}
+
+#[test]
+fn a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows() {
+    let obj = sentry();
+    let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the sentry is an actor");
+    let terrain = flat();
+    for _ in 0..60 {
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+    }
+    // Noticed at 60 px — inside `scope=100`, outside any reach: it
+    // looks at him. It does not leave the post: a sentry is territory.
+    let lion = (c.x + 60.0, 680.0);
+    for _ in 0..30 {
+        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    }
+    assert_eq!(c.facing, Facing::Right, "the head turns to what it noticed");
+
+    // And at a lion inside its reach the gesture opens, played by its
+    // OWN rows: the bite is out at the second row 4 opens and closes
+    // at row 8, not at the engine's fallback window.
+    let lion = (c.x + 30.0, 680.0);
+    c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    assert!(c.attacking, "the window is armed");
+    let (from, to) = c.strike_bounds();
+    let anim = &obj.anims[obj.anims.iter().position(|a| a.state == "A_ATAK").unwrap()];
+    let row4 = rows::object_row_start_seconds(anim, 3, TIME_FEED_SCALE);
+    let row8 = rows::object_row_start_seconds(anim, 7 + 1, TIME_FEED_SCALE);
+    assert!(
+        (from - row4).abs() < 0.001 && (to - row8).abs() < 0.001,
+        "the bite is the record's window {row4}..{row8}, got {from}..{to}"
+    );
+    // Through the whole gesture it never left the post.
+    let post = c.x;
+    for _ in 0..40 {
+        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        assert_eq!(c.x, post, "even a strike does not walk the sentry");
+    }
+}
+
 /// The placement's authored `energy=` is the animal's life (the
 /// reference's PR-551 read: the class property reader applies these
 /// values), and the `*_hit` / `*_death` sheets its `.MOV` carries

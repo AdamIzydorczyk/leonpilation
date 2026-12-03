@@ -131,7 +131,8 @@ pub const RHINO_NOTICE_PX: f32 = 150.0;
 pub(crate) const PIT_RESPAWN_MARGIN: f32 = 200.0;
 
 /// Whether a placement is a walking creature (vs a prop or static):
-/// authored bounds plus a BY_X state with authored locomotion.
+/// authored bounds plus a BY_X state with authored locomotion — or
+/// an armed strike window, which is the still animal (see below).
 /// Authored water life: the fish scripts carry F/T/G and a DANGER
 /// flag but no `bounds=` — the pond owns them. The art (surfacing
 /// ripple, leap, turn, dive — bottom-anchored frames) shows they
@@ -153,8 +154,20 @@ pub fn is_actor(obj: &PlacedObject) -> bool {
         return false;
     }
     let moves = obj.physics.is_some_and(|p| p.accel[0] > 0.0 || p.cap[0] > 0.0);
+    // The still sentry, and the law this crosses is cited (the ZARIA.02
+    // census, docs/roadmap/v0.3-0.9.md §CENSUS, ZARIA.02): `SNAKE.MOV`
+    // writes `[A_RUN] BY_TIME F=0,0 T=0,0` — a coil, not a walk — and
+    // the same record notices at `scope=100`, arms `ATC_ON` at row 4
+    // and `ATC_OFF` at row 8 of its `[A_ATAK]`, answers `A_DOSTAL`, and
+    // dies under `A_DEAD`. Asked for locomotion, this engine made those
+    // two props, and a prop that cannot bite what steps into the window
+    // its own record armed contradicts that record — on film the animal
+    // is exactly that: coiled, still, striking what comes to it. What
+    // makes an animal here is the authored play, not the legs: an armed
+    // strike window says it, as clearly as locomotion does.
+    let strikes = obj.anims.iter().any(|a| a.state == "A_ATAK" && strike_rows(a).is_some());
     // Ground/air actors need authored bounds; swimmers own a default.
-    moves && (obj.bounds.is_some() || is_swimmer(obj))
+    (moves || strikes) && (obj.bounds.is_some() || is_swimmer(obj))
 }
 
 /// Which of an object's baked states is its locomotion state.
@@ -1089,10 +1102,15 @@ impl Creature {
     /// at its post and answers only what comes into its window (the
     /// still sentry: SNAKE.MOV, `F=0,0 T=0,0`).
     fn walk_the_authored_path(&mut self, dt: f32, lion: (f32, f32), noticed: bool) {
-        let mut dir = if self.swimmer { 0.0 } else { self.dir };
-        if !self.swimmer && self.x <= self.bounds.0 {
+        // The still animal has no intent to reach: no edge rules, no
+        // patrol, nothing that turns it while it stands — only the
+        // head-turn the notice law already gives it, and the aim the
+        // gesture takes when it opens.
+        let still = self.cap == 0.0;
+        let mut dir = if self.swimmer || still { 0.0 } else { self.dir };
+        if !self.swimmer && !still && self.x <= self.bounds.0 {
             dir = 1.0;
-        } else if !self.swimmer && self.x >= self.bounds.1 {
+        } else if !self.swimmer && !still && self.x >= self.bounds.1 {
             dir = -1.0;
         }
         if self.attacking || self.phase != Phase::Alive {
