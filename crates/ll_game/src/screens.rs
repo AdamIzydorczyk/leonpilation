@@ -557,7 +557,18 @@ impl Game {
             let word = if chosen { w.emphasis.as_ref().or(w.plain.as_ref()) } else { w.plain.as_ref() };
             match word {
                 Some(p) => place(sprites, p, band, [0, 0]),
-                None => place_label(sprites, &w.label, band, menu::FALLBACK_WORD_SPOTS[j], false),
+                // A chosen corner's sheet label blinks too: where no
+                // art carries an emphasized frame, the blink is the only
+                // cue the map can give — the frame's own law, the one
+                // `arrow_base` and `draw_one_word` keep for every other
+                // pictureless ask (brought to one rule 2026-12-03, the
+                // menu-structure step of docs/roadmap/v0.2.md, "Owed
+                // work, carried in on 2026-12-03").
+                None => {
+                    if !chosen || m.held.rem_euclid(1.0) < 0.5 {
+                        place_label(sprites, &w.label, band, menu::FALLBACK_WORD_SPOTS[j], false);
+                    }
+                }
             }
         }
     }
@@ -1602,6 +1613,46 @@ mod tests {
     /// the standing chapters — one for a run that has finished nothing
     /// (the first chapter, always reachable), and every chapter the
     /// records carry while the temporary word stands.
+    /// A CHOSEN CORNER'S LABEL BLINKS ON A PICTURELESS MAP — the
+    /// frame law `frame_menu` states ("a chosen one blinks, the only
+    /// cue a pictureless map can give"), which every other pictureless
+    /// ask already kept (`arrow_base`, `draw_one_word`) and this one
+    /// did not (found by the quality pass of docs/roadmap/v0.2.md,
+    /// "Owed work, carried in on 2026-12-03"). No adapter, no records:
+    /// the words are labels by hand; the test is that the chosen one
+    /// answers the blink clock and an unchosen one answers nothing.
+    #[test]
+    fn a_chosen_corner_label_blinks_on_a_pictureless_map() {
+        let words = (0..menu::CORNERS.len())
+            .map(|i| WordPaint { plain: None, emphasis: None, label: art(10 + i as u32, 6, [0, 0]) })
+            .collect();
+        let paint = map_paint(words, empty_screen());
+        let band = Band { x0: 0.0, y0: 0.0, s: 1.0 };
+        let drawn = |cursor: usize, held: f32| -> Vec<Sprite> {
+            let m = MenuFrame {
+                entries: Vec::new(),
+                cursor,
+                corners: true,
+                held,
+                pointer: None,
+                held_ask: None,
+                asked: true,
+                screen: None,
+                screen_was: None,
+            };
+            let mut sprites = Vec::new();
+            Game::draw_words(&mut sprites, Some(&paint), &band, &m);
+            sprites
+        };
+        let chose = |sprites: &[Sprite]| sprites.iter().any(|s| s.dst[2] == 10.0 && s.dst[3] == 6.0);
+        assert!(chose(&drawn(0, 0.2)), "a chosen corner's label stands on the clock's lit half");
+        assert!(!chose(&drawn(0, 0.7)), "and gives way on the other half — that is the blink");
+        assert!(
+            chose(&drawn(1, 0.2)) && chose(&drawn(1, 0.7)),
+            "an unchosen corner's label stands unmoved through both halves"
+        );
+    }
+
     #[test]
     fn the_map_draws_only_the_arrows_that_stand() {
         let Some((mut game, paint)) = fresh_map_painted() else { return };
