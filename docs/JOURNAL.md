@@ -10,6 +10,63 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — every level cooked, and what the media itself does not hold
+
+The ask (the user, 2026-12-03): cook all the game's assets, "even that
+not used now", and read the disc wherever the original's own files have
+holes — named here by `$LL_CD` and by no path. Twelve levels are cooked
+and staged under `assets_cooked/`: twelve bundles, 384 MiB of blob
+bytes in HEAD, 298 MiB of it films riding them verbatim. Asked which
+levels the catalog would claim, the user chose **cook, do not list**:
+these are data carried ahead for v0.3…v0.9, and
+`assets_cooked/levels.ron` still names only ZARIA.01 — a listed level
+is an accepted one, and acceptance per level stays the roadmap's bar
+(docs/roadmap/v0.3-0.9.md, and the new §Cooked ahead of the version
+there).
+
+Cooking the set found four records that exist and carry nothing, and the
+cook stopped on every one of them: RAN.01 and SADES.06 panicked in the
+sheet foot-line search, RAN.01 again stopped on a hard error, and the
+hub `JUNCTION` was asked to find a record named `none`. One commit
+(fix[cook]) answers all four and three tests pin them: the authored
+keyword `none` is read as none; a belt part the level's own block does
+not carry is a `warn` and the belt keeps what its level has; a `.SEQ`
+element that declares no shape rows has no canvas and is an art hole
+like every other art hole, with no zero-height PNG left behind; and a
+`.SEQ` that declares its geometry and paints none of it — ENA2's
+`LINA.SEQ`, KADMAR2's `FAKE.SEQ`, every row a full-width gap — bakes
+transparent and keeps its object. The last choice is the invariant
+working: playability outranks tidiness, and the narrower reading would
+have dropped five `lina` objects from ENA2 and three `swiatlo` ones from
+KADMAR2 to avoid drawing nothing in a cleaner way. ZARIA.01's shipped
+tree is byte-identical and the goldens unchanged through all of it.
+
+What the media itself does not hold is now recorded rather than
+inferred. The CD carries fifteen `.IS` films for twelve levels, so the
+two TUNGA chapters have no chapter film at all — their cook says
+`carries no film TUNGA1.IS: the game frames it with nothing`, and the
+original framed them with nothing too; and RAN.01's belt (`belka1.des`)
+names three interface parts its own `ETAPY` block never held, art that
+lives in other levels' blocks. Both are written in docs/provenance.md
+(§Two chapters have no film), and the law they fall under is in
+docs/asset-pipeline.md (§The pipeline's laws). The ten chapter films that
+do exist now ride their bundles, and each of the 22 film copies in the
+tree — ten chapters plus twelve copies of `KONIEC.IS` — was hashed
+against the SHA-256 already recorded in docs/provenance.md; all match.
+
+One owed box closed because the trigger it named arrived: the format-gate
+sentence docs/roadmap/v0.3-0.9.md carried as "belongs before eleven more
+cooked trees can outlive the engine that wrote them" is now written, in
+the Version discipline list of docs/asset-pipeline.md — the gate stays
+exact, the number exists to make a stale bundle loud.
+
+Not done, deliberately: no accept recipe, no scripted route, no
+window-verified feel for any new level — that is the version's work, and
+`scripts/accept.sh` still refuses RAN.01, TUNGA.11 and TUNGA2.12 on
+their warn lines, which is the harness working, not a defect. `JUNCTION`
+cooks (its records are carried) and its bundle is not staged, because
+the roadmap is explicit that the hub is not a level.
+
 ## 2026-12-03 — the menu's structure: two files split, every law moved whole
 
 The plan carried in that morning (docs/roadmap/v0.2.md, "Owed work,

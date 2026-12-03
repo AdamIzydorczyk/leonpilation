@@ -80,12 +80,38 @@ those bytes is, is recorded here, not there:
 | Original path | What it is | Size (bytes) | SHA-256 | Here |
 |---|---|---|---|---|
 | `CD/LEO/ZARIA1.IS` | ZARIA chapter 1's own film (the level-end cutscene) | 6,774,146 | `7b6d3396916d0fc3c58608149627d558a1003cfa86a8478e9ac993f22971307c` | `assets_cooked/zaria-01/films/zaria1.is` — byte-identical (verified 2026-12-01) |
-| `CD/LEO/KONIEC.IS` | the game's end film | 18,789,872 | `4a1a0514637f748f4aca2dac02e97245637e53ff4b6dfce939eff544ca15d4ce` | `assets_cooked/zaria-01/films/koniec.is` — byte-identical (verified 2026-12-01) |
+| `CD/LEO/ZARIA2.IS` | ZARIA chapter 2's own film | 6,742,837 | `0d7886343dad8e51cea38c4afbc26d6cb94232d4740194eb690347294af168d9` | `assets_cooked/zaria-02/films/zaria2.is` — byte-identical (verified 2026-12-03) |
+| `CD/LEO/ENA1.IS` | ENA chapter 1's own film | 11,227,198 | `c01368b19ec03679f14a9c658572d8385e25df970bfc0eb9ce3aa5bfae56cd46` | `assets_cooked/ena-03/films/ena1.is` — byte-identical (verified 2026-12-03) |
+| `CD/LEO/ENA2.IS` | ENA chapter 2's own film | 4,150,567 | `de90ad434a1b65644d5efec2bc9f746e8362738ed0380c9a0de822b0b1c0f8b4` | `assets_cooked/ena2/films/ena2.is` — byte-identical (verified 2026-12-03) |
+| `CD/LEO/LONA.IS` | LONA chapter's own film | 13,132,703 | `0fe2ea697d4d03544cca685a6f55fa6f71b08e580465574d8d0bde55be7a5f3c` | `assets_cooked/lona-05/films/lona.is` — byte-identical (verified 2026-12-03) |
+| `CD/LEO/SADES.IS` | SADES chapter's own film | 9,825,144 | `4d129c2d6c633c233143e51783e20a1733b0e347b1f48bda2e465ef69f30329b` | `assets_cooked/sades-06/films/sades.is` — byte-identical (verified 2026-12-03) |
+| `CD/LEO/KADMAR1.IS` | KADMAR chapter 1's own film | 5,479,847 | `54a22d0560e2e77ef76ad2c991dd35de08425e5a5885da7685b6ac6f5e4d9b6e` | `assets_cooked/kadmar-07/films/kadmar1.is` — byte-identical (verified 2026-12-03) |
+| `CD/LEO/KADMAR2.IS` | KADMAR chapter 2's own film | 8,273,637 | `30903788e568616c67efcc2205a85ef35a5fc6359e502a908900e992107eee24` | `assets_cooked/kadmar2/films/kadmar2.is` — byte-identical (verified 2026-12-03) |
+| `CD/LEO/KARA.IS` | KARA chapter's own film | 14,357,514 | `9149ed03db31e73e35523801030167c511f994d70b3baf874b87021c997bdf0a` | `assets_cooked/kara-07/films/kara.is` — byte-identical (verified 2026-12-03) |
+| `CD/LEO/RAN.IS` | RAN chapter's own film | 7,081,422 | `fa011a1d7bb777a00de3d42292d678bd7180f46714866ef5698ba3064b3bbbad` | `assets_cooked/ran-01/films/ran.is` — byte-identical (verified 2026-12-03) |
+| `CD/LEO/KONIEC.IS` | the game's end film | 18,789,872 | `4a1a0514637f748f4aca2dac02e97245637e53ff4b6dfce939eff544ca15d4ce` | every cooked bundle's `films/koniec.is` — byte-identical in all twelve (verified 2026-12-01, re-verified 2026-12-03) |
 
 A cooked level carries its own chapter's film, so the film needs no
 second copy in this repository. The same bytes stood in `data/` until the
 history rewrite of 2026-12-01; after it, the bundle copy above is where
-this repository carries them.
+this repository carries them. Every row above was checked by hashing the
+bundle's copy against the recorded SHA-256 on the date it names — the
+ten chapter films and the twelve copies of the end film are 22 files, all
+of them the disc's bytes unchanged.
+
+### Two chapters have no film (measured 2026-12-03)
+
+The CD's `LEO/` holds fifteen `.IS` films and the game has twelve levels.
+Ten chapters have a film, counted row by row above; `KONIEC` ends the
+game; the four boot films are in §The CD containers and boot films. The
+two TUNGA chapters — `TUNGA.11` and `TUNGA2.12` — have none: there is no
+`TUNGA1.IS` or `TUNGA2.IS` in the disc's `LEO/`, so no copy of the
+original ever had one. Their bundles carry no
+`films/` beyond the end film and the cook says so at `warn`
+(`TUNGA.11 carries no film TUNGA1.IS: the game frames it with nothing`).
+Nothing here fills that gap: it is the shipped game's hole, not a missing
+input, and the game frames those two levels with nothing, as the original
+does.
 
 ## What the cook reads, and from where
 
@@ -218,26 +244,6 @@ was deliberately **not** sliced, and why:
 
 If the question at the end of this page is answered "not carriable", these
 four are the shape the pins that still ask for the disc move to.
-
-## Not carried yet — the other chapters' films
-
-`CD/LEO/` holds fifteen `.IS` films (141 MB). Six are accounted for
-above (three boot films and the credits film in `data/`, two chapter
-films in the bundle). The other nine — 80,270,869 bytes — are needed
-only when their level cooks, after which their bundle carries them
-verbatim, as ZARIA's does:
-
-| Original | Size (bytes) | SHA-256 |
-|---|---|---|
-| `CD/LEO/ENA1.IS` | 11,227,198 | `c01368b19ec03679f14a9c658572d8385e25df970bfc0eb9ce3aa5bfae56cd46` |
-| `CD/LEO/ENA2.IS` | 4,150,567 | `de90ad434a1b65644d5efec2bc9f746e8362738ed0380c9a0de822b0b1c0f8b4` |
-| `CD/LEO/KADMAR1.IS` | 5,479,847 | `54a22d0560e2e77ef76ad2c991dd35de08425e5a5885da7685b6ac6f5e4d9b6e` |
-| `CD/LEO/KADMAR2.IS` | 8,273,637 | `30903788e568616c67efcc2205a85ef35a5fc6359e502a908900e992107eee24` |
-| `CD/LEO/KARA.IS` | 14,357,514 | `9149ed03db31e73e35523801030167c511f994d70b3baf874b87021c997bdf0a` |
-| `CD/LEO/LONA.IS` | 13,132,703 | `0fe2ea697d4d03544cca685a6f55fa6f71b08e580465574d8d0bde55be7a5f3c` |
-| `CD/LEO/RAN.IS` | 7,081,422 | `fa011a1d7bb777a00de3d42292d678bd7180f46714866ef5698ba3064b3bbbad` |
-| `CD/LEO/SADES.IS` | 9,825,144 | `4d129c2d6c633c233143e51783e20a1733b0e347b1f48bda2e465ef69f30329b` |
-| `CD/LEO/ZARIA2.IS` | 6,742,837 | `0d7886343dad8e51cea38c4afbc26d6cb94232d4740194eb690347294af168d9` |
 
 ## Repository-authored art (`art/`)
 

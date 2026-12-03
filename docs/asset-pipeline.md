@@ -82,6 +82,54 @@ Three laws attach to the bundle and its input:
 If the cook fails it prints `error: <what went wrong>` and exits 1; a
 missing record is named by block and record.
 
+### Every level, in one run
+
+Twelve levels are cooked and staged in `assets_cooked/`. The recipe is
+the command above in a loop over the authored keys — the words each
+level answers to, which are the `dir=` line of its record in
+`data/original/des/`, spelled as its `ETAPY` block spells them:
+
+```sh
+for level in ZARIA.01 ZARIA.02 ENA.03 ENA2 LONA.05 SADES.06 KADMAR.07 \
+             KADMAR2 KARA.07 RAN.01 TUNGA.11 TUNGA2.12; do
+    cargo run -q -p ll_cook -- cook \
+        --data data --reference "$LL_CD" --out assets_cooked --level "$level"
+done
+```
+
+On a clone there is no local `data/`, so the same loop runs with
+`--data "$LL_CD/LEO"` — the one order §Cook a level and
+§Input trees reference keep, and the same one `scripts/accept.sh` uses.
+
+All twelve finish. Two of them speak on the way, and what they say is a
+gap in the original media, not a bug to route around here:
+
+- `RAN.01's belt names litm.seq — no such art in either ETAPY tree`,
+  and the same for `ikoko.seq` and `crown.seq`: RAN.01 is the one level
+  whose belt (`belka1.des`) lays out six interface parts while its
+  `ETAPY` block carries three of them. The belt keeps what the level
+  has.
+- `TUNGA.11 carries no film TUNGA1.IS`, and the same for
+  `TUNGA2.12`/`TUNGA2.IS`: the TUNGA chapter has no cutscene on the
+  disc. `docs/provenance.md` §Riding a bundle verbatim counts the
+  fifteen `.IS` films the CD holds — ten chapter films, the game's end
+  film and four boot films — and these two levels are the chapters not
+  among them.
+
+Both are `warn`, which is the level's own state being said rather than
+invented; and both make `scripts/accept.sh` refuse those three levels,
+because its clean-cook half is exact. That is the harness working.
+
+A staged bundle is not a playable level. `assets_cooked/levels.ron` is
+what says which levels the game has (`crates/ll_game/src/levels.rs`),
+and `docs/roadmap/v0.3-0.9.md` keeps acceptance per level — clean cook, a
+`--script` route, window-verified feel — before a level is listed. The
+staged trees are the data half of that bar, carried ahead for the
+versions that ask for it. The hub between levels, `JUNCTION`, is not a
+level (same roadmap) and no flow in the engine reaches it, so its
+records are carried here and cook on demand but its bundle is not
+staged.
+
 ## Inspect the original data first
 
 Before cooking anything, read what the archives actually hold. These two
@@ -256,6 +304,19 @@ source, records, docs and cooked art apart from those two films is
 **5.2 MiB**. Said as a number: this repository is now 28.6 MiB, 77% of it
 two films that are the product.
 
+Re-measured 2026-12-03, after every level in the game was cooked and
+staged (§Every level, in one run, above): HEAD holds
+**384.1 MiB of blobs across 1 802 files**, of which **298.0 MiB are the
+22 film copies** that ride the twelve bundles verbatim — ten chapter films
+and twelve copies of the game's end film, every one hashed against the
+SHA-256 recorded in `docs/provenance.md` §Riding a bundle verbatim.
+Everything else — source, records, docs, cooked art and sound — is
+**86 MiB**. The law is the one that made the first number what it was:
+anything the game *plays* rides its bundle, so twelve levels carry twelve
+copies of `KONIEC.IS` (17.9 MiB each) rather than one shared copy.
+Sharing it would be a change to that contract, not a tidy-up, and it was
+weighed and left alone in the same sitting.
+
 What that costs, said plainly:
 
 - **Every commit SHA changed** — 279 commits rewritten, none added or
@@ -382,6 +443,12 @@ Version discipline:
 - The loader (`crates/ll_game/src/assets.rs`) refuses a mismatched
   bundle outright:
   `manifest format_version N unsupported (engine knows M) — re-cook the assets`.
+- **The gate stays exact** — decided 2026-12-01, the sentence this owed
+  (docs/roadmap/v0.3-0.9.md §Owed work, closed 2026-12-03): one engine,
+  one format. The number exists to make a stale bundle *loud*, not to
+  promise a floor nobody has measured; a bundle the engine cannot read is
+  re-cooked, never half-read. That is why twelve staged trees cost
+  nothing here: any of them is one command away from the current version.
 
 ### The tree keeps aliased art — decided, with the arithmetic (measured 2026-12-02)
 
@@ -528,6 +595,25 @@ engine work.
   hold — logs at `warn`. A clean cook has no warn lines; `scripts/accept.sh`
   checks exactly that. A missing film or title card is a warning, not a
   failure: the level still cooks, and the game frames it with nothing.
+- **A record that carries nothing is read as carrying nothing** (found by
+  cooking every level, 2026-12-03; `pipeline::bake_hud`, `bake_sheet`).
+  Three kinds, and each answer is the one the data's own word asks for:
+  a key whose value is the keyword `none` — `belka=none`, which is what
+  the hub `JUNCTION` writes — names no record, and the level gets no
+  belt, exactly as the `animacje=`/`zwierzaki=` cells are already read;
+  a record with no geometry at all — the `EDGE####.SEQ` elements in the
+  `ANIBACK` cells of RAN.01's and SADES.06's `dymy.des`/`wulkany.des`
+  lists, which declare no shape rows — has no canvas to bake, so it is
+  an art hole like every other art hole and the state that names it is
+  passed over, and no zero-height PNG is written for it; and a record
+  that declares its geometry and paints none of it — `LINA.SEQ` of ENA2,
+  `FAKE.SEQ` of KADMAR2, every row a full-width gap — bakes as a
+  transparent picture at that size and the object that names it stays in
+  the level. The last two are not the same case and are not treated the
+  same: the rope and the light are real things with no art, and dropping
+  them would take climbable ropes and light holders out of two levels to
+  say what a transparent picture already says. None of the three is an
+  error and none stops a cook.
 - **Names come from the level's own records.** The chapter stem is the
   descriptor's record name, found through its `dir=` value; the title
   card and the chapter film are addressed by that stem. That is the

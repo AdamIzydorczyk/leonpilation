@@ -28,6 +28,10 @@ crates: `ll_format` (legacy parsers), `ll_cook` (asset cooking, offline),
   this repo has no record for need it — the text layer is carried here,
   see below; with no disc the cook carries no films, its manifest names
   none, and at `RUST_LOG=warn` it says what it could not read)
+- Cook every level the records carry (twelve bundles now staged): the
+  loop and its three honest warns are in `docs/asset-pipeline.md`
+  §Every level, in one run. A staged bundle is not a listed level —
+  `assets_cooked/levels.ron` changes only with a level's acceptance.
 - Vendor an original input (the one way anything enters `data/`):
   `cargo run -q -p ll_cook -- extract --container <LL_CD>/LEO/LEVELDES --out data/original`
 - Play: `cargo run -q -p ll_game -- --level zaria-01`
