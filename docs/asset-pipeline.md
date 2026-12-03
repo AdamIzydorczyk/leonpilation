@@ -311,7 +311,13 @@ staged (§Every level, in one run, above): HEAD holds
 and twelve copies of the game's end film, every one hashed against the
 SHA-256 recorded in `docs/provenance.md` §Riding a bundle verbatim.
 Everything else — source, records, docs, cooked art and sound — is
-**86 MiB**. The law is the one that made the first number what it was:
+**86 MiB**. What that costs in Git, measured after `git gc`: the working
+tree is **383 MB** and the pack is **139.7 MiB** — twelve identical
+copies of one film are one object, so carrying a film in every bundle is
+free in history and costs only checkout space. (The assets commit's body
+said the pack grows "by roughly the same" as the tree: it does not, and
+the number above is the measured one.) The law is the one that made the
+first number what it was:
 anything the game *plays* rides its bundle, so twelve levels carry twelve
 copies of `KONIEC.IS` (17.9 MiB each) rather than one shared copy.
 Sharing it would be a change to that contract, not a tidy-up, and it was
