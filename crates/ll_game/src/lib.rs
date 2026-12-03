@@ -1757,18 +1757,20 @@ impl ApplicationHandler for Game {
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::KeyboardInput { event, .. } => self.on_key(&event, event_loop),
-            // The window HEARS the mouse; only the menu listens (the
-            // states that own the window decide what an input means —
-            // the same law as the keys). The frame loop already runs
-            // vsync-paced, so no redraw is asked for here.
+            // The window HEARS the mouse; the states whose records
+            // carry a pointer answer it — the map, and a level's own
+            // screens since 2026-12-03 (their `cursor=` lines name it;
+            // the states that own the window decide what an input
+            // means — the same law as the keys). The frame loop
+            // already runs vsync-paced, so no redraw is asked here.
             WindowEvent::CursorMoved { position, .. } => {
                 self.app.pointer = Some((position.x, position.y));
             }
-            WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Left, .. } => {
-                if matches!(self.run, RunState::Menu(_)) {
-                    self.menu_click();
-                }
-            }
+            WindowEvent::MouseInput { state: ElementState::Pressed, button: MouseButton::Left, .. } => match self.run {
+                RunState::Menu(_) => self.menu_click(),
+                RunState::LevelScreen(_) => self.level_screen_click(),
+                _ => {}
+            },
             WindowEvent::Resized(size) => {
                 // A resize reaches the SURFACE and stops there: the
                 // picture's rectangle and the world it frames are

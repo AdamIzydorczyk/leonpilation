@@ -30,17 +30,27 @@
 //! p1 `next→2, prev→3`, p3 `next→1` — the wrap is written out, page
 //! by page, so the engine never invents one).
 //!
-//! Three readings are this engine's, said plainly: the animation arg is
+//! The ask is INTERACTIVE, as its own record says it should be: the
+//! `cursor=mouse.seq` line names the drawn pointer, the buttons carry
+//! ids their `key=` lines answer, and the words' sheets carry a second
+//! — STOOD — face. Standing on a word (mouse) or walking onto one
+//! (Left/Right) holds it, that face draws, and the confirm word, a
+//! click, or the record's own letter answers it. That shape — hover,
+//! walk, confirm, click — is the map's law, applied here because it is
+//! the same ask (asked 2026-12-03: "powrót do menu is not interactive
+//! i cant click ore use keyboard to select tak/nie"); the record
+//! itself keys no walk word, so the walk keys are this engine's, the
+//! map's own.
+//!
+//! Two readings are this engine's, said plainly: the animation arg is
 //! counted in ticks of the original's own 50 ms engine clock (the same
 //! clock `placement_sprites` names for a hit blink); a `background=`
 //! line may name the level's own background LAYER, and one does for
 //! junction (`background=junction.pcx` is that bundle's only layer),
-//! read as the whole picture; and the `cursor=` and `palette=` lines
-//! are passed over — the palette was resolved into the pictures at
-//! cook time, and these screens answer by key only, so a drawn pointer
-//! has no place to stand. The records are not interpreted beyond that:
-//! an unknown line is passed over, exactly as `ll_format::mnu`
-//! promises.
+//! read as the whole picture. (`palette=` lines are still passed over:
+//! the colours were resolved into the pictures at cook time.) The
+//! records are not interpreted beyond that: an unknown line is passed
+//! over, exactly as `ll_format::mnu` promises.
 //!
 //! The screen borrows the WINDOW, not the mixer: no `physics_tick`
 //! runs while it stands, but the level's tune keeps playing through it
@@ -103,28 +113,67 @@ struct Picture {
     every_ms: Option<u64>,
 }
 
+/// One button a page stands: which picture draws it, and what standing
+/// on it and answering is — the words the art's own name states
+/// (`tak`→Yes, `nie`→No, `next`→Next, `prev`→Prev, the same reading
+/// `check_record_keys` uses). Buttons walk in canvas x order, so a
+/// Left key reaches the word on the left.
+#[derive(Debug, Clone, Copy)]
+struct Select {
+    picture: usize,
+    asked: ScreenAsk,
+}
+
 /// One screen as the records define it: its pictures in the record's
-/// order (draw order is sprite-push order, as everywhere here), and the
-/// pages its own `next`/`prev` buttons name. Its `key=` lines are read
-/// and checked when the page is composed (see `compose`'s check) and
-/// answered by `asked_by`.
+/// order (draw order is sprite-push order, as everywhere here), the
+/// buttons it can be stood on and the drawn pointer its `cursor=` line
+/// names (both read since 2026-12-03 — asked "powrót do menu is not
+/// interactive i cant click ore use keyboard to select tak/nie"; the
+/// records themselves carry the `cursor=mouse.seq` line and the
+/// words' two faces, so the interactivity is the record's own), and
+/// the pages its own `next`/`prev` buttons name. Its `key=` lines are
+/// read and checked when the page is composed (see `compose`'s check)
+/// and answered by `asked_by`.
 #[derive(Debug, Clone)]
 struct Page {
     name: String,
     pictures: Vec<Picture>,
+    /// The selectable buttons in canvas x order.
+    select: Vec<Select>,
+    /// The pointer picture this screen draws, placed at the mouse and
+    /// nowhere else; `None` when the record names no `cursor=`.
+    cursor: Option<Picture>,
     next: Option<usize>,
     prev: Option<usize>,
+}
+
+impl Page {
+    /// Which button the canvas point stands on, if any — the same
+    /// standing test the map's pointer ask uses.
+    fn stands_on(&self, at: [f32; 2]) -> Option<usize> {
+        self.select.iter().position(|s| {
+            let [l, t, r, b] = self.pictures[s.picture].frames[0].4;
+            at[0] >= l && at[0] < r && at[1] >= t && at[1] < b
+        })
+    }
 }
 
 /// A level screen standing in front of the window. `clock` is the wall
 /// clock — a still's only clock, exactly as the title card's; the
 /// fixed step never runs while this stands, so the level waits.
+/// `grab` is the button the keyboard has walked onto and `hover` the
+/// one the mouse stands on — the map's two states exactly (its
+/// `cursor` and `held_ask`): either marks a word chosen, the walk
+/// answers the walked, a click answers the stood, and the frames
+/// redraw `hover`'s stand each frame the mouse moves.
 #[derive(Debug, Clone)]
 pub(crate) struct ScreenShow {
     kind: ScreenKind,
     pages: Vec<Page>,
     page: usize,
     clock: f32,
+    grab: Option<usize>,
+    hover: Option<usize>,
 }
 
 /// `foo.seq` → `foo`: the records name their pictures by their own
@@ -175,6 +224,8 @@ fn record_key(code: i32) -> Option<KeyCode> {
 /// is 3 — `next→pomoc3`, wherever the bundle happens to list it.
 fn compose(manifest: &Manifest, kind: ScreenKind, def: &ScreenDef, page_numbers: &[i32]) -> Page {
     let mut pictures = Vec::new();
+    let mut select: Vec<Select> = Vec::new();
+    let mut cursor = None;
     let mut keys = Vec::new();
     let mut buttons: Vec<(i32, String)> = Vec::new();
     let mut next = None;
@@ -182,9 +233,17 @@ fn compose(manifest: &Manifest, kind: ScreenKind, def: &ScreenDef, page_numbers:
     for e in &def.entries {
         match e.kind.as_str() {
             "background" | "static" | "button" | "anime" | "canime" => {
-                if let Some(p) = placed_picture(manifest, def, e) {
-                    pictures.push(p);
+                let Some(p) = placed_picture(manifest, def, e) else { continue };
+                let picture_at = pictures.len();
+                // A button's second face is its STOOD face — the words
+                // carry it (both ask words draw 1 px larger when held);
+                // which word answers what is the art's own name.
+                if e.kind == "button"
+                    && let Some(asked) = e.file.as_deref().and_then(|f| word_ask(stem(f)))
+                {
+                    select.push(Select { picture: picture_at, asked });
                 }
+                pictures.push(p);
                 // Which page the button jumps to is the number the
                 // record itself writes, and which button is which is
                 // the art's own name — the `next`/`prev` the records
@@ -200,14 +259,36 @@ fn compose(manifest: &Manifest, kind: ScreenKind, def: &ScreenDef, page_numbers:
                 }
             }
             "key" => keys.push((e.x, e.y)),
-            // `cursor=` and `palette=`: passed over, for the reasons
-            // the module doc states. Any other line is one this engine
-            // has no law for — passed over, as the format promises.
+            // `cursor=` names this screen's drawn pointer: the mouse's
+            // own picture, placed where the mouse stands (read since
+            // the interactivity ask; the module doc says the law).
+            "cursor" => {
+                if let Some(mut p) = placed_picture(manifest, def, e) {
+                    p.frames.truncate(1);
+                    cursor = Some(p);
+                }
+            }
+            // `palette=`: colours resolved into the pictures at cook
+            // time. Any other line is one this engine has no law for
+            // — passed over, as the format promises.
             _ => {}
         }
     }
     check_record_keys(kind, def, &keys, &buttons);
-    Page { name: def.name.clone(), pictures, next, prev }
+    select.sort_by(|a, b| pictures[a.picture].frames[0].4[0].partial_cmp(&pictures[b.picture].frames[0].4[0]).unwrap());
+    Page { name: def.name.clone(), pictures, select, cursor, next, prev }
+}
+
+/// What the art's own name says standing on it answers. The words are
+/// the records': `tak`/`nie` on the ask, `next`/`prev` on the help.
+fn word_ask(name: &str) -> Option<ScreenAsk> {
+    match name {
+        "tak" => Some(ScreenAsk::Yes),
+        "nie" => Some(ScreenAsk::No),
+        "next" => Some(ScreenAsk::Next),
+        "prev" => Some(ScreenAsk::Prev),
+        _ => None,
+    }
 }
 
 /// One picture line stood up: the bundle's picture named by the line,
@@ -240,7 +321,9 @@ fn placed_picture(manifest: &Manifest, def: &ScreenDef, e: &ll_cook::manifest::S
             })
             .collect(),
     };
-    if !animating {
+    if !matches!(e.kind.as_str(), "anime" | "canime" | "button") {
+        // A background or a word that is no one's button shows its
+        // one face; a button keeps the STOOD face its sheet carries.
         frames.truncate(1);
     }
     if frames.is_empty() {
@@ -333,13 +416,107 @@ impl ScreenShow {
         &self.pages[self.page]
     }
 
+    /// The word that STANDS: the one the pointer holds, or failing
+    /// that the one the keyboard walked onto — the map's two states,
+    /// either marking a word chosen.
+    fn stood(&self) -> Option<usize> {
+        self.hover.or(self.grab)
+    }
+
+    /// The walk: Left/Right step the stand across the page's words,
+    /// wrapping — the map's cursor law, "wrapping an equal number of
+    /// times stands back at the start". An unwalked screen starts at
+    /// the end the key names: Left takes the leftmost word.
+    fn walk(&mut self, right: bool) {
+        let n = self.page().select.len();
+        if n == 0 {
+            return;
+        }
+        self.grab = Some(match self.grab {
+            None => {
+                if right {
+                    n - 1
+                } else {
+                    0
+                }
+            }
+            Some(k) => {
+                if right {
+                    (k + 1) % n
+                } else {
+                    (k + n - 1) % n
+                }
+            }
+        });
+        self.hover = None;
+    }
+
+    /// Turn to the page a `prev`/`next` answer names — the number the
+    /// record's own button carries. The stand starts over with the
+    /// page, as it does with the screen.
+    fn turn(&mut self, asked: ScreenAsk) {
+        let target = if asked == ScreenAsk::Next { self.page().next } else { self.page().prev };
+        if let Some(target) = target.filter(|t| *t < self.pages.len()) {
+            self.page = target;
+            self.clock = 0.0;
+            self.grab = None;
+            self.hover = None;
+        }
+    }
+
     /// Which frame of a picture this clock shows: every frame in turn,
-    /// at the record's own speed; a still keeps its one.
-    fn frame_of(&self, p: &Picture) -> usize {
+    /// at the record's own speed; a still keeps its one — unless it is
+    /// the stood word, which draws the second face its own sheet
+    /// carries, the held face the records painted.
+    fn frame_of(&self, p: &Picture, picture_at: usize) -> usize {
+        if let Some(i) = self.stood()
+            && self.page().select.get(i).is_some_and(|s| s.picture == picture_at)
+        {
+            return 1.min(p.frames.len() - 1);
+        }
         match p.every_ms {
             None => 0,
             Some(ms) => ((self.clock * 1000.0) as u64 / ms) as usize % p.frames.len(),
         }
+    }
+
+    /// The page's pictures as sprites over the frozen level: the
+    /// records' canvas (the map's `BACK_W × BACK_H`) covers the
+    /// camera's whole view, so world px per canvas px is the view's
+    /// own scale — the picture stands in front of the window at any
+    /// zoom and under a full-level view. A stood word draws its
+    /// second face; the screen's own `cursor=` picture is pushed last,
+    /// at the mouse and at its record's pixels, over every word it
+    /// stands on (the map's pointer law).
+    fn page_sprites(
+        &self,
+        level: &crate::assets::LevelAssets,
+        camera: &ll_render::Camera,
+        at: Option<[f32; 2]>,
+    ) -> Vec<Sprite> {
+        let (kx, ky) = (camera.view_width / BACK_W as f32, camera.view_height / BACK_H as f32);
+        let texture = |name: &str| {
+            level.layers.get(name).or_else(|| level.unclaimed.get(name)).or_else(|| level.sheets.get(name)).copied()
+        };
+        let mut sprites = Vec::new();
+        let mut push = |p: &Picture, frame: usize, dx: f32, dy: f32| {
+            let Some(tex) = texture(&p.sheet) else { return };
+            let (sx, sy, sw, sh, [l, t, r, b]) = p.frames[frame];
+            let (l, t) = (l + dx, t + dy);
+            sprites.push(Sprite {
+                tex,
+                src: [sx, sy, sw, sh],
+                dst: [camera.left + l * kx, camera.top + t * ky, (r - l) * kx, (b - t) * ky],
+                mode: SpriteMode::Normal,
+            });
+        };
+        for (i, p) in self.page().pictures.iter().enumerate() {
+            push(p, self.frame_of(p, i), 0.0, 0.0);
+        }
+        if let (Some(pt), Some(c)) = (at, self.page().cursor.as_ref()) {
+            push(c, 0, pt[0], pt[1]);
+        }
+        sprites
     }
 }
 
@@ -359,6 +536,14 @@ pub(crate) enum ScreenAsk {
     Prev,
     /// The help page its `next` button names.
     Next,
+    /// Walk the stand onto the next word (asked 2026-12-03: the ask
+    /// is to be selectable, as its own record — buttons, faces,
+    /// pointer — says it should be).
+    GrabLeft,
+    GrabRight,
+    /// Answer the word that stands. The engine's confirm word, the
+    /// same one every other ask here uses.
+    Confirm,
 }
 
 pub(crate) fn asked_by(kind: ScreenKind, action: Option<KeyAction>, code: Option<KeyCode>) -> ScreenAsk {
@@ -370,22 +555,35 @@ pub(crate) fn asked_by(kind: ScreenKind, action: Option<KeyAction>, code: Option
         // deflation's own record names for itself (`|K_ANY`).
         ScreenKind::Pause => ScreenAsk::Resume,
         ScreenKind::QuitAsk => match (action, code) {
-            // The record's own words: T = tak, N/n/Esc = nie — its
-            // comments (`;T||t`, `;N||n`, `;Esc`) say so. The
-            // engine's confirm words answer it too: one ask, asked and
-            // answered with the same words any other ask uses.
-            (Some(KeyAction::Jump), _) | (_, Some(KeyCode::Enter | KeyCode::KeyT)) => ScreenAsk::Yes,
+            // The record's own words first: T = tak (`key=84,1`,
+            // `;T||t`), N/n/Esc = nie (`key=78,2`/`key=110,2`/
+            // `key=27,2`, `;N||n`, `;Esc`). They answer wherever a
+            // stand is — the records key the words themselves.
+            (_, Some(KeyCode::KeyT)) => ScreenAsk::Yes,
             (Some(KeyAction::Quit), _) | (_, Some(KeyCode::Escape | KeyCode::KeyN)) => ScreenAsk::No,
+            // The words can also be STOOD and then answered: the walk
+            // is this engine's shape for the ask (the record gives no
+            // walk key — the interactivity is asked for by the user
+            // 2026-12-03, and the map's walk law is the rule applied
+            // here), and the confirm word is every other ask's.
+            (Some(KeyAction::MoveLeft), _) | (_, Some(KeyCode::ArrowLeft)) => ScreenAsk::GrabLeft,
+            (Some(KeyAction::MoveRight), _) | (_, Some(KeyCode::ArrowRight)) => ScreenAsk::GrabRight,
+            (Some(KeyAction::Jump), _) | (_, Some(KeyCode::Enter | KeyCode::Space)) => ScreenAsk::Confirm,
             _ => ScreenAsk::Nothing,
         },
         ScreenKind::Help => match (action, code) {
             // `key=27,0` — Escape, no button: the close. The arrow
             // codes ride the `prev`/`next` buttons' own keys (587 and
             // 589 beside them, in every block); F1 closes what F1
-            // opened — this engine's courtesy, not a record's.
+            // opened — this engine's courtesy, not a record's. The
+            // confirm word turns a page, as the reference build's
+            // selector reads its pages with Left/Right/Enter.
             (Some(KeyAction::Quit | KeyAction::Help), _) | (_, Some(KeyCode::Escape)) => ScreenAsk::No,
             (Some(KeyAction::MoveLeft), _) | (_, Some(KeyCode::ArrowLeft)) => ScreenAsk::Prev,
-            (Some(KeyAction::MoveRight), _) | (_, Some(KeyCode::ArrowRight)) => ScreenAsk::Next,
+            (Some(KeyAction::MoveRight), _)
+            | (_, Some(KeyCode::ArrowRight))
+            | (Some(KeyAction::Jump), _)
+            | (_, Some(KeyCode::Enter | KeyCode::Space)) => ScreenAsk::Next,
             _ => ScreenAsk::Nothing,
         },
     }
@@ -493,8 +691,29 @@ impl Game {
             kind.what(),
             pages.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")
         );
-        self.run = RunState::LevelScreen(Box::new(ScreenShow { kind, pages, page: 0, clock: 0.0 }));
+        let hover = self.screen_pointer().and_then(|pt| pages[0].stands_on(pt));
+        self.run = RunState::LevelScreen(Box::new(ScreenShow { kind, pages, page: 0, clock: 0.0, grab: None, hover }));
         true
+    }
+
+    /// Where the window's mouse stands on the record's canvas, when a
+    /// window exists to map through: the same inverse of the frame
+    /// rectangle `frame_menu` uses for the map's 320×200.
+    fn screen_pointer(&self) -> Option<[f32; 2]> {
+        let window = self.app.window.as_ref()?;
+        let size = window.inner_size();
+        let (rect, _) = crate::view::frame_for(
+            whole_level(&self.app.args, self.world.level.as_ref()),
+            self.app.zoom,
+            size.width,
+            size.height,
+        );
+        self.app.pointer.map(|(mx, my)| {
+            [
+                ((mx - f64::from(rect.x)) * BACK_W as f64 / f64::from(rect.width.max(1))) as f32,
+                ((my - f64::from(rect.y)) * BACK_H as f64 / f64::from(rect.height.max(1))) as f32,
+            ]
+        })
     }
 
     /// Answer the key a standing screen hears. Presses only reach it;
@@ -505,15 +724,39 @@ impl Game {
             RunState::LevelScreen(show) => show.kind,
             _ => return,
         };
-        match asked_by(kind, action, code) {
+        let asked = asked_by(kind, action, code);
+        self.apply_ask(asked);
+    }
+
+    /// A click answers exactly the word the pointer stands on, exactly
+    /// the map's law: standing on it holds it, and the click answers
+    /// the hold. A click standing on nothing asks nothing.
+    pub(crate) fn level_screen_click(&mut self) {
+        let RunState::LevelScreen(show) = &mut self.run else { return };
+        let Some(i) = show.hover else { return };
+        let Some(sel) = show.page().select.get(i).copied() else { return };
+        show.grab = Some(i);
+        self.apply_ask(sel.asked);
+    }
+
+    /// One answered ask, however it was asked — key or click.
+    fn apply_ask(&mut self, asked: ScreenAsk) {
+        match asked {
             ScreenAsk::Nothing => {}
+            asked @ (ScreenAsk::GrabLeft | ScreenAsk::GrabRight) => {
+                let RunState::LevelScreen(show) = &mut self.run else { return };
+                show.walk(asked == ScreenAsk::GrabRight);
+            }
+            ScreenAsk::Confirm => {
+                let RunState::LevelScreen(show) = &self.run else { return };
+                let Some(i) = show.stood() else { return };
+                let Some(sel) = show.page().select.get(i).copied() else { return };
+                let asked = sel.asked;
+                self.apply_ask(asked);
+            }
             asked @ (ScreenAsk::Prev | ScreenAsk::Next) => {
                 let RunState::LevelScreen(show) = &mut self.run else { return };
-                let target = if asked == ScreenAsk::Next { show.page().next } else { show.page().prev };
-                if let Some(target) = target.filter(|t| *t < show.pages.len()) {
-                    show.page = target;
-                    show.clock = 0.0;
-                }
+                show.turn(asked);
             }
             ScreenAsk::Resume | ScreenAsk::No => {
                 let RunState::LevelScreen(show) = &self.run else { return };
@@ -534,6 +777,11 @@ impl Game {
     /// title card's beat is kept. The 320×200 canvas the records write
     /// in maps to the whole visible view, so the picture stands in
     /// front of the window at any zoom and under a full-level view.
+    /// The frame also reads the pointer: standing on a word holds it
+    /// (the word's own STOOD face is what its sheet carries) and the
+    /// screen's `cursor=` picture is drawn last, at the mouse, at its
+    /// record's OWN pixels — the map's pointer law, so the zoom scales
+    /// the picture the pointer points into and never the pointer.
     pub(crate) fn frame_level_screen(&mut self, dt: f32) {
         {
             let RunState::LevelScreen(show) = &mut self.run else { return };
@@ -541,30 +789,16 @@ impl Game {
         }
         let Some((action, frame_idx)) = self.advance_playback(0.0) else { return };
         let Some((camera, mut sprites, armor_lens)) = self.build_frame(action, frame_idx, 0.0) else { return };
+        let at = self.screen_pointer();
+        {
+            let RunState::LevelScreen(show) = &mut self.run else { return };
+            let held = at.and_then(|pt| show.page().stands_on(pt));
+            show.hover = held;
+        }
         {
             let RunState::LevelScreen(show) = &self.run else { return };
             if let Some(level) = self.world.level.as_ref() {
-                // World px per canvas px: the camera's view IS what
-                // the window shows, and the records' canvas is the
-                // whole of that picture (the map's `BACK_W × BACK_H`).
-                let (kx, ky) = (camera.view_width / BACK_W as f32, camera.view_height / BACK_H as f32);
-                for p in &show.page().pictures {
-                    let Some(tex) = level
-                        .layers
-                        .get(&p.sheet)
-                        .or_else(|| level.unclaimed.get(&p.sheet))
-                        .or_else(|| level.sheets.get(&p.sheet))
-                    else {
-                        continue;
-                    };
-                    let (sx, sy, sw, sh, [l, t, r, b]) = p.frames[show.frame_of(p)];
-                    sprites.push(Sprite {
-                        tex: *tex,
-                        src: [sx, sy, sw, sh],
-                        dst: [camera.left + l * kx, camera.top + t * ky, (r - l) * kx, (b - t) * ky],
-                        mode: SpriteMode::Normal,
-                    });
-                }
+                sprites.append(&mut show.page_sprites(level, &camera, at));
             }
         }
         let (Some(window), Some(renderer), Some(surface)) =
@@ -637,19 +871,36 @@ mod tests {
 
     /// The ask, position and all: the yellow question at (36,60), the
     /// two words under it at (86,105) and (170,106) — all from the
-    /// frames' anchors, none typed here. The words are buttons: the
+    /// frames' anchors, none typed here. The words are buttons and
+    /// carry TWO faces each — idle and stood — and the record's
+    /// `cursor=` line names the drawn pointer at its own 24×24; the
+    /// walk order is the words' canvas order, tak left of nie. The
     /// answer law is the records' `;T||t`, `;N||n`, `;Esc` — checked
     /// by the test below against every shipped block.
     #[test]
     fn the_ask_stands_where_its_record_puts_it() {
         let pages = screens_of(&bundle("zaria-01"), ScreenKind::QuitAsk).expect("zaria-01 carries DOMENU.MNU");
-        assert_eq!(pages[0].name, "domenu");
+        let page = &pages[0];
+        assert_eq!(page.name, "domenu");
         for (sheet, at) in [("powrot", (36.0, 60.0)), ("tak", (86.0, 105.0)), ("nie", (170.0, 106.0))] {
-            let p = picture(&pages[0], sheet);
-            assert_eq!(p.frames.len(), 1, "a word stands still: frame 0, its idle face");
+            let p = picture(page, sheet);
             let [l, t, ..] = p.frames[0].4;
             assert_eq!((l, t), at, "{sheet} stands where its frame's anchor puts it");
         }
+        assert_eq!(picture(page, "powrot").frames.len(), 1, "the question is no one's button: one face");
+        for sheet in ["tak", "nie"] {
+            assert_eq!(picture(page, sheet).frames.len(), 2, "{sheet} carries its STOOD face — the record's, not ours");
+        }
+        let walked = |s: &str| picture(page, s).frames[0].4[0];
+        assert!(walked("tak") < walked("nie"), "the walk goes left to right in canvas order");
+        let asks: Vec<ScreenAsk> = page.select.iter().map(|s| s.asked).collect();
+        assert_eq!(asks, [ScreenAsk::Yes, ScreenAsk::No], "the left word answers tak, the right nie");
+        let cursor = page.cursor.as_ref().expect("the record's own cursor= line names a pointer");
+        assert_eq!((cursor.sheet.as_str(), cursor.frames[0].2, cursor.frames[0].3), ("mouse", 24, 24));
+        // Standing tests: on a word, between them, outside all.
+        assert_eq!(page.stands_on([100.0, 120.0]), Some(0), "the pointer stands on tak");
+        assert_eq!(page.stands_on([200.0, 120.0]), Some(1), "and on nie");
+        assert_eq!(page.stands_on([160.0, 90.0]), None, "the question itself is nobody's button");
     }
 
     /// The help board is the level's OWN: every bundle answers for its
@@ -718,8 +969,9 @@ mod tests {
 
     /// One table, every screen's law. A press only (releases never
     /// answer), F11 never the screen's, the records' letters for the
-    /// ask, and one wildcard for the pause — the same any-key exit a
-    /// deflation's own record names.
+    /// ask, the walk and confirm of the interactive ask (asked
+    /// 2026-12-03), and one wildcard for the pause — the same any-key
+    /// exit a deflation's own record names.
     #[test]
     fn one_table_answers_every_level_screen() {
         use KeyAction as K;
@@ -731,15 +983,21 @@ mod tests {
             (ScreenKind::QuitAsk, None, Some(C::KeyT), ScreenAsk::Yes),
             (ScreenKind::QuitAsk, None, Some(C::KeyN), ScreenAsk::No),
             (ScreenKind::QuitAsk, Some(K::Quit), Some(C::Escape), ScreenAsk::No),
-            (ScreenKind::QuitAsk, None, Some(C::Enter), ScreenAsk::Yes),
-            (ScreenKind::QuitAsk, Some(K::Jump), Some(C::Space), ScreenAsk::Yes),
-            (ScreenKind::QuitAsk, Some(K::MoveRight), Some(C::ArrowRight), ScreenAsk::Nothing),
+            (ScreenKind::QuitAsk, None, Some(C::Enter), ScreenAsk::Confirm),
+            (ScreenKind::QuitAsk, Some(K::Jump), Some(C::Space), ScreenAsk::Confirm),
+            (ScreenKind::QuitAsk, Some(K::MoveRight), Some(C::ArrowRight), ScreenAsk::GrabRight),
+            (ScreenKind::QuitAsk, Some(K::MoveLeft), Some(C::ArrowLeft), ScreenAsk::GrabLeft),
+            (ScreenKind::QuitAsk, Some(K::ZoomIn), None, ScreenAsk::Nothing),
             (ScreenKind::Help, Some(K::Quit), Some(C::Escape), ScreenAsk::No),
             (ScreenKind::Help, Some(K::Help), Some(C::F1), ScreenAsk::No),
             (ScreenKind::Help, Some(K::MoveLeft), None, ScreenAsk::Prev),
             (ScreenKind::Help, Some(K::MoveRight), None, ScreenAsk::Next),
             (ScreenKind::Help, None, Some(C::ArrowLeft), ScreenAsk::Prev),
             (ScreenKind::Help, None, Some(C::ArrowRight), ScreenAsk::Next),
+            // The confirm word turns the page, as the reference
+            // build's selector reads its pages.
+            (ScreenKind::Help, Some(K::Jump), None, ScreenAsk::Next),
+            (ScreenKind::Help, None, Some(C::Enter), ScreenAsk::Next),
             (ScreenKind::Help, Some(K::ToggleFullscreen), None, ScreenAsk::Nothing),
         ];
         for (kind, action, code, asked) in table {
@@ -800,5 +1058,60 @@ mod tests {
         assert!(game.open_level_screen(ScreenKind::QuitAsk));
         game.answer_level_screen(None, Some(KeyCode::KeyT));
         assert!(matches!(game.run, RunState::Menu(_)), "T answers the records own tak: the map takes the run");
+    }
+
+    /// The ask is interactive (asked 2026-12-03): the walk stands on
+    /// a word — the left key takes the left word, the walk wraps —
+    /// and the confirm word answers the word that stands. Nie answered
+    /// plays on; tak answered takes the map.
+    #[test]
+    fn the_walk_stands_on_a_word_and_the_confirm_answers_it() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        assert!(game.start_level(&zaria_01()));
+        game.run = RunState::Playing;
+
+        assert!(game.open_level_screen(ScreenKind::QuitAsk));
+        game.answer_level_screen(Some(KeyAction::MoveLeft), None);
+        let RunState::LevelScreen(show) = &game.run else { panic!("the ask stands") };
+        assert_eq!(show.stood(), Some(0), "Left stands the hold on tak — the left word");
+        game.answer_level_screen(Some(KeyAction::MoveRight), None);
+        game.answer_level_screen(Some(KeyAction::MoveRight), None);
+        let RunState::LevelScreen(show) = &game.run else { panic!("still standing") };
+        assert_eq!(show.stood(), Some(0), "the walk wraps — twice right stands back where it started");
+        game.answer_level_screen(Some(KeyAction::MoveRight), None);
+        game.answer_level_screen(Some(KeyAction::Jump), None);
+        assert!(matches!(game.run, RunState::Playing), "nie stood and was confirmed: the level plays again");
+        assert!(game.open_level_screen(ScreenKind::QuitAsk));
+        game.answer_level_screen(Some(KeyAction::MoveLeft), None);
+        game.answer_level_screen(None, Some(KeyCode::Space));
+        assert!(matches!(game.run, RunState::Menu(_)), "tak stood and Space confirmed: the map takes the run");
+    }
+
+    /// A click answers exactly the word the pointer stands on — the
+    /// map's law. A click standing on nothing asks nothing.
+    #[test]
+    fn a_click_answers_exactly_the_word_the_pointer_stands_on() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        assert!(game.start_level(&zaria_01()));
+        game.run = RunState::Playing;
+        assert!(game.open_level_screen(ScreenKind::QuitAsk));
+        game.level_screen_click();
+        assert!(matches!(game.run, RunState::LevelScreen(_)), "a click standing on nothing asks nothing");
+        let RunState::LevelScreen(show) = &mut game.run else { return };
+        show.hover = Some(0); // the frames set this from the pointer; stands_on is pinned above
+        game.level_screen_click();
+        assert!(matches!(game.run, RunState::Menu(_)), "standing on tak and clicking answers tak");
     }
 }
