@@ -43,6 +43,7 @@ pub mod keymap;
 pub mod level_build;
 pub mod levels;
 pub mod lion;
+pub mod map_memory;
 pub mod mechanics;
 pub mod menu;
 pub mod playback;

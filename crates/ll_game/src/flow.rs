@@ -13,13 +13,13 @@
 //! (This block was the flow middle of the binary root's `impl Game`
 //! until 2026-12-01. On 2026-12-03 the menu's picture — its paint
 //! preparation, all screen drawing and the hit-tests — moved to the
-//! `screens` module and the menu's answering law to the `answers`
-//! module, moves of the menu-structure step of docs/roadmap/v0.2.md,
-//! "Owed work, carried in on 2026-12-03"; what stands here is the
-//! chain that brings the screens up and takes them down, and the map's
-//! memory not yet moved to its own module.)
+//! `screens` module, the menu's answering law to the `answers`
+//! module, and the map's memory to the `map_memory` module — the moves
+//! of the menu-structure step of docs/roadmap/v0.2.md, "Owed work,
+//! carried in on 2026-12-03". What stands here is what that step named
+//! the chain: boot, title, film, the level switch, and the thin routes
+//! from events to the module that owns each answer.)
 
-use std::path::PathBuf;
 use std::time::Instant;
 
 use anyhow::Result;
@@ -27,7 +27,7 @@ use ll_format::is;
 use ll_render::{Camera, FrameUnavailable, Sprite, SpriteMode};
 use winit::event_loop::ActiveEventLoop;
 
-use crate::config::{DEFAULT_SAVE, Launch};
+use crate::config::Launch;
 use crate::inputs::Script;
 use crate::state::{Game, MenuFrame, RunState, TitleShow};
 use crate::view::{frame_for, whole_level};
@@ -386,49 +386,6 @@ impl Game {
         self.app.args.mute = self.audio_muted();
     }
 
-    /// Where the map's memory stands: the path `--save` named, else
-    /// `config::DEFAULT_SAVE`.
-    fn map_memory_path(&self) -> PathBuf {
-        self.app.args.save.clone().unwrap_or_else(|| PathBuf::from(DEFAULT_SAVE))
-    }
-
-    /// Write the map's memory down, so the next process stands where
-    /// this one left off (asked 2026-12-02: "when i exit game and back
-    /// to them if i choose zaria 2 i should start with 2 lives"). Only
-    /// the game's own walk has a memory — a launch that opens with the
-    /// frame. A `--script`/`--steps`/`--frames`/`--shot` run is a
-    /// measurement and never reads or writes the file (the determinism
-    /// law), and a Game stood up by `Game::empty` says the same. A
-    /// memory that cannot be written is a word and not a stopped game,
-    /// exactly as a level with no card keeps its row.
-    pub(crate) fn keep_map_memory(&self) {
-        if !self.framed_start {
-            return;
-        }
-        if let Err(e) = self.progress.write_to(&self.map_memory_path()) {
-            log::warn!("the map's memory stays unwritten: {e}");
-        }
-    }
-
-    /// Read the map's memory back, at the one place the game's own walk
-    /// begins. Nothing else asks for it: a measurement starts a level
-    /// directly and never stands on the map.
-    fn read_map_memory(&mut self) {
-        self.progress = menu::Progress::read_from(&self.map_memory_path());
-    }
-
-    /// The lives this chapter starts with, from what the chapter the
-    /// catalog lists BEFORE it left at its ending — one answer for the
-    /// map's arrow, the chain and a later process alike
-    /// (`menu::carry_for`). `None` is the level's own number: the
-    /// first chapter, a predecessor never finished, an unlisted
-    /// bundle, and every chapter while the unlock-all word stands.
-    fn carried_lives(&self, slug: &str) -> Option<u32> {
-        let catalog = levels::Catalog::load().ok()?;
-        let slugs: Vec<String> = catalog.levels.iter().map(|l| l.slug.clone()).collect();
-        menu::carry_for(&slugs, &self.progress, slug, self.app.launch.unlock_all)
-    }
-
     /// The one way a NEW level is started — from the menu or from
     /// the previous level's end, the same two calls P3 pinned as
     /// the level switch — and whether it stood. The run puts itself
@@ -781,57 +738,6 @@ pub(crate) mod tests {
             "the menu a win returns to is a real menu"
         );
     }
-    /// THE MAP'S MEMORY IS WRITTEN DOWN AND COMES BACK (asked
-    /// 2026-12-02: "when i exit game and back to them if i choose
-    /// zaria 2 i should start with 2 lives"). The ending edge writes
-    /// what the interface counted at it; a new process reads that file
-    /// at its start, so the chapter after the finished one starts on
-    /// those lives. The corner RESTART sets the written memory down as
-    /// well: "back to the first launch" answers empty the next time
-    /// too. Only a launch that opens with the frame writes at all —
-    /// the same law `keep_map_memory` states, and the reason this test
-    /// says `framed_start` out loud.
-    #[test]
-    fn the_maps_memory_returns_to_the_next_process() {
-        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
-            return; // no adapter: offscreen tests skip, as in `belt_bundle`
-        };
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        std::env::set_current_dir(&root).expect("run from the workspace root");
-        let dir = std::env::temp_dir().join("leo-map-memory-flow");
-        let _ = std::fs::remove_dir_all(&dir);
-        let save = dir.join("progress.ron");
-        let asked = || Args::parse_from(["ll-game", "--mute", "--save", save.to_str().unwrap()]);
-        let mut game = Game::empty(asked());
-        game.app.renderer = Some(renderer);
-        game.framed_start = true;
-        assert!(game.start_level(&zaria_01()), "the run stands on a level first");
-        game.world.lives = 2;
-        game.level_chain_on();
-        let written = menu::Progress::read_from(&save);
-        assert_eq!(written.wins(), &["zaria-01".to_string()], "the ending is the map's memory now");
-        assert_eq!(written.left_at("zaria-01"), Some(2), "and the lives its ending left with it");
-        // A new process reads that memory where its own walk begins.
-        let mut next = Game::empty(asked());
-        next.framed_start = true;
-        next.read_map_memory();
-        assert_eq!(next.progress.left_at("zaria-01"), Some(2), "what the last process saved stands again");
-        assert_eq!(next.carried_lives("zaria-01"), None, "the FIRST chapter carries nothing, memory or no memory");
-        // The corner RESTART sets the written memory down as well.
-        let mut back = Game::empty(asked());
-        back.framed_start = true;
-        back.read_map_memory();
-        back.menu_corner_ask(menu::Corner::Restart, None);
-        assert!(menu::Progress::read_from(&save).wins().is_empty(), "the file stands back at the beginning too");
-        // A measured launch — no frame — never writes the memory: the
-        // same ending on a `--script`-style run leaves no file behind.
-        let mut measured = Game::empty(asked());
-        measured.app.args.slug = Some("zaria-01".into());
-        measured.world.lives = 2;
-        measured.level_chain_on();
-        assert!(menu::Progress::read_from(&save).wins().is_empty(), "a measurement writes nothing down");
-        let _ = std::fs::remove_dir_all(&dir);
-    }
 
     /// The chain's END is the menu (the exit phrase's middle edge,
     /// not a dead file): with a `--data` whose one boot screen does
@@ -873,43 +779,5 @@ pub(crate) mod tests {
         assert_eq!(again.creatures.len(), animals, "one level reads the same every time");
         // And the renderer stands on, ready for the next picture.
         let _keep = renderer.upload_rgba("the-renderer-stands", 1, 1, &[0, 0, 0, 255]);
-    }
-    /// THE LIVES A LEVEL STARTS ON, in the order the words rank
-    /// (asked 2026-12-02: "if i finish zaria 1 with 2 lives zaria 2
-    /// starts with 2 lives"): the command's own `--lives` first, the
-    /// map's memory of the chapter before second, the level's shipped
-    /// count last. `menu::carry_for` is what decides the number and
-    /// when it applies; this pins that the number reaches the world.
-    #[test]
-    fn a_level_starts_on_the_lives_the_map_remembers() {
-        let Ok(mut renderer) = pollster::block_on(Renderer::new()) else {
-            return; // no adapter: offscreen tests skip, as in `belt_bundle`
-        };
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
-        let bundle = dir.to_str().unwrap();
-        let carried = World::load(
-            &Args::parse_from(["ll-game", "--assets", bundle, "--mute"]),
-            &Launch::default(),
-            &mut renderer,
-            Some(2),
-        )
-        .expect("the level loads offscreen");
-        assert_eq!(carried.lives, 2, "the lives the chapter before left are what this one stands on");
-        let asked = World::load(
-            &Args::parse_from(["ll-game", "--assets", bundle, "--mute", "--lives", "1"]),
-            &Launch::default(),
-            &mut renderer,
-            Some(4),
-        )
-        .expect("the scenario loads offscreen");
-        assert_eq!(asked.lives, 1, "a number the command asked for outranks the memory");
-        let plain = World::load(
-            &Args::parse_from(["ll-game", "--assets", bundle, "--mute"]),
-            &Launch::default(),
-            &mut renderer,
-            None,
-        )
-        .expect("and with neither word the level's own count stands");
-        assert_eq!(plain.lives, 5, "the shipped count is the level's own");
     }
 }
