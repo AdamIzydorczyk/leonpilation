@@ -51,20 +51,22 @@
 #     says so with the marker `refs-check: named exception` on that line
 #     or the one before it; an unnamed one fails;
 #   * a commit SHA that resolves neither in this repository nor through
-#     the archived rewrite map (docs/archive/j6-sha-map.tsv) — old SHAs
-#     stay followable exactly that way, so a written abbreviation must
-#     be a prefix of a mapped pair. A hex token written with an ellipsis
+#     an archived rewrite map (`docs/archive/*-sha-map.tsv`, one per
+#     history rewrite) — old SHAs stay followable exactly that way, so a
+#     written abbreviation must be a prefix of a mapped pair. A hex
+#     token written with an ellipsis
 #     is a content hash — the docs' style for a pinned frame's sha256 —
 #     not a commit pointer, and is left alone.
 #
 # Exempt by design: docs/JOURNAL.md and docs/archive/** are dated
-# records — they may name things that no longer exist, and the map
-# keeps their SHAs followable; the deleted work order is named in those
+# records — they may name things that no longer exist, and the maps
+# keep their SHAs followable; the deleted work order is named in those
 # records and nowhere else. .opencode/** is editor
 # tooling, not this project's writing. data/ and the cooked bundles are
 # data, not prose: nothing here reads their bytes. And this script does
 # not read itself — see the note by the file list.
 set -euo pipefail
+shopt -s nullglob
 cd "$(dirname "$0")/.."
 
 fails=0
@@ -110,7 +112,7 @@ fn_index="$(mktemp)"; trap 'rm -f "$fn_index"' EXIT
 grep -rhoE '^[[:space:]]*(pub([[:space:]]*\([a-z]+\))?[[:space:]]+)?(unsafe[[:space:]]+)?(async[[:space:]]+)?fn[[:space:]]+[a-z][a-z0-9_]*' \
     crates --include='*.rs' 2>/dev/null | awk '{print $NF}' | sort -u > "$fn_index"
 
-map_path='docs/archive/j6-sha-map.tsv'
+map_paths=(docs/archive/*-sha-map.tsv)
 
 for f in "${files[@]}"; do
     fence_ranges=""
@@ -217,24 +219,30 @@ for f in "${files[@]}"; do
         done < <(printf '%s\n' "$text" | grep -oE '/(home|Users|mnt|media)/[^[:space:]"'"'"'`)]*')
     done < <(grep -nE '/(home|Users|mnt|media)/' "$f" 2>/dev/null || true)
 
-    # 8. commit SHAs resolve here or through the archived rewrite map
-    # (the map holds full SHAs, so a written abbreviation must be a
-    # prefix of one of its pairs).
+    # 8. commit SHAs resolve here or through an archived rewrite map
+    # (the maps hold full SHAs, so a written abbreviation must be a
+    # prefix of one of their pairs).
     while IFS= read -r line; do
         n="${line%%:*}"; text="${line#*:}"
         in_fence "$n" && continue
         while IFS= read -r sha; do
             case "$text" in *"${sha}…"*) continue ;; esac   # a truncated content hash, not a commit
             git cat-file -e "${sha}^{commit}" 2>/dev/null && continue
-            { [ -e "$map_path" ] &&
-                awk -F'\t' -v s="$sha" 'index($1,s)==1 || index($2,s)==1 {f=1} END{exit !f}' "$map_path"; } && continue
-            refuse "$f:$n: commit '$sha' resolves neither in this repository nor through $map_path"
+            mapped=0
+            for mp in "${map_paths[@]}"; do
+                [ -e "$mp" ] || continue
+                awk -F'\t' -v s="$sha" 'index($1,s)==1 || index($2,s)==1 {f=1} END{exit !f}' "$mp" && mapped=1
+            done
+            [ "$mapped" = 1 ] && continue
+            refuse "$f:$n: commit '$sha' resolves neither in this repository nor through ${map_paths[*]}"
         done < <(printf '%s\n' "$text" | grep -oE '\b[0-9a-f]{7,9}\b' | grep '[0-9]' | grep '[a-f]')
     done < <(grep -nE '\b[0-9a-f]{7,9}\b' "$f" 2>/dev/null || true)
 done
 
-# 9. the map the old SHAs resolve through is itself part of the contract.
-[ -e "$map_path" ] || refuse "$map_path is missing — old commit SHAs have no route back"
+# 9. the maps the old SHAs resolve through are themselves part of the
+# contract: at least one must be present, and every rewrite this
+# repository has run leaves one behind.
+[ ${#map_paths[@]} -gt 0 ] || refuse "no docs/archive/*-sha-map.tsv — old commit SHAs have no route back"
 
 if [ "$fails" -ne 0 ]; then
     echo "refs: $fails dangling reference(s)" >&2
