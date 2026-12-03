@@ -1,6 +1,7 @@
 loaded level ZARIA.01 (3 layers, 88 sheets, 45 ground polylines)
 backdrop drift (authored speed): plan3 39%/40%, plan2 85%/66%, plan1 100%/100%
 the lion's throw: 8 rows of the `throw` sheet (72 physics ticks), the fruit let go 64/72 ticks in, flying the POCISK record at (70,523) — its line (1200,-300) at his arm's 620 px/s, 0.35s of smoke when it lands
+the lion's throw on air: 8 rows of the `i` sheet (48 physics ticks), the fruit let go 43/48 ticks in, on the same POCISK flight the ground gesture throws
 the level's place for the pickaxe: box (1760,590;1832,620) up to y=380, -40 px a pull over 1.00 s, the blow at 0.80 s into each pull
 the level's tool wind-ups: pickaxe holds A_KILOF_PR out for 0.53 s with 7 rows of use; stick holds A_KAMIEN_PR out for 0.53 s with 7 rows of stone
 the lion's fight: 2 hand(s), 6 attack state(s)
@@ -14,5 +15,8 @@ sound: --mute — the level runs silent
 the game hears the gamepads
 gadget katapult triggered
 catapult fling at (320,607)
-gadget drabinka triggered
-the licha hits the lion for 15 at (113,681): energy 85
+the sep hits the lion for 10 at (300,518): energy 90
+the licha hits the lion for 15 at (300,683): energy 75
+the licha hits the lion for 15 at (320,683): energy 60
+the lion is down out of the level: 4 lives left
+gadget katapult triggered
