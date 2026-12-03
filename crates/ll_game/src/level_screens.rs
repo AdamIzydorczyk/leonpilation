@@ -531,6 +531,18 @@ impl ScreenShow {
     }
 }
 
+/// Whether the window's system cursor must stand aside while this
+/// screen stands: exactly when the standing page draws the record's
+/// own pointer — two pointers would else stand at once (the map
+/// states the law in `flow::show_menu`'s `set_cursor_visible`). The
+/// shipped ask and help pages every name a `cursor=`, and no pause
+/// plate does, so the system's stays over a plate: the record says
+/// nothing to draw (asked 2026-12-03: "system and game cursor are
+/// visible in same time").
+fn hides_system_cursor(show: &ScreenShow) -> bool {
+    show.page().cursor.is_some()
+}
+
 /// The drawn pointer's world rectangle: it STANDS at the mouse —
 /// the record's entry offsets riding on that — but its `sw × sh`
 /// record pixels are SCREEN pixels, converted to world units by
@@ -730,7 +742,23 @@ impl Game {
             .zip(self.app.pointer)
             .and_then(|(r, (mx, my))| pages[0].stands_on(Self::pointer_on_canvas(&r, mx, my)));
         self.run = RunState::LevelScreen(Box::new(ScreenShow { kind, pages, page: 0, clock: 0.0, grab: None, hover }));
+        self.sync_system_cursor();
         true
+    }
+
+    /// Keep the window's system cursor in step with the standing
+    /// screen — asked on every transition a screen makes: opening,
+    /// turning a page, coming down (answered TAK, `show_menu` hides
+    /// the system cursor its own way). The law is the record's:
+    /// `hides_system_cursor`.
+    fn sync_system_cursor(&mut self) {
+        let hidden = match &self.run {
+            RunState::LevelScreen(show) => hides_system_cursor(show),
+            _ => false,
+        };
+        if let Some(w) = &self.app.window {
+            w.set_cursor_visible(!hidden);
+        }
     }
 
     /// The rectangle this window's picture is presented into — the
@@ -802,11 +830,13 @@ impl Game {
             asked @ (ScreenAsk::Prev | ScreenAsk::Next) => {
                 let RunState::LevelScreen(show) = &mut self.run else { return };
                 show.turn(asked);
+                self.sync_system_cursor();
             }
             ScreenAsk::Resume | ScreenAsk::No => {
                 let RunState::LevelScreen(show) = &self.run else { return };
                 log::info!("the level's {} comes down: the level plays again", show.kind.what());
                 self.run = RunState::Playing;
+                self.sync_system_cursor();
             }
             ScreenAsk::Yes => {
                 log::info!("the ask was answered yes: the map takes the run");
@@ -1047,6 +1077,41 @@ mod tests {
             }
         }
         assert!(seen >= 66, "every block's screens carry their keys — saw {seen}");
+    }
+
+    /// Two pointers never stand at once, and which screens say so is
+    /// the records' own: every shipped ask and help page names a
+    /// `cursor=` — the system cursor must stand aside there — and no
+    /// shipped pause plate does, so the system's stays over the
+    /// plate. Read per page, per staged bundle (asked 2026-12-03:
+    /// "system and game cursor are visible in same time").
+    #[test]
+    fn the_records_say_which_screens_hide_the_system_cursor() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join("assets_cooked");
+        let mut seen = [0; 3];
+        for entry in std::fs::read_dir(&root).expect("the staged bundles are here") {
+            let dir = entry.expect("a bundle entry").path();
+            let Ok(text) = std::fs::read_to_string(dir.join("manifest.ron")) else { continue };
+            let Ok(manifest) = ron::from_str::<Manifest>(&text) else { continue };
+            for (i, kind) in [ScreenKind::QuitAsk, ScreenKind::Help, ScreenKind::Pause].iter().enumerate() {
+                let Some(pages) = screens_of(&manifest, *kind) else { continue };
+                seen[i] += pages.len();
+                let drawn = !matches!(kind, ScreenKind::Pause);
+                for page in 0..pages.len() {
+                    let show =
+                        ScreenShow { kind: *kind, pages: pages.clone(), page, clock: 0.0, grab: None, hover: None };
+                    assert_eq!(
+                        hides_system_cursor(&show),
+                        drawn,
+                        "{}/{} page {page}: the record {} a cursor= line",
+                        dir.file_name().unwrap().to_string_lossy(),
+                        kind.what(),
+                        if drawn { "names" } else { "names no" }
+                    );
+                }
+            }
+        }
+        assert!(seen.iter().all(|n| *n >= 12), "every staged block carries all three screens — saw {seen:?}");
     }
 
     /// One table, every screen's law. A press only (releases never
