@@ -137,6 +137,37 @@ fn framing_never_moves_the_measured_world() {
     assert!(down < first_world, "the world waits for the card: {framed:?}");
 }
 
+/// The second level opens on its OWN card. Both cards are 320×200
+/// and the log spells both `title/title.png`, so the proof has two
+/// halves: the two cooked files are different bytes (without that,
+/// "its own card" would mean nothing), and the line that raises the
+/// card names the level it was drawn for — ZARIA.02 for a launch of
+/// ZARIA.02, from that bundle's own manifest. The framed-launch shape
+/// (`--films-always` with a measurement tail) keeps the run bounded.
+#[test]
+fn the_second_level_opens_on_its_own_card() {
+    if !has_display() {
+        eprintln!("skip: no display for the windowed harness");
+        return;
+    }
+    let root = repo_root();
+    let one =
+        std::fs::read(root.join("assets_cooked/zaria-01/title/title.png")).expect("the first level's card is cooked");
+    let two =
+        std::fs::read(root.join("assets_cooked/zaria-02/title/title.png")).expect("the second level's card is cooked");
+    assert_ne!(one, two, "each bundle carries its own card: the launch cannot show the first level's by accident");
+    let out = run_game(&["--mute", "--films-always", "--level", "zaria-02", "--steps", "100", "--script", "i1"]);
+    assert!(out.status.success(), "the framed run must exit clean");
+    let log = game_log(&out);
+    assert!(log_contains(&log, "loaded level ZARIA.02"), "the launch opened ZARIA.02: {log:?}");
+    let stands = line_index(&log, "the level's title card stands:").expect("the framing launch raises the title card");
+    assert!(log[stands].contains("ZARIA.02"), "the card that stands is the second level's own: {}", log[stands]);
+    assert!(
+        line_index(&log, "the level's title card has been read").is_some(),
+        "the card comes down on its beat, and the level follows: {log:?}"
+    );
+}
+
 /// The v0.2 chain, from PROCESS START, in the real window (P5):
 /// a bare launch first stands the GAME's own boot screens — the
 /// chain's first film, at the front of everything — and only the

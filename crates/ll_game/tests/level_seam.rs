@@ -1,12 +1,14 @@
 //! The seam for adding a new level (docs/archive/REFACTOR-PLAN.md P6). The Exit
 //! bar: "adding a level = data + one registry entry + its accept recipe; no
 //! changes to ll_game internals." This test IS that sentence, run: it cooks
-//! ZARIA.02 (its data), writes a CATALOG COPY with one entry added (the one
+//! RAN.01 (its data), writes a CATALOG COPY with one entry added (the one
 //! catalog entry), and runs the real game binary from that staged tree — the
-//! game answers `--level zaria-02` with the level, having never heard of it. No
-//! engine code changed for it; the shipped catalog keeps its no-zaria-02 law
-//! elsewhere (the menu lists only what has been accepted — ZARIA.02's animals
-//! are v0.3's).
+//! game answers `--level ran-01` with the level, having never heard of it. No
+//! engine code changed for it. RAN.01 stands in for any not-yet-accepted level:
+//! it is the next one the records carry, and ZARIA.02 — this seam's first
+//! subject — joined the shipped catalog on its acceptance (2026-12-03); the
+//! menu lists only what has been accepted, and RAN.01's animals wait their
+//! own version.
 
 mod common;
 
@@ -34,15 +36,15 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
         originals: &common::carried("data/original"),
         reference: &common::reference_root(),
         out: &bundles,
-        level: "ZARIA.02",
+        level: "RAN.01",
         laws: &laws,
     })
-    .expect("ZARIA.02 cooks like any level");
+    .expect("RAN.01 cooks like any level");
     // The one catalog entry: the shipped catalog, one line added.
     let shipped = std::fs::read_to_string(root.join("assets_cooked/levels.ron")).expect("the shipped catalog");
     let listed = shipped.replace(
         "    ],\n)",
-        "        Level(slug: \"zaria-02\", name: \"ZARIA.02\", path: \"assets_cooked/zaria-02\"),\n    ],\n)",
+        "        Level(slug: \"ran-01\", name: \"RAN.01\", path: \"assets_cooked/ran-01\"),\n    ],\n)",
     );
     assert!(listed != shipped, "the entry was added");
     std::fs::write(bundles.join("levels.ron"), &listed).expect("stage the extended catalog");
@@ -50,10 +52,10 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
     // windowless rest shot: loading the level and framing it IS the
     // question here, and a windowed run would only add the flakiness
     // the flow harness fights, not one more fact.
-    let png = staged.join("zaria-02.png");
+    let png = staged.join("ran-01.png");
     let out = Command::new(env!("CARGO_BIN_EXE_ll_game"))
         .current_dir(&staged)
-        .args(["--mute", "--seed", "0", "--level", "zaria-02", "--shot"])
+        .args(["--mute", "--seed", "0", "--level", "ran-01", "--shot"])
         .arg(&png)
         .env("RUST_LOG", "info")
         .output()
@@ -68,8 +70,8 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
         .collect();
     assert!(out.status.success(), "the new level loads and frames: {log:?}");
     assert!(
-        log.iter().any(|l| l.starts_with("loaded level ZARIA.02")),
-        "the game never heard of zaria-02, and the one entry carried it anyway: {log:?}"
+        log.iter().any(|l| l.starts_with("loaded level RAN.01")),
+        "the game never heard of ran-01, and the one entry carried it anyway: {log:?}"
     );
     assert!(png.is_file(), "and it drew the level it loaded");
     let _ = std::fs::remove_dir_all(&staged);

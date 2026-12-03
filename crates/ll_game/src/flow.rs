@@ -667,6 +667,11 @@ pub(crate) mod tests {
     pub(crate) fn zaria_01() -> levels::Level {
         levels::Level { slug: "zaria-01".into(), name: "ZARIA.01".into(), path: "assets_cooked/zaria-01".into() }
     }
+    /// The entry after it — listed since the level's acceptance,
+    /// 2026-12-03 — for the tests that stand at the last chapter.
+    pub(crate) fn zaria_02() -> levels::Level {
+        levels::Level { slug: "zaria-02".into(), name: "ZARIA.02".into(), path: "assets_cooked/zaria-02".into() }
+    }
     /// The menu is the catalog (P5 task 2, the catalog law): the
     /// entries behind the arrows are exactly the listed levels —
     /// names, bundles — in the order the file has them, every listed
@@ -709,15 +714,14 @@ pub(crate) mod tests {
         assert_eq!(m.cursor, 0, "wrapping an equal number of times is standing still");
     }
 
-    /// The chain edge of a win, with only one level registered (P5):
-    /// the ending has been seen, the catalog lists nothing after
-    /// ZARIA.01, so the MAIN MENU takes the run — the journal's
-    /// "Skipped until the menu and ZARIA.02 exist", now answered by
-    /// the half that exists. (The catalog's ORDER itself — next for
-    /// first, none for last — is the `levels::next` unit test.) The
-    /// win is also the map's memory: the level counts as finished,
-    /// and the menu it returns to is a real menu, the same level
-    /// standing there named and startable again.
+    /// The chain edge of a win at the LAST listed level: the ending
+    /// has been seen, the catalog lists nothing after ZARIA.02, so
+    /// the MAIN MENU takes the run. (The chain that DOES continue —
+    /// the win at the level before — is the test below, on the real
+    /// catalog since ZARIA.02 was accepted 2026-12-03.) The win is
+    /// also the map's memory: the level counts as finished, and the
+    /// menu it returns to is a real menu, the same level standing
+    /// there named and startable again.
     #[test]
     fn a_finished_level_with_no_next_returns_to_the_menu() {
         let Ok(renderer) = pollster::block_on(Renderer::new()) else {
@@ -727,15 +731,17 @@ pub(crate) mod tests {
         std::env::set_current_dir(&root).expect("run from the workspace root");
         let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
         game.app.renderer = Some(renderer);
-        assert!(game.start_level(&zaria_01()));
+        assert!(game.start_level(&zaria_02()));
         game.level_chain_on();
         assert!(matches!(game.run, RunState::Menu(_)), "no next in the catalog: the menu lists what CAN be played");
         assert!(game.progress.ever_started(), "the map remembers the run started this level");
-        let slugs: Vec<String> = vec!["zaria-01".into()];
+        let catalog = levels::Catalog::load().expect("the shipped catalog loads");
+        let slugs: Vec<String> = catalog.levels.iter().map(|l| l.slug.clone()).collect();
+        assert!(game.progress.wins().contains(&"zaria-02".to_string()), "the ending is remembered");
         assert_eq!(
             menu::unlocked(&slugs, game.progress.wins()),
             1,
-            "the ending, not the visit, is what the map remembers"
+            "the map reaches a prefix of the order and nothing else: winning the LAST chapter alone\n             \u{2014} the one before it unfinished \u{2014} still stands only the first"
         );
         // And the menu it returns to still works: the same level the
         // run just finished stands there, startable again.
@@ -744,6 +750,62 @@ pub(crate) mod tests {
             matches!(game.run, RunState::TitleCard(_) | RunState::Playing),
             "the menu a win returns to is a real menu"
         );
+    }
+
+    /// The win chain, on the REAL catalog: beating ZARIA.01 starts
+    /// the entry after it — ZARIA.02 — which opens on its OWN title
+    /// card (the cooked `title/title.png` of its bundle, shown by
+    /// `start_level`), and starts it on the lives ZARIA.01 ended
+    /// with. Asked 2026-11-30 ("skipped until the menu and ZARIA.02
+    /// exist") and completed by the level's acceptance, 2026-12-03.
+    /// The windowed half of this — the card standing in front of a
+    /// real window — is `opening_flow`'s launch test; here the chain,
+    /// the identity and the carry are the question.
+    #[test]
+    fn the_win_chain_starts_the_next_listed_level_on_its_own_card() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let save = std::env::temp_dir().join("leo-chain-own-card.ron");
+        let _ = std::fs::remove_file(&save);
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute", "--save", save.to_str().unwrap()]));
+        game.app.renderer = Some(renderer);
+        game.framed_start = true; // a start of the game, not a measurement: the chain's own conditions
+        assert!(game.start_level(&zaria_01()));
+        game.world.lives = 2;
+        game.level_chain_on();
+        assert_eq!(game.app.args.slug.as_deref(), Some("zaria-02"), "the chain followed the catalog's order");
+        let loaded = game.world.level.as_ref().expect("the next level loaded");
+        assert_eq!(loaded.manifest.level.name, "ZARIA.02", "and it is the level the catalog names next");
+        assert!(
+            matches!(game.run, RunState::TitleCard(_)),
+            "the chained level opens on its OWN card — `start_level` shows it"
+        );
+        assert_eq!(game.world.lives, 2, "the chapter after starts on the lives the chapter before left with");
+        // The written memory says the same from a new process: the
+        // finished first chapter stands the second arrow, and the
+        // second chapter carries the two lives.
+        let written = menu::Progress::read_from(&save);
+        assert_eq!(written.wins(), &["zaria-01".to_string()], "the ending is the map's memory now");
+        let slugs: Vec<String> =
+            levels::Catalog::load().expect("the shipped catalog").levels.iter().map(|l| l.slug.clone()).collect();
+        assert!(
+            menu::stands(2, &slugs, &written, false).contains(&1),
+            "with ZARIA.01 finished the second chapter's arrow stands"
+        );
+        assert_eq!(
+            menu::answer(1, &slugs, &written, false),
+            menu::Answer::Play(1),
+            "and asking that chapter answers with the level, not a locked map"
+        );
+        assert_eq!(
+            menu::carry_for(&slugs, &written, "zaria-02", false),
+            Some(2),
+            "carried across processes, by the file alone"
+        );
+        let _ = std::fs::remove_file(&save);
     }
 
     /// The chain's END is the menu (the exit phrase's middle edge,

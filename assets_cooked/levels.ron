@@ -17,5 +17,6 @@ Catalog(
     default: "zaria-01",
     levels: [
         Level(slug: "zaria-01", name: "ZARIA.01", path: "assets_cooked/zaria-01"),
+        Level(slug: "zaria-02", name: "ZARIA.02", path: "assets_cooked/zaria-02"),
     ],
 )

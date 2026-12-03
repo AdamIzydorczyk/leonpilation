@@ -312,9 +312,12 @@ mod tests {
             PathBuf::from("assets_cooked/zaria-01"),
             "the default is the catalog's, not `Args`'"
         );
-        let unknown = Args::parse_from(["ll-game", "--level", "zaria-02"]);
+        // A slug the file does not name: `zaria-03` stands in for it —
+        // `zaria-02` was this example until the level was accepted and
+        // joined the file (2026-12-03).
+        let unknown = Args::parse_from(["ll-game", "--level", "zaria-03"]);
         let err = bundle(&unknown, &cat).unwrap_err();
-        assert!(err.contains("zaria-02") && err.contains("zaria-01"), "refused, naming what exists: {err}");
+        assert!(err.contains("zaria-03") && err.contains("zaria-01"), "refused, naming what exists: {err}");
     }
 
     /// The chain answers the LEVEL, not the spelling of its path: the
