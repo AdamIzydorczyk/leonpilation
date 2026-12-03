@@ -1032,8 +1032,8 @@ pub struct Manifest {
     /// listed here rather than in [`Manifest::sheets`] because a sheet
     /// named by a record and a sheet named by nothing are not the same
     /// fact, and the difference is what a later version reads: a pause
-    /// screen drawn from `unclaimed` is drawn from the level's own art.
-    /// Nothing looks them up today.
+    /// screen drawn from `unclaimed` is drawn from the level's own art —
+    /// which is exactly what `ll_game::level_screens` now does with them.
     #[serde(default)]
     pub unclaimed: Vec<SpriteSheet>,
     /// Music this bundle carries that is neither a level's own track
@@ -1056,8 +1056,9 @@ pub struct Manifest {
     /// `.MNU` records, which exist only in the HD twins. A level bundle
     /// carries its pause plate, its back-to-menu ask and its help
     /// pages; the screens bundle carries the map, the option form, the
-    /// asks and the portraits. Read by nothing today — carrying them is
-    /// what the cook does with everything the records hold.
+    /// asks and the portraits. `ll_game::level_screens` stands a level's
+    /// three from this section, at the places and speeds the lines
+    /// state.
     #[serde(default)]
     pub screens: Vec<ScreenDef>,
     /// How this level runs the engine's machines (see [`Gameplay`]): always

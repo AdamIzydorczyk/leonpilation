@@ -84,7 +84,20 @@ pub enum KeyAction {
     /// brings it back at its own start. Nothing else moves — the
     /// tune is sound, and sound never touches the simulation.
     ToggleMusic,
-    /// Let go of the window.
+    /// The level's OWN pause screen (`PAUZA.MNU` in its bundle): the
+    /// animated plate over a level that waits, answered by the
+    /// record's own single key — any key lets go (asked 2026-12-03;
+    /// the reading and the law are the `level_screens` module's).
+    Pause,
+    /// The level's OWN help board (`POMOC…` in its bundle), page by
+    /// page through the pages its records define. Same ask shape as
+    /// `Pause`: stands only over a level at its controls.
+    Help,
+    /// Let go of the window. While a level stands at its controls this
+    /// is no longer the leaving word — the level's OWN `DOMENU.MNU`
+    /// ask answers instead (2026-12-03, the user: "on press esc should
+    /// appears yellow titles with question that back to menu"); every
+    /// other state keeps the word it had.
     Quit,
 }
 
@@ -108,6 +121,8 @@ impl KeyAction {
             Self::ResetLion => "reset_lion",
             Self::ToggleFullscreen => "toggle_fullscreen",
             Self::ToggleMusic => "toggle_music",
+            Self::Pause => "pause",
+            Self::Help => "help",
             Self::Quit => "quit",
         }
     }
@@ -138,6 +153,12 @@ const DEFAULT_BINDINGS: &[(KeyAction, &[KeyCode])] = &[
     (KeyAction::ResetLion, &[KeyCode::KeyR]),
     (KeyAction::ToggleFullscreen, &[KeyCode::F11]),
     (KeyAction::ToggleMusic, &[KeyCode::KeyM]),
+    // The level's own screens (asked 2026-12-03): the user's three
+    // keys, the shape of the original's own — F1 the help board, P
+    // the pause, and Esc the ask instead of the leaving word while a
+    // level stands at its controls.
+    (KeyAction::Pause, &[KeyCode::KeyP]),
+    (KeyAction::Help, &[KeyCode::F1]),
     (KeyAction::Quit, &[KeyCode::Escape]),
 ];
 
@@ -430,6 +451,8 @@ mod tests {
             (KeyCode::KeyR, KeyAction::ResetLion),
             (KeyCode::F11, KeyAction::ToggleFullscreen),
             (KeyCode::KeyM, KeyAction::ToggleMusic),
+            (KeyCode::KeyP, KeyAction::Pause),
+            (KeyCode::F1, KeyAction::Help),
             (KeyCode::Escape, KeyAction::Quit),
         ];
         let map = KeyMap::defaults();

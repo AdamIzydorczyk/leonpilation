@@ -41,6 +41,7 @@ pub mod inputs;
 pub mod items;
 pub mod keymap;
 pub mod level_build;
+pub mod level_screens;
 pub mod levels;
 pub mod lion;
 pub mod map_memory;
@@ -456,6 +457,16 @@ impl Game {
                 }
                 !matches!(action, Some(KeyAction::ToggleFullscreen))
             }
+            // A level's OWN screen — pause, ask, help — answers with
+            // its records' own keys, and with nothing else; the table
+            // is `level_screens::asked_by` and the handling is that
+            // module's, with the screens.
+            RunState::LevelScreen { .. } => level_screens::standing_key(self, action, code, down, fresh),
+            // The level at its controls answers the keys that belong to
+            // the LEVEL itself — and only here: the three screens
+            // never stand over a title, a cut, a film or the map. The
+            // ask and the opening are the `level_screens` module's.
+            RunState::Playing => level_screens::opening_key(self, action, code, down, fresh, event_loop),
             _ => false,
         }
     }
@@ -540,6 +551,15 @@ impl Game {
                     self.toggle_music();
                 }
             }
+            // The level's OWN screens are the state table's alone: a
+            // level at its controls is the only window they stand in
+            // (see `state_key`'s Playing arm, and the ask at
+            // `RunState::LevelScreen`: never over a title, a cut or a
+            // film). Reaching this table means the run is in one of
+            // the states that own no level screen — a boot screen, the
+            // ending's departure, an ended run — and there they answer
+            // nothing.
+            KeyAction::Pause | KeyAction::Help => {}
             KeyAction::Quit => event_loop.exit(),
         }
     }
@@ -576,6 +596,14 @@ impl Game {
             }
             RunState::TitleCard(_) => {
                 self.frame_title(dt);
+                return;
+            }
+            // A level's OWN screen: the level is presented exactly as
+            // it stopped and its pictures are drawn over it. No fixed
+            // step runs, exactly as for a card or a film — the ask and
+            // the law are the `level_screens` module's.
+            RunState::LevelScreen { .. } => {
+                self.frame_level_screen(dt);
                 return;
             }
             RunState::LevelEnd { film: Some(_), .. } => {

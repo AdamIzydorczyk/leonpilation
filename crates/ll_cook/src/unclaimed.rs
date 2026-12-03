@@ -21,8 +21,8 @@
 //! They are baked by the same packers into the same PNG form and listed
 //! under [`Manifest::unclaimed`] — a separate list because "a record
 //! names this" and "nothing names this" are different facts, and that
-//! difference is exactly what a later version reads. Nothing looks them
-//! up yet; carrying them is the point.
+//! difference is exactly what a later version reads — and it is here:
+//! the level's own `.MNU` screens, `ll_game::level_screens` (2026-12-03).
 //!
 //! Not here: any record a sheet already stands for — the names the
 //! level's own passes baked are collected first and passed over, which

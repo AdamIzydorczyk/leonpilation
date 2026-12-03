@@ -415,6 +415,18 @@ pub(crate) enum RunState {
     TitleCard(TitleShow),
     /// The level owns the window: keys mean the world.
     Playing,
+    /// One of the LEVEL's own screens stands in front of its window —
+    /// the pause plate, the back-to-menu ask, the help board, all read
+    /// from that bundle's `manifest.screens` (see the `level_screens`
+    /// module, asked 2026-12-03). The level waits: no fixed-step tick
+    /// runs while this stands — while its tune plays on, the screen
+    /// borrowing the window and not the mixer. The records' own keys
+    /// answer it, and no other key does; these screens stand only
+    /// over a level at its controls, never over a title, a cut or a
+    /// film (asked the same day: "that functionality should … only
+    /// during play level, not when movies/animation are playing or
+    /// title is showing").
+    LevelScreen(Box<crate::level_screens::ScreenShow>),
     /// A spent life's deflation holds the world: the fixed step runs
     /// only its countdown, and any fresh key is the state's own
     /// named way out (`A_DEAD(33)=|K_ANY`).

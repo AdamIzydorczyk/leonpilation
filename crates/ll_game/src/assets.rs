@@ -13,9 +13,16 @@ pub struct LevelAssets {
     pub layers: BTreeMap<String, TexId>,
     /// Sheet name → texture.
     pub sheets: BTreeMap<String, TexId>,
+    /// Unclaimed-sheet name → texture. The level's own `.MNU` screens
+    /// name exactly these (`manifest.screens` → the `level_screens`
+    /// module), so "unclaimed" means no PLACEMENT names them — the
+    /// screens do (2026-12-03).
+    pub unclaimed: BTreeMap<String, TexId>,
 }
 
-pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
+/// Read one bundle's manifest and hold the cook→load contract: a
+/// manifest of another `FORMAT_VERSION` is not this engine's to read.
+fn read_manifest(dir: &Path) -> Result<Manifest> {
     let text = std::fs::read_to_string(dir.join("manifest.ron"))
         .with_context(|| format!("reading manifest in {}", dir.display()))?;
     let manifest: Manifest = ron::from_str(&text).context("parsing manifest.ron")?;
@@ -26,17 +33,18 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
             ll_cook::manifest::FORMAT_VERSION
         );
     }
+    Ok(manifest)
+}
 
-    let mut layers = BTreeMap::new();
-    for layer in &manifest.layers {
-        let tex = upload_png(renderer, &layer.name, &dir.join(&layer.png))?;
-        layers.insert(layer.name.clone(), tex);
-    }
-    let mut sheets = BTreeMap::new();
-    for sheet in &manifest.sheets {
-        let tex = upload_png(renderer, &sheet.name, &dir.join(&sheet.png))?;
-        sheets.insert(sheet.name.clone(), tex);
-    }
+pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
+    let manifest = read_manifest(dir)?;
+    let layers = upload_all(renderer, dir, manifest.layers.iter().map(|l| (l.name.as_str(), l.png.as_str())))?;
+    let sheets = upload_all(renderer, dir, manifest.sheets.iter().map(|s| (s.name.as_str(), s.png.as_str())))?;
+    // The art no PLACEMENT names is still the level's own: its `.MNU`
+    // screens are, and they name these by file (`level_screens`). The
+    // load log keeps its exact shipped line — the goldens pin it — and
+    // a screen says its own count when it stands.
+    let unclaimed = upload_all(renderer, dir, manifest.unclaimed.iter().map(|s| (s.name.as_str(), s.png.as_str())))?;
     log::info!(
         "loaded level {} ({} layers, {} sheets, {} ground polylines)",
         manifest.level.name,
@@ -55,7 +63,23 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
             .collect::<Vec<_>>()
             .join(", ")
     );
-    Ok(LevelAssets { manifest, layers, sheets })
+    Ok(LevelAssets { manifest, layers, sheets, unclaimed })
+}
+
+/// One named picture list → name → texture: the same upload for every
+/// list the manifest carries (layers, sheets, and the screen pictures
+/// no placement names).
+fn upload_all<'a>(
+    renderer: &mut Renderer,
+    dir: &Path,
+    named: impl Iterator<Item = (&'a str, &'a str)>,
+) -> Result<BTreeMap<String, TexId>> {
+    let mut out = BTreeMap::new();
+    for (name, png) in named {
+        let tex = upload_png(renderer, name, &dir.join(png))?;
+        out.insert(name.to_owned(), tex);
+    }
+    Ok(out)
 }
 
 fn upload_png(renderer: &mut Renderer, label: &str, path: &Path) -> Result<TexId> {
