@@ -3,21 +3,34 @@
 //! The physics runs on a fixed 120 Hz step (`PHYS_DT`), never on the
 //! render `dt` — jump height, coyote time and the walk feel are identical
 //! at any frame rate (`physics-tuning` skill). Feel constants derive from
-//! the AUTHORED geometry of ZARIA.01, confirmed hop-by-hop in the
-//! window: the HEIGHT floor is the shore → rock-terrace hop
-//! `(782,555)-(843,549)` — up to ~128 px above the sloping shore,
-//! the first hop the player takes ("jumping from shore, there is a
-//! platform above"). The lake itself is crossed from the lake-edge
-//! ledge `(953,654)→(1051,633)` (the user's 1030,630) onto the
-//! mid-lake stone `(1115,662)` — from the low bank that stone is
-//! out of range and that is fine. So: apex ~131 px in ~0.6 s (the
-//! terrace demands ≥128); the crossing's length comes from air speed
-//! (`AIR_INTENT`) capped so the mid-lake stone is reachable but is
-//! never a one-jump skip past the NEXT stone — the stones are
-//! steps. Solved *including* the apex hang:
+//! the AUTHORED geometry, measured hop-by-hop against it. The height
+//! CEILING is ZARIA.02's walkway `(1294,569)-(1361,569)`: from the floor
+//! `(0,690)…(1366,690)` a held jump must NOT land on it — 121 px up, and
+//! that shelf is the watering can's own route, so a lion who hops onto it
+//! from the ground never pours (the user, 2026-12-03: the jump "must be
+//! slightly reduced to not make possible reach platform with pouring can
+//! form ground"). Measured on the level: at launch 520 a standing held
+//! jump stands the lion on that walkway from x=1300, 1330 and 1360; at
+//! 490 it never does, from any of them, nor onto the plant's grown shape
+//! at (1308,575) 115 px up. What the levels DO ask stays under the
+//! ceiling by arc, not by luck: ZARIA.01's first hop takes off from up
+//! the shore — (700,640) → (823,551), a +89 rise that needs ~113 px of
+//! arc to clear the rock's edge, and 490 still lands it — and ZARIA.02's
+//! steepest authored step is the terrace `(625,570)…(695,557)` from the
+//! grown tree's top at 660: +103. The lake itself is crossed from the
+//! lake-edge ledge `(953,654)→(1051,633)` (the user's 1030,630) onto the
+//! mid-lake stone `(1115,662)` — from the low bank that stone is out of
+//! range and that is fine. So: launch 490, arc 113 px (≥111 for the
+//! shore hop, <121 for the walkway); the crossing's length comes from
+//! air speed (`AIR_INTENT`) capped so the mid-lake stone is reachable but
+//! is never a one-jump skip past the NEXT stone — the stones are steps.
+//! Solved *including* the apex hang:
 //! with half gravity below 40% of launch speed, `t_apex =
 //! 1.4·v0/g_rise` and `height = 1.16·v0²/(2·g_rise)` —
-//! launch/gravity are scaled accordingly. These are clean tuned
+//! launch/gravity are scaled accordingly. An earlier floor read the
+//! terrace's worst-case ~128 px off the LOW shore and set launch 520
+//! (arc ~131); the 2026-12-03 ruling above capped it instead — the route
+//! jumps from up the shore, and the tower is the law. These are clean tuned
 //! values; the legacy `.MOV`/`speed=` hints stay in the manifest as
 //! reference only.
 
@@ -43,7 +56,7 @@ use crate::tunables::Tunables;
 /// interpolation is needed (physics never lags a rendered frame).
 pub const PHYS_DT: f32 = 1.0 / 120.0;
 
-pub(crate) const JUMP_VELOCITY: f32 = 520.0;
+pub(crate) const JUMP_VELOCITY: f32 = 490.0;
 pub(crate) const GRAVITY_RISE: f32 = 1200.0;
 pub(crate) const GRAVITY_FALL: f32 = 1800.0; // 1.5x rise
 pub(crate) const APEX_HANG: f32 = 0.5; // half gravity near the apex while held

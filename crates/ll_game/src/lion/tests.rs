@@ -784,10 +784,15 @@ fn full_jump_reaches_the_designed_apex() {
         apex = apex.min(lion.y);
     }
     let height = start_y - apex;
-    // Design target ~131 px apex (the authored shore→rock-terrace
-    // hop demands a ~128 px rise — this is the floor plus a
-    // landable margin); ±5% tolerance.
-    assert!((124.0..=138.0).contains(&height), "apex height was {height}");
+    // Design target 113 px of arc — the window the two levels' own
+    // geometry leaves. It must stay ≥ ~111 so ZARIA.01's first hop,
+    // (700,640) → (823,551), still clears the rock's edge (measured:
+    // 480 → 109 px lands short, at (825,691)); and it must stay < 121
+    // so ZARIA.02's walkway (1294,569)-(1361,569), 121 px over the
+    // floor, never answers a ground hop (measured: 520 → 127 px stands
+    // the lion on it from x=1300, 1330 and 1360; 490 → 113 px never
+    // does). The shipped value is 490; the pin keeps both sides.
+    assert!((111.0..=119.0).contains(&height), "apex height was {height}");
     assert!(lion.grounded(), "lands back on the floor");
 }
 
@@ -1404,38 +1409,35 @@ fn one_leap_can_skip_the_mid_lake_stone_into_the_water_but_not_reach_the_next_on
 
 #[test]
 fn the_authored_climb_route_hops_shore_to_the_rock_terrace() {
-    // The route as played in the window: from the shore you jump
-    // UP to the rock terrace `(782,555)-(843,549)` — a ~128 px
-    // rise at its right end, which (with the lake-ledge crossing
-    // test above) pins the apex floor. The terrace→crown hops
-    // are in `the_lion_lands_on_a_palm_crown…`.
+    // The climb as ZARIA.01 draws it, and the route as it is played:
+    // the shore, the first stone `(688,649)-(749,651)`, the rock's own
+    // slope `(715,623)-(790,587)`, and the terrace
+    // `(782,555)-(843,549)` at the top. From up the rock — not from the
+    // water line — the hop onto the terrace needs ~113 px of arc, which
+    // is what the shipped launch (490) gives. The 2026-12-03 ruling that
+    // capped the arc (the tower's law, the `lion` header) is what this
+    // route is checked against: the same two keys measured in the level,
+    // `--spawn 700,640 --script "w0.2,j0.7"`, land the lion at
+    // (823,551) there and (822.6,551.0) here; a launch of 480 — an arc
+    // of 109 — lands it on the beach at (825,691) instead. The
+    // terrace→crown hops are in `the_lion_lands_on_a_palm_crown…`.
     let terrain = Terrain::from_polylines(
         &[
-            vec![pt(624, 673), pt(984, 686)], // shore/bank
-            vec![pt(782, 555), pt(843, 549)], // rock terrace
+            vec![pt(624, 673), pt(706, 681), pt(736, 694), pt(984, 686)], // the shore, as drawn
+            vec![pt(688, 649), pt(749, 651)],                             // the first stone up
+            vec![pt(715, 623), pt(790, 587)],                             // the rock's own slope
+            vec![pt(782, 555), pt(843, 549)],                             // the rock terrace
         ],
         700.0,
     );
-    // 1. Shore -> terrace: short run-up, and the direction is
-    //    only HELD for the first part of the arc — the air brake
-    //    drops the rest of it straight onto the terrace.
+    // The route is the live one, fed through the same scenario reader
+    // `--script` uses: run, and take the jump while still running.
+    let script = crate::inputs::Script::parse("w0.2,j0.7").expect("the route the level plays");
     let mut lion = Lion::new(700.0, 640.0, Tunables::default());
     settle(&mut lion, &terrain);
     assert!(lion.grounded());
     for i in 0..140 {
-        let step = StepInput {
-            dir: if i < 85 { 1 } else { 0 }, // run 30, steer 55 more
-            push: if i < 85 { 1 } else { 0 },
-            jump_pressed: i == 30,
-            jump_held: true,
-            up: false,
-            down: false,
-            equip_pressed: false,
-            use_pressed: false,
-            throw_pressed: false,
-            use_held: false,
-        };
-        lion.step(&step, &terrain, 2240.0);
+        lion.step(&script.input_at(i), &terrain, 2240.0);
     }
     assert!(lion.grounded(), "never reached the terrace at x={}, y={}", lion.x, lion.y);
     assert!((lion.y - 552.0).abs() < 3.0, "not on the terrace: y={}", lion.y);
