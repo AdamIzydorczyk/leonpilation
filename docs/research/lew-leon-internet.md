@@ -164,6 +164,26 @@ official-style descriptions, and retrospective playthroughs:
 - **Hidden bonuses.** Bonus items and hidden objects "without which the
   further journey is in question" (Reset) — collectibles gate progress,
   not just score.
+- **The solution's item glossary** (fajnegry, below — each corroborated
+  by the records' own object kinds): rope (`JROPE`) and a stick
+  (`kijek`) to grow/blocks springs; the ice axe (`czekan`) at its
+  sign; the watering can (`konewka`) at its signs to grow palms and
+  branches; reins (`lejce`) used on a seahorse; crampons (`raki`) at
+  their sign teleport Leon across the snow; an air tank to refill in
+  grottoes; an anchor (`kotwica`) to un-cork grottoes; the ship's
+  wheel (`koło sterowe`) at a starfish's sign; the harpoon against a
+  target drawn on planks; match + candle against the dark (the blowers
+  that eat energy vs. those that snuff the candle); chalk to mark maze
+  turns; the whip (`bicza`/`pejcza`, held with Ctrl) swung Indiana
+  style; the axe to cut a sapling into a roller for the stone blocks;
+  the match-bomb of KARA; the mirror and the two halves of an axe in
+  TUNGA; the bellows ("pukawka-dmuchawka") that blows the panther
+  down; the machete in the final duel. The "?" tiles are the records'
+  `SURPRISE` objects: sometimes an extra life, sometimes — in ENA II —
+  a momentary swap of the control keys, which is what the `XXTEPE`
+  cheat does. The solution also states two engine keys plainly:
+  **Alt crouches** ("wciskając Alt możesz się czołgać"), and a
+  numbered item key ("the pole is armed with key 8").
 - **Cheat codes** (GRYOnline, listed 2001; enter during play):
   `XXDOC` invulnerability, `XXSCORPIK` invulnerability, `XXLESTER`
   crashes, `XXTOMEK` +1 life, `XXZIBI` −1 life, `XXKATE4EVER`
@@ -174,36 +194,172 @@ official-style descriptions, and retrospective playthroughs:
   the credits — strong evidence these are the developers' own debug
   codes, not trainer hacks [13].
 
-### The scepter (`BERLO`) — no source explains it (asked 2026-12-03)
+### The scepter (`BERLO`) — named once, used nowhere (asked 2026-12-03)
 
-The internet has nothing on the scepter. Every source above was
-re-checked: not one review, description, cheat list or retrospective
-names a *berło*/scepter or its use. The items the web does name are
+One source names it — the only complete solution (below): in ZARIA II
+"znajdziesz kokosy i berło" on a tree; and that is all the solution
+says of it — it is found, never taken anywhere, never used. Every
+other source was re-checked: no review, description or cheat list names
+a *berło*/scepter or its use. The items the web otherwise names are
 apples (thrown), the knife, the digging-stick, boots (eGildia) and the
-watering can at a marked task (Power Play); none is the scepter. The
-game's own manual leaflet — the one piece of paper that listed the
-items and controls (no in-game tutorial: Pograne) — is not scanned
-anywhere online that we can find; the Gambler 06/97 "Poradnik" scan is
-the closest printed guide and its text layer does not exist [8][6][10].
+watering can at a marked task (Power Play) [8][6][10][26].
 
 What the records answer (this repository's own reading, since the web
 is silent — authority per `docs/provenance.md`): the raw containers
 carry eight `BERLO,dummy|none,berlo.mov|kberlo.mov,X,Y` placements
-across the levels (three of them visible in cooked manifests: ENA-03 at
-(5000,100), KADMAR-07 at (81,90), KADMAR2 at (1016,1150)). The script
-field is `dummy`/`none` — no AI script, a prop; its art is
+across the levels, and every cooked bundle that exists places exactly
+one — zaria-02 (1920,190), ena-03 (5000,100), sades-06, kadmar-07
+(81,90), kadmar2 (1016,1150), kara-07, tunga2-12. In zaria-02 the
+BERLO line sits among the very things the solution describes there —
+the three `ZTABL` watering-can signs carrying `id=1/2/3`, the louse
+(`waz2`) and the `KORONA` (`zkorona.mov`) prop a branch below. The
+script field is `dummy`/`none` — no AI script, a prop; its art is
 `BERLO.SEQ`. The cooked law is: idle 31-frame cycle, a `A_TWIST`
 answered on the lion's contact (the `K_GEN1` gate — pinned as contact
 in `crates/ll_cook/src/manifest.rs`), and an `A_DEAD` state. Nothing
-in the data binds any further effect to it. ⚔ So from the records it
-is a sceptre — an emblem of kingship standing in the scenery, which
-twists when Leo touches it, consistent with the crown theme; whether
-the 1996 build gave touching it any consequence no text says. The
-remaining honest witnesses are the moving ones: Zax37's let's-play
-covers the chapters; watching the frames at those spots on ENA and
-KADMAR would answer the question visually [22]. (Note already ruled
-here in 2026-12-02, docs/JOURNAL.md: `BERLO` is **not** the menu
-cursor — the menu's own cursor is `MOUSE.SEQ`.)
+in the data binds any further effect to it. ⚔ So both the only
+solution and the records agree: it is a sceptre standing in the
+scenery of half the game's chapters, which twists when Leo touches it,
+consistent with the crown theme; no source, paper or record, gives it
+a use. (Note already ruled here in 2026-12-02, docs/JOURNAL.md:
+`BERLO` is **not** the menu cursor — the menu's own cursor is
+`MOUSE.SEQ`.)
+
+### The only complete solution on the web — and the way the game ends
+
+Searched 2026-12-03: one complete written solution exists —
+`solucje.fajnegry.krakow.pl/platformowe/leon.htm` (a `solucjegier.prv.pl`
+page). Nothing else online walks the game: GRYOnline carries only the
+cheat sheet, the Gambler 06/97 "Poradnik" is an un-OCR'd scan, and
+press/retrospective pieces give routes only in passing [13][21][26].
+
+Its chapter headings are exactly the record names this repository
+carries — ZARIA I, ZARIA II, ENA I, ENA II, LONA, SADES, KADMAR,
+KADMAR II, RAN, KARA, TUNGA, TUNGA II — twelve, in the records' own
+numbering. ⚔ It therefore settles the naming conflict of §3 and §8.2:
+the "Zaria, Lona, Ran, Tunga" database prose is a corruption, and the
+eGildia titles (*Pierwsze Kroki* etc.) are the levels' display names,
+not their chapters' [26].
+
+The route, condensed as the solution tells it — per-chapter gates and
+the crown pieces taken from each conspirator:
+
+- **ZARIA I.** Rope-ladder, rope, stick; three springs stopped with
+  stones so the wading pools hold; the ice axe at its sign; a vexed
+  vulture carries Leon off-screen. (No boss here — transport.)
+- **ZARIA II.** Watering can → three numbered signs grow three
+  branches (1-2-3) to climb; on the next tree: coconuts and the
+  berło; a crown prop and a louse a branch lower; at the bottom the
+  first conspirator — beaten, he yields the first fragment of the
+  crown.
+- **ENA I.** Underwater: reins taken from the wreck's floor; shoot
+  the target painted on the rock until a block pushes out; the reins
+  used on a seahorse. (Transport to ENA II.)
+- **ENA II.** Switches and lifts; fish-trampolines; barrels; rope
+  platforms that break; the sunken ship's deck; ropes and swinging
+  platforms; the invisible walkway off the lift — two steps only; the
+  treasure chests and coins thrown by an unseen foe; the owl-
+  conspirator flees in panic, dropping his piece of the crown. (A "?"
+  here swaps the control keys for a while; some rope platforms tip.)
+- **LONA.** Icicles down, penguins from igloos; across the ice to
+  the crampons; at their sign they teleport Leon to the snow ramps —
+  ski down past the flags; crampons again → the yeti, fought with
+  snowballs, gives the next fragment.
+- **SADES.** The air tank from the far island and its refilling
+  grottoes; down, the anchor from a niche — a nudged boulder rolls
+  and thins the enemies; the anchor un-corks the first air grotto at
+  its sign; the short left tunnel hides a bonus and the ship's wheel,
+  then past the seahorses to the giant mussel (passed, never killed;
+  a thimble of air hides left of it); the cannon is avoided with a
+  wide arc and a second tank waits under its rock; the spiking tunnel
+  holds another corked grotto; then, met on the way down-right, the
+  octopus-conspirator — beaten, the next element of the crown. Up
+  right to the starfish holding a sign with a wheel: use the wheel;
+  three periodically lifting stone columns close three roads — any
+  road leads to the same place; out of the tunnel, a second
+  wheel-marked grotto opens for later; mind the nets falling from the
+  fishing cutter's wreck — inside its hull the planked hole carries a
+  drawn target, the harpoon shatters the planks; through the hole,
+  up, a few narrow corridors full of spiky residents — and the
+  surface.
+- **KADMAR.** Switches, the lift, the swing to the sphinx's paw; a
+  timed switch opens the sphinx's-mouth tunnel; the whip up onto the
+  platform by the left eye; the axe in the tree-tops; the axe on the
+  sapling by the stone blocks makes a roller, the roller at the
+  rightmost block performs its "strange metamorphosis"; the ninja-
+  cats' ledges; the leopard-conspirator on the last ledge — another
+  fragment; then "Camel Taxi" on the flying carpet to the column,
+  hop the moving stairs, the leaf platforms, four pieces of an owl's
+  shell taken from monkeys; give the whole shell to the owl at the
+  lake and he carries Leon over. (End of chapter.)
+- **KADMAR II.** The pyramid maze: one blower kind drains energy, the
+  other snuffs the candle — and in the dark Leon dies of fear, so
+  light the candle with the match; OK-paintings mark the right road
+  and the chalk marks places visited; the sand machinery is crossed by
+  running the one way the stairs allow; Alt crouches; the whip
+  (Ctrl) on a ring over the chasm; under the statue's sword; the
+  switch starts the old machinery; up along the pyramid's right edge
+  to the statue-lift, stand on its hand, stairs fall from the other
+  hand, mind the pendulum-hammer statue, down and around — done.
+- **RAN.** Pure skill over the archipelago; the birds aim at the
+  balloon's bowl, not at Leon — hide by a rock and when they near,
+  shoot hard up; the vulture-boss fight is fleeing its bombs.
+- **KARA.** Brooms between towers; take the bomb at the first tower;
+  the rat; the dragon that becomes a frog — both must be beaten; the
+  bomb clears the palisade and the ruined tower; the tower's inside
+  ("that one with the column") with its stars; another bomb; the
+  crown piece found; the slalom between spikes rising from floor and
+  ceiling; into the well and turn left at once — land in the side
+  corridor or the magic lift pays for the miss in energy; the rolling
+  balls chased past wall alcoves into the kitchen — hop the pots only
+  when their lids stay down; behind the closed door the magician-
+  coyote, who strikes through walls; the bomb opens the door, "a
+  moment of excitement", and the next element of the crown.
+- **TUNGA (I + II), the last chapter — the item chain.** Neither
+  sub-chapter can be taken at once; the game is walked "here and
+  back". First visit to TUNGA II: take the egg above the entering
+  branch, reach the nail below it by riding the two lower transport
+  birds (their platform exists only mid-flight), and the mirror
+  hidden on the rock reached by leaping from the descending lift —
+  then back to TUNGA I: the pole found and (armed with key 8) used to
+  cross where the water begins; through the village over the fires
+  and rolling logs; up the tree-god's top onto the swinging stone,
+  stone to stone, the log's far edge to the single log, the small
+  platform, the breaking hanging stones to the last hanging branch
+  (which holds), the swing to the static platform, the rope, the
+  jump-only hanging bridge, two swings and the invisible platform —
+  the tell: jump exactly when your platform starts to swing back —
+  the rock bridge, the rope, down, and give the village chief the
+  mirror from TUNGA II: in return, half of an axe. Now everything is
+  simple: walk back left returning objects to the right animals — the
+  signs say to whom — and the way out (marked with a red arrow)
+  opens back onto TUNGA II. Second visit to TUNGA II: the axe's
+  other half lies in the middle cave at the lower-left corner —
+  transport birds again, then the troublesome mice; the bellows-
+  blower waits in the lowest cave; back over the waterfall-less right
+  side, up the birds and nests to the known lift, down the lift and
+  the leap; the panther is easiest blown down; at its sign use the
+  mallet-and-peg as one object — the fountain-lift rises; into the
+  right cave set the whole axe at the marked place: you fall through
+  a secret passage into the final duel.
+- **FINAŁOWY POJEDYNEK — the finish.** A game of tag and hide-and-
+  seek at once, won by catching the chief villain — the thief-
+  chimpanzee (the story's monkey; eGildia saw him plainly as "boss-
+  małpa"). He starts in the lower-right hut of the hanging
+  construction. Trick: while standing inside a hut, use the machete
+  and drop its roof — then the clever chimpanzee cannot hide there
+  again. His next hide is the hut above-left (deal with the snake on
+  the platform on the way), then the next hut up-right; then up onto
+  the sinking platforms and leaping left — the penultimate hide:
+  "potraktuj ją stanowczo" — and up-left, and that is the end of the
+  game: "To już koniec zabawy!" [26].
+
+What the solution does not describe is what the game itself shows
+after the catch — no source transcribes the epilogue. The records
+answer that part: the epilogue's own films and the credits material
+stand in the disc's `PRAWA.IS` / `AUTORZY.IS` and the `screens`
+bundle (`docs/provenance.md`, §"The two original trees"; the level-end
+films law is `docs/gameplay-mechanics.md` §"The end of the level").
 
 ## 5. What modern players report seeing (1996 build, as shipped)
 
@@ -252,14 +408,16 @@ GOG re-released the game on 8 July 2019 for Windows/Linux/macOS [1][12].
   end-to-end from archive.org's text layer — Gambler 12/1996
   (pp. 14–15), Secret Service 1/1997 (p. 28), Reset 1/1997 (p. 31),
   Power Play 8/1997 (p. 129) [5][6][7][11].
-- **Gambler 06/1997 carries a "Poradnik" (a walkthrough)** for Lew
-  Leon, indexed at archiwum.16bit.pl — but only as a page scan, with no
-  text layer to read (its own game-metryka there misnames the developer
-  as "Black Legend", an error of that database). The full text of that
-  guide exists on paper only [21]. ⚔ No online walkthrough is complete:
-  the fullest prose route is eGildia's, the fullest moving route is
-  **Zax37's** let's-play series on YouTube (e.g. "Lew Leon (Leo the
-  Lion) PL — Pierwsze Kroki"), which eGildia embeds as gameplay [8][22].
+- **Walkthroughs.** Exactly one complete written solution exists on the
+  net, verified by search 2026-12-03: `fajnegry.krakow.pl`'s solucja
+  for Lew Leon (a `solucjegier.prv.pl` page) [26]. GRYOnline carries
+  only the cheat sheet [13]; the **Gambler 06/1997 "Poradnik"** is
+  indexed at archiwum.16bit.pl but only as a page scan, with no text
+  layer to read (its own game-metryka there misnames the developer as
+  "Black Legend", an error of that database) [21]. The fullest moving
+  route is **Zax37's** let's-play series on YouTube (e.g. "Lew Leon
+  (Leo the Lion) PL — Pierwsze Kroki"), which eGildia embeds as
+  gameplay [8][22].
 - **Dumps on Internet Archive**: the demo (`swizzle_demu_LEO`, 1996,
   Polish) and the English shareware-sized release
   (`msdos_Leo_the_Lion_1997`, 27 MB zip, with cover scan); DOS
@@ -282,14 +440,20 @@ GOG re-released the game on 8 July 2019 for Windows/Linux/macOS [1][12].
    records this repository carries number twelve level entries
    `.01–.12` across eleven chapter descriptors + `JUNCTION` —
    `docs/provenance.md` is the authority.
-2. **World names.** Web: "Zaria, Lona, Ran, Tunga". Records: ZARIA,
-   ENA, LONA, SADES, KADMAR, KARA, RAN, TUNGA. The web list is
-   incomplete; eGildia's "w Lonie" and the `XXJACK … w Kadmarze`
-   cheat corroborate the records.
+2. **World names — resolved 2026-12-03.** Web: "Zaria, Lona, Ran,
+   Tunga" (a corrupted four-name fragment). The only complete solution
+   heads its chapters exactly as the records do: ZARIA I/II, ENA I/II,
+   LONA, SADES, KADMAR I/II, RAN, KARA, TUNGA I/II [26] — matching
+   `data/original/des/` and every cooked bundle. The eGildia titles
+   (*Pierwsze Kroki* …) are display names inside those chapters. The
+   `XXJACK … w Kadmarze` cheat corroborates the same set [13].
 3. **Crown fragments.** "każdemu kawałek" (Reset, count unstated) vs
-   "8 fragmentów" (Pograne) vs bosses-per-stage ≥ 8 (structure).
-   Unresolvable from the web; the records (boss placements, crown
-   spots) answer, cf. `docs/gameplay-mechanics.md` §"Crowns and
+   "8 fragmentów" (Pograne). The solution marks fragments taken from
+   six named conspirators (ZARIA II's unnamed one, ENA II's owl,
+   LONA's yeti, SADES's octopus, KADMAR's leopard, KARA's magician-
+   coyote) and a final catch of the chimpanzee in the last duel —
+   the count is still not stated. ⚔ The records (boss placements,
+   crown spots) answer: `docs/gameplay-mechanics.md` §"Crowns and
    checkpoints".
 4. **Windows date.** GRYOnline dates a PC/Windows edition 21 Jan 1998;
    no other source carries it — treat as unverified [17].
@@ -344,6 +508,11 @@ GOG re-released the game on 8 July 2019 for Windows/Linux/macOS [1][12].
 25. gog.com/en/game/leo_the_lion; gamesdb.launchbox-app.com/games/
     images/93509-lew-leon; myabandonware.com (Leo the Lion);
     kotaku.com/games/lew-leon; ign.com — store/database stubs.
+26. solucje.fajnegry.krakow.pl/platformowe/leon.htm — the only
+    complete solution found (retrieved and read in full
+    2026-12-03); a solucjegier.prv.pl page, no author named; the
+    per-chapter route quoted above is a faithful condensation, Polish
+    item names kept where the record kinds match.
 
 *Reading notes: MobyGames, Giant Bomb, polski-dubbing fandom and
 dos.games refused direct fetch (bot walls); their text is used only via
