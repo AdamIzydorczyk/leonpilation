@@ -1638,7 +1638,14 @@ fn bake_hud(
     palette: &pal::Palette,
     manifest: &mut Manifest,
 ) -> Result<usize, CookError> {
-    let Some(belt_name) = level_des.get("belka") else { return Ok(0) };
+    // `belka=none` is the authored word for "this level draws no belt":
+    // JUNCTION, the hub between levels, writes exactly that, and the
+    // same keyword already answers for the `animacje=`/`zwierzaki=`
+    // cells in `placement_list_texts`. A name that is that keyword is
+    // not a record to look for.
+    let Some(belt_name) = level_des.get("belka").filter(|name| !name.eq_ignore_ascii_case("none")) else {
+        return Ok(0);
+    };
     let found = find_record(etapy_hd, opts.level, belt_name)
         .map(|r| (etapy_hd, r))
         .or_else(|_| find_record(etapy_cd, opts.level, belt_name).map(|r| (etapy_cd, r)))
@@ -1658,13 +1665,20 @@ fn bake_hud(
     let pal = pal_rgb(palette);
     let mut baked = 0;
     for item in &belt.items {
-        let found = find_record(etapy_cd, opts.level, &item.name)
+        // A belt part whose art the level's own block does not carry is
+        // the CD's hole, said out loud and passed over — the same law as
+        // a film or a title card the data does not hold. RAN.01 is the
+        // level that meets it: its `belka1.des` lays out six parts, and
+        // its `ETAPY` block carries three of them (LIT, GOTOWE, KORONA);
+        // `LITM.SEQ`, `IKOKO.SEQ` and `CROWN.SEQ` are in other levels'
+        // blocks, never in its own. The belt keeps what it has.
+        let Ok(found) = find_record(etapy_cd, opts.level, &item.name)
             .map(|r| (etapy_cd, r))
             .or_else(|_| find_record(etapy_hd, opts.level, &item.name).map(|r| (etapy_hd, r)))
-            .map_err(|_| CookError::Format {
-                what: item.name.clone(),
-                message: "HUD art not found in either ETAPY tree".into(),
-            })?;
+        else {
+            log::warn!("{}'s belt names {} — no such art in either ETAPY tree", opts.level, item.name);
+            continue;
+        };
         let blob = seq::SeqBlob::parse(payload(found.0, &found.1)?)
             .map_err(|e| CookError::Format { what: item.name.clone(), message: e.to_string() })?;
         // Flat strip, one source canvas per frame: HUD art has no
@@ -1763,6 +1777,28 @@ fn bake_sheet(
         rendered.push((r, f));
     }
 
+    // A `.SEQ` whose every element declares no shape rows has no canvas
+    // to draw on. The original holds such records — the `ANIBACK` cells
+    // of the `dymy.des`/`wulkany.des` lists of RAN.01 and SADES.06 name
+    // `EDGE####.SEQ` elements with no rows at all — and no canvas is no
+    // art to draw: it is an art hole, and every caller already answers an
+    // art hole by passing that state over. Writing a zero-height PNG for
+    // it would only put a file nothing can decode into the bundle.
+    //
+    // NOT the same case as a frame that declares rows and paints none of
+    // them (`LINA.SEQ` of ENA2, `FAKE.SEQ` of KADMAR2: every row is a
+    // full-width gap). There the geometry — width, height, anchor — is
+    // real, so the sheet bakes as a transparent canvas and the object
+    // naming it stays in the level: dropping those would take climbable
+    // ropes and light holders out of two levels to say what a
+    // transparent picture already says.
+    if canvas_w == 0 || height == 0 {
+        return Err(CookError::Format {
+            what: format!("{leaf}/{stem}.seq"),
+            message: "no element declares a shape: no canvas to bake".into(),
+        });
+    }
+
     let mut rgba = vec![0u8; canvas_w * height * 4];
     let mut placed = Vec::with_capacity(rendered.len());
     let mut x_off = 0usize;
@@ -1785,8 +1821,17 @@ fn bake_sheet(
         // from the bottom that holds opaque pixels, +1 — drawing with
         // the feet at the ground line then places the lion exactly on
         // the terrain.
-        let foot_row =
-            (0..r.height).rev().find(|y| (0..r.width).any(|x| r.mask[y * r.width + x] != 0)).unwrap_or(r.height - 1);
+        // A frame that declares no shape rows (`shape_rows <= 0`) renders
+        // to nothing, and a sheet may hold one between frames that do
+        // carry art (only a sheet whose EVERY element is like that has no
+        // canvas — see the rule above). There is no foot line to find in
+        // such a frame; the old reading subtracted from a zero height and
+        // panicked on the first one, which is what stopped RAN.01 and
+        // SADES.06 cooking at all.
+        let foot_row = (0..r.height)
+            .rev()
+            .find(|y| (0..r.width).any(|x| r.mask[y * r.width + x] != 0))
+            .unwrap_or(r.height.saturating_sub(1));
         let anchor_x = f.anchor.map_or(r.width as i32 / 2, |a| a[0]);
         // Water-life frames: the bright-teal ring ellipse the art
         // paints at the pond surface (a palette signature: high G+B,

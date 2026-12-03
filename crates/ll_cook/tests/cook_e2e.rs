@@ -768,3 +768,101 @@ fn the_bundle_carries_the_tune_a_lost_life_plays() {
     // death"). The chapter table that decides it is tested in
     // `pipeline::tests::a_lost_life_plays_its_chapter_s_own_tune_or_the_common_one`.
 }
+
+/// Cook one named level and read its manifest back — the same run, the
+/// same inputs, the same law file, for a level other than ZARIA.01.
+/// `None` is this suite's one skip: the CD's containers are readable
+/// from neither place.
+fn cooked(level: &str) -> Option<(ll_cook::manifest::Manifest, PathBuf)> {
+    let i = inputs()?;
+    let slug = level.to_lowercase().replace('.', "-");
+    let out = std::env::temp_dir().join(format!("leo-cook-test-{slug}"));
+    let _ = std::fs::remove_dir_all(&out);
+    ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
+        data: &i.data,
+        originals: &i.originals,
+        reference: &i.reference,
+        out: &out,
+        level,
+        laws: &bake_laws(),
+    })
+    .ok()?;
+    let dir = out.join(&slug);
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).ok()?;
+    Some((ron::from_str(&text).ok()?, dir))
+}
+
+/// A belt names its interface parts one by one, and the CD is not whole:
+/// RAN.01's `belka1.des` lays out six parts while its `ETAPY` block
+/// carries three of them — `LITM.SEQ`, `IKOKO.SEQ` and `CROWN.SEQ` are
+/// in other levels' blocks, never in its own. A part the level does not
+/// carry is said at `warn` and passed over, the same answer a film or a
+/// title card the data does not hold gets; the belt keeps what the level
+/// has and the level cooks. Before 2026-12-03 that hole ended the cook
+/// with an error, and RAN.01 could not be cooked at all.
+#[test]
+fn a_belt_part_the_level_does_not_carry_is_passed_over() {
+    let Some((m, _dir)) = cooked("RAN.01") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let mut held: Vec<&str> = m.hud.iter().map(|item| item.sheet.as_str()).collect();
+    held.sort_unstable();
+    assert_eq!(held, ["hud_gotowe", "hud_korona", "hud_lit"], "the belt keeps the three parts its own block holds");
+    for absent in ["hud_litm", "hud_ikoko", "hud_crown"] {
+        assert!(!held.contains(&absent), "{absent} is not in RAN.01's block, and the cook invents no art for it");
+    }
+    assert!(
+        m.hud.iter().all(|item| m.sheets.iter().any(|s| s.name == item.sheet)),
+        "every part of a shipped belt names a sheet the bundle carries"
+    );
+    assert!(!m.objects.is_empty(), "and the level it frames is still placed: {} objects", m.objects.len());
+}
+
+/// `JUNCTION` — the hub between levels, which is not a level — is the
+/// record that writes `belka=none`: the authored word for "this level
+/// draws no belt", the same keyword `placement_list_texts` already
+/// answers for the `animacje=`/`zwierzaki=` cells. Reading it as a record
+/// name ended the cook with "none: belt not found in either ETAPY tree".
+/// The hub's records are carried here, so this pin needs no disc.
+#[test]
+fn the_hub_writes_no_belt_and_cooks_without_one() {
+    let Some((m, _dir)) = cooked("JUNCTION") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    assert!(m.hud.is_empty(), "a level that says it has no belt gets no belt");
+    assert_eq!(m.level.name, "JUNCTION", "and the hub cooks under its own authored name");
+}
+
+/// The CD also carries animation cells that declare no shape at all: the
+/// `ANIBACK` cells named by the `dymy.des`/`wulkany.des` lists of
+/// SADES.06 and RAN.01 are `EDGE####.SEQ` elements with zero shape
+/// rows. Such a cell has no canvas to bake, so it is an art hole and the
+/// state naming it is passed over the way every other art hole is — it
+/// is NOT a reason to stop cooking, which is what it was until
+/// 2026-12-03: the foot-line search of a zero-height frame subtracted
+/// and panicked. What every sheet that DOES reach the manifest owes is
+/// pinned here too: it decodes, at the size the manifest states.
+#[test]
+fn an_animation_cell_that_declares_no_shape_is_an_art_hole() {
+    let Some((m, dir)) = cooked("SADES.06") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    assert!(!m.sheets.is_empty(), "SADES.06 has real art to bake");
+    assert!(
+        m.sheets.iter().all(|s| s.size.w > 0 && s.size.h > 0 && !s.frames.is_empty()),
+        "no canvas of no shape reaches a manifest"
+    );
+    for sheet in &m.sheets {
+        let img = image::open(dir.join(&sheet.png))
+            .unwrap_or_else(|e| panic!("{}: the sheet the manifest names decodes: {e}", sheet.name));
+        assert_eq!(
+            (img.width(), img.height()),
+            (sheet.size.w, sheet.size.h),
+            "{}: the size the manifest states is the picture's size",
+            sheet.name
+        );
+    }
+}

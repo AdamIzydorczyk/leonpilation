@@ -18,10 +18,10 @@ crates/ll_cook/src/lib.rs	21	0	0
 crates/ll_cook/src/main.rs	10	4	1
 crates/ll_cook/src/manifest.rs	973	26	4
 crates/ll_cook/src/objects.rs	485	102	28
-crates/ll_cook/src/pipeline.rs	2353	170	32
+crates/ll_cook/src/pipeline.rs	2398	170	32
 crates/ll_cook/src/sha256.rs	127	36	4
 crates/ll_cook/tests/common/mod.rs	100	20	5
-crates/ll_cook/tests/cook_e2e.rs	770	282	32
+crates/ll_cook/tests/cook_e2e.rs	868	282	32
 crates/ll_cook/tests/fixtures_are_slices.rs	92	42	6
 crates/ll_cook/tests/schema.rs	219	109	6
 crates/ll_cook/tests/vendored_records.rs	93	34	7
