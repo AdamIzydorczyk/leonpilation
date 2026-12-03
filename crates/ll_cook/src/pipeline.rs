@@ -1229,6 +1229,7 @@ fn bake_objects(
             let loops = object_loops(&st.lines, &st.directives, frame_count);
             let sound = st.sample.map(|n| (n, object_asks(&st.lines, &st.directives, frame_count)));
             let launch = object_launch(&st.lines, &st.directives, frame_count);
+            let signals = object_gen(&st.lines, &st.directives, frame_count);
             let (frame, mirrored) = timeline
                 .iter()
                 .find(|(i, _, _)| *i != manifest::NO_ART_FRAME)
@@ -1244,6 +1245,7 @@ fn bake_objects(
                 launch,
                 sound,
                 time: st.time,
+                signals,
                 by_x: st.by_x,
                 solid: st.solid.clone(),
                 gate: st.gate.clone(),
@@ -1526,6 +1528,31 @@ fn commanded_launch(directives: &[String]) -> Option<(f32, f32)> {
     }
     let (dx, dy) = rest.split_once(',')?;
     Some((dx.trim().parse().ok()?, dy.trim().parse().ok()?))
+}
+
+/// The `GEN <command>` words one state writes, each with the row that
+/// wrote it — rows numbered the way [`object_atc`] numbers its windows.
+/// The word is the level signalling the engine from inside an animation;
+/// its command is carried verbatim and read by the game, exactly as the
+/// `WAIT …` gate word is carried for the game to answer. The one this
+/// cook found first is ZARIA.02's `[A_DEAD]`: `GEN AC_SHOW_CROWN` on
+/// its first row and `GEN AC_XCHG_LEVEL` on its last. The `.MOV`
+/// parser splits on commas, so the whole `GEN …` phrase is one piece.
+fn object_gen(lines: &FrameLines, directives: &[Vec<String>], frame_count: usize) -> Vec<(usize, String)> {
+    let mut signals = Vec::new();
+    let mut row = 0usize;
+    for (line, words) in lines.iter().zip(directives) {
+        if line.0 != 0 && (line.0 as usize) > frame_count {
+            continue;
+        }
+        for d in words {
+            if d.len() > 4 && d[..4].eq_ignore_ascii_case("GEN ") {
+                signals.push((row, d[4..].trim().to_string()));
+            }
+        }
+        row += 1;
+    }
+    signals
 }
 
 /// One art state of an object script as parsed from its .MOV.
@@ -2322,6 +2349,38 @@ mod tests {
         assert_eq!(object_launch(&rows, &plain, 1), Vec::new());
     }
 
+    /// ZARIA.02's `[A_DEAD]` — the crocodile of `CROCODIL.MOV`, as its
+    /// lines parse: fifteen art rows, the crown word on the first, a
+    /// long picture-hold, and the level-change word on the row after it.
+    /// The word stays on its row — including the rows that draw nothing,
+    /// which are rows the game plays and count in the numbering.
+    #[test]
+    fn the_level_change_word_stays_on_the_row_that_wrote_it() {
+        let mut rows: FrameLines = (1..=15).map(|i| (i, false, 200)).collect();
+        rows.push((0, false, 7000));
+        rows.push((0, false, 100));
+        let mut words: Vec<Vec<String>> = rows.iter().map(|_| vec![]).collect();
+        words[0] = vec!["lock".into(), "smpauto".into(), "GEN AC_SHOW_CROWN".into()];
+        words[16] = vec!["GEN AC_XCHG_LEVEL".into()];
+        assert_eq!(
+            object_gen(&rows, &words, 15),
+            vec![(0, "AC_SHOW_CROWN".into()), (16, "AC_XCHG_LEVEL".into())],
+            "the death's two words keep their rows, holds counted"
+        );
+        // A row the sheet cannot draw is dropped, and its word with it —
+        // the same law as the attack windows: a word on an unplayable
+        // row is a word nobody hears.
+        rows.push((30, false, 200));
+        words.push(vec!["GEN AC_BREAK_NEXT".into()]);
+        assert_eq!(
+            object_gen(&rows, &words, 15),
+            vec![(0, "AC_SHOW_CROWN".into()), (16, "AC_XCHG_LEVEL".into())],
+            "a word on a row the sheet cannot draw goes with the row"
+        );
+        // No word, nothing carried — every other animal's states.
+        assert_eq!(object_gen(&rows, &words.iter().map(|_| vec![]).collect::<Vec<_>>(), 15), Vec::new());
+    }
+
     /// A test state: a named sheet, a timeline of frame indices, and the
     /// one window it arms. Everything else an `ObjectAnim` carries is not
     /// in play here.
@@ -2338,6 +2397,7 @@ mod tests {
             launch: Vec::new(),
             sound: None,
             time: None,
+            signals: Vec::new(),
             by_x: false,
             solid: None,
             gate: None,

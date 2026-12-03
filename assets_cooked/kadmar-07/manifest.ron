@@ -1,5 +1,5 @@
 (
-    format_version: 38,
+    format_version: 39,
     level: (
         name: "KADMAR.07",
         world_size: (
@@ -32552,6 +32552,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN4"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -32845,6 +32848,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (2, "K_GEN3"),
+                        (10, "K_GEN3"),
+                    ],
                     by_x: true,
                     solid: None,
                     physics: Some((
@@ -32998,6 +33005,28 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (32, "K_GEN3"),
+                        (33, "K_GEN3"),
+                        (34, "K_GEN3"),
+                        (35, "K_GEN3"),
+                        (36, "K_GEN3"),
+                        (37, "K_GEN3"),
+                        (38, "K_GEN3"),
+                        (39, "K_GEN3"),
+                        (40, "K_GEN3"),
+                        (41, "K_GEN3"),
+                        (42, "K_GEN3"),
+                        (43, "K_GEN3"),
+                        (44, "K_GEN3"),
+                        (45, "K_GEN3"),
+                        (46, "K_GEN3"),
+                        (48, "K_GEN3"),
+                        (49, "K_GEN3"),
+                        (50, "K_GEN3"),
+                        (51, "K_GEN3"),
+                        (52, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -33154,6 +33183,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (2, "K_GEN3"),
+                        (10, "K_GEN3"),
+                    ],
                     by_x: true,
                     solid: None,
                     physics: Some((
@@ -33307,6 +33340,28 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (32, "K_GEN3"),
+                        (33, "K_GEN3"),
+                        (34, "K_GEN3"),
+                        (35, "K_GEN3"),
+                        (36, "K_GEN3"),
+                        (37, "K_GEN3"),
+                        (38, "K_GEN3"),
+                        (39, "K_GEN3"),
+                        (40, "K_GEN3"),
+                        (41, "K_GEN3"),
+                        (42, "K_GEN3"),
+                        (43, "K_GEN3"),
+                        (44, "K_GEN3"),
+                        (45, "K_GEN3"),
+                        (46, "K_GEN3"),
+                        (48, "K_GEN3"),
+                        (49, "K_GEN3"),
+                        (50, "K_GEN3"),
+                        (51, "K_GEN3"),
+                        (52, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -33463,6 +33518,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (2, "K_GEN3"),
+                        (10, "K_GEN3"),
+                    ],
                     by_x: true,
                     solid: None,
                     physics: Some((
@@ -33616,6 +33675,28 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (32, "K_GEN3"),
+                        (33, "K_GEN3"),
+                        (34, "K_GEN3"),
+                        (35, "K_GEN3"),
+                        (36, "K_GEN3"),
+                        (37, "K_GEN3"),
+                        (38, "K_GEN3"),
+                        (39, "K_GEN3"),
+                        (40, "K_GEN3"),
+                        (41, "K_GEN3"),
+                        (42, "K_GEN3"),
+                        (43, "K_GEN3"),
+                        (44, "K_GEN3"),
+                        (45, "K_GEN3"),
+                        (46, "K_GEN3"),
+                        (48, "K_GEN3"),
+                        (49, "K_GEN3"),
+                        (50, "K_GEN3"),
+                        (51, "K_GEN3"),
+                        (52, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -33772,6 +33853,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (2, "K_GEN3"),
+                        (10, "K_GEN3"),
+                    ],
                     by_x: true,
                     solid: None,
                     physics: Some((
@@ -33925,6 +34010,28 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (32, "K_GEN3"),
+                        (33, "K_GEN3"),
+                        (34, "K_GEN3"),
+                        (35, "K_GEN3"),
+                        (36, "K_GEN3"),
+                        (37, "K_GEN3"),
+                        (38, "K_GEN3"),
+                        (39, "K_GEN3"),
+                        (40, "K_GEN3"),
+                        (41, "K_GEN3"),
+                        (42, "K_GEN3"),
+                        (43, "K_GEN3"),
+                        (44, "K_GEN3"),
+                        (45, "K_GEN3"),
+                        (46, "K_GEN3"),
+                        (48, "K_GEN3"),
+                        (49, "K_GEN3"),
+                        (50, "K_GEN3"),
+                        (51, "K_GEN3"),
+                        (52, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34236,6 +34343,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (2, "K_GEN3"),
+                        (10, "K_GEN3"),
+                    ],
                     by_x: true,
                     solid: None,
                     physics: Some((
@@ -34389,6 +34500,28 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (32, "K_GEN3"),
+                        (33, "K_GEN3"),
+                        (34, "K_GEN3"),
+                        (35, "K_GEN3"),
+                        (36, "K_GEN3"),
+                        (37, "K_GEN3"),
+                        (38, "K_GEN3"),
+                        (39, "K_GEN3"),
+                        (40, "K_GEN3"),
+                        (41, "K_GEN3"),
+                        (42, "K_GEN3"),
+                        (43, "K_GEN3"),
+                        (44, "K_GEN3"),
+                        (45, "K_GEN3"),
+                        (46, "K_GEN3"),
+                        (48, "K_GEN3"),
+                        (49, "K_GEN3"),
+                        (50, "K_GEN3"),
+                        (51, "K_GEN3"),
+                        (52, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34545,6 +34678,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (2, "K_GEN3"),
+                        (10, "K_GEN3"),
+                    ],
                     by_x: true,
                     solid: None,
                     physics: Some((
@@ -34698,6 +34835,28 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (32, "K_GEN3"),
+                        (33, "K_GEN3"),
+                        (34, "K_GEN3"),
+                        (35, "K_GEN3"),
+                        (36, "K_GEN3"),
+                        (37, "K_GEN3"),
+                        (38, "K_GEN3"),
+                        (39, "K_GEN3"),
+                        (40, "K_GEN3"),
+                        (41, "K_GEN3"),
+                        (42, "K_GEN3"),
+                        (43, "K_GEN3"),
+                        (44, "K_GEN3"),
+                        (45, "K_GEN3"),
+                        (46, "K_GEN3"),
+                        (48, "K_GEN3"),
+                        (49, "K_GEN3"),
+                        (50, "K_GEN3"),
+                        (51, "K_GEN3"),
+                        (52, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34854,6 +35013,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (2, "K_GEN3"),
+                        (10, "K_GEN3"),
+                    ],
                     by_x: true,
                     solid: None,
                     physics: Some((
@@ -35007,6 +35170,28 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (32, "K_GEN3"),
+                        (33, "K_GEN3"),
+                        (34, "K_GEN3"),
+                        (35, "K_GEN3"),
+                        (36, "K_GEN3"),
+                        (37, "K_GEN3"),
+                        (38, "K_GEN3"),
+                        (39, "K_GEN3"),
+                        (40, "K_GEN3"),
+                        (41, "K_GEN3"),
+                        (42, "K_GEN3"),
+                        (43, "K_GEN3"),
+                        (44, "K_GEN3"),
+                        (45, "K_GEN3"),
+                        (46, "K_GEN3"),
+                        (48, "K_GEN3"),
+                        (49, "K_GEN3"),
+                        (50, "K_GEN3"),
+                        (51, "K_GEN3"),
+                        (52, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35163,6 +35348,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (2, "K_GEN3"),
+                        (10, "K_GEN3"),
+                    ],
                     by_x: true,
                     solid: None,
                     physics: Some((
@@ -35316,6 +35505,28 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (32, "K_GEN3"),
+                        (33, "K_GEN3"),
+                        (34, "K_GEN3"),
+                        (35, "K_GEN3"),
+                        (36, "K_GEN3"),
+                        (37, "K_GEN3"),
+                        (38, "K_GEN3"),
+                        (39, "K_GEN3"),
+                        (40, "K_GEN3"),
+                        (41, "K_GEN3"),
+                        (42, "K_GEN3"),
+                        (43, "K_GEN3"),
+                        (44, "K_GEN3"),
+                        (45, "K_GEN3"),
+                        (46, "K_GEN3"),
+                        (48, "K_GEN3"),
+                        (49, "K_GEN3"),
+                        (50, "K_GEN3"),
+                        (51, "K_GEN3"),
+                        (52, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35472,6 +35683,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (2, "K_GEN3"),
+                        (10, "K_GEN3"),
+                    ],
                     by_x: true,
                     solid: None,
                     physics: Some((
@@ -35625,6 +35840,28 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (32, "K_GEN3"),
+                        (33, "K_GEN3"),
+                        (34, "K_GEN3"),
+                        (35, "K_GEN3"),
+                        (36, "K_GEN3"),
+                        (37, "K_GEN3"),
+                        (38, "K_GEN3"),
+                        (39, "K_GEN3"),
+                        (40, "K_GEN3"),
+                        (41, "K_GEN3"),
+                        (42, "K_GEN3"),
+                        (43, "K_GEN3"),
+                        (44, "K_GEN3"),
+                        (45, "K_GEN3"),
+                        (46, "K_GEN3"),
+                        (48, "K_GEN3"),
+                        (49, "K_GEN3"),
+                        (50, "K_GEN3"),
+                        (51, "K_GEN3"),
+                        (52, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35781,6 +36018,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (2, "K_GEN3"),
+                        (10, "K_GEN3"),
+                    ],
                     by_x: true,
                     solid: None,
                     physics: Some((
@@ -35934,6 +36175,28 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (32, "K_GEN3"),
+                        (33, "K_GEN3"),
+                        (34, "K_GEN3"),
+                        (35, "K_GEN3"),
+                        (36, "K_GEN3"),
+                        (37, "K_GEN3"),
+                        (38, "K_GEN3"),
+                        (39, "K_GEN3"),
+                        (40, "K_GEN3"),
+                        (41, "K_GEN3"),
+                        (42, "K_GEN3"),
+                        (43, "K_GEN3"),
+                        (44, "K_GEN3"),
+                        (45, "K_GEN3"),
+                        (46, "K_GEN3"),
+                        (48, "K_GEN3"),
+                        (49, "K_GEN3"),
+                        (50, "K_GEN3"),
+                        (51, "K_GEN3"),
+                        (52, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36761,6 +37024,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -36847,6 +37113,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -36933,6 +37202,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -37019,6 +37291,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -37105,6 +37380,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -37191,6 +37469,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -37277,6 +37558,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -37363,6 +37647,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -39792,6 +40079,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (18, "AC_SHOW_CROWN"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -40146,6 +40436,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (3, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -40470,6 +40763,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (3, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -40842,6 +41138,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (12, "K_GEN3"),
+                        (13, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -41120,6 +41420,10 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (12, "K_GEN3"),
+                        (13, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -41430,6 +41734,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (14, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -41733,6 +42040,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (14, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -42976,6 +43286,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (14, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
                     physics: Some((
@@ -43967,6 +44280,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -43996,6 +44312,14 @@
                     atc: [],
                     loops: [],
                     sound: Some((6, [])),
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                        (7, "AC_PLAT_OFF"),
+                        (8, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -44016,6 +44340,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -44065,6 +44392,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -44094,6 +44424,14 @@
                     atc: [],
                     loops: [],
                     sound: Some((6, [])),
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                        (7, "AC_PLAT_OFF"),
+                        (8, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -44162,6 +44500,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -44191,6 +44532,14 @@
                     atc: [],
                     loops: [],
                     sound: Some((6, [])),
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                        (7, "AC_PLAT_OFF"),
+                        (8, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -44260,6 +44609,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -44289,6 +44641,14 @@
                     atc: [],
                     loops: [],
                     sound: Some((6, [])),
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                        (7, "AC_PLAT_OFF"),
+                        (8, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -44357,6 +44717,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -44386,6 +44749,14 @@
                     atc: [],
                     loops: [],
                     sound: Some((6, [])),
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                        (7, "AC_PLAT_OFF"),
+                        (8, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -47063,6 +47434,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -47153,6 +47527,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -47243,6 +47620,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -47333,6 +47713,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -47423,6 +47806,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -47513,6 +47899,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -47603,6 +47992,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -47693,6 +48085,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -47783,6 +48178,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -47873,6 +48271,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -47963,6 +48364,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -48053,6 +48457,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -48143,6 +48550,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -48233,6 +48643,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -48323,6 +48736,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -48413,6 +48829,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -48503,6 +48922,9 @@
                     sound: Some((7, [
                         1,
                     ])),
+                    signals: [
+                        (0, "K_GEN3"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,

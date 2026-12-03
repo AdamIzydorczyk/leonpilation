@@ -16,10 +16,10 @@ crates/ll_cook/src/cook.rs	155	33	13
 crates/ll_cook/src/extract.rs	539	62	18
 crates/ll_cook/src/lib.rs	25	0	0
 crates/ll_cook/src/main.rs	10	4	1
-crates/ll_cook/src/manifest.rs	1123	31	4
+crates/ll_cook/src/manifest.rs	1144	31	4
 crates/ll_cook/src/objects.rs	485	102	28
 crates/ll_cook/src/pictures.rs	70	29	6
-crates/ll_cook/src/pipeline.rs	2437	170	35
+crates/ll_cook/src/pipeline.rs	2497	172	35
 crates/ll_cook/src/screens_def.rs	97	57	11
 crates/ll_cook/src/screens.rs	339	54	23
 crates/ll_cook/src/sha256.rs	127	36	4
@@ -27,7 +27,7 @@ crates/ll_cook/src/unplaced.rs	239	60	13
 crates/ll_cook/tests/common/mod.rs	100	20	5
 crates/ll_cook/tests/cook_e2e.rs	1010	282	32
 crates/ll_cook/tests/fixtures_are_slices.rs	92	42	6
-crates/ll_cook/tests/schema.rs	276	157	6
+crates/ll_cook/tests/schema.rs	281	158	6
 crates/ll_cook/tests/screens_e2e.rs	194	70	7
 crates/ll_cook/tests/vendored_records.rs	93	34	7
 crates/ll_format/src/blk.rs	137	26	9
@@ -54,12 +54,12 @@ crates/ll_game/src/assets.rs	103	25	6
 crates/ll_game/src/combat.rs	1523	258	70
 crates/ll_game/src/config.rs	722	29	7
 crates/ll_game/src/creatures.rs	1399	91	14
-crates/ll_game/src/creatures/tests.rs	1669	93	8
+crates/ll_game/src/creatures/tests.rs	1673	97	8
 crates/ll_game/src/entities.rs	733	59	6
 crates/ll_game/src/films.rs	198	18	3
 crates/ll_game/src/flow.rs	792	52	12
 crates/ll_game/src/follow.rs	426	27	5
-crates/ll_game/src/gadgets.rs	820	55	20
+crates/ll_game/src/gadgets.rs	821	55	20
 crates/ll_game/src/harness.rs	321	118	26
 crates/ll_game/src/inputs.rs	355	69	23
 crates/ll_game/src/items.rs	452	34	8
@@ -72,7 +72,7 @@ crates/ll_game/src/lion.rs	3337	74	29
 crates/ll_game/src/lion/tests.rs	2717	79	16
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/map_memory.rs	169	36	3
-crates/ll_game/src/mechanics.rs	1422	42	8
+crates/ll_game/src/mechanics.rs	1423	43	8
 crates/ll_game/src/menu/art.rs	283	35	7
 crates/ll_game/src/menu/entries.rs	612	39	4
 crates/ll_game/src/menu/laws.rs	412	38	5
@@ -86,7 +86,7 @@ crates/ll_game/src/screens.rs	1694	85	19
 crates/ll_game/src/sound.rs	1573	46	14
 crates/ll_game/src/state.rs	443	17	7
 crates/ll_game/src/terrain.rs	311	23	13
-crates/ll_game/src/thrown.rs	1005	85	20
+crates/ll_game/src/thrown.rs	1006	85	20
 crates/ll_game/src/tunables.rs	860	80	74
 crates/ll_game/src/view.rs	268	36	18
 crates/ll_game/src/world.rs	965	357	40

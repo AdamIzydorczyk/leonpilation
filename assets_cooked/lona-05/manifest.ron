@@ -1,5 +1,5 @@
 (
-    format_version: 38,
+    format_version: 39,
     level: (
         name: "LONA.05",
         world_size: (
@@ -23885,6 +23885,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -23971,6 +23974,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -24057,6 +24063,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -24143,6 +24152,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -32687,6 +32699,14 @@
                     ],
                     contact: Some(8),
                     loops: [],
+                    signals: [
+                        (0, "K_GEN4"),
+                        (1, "K_GEN4"),
+                        (2, "K_GEN4"),
+                        (3, "K_GEN4"),
+                        (4, "K_GEN4"),
+                        (13, "K_GEN4"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -32878,6 +32898,9 @@
                     loops: [
                         (5, 1),
                     ],
+                    signals: [
+                        (2, "K_GEN1"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -33041,6 +33064,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33091,6 +33117,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33141,6 +33170,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33191,6 +33223,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33241,6 +33276,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33291,6 +33329,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33341,6 +33382,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33391,6 +33435,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33441,6 +33488,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33491,6 +33541,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33541,6 +33594,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33591,6 +33647,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33641,6 +33700,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33691,6 +33753,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (9, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -33740,6 +33805,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -33832,6 +33900,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -33855,6 +33926,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -33878,6 +33952,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -33930,6 +34007,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34022,6 +34102,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34045,6 +34128,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34068,6 +34154,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34120,6 +34209,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34212,6 +34304,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34235,6 +34330,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34258,6 +34356,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34310,6 +34411,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34402,6 +34506,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34425,6 +34532,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34448,6 +34558,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34500,6 +34613,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34592,6 +34708,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34615,6 +34734,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34638,6 +34760,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34690,6 +34815,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34782,6 +34910,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34805,6 +34936,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34828,6 +34962,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34880,6 +35017,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34972,6 +35112,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -34995,6 +35138,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35018,6 +35164,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35070,6 +35219,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35162,6 +35314,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35185,6 +35340,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35208,6 +35366,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35260,6 +35421,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35352,6 +35516,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35375,6 +35542,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35398,6 +35568,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35450,6 +35623,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35542,6 +35718,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35565,6 +35744,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35588,6 +35770,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35640,6 +35825,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35732,6 +35920,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35755,6 +35946,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35778,6 +35972,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35830,6 +36027,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35922,6 +36122,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35945,6 +36148,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -35968,6 +36174,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36020,6 +36229,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36112,6 +36324,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36135,6 +36350,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36158,6 +36376,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36210,6 +36431,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36302,6 +36526,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36325,6 +36552,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36348,6 +36578,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36400,6 +36633,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36492,6 +36728,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36515,6 +36754,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36538,6 +36780,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36590,6 +36835,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36682,6 +36930,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36705,6 +36956,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36728,6 +36982,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36780,6 +37037,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36872,6 +37132,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36895,6 +37158,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36918,6 +37184,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -36970,6 +37239,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37062,6 +37334,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37085,6 +37360,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37108,6 +37386,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37160,6 +37441,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37252,6 +37536,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37275,6 +37562,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37298,6 +37588,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37350,6 +37643,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37442,6 +37738,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37465,6 +37764,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37488,6 +37790,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37540,6 +37845,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37632,6 +37940,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37655,6 +37966,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37678,6 +37992,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37730,6 +38047,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37822,6 +38142,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37845,6 +38168,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37868,6 +38194,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -37920,6 +38249,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38012,6 +38344,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38035,6 +38370,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38058,6 +38396,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38110,6 +38451,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38202,6 +38546,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38225,6 +38572,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38248,6 +38598,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38300,6 +38653,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38392,6 +38748,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38415,6 +38774,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38438,6 +38800,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38490,6 +38855,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38582,6 +38950,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38605,6 +38976,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38628,6 +39002,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38680,6 +39057,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38772,6 +39152,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38795,6 +39178,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38818,6 +39204,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38870,6 +39259,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38962,6 +39354,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -38985,6 +39380,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -39008,6 +39406,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -39060,6 +39461,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -39152,6 +39556,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -39175,6 +39582,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -39198,6 +39608,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -39700,6 +40113,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -39729,6 +40145,13 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -39768,6 +40191,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -39797,6 +40223,13 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -39836,6 +40269,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -39865,6 +40301,13 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -39904,6 +40347,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -39933,6 +40379,13 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -39972,6 +40425,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40001,6 +40457,13 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40040,6 +40503,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40069,6 +40535,13 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40108,6 +40581,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40137,6 +40613,13 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40176,6 +40659,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40205,6 +40691,13 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40244,6 +40737,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40273,6 +40769,13 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40312,6 +40815,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40341,6 +40847,13 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40380,6 +40893,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -40409,6 +40925,13 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,

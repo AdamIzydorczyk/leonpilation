@@ -1,5 +1,5 @@
 (
-    format_version: 38,
+    format_version: 39,
     level: (
         name: "ZARIA.02",
         world_size: (
@@ -19750,6 +19750,9 @@
                     sound: Some((14, [
                         0,
                     ])),
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -19828,6 +19831,9 @@
                     sound: Some((14, [
                         0,
                     ])),
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -19906,6 +19912,9 @@
                     sound: Some((14, [
                         0,
                     ])),
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -19984,6 +19993,9 @@
                     sound: Some((14, [
                         0,
                     ])),
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -20062,6 +20074,9 @@
                     sound: Some((14, [
                         0,
                     ])),
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -20651,6 +20666,10 @@
                     sound: Some((31, [
                         0,
                     ])),
+                    signals: [
+                        (0, "AC_SHOW_CROWN"),
+                        (16, "AC_XCHG_LEVEL"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((
@@ -22589,6 +22608,9 @@
                     sound: Some((35, [
                         4,
                     ])),
+                    signals: [
+                        (9, "AC_LEAVE"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((

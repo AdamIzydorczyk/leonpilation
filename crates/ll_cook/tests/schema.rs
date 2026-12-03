@@ -103,6 +103,11 @@ fn sample() -> Manifest {
                 // list, asked from its second row.
                 sound: Some((13, vec![1])),
                 time: None,
+                // The level's `GEN …` word with the row that wrote it:
+                // the schema test is where a field like this is caught
+                // being dropped. ZARIA.02's crocodile writes one on each
+                // end of its `[A_DEAD]`.
+                signals: vec![(0, "AC_SHOW_CROWN".into()), (2, "AC_XCHG_LEVEL".into())],
                 transitions: vec![],
                 physics: None,
             }],

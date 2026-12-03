@@ -1,5 +1,5 @@
 (
-    format_version: 38,
+    format_version: 39,
     level: (
         name: "TUNGA.11",
         world_size: (
@@ -17235,6 +17235,14 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -17254,6 +17262,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -17389,6 +17400,14 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -17408,6 +17427,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -17543,6 +17565,14 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                        (1, "AC_PLAT_OFF"),
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -17562,6 +17592,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,

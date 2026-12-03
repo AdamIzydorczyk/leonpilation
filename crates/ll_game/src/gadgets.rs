@@ -499,6 +499,7 @@ mod tests {
             // The `time=` word is the box's own open-for; these fixtures are
             // about the body. (The schema fixture pins it below.)
             time: None,
+            signals: Vec::new(),
             loops: Vec::new(),
             launch: Vec::new(),
             by_x: false,

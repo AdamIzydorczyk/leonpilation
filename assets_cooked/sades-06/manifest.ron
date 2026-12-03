@@ -1,5 +1,5 @@
 (
-    format_version: 38,
+    format_version: 39,
     level: (
         name: "SADES.06",
         world_size: (
@@ -34786,6 +34786,9 @@
                     sound: Some((39, [
                         0,
                     ])),
+                    signals: [
+                        (0, "AC_SHOW_CROWN"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: Some((

@@ -1,5 +1,5 @@
 (
-    format_version: 38,
+    format_version: 39,
     level: (
         name: "RAN.01",
         world_size: (
@@ -12671,6 +12671,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12746,6 +12749,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12821,6 +12827,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12896,6 +12905,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12971,6 +12983,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13046,6 +13061,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13121,6 +13139,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13196,6 +13217,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13271,6 +13295,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13346,6 +13373,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13421,6 +13451,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (6, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -20244,6 +20277,10 @@
                     sound: Some((11, [
                         0,
                     ])),
+                    signals: [
+                        (3, "K_GEN1"),
+                        (7, "K_GEN1"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -20371,6 +20408,10 @@
                     sound: Some((11, [
                         0,
                     ])),
+                    signals: [
+                        (3, "K_GEN1"),
+                        (7, "K_GEN1"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -20776,6 +20817,10 @@
                     sound: Some((11, [
                         0,
                     ])),
+                    signals: [
+                        (3, "K_GEN1"),
+                        (7, "K_GEN1"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -20954,6 +20999,10 @@
                     sound: Some((11, [
                         0,
                     ])),
+                    signals: [
+                        (3, "K_GEN1"),
+                        (7, "K_GEN1"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -20983,6 +21032,10 @@
                     sound: Some((11, [
                         0,
                     ])),
+                    signals: [
+                        (3, "K_GEN1"),
+                        (7, "K_GEN1"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -21292,6 +21345,10 @@
                     sound: Some((11, [
                         0,
                     ])),
+                    signals: [
+                        (3, "K_GEN1"),
+                        (7, "K_GEN1"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -21419,6 +21476,10 @@
                     sound: Some((11, [
                         0,
                     ])),
+                    signals: [
+                        (3, "K_GEN1"),
+                        (7, "K_GEN1"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -21682,6 +21743,10 @@
                     sound: Some((11, [
                         0,
                     ])),
+                    signals: [
+                        (2, "K_GEN1"),
+                        (8, "K_GEN1"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -21712,6 +21777,10 @@
                     sound: Some((11, [
                         0,
                     ])),
+                    signals: [
+                        (2, "K_GEN1"),
+                        (8, "K_GEN1"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,

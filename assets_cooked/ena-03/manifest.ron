@@ -1,5 +1,5 @@
 (
-    format_version: 38,
+    format_version: 39,
     level: (
         name: "ENA.03",
         world_size: (
@@ -23138,6 +23138,9 @@
                     sound: Some((18, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -23217,6 +23220,9 @@
                     sound: Some((18, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -23296,6 +23302,9 @@
                     sound: Some((18, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -23375,6 +23384,9 @@
                     sound: Some((18, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -23454,6 +23466,9 @@
                     sound: Some((18, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -23533,6 +23548,9 @@
                     sound: Some((18, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -23612,6 +23630,9 @@
                     sound: Some((18, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -23691,6 +23712,9 @@
                     sound: Some((18, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,

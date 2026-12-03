@@ -1,5 +1,5 @@
 (
-    format_version: 38,
+    format_version: 39,
     level: (
         name: "KADMAR2",
         world_size: (
@@ -9334,6 +9334,9 @@
                     sound: Some((20, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -9423,6 +9426,9 @@
                     sound: Some((20, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -9512,6 +9518,9 @@
                     sound: Some((20, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -9601,6 +9610,9 @@
                     sound: Some((20, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -9690,6 +9702,9 @@
                     sound: Some((20, [
                         0,
                     ])),
+                    signals: [
+                        (7, "K_GEN2"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13417,6 +13432,9 @@
                     atc: [],
                     loops: [
                         (1, 0),
+                    ],
+                    signals: [
+                        (0, "AC_PLAT_OFF"),
                     ],
                     by_x: false,
                     solid: None,

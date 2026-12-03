@@ -88,7 +88,16 @@ use serde::{Deserialize, Serialize};
 /// the bundle's `screens/` and is listed under [`Manifest::screens_art`],
 /// and `unclaimed` keeps only what no record names at all. Same bakers,
 /// same PNGs, one carried fact sorted by who asks for it.
-pub const FORMAT_VERSION: u32 = 38;
+/// 39: `ObjectAnim::signals` — the `GEN <command>` words object states write
+/// on their rows, kept beside those rows. `CROCODIL.MOV` of ZARIA.02
+/// (the census, docs/roadmap/v0.3-0.9.md, 2026-12-03) writes
+/// `GEN AC_SHOW_CROWN` on the first row of its `[A_DEAD]` and
+/// `GEN AC_XCHG_LEVEL` on its last: the level telling the engine, from
+/// an animal's own death, to show its crown and to change the level.
+/// The words were already parsed — the parser keeps every row's
+/// directives verbatim — but the object cook read none of them, so no
+/// bundle carried them and no level could end this way.
+pub const FORMAT_VERSION: u32 = 39;
 
 /// How a level runs the engine's generic machines — the law a level authors
 /// about ITSELF (docs/archive/REFACTOR-PLAN.md P4). Until now these were engine
@@ -550,6 +559,18 @@ pub struct ObjectAnim {
     /// reading of this parser had it as.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time: Option<u32>,
+    /// The `GEN <command>` words this state's rows write, as `(row that
+    /// wrote it, the command verbatim)`, in the same row numbers
+    /// [`ObjectAnim::atc`] uses. These are the level sending the engine
+    /// a signal from inside an animation — nothing here is derivable
+    /// from the art or the movement. `CROCODIL.MOV` of ZARIA.02 is the
+    /// record that put this here: its `[A_DEAD]` writes `GEN
+    /// AC_SHOW_CROWN` on its first row (the level's word to draw its
+    /// crown) and `GEN AC_XCHG_LEVEL` on its last — the level's own
+    /// word that beating this animal finishes the level. A state that
+    /// writes no such word carries none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub signals: Vec<(usize, String)>,
     /// `control=BY_X`: locomotion state, animation fed by distance.
     #[serde(default)]
     pub by_x: bool,

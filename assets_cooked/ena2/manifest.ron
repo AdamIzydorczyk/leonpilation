@@ -1,5 +1,5 @@
 (
-    format_version: 38,
+    format_version: 39,
     level: (
         name: "ENA2",
         world_size: (
@@ -11315,6 +11315,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (3, "AC_START"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -11355,6 +11358,10 @@
                     sound: Some((24, [
                         0,
                     ])),
+                    signals: [
+                        (10, "AC_SHOW_CROWN"),
+                        (18, "AC_XCHG_LEVEL"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12179,6 +12186,11 @@
                     sound: Some((21, [
                         3,
                     ])),
+                    signals: [
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12226,6 +12238,11 @@
                     sound: Some((21, [
                         1,
                     ])),
+                    signals: [
+                        (2, "AC_PLAT_OFF"),
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12273,6 +12290,11 @@
                     sound: Some((21, [
                         3,
                     ])),
+                    signals: [
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12320,6 +12342,11 @@
                     sound: Some((21, [
                         2,
                     ])),
+                    signals: [
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12387,6 +12414,11 @@
                     sound: Some((6, [
                         0,
                     ])),
+                    signals: [
+                        (23, "AC_PLAT_OFF"),
+                        (24, "AC_PLAT_OFF"),
+                        (25, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12454,6 +12486,11 @@
                     sound: Some((6, [
                         4,
                     ])),
+                    signals: [
+                        (9, "AC_PLAT_OFF"),
+                        (10, "AC_PLAT_OFF"),
+                        (11, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12521,6 +12558,11 @@
                     sound: Some((6, [
                         0,
                     ])),
+                    signals: [
+                        (23, "AC_PLAT_OFF"),
+                        (24, "AC_PLAT_OFF"),
+                        (25, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12588,6 +12630,11 @@
                     sound: Some((6, [
                         0,
                     ])),
+                    signals: [
+                        (9, "AC_PLAT_OFF"),
+                        (10, "AC_PLAT_OFF"),
+                        (11, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12658,6 +12705,16 @@
                     sound: Some((15, [
                         0,
                     ])),
+                    signals: [
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                        (7, "AC_PLAT_OFF"),
+                        (8, "AC_PLAT_OFF"),
+                        (9, "AC_PLAT_OFF"),
+                        (10, "AC_PLAT_OFF"),
+                        (11, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12730,6 +12787,16 @@
                     sound: Some((15, [
                         0,
                     ])),
+                    signals: [
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                        (7, "AC_PLAT_OFF"),
+                        (8, "AC_PLAT_OFF"),
+                        (9, "AC_PLAT_OFF"),
+                        (10, "AC_PLAT_OFF"),
+                        (11, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12802,6 +12869,16 @@
                     sound: Some((15, [
                         0,
                     ])),
+                    signals: [
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                        (7, "AC_PLAT_OFF"),
+                        (8, "AC_PLAT_OFF"),
+                        (9, "AC_PLAT_OFF"),
+                        (10, "AC_PLAT_OFF"),
+                        (11, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12874,6 +12951,16 @@
                     sound: Some((15, [
                         0,
                     ])),
+                    signals: [
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                        (7, "AC_PLAT_OFF"),
+                        (8, "AC_PLAT_OFF"),
+                        (9, "AC_PLAT_OFF"),
+                        (10, "AC_PLAT_OFF"),
+                        (11, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -12945,6 +13032,16 @@
                     sound: Some((5, [
                         0,
                     ])),
+                    signals: [
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                        (7, "AC_PLAT_OFF"),
+                        (8, "AC_PLAT_OFF"),
+                        (9, "AC_PLAT_OFF"),
+                        (10, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13016,6 +13113,16 @@
                     sound: Some((5, [
                         0,
                     ])),
+                    signals: [
+                        (3, "AC_PLAT_OFF"),
+                        (4, "AC_PLAT_OFF"),
+                        (5, "AC_PLAT_OFF"),
+                        (6, "AC_PLAT_OFF"),
+                        (7, "AC_PLAT_OFF"),
+                        (8, "AC_PLAT_OFF"),
+                        (9, "AC_PLAT_OFF"),
+                        (10, "AC_PLAT_OFF"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13093,6 +13200,9 @@
                     sound: Some((10, [
                         3,
                     ])),
+                    signals: [
+                        (7, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13170,6 +13280,9 @@
                     sound: Some((10, [
                         3,
                     ])),
+                    signals: [
+                        (7, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13247,6 +13360,9 @@
                     sound: Some((10, [
                         3,
                     ])),
+                    signals: [
+                        (7, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13324,6 +13440,9 @@
                     sound: Some((10, [
                         3,
                     ])),
+                    signals: [
+                        (7, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13401,6 +13520,9 @@
                     sound: Some((10, [
                         3,
                     ])),
+                    signals: [
+                        (7, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13478,6 +13600,9 @@
                     sound: Some((10, [
                         3,
                     ])),
+                    signals: [
+                        (7, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13555,6 +13680,9 @@
                     sound: Some((10, [
                         3,
                     ])),
+                    signals: [
+                        (7, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13632,6 +13760,9 @@
                     sound: Some((10, [
                         3,
                     ])),
+                    signals: [
+                        (7, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13761,6 +13892,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (1, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -13890,6 +14024,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (1, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -14019,6 +14156,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (1, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -14148,6 +14288,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (1, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -14277,6 +14420,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (1, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
@@ -14406,6 +14552,9 @@
                     ],
                     atc: [],
                     loops: [],
+                    signals: [
+                        (1, "AC_PLAT_OUT"),
+                    ],
                     by_x: false,
                     solid: None,
                     physics: None,
