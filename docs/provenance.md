@@ -14,7 +14,7 @@ against this line. And the scope this recompile is built for is the
 whole game — all twelve levels (docs/roadmap/) — not one of them.
 DOS. Every original byte this repository reads — the ones it carries
 under `data/original/`, the ones that ride a bundle verbatim, and the
-six it keeps only as a gitignored local copy — is **unmodified**: no
+seven it keeps only as a gitignored local copy — is **unmodified**: no
 re-encoding, no repair, no tool touched it. The hashes are the proof,
 and they are re-computable: compare `sha256sum` over `data/` and
 `assets_cooked/` against this page at any time.
@@ -35,6 +35,61 @@ CD's content:
 
 An input the cook needs from outside this repository is named by
 `$LL_CD`, never by a path into anyone's checkout.
+
+## Every record the containers carry (measured 2026-12-03)
+
+A container is not a file — the file is the **record inside it**. Asked to
+document where every original comes from, the answer has to be at that
+level, so the five containers were walked record by record: `ll-cook dump`
+for the slot tables, and the same name-by-name walk the cook itself does
+for what each record is asked by. 3,095 records, 47,692,773 bytes of
+payload, every one of them in this table.
+
+| Record kind | `ETAPY` (CD) | `ANIMACJE` (CD) | `SOUND` | `hd/ETAPY` | `hd/ANIMACJE` | records | payload bytes |
+|---|---|---|---|---|---|---|---|
+| `.SEQ` — a chain of packed frames (one art element, its own anchors) | 369 · 2,259,593 | 1,287 · 19,416,070 | — | — | — | 1,656 | 21,675,663 |
+| `.PCM` — one indexed bitmap, painted-mask rows | 23 · 15,100,918 | 1 · 54,738 | — | — | — | 24 | 15,155,656 |
+| `.WAV` — RIFF/PCM sample | — | — | 269 · 4,351,834 | — | — | 269 | 4,351,834 |
+| `.MOD` — Amiga module (a tune) | — | — | 22 · 3,089,334 | — | — | 22 | 3,089,334 |
+| `.PCX` — one whole indexed picture, palette in its tail | 62 · 2,662,186 | 3 · 126,654 | — | — | — | 65 | 2,788,840 |
+| `.MOV` — an actor's state machine (text) | — | — | — | — | 777 · 441,351 | 777 | 441,351 |
+| `.DES` — a level descriptor, an animation table, a placement list (text) | — | — | — | 103 · 124,284 | 11 · 837 | 114 | 125,121 |
+| `.PLT` — a level's ground polylines (text) | — | — | — | 10 · 19,070 | — | 10 | 19,070 |
+| `.PAL` — 256 colours, 768 bytes | — | — | — | 20 · 15,360 | 3 · 2,304 | 23 | 17,664 |
+| `.MNU` — a screen of the game's own interface: background, words, buttons, keys | — | — | — | 60 · 12,133 | 6 · 1,669 | 66 | 13,802 |
+| `.GRP` — a group of placed objects, offsets from a header (text) | — | — | — | — | 52 · 10,947 | 52 | 10,947 |
+| `.LST` — a named list (samples, masks) (text) | — | — | — | 4 · 2,177 | — | 4 | 2,177 |
+| `.BLK` — a level's blockades, walls and one-ways (text) | — | — | — | 10 · 1,245 | — | 10 | 1,245 |
+| `.SUF` — a level's ceiling limits (text) | — | — | — | 3 · 69 | — | 3 | 69 |
+| **total** | **454 · 20,022,697** | **1,291 · 19,597,462** | **291 · 7,441,168** | **210 · 174,338** | **849 · 457,108** | **3,095** | **47,692,773** |
+
+Plus what is not inside a container: the fifteen `.IS` films in `CD/LEO/`
+(§Riding a bundle verbatim, §The game's own screens) and the 13 level
+descriptors and 4 index blocks of `LEVELDES` (§The text layer).
+
+### What becomes of each kind here
+
+| Kind | Read as | Where it ends up |
+|---|---|---|
+| `.SEQ`, `.PCM`, `.PCX` | geometry + palette, resolved at cook time | one PNG per element: `layers/`, `sheets/`, `hud/`, `title/`, the unasked art of a level in `unclaimed/`, the game's own screens in `screens/sheets/` |
+| `.WAV` | verbatim | `sounds/` of every level that names it — all 269 are named by at least one level (measured 2026-12-03) |
+| `.MOD` | verbatim | `music/` — 21 of the 22: thirteen level tunes by `muzyka=`, eight per-chapter lost-life tunes by `assets_cooked/bake_laws.ron`, `MAPKA.MOD` and `LOOSER.MOD` by the screens bundle |
+| `.DES`, `.MOV`, `.PLT`, `.BLK`, `.PAL`, `.LST`, `.GRP` | law and text | the level's layers, objects, state timelines, ground, walls, HUD, sound list and palette in its `manifest.ron` — never carried as bytes, always as the numbers they state |
+| `.MNU` | **nothing reads it** | see §The game's own screens: it is the original's own map, options, pause, help and credits screens, and the layout this engine draws today was measured from the pictures instead |
+| `.SUF` | **nothing reads it** | named by `sufity=` in three descriptors (KADMAR, KARA, RAN) and by no other record; the ceilings it holds are not drawn and not collided with |
+
+One `.MOD` is named by nothing at all: `RAN1.MOD` — 4 channels, 2 song
+rows, and the title field of the file is empty (`ll-cook
+--example mod_titles data/SOUND` prints the titles the shipped author
+wrote; 11 of the 22 tunes have no title, and the other 11 are named by a
+law, not by a level). It is not cooked and nothing here guesses what it
+framed. Six descriptor keys are read by nothing either: `maski=`,
+`sufity=`, `demolist=`, `back_rect=`, `lew_rect=` and `intro=`. The last
+of those is worth naming because it looks load-bearing: `intro=` names the
+title card, and the cook finds the card by the chapter stem instead —
+which is the same file for the Polish set this repository carries, and a
+differently-named one (`zaria1a.pcx`, `zaria1g.pcx`) in the English and
+German descriptor sets (§The text layer).
 
 ## The CD containers and boot films (`data/`) — a local copy, not carried
 
@@ -61,14 +116,16 @@ Filling `data/` in is a
 | `CD/LEO/PRAWA.IS` | the rights-notice film (boot chain, no audio at all) | 1,299,947 | `bd33dbf12329904ed3b27a9108b9a610c67dd073dd11d517487e7e43bfbe32e2` | `data/PRAWA.IS` — local copy, gitignored |
 | `CD/LEO/AUTORZY.IS` | the credits film — the authored scroll of names, asked for by the map's `autorzy` corner (2026-12-02) | 2,494,957 | `b14c15773c1ab4180fad297733c774b3654433246f235c778f66a935c23c5942` | `data/AUTORZY.IS` — local copy, gitignored |
 
-The three boot films and the credits film are the one case where the
-**game itself**, not the cook, reads these bytes: they belong to the GAME
-rather than to a level, so no bundle carries them (`ll_game`'s hidden
-`--data` points at them, default `data`). With no local copy a launch
-opens without its boot screens — a documented state, pinned by
-`a_launch_without_boot_screens_opens_on_the_menu` — and `--data <CD>/LEO`
-brings them back; with no credits film the map's `autorzy` corner opens
-the credits as this repository's words instead
+The four boot films and the credits film belong to the GAME rather than to
+a level, so no level bundle carries them: `ll-cook screens` cooks them
+into the bundle the game's own screens have (§The game's own screens), and
+they ride it byte-for-byte like every other film. The launch still reads
+them through its hidden `--data`, default `data` — the engine has not been
+switched to the bundle yet (docs/roadmap/v0.3-0.9.md keeps that step). A
+machine with neither opens without its boot screens, which is a documented
+state (`a_launch_without_boot_screens_opens_on_the_menu`), and `--data
+<CD>/LEO` brings them back; with no credits film the map's `autorzy`
+corner opens the credits as this repository's words instead
 (`a_corner_of_a_screen_opens_it_and_keeps_the_map`).
 
 ## Riding a bundle verbatim — the chapter films
@@ -113,6 +170,90 @@ Nothing here fills that gap: it is the shipped game's hole, not a missing
 input, and the game frames those two levels with nothing, as the original
 does.
 
+## The game's own screens, and what no level names (measured 2026-12-03)
+
+Asked to "cook EVERY asset in game, used and non used, include menu", the
+walk above was followed by a second one over what the cook did *not*
+carry. Two answers, and they are different enough to be two features:
+
+```sh
+cargo run -q -p ll_cook -- screens --data data --reference "$LL_CD" --out assets_cooked
+```
+
+```text
+cooked assets_cooked/screens (sheets=46 tunes=2 films=4 authored=1)
+```
+
+### The screens bundle — media that belongs to no level
+
+| Here | The original it is | Size (bytes) | What the original calls it |
+|---|---|---|---|
+| `assets_cooked/screens/sheets/` — 46 PNGs | `CD/LEO/ANIMACJE` block `MENU`: 39 records, 307,060 B (35 `.SEQ`, 3 `.PCX`, 1 `.PCM`) — the island backdrop, the corner words, the chapter arrows `LEVEL01…11`, the option plate and its words, the pointer | | the map, the options, the continue, the quit and the calibration screens |
+| the same 7 of those sheets | `CD/LEO/ETAPY` block `CHEATS`: 7 `.PCX`, 310,342 B — `TOMEK`, `DOC`, `BALTI`, `ADACHO`, `CYBERIUS`, `SCORPIK`, `TEPE` | | the block's own name; the records are the people the game's credits name |
+| `assets_cooked/screens/music/mapka.mod`, `…/looser.mod` | `CD/LEO/SOUND` → `MAPKA.MOD` (177,350 B), `LOOSER.MOD` (61,214 B) | | no level's `muzyka=` names either; the map and the loser screen do |
+| `assets_cooked/screens/films/{logo,prawa,intro_p,autorzy}.is` | `CD/LEO/{LOGO,PRAWA,INTRO_P,AUTORZY}.IS`, byte-for-byte | | in the order a launch walks them, then the credits |
+| `assets_cooked/screens/authored/wszystkie-poziomy.png` | nothing: this repository drew it | | listed by the manifest with its SHA-256, never rewritten by the cook |
+
+The palettes of that block were measured rather than assumed, because the
+engine has always drawn the map with `BACK.PCX`'s own palette tail and the
+HD twin carries that palette as a record of its own: `hd/ANIMACJE/MENU`
+holds 9 records — `BACK.PAL`, `OPTIONS.PAL`, `CONTINUE.PAL` and six `.MNU`
+— and **`BACK.PAL` is byte-identical to `BACK.PCX`'s 768-byte tail**, as
+`OPTIONS.PAL` is to `OPTIONS.PCX` and `CONTINUE.PAL` to `CONTINUE.PCX`.
+The same check over the seven portraits: each `CHEATS/<NAME>.PAL` is
+byte-identical to that portrait's own tail. So the cook's rule — a whole
+picture carries its own colours, a cut-out piece is drawn with its block's
+— is the original's palette, verified on 2026-12-03.
+
+### The `.MNU` records — the original's own screen definitions
+
+Those six records, and the 60 in the level blocks, are not pictures: they
+are screens. `hd/ANIMACJE/MENU/GLOWNE.MNU` is the map —
+`background=back.pcx`, `mask=mask.pcm`, `palette=back.pal`,
+`cursor=mouse.seq`, `default=100,60`, then one `arrow=0,0,LEVEL0n.SEQ,n`
+per chapter. `OPCJE.MNU` is the options form, with its plate
+(`static=0,0,opcjebk.seq`), its two slider tracks
+(`_music_vol=199,81,scroll.seq,70`), its buttons and its keys (`key=27,0`
+is Esc). Each level block carries `PAUZA.MNU` (`anime=0,0,pauza.seq,2`),
+`DOMENU.MNU` (a `powrot.seq` plate with `tak`/`nie` on `T`/`N`/Esc) and
+its own `POMOC1…3.MNU` help pages, which name the `POMOC##` words, the
+`ANIM0x` frames and the `NEXT`/`PREV` arrows; `hd/ETAPY/CHEATS` carries one
+`CHEAT0n.MNU` per portrait (`background=doc.pcx palette=doc.pal key=0,0` —
+a screen that shows one person and answers any key).
+
+**Nothing here reads them.** `ll_format` has no `.MNU` reader, and the
+menu's geometry, labels and keys are this engine's own measurements of the
+pictures (`crates/ll_game/src/menu/laws.rs`), which is why the map looks
+like the original's without being driven by the records that say so. The
+picture half of that debt is closed and pinned: every picture that every
+level's own `.MNU` screens name stands in that level's bundle (measured
+over all thirteen blocks, 2026-12-03; pinned for the shipped level by
+`the_level_carries_every_picture_its_own_screens_name`). Reading the
+screens themselves is a roadmap item, not a claim made here.
+
+### `unclaimed/` — a level's art that its own records never ask for
+
+The level blocks hold **1,147 picture records that no descriptor, script or
+placement list names by**: the interface art every chapter block repeats
+inside itself — `PAUZA`, `TAK`, `NIE`, `POWROT`, `NEXT`, `PREV`, `MOUSE`,
+the `POMOC00…44` help words, the `ANIM00…05` frames, the `BACK.PCX` island
+(287 records, 2.29 MB) — plus 841 records of animal, projectile and pickup
+art those particular levels never place (9.53 MB), plus KADMAR2's
+`M11…M42.PCX` pictures (19 records, 354 KB).
+
+Most of that is already in the bundle under a name the class asks by: a
+level places `KAMIEN` and its art is `K1.SEQ`, so the bundle's `sheets/`
+already holds `kamien_k1`. The new pass takes what no such name stands for
+— 390 sheets across the thirteen bundles — and bakes it into
+`unclaimed/<leaf>_<stem>.png`, listed in `manifest.unclaimed`. Separate
+from `sheets` on purpose: "a record names this" and "nothing names this"
+are different facts, and that difference is what a later version reads.
+Nothing looks them up yet; carrying them is the point.
+
+The original keeps the interface art **inside every level** rather than in
+one shared archive, so every bundle carries its own copy of `PAUZA` and the
+rest. That is the shipped data's shape, and the bundles follow it.
+
 ## What the cook reads, and from where
 
 The three tables above ARE the input inventory; this is only the map from
@@ -123,15 +264,18 @@ the cook's flags to them, because the order is a decision:
 | the CD's `ETAPY`, `ANIMACJE`, the boot films | `--data` | `data/` — carried |
 | the level's descriptor, the level's `.PLT`/`.PAL`/`.MOV`/`.DES` text layer | `--originals` (default `data/original`) | carried (J2a), read FIRST |
 | the same text layer as it ships, `LEVELDES`, the other chapters' films, `SOUND` | `--reference` | the disc copy, only when something above is not carried |
+| the screens bundle's inputs: `ANIMACJE`/`MENU`, `ETAPY`/`CHEATS`, `SOUND`, the four films | `ll-cook screens --data … --reference …` | the same two roots, in the same order |
 
 Reading the carried records first is what makes a bare clone able to
-cook: measured 2026-12-01, `ll-cook cook --data data --out /tmp/x
---level ZARIA.01` with no `--reference` at all writes the same 122 art,
-sound and manifest-record files as `assets_cooked/zaria-01`, every one
-of them byte-identical; the manifest differs only in its `films:` list,
-which is empty because the films are the one input this repository does
-not carry as *input* (they ride bundles, and a cook with no disc says
-so: `carries no film ZARIA1.IS`).
+cook: re-measured 2026-12-03, `ll-cook cook --data data --out /tmp/x
+--level ZARIA.01` with no `--reference` at all writes the same 145 art,
+sound and manifest-record files as `assets_cooked/zaria-01` — every file
+but the `films/` a disc carries — every one of them byte-identical; the
+manifest differs only in its `films:` list, which is empty because the
+films are the one input this repository does not carry as *input* (they
+ride bundles, and a cook with no disc says so: `carries no film
+ZARIA1.IS`). The screens cook asks the same three inputs and answers the
+same way: its four films are the one part a bare clone cannot write.
 
 That identity is what "the cook's output is reproducible from `data/`"
 means in this project: the same bytes in, the same bytes out. `accept.sh
@@ -245,7 +389,7 @@ was deliberately **not** sliced, and why:
 If the question at the end of this page is answered "not carriable", these
 four are the shape the pins that still ask for the disc move to.
 
-## Repository-authored art (`art/`)
+## Repository-authored art (`assets_cooked/screens/authored/`)
 
 One picture in this repository is not the original's: the OPCJE screen's
 fifth-row label. The form spells four labels and the engine's row has no
@@ -253,10 +397,15 @@ record to ask, and the asked-for word for it — every chapter standing at
 once — has artwork the human supplied (2026-12-02). The word they
 supplied the same day again ("use this") is the one carried: all white
 removed to a transparent background and the letters sized to the row's
-own lettering. It is `art/authored/wszystkie-poziomy.png` (151×21,
-SHA-256 `4da26b8d25189160f0f4d2eeaab1af7afea4fb285f98182b3708a073e732755f`),
-read at launch through `menu::AUTHORED_LABELS`; where it is not, that row
-speaks with the sheet's words like every other missing picture. The size
+own lettering. It is `assets_cooked/screens/authored/wszystkie-poziomy.png`
+(151×21, SHA-256 `4da26b8d25189160f0f4d2eeaab1af7afea4fb285f98182b3708a073e732755f`),
+listed by that bundle's manifest (`authored:`, with its hash) and read at
+launch through `menu::AUTHORED_LABELS`; where it is not, that row speaks
+with the sheet's words like every other missing picture. It moved into the
+bundle on 2026-12-03 at the owner's ask ("authored images should be also
+in assets_cooked not in art") — the game reaches every other picture
+through a manifest, so the one picture this repository drew should not
+need a path rule of its own. The size
 is measured, not guessed: measured from `OPCJEBK.SEQ` the same day, the
 form's own labels stand 18 rows tall with an 11-row x-height, and this
 label is sized just past that (12 rows of x-height in a 21-row band),
@@ -276,21 +425,35 @@ history", 2026-12-02, `git filter-branch` over the range that carried
 it); nothing else under `art/` exists, and nothing here comes from the
 disc.
 
-## The open question a human owns — redistribution
+## Where the bytes are carried — answered, and what is still open
 
-This repository carries verbatim binaries from a 1996 commercial
-release, on the record that *Lew Leon* has been distributed on digital
-storefronts (GOG describes it as available there) and is widely reported
-abandonware — but no licence text granting the right to redistribute
-these binaries in source control has been found, and none is invented
-here. The project's owner should decide the redistribution status —
-ideally by asking Longsoft's successors — before this repository is made
-public with these binaries in it. If the answer is “not carriable”, the
-shape to move to is already decided: the hashes and this page stay, the
-bytes that cannot be carried leave — `data/original/` and the films
-riding a bundle included, which is the expensive part and worth knowing
-before the question is asked, not after — the full originals stay
-outside, named by `$LL_CD`, and the pins that read them move to
-byte-slice fixtures: verbatim slices with their file, offset and length
-recorded, the same rule as everything here, a few KB instead of a few
-MB.
+**Answered 2026-12-03.** Asked where the cooked bundles should live —
+kept in Git, moved to git-lfs, or shipped as a fetched asset package — the
+owner chose **kept in Git**: no LFS, no package, no fetch step
+("i think that is better way to keep assets in repository than in repo
+catalog, mayby as some package?" was the question; "keep as-is" was the
+answer). The consequences are recorded where they bind: the tree ceiling in
+`scripts/size-budget.tsv` moved from 20 MiB to 40 MiB because
+`screens/films/intro_p.is` is 36,502,850 bytes and is the first blob past
+the old line, and the whole game's media — 13 level bundles and the
+screens bundle — is in every clone. The size is measured and printed by
+`scripts/size.sh check`, and the numbers are restated in
+docs/JOURNAL.md rather than kept here, because this page is about where a
+byte came from, not about how heavy it is.
+
+**Still the owner's to answer: redistribution.** This repository carries
+verbatim binaries from a 1996 commercial release, on the record that *Lew
+Leon* has been distributed on digital storefronts (GOG describes it as
+available there) and is widely reported abandonware — but no licence text
+granting the right to redistribute these binaries in source control has
+been found, and none is invented here. The project's owner should decide
+the redistribution status — ideally by asking Longsoft's successors —
+before this repository is made public with these binaries in it. If the
+answer is “not carriable”, the shape to move to is already decided: the
+hashes and this page stay, the bytes that cannot be carried leave —
+`data/original/` and the films riding a bundle included, which is the
+expensive part and worth knowing before the question is asked, not after —
+the full originals stay outside, named by `$LL_CD`, and the pins that read
+them move to byte-slice fixtures: verbatim slices with their file, offset
+and length recorded, the same rule as everything here, a few KB instead of
+a few MB.

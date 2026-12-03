@@ -8,6 +8,11 @@
 //
 // `name` is the level's own word, the name `ll-cook --level ZARIA.01`
 // takes; `slug` is this directory's name, what `--level` picks by.
+// A bundle under `assets_cooked/` that is NOT a level — `screens/`, the
+// game's own map, options and credits media — is not listed here and
+// never will be: this file is what a level select offers, and a run
+// reaches that bundle another way when the day comes
+// (docs/roadmap/v0.3-0.9.md §Every asset, cooked).
 Catalog(
     default: "zaria-01",
     levels: [

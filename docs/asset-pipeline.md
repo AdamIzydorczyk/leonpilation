@@ -84,25 +84,29 @@ missing record is named by block and record.
 
 ### Every level, in one run
 
-Twelve levels are cooked and staged in `assets_cooked/`. The recipe is
-the command above in a loop over the authored keys — the words each
+Twelve levels and the hub between them are cooked and staged in
+`assets_cooked/`, with the one bundle that belongs to no level. The recipe
+is the command above in a loop over the authored keys — the words each
 level answers to, which are the `dir=` line of its record in
 `data/original/des/`, spelled as its `ETAPY` block spells them:
 
 ```sh
 for level in ZARIA.01 ZARIA.02 ENA.03 ENA2 LONA.05 SADES.06 KADMAR.07 \
-             KADMAR2 KARA.07 RAN.01 TUNGA.11 TUNGA2.12; do
+             KADMAR2 KARA.07 RAN.01 TUNGA.11 TUNGA2.12 JUNCTION; do
     cargo run -q -p ll_cook -- cook \
         --data data --reference "$LL_CD" --out assets_cooked --level "$level"
 done
+cargo run -q -p ll_cook -- screens \
+    --data data --reference "$LL_CD" --out assets_cooked
 ```
 
 On a clone there is no local `data/`, so the same loop runs with
 `--data "$LL_CD/LEO"` — the one order §Cook a level and
 §Input trees reference keep, and the same one `scripts/accept.sh` uses.
 
-All twelve finish. Two of them speak on the way, and what they say is a
-gap in the original media, not a bug to route around here:
+All thirteen targets finish, and the screens cook with them. Two of the
+levels speak on the way, and what they say is a gap in the original media,
+not a bug to route around here:
 
 - `RAN.01's belt names litm.seq — no such art in either ETAPY tree`,
   and the same for `ikoko.seq` and `crown.seq`: RAN.01 is the one level
@@ -117,8 +121,13 @@ gap in the original media, not a bug to route around here:
   among them.
 
 Both are `warn`, which is the level's own state being said rather than
-invented; and both make `scripts/accept.sh` refuse those three levels,
-because its clean-cook half is exact. That is the harness working.
+invented. Neither level has an accept recipe yet — `scripts/recipes/`
+carries zaria-01 and zaria-02, and adding a level's recipe is part of
+accepting it — but the moment one is written, its clean-cook half refuses
+these three until the data's own answer is accepted (a belt with three
+parts, a level that ends without a cutscene). That is the harness working,
+and it is why those levels' acceptance starts from what the records say
+rather than from inventing the missing bytes.
 
 A staged bundle is not a playable level. `assets_cooked/levels.ron` is
 what says which levels the game has (`crates/ll_game/src/levels.rs`),
@@ -126,9 +135,9 @@ and `docs/roadmap/v0.3-0.9.md` keeps acceptance per level — clean cook, a
 `--script` route, window-verified feel — before a level is listed. The
 staged trees are the data half of that bar, carried ahead for the
 versions that ask for it. The hub between levels, `JUNCTION`, is not a
-level (same roadmap) and no flow in the engine reaches it, so its
-records are carried here and cook on demand but its bundle is not
-staged.
+level (same roadmap) and no flow in the engine reaches it, so it is cooked
+and staged — every record the shipped data carries is carried here — and
+stays out of `levels.ron`, which names accepted levels and nothing else.
 
 ## Inspect the original data first
 
@@ -255,6 +264,7 @@ stderr, exit 1.
 | `cook` | `--data DIR [--originals DIR] [--reference DIR] --out DIR [--level KEY] [--bake-laws FILE]` | Bakes one level bundle (PNG + RON manifest). `--originals` defaults to `data/original` — the text layer this repository carries (see the input trees below). `--reference` is the original tree, asked only for what those records do not carry; omitting it means no disc, and what is then missing is each input's own announced fallback (a film is a warn, a level with no record here is a stop). `--level` defaults to `ZARIA.01`; `--bake-laws` defaults to `assets_cooked/bake_laws.ron`. Prints the summary line described above. |
 | `extract` | `--container FILE [--out DIR]` | Writes every named record of an llrs container into its own file under `--out` (default `data/original`): `.DES` records to `des/`, everything else to `records/`. Payloads are copied byte-for-byte — no re-encoding. Also writes `MANIFEST.ron`: the container's path, size and SHA-256, and for each record its original key, its file here, its length, and a one-line reading of what it is (a level descriptor by its `dir=`, a nested index block by the records it names). This is how the record-level inputs are vendored. |
 | `extract --slice` | `--container FILE --out DIR --slice RECORD=OUT…` | One record instead of every record, for a test fixture: `RECORD` may be a top-level name or a path through index blocks (`ZARIA.01/LEW.ZAR/WALK.SEQ`), and `OUT` is the file to write under `--out`. The bytes are the record verbatim. `FIXTURES.ron` beside them records the container's SHA-256 and, per slice, the record path, its absolute offset and length in the original, the slice's own SHA-256 and what it is; a second call merges by container and output path, never erasing another original's entries. `crates/ll_cook/tests/fixtures_are_slices.rs` re-derives every recorded slice from the original when one is on disk, which is what keeps a fixture a slice. |
+| `screens` | `--data DIR [--reference DIR] --out DIR` | Cooks the media that belongs to no level into one bundle, `screens/` (`crates/ll_cook/src/screens.rs`): the `ANIMACJE` block `MENU`'s 39 map records and the `ETAPY` block `CHEATS`' seven portraits as sheets, `MAPKA.MOD` and `LOOSER.MOD` verbatim, the four boot and credits films verbatim, and the manifest's `tunes:`/`films:`/`authored:` sections. No `--level`, no law file: it has no descriptor and needs no chapter's law. `authored/` is the one part of a bundle that is not the cook's output — the pictures this repository drew; they are listed with their SHA-256 and left byte-for-byte. |
 
 ## Input trees reference
 
@@ -383,7 +393,7 @@ ZARIA.01 values:
 | `lew=` | `TLewZaria,Lew.zar,lew.mov,lew.des` | `Class,LeafBlock,Script.MOV,Script.DES`. The leaf table names the hero's art tables in ANIMACJE; the `.MOV` (from the HD ANIMACJE) is the lion's state machine, cooked into timelines + sprite sheets. |
 | `platformy=` | `zaria_a.plt` | The `.PLT` walkability file in the level's HD ETAPY block → ground polylines (`manifest.ground`). |
 | `blokady=` | `zar.blk` | The `.BLK` wall file, records verbatim → `manifest.walls`. Names a file the block does not carry: warn, no walls. |
-| `paleta=` | `zar.pal` | The `.PAL` record — baked into the RGBA PNGs at cook time; the runtime never sees a palette. |
+| `paleta=` | `zar.pal` | The `.PAL` record — baked into the RGBA PNGs at cook time; the level's runtime never sees a palette (the map's art is the one surface that still does — §The pipeline's laws). |
 | `muzyka=` | `zaria.mod` | Names a `.MOD` in the `SOUND` archive; bytes copied verbatim to `music/` → `manifest.music`. |
 | `sample=` | `sample.des` | The level's own sound list, a record in its ETAPY block (KADMAR.07 writes `SAMPLE.LST`). Row order is the index authored `sample=N` placements address; each named file is copied verbatim from `SOUND` to `sounds/` → `manifest.sounds`. |
 | `animacje=`, `zwierzaki=`, `ani_plat=` | `ani3.des,ani2.des,ani1.des` … | The object-placement list files, read in that key order. Each comma slot is a **cell**, `none` counting as one — that cell number is what `plany=` addresses. Placements and region lines come from these files. |
@@ -411,14 +421,15 @@ The list files and the belt are two more DES dialects (`ll_format::des`):
 ## Bundle and manifest reference
 
 A cooked level is one directory of fixed layout (ZARIA.01 as cooked
-today — 167 files):
+today — 148 files):
 
 ```text
 assets_cooked/zaria-01/
-  manifest.ron      the contract (format_version: 35)
+  manifest.ron      the contract (format_version: 36)
   layers/           plan1.png 2240×700, plan2.png 960×600, plan3.png 960×475
   sheets/           sprite-sheet PNGs, keyed by the seq= stem, shared across states
   hud/              the authored belt: energia.png, cyfryd.png, tools.png, …
+  unclaimed/        24 PNGs — the level's own art that nothing in the level asks for
   title/title.png   the level's green card, 320×200, one baked still
   music/            zaria.mod + death.mod — bytes verbatim
   sounds/           27 WAV — bytes verbatim
@@ -440,9 +451,28 @@ art-switch rows, `films` (roles `level_end`/`game_end`), `title`,
 cooked: a level that authors nothing still gets the engine's shipped
 defaults recorded, so what a run runs by is data.
 
+Version 36 added the two halves of "cook what the game holds"
+(2026-12-03, docs/JOURNAL.md):
+
+- `unclaimed:` — picture records the level's own containers carry and
+  nothing in the level names by, baked by the same packers into the same
+  PNG form and listed in their own section. Separate from `sheets`
+  because "a record names this" and "nothing names this" are different
+  facts, and that difference is exactly what a later version reads.
+  Nothing looks them up yet; carrying them is the point.
+- `tunes:` and the `boot`/`credits` film roles — media of no level, in
+  the second kind of bundle: `screens/` (`crates/ll_cook/src/screens.rs`),
+  which has no descriptor, no world and no `gameplay`, and names itself
+  `SCREENS`. Its `level.name` is a bundle name, not a chapter.
+- `authored:` — the pictures this repository drew itself, listed with
+  their SHA-256 and left byte-for-byte: the one exception to "everything
+  in a bundle is the cook's output", written down because the game
+  reaches them through the manifest like everything else rather than
+  through a path of their own.
+
 Version discipline:
 
-- `pub const FORMAT_VERSION: u32 = 35` lives in `manifest.rs`; the
+- `pub const FORMAT_VERSION: u32 = 36` lives in `manifest.rs`; the
   comment on it records what each version added.
 - **Every addition bumps the version and carries `#[serde(default)]`**,
   so an old bundle still parses with engine defaults.
@@ -556,15 +586,28 @@ against loading the originals at runtime: layers, sheets, the title card
 and the HUD art arrive as PNG with one RON manifest that names them, and
 what the game *plays* at play time — samples, the music module, the
 chapter films — rides the same bundle byte-for-byte. `ll_game` opens
-bundles. It does not open `ETAPY`, `ANIMACJE`, `SOUND` or `LEVELDES`;
-`data/` (the local copy of the CD's containers) and `data/original/` (the
-records and HD twins carried here) are inputs to `ll-cook` and to the
-format tests, and nothing else reads them. One exception, deliberate and
-pinned: the three boot films — `LOGO.IS`, `INTRO_P.IS`, `PRAWA.IS` —
-belong to the GAME rather than to a level, so no bundle carries them and
-the launch reads them through its hidden `--data`. A machine without them
-opens on the menu unframed, which is a documented state
-(`a_launch_without_boot_screens_opens_on_the_menu`), not a failure.
+bundles. It does not open `ETAPY`, `SOUND` or `LEVELDES`; `data/` (the
+local copy of the CD's containers) and `data/original/` (the records and
+HD twins carried here) are inputs to `ll-cook` and to the format tests.
+
+Two readings are still on the old side of that line, both the map's and
+both known (measured 2026-12-03, and the step to close them is
+docs/roadmap/v0.3-0.9.md):
+
+- the map's art: `menu::read_art` opens `<data>/ANIMACJE`, finds the
+  `MENU` block, and decodes its `.SEQ` words and arrows and its
+  `.PCX` plates at play time. `assets_cooked/screens/sheets/` carries
+  exactly those 46 pictures, packed and palette-resolved, and nothing
+  reads them yet;
+- the launch's films: `LOGO.IS`, `PRAWA.IS`, `INTRO_P.IS` and the
+  credits' `AUTORZY.IS` are read through the hidden `--data`. They now
+  ride the screens bundle like every other film, so the bundle is the
+  one copy this repository carries; the launch reading raw is what is left.
+
+A machine without either is not a failure: a menu without its records
+draws its fallback labels, and a launch without its boot screens opens
+unframed (`a_launch_without_boot_screens_opens_on_the_menu`). Both are
+documented states, pinned as such.
 
 Every byte in a bundle traces to one named original record — an `ETAPY` or
 `ANIMACJE` block and record, a `LEVELDES` record, the `.IS` at a path on
@@ -585,7 +628,12 @@ engine work.
 ## The pipeline's laws
 
 - **Cook once, ship PNG + RON.** Legacy palettes are baked into RGBA at
-  cook time; the runtime never sees a palette. The manifest is the only
+  cook time; the runtime never sees a palette — for anything drawn from a
+  bundle. The one surface still decoded from a legacy container at play
+  time is the map's art (`menu::read_art` reads `<data>/ANIMACJE` and
+  resolves `MENU`'s colours with `BACK.PCX`'s own tail, verified against
+  the `BACK.PAL` record 2026-12-03), and §The shipped form, once names
+  the step that ends it. The manifest is the only
   contract between the cook and the game, which is why it keeps a
   version number and why `assets_cooked/` is never hand-edited.
 - **Verbatim or baked, one line.** A picture is cooked (layers, sheets,
@@ -601,6 +649,11 @@ engine work.
   hold — logs at `warn`. A clean cook has no warn lines; `scripts/accept.sh`
   checks exactly that. A missing film or title card is a warning, not a
   failure: the level still cooks, and the game frames it with nothing.
+  The other side of the same line (`unclaimed.rs`, 2026-12-03): an art
+  hole in a record **nothing asked for** is said at `debug`, not `warn`.
+  The clean-cook law answers a level that was asked for something it does
+  not hold, and nothing asked for the unasked art; letting it shout would
+  make the harness's silence mean something else.
 - **A record that carries nothing is read as carrying nothing** (found by
   cooking every level, 2026-12-03; `pipeline::bake_hud`, `bake_sheet`).
   Three kinds, and each answer is the one the data's own word asks for:

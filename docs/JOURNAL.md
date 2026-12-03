@@ -10,6 +10,84 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — every asset the game holds, cooked; and where every original record lives
+
+The ask (the user, 2026-12-03): "cook EVERY asset in game, used and non
+used, include menu, and levels that are not exists in orginal game, do
+deep dive" and "also all orginal files should be documented where come
+from". The deep dive came first: all five containers walked record by
+record — **3,095 records, 47,692,773 payload bytes**, every kind counted
+and every kind's fate written down (docs/provenance.md §Every record the
+containers carry). Two kinds turned out to be read by nothing, and one of
+them is a finding rather than an omission: the **66 `.MNU` records** are
+the original's own definitions of the map, options, continue, quit,
+calibration, pause and help screens — `background=back.pcx
+palette=back.pal`, one `arrow=0,0,LEVEL0n.SEQ,n` per chapter, sliders at
+`199,81` and `200,101`, buttons bound to `T`/`N`/Esc. This engine's menu
+layout (`menu/laws.rs`) was measured from the pictures instead; it looks
+right without being driven by the records that say so. Also unread: the
+three `.SUF` ceiling records that `sufity=` names in three descriptors,
+six descriptor keys (`maski=`, `sufity=`, `demolist=`, `back_rect=`,
+`lew_rect=`, `intro=` — the last is the title card, which the cook finds
+by chapter stem instead), and one tune, `RAN1.MOD`, named by no record and
+carrying no title of its own. Of the archive's 269 samples **every one**
+is carried by some level, and 21 of its 22 tunes are; `RAN1.MOD` is the
+single exception.
+
+Then the gaps were carried. A level's own blocks hold **1,147 picture
+records that nothing in the level names by** — the interface art every
+chapter repeats inside itself (`PAUZA`, `TAK`, `NIE`, `POWROT`, `NEXT`,
+`MOUSE`, the `POMOC00…44` help words, the `ANIM0x` frames, the `BACK.PCX`
+island), and the animals, projectiles and pickups those particular levels
+never place. Most already stand in the bundle under the name the class
+asks by, and the pass that carries the rest is `unclaimed.rs`: **390
+sheets** across thirteen bundles, listed in `manifest.unclaimed` because
+"a record names this" and "nothing names this" are different facts. A new
+kind of bundle came with it — `ll-cook screens`, `assets_cooked/screens/`:
+the map's 39 `ANIMACJE/MENU` records, the seven `ETAPY/CHEATS` portraits,
+the two tunes no `muzyka=` names (`MAPKA.MOD`, `LOOSER.MOD`), and the four
+films of no level, in the order a launch walks them. `FORMAT_VERSION` 35 →
+36 for `unclaimed:`, `tunes:`, `authored:` and the `boot`/`credits` film
+roles.
+
+Two things this sitting measured rather than assumed, both about colours,
+because the map has always been drawn with `BACK.PCX`'s own palette tail
+and the claim needed testing: `hd/ANIMACJE/MENU/BACK.PAL` — the palette the
+original's own `GLOWNE.MNU` names — is **byte-identical to that PCX's
+768-byte tail**, as `OPTIONS.PAL` and `CONTINUE.PAL` are to their plates, and
+each of the seven portraits' `.PAL` to its own picture. The engine's
+reading was right, and it is now a verified fact instead of a plausible
+one. The same walk checked that every picture every level's own `.MNU`
+screens name stands in that level's bundle — all thirteen blocks — and one
+test pins it for the shipped level. The hub `JUNCTION` is now cooked and
+staged too: every record the shipped data carries is carried here.
+
+Asked where the cooked bundles should live — kept in Git, git-lfs, or an
+asset package fetched at build time — the owner chose **kept in Git**
+("keep as-is"). The trigger `scripts/size.sh` had recorded arrived and was
+answered as its law asks, by a decision in a commit: `screens/films/intro_p.is`
+is 36,502,850 bytes, so the tree ceiling moved from 20 MiB to 40 MiB, and
+the reason is written into the script. The licence question that page also
+carries stays the owner's: no right to redistribute the 1996 binaries has
+been found, and none was invented here.
+
+The last box the sitting owed was the authoring of this repository's own
+art ("authored images should be also in assets_cooked not in art, at the
+end do cleanup in history to not keep duplicates of moved files in git
+history"): `art/authored/wszystkie-poziomy.png` moved into the bundle that
+shows it, where the manifest lists it with its SHA-256 and the cook leaves
+it byte-for-byte, and `menu::AUTHORED_LABEL_ROOT` points there. The
+history rewrite that follows leaves no second copy of a moved file behind.
+
+Verified, in this order: the workspace test suite green (460 tests, the
+new pins named above); the thirteen targets cooked clean into a scratch
+tree and diffed against the staged bundles — 0 changed bytes in anything an
+older cook already wrote; `./scripts/golden.sh check` — every anchor ok,
+so the picture is unchanged; a bare-clone cook of ZARIA.01 (no
+`--reference`) writes the same 145 files as the staged bundle,
+byte-identical; `cargo clippy --workspace --all-targets` clean;
+`scripts/size.sh check` within budget under the new ceiling.
+
 ## 2026-12-03 — every level cooked, and what the media itself does not hold
 
 The ask (the user, 2026-12-03): cook all the game's assets, "even that
