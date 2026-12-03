@@ -64,8 +64,9 @@ crates/ll_game/src/lion.rs	3337	74	29
 crates/ll_game/src/lion/tests.rs	2717	79	16
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/mechanics.rs	1422	42	8
-crates/ll_game/src/menu/entries.rs	600	39	4
-crates/ll_game/src/menu.rs	1200	70	14
+crates/ll_game/src/menu/entries.rs	612	39	4
+crates/ll_game/src/menu/laws.rs	218	8	4
+crates/ll_game/src/menu.rs	991	70	14
 crates/ll_game/src/playback.rs	584	29	9
 crates/ll_game/src/powerups.rs	775	61	6
 crates/ll_game/src/present.rs	2118	114	32
@@ -74,7 +75,7 @@ crates/ll_game/src/sound.rs	1573	46	14
 crates/ll_game/src/state.rs	430	17	7
 crates/ll_game/src/terrain.rs	311	23	13
 crates/ll_game/src/thrown.rs	1005	85	20
-crates/ll_game/src/tunables.rs	852	80	74
+crates/ll_game/src/tunables.rs	855	80	74
 crates/ll_game/src/view.rs	268	36	18
 crates/ll_game/src/world.rs	965	357	40
 crates/ll_game/tests/boot_sound.rs	38	24	3

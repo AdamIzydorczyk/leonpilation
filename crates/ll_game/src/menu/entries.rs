@@ -313,6 +313,18 @@ impl Corner {
     }
 }
 
+/// The ask the pointer holds or a click answers: one of the standing
+/// arrows — by its position in the standing list, the same index space
+/// the keyboard's cursor uses — or one corner word. One ask, whichever
+/// of the two inputs named it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ask {
+    Arrow(usize),
+    Corner(usize),
+    /// A row of the options screen, by its index in [`OPTION_ITEMS`].
+    Item(usize),
+}
+
 /// A screen a corner stands over the map: the map's memory is kept
 /// behind it, and its own corner word stands on the screen — the word
 /// that opened it is the word that closes it. The screens stand on the
