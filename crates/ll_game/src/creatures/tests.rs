@@ -1319,6 +1319,64 @@ fn zaria() -> Manifest {
     let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.01 manifest (test needs it)");
     ron::from_str(&text).expect("parse manifest.ron")
 }
+
+/// ZARIA.02 the same way — the census level (docs/roadmap/v0.3-0.9.md
+/// §CENSUS, ZARIA.02): twelve animals named by `ZWIERZ2.DES`, and the
+/// acceptance line requires all twelve alive and shaped as their
+/// records describe.
+fn zaria02() -> Manifest {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
+    ron::from_str(&text).expect("parse manifest.ron")
+}
+
+/// Every animal ZARIA.02 names is placed as an animal, and the three
+/// shapes its records describe are its own: the PARROT `BY_X F=120
+/// T=40 G=0,0` keeps the height it was placed at; the SNAKE
+/// `BY_TIME F=0,0 T=0,0` never leaves its post (the `bounds=x,x` the
+/// record writes); everything else walks its authored strip. The lion
+/// stands far from all of them: nothing here is about aggro, it is
+/// about what each animal IS.
+#[test]
+fn zaria_02_places_twelve_animals_and_every_one_keeps_its_own_shape() {
+    let m = zaria02();
+    let counts = [("CROCODIL", 1), ("SEP", 1), ("LICHA", 2), ("SNAKE", 2), ("PAJAK", 1), ("PARROT", 4), ("NOSOROG", 1)];
+    let total: usize = counts.iter().map(|(_, n)| n).sum();
+    assert_eq!(total, 12, "the census names twelve");
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    let mut seen = 0;
+    for (kind, want) in counts {
+        let placed: Vec<(usize, &PlacedObject)> =
+            m.objects.iter().enumerate().filter(|(_, o)| o.kind == kind).collect();
+        assert_eq!(placed.len(), want, "ZARIA.02's ZWIERZ places {want} {kind}");
+        for (i, o) in placed {
+            assert!(is_actor(o), "the {kind} at ({},{}) is an animal, not a prop", o.pos.x, o.pos.y);
+            let run = o.anims.iter().position(|a| a.state == "A_RUN").expect("the animal has its moving state");
+            let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).expect("its art is baked");
+            let rest = &sheet.frames[creatures::rest_frame(o)];
+            let mut c = Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default())
+                .expect("the animal is placed");
+            let (born_x, born_y) = (c.x, c.y);
+            let lion = (world_h * 10.0, world_h * 10.0); // nowhere near any of them
+            for _ in 0..600 {
+                c.step(PHYS_DT, &terrain, lion, true, world_h);
+                if kind == "PARROT" {
+                    assert!((c.y - born_y).abs() < 0.01, "a G=0 bird keeps the height it was placed at");
+                }
+                if kind == "SNAKE" {
+                    assert_eq!(c.x, born_x, "a sentry does not leave its post");
+                }
+                assert!(
+                    c.x >= c.bounds.0 - 0.01 && c.x <= c.bounds.1 + 0.01,
+                    "{kind} stays inside its authored bounds"
+                );
+            }
+            seen += 1;
+        }
+    }
+    assert_eq!(seen, 12, "every animal the level names was built and run");
+}
 /// The level's own bird, on the level's own ground: beaten on its
 /// perch, it keeps its dying art for the whole way down and comes
 /// down on the path under the perch. The record's rows are the
