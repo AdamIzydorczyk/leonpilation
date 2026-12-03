@@ -1,18 +1,26 @@
 # The accept recipe for ZARIA.02 (scripts/accept.sh), the seam proof of
-# docs/archive/REFACTOR-PLAN.md P6: the level is COOKED and accepted
-# through its data and this recipe only — one catalog entry away from
-# playable, which is deliberately not taken yet (its new animals —
-# snake, crocodile, lichen, parrot — are v0.3's gameplay, and the menu
-# lists only what it can play). Routes run against the bundle this
-# harness cooks ($COOKED_BUNDLE, substituted by the harness); the
-# route walks from the level's OWN spawn (described `pozycja=50,550`)
-# a short way right, nothing the unimplemented animals stand in.
+# docs/archive/REFACTOR-PLAN.md P6: the level is accepted through its
+# data and this recipe only — and since 2026-12-03 that IS the game:
+# the `assets_cooked/levels.ron` entry, the map's second arrow and the
+# chain from ZARIA.01 all stand on it (the flow laws:
+# flow::tests::the_win_chain_starts_the_next_listed_level_on_its_own_card).
+# Routes run against the bundle this harness cooks ($COOKED_BUNDLE,
+# substituted by the harness). The open route walks from the level's
+# OWN spawn (described `pozycja=50,550`) a short way right. The exit
+# route stands at the level's last animal and beats it: this level
+# ends by the word on its crocodile's own last death row,
+# `GEN AC_XCHG_LEVEL` (the census, docs/roadmap/v0.3-0.9.md §CENSUS,
+# ZARIA.02) — a measured run lets go of the window at that word. The
+# route presses the tool key in short chained blows; six land and the
+# lion wears no life doing it, the record's 200-energy boss taken at
+# the blade's own law.
 cook_level="ZARIA.02"
 needs_bundle=1
 log_routes=(
     'zaria-02-open|--mute --assets $COOKED_BUNDLE --spawn 50,550 --steps 300 --script i1,w2'
+    'zaria-02-exit|--mute --assets $COOKED_BUNDLE --spawn 1900,550 --steps 4000 --script w0.6,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,x0.5,i12'
 )
 shot_routes=(
     'zaria-02-rest|--mute --assets $COOKED_BUNDLE'
 )
-feel_cmd="cargo run -q -p ll_game -- --assets <the cooked zaria-02>  # walk it; the new animals wait for v0.3"
+feel_cmd="cargo run -q -p ll_game -- --level zaria-02  # play it; the map's second arrow; the crocodile ends the level by its own word"
