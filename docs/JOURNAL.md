@@ -3205,3 +3205,34 @@ the docs' counts now separate `screens_art=` from `unclaimed=`, and
 halves of the split: the interface art under `screens_art`, never
 doubled, and every name a screen line claims kept out of `unclaimed`).
 `docs/provenance.md` §`unclaimed/` and `screens/` is the account.
+
+## 2026-12-03 — v0.2 kept on its branch, and ZARIA.02 opens the next
+
+Asked: "save current state of project in v2 milestone branch, prepare
+plan of implementation zaria 2 level as prompt to second session".
+Verified first, as the cut asks: workspace builds; `cargo test
+--workspace` green (two `opening_flow` windowed tests fail in a full
+parallel run under display contention and pass alone — the one-window
+convention, said here so the next reader re-runs before reading a
+failure); clippy clean; goldens byte-identical; `accept.sh check` green
+for both recipes and the guardrails. Over that state the user said, same
+day: "0.2 is completed" — the human half of the tag bar (CONTRIBUTING.md
+§Version tags: complete AND green-tested AND window-verified) answered by
+the person who plays it. So `v0.2` was **tagged** on `main` at
+`0ab67f3`, the commit its scope ends at, and `milestone/v0.2` was cut
+at that same commit — cut once, never worked on (a tag does not retire
+the preservation line: index.md names where each version's state is
+kept). The ⬅ next marker moves to the v0.3 … v0.9 row, whose first work
+is ZARIA.02.
+
+Measured on the way, for the user's "first glance suggests enemies are
+in wrong positions (eg rihno on start)": the cooked ZARIA.02 bundle
+answers its own record exactly — `ZWIERZ2.DES` names
+`NOSOROG,dummy,nos2.mov,500,650` with `bounds=340,700`, so a
+rhinoceros near the opening is authored by the 1996 record, not a load
+bug. Two facts the v0.3 census must answer stand open: the record names
+twelve animals and the engine reports `creatures alive: 10`, and its
+`GRABOBJ` at (1250,670) warns `unknown art grabobj_konewka — not
+pickable`. The starting prompt for the second session — steps with the
+skills each one loads, the pattern set by v0.2.md §the menu's structure
+— was handed over as the untracked `ZARIA-02-SESSION-PROMPT.md`.
