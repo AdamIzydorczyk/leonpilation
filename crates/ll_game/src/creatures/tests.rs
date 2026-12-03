@@ -376,6 +376,46 @@ fn an_animal_meets_what_it_can_reach_and_throws_at_what_it_cannot() {
     assert!(past_threw, "one step past that line: the body it carries");
 }
 
+/// A bird that FLIES at the height above the lion's head — ZARIA.02's
+/// low-branch parrot at (500,380) over the walkway at 433 — must open
+/// its attack on him. The hit is measured against the lion's whole
+/// picture box (`combat` asks `attack_box` against `lion_body`); an
+/// opening asked only of his feet was smaller than the hit for exactly
+/// that shape, and the bird pressed its body into a lion on the branch
+/// and never let go of a blow — "parrot freezing instead of attacking"
+/// (the user, 2026-12-03). The middle point is the one the notice and
+/// aim laws already use, and a lion two bodies down is still nothing
+/// to it: the strike box says where a blow lands, and nothing wider.
+#[test]
+fn a_bird_flying_over_a_lion_opens_its_attack_on_his_body() {
+    let terrain = flat();
+    let mut obj = bird();
+    obj.pos = PointI32 { x: 500, y: 380 };
+    obj.bounds = Some([440, 580]);
+    // The flying shape: `PARROT.MOV`'s `F 40,0 G 0,0` — no fall, a
+    // height kept by its own record.
+    obj.physics = Some(ObjectPhysics { accel: [120.0, 0.0], cap: [40.0, 0.0], gravity: [0.0, 0.0] });
+
+    let mut over = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the bird is placed");
+    let lion = (over.x, over.y + 55.0); // feet BELOW the strike box, middle inside it
+    assert!(lion.1 > over.attack_box().3, "his feet stand out of its strike box");
+    let mut attacked = false;
+    for _ in 0..300 {
+        over.step(PHYS_DT, &terrain, lion, true, 760.0);
+        attacked |= over.attacking;
+    }
+    assert!(attacked, "the body over his head is inside its reach");
+
+    let mut high = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the bird is placed");
+    let far = (high.x, high.y + 200.0);
+    let mut answered = false;
+    for _ in 0..300 {
+        high.step(PHYS_DT, &terrain, far, true, 760.0);
+        answered |= high.attacking;
+    }
+    assert!(!answered, "two bodies down is still nothing to it");
+}
+
 /// Nothing throws what it was not given: the same bird, with no
 /// ammunition line in its record, walks its ledge.
 #[test]

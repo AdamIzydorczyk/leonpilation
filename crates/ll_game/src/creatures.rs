@@ -634,14 +634,26 @@ impl Creature {
         (b.0 - reach, b.1 - 10.0, b.2 + reach, b.3 + 10.0)
     }
 
-    /// Whether the lion's foot point stands where this animal's blow
-    /// would reach — the same box the hit is measured in, so an animal
-    /// that can reach him does swing at him. Measuring 40 px from the
-    /// animal's own centre instead made the reach smaller than a wide
-    /// animal's body: a rhino could never strike what it was blocking.
+    /// Whether the lion stands where this animal's blow would reach —
+    /// the same box the hit is measured in, so an animal that can reach
+    /// him does swing at him. The reach is still measured from the
+    /// animal's body, never its foot point (a rhino must strike what it
+    /// is blocking). The lion's whole body answers, not just
+    /// his feet: the hit itself is asked of the lion's picture box
+    /// (`combat` measures `attack_box` against `lion_body` with the same
+    /// `boxes_hit`), and a foot-point test made the opening SMALLER than
+    /// the hit for exactly one shape — a bird that flies at the height
+    /// above the lion's head. The low-branch parrot of ZARIA.02 (500,380)
+    /// is that shape: it chased a lion walking the branch under it,
+    /// pressed its body into him, and never once opened its `A_ATAK` —
+    /// "parrot was to far" while it hung over him (the user,
+    /// 2026-12-03). The middle point is the one the notice and aim laws
+    /// already use (`lion_aim`), so nothing new is measured here: an
+    /// animal meets a lion who stands inside its reach, feet or body.
     fn reach_covers(&self, lion: (f32, f32)) -> bool {
         let b = self.attack_box();
-        lion.0 >= b.0 && lion.0 <= b.2 && lion.1 >= b.1 && lion.1 <= b.3
+        let covers = |p: (f32, f32)| p.0 >= b.0 && p.0 <= b.2 && p.1 >= b.1 && p.1 <= b.3;
+        covers(lion) || covers(lion_aim(lion))
     }
 
     /// The reach of a THROW, for an animal the level gave ammunition: a
