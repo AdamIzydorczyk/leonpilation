@@ -29,8 +29,10 @@ libraries — the only things that run are the two binaries built from them,
 `ll-cook` (from `ll_cook`) and `ll-game` (from `ll_game`). So the
 container-style reading of the diagram below is deliberate but must be
 qualified: what genuinely crosses a boundary at **runtime** are two data
-formats and one API — the cooked bundle (`manifest.ron` + PNGs), the raw
-`.IS` film files, and the renderer port. The crate arrows for
+formats and one API — the cooked bundle (`manifest.ron` + PNGs, the `.IS`
+films riding it byte-for-byte) and, only as the documented fallback when
+a bundle is missing, the raw tree's files; and the renderer port. The
+crate arrows for
 `ll_format` are build-time dependencies.
 
 ```mermaid
@@ -56,12 +58,14 @@ flowchart LR
 What each side owns, and why the split is drawn there:
 
 - **`ll_format`** — hand-written, bounds-checked parsers for the legacy
-  containers and codecs (LLRS, PCX, PCM, SEQ, PAL, PLT, MOV, DES, MOD, IS),
-  with `thiserror` diagnostics. Pure functions over already-loaded bytes:
+  containers and codecs (LLRS, PCX, PCM, SEQ, PAL, PLT, MOV, DES, MOD,
+  MNU, IS), with `thiserror` diagnostics. Pure functions over already-loaded bytes:
   no filesystem, no GPU. It is the pinned record of the original's byte
   grammar, which is why it is used twice: by the cook offline, and by
-  `ll_game` at runtime for the `.IS` codec (boot screens and level films
-  decode with the same reader the tests pin byte-exactly).
+  `ll_game` at runtime — for the `.IS` codec (boot screens and level films
+  decode with the same reader the tests pin byte-exactly), and for the
+  raw-container fallbacks that answer only when a cooked bundle is missing
+  (§Input trees reference in `docs/asset-pipeline.md`).
 - **`ll_cook`** — the offline pipeline and the `ll-cook` CLI: dumps legacy
   data and bakes one level into a bundle of PNGs plus a RON manifest.
   Legacy palettes are baked into RGBA at cook time, so the runtime never
@@ -238,10 +242,12 @@ The seams that matter, as the code states them:
 - `menu/` — flat root `menu.rs`, the same convention as everywhere:
   a module is a file and its directory, never a `mod.rs` — is the
   map's MODEL: `entries.rs` what stands and what answering one stands
-  to, `laws.rs` where everything the menu draws stands, `art.rs` the
+  to, `laws.rs` where everything the menu draws stands — a copy of the
+  records' places, tested against `manifest.screens` —, `art.rs` the
   composed shapes and the letter sheet, `records.rs` the reading of
-  the game's own files. The public path stayed `menu::` through that
-  split — no test or citation moved by it.
+  the game's own files: the cooked screens bundle first, the raw
+  `ANIMACJE` decode only as its fallback. The public path stayed
+  `menu::` through that split — no test or citation moved by it.
 - `screens.rs` is the menu's PICTURE: every map and screen picture
   read and uploaded once, every frame of the map and of its corner
   screens drawn, and the rectangles those pictures answer with — a
@@ -329,10 +335,14 @@ How the chain is entered and walked, end to end:
   order a launch walks them (`docs/roadmap/v0.2.md`, the user's shape of
   2026-12-02, which is also the order the original boots in — checked
   against the game's own records of its screens that day): `LOGO.IS`,
-  `PRAWA.IS`, `INTRO_P.IS`, read as **raw
-  `.IS` files from the `--data` directory** (default `data`). They are raw
-  because they belong to the game, not to a level — the cook carries a
-  level's films, but no level owns these. Each is decoded by the same
+  `PRAWA.IS`, `INTRO_P.IS`. They come **from the screens bundle** —
+  `menu::film_for_role` follows its manifest's `films:` entries by role
+  (the hidden `--screens` names the bundle, default `assets_cooked/screens`)
+  — and only when the bundle is not there from the raw `--data` directory
+  under the shipped names, said at `warn` like every missing input
+  (2026-12-03: before that day they were always raw, because no level
+  owns them and no bundle carried them until `ll-cook screens` did).
+  Each is decoded by the same
   `ll_format::is` codec and presented by `films::FilmPlayer` on the film's
   own audio clock (the codec has no fps; it counts 1/70 s DMA blocks).
   The films SPEAK with the sound inside their own files: the codec's
@@ -371,8 +381,11 @@ How the chain is entered and walked, end to end:
   answers that it is not built (below). (Since 2026-12-03 the map's picture stands in `screens.rs`, its answering in `answers.rs`, and its memory in `map_memory.rs`; the model — what stands, what an ask is, the progress file — stays `menu`'s.) The map
   stands on the original's island (`ANIMACJE` →
   `MENU` → `BACK.PCX`, 320×200) in the window's letterbox band. Its
-  records are read **raw from `--data`** like the boot screens, for the
-  same reason: the map belongs to the game, no level owns it; the
+  pictures come **from the screens bundle** — `menu::read_art` reads its
+  manifest and sheets, the raw `ANIMACJE` decode answering only when the
+  bundle is not there (2026-12-03); the map belongs to the game, no level
+  owns it, which is why its bundle belongs to no `--assets` word either —
+  and the
   pictures are uploaded once and kept on `App` between menus. The map
   then draws itself: every record carries its OWN place in the picture's
   anchor field, so a word, an arrow, a chapter name or the mouse cursor

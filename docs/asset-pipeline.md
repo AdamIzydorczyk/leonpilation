@@ -264,7 +264,7 @@ stderr, exit 1.
 | `cook` | `--data DIR [--originals DIR] [--reference DIR] --out DIR [--level KEY] [--bake-laws FILE]` | Bakes one level bundle (PNG + RON manifest). `--originals` defaults to `data/original` — the text layer this repository carries (see the input trees below). `--reference` is the original tree, asked only for what those records do not carry; omitting it means no disc, and what is then missing is each input's own announced fallback (a film is a warn, a level with no record here is a stop). `--level` defaults to `ZARIA.01`; `--bake-laws` defaults to `assets_cooked/bake_laws.ron`. Prints the summary line described above. |
 | `extract` | `--container FILE [--out DIR]` | Writes every named record of an llrs container into its own file under `--out` (default `data/original`): `.DES` records to `des/`, everything else to `records/`. Payloads are copied byte-for-byte — no re-encoding. Also writes `MANIFEST.ron`: the container's path, size and SHA-256, and for each record its original key, its file here, its length, and a one-line reading of what it is (a level descriptor by its `dir=`, a nested index block by the records it names). This is how the record-level inputs are vendored. |
 | `extract --slice` | `--container FILE --out DIR --slice RECORD=OUT…` | One record instead of every record, for a test fixture: `RECORD` may be a top-level name or a path through index blocks (`ZARIA.01/LEW.ZAR/WALK.SEQ`), and `OUT` is the file to write under `--out`. The bytes are the record verbatim. `FIXTURES.ron` beside them records the container's SHA-256 and, per slice, the record path, its absolute offset and length in the original, the slice's own SHA-256 and what it is; a second call merges by container and output path, never erasing another original's entries. `crates/ll_cook/tests/fixtures_are_slices.rs` re-derives every recorded slice from the original when one is on disk, which is what keeps a fixture a slice. |
-| `screens` | `--data DIR [--reference DIR] --out DIR` | Cooks the media that belongs to no level into one bundle, `screens/` (`crates/ll_cook/src/screens.rs`): the `ANIMACJE` block `MENU`'s 39 map records and the `ETAPY` block `CHEATS`' seven portraits as sheets, `MAPKA.MOD` and `LOOSER.MOD` verbatim, the four boot and credits films verbatim, and the manifest's `tunes:`/`films:`/`authored:` sections. No `--level`, no law file: it has no descriptor and needs no chapter's law. `authored/` is the one part of a bundle that is not the cook's output — the pictures this repository drew; they are listed with their SHA-256 and left byte-for-byte. |
+| `screens` | `--data DIR [--originals DIR] [--reference DIR] --out DIR` | Cooks the media that belongs to no level into one bundle, `screens/` (`crates/ll_cook/src/screens.rs`): the `ANIMACJE` block `MENU`'s 39 map records and the `ETAPY` block `CHEATS`' seven portraits as sheets, `MAPKA.MOD` and `LOOSER.MOD` verbatim, the four boot and credits films verbatim, the 13 `.MNU` screens those two blocks define (`screens:`, from `--originals`' HD twins — the only place the records exist), and the manifest's `tunes:`/`films:`/`authored:` sections. No `--level`, no law file: it has no descriptor and needs no chapter's law. `authored/` is the one part of a bundle that is not the cook's output — the pictures this repository drew; they are listed with their SHA-256 and left byte-for-byte. |
 
 ## Input trees reference
 
@@ -453,7 +453,7 @@ today — 148 files):
 
 ```text
 assets_cooked/zaria-01/
-  manifest.ron      the contract (format_version: 36)
+  manifest.ron      the contract (format_version: 37)
   layers/           plan1.png 2240×700, plan2.png 960×600, plan3.png 960×475
   sheets/           sprite-sheet PNGs, keyed by the seq= stem, shared across states
   hud/              the authored belt: energia.png, cyfryd.png, tools.png, …
@@ -498,9 +498,20 @@ Version 36 added the two halves of "cook what the game holds"
   reaches them through the manifest like everything else rather than
   through a path of their own.
 
+Version 37 added `screens:` — the SCREENS the block's own `.MNU` records
+define (2026-12-03, the second half of docs/roadmap/v0.3-0.9.md §Every
+asset, cooked): a `.MNU` names no pixels, so it cannot be baked into a
+PNG; what a bundle can do with it is carry it line for line. `ll_format::mnu`
+is the reader and `crates/ll_cook/src/screens_def.rs` the pass; the level
+bundles carry their `PAUZA`/`DOMENU`/`POMOC…` pages (53 records — they
+exist only in the HD twins; the CD's containers hold none), the screens
+bundle the map, the option form, the asks and the portraits (13). All 66
+are carried, none interpreted beyond the copy; the engine's layout
+constants are checked against them (see §The shipped form, once).
+
 Version discipline:
 
-- `pub const FORMAT_VERSION: u32 = 36` lives in `manifest.rs`; the
+- `pub const FORMAT_VERSION: u32 = 37` lives in `manifest.rs`; the
   comment on it records what each version added.
 - **Every addition bumps the version and carries `#[serde(default)]`**,
   so an old bundle still parses with engine defaults.
@@ -618,19 +629,30 @@ bundles. It does not open `ETAPY`, `SOUND` or `LEVELDES`; `data/` (the
 local copy of the CD's containers) and `data/original/` (the records and
 HD twins carried here) are inputs to `ll-cook` and to the format tests.
 
-Two readings are still on the old side of that line, both the map's and
-both known (measured 2026-12-03, and the step to close them is
-docs/roadmap/v0.3-0.9.md):
+Two readings were still on the old side of that line when the inventory
+was measured — both the map's — and both crossed it on 2026-12-03, the
+raw side staying as their documented fallback:
 
-- the map's art: `menu::read_art` opens `<data>/ANIMACJE`, finds the
-  `MENU` block, and decodes its `.SEQ` words and arrows and its
-  `.PCX` plates at play time. `assets_cooked/screens/sheets/` carries
-  exactly those 46 pictures, packed and palette-resolved, and nothing
-  reads them yet;
-- the launch's films: `LOGO.IS`, `PRAWA.IS`, `INTRO_P.IS` and the
-  credits' `AUTORZY.IS` are read through the hidden `--data`. They now
-  ride the screens bundle like every other film, so the bundle is the
-  one copy this repository carries; the launch reading raw is what is left.
+- the map's art: `menu::read_art` reads the screens bundle first — its
+  manifest's `sheets:` entries and their PNGs, composed frame by frame
+  with each frame's own `source_anchor` — and decodes `<data>/ANIMACJE`
+  only when the bundle is not there. The two readings are pinned equal,
+  picture for picture and anchor for anchor, by
+  `the_cooked_sheets_are_the_same_pictures_the_records_decode`;
+- the launch's films: `menu::chain` and the credits' `AUTORZY` follow
+  the screens bundle's `films:` entries by role (`film_for_role`); the
+  raw `--data` name list is the fallback for a checkout with no bundle,
+  announced like every missing input. The engine asks for the bundle by
+  the hidden `--screens` (default `assets_cooked/screens` — the cook's
+  own output path, pinned by `the_screens_bundle_default_is_the_cooks_own_path`).
+
+The third crossing was the record half: the blocks' 66 `.MNU` screen
+definitions now ride their bundles (`manifest.screens`, FORMAT_VERSION
+37) and every measured constant in `menu/laws.rs` is checked against the
+record that owns it (`the_option_form_stands_where_its_record_puts_it`,
+`the_map_stands_where_its_record_puts_it`). One corner fallback place
+moved from an ink measurement to its record's own place — the law and
+the record cited are in `menu/laws.rs`.
 
 A machine without either is not a failure: a menu without its records
 draws its fallback labels, and a launch without its boot screens opens
@@ -657,11 +679,12 @@ engine work.
 
 - **Cook once, ship PNG + RON.** Legacy palettes are baked into RGBA at
   cook time; the runtime never sees a palette — for anything drawn from a
-  bundle. The one surface still decoded from a legacy container at play
-  time is the map's art (`menu::read_art` reads `<data>/ANIMACJE` and
-  resolves `MENU`'s colours with `BACK.PCX`'s own tail, verified against
-  the `BACK.PAL` record 2026-12-03), and §The shipped form, once names
-  the step that ends it. The manifest is the only
+  bundle. Nothing is decoded from a legacy container at play time unless
+  its bundle is missing: the map's art then falls back to reading
+  `<data>/ANIMACJE` (resolving `MENU`'s colours with `BACK.PCX`'s own
+  tail, verified against the `BACK.PAL` record 2026-12-03), exactly as
+  the launch falls back to raw films without the screens bundle. The
+  manifest is the only
   contract between the cook and the game, which is why it keeps a
   version number and why `assets_cooked/` is never hand-edited.
 - **Verbatim or baked, one line.** A picture is cooked (layers, sheets,

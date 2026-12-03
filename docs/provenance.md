@@ -75,7 +75,7 @@ descriptors and 4 index blocks of `LEVELDES` (§The text layer).
 | `.WAV` | verbatim | `sounds/` of every level that names it — all 269 are named by at least one level (measured 2026-12-03) |
 | `.MOD` | verbatim | `music/` — 21 of the 22: thirteen level tunes by `muzyka=`, eight per-chapter lost-life tunes by `assets_cooked/bake_laws.ron`, `MAPKA.MOD` and `LOOSER.MOD` by the screens bundle |
 | `.DES`, `.MOV`, `.PLT`, `.BLK`, `.PAL`, `.LST`, `.GRP` | law and text | the level's layers, objects, state timelines, ground, walls, HUD, sound list and palette in its `manifest.ron` — never carried as bytes, always as the numbers they state |
-| `.MNU` | **nothing reads it** | see §The game's own screens: it is the original's own map, options, pause, help and credits screens, and the layout this engine draws today was measured from the pictures instead |
+| `.MNU` | `ll_format::mnu` at cook time | carried line for line: `manifest.screens` of the bundle whose block defines it — 13 in `screens/`, 53 in the level bundles (FORMAT_VERSION 37); `menu/laws.rs`'s constants are checked against them, and nothing reads the section at play time yet |
 | `.SUF` | **nothing reads it** | named by `sufity=` in three descriptors (KADMAR, KARA, RAN) and by no other record; the ceilings it holds are not drawn and not collided with |
 
 One `.MOD` is named by nothing at all: `RAN1.MOD` — 4 channels, 2 song
@@ -177,11 +177,11 @@ walk above was followed by a second one over what the cook did *not*
 carry. Two answers, and they are different enough to be two features:
 
 ```sh
-cargo run -q -p ll_cook -- screens --data data --reference "$LL_CD" --out assets_cooked
+cargo run -q -p ll_cook -- screens --data data --originals data/original --reference "$LL_CD" --out assets_cooked
 ```
 
 ```text
-cooked assets_cooked/screens (sheets=46 tunes=2 films=4 authored=1)
+cooked assets_cooked/screens (sheets=46 screens=13 tunes=2 films=4 authored=1)
 ```
 
 ### The screens bundle — media that belongs to no level
@@ -221,15 +221,23 @@ its own `POMOC1…3.MNU` help pages, which name the `POMOC##` words, the
 `CHEAT0n.MNU` per portrait (`background=doc.pcx palette=doc.pal key=0,0` —
 a screen that shows one person and answers any key).
 
-**Nothing here reads them.** `ll_format` has no `.MNU` reader, and the
-menu's geometry, labels and keys are this engine's own measurements of the
-pictures (`crates/ll_game/src/menu/laws.rs`), which is why the map looks
-like the original's without being driven by the records that say so. The
-picture half of that debt is closed and pinned: every picture that every
-level's own `.MNU` screens name stands in that level's bundle (measured
-over all thirteen blocks, 2026-12-03; pinned for the shipped level by
-`the_level_carries_every_picture_its_own_screens_name`). Reading the
-screens themselves is a roadmap item, not a claim made here.
+**A reader exists now** (2026-12-03): `ll_format::mnu` parses the form,
+`crates/ll_cook/src/screens_def.rs` copies every record into the manifest
+of the bundle whose block defines it — all 66, line for line, 53 into the
+level bundles (which is why `--originals` stands in the command above:
+the CD containers carry no `.MNU` at all, measured the same day) and 13
+into `screens/` — and `menu/laws.rs`'s measured constants are checked
+against the records that own them (`the_option_form_stands_where_its_record_puts_it`,
+`the_map_stands_where_its_record_puts_it`); the check found every one of
+them standing where its record puts it, and moved one corner fallback
+place from an ink reading, (8,4), to the record's own (5,4). The section
+is still read by nothing at play time: carrying and checking is what
+closes the record half; drawing a screen straight from it would be a
+different, larger feature, and is not claimed here. What the menu draws
+stays driven by `menu/laws.rs` — now a copy of the records, tested
+against them, not a parallel measurement. The picture half stands pinned
+as before: every picture a level's own `.MNU` screens name is in that
+level's bundle (`the_level_carries_every_picture_its_own_screens_name`).
 
 ### `unclaimed/` — a level's art that its own records never ask for
 
@@ -264,7 +272,7 @@ the cook's flags to them, because the order is a decision:
 | the CD's `ETAPY`, `ANIMACJE`, the boot films | `--data` | `data/` — carried |
 | the level's descriptor, the level's `.PLT`/`.PAL`/`.MOV`/`.DES` text layer | `--originals` (default `data/original`) | carried (J2a), read FIRST |
 | the same text layer as it ships, `LEVELDES`, the other chapters' films, `SOUND` | `--reference` | the disc copy, only when something above is not carried |
-| the screens bundle's inputs: `ANIMACJE`/`MENU`, `ETAPY`/`CHEATS`, `SOUND`, the four films | `ll-cook screens --data … --reference …` | the same two roots, in the same order |
+| the screens bundle's inputs: `ANIMACJE`/`MENU`, `ETAPY`/`CHEATS`, `SOUND`, the four films, and the 13 `.MNU` records of the `hd/` twins | `ll-cook screens --data … --originals … --reference …` | the same three roots, in the same order |
 
 Reading the carried records first is what makes a bare clone able to
 cook: re-measured 2026-12-03, `ll-cook cook --data data --out /tmp/x

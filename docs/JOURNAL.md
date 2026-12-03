@@ -10,6 +10,53 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — the screens bundle read at play time, and the 66 `.MNU` records read at all
+
+The ask carried the deferred next-version work (docs/roadmap/v0.3-0.9.md
+§Every asset, cooked, items 1–2): the engine stops reading raw
+`ANIMACJE`/`--data` for the map's art and the boot and credits films, and
+reads the cooked screens bundle instead; then a `.MNU` reader, so the
+menu's layout constants answer to the records instead of to measured
+pictures.
+
+The engine side crossed the line bundle-first, raw-as-fallback:
+`menu::read_art` composes the same `Art` from `screens/manifest.ron` and
+its PNGs — each frame placed by `pixel − that frame's own
+source_anchor`, the strip's x offset never added (the frame-local law:
+`WYJSCIE.SEQ`'s two poses, 68 and 70 px wide with anchors 5 and 4 apart,
+land in ONE place — adding the strip offset slides every pose a canvas
+right) — and the two readings are pinned equal, anchor for anchor, by
+`the_cooked_sheets_are_the_same_pictures_the_records_decode`. The boot
+chain and the credits film follow the manifest's `films:` roles
+(`film_for_role`); the raw name list answers only without the bundle. The
+bundle is named by the hidden `--screens` (default `assets_cooked/screens`
+— the cook's own output path, pinned).
+
+The record side: `ll_format::mnu` parses the form as all 66 shipped
+records write it; `screens_def::bake` copies every one into the owning
+bundle's `manifest.screens` — **FORMAT_VERSION 37**, `#[serde(default)]`,
+all thirteen bundles re-cooked and re-staged: 53 into the level bundles
+(the CD containers hold no `.MNU` at all; only the HD twins do), 13 into
+`screens/`. The `menu/laws.rs` check (`the_option_form_stands_where_its_record_puts_it`,
+`the_map_stands_where_its_record_puts_it`) found every constant it could
+reach standing where its record puts it — the value column exactly, the
+slider rows within the one pixel the plate's own painting keeps, the
+bottom words within the pixel the canvas keeps over its ink. One number
+moved: `FALLBACK_WORD_SPOTS[0]` was (8,4), a reading of `WYJSCIE`'s ink,
+while the other three were their records' own places; the invariant binds
+— one rule applied the same way in every case that meets it — so it is
+(5,4), the place `GLOWNE.MNU`'s `button=0,0,wyjscie.seq` and the frame's
+own anchor state, cited in the constant's comment and never quietly
+dropped.
+
+Evidence: the full gate — clippy clean, the whole suite (windowed tests
+run, `opening_flow` 11/11), `golden.sh` all anchors byte-identical,
+`accept.sh` all recipes with clean cooks; the size ratchet re-recorded,
+the new modules and pins being the reviewed growth. The law as shipped is
+docs/asset-pipeline.md §The shipped form, once (nothing decoded from a
+legacy container at play time unless its bundle is missing) and
+docs/provenance.md §The `.MNU` records.
+
 ## 2026-12-03 — the history cleanup, the collision it hit, and the level that would not open
 
 The third ask of the day ("at the end do cleanup in history to not keep
