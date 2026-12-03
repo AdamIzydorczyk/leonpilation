@@ -10,6 +10,65 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-03 — the five things ZARIA.02's acceptance turned up
+
+The user played the new chapter and named five defects ("jump tuning/reach, TREE not growing near the
+rhino, SEP-adjacent ladder not unrolling, parrot freezing instead of attacking on the low branch,
+coconut throw not possible while jumping") plus three tuning words ("150 pk is ok, by it shouldnt
+catch object when it is far upper place of pouring"; "plant should answer when lion staing on
+platform"; the jump "must be slightly reduced to not make possible reach platform with pouring can
+form ground"). Each one became a reading, not a patch:
+
+- **The engine asks no machine by a key it never wrote.** The `TREE` at (750,660) — the `ANIPL2`
+  dummy `tree.mov`, the one in the rhino's ground — holds its rest state behind
+  `[A_TO_GROW] A_GROW(1)=K_GEN2`; the pour had been asking every wound machine `K_GEN1`, so this
+  one stood there unused. `gadgets::pour_ask` now reads the condition off the machine's own
+  transition and asks THAT (`the_tree_answers_the_pour_by_its_own_key_and_its_trunk_becomes_ground`);
+  grown, its authored `0,0;60,0` line is ground like a `JBRANCH`'s, and it takes no spring because
+  its own grown `A_WAIT` writes no `A_JUMP` row. The same paragraph gains a family gate — only
+  plants, signs and ladders answer the can, which is also what stops its 24 `POCISK` fruit (they too
+  wait on `K_GEN1`) being watered into flight
+  (`the_can_answers_only_its_own_machines_and_no_other_placement`).
+- **The can's reach has a height, and it is measured to the machine's root.** 150 px sideways stays;
+  `pour_up` = 130 px up, measured to the placement, not to the art box. The two numbers are chosen
+  between the level's own placements at x≈1300: the plant rooted at (1308,575) answers a pour taken
+  from the floor 115 px below, while the sign at (1310,545) — 145 px — and the ladder at (1350,505)
+  — 185 px, the "SEP-adjacent ladder" — wait for the pour from the plant that first grow laid.
+  Pinned by `a_pour_reaches_exactly_its_own_distance_and_no_terrace_above`; the law is in
+  [gameplay-mechanics §The equipment slot](gameplay-mechanics.md).
+- **His records already carried the throw on air.** `A_RZUT_UP` (sheet `i`) is the same ask between
+  jumps — eight rows of 200 ms and its own empty-hand release row (43/48) — and it had never been
+  run. The throw key now starts it on air, the body flies the level's one `POCISK` line, and the
+  gesture does not plant him (`the_throw_gesture_runs_the_rows_its_record_writes`, and the load names
+  both clocks). Measured at `--spawn 620,690`: 48 rows, released at its own row.
+- **An animal opens its blow where that blow would land.** The hit has always been measured
+  `attack_box` against `lion_body`; the test that OPENS `A_ATAK` asked only the point of the lion's
+  feet, so a bird flying at the height above his head — the `PARROT` at (500,380) over the walkway
+  at 433, reproduced by waiting on the right branch and walking left onto him — pressed into him and
+  never let go of a blow. `reach_covers` now asks his feet or his middle, the point the notice and
+  aim laws already use (`a_bird_flying_over_a_lion_opens_its_attack_on_his_body`). Both approaches
+  answer it live: `--spawn 640,444 --script 'i4.0,a3.5'` and `--spawn 340,390 --script 'w3.0'` each
+  take two hits. This reading also reaches ZARIA.01: the `SEP` beside its catapult now answers the
+  lion flying past it, which is what changed the opening anchor's route.
+- **His jump is capped by the route built above it.** Measured on the level: at launch 520 (arc 127)
+  a held ground jump at x=1300, 1330 or 1360 stands the lion on the can's walkway
+  `(1294,569)-(1361,569)` 121 px up, and the tower is skipped without a pour. The launch is 490 —
+  arc 113 — where neither that walkway nor the grown plant at (1308,575) answers a ground hop, while
+  ZARIA.01's climb from up the rock still lands: `--spawn 700,640 --script "w0.2,j0.7"` → (823,551),
+  and a launch of 480 (arc 109) falls short at (825,691). So `full_jump_reaches_the_designed_apex`
+  pins 111..119, the climb route is pinned as the route it is played
+  (`the_authored_climb_route_hops_shore_to_the_rock_terrace`, fed through the scenario reader), and
+  the derivation and measurements are in the `lion` header. The user chose this one number for both
+  levels ("Global, small") knowing ZARIA.01's first hop needs the extra 4 px of arc.
+
+The anchors move with the behaviour, and the why is theirs: `opening-cat`, `opening-climb`,
+`zaria-02-open` and `zaria-02-exit` are re-recorded for three named deltas — the load names the air
+throw's clock, ZARIA.02 arms one more gadget (33 → 34, the `TREE`), and the opening chain's lion is
+now struck by the `SEP` and dies in the west water instead of reaching the first ladder. The two rest
+pictures hash unchanged. `cargo test --workspace`, `cargo clippy --workspace --all-targets`,
+`scripts/golden.sh check`, `scripts/accept.sh check` and `scripts/refs-check.sh` all pass. Feel stays
+human: `cargo run -q -p ll_game -- --level zaria-02`.
+
 ## 2026-12-03 — ZARIA.02 is accepted: the game has a second chapter
 
 The session's plan (census → species split → animals → level end →
