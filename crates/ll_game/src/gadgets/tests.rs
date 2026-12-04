@@ -123,6 +123,14 @@ fn plant() -> PlacedObject {
                 anim("A_GROW", None, &[("A_WAIT", "AC_BREAK_NEXT")], (1..=5).map(|f| (f, 500, false)).collect()),
                 anim("A_WAIT", None, &[("A_SHAKE", "K_GEN1"), ("A_JUMP", "K_GEN2")], vec![(5, 100, false)]),
                 anim("A_JUMP", None, &[("A_WAIT", "AC_BREAK_NEXT")], (6..=13).map(|f| (f, 100, false)).collect()),
+                anim(
+                    "A_SHAKE",
+                    None,
+                    &[("A_WAIT", "K_GEN1"), ("A_WAIT", "AC_BREAK_NEXT")],
+                    ([(6, 500), (7, 500), (8, 500), (7, 500), (6, 500), (7, 500), (6, 500)])
+                        .map(|(f, ms)| (f, ms, false))
+                        .to_vec(),
+                ),
             ];
             p
         }
@@ -217,6 +225,114 @@ fn the_grown_branch_throws_the_lion_that_lands_on_it() {
     leaping.vy = -t.jump_velocity;
     spring_the_jump(&mut g, &obj, &mut leaping, &t);
     assert_eq!(leaping.vy, -lift, "the jump off it adds the plant's spring to his own jump");
+    assert!(!g.shake(&obj), "the plant that is mid-`A_JUMP` asks no second gesture of the same contact");
+}
+
+/// THE LEAVES' SHAKE IS THE TOUCH'S OWN ASK (2026-12-04, the user:
+/// "first plant (near rihno) should react on touch by animation of
+/// moving leafs", and "branches should react on touch using
+/// animation"). Like every ask in this engine it answers one named
+/// line — here the one AIMED AT `A_SHAKE`. The target names the ask,
+/// not the condition: `JBRANCH` keyed its line `K_GEN1` (the same key
+/// the can uses on the `A_GROW` line — two asks answered apart, the
+/// touch never grows anything) and `TREE` keyed its line `AC_START`,
+/// a spelling no key of the level is; both are read from the record
+/// that wrote them. A rest state that wrote no `A_SHAKE` line — the
+/// seedling, the stump — is asked nothing. `[A_SHAKE]` comes home on
+/// the record's own hand-off (`JBRANCH` on its `AC_BREAK_NEXT` break,
+/// `TREE` on its `AC_TIME` clock-end) and answers the next brush as
+/// the trampoline answers the next landing.
+#[test]
+fn a_body_touch_asks_a_grown_plants_shake_and_never_its_growth() {
+    let obj = plant();
+    let mut g = Gadget::from_placed(0, &obj, Tunables::default()).expect("the plant is built");
+    assert!(!g.shake(&obj), "the seedling wrote no `A_SHAKE` line: the touch asks nothing of it");
+    assert_eq!(g.state_index(), 0, "and the touch started no growth either — that ask stays the can's");
+
+    assert!(g.answer(&obj, "K_GEN1"), "the pour grows it");
+    let grow = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
+    g.step(&obj, grow * 2.0);
+    let wait = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
+    g.step(&obj, wait * 2.0);
+    assert!(g.held(), "the grown branch holds `A_WAIT`");
+
+    assert!(g.shake(&obj), "the brush answers `[A_WAIT] A_SHAKE(1)=K_GEN1`");
+    assert_eq!(g.state_index(), 4, "the leaf rows — not the `A_JUMP` bend, not another growth");
+    let shake = rows::object_span_seconds(&obj.anims[4], TIME_FEED_SCALE);
+    g.step(&obj, shake * 2.0);
+    assert_eq!(g.state_index(), 2, "`[A_SHAKE] A_WAIT=AC_BREAK_NEXT` comes home on its own edge");
+    g.step(&obj, wait * 2.0);
+    assert!(g.held(), "and the branch waits for the next ask");
+    assert!(g.shake(&obj), "the same line answers again — one gesture per brush");
+}
+
+#[test]
+fn the_rhinos_tree_answers_the_touch_its_own_ac_start_line_names() {
+    let obj = tree();
+    let mut g = Gadget::from_placed(0, &obj, Tunables::default()).expect("the tree is built");
+    assert!(!g.shake(&obj), "the stump wrote no `A_SHAKE` line");
+    assert!(g.answer(&obj, "K_GEN2"), "the can's water for THIS plant is spelled `K_GEN2`");
+    let grow = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
+    g.step(&obj, grow * 2.0);
+    let wait = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
+    g.step(&obj, wait * 2.0);
+    assert!(g.held(), "the grown tree holds `A_WAIT`");
+
+    assert!(
+        g.shake(&obj),
+        "its `[A_WAIT] A_SHAKE(1)=AC_START` line is answered by the touch — the target names the ask, and the engine asks by no key the record did not write"
+    );
+    assert_eq!(g.state_index(), 3, "the leaf rows");
+    let shake = rows::object_span_seconds(&obj.anims[3], TIME_FEED_SCALE);
+    g.step(&obj, shake * 2.0);
+    assert_eq!(
+        g.state_index(),
+        2,
+        "`[A_SHAKE] A_WAIT(1)=AC_TIME` — the state's own clock running out is a hand-off this engine follows"
+    );
+    g.step(&obj, wait * 2.0);
+    assert!(g.shake(&obj), "and it waits, and answers, again");
+}
+
+/// WHERE the brush counts: off the plant's own laid shape. The user's
+/// own answer at the fourth report ("branches should react on touch…")
+/// was that a landing is NOT this ask — jumping on a grown branch
+/// keeps asking its `A_JUMP` bend and throw alone. So a body standing
+/// on the shape `lay_grown_plant` laid is `spring_the_jump`'s ground,
+/// never a brush of the leaves.
+#[test]
+fn a_plant_is_brushed_off_its_line_never_while_standing_on_it() {
+    let obj = plant();
+    let t = Tunables::default();
+    // The grown picture, as its frame box draws it around the plant's
+    // root at (1308,575) — a box the test only needs to be real-sized.
+    let art = (1300.0, 545.0, 1430.0, 625.0);
+
+    let mut on_it = Lion::new(1353.0, 574.0, t);
+    on_it.set_temp_ground();
+    assert!(!plant_body_asks(&obj, art, &on_it), "standing on the laid line is the trampoline's ground, not a brush");
+
+    let mut brushing = Lion::new(1353.0, 610.0, t);
+    brushing.vy = 200.0;
+    assert!(plant_body_asks(&obj, art, &brushing), "a body in the picture, off its own line, brushes the leaves");
+
+    let mut under = Lion::new(1353.0, 700.0, t);
+    under.set_temp_ground();
+    assert!(!plant_body_asks(&obj, art, &under), "a walk beneath the picture asks nothing");
+    assert!(!plant_body_asks(&obj, art, &Lion::new(1500.0, 574.0, t)), "nor does a body wide of the picture");
+}
+
+/// One brush, one gesture — the palm's edge law now holds the plant
+/// too: walking along under a branch is one contact, and its leaves
+/// move once, not every tick the body overlaps the art.
+#[test]
+fn one_brush_of_a_plant_is_exactly_one_shake() {
+    let obj = plant();
+    let mut g = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
+    assert!(g.contact(&obj, true), "entering contact fires");
+    assert!(!g.contact(&obj, true), "staying in contact never re-arms the leaves");
+    assert!(!g.contact(&obj, false));
+    assert!(g.contact(&obj, true), "a new brush fires again");
 }
 
 /// ZARIA.02's rope at (490,230), as its record reads: no `WAIT`
@@ -1117,8 +1233,13 @@ fn the_grown_shape_reads_as_the_ground_it_was_laid_as() {
     assert!(!feet_on_polyline(&poly, 1500.0, 605.0), "past its end it is not there");
 }
 
+/// `gadget_touches` is the `touch()` path — growth, ladders, ropes,
+/// palms. On it no body asks a plant or a sign: their growth is the
+/// pour's. A plant's OTHER body ask, its leaves' shake, answers a
+/// different line and is asked in `answer_a_body` — pinned by
+/// `a_body_touch_asks_a_grown_plants_shake_and_never_its_growth`.
 #[test]
-fn no_body_asks_a_plant_or_a_sign_they_are_the_pours() {
+fn no_body_touches_a_plant_or_a_sign_their_growth_stays_the_pours() {
     let mut lion = Lion::new(1310.0, 570.0, Tunables::default());
     assert!(!gadget_touches("JBRANCH", (1290.0, 545.0, 1330.0, 585.0), &lion), "standing in it: nothing");
     let t = Tunables::default();

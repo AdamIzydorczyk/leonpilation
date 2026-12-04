@@ -96,7 +96,8 @@ fn is_asked_machine(obj: &PlacedObject) -> bool {
 /// the rhino's ground — grows into its authored `0,0;60,0` platform
 /// (the user, 2026-12-03: "that pouring close rhino should invoke
 /// growing of tree_tree"); `ZTABL` morphs to its answer number. None
-/// is ever asked by the lion's body — see `gadget_touches`.
+/// is ever asked through `touch` — a plant's other body ask, its
+/// leaves' shake, is in `Gadget::shake`.
 fn is_plant(kind: &str) -> bool {
     kind.eq_ignore_ascii_case("JBRANCH") || kind.eq_ignore_ascii_case("TREE")
 }
@@ -136,12 +137,17 @@ fn is_cans_machine(kind: &str) -> bool {
     is_plant(kind) || is_sign(kind) || kind.eq_ignore_ascii_case("DRABINKA")
 }
 
-/// The families the lion's BODY never asks, whatever its position:
+/// The families the lion's BODY never asks THROUGH `touch`, whatever
+/// its position:
 ///
-/// - the plant and the sign — their `K_GEN1` is the level's pour to
-///   answer (see `tick_gadgets`). Brushing one would hand over the
-///   puzzle the can exists for, and the level placed both out of a
-///   mere jump's reach for exactly that reason;
+/// - the plant and the sign — the growth behind their `K_GEN1` is the
+///   level's pour to answer (see `tick_gadgets`). Brushing one would
+///   hand over the puzzle the can exists for, and the level placed
+///   both out of a mere jump's reach for exactly that reason. A plant
+///   IS asked one thing by a body — its own leaves' shake, never a
+///   growth state, and never while the lion stands on the shape it
+///   laid (`Gadget::shake`, `plant_body_asks`); a sign is asked
+///   nothing;
 /// - the roped spring — it asks its OWN question, a body CROSSING the
 ///   middle of its line with fall on him (`spring_the_rope`). The box
 ///   test would answer that for a walk off the ledge the line is tied
@@ -291,7 +297,10 @@ impl Gadget {
     /// would rattle it forever. Every other family answers while
     /// contact lasts (their machines self-lock once started).
     pub fn contact(&mut self, obj: &PlacedObject, touching: bool) -> bool {
-        let edge_only = obj.kind.eq_ignore_ascii_case("PALMA");
+        // Palms sway once per brush, and a plant shakes its leaves once
+        // per brush — standing under one, or walking past it slowly, is
+        // one contact and one gesture, not one per tick.
+        let edge_only = obj.kind.eq_ignore_ascii_case("PALMA") || is_plant(&obj.kind);
         let fire = if edge_only { touching && !self.was_touching } else { touching };
         self.was_touching = touching;
         fire
@@ -407,7 +416,15 @@ impl Gadget {
         if self.clock < total {
             return;
         }
-        if let Some(target) = anim.transitions.iter().find(|(_, c)| c == "AC_BREAK_NEXT").map(|(t, _)| t.clone())
+        // The two authored hand-offs a state's rows can end on: the
+        // `AC_BREAK_NEXT` break, and `AC_TIME` — the state's own clock
+        // running out, the same reading this engine gives the lion's
+        // `A_DEAD(33)=AC_TIME` line (lion.rs). ZARIA.02's `TREE` comes
+        // home from its leaves' shake on only the second — `[A_SHAKE]
+        // A_WAIT(1)=AC_TIME` — and `JBRANCH`, which writes the break
+        // edge, is unchanged.
+        if let Some(target) =
+            anim.transitions.iter().find(|(_, c)| c == "AC_BREAK_NEXT" || c == "AC_TIME").map(|(t, _)| t.clone())
             && let Some(next) = obj.anims.iter().position(|a| a.state == target)
         {
             log::debug!("gadget {} state → {target}", obj.kind.to_lowercase());
@@ -455,6 +472,32 @@ impl Gadget {
         self.rewind();
         self.pending_fling = obj.kind.eq_ignore_ascii_case("KATAPULT");
         true
+    }
+
+    /// What the lion's BODY asks of a plant (the user, 2026-12-04:
+    /// "first plant (near rihno) should react on touch by animation of
+    /// moving leafs", "branches should react on touch using animation").
+    /// The ask is the held state's line AIMED AT `A_SHAKE` — the TARGET
+    /// decides, whatever condition the record keyed that line to:
+    /// `JBRANCH` writes `[A_WAIT] A_SHAKE(1)=K_GEN1`, `TREE` writes
+    /// `[A_WAIT] A_SHAKE(1)=AC_START` — two spellings of one gesture,
+    /// each read from the record that wrote it. Because the target, not
+    /// the condition, names the ask, a touch can never start a growth
+    /// state: `A_GROW(1)=K_GEN1` stays the pour's word (the same key on
+    /// two lines, answered apart), and a rest state that never wrote an
+    /// `A_SHAKE` line is asked nothing at all. A landing on a GROWN
+    /// plant is not this ask either — it is `A_JUMP`'s, in
+    /// `spring_the_jump`; the two answers never share a contact (the
+    /// user's own answer at the same report: no shake when jumping on).
+    pub fn shake(&mut self, obj: &PlacedObject) -> bool {
+        if !self.held {
+            return false;
+        }
+        let Some(cond) = obj.anims[self.state].transitions.iter().find(|(t, _)| t == "A_SHAKE").map(|(_, c)| c.clone())
+        else {
+            return false;
+        };
+        self.answer(obj, &cond)
     }
 
     /// Answer one named condition on the held state: the transition its
@@ -847,6 +890,14 @@ fn let_go(g: &Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, 
 /// `gadget_touches` — and answers the touch its family allows. The edge
 /// is `Gadget::contact`, so one brush is exactly one gesture: standing
 /// on a palm never re-arms its sway.
+///
+/// A PLANT answers a body differently: never through `touch` — its
+/// growth stays the can's word — but through its own leaves' shake
+/// (`Gadget::shake`) where its art is brushed WITHOUT standing on the
+/// shape it laid as ground. On that shape the body's ask is `A_JUMP`,
+/// which `spring_the_jump` asked a few lines above and answers alone
+/// (the user, 2026-12-04, answered at the report: no shake when
+/// jumping on).
 fn answer_a_body(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion) {
     // A machine that is not waiting for anything — mid-gesture, or at
     // rest with nothing keyed to its state — asks nothing of a body.
@@ -857,12 +908,36 @@ fn answer_a_body(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: 
     let Some(b) = gadget_box(level, obj, frame, mirrored) else {
         return;
     };
+    if is_plant(&obj.kind) {
+        if !g.contact(obj, plant_body_asks(obj, b, lion)) {
+            return;
+        }
+        if g.shake(obj) {
+            log::info!(
+                "gadget {} shakes: its `A_SHAKE` answers the touch at ({:.0},{:.0})",
+                obj.kind.to_lowercase(),
+                lion.x,
+                lion.y
+            );
+        }
+        return;
+    }
     if !g.contact(obj, gadget_touches(&obj.kind, b, lion)) {
         return;
     }
     if g.touch(obj) {
         log::info!("gadget {} triggered", obj.kind.to_lowercase());
     }
+}
+
+/// The body meets a plant's PICTURE (real contact with the art box, as
+/// palms ask it — no halo) while NOT standing on the plant's own laid
+/// shape: a brush of the leaves from the side or below. Standing or
+/// landing on the laid line is `spring_the_jump`'s ground, not a brush;
+/// a walk of a grown branch never sets its leaves moving.
+fn plant_body_asks(obj: &PlacedObject, b: (f32, f32, f32, f32), lion: &Lion) -> bool {
+    let on_its_own_ground = lion.grounded() && feet_on_polyline(&obj.collision, lion.x, lion.y);
+    !on_its_own_ground && lion.y > b.1 && lion.y - 56.0 < b.3 && lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2
 }
 
 /// The catapult lets go: the full cocking gesture first, the impulse
@@ -1270,7 +1345,9 @@ fn rope_throw(
 ///   under it, and it comes down to where you can climb it. The law, with
 ///   the records it overrode, is on the ladder branch below.
 ///
-/// The families the body asks NOTHING of are named in `body_never_asks`.
+/// The families the body never asks THROUGH this path are named in
+/// `body_never_asks` — and a plant's one body ask, its leaves' shake,
+/// lives beside it in `answer_a_body`, never in `touch`.
 pub(crate) fn gadget_touches(kind: &str, b: (f32, f32, f32, f32), lion: &Lion) -> bool {
     if body_never_asks(kind) {
         return false;
