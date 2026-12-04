@@ -152,3 +152,170 @@ fn rope_states_print_their_keys() {
         );
     }
 }
+
+/// ZARIA.02's three `JBRANCH` plants, grown as its water grows them: the
+/// can's answer, the `A_GROW` rows, and the hand-off that lays the shape.
+fn grown_chain<'a>(
+    level: &'a ll_cook::manifest::Manifest,
+    terrain: &mut crate::terrain::Terrain,
+    t: Tunables,
+) -> (Vec<&'a PlacedObject>, Vec<Gadget>) {
+    let plants: Vec<&PlacedObject> = level.objects.iter().filter(|o| o.kind == "JBRANCH").collect();
+    assert_eq!(plants.len(), 3, "the level stairs exactly three branches");
+    let mut gadgets: Vec<Gadget> = Vec::new();
+    for (i, obj) in plants.iter().enumerate() {
+        let mut g = Gadget::from_placed(i, obj, t).expect("the plant is built");
+        assert!(g.answer(obj, "K_GEN1"), "the water answers `[A_IDLE] A_GROW(1)=K_GEN1`");
+        for _ in 0..(30.0 / PHYS_DT) as u32 {
+            let was = obj.anims[g.state_index()].state.clone();
+            g.step(obj, PHYS_DT);
+            lay_grown_plant(obj, &was, g.state_index(), terrain);
+            if obj.anims[g.state_index()].state == "A_WAIT" && g.held() {
+                break;
+            }
+        }
+        let foot = obj.collision.iter().max_by_key(|p| p.x).expect("the grown shape");
+        println!(
+            "branch at ({},{}) laid ({})..({}) feet {},{:?} state {}",
+            obj.pos.x,
+            obj.pos.y,
+            obj.collision.first().expect("two points").x,
+            foot.x,
+            obj.collision.first().expect("two points").y,
+            foot.y,
+            obj.anims[g.state_index()].state
+        );
+        gadgets.push(g);
+    }
+    (plants, gadgets)
+}
+
+/// The engine's own script letters — `w`/`a` hold a direction, `j` presses
+/// and holds jump with the last held direction, `i` asks nothing — each
+/// followed by its seconds, comma-separated.
+fn keys(script: &str) -> Vec<(f32, i32, bool)> {
+    let mut last_dir = 0i32;
+    script
+        .split(',')
+        .map(|s| {
+            let k = s.as_bytes();
+            let dir = match k[0] as char {
+                'w' => 1,
+                'a' => -1,
+                'j' => last_dir,
+                _ => 0,
+            };
+            last_dir = dir;
+            (s[1..].parse().unwrap(), dir, k[0] as char == 'j')
+        })
+        .collect()
+}
+
+/// One run over the grown chain: a lion at `(x,y)`, the script, and every
+/// print a reading needs — the springs as they fire, every surface change,
+/// the end state. This is the engine's loop in the engine's order; a probe
+/// answers "what is the number today" and cannot fail.
+#[allow(clippy::too_many_arguments)]
+fn walk_chain(
+    lion_at: [f32; 2],
+    script: &str,
+    plants: &[&PlacedObject],
+    gadgets: &mut [Gadget],
+    terrain: &mut crate::terrain::Terrain,
+    world_w: f32,
+    t: Tunables,
+) {
+    let mut lion = Lion::new(lion_at[0], lion_at[1], t);
+    let segs = keys(script);
+    let mut apex = lion.y;
+    let mut was_ground = lion.grounded();
+    for (n, (seconds, dir, jump)) in segs.iter().enumerate() {
+        for i in 0..(*seconds / PHYS_DT) as u32 {
+            let input = StepInput {
+                dir: *dir,
+                push: *dir,
+                jump_pressed: *jump && i == 0,
+                jump_held: *jump,
+                ..StepInput::default()
+            };
+            lion.step(&input, terrain, world_w);
+            let pre_vy = lion.vy;
+            for (gi, obj) in plants.iter().enumerate() {
+                let was = obj.anims[gadgets[gi].state_index()].state.clone();
+                gadgets[gi].step(obj, PHYS_DT);
+                lay_grown_plant(obj, &was, gadgets[gi].state_index(), terrain);
+                spring_the_jump(&mut gadgets[gi], obj, &mut lion, &t);
+            }
+            if lion.vy < pre_vy - 10.0 {
+                println!("  t={n} step={i} SPRING at x={:.0} y={:.0}, let go at {:.0}", lion.x, lion.y, -lion.vy);
+            }
+            apex = apex.min(lion.y);
+            if lion.grounded() != was_ground {
+                println!(
+                    "  t={n} step={i} {} x={:.0} y={:.0}",
+                    if lion.grounded() { "stood" } else { "left" },
+                    lion.x,
+                    lion.y
+                );
+                was_ground = lion.grounded();
+            }
+        }
+    }
+    println!("END x={:.1} y={:.1} grounded={} apex_up={:.0}", lion.x, lion.y, lion.grounded(), lion_at[1] - apex);
+}
+
+/// Read a `x,y` pair out of an environment value.
+fn pair(text: &str) -> [f32; 2] {
+    let mut p = text.split(',');
+    [p.next().unwrap().parse().unwrap(), p.next().unwrap().parse().unwrap()]
+}
+
+/// ZARIA.02's branch chain, printed. The three `JBRANCH` plants the level
+/// stairs up the right wall — (1308,575), (1140,440), (1138,275) — grown
+/// as its water grows them, then one hop taken per run. Move one knob per
+/// run with `PROBE_SPRING=500` (the plant's own `plant_spring`). A probe
+/// answers "what is the number today", so it cannot fail; the reading of
+/// its output — which takeoff reaches which branch at which spring — is
+/// what the constant's table and the law quote.
+///
+/// `PROBE_DROP` asks one single-hop measurement: the pair `x,y` is a
+/// free-air spawn above a branch — the fall onto it is the spring's
+/// landing edge — and the part after `:` is the rest of the script (the
+/// engine's own letters), prepended with a short fall. The far platform
+/// a carry reaches (or the valley under a missed one) is the answer.
+/// `PROBE_SPAWN`/`PROBE_HOP` run a scripted chain instead.
+#[test]
+#[ignore]
+fn branch_chain_probe_prints_the_hops() {
+    let level = zaria02();
+    let world_w = level.level.world_size.w as f32;
+    let mut terrain = zaria02_terrain(&level);
+    let mut t = Tunables::default();
+    if let Ok(s) = std::env::var("PROBE_SPRING") {
+        t.plant_spring = s.parse().unwrap();
+    }
+    println!("PLANT_SPRING={} jump_velocity={}", t.plant_spring, t.jump_velocity);
+    let (plants, mut gadgets) = grown_chain(&level, &mut terrain, t);
+
+    // A single-hop run answers one gap at a time: spawn free-air above a
+    // branch (the fall onto it is the spring's landing edge) and hold the
+    // steer given after `:`.
+    if let Ok(d) = std::env::var("PROBE_DROP") {
+        let (spawn, rest) = match d.split_once(':') {
+            Some((p, s)) => (p.to_string(), s.to_string()),
+            None => (d.clone(), "i3.5".to_string()),
+        };
+        walk_chain(pair(&spawn), &format!("i0.35,{rest}"), &plants, &mut gadgets, &mut terrain, world_w, t);
+        return;
+    }
+    let spawn = std::env::var("PROBE_SPAWN").map(|s| pair(&s)).unwrap_or([1330.0, 570.0]);
+    walk_chain(
+        spawn,
+        &std::env::var("PROBE_HOP").unwrap_or_else(|_| "a0.15,j0.9,i2".into()),
+        &plants,
+        &mut gadgets,
+        &mut terrain,
+        world_w,
+        t,
+    );
+}

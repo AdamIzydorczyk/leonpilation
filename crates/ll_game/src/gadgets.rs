@@ -575,7 +575,35 @@ pub(crate) const POUR_REACH: f32 = 150.0;
 /// record writes the spring and the row it sounds like, not its
 /// size. It ADDS to the lion's own jump rather than replacing it, so
 /// his control over the jump (cut, steer, chain) is kept.
-pub(crate) const PLANT_SPRING: f32 = 160.0;
+///
+/// The number is measured (2026-12-04, the user's chain ask: "from 1.
+/// branch should be possible jump to branch 2, from branch 2 should be
+/// possible to jump to branch 3, from branch 3 should be possible jump
+/// to next tree, on platform close of 2 parrots" — ZARIA.02's three
+/// `JBRANCH` plants at (1308,575), (1140,440), (1138,275) stair the
+/// chain, and the parrots at (1450,220),(1550,210) patrol over the
+/// hill the level's own ground lays at (1412,318)…(1538,268)). The
+/// probe that prints these is `gadgets::tests::probes::branch_chain_probe_prints_the_hops`;
+/// at 700 a landing on one branch carries him to the next from any
+/// normal landing spot, and from anywhere along the third branch the
+/// throw reaches the hill — never its shelf below:
+///
+/// ```text
+/// branch 1 (1375,585) + west, air-brake  -> (1182,438)  branch 2
+/// branch 2 (1155,448) + cancel the drift -> (1197,273)  branch 3
+/// branch 3 (1150,285) + east             -> (1415,317)  the hill
+/// branch 3 (1170,276) + east             -> (1433,311)  the hill
+/// branch 3 (1195,273) + east             -> (1455,300)  the hill
+/// ```
+///
+/// The window is wide (the same take-off at 800 lands (1486,280),
+/// still on the hill) and its floor is that last hop: at 500 the arc
+/// dips short of the hill's west end and lands on the shelf under it
+/// at (1439,501); at 600 only a take-off from the branch's very east
+/// tip clears it. The value this replaces — 160, enough for single
+/// hops off the valley floor but not for the chain — is quoted in
+/// docs/JOURNAL.md.
+pub(crate) const PLANT_SPRING: f32 = 700.0;
 
 /// How far ABOVE the lion's own feet a pour still reaches — measured
 /// to where the machine is ROOTED (its placement anchor), not to its
@@ -1066,7 +1094,7 @@ fn pour_ask(obj: &PlacedObject, state: usize) -> &str {
 /// thrown once is waiting for the next landing, exactly as the catapult
 /// is a trampoline. The lift is the pair this engine already named for
 /// this plant: his own `jump_velocity` plus the plant's `plant_spring`,
-/// 650 px/s against the catapult's 420 — the branch throws higher than the
+/// 1,190 px/s against the catapult's 420 — the branch throws higher than the
 /// cat, as asked, and no third number is invented. The landing must be a
 /// landing: he came down onto the laid shape with fall on him (the
 /// KATAPULT reads the same difference — a fling, not a brush), and a step
@@ -1187,7 +1215,7 @@ fn deflection_ask<'a>(obj: &'a PlacedObject, art: Option<&crate::rope_art::RopeA
 /// the level had a picture and no body: the rope was a plain prop. The
 /// throw is `ROPE_BOUNCE` — a bump sized to come back down onto the
 /// line (the user asked for continuous bumping, and the measurement
-/// that set the number is on that constant), not the plant's 650 px/s
+/// that set the number is on that constant), not the plant's 1,190 px/s
 /// pair, which turns a 205 px line into a one-time launch.
 fn spring_the_rope(
     g: &mut Gadget,

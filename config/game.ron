@@ -54,7 +54,7 @@
     "melee_reach": 60,
     "offered_climb_floor_px_per_s": 45,
     "pit_respawn_margin": 200,
-    "plant_spring": 160,
+    "plant_spring": 700,
     "pour_reach": 150,
     "pour_up": 130,
     "reach": 56,
