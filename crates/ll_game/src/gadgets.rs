@@ -624,11 +624,10 @@ fn spring_the_jump(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &
 /// - `KATAPULT`: only landing ON it from above (a fling, not a brush);
 /// - `PALMA`: real body contact with the art box only — one sway
 ///   cycle per brush (edge-triggered, see `Gadget::contact`);
-/// - `LINA` ropes: any body contact — you jump up and grab the rope,
-///   and it drops down to the ground where you can climb it;
-/// - `DRABINKA` ladders: contact only inside a catapult-launched arc
-///   (the level's opening routes the lion through the throw), so a
-///   running or ordinary jump must not unroll them.
+/// - `LINA` ropes and `DRABINKA` ladders: any body contact — you jump up
+///   and grab the rope, or reach the stowed ladder from the platform
+///   under it, and it comes down to where you can climb it. The law, with
+///   the records it overrode, is on the ladder branch below.
 pub(crate) fn gadget_touches(kind: &str, b: (f32, f32, f32, f32), lion: &Lion) -> bool {
     if is_plant(kind) || is_sign(kind) {
         // The lion's body never asks these: their `K_GEN1` is the
@@ -655,11 +654,24 @@ pub(crate) fn gadget_touches(kind: &str, b: (f32, f32, f32, f32), lion: &Lion) -
     // ~25 px beyond the art box so a gentle aimed hop taps them).
     let in_y = lion.y > b.1 - 58.0 && lion.y - 56.0 < b.3;
     let x_overlap = |slack_x: f32| lion.x + 20.0 + slack_x > b.0 && lion.x - 20.0 - slack_x < b.2;
-    if kind.eq_ignore_ascii_case("DRABINKA") {
-        lion.launched && in_y && x_overlap(25.0)
-    } else {
-        in_y && x_overlap(25.0)
-    }
+    // `DRABINKA` ladders ask the same test as the ropes: the lion's body
+    // meets the hanging art, on foot or from a jump below it. That was
+    // once narrowed to "only a catapult-launched arc" from ZARIA.01's
+    // opening, which reaches its ladder flung off the cat at x=300 — and
+    // that reading is what the user's two reports overrode (2026-12-04:
+    // "ladder near sep still not roll down on touch", then "ladder should
+    // roll down by jump from platform below in case of ladder below sep").
+    // The level's own geometry is on their side: ZARIA.02 writes no
+    // KATAPULT at all, and its ladder at (180,245) under the SEP's ledge
+    // hangs its stowed bundle at (190,247)-(232,295) (the rest frame of
+    // `drabinka_drabk`, 42x48 at `source_anchor (-10,-2)`) exactly one
+    // held jump above the platform the level puts under it — the ground
+    // line (117,384)…(456,399): from its 384 the apex carries his feet to
+    // 271, inside that span. The same test is what lets him stand on the
+    // walkway at (1294,569) and pull down the ladder at (1350,505), whose
+    // drawn column reaches 599. A body that never meets the art still
+    // asks nothing: the geometry below is the whole rule.
+    in_y && x_overlap(25.0)
 }
 
 /// The ground drawn as SOLID lines: the rectangles to draw, in world
@@ -1153,35 +1165,93 @@ mod tests {
         Lion::new(210.0, 540.0, Tunables::default())
     }
     #[test]
-    fn a_walking_or_jumping_lion_never_triggers_the_ladder() {
-        let lion = lion_on_ladder();
-        assert!(!lion.launched);
-        assert!(
-            !gadget_touches("DRABINKA", LADDER, &lion),
-            "body contact on the ground or from a plain jump must not unroll it"
-        );
+    fn a_body_that_never_meets_the_ladder_asks_nothing() {
+        // Short of it from below, or level with it past the side: the
+        // geometry is the whole rule, and no amount of movement turns a
+        // miss into an ask.
+        let under = Lion::new(210.0, 620.0, Tunables::default());
+        assert!(!gadget_touches("DRABINKA", LADDER, &under), "feet 60 px past its bottom: nothing");
+        let past = Lion::new(330.0, 536.0, Tunables::default());
+        assert!(!gadget_touches("DRABINKA", LADDER, &past), "beside it, past the slack: nothing");
 
-        // Even mid-jump past it: same answer.
-        let mut jumping = lion_on_ladder();
-        jumping.vy = -500.0;
-        assert!(!gadget_touches("DRABINKA", LADDER, &jumping));
+        // The SEP ladder from the platform under it: standing on that
+        // ledge leaves him 89 px short of the stowed bundle, and the
+        // engine does not reach for him.
+        let mut standing = Lion::new(210.0, 384.0, Tunables::default());
+        standing.set_temp_ground();
+        assert!(!gadget_touches("DRABINKA", SEP_LADDER, &standing));
     }
+
+    #[test]
+    fn the_jump_from_the_platform_below_rolls_down_the_ladder_under_the_sep() {
+        // The user's route, and the level's geometry agrees (2026-12-04:
+        // "ladder should roll down by jump from platform below in case of
+        // ladder below sep"): the held jump from the ledge at 384 carries
+        // his feet to 271 — the apex this build measures, 113 px — inside
+        // the bundle at (190,247)-(295). That is the ask; and once the
+        // ladder has come down to 339 the same platform is inside its
+        // rungs.
+        let mut reaching = Lion::new(210.0, 271.0, Tunables::default());
+        reaching.vy = -20.0;
+        assert!(gadget_touches("DRABINKA", SEP_LADDER, &reaching));
+        let grip = Lion::new(210.0, 384.0, Tunables::default());
+        let z = ClimbZone {
+            left: SEP_LADDER_DOWN.0,
+            right: SEP_LADDER_DOWN.2,
+            top: SEP_LADDER_DOWN.1,
+            bottom: SEP_LADDER_DOWN.3,
+            rope: false,
+        };
+        assert!(in_reach(&grip, &z), "and the ladder that came down is grippable from the platform that asked it");
+    }
+
+    #[test]
+    fn a_lion_standing_at_its_foot_pulls_it_down() {
+        // The same test at the height the ladder hangs: ZARIA.02's one at
+        // (1350,505) is stowed across the walkway at 569, so standing on
+        // that walkway is the ask (the first report of this, the same
+        // day: "ladder near sep still not roll down on touch").
+        let mut lion = Lion::new(1370.0, 569.0, Tunables::default());
+        lion.set_temp_ground();
+        assert!(lion.grounded());
+        assert!(gadget_touches("DRABINKA", TERRACE_LADDER, &lion));
+
+        // And the plain body contact at a ladder hung to walking height.
+        let mut at_foot = lion_on_ladder();
+        at_foot.set_temp_ground();
+        assert!(gadget_touches("DRABINKA", LADDER, &at_foot));
+    }
+
+    // ZARIA.02's ladder under the SEP's ledge, at the placement the level
+    // writes (180,245): the rest frame of `drabinka_drabk` (42x48,
+    // `source_anchor (-10,-2)`) is the bundle its stowed art draws, and
+    // its parked frame — `A_DOWN`, frame 10, 42x92 — the column it hangs.
+    // The ground the level puts under it is the line (117,384)…(456,399).
+    const SEP_LADDER: (f32, f32, f32, f32) = (190.0, 247.0, 232.0, 295.0);
+    const SEP_LADDER_DOWN: (f32, f32, f32, f32) = (192.0, 247.0, 234.0, 339.0);
+    // The other one, (1350,505), hung from the edge of the upper terrace:
+    // stowed (1360,507)-(1402,555), and to 675 once down — across the
+    // walkway the level puts at (1294,569)-(1361,569).
+    const TERRACE_LADDER: (f32, f32, f32, f32) = (1360.0, 507.0, 1402.0, 555.0);
 
     // A rope box like the stowed LINA's art at (525, 525).
     const ROPE: (f32, f32, f32, f32) = (541.0, 532.0, 565.0, 600.0);
     #[test]
-    fn a_plain_jump_drops_the_rope_the_ladder_stays_stowed() {
-        // The rope hangs over the route: tapping it on the way past
-        // (no launch arc) is exactly what unrolls it. The ladder, at
-        // the same spot in the same jump, does NOT move.
-        let mut jumping = Lion::new(550.0, 590.0, Tunables::default());
-        jumping.vy = -300.0;
-        assert!(!jumping.launched);
-        assert!(gadget_touches("LINA", ROPE, &jumping));
-        assert!(!gadget_touches("DRABINKA", LADDER, &jumping));
+    fn a_jump_tap_asks_the_rope_and_the_ladder_alike() {
+        // Both hang over a route and both are asked by tapping them on the
+        // way up — one rule for the two climbables. (The ladder's
+        // arc-only reading is what this replaces; `gadget_touches` carries
+        // the records it overrode.)
+        let mut at_rope = Lion::new(550.0, 590.0, Tunables::default());
+        at_rope.vy = -300.0;
+        assert!(!at_rope.launched);
+        assert!(gadget_touches("LINA", ROPE, &at_rope));
+        let mut at_ladder = lion_on_ladder();
+        at_ladder.vy = -300.0;
+        assert!(gadget_touches("DRABINKA", LADDER, &at_ladder));
     }
     #[test]
-    fn only_the_catapult_launch_arc_unrolls_the_ladder() {
+    fn the_catapult_launch_arc_unrolls_the_ladder_too() {
         let mut lion = lion_on_ladder();
         let t = Tunables::default();
         lion.launch(t.fling_velocity, t.fling_drift_x);

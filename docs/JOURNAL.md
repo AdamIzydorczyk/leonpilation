@@ -10,6 +10,61 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-04 — the ladder by the SEP answers the geometry of its own level
+
+The user went back to ZARIA.02 after the last sitting and the report was the same one, twice: "ladder
+near sep still not roll down on touch", and when the ask was put to the level, the direction — "ladder
+should roll down by jump from platform below in case of ladder below sep". Yesterday's entry had read
+"SEP-adjacent ladder" as the ladder at (1350,505), the one by the can's tower. The one being named is
+the third placement: (180,245), hanging under the ledge (76,233)…(333,258) that the SEP at (200,200)
+stands on.
+
+The engine's rule made it mute. A `DRABINKA` was read as answering only a catapult-launched arc — the
+law drawn from ZARIA.01's opening, whose first route reaches its ladder flung off the cat at x=300 —
+and ZARIA.02 writes no `KATAPULT` at all, so no arc can ever visit that level. What the level *did*
+write, read off its own frames (`ll_cook::manifest` sheets, not art guesses):
+
+- (180,245) draws its stowed bundle at (190,247)-(232,295) (the rest frame of `drabinka_drabk`,
+  42×48 at `source_anchor (-10,-2)`) and lets down to 339 (`A_DOWN`, frame 10, 42×92);
+- the ground line (117,384)…(456,399) runs under it — the platform the level puts there;
+- a held ground jump from that 384 carries his feet to 271, the 113 px apex this build measures, and
+  271 is inside (247,295): the jump from the platform below reaches the bundle, exactly as the user
+  described it, and the platform is then inside the rungs the ladder let down.
+- The other two answer the same test at their own heights: standing on the can's walkway
+  (1294,569)-(1361,569) is body contact with the (1350,505) ladder stowed across it — (1360,507)-
+  (1402,555) — which lets down to 675 and climbs 569 → 514, the terrace's own surface at (1368,513).
+
+So the ladder's ask is now the rope's ask, one rule for the two climbables: the lion's body meeting
+the hanging art, whether he stands up to it or jumps up to it. The launch arc is not a separate key —
+it is one instance of the same contact, and ZARIA.01's opening route still runs: its lion is never at
+walking height beside that ladder, so the anchor's words are unchanged (`opening-cat`,
+`opening-climb`, `opening-rest` all ok, and `zaria-02-open`/`zaria-02-exit`/`zaria-02-rest` too). The
+record the law overrides is cited where the law is written (`gadget_touches`): the `A_UP` row's
+`WAIT K_GEN1` does not name a launch arc, only the lion, and this level names no arc at all.
+
+Pinned by `a_body_that_never_meets_the_ladder_asks_nothing`,
+`the_jump_from_the_platform_below_rolls_down_the_ladder_under_the_sep`,
+`a_lion_standing_at_its_foot_pulls_it_down`, `a_jump_tap_asks_the_rope_and_the_ladder_alike`, with
+`the_catapult_launch_arc_unrolls_the_ladder_too` keeping ZARIA.01's route; the law is
+docs/gameplay-mechanics.md §The climb, the trigger rule in docs/engine-conventions.md, and the census
+line it corrects in docs/roadmap/v0.3-0.9.md §CENSUS, ZARIA.02. Both chains are one command each:
+
+```
+cargo run -q -p ll_game -- --level zaria-02 --mute --spawn 210,384 --steps 500 --script 'i0.3,j0.6,i1.2,u1.5'
+cargo run -q -p ll_game -- --level zaria-02 --mute --spawn 1345,569 --steps 500 --script 'i2.5,u2.5,w0.8'
+```
+
+The first logs `gadget drabinka triggered` on the tick the jump's body meets the bundle; the second
+logs that, then `lion gripping the ladder at (1345,569) at 45 px/s`, and its foot line runs 569 →
+514. The `PAJAK` the level hangs at (1500,460) took a hand at the top of that climb — a hit for 10 at
+(1400,508); the two animal reports that follow this entry are its own business, not this law's.
+`cargo test --workspace`, `cargo clippy --workspace --all-targets`,
+`scripts/refs-check.sh`, `scripts/golden.sh check` and `scripts/accept.sh check` pass; the size
+budgets re-record on two named lines — `gadgets.rs` for the law's comment and its five pins,
+`tunables.rs` for the three authored boxes the register carries — and its function ceiling came down
+(17 → 14 CCN) with the branch that was removed. The feel stays human: `cargo run -q -p ll_game --
+--level zaria-02`.
+
 ## 2026-12-03 — the five things ZARIA.02's acceptance turned up
 
 The user played the new chapter and named five defects ("jump tuning/reach, TREE not growing near the

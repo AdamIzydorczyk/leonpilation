@@ -59,7 +59,7 @@ crates/ll_game/src/entities.rs	823	59	6
 crates/ll_game/src/films.rs	198	18	3
 crates/ll_game/src/flow.rs	875	52	12
 crates/ll_game/src/follow.rs	426	27	5
-crates/ll_game/src/gadgets.rs	1251	42	17
+crates/ll_game/src/gadgets.rs	1321	42	14
 crates/ll_game/src/harness.rs	324	121	27
 crates/ll_game/src/inputs.rs	355	69	23
 crates/ll_game/src/items.rs	522	34	8
@@ -87,7 +87,7 @@ crates/ll_game/src/sound.rs	1673	46	14
 crates/ll_game/src/state.rs	446	17	7
 crates/ll_game/src/terrain.rs	325	23	13
 crates/ll_game/src/thrown.rs	1007	85	20
-crates/ll_game/src/tunables.rs	879	85	77
+crates/ll_game/src/tunables.rs	882	85	77
 crates/ll_game/src/view.rs	268	36	18
 crates/ll_game/src/world.rs	1025	347	41
 crates/ll_game/tests/boot_sound.rs	38	24	3

@@ -415,9 +415,11 @@ authored one-shot gesture: full cocking motion first, impulse at ~80% of the cyc
 (`FLING_MOMENT`), never after it settles — and only if the lion is still on the plant when the
 release lands, else the cycle completes into nothing.
 
-Trigger rules differ per family (`gadget_touches`): a plain jump never triggers a `DRABINKA`
-ladder — only contact inside a launch arc does (`Lion::launched`) — while a `LINA` rope drops on
-ANY body contact (its spot is above walkable ground: the lion taps it on the way past). The
+Trigger rules differ per family (`gadget_touches`): a `DRABINKA` ladder and a `LINA` rope are both
+asked by the lion's body meeting the hanging art — he stands up to one, or he jumps up to it from
+the platform the level puts under it (2026-12-04; the earlier rule, "only contact inside a launch arc
+(`Lion::launched`)", was read from ZARIA.01's opening and is superseded — the levels that write no
+`KATAPULT` have no arc to ask with). A plant or a sign refuses the body: the can owns those asks. The
 throw's aim (`FLING_VELOCITY`/`FLING_DRIFT_X`) is a balanced tuning pair that lands the lion
 beside the ladder, never above it; what the fling and the throw mean in play belongs to
 [gameplay mechanics](gameplay-mechanics.md).
