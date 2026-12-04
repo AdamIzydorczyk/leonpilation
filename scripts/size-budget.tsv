@@ -59,7 +59,7 @@ crates/ll_game/src/entities.rs	823	59	6
 crates/ll_game/src/films.rs	198	18	3
 crates/ll_game/src/flow.rs	875	52	12
 crates/ll_game/src/follow.rs	426	27	5
-crates/ll_game/src/gadgets.rs	1321	42	14
+crates/ll_game/src/gadgets.rs	1410	42	14
 crates/ll_game/src/harness.rs	324	121	27
 crates/ll_game/src/inputs.rs	355	69	23
 crates/ll_game/src/items.rs	522	34	8
@@ -68,7 +68,7 @@ crates/ll_game/src/level_build.rs	499	28	9
 crates/ll_game/src/level_screens.rs	1302	43	13
 crates/ll_game/src/levels.rs	394	39	9
 crates/ll_game/src/lib.rs	2438	57	17
-crates/ll_game/src/lion.rs	3426	74	29
+crates/ll_game/src/lion.rs	3443	74	29
 crates/ll_game/src/lion/tests.rs	2773	79	16
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/map_memory.rs	169	36	3

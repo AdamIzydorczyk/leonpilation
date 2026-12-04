@@ -2085,6 +2085,23 @@ impl Lion {
         self.last_press_tick = NEVER;
     }
 
+    /// A surface throws him up — the branch of a grown plant, the level's
+    /// trampoline (2026-12-04, the user: "branches (jbranch_jbranch.png)
+    /// should works as trempoline, similar like catapolt mechanism on
+    /// begining of zaria 1, but throwing higher"). Unlike `launch` this
+    /// carries no arc of its own: his horizontal motion stays his and air
+    /// control stays his — the same control the plant's spring law keeps
+    /// (2026-12-03). A bounce is neither a jump nor a fling: `Water::takes`
+    /// reads those three apart, and the jump-cut cannot shorten what he
+    /// never asked for.
+    pub fn bounce(&mut self, up: f32) {
+        self.vy = -up;
+        self.in_jump = false;
+        self.grounding = None;
+        self.jump_cut = true;
+        self.last_ground_tick = NEVER;
+    }
+
     pub fn respawn(&mut self, x: f32, y: f32) {
         self.x = x;
         self.y = y;

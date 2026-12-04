@@ -144,6 +144,10 @@ pub struct Gadget {
     /// last tick — the edge of leaving it is the plant's `A_JUMP(1)=
     /// K_GEN2` ask (see `tick_gadgets`).
     stood_on: bool,
+    /// Whether he was in the air and descending last tick — with
+    /// `stood_on` two ticks later this is the difference between a
+    /// landing (the plant's trampoline ask) and a step onto its edge.
+    falling_onto: bool,
     /// The row of the level's sound list this machine's running state
     /// asked for on this tick (`just_asked`), from its `sample=` and the
     /// `smpauto` written on one of its rows. `asked_state_done` keeps it
@@ -171,6 +175,7 @@ impl Gadget {
             fling_ready: false,
             was_touching: false,
             stood_on: false,
+            falling_onto: false,
             asked: None,
             asked_done: false,
             t,
@@ -605,12 +610,39 @@ fn pour_ask(obj: &PlacedObject, state: usize) -> &str {
 /// leaving this platform by jump; walking off its edge is gravity, not
 /// an ask. The answer rides the jump he already started — the plant
 /// adds to it, it does not replace it.
+/// The grown plant's `A_JUMP` has two asks, and both are its own
+/// `K_GEN2`: the lion's jump off it (`[A_WAIT] A_JUMP(1)=K_GEN2`,
+/// 2026-12-03) and the landing on it — TRAMPOLINE LAW (2026-12-04, the
+/// user: "branches (jbranch_jbranch.png) should works as trempoline,
+/// similar like catapolt mechanism on begining of zaria 1, but throwing
+/// higher"). The record's own hand-off makes the gesture repeatable —
+/// `A_JUMP` ends `AC_BREAK_NEXT` back to `A_WAIT` — so a branch that has
+/// thrown once is waiting for the next landing, exactly as the catapult
+/// is a trampoline. The lift is the pair this engine already named for
+/// this plant: his own `jump_velocity` plus the plant's `plant_spring`,
+/// 650 px/s against the catapult's 420 — the branch throws higher than the
+/// cat, as asked, and no third number is invented. The landing must be a
+/// landing: he came down onto the laid shape with fall on him (the
+/// KATAPULT reads the same difference — a fling, not a brush), and a step
+/// off its edge asks nothing.
 fn spring_the_jump(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
     if !is_plant(&obj.kind) || obj.collision.len() < 2 {
         return;
     }
-    let standing = lion.grounded() && feet_on_polyline(&obj.collision, lion.x, lion.y);
-    if standing {
+    let on_it = lion.grounded() && feet_on_polyline(&obj.collision, lion.x, lion.y);
+    let landing = on_it && g.falling_onto;
+    g.falling_onto = !lion.grounded() && lion.vy > 0.0;
+    let lift = props.jump_velocity + props.plant_spring;
+    if landing && g.answer(obj, "K_GEN2") {
+        lion.bounce(lift);
+        g.stood_on = false;
+        log::info!(
+            "the grown plant springs: its `A_JUMP` answers the landing on it at ({:.0},{:.0}), \
+             the lion let go at {lift:.0} px/s",
+            lion.x,
+            lion.y
+        );
+    } else if on_it {
         g.stood_on = true;
     } else if g.stood_on && !lion.grounded() && lion.vy < -50.0 && g.answer(obj, "K_GEN2") {
         lion.vy -= props.plant_spring;
@@ -913,6 +945,63 @@ mod tests {
 
         assert!(g.answer(&obj, "K_GEN2"), "`[A_WAIT] A_JUMP(1)=K_GEN2` answers the jump off it");
         assert_eq!(g.state_index(), 3);
+    }
+
+    /// The trampoline law on the same `A_JUMP` the jump-off ask uses: a
+    /// LANDING on the grown shape asks it and the branch throws him with
+    /// the pair this engine already named (`jump_velocity` +
+    /// `plant_spring` = 650 px/s, above the catapult's 420); a step onto
+    /// the same shape asks nothing, and the gesture re-arms because its
+    /// own rows end back at `A_WAIT`. (The user, 2026-12-04: "branches
+    /// (jbranch_jbranch.png) should works as trempoline, similar like
+    /// catapolt mechanism on begining of zaria 1, but throwing higher".)
+    #[test]
+    fn the_grown_branch_throws_the_lion_that_lands_on_it() {
+        let obj = plant();
+        let t = Tunables::default();
+        let mut g = Gadget::from_placed(0, &obj, t).expect("the plant is built");
+        assert!(g.answer(&obj, "K_GEN1"), "the pour grows it");
+        let grow = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
+        g.step(&obj, grow * 2.0);
+        assert_eq!(g.state_index(), 2, "`A_GROW` → `A_WAIT` on its own hand-off");
+        let wait = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
+        g.step(&obj, wait * 2.0);
+        assert!(g.held(), "the grown branch holds `A_WAIT`, asking again");
+
+        // A step onto its own laid line asks nothing: no fall, no throw.
+        let mut walked = Lion::new(1400.0, 598.0, t);
+        walked.set_temp_ground();
+        spring_the_jump(&mut g, &obj, &mut walked, &t);
+        assert_eq!(g.state_index(), 2, "a step onto the branch is not the ask");
+        assert!(walked.vy >= 0.0, "and it throws nobody");
+
+        // The landing: fall on him the tick before, feet on the line now.
+        let mut falling = Lion::new(1400.0, 560.0, t);
+        falling.vy = 300.0;
+        spring_the_jump(&mut g, &obj, &mut falling, &t);
+        let mut landed = Lion::new(1400.0, 598.0, t);
+        landed.set_temp_ground();
+        spring_the_jump(&mut g, &obj, &mut landed, &t);
+        assert_eq!(g.state_index(), 3, "the landing asks `[A_WAIT] A_JUMP(1)=K_GEN2`");
+        let lift = t.jump_velocity + t.plant_spring;
+        assert_eq!(landed.vy, -lift, "and the branch lets go upward at {lift} px/s");
+        assert!(lift > t.fling_velocity, "higher than the cat, as asked: {lift} against {}", t.fling_velocity);
+        let rows = rows::object_span_seconds(&obj.anims[3], TIME_FEED_SCALE);
+        g.step(&obj, rows * 2.0);
+        assert_eq!(g.state_index(), 2, "`A_JUMP` → `A_WAIT` on its own hand-off: a trampoline re-arms");
+        g.step(&obj, wait * 2.0);
+        assert!(g.held(), "and holds the grown frame again for the next ask");
+
+        // The first ask stands with the second: a jump let go FROM the
+        // grown branch keeps its spring (2026-12-03's law, unchanged).
+        let mut stood = Lion::new(1400.0, 598.0, t);
+        stood.set_temp_ground();
+        spring_the_jump(&mut g, &obj, &mut stood, &t);
+        assert!(stood.vy >= 0.0, "standing on it asks nothing yet");
+        let mut leaping = Lion::new(1400.0, 590.0, t);
+        leaping.vy = -t.jump_velocity;
+        spring_the_jump(&mut g, &obj, &mut leaping, &t);
+        assert_eq!(leaping.vy, -lift, "the jump off it adds the plant's spring to his own jump");
     }
 
     fn tree() -> PlacedObject {

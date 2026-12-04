@@ -10,6 +10,50 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-04 — the grown branch is a trampoline, and the tower of ZARIA.02 opens
+
+Asked from the window: "branches (jbranch_jbranch.png) should works as trempoline, similar like
+catapolt mechanism on begining of zaria 1, but throwing higher, can be verifed by video in context of
+position". The engine had one ask for a grown plant's `A_JUMP`: the lion *pressing* jump off it
+(`[A_WAIT] A_JUMP(1)=K_GEN2`, 2026-12-03). The record's own hand-off says the gesture repeats —
+`A_JUMP` ends `AC_BREAK_NEXT` back to `A_WAIT` — which is what makes the catapult a trampoline; the
+branch was wound the same way and only ever answered a press.
+
+The ask now has two edges, both keyed `K_GEN2`, both the plant's own key: the jump let go from it
+(unchanged) and the LANDING on it. `spring_the_jump` reads the landing as the KATAPULT reads its own
+difference — a fling, not a brush: fall on him the tick before, feet on the laid line now; a step onto
+the shape's edge asks nothing. `Lion::bounce` is the new verb: an upward impulse with no arc of its
+own, his horizontal motion and his air control staying his (the same control the spring law keeps), and
+neither a jump nor a fling — `Water::takes` reads those three apart, and the jump-cut cannot shorten
+what he never asked. The lift is `jump_velocity + plant_spring` = 650 px/s: the pair already named for
+this plant, higher than the cat's 420 as asked, no third number invented.
+
+The positions, in the order the level lays them out — the user's "in context of position":
+
+```
+cargo run -q -p ll_game -- --level zaria-02 --mute --give "watering can" \
+  --spawn 1300,690 --steps 700 --script 'e0.2,e0.2,x0.3,i1.5,w0.2,j0.5,i1.0'
+```
+
+Its log: `gadget jbranch answered by the level's pour`, `the plant at (1308,575) stands: its authored
+shape is ground`, then — at the tick his feet meet the laid slope `(1308,575)(1353,574)(1413,605)` —
+`the grown plant springs: its A_JUMP answers the landing on it at (1397,597), the lion let go at 650
+px/s`. The frame trace carries the rest of the route: foot line 597 → apex 424 (172 px above the
+landing, where a ground hop reaches 113) → he comes down at (1313.7,569), standing on the can's
+walkway `(1294,569)-(1361,569)` — the step the jump cap of the same day keeps out of a ground hop. The
+level's other two branches, (1140,440) and (1138,275), carry the same machine and the same laid lines,
+so the tower is a chain of them; their water is the can's own question, and the third one's root at
+(1138,275) sits 163 px above the second one's platform at 438 — beyond the `pour_up` of 130 this build
+measured. That is named here, not quietly widened.
+
+A plant whose record writes no `A_JUMP` row keeps no trampoline: the `TREE` at (750,660) is that plant,
+and `Gadget::answer` refuses a key it never wrote. Pinned by
+`the_grown_branch_throws_the_lion_that_lands_on_it` — a step asks nothing, a landing asks, the lift is
+the named pair and above the cat's, `A_JUMP` hands back to `A_WAIT`, and the jump-off ask still
+stands. The law is docs/gameplay-mechanics.md §The pour answers a machine by the key that machine asks
+(the trampoline paragraph). The feel of the bounce — that 172 px reads as a throw and not a glitch — is
+the human's half: `cargo run -q -p ll_game -- --level zaria-02`.
+
 ## 2026-12-04 — the ladder by the SEP answers the geometry of its own level
 
 The user went back to ZARIA.02 after the last sitting and the report was the same one, twice: "ladder
