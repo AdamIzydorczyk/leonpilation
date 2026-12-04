@@ -68,6 +68,26 @@ human half: `cargo run -q -p ll_game -- --level zaria-02`, and the live levers a
 rope_bounce=… --tune rope_sideways=… --tune spring_start=…`. The law is docs/gameplay-mechanics.md (the
 roped-spring paragraphs).
 
+## 2026-12-04 — `--no-creatures`: a run with the level's animals left out
+
+Asked for while testing the rope: "mayby add some debbug flag in command line to hide all enemies on map
+to make easier testing". It is a launch word, `config::Args::no_creatures`, and the word it speaks is
+the engine's own: the animals a level placed are armed by `level_build::actors`, so the flag leaves that
+arming empty — `World::no_creatures` then keeps their placements unpainted as well, and the run says what
+it left off (`--no-creatures: 12 animals the level placed are out of this run` for ZARIA.02). Nothing is
+made harmless or invisible-but-present: no body is armed, so nothing walks, notices, attacks or throws,
+and the `--sim`/`--shot` headless view answers the same way — including the picture, where an animal left
+out draws no rest pose at its placement either. It never becomes a property and never reaches
+a saved game — a level whose route asks for a defeated animal does not end with this on, and that is the
+point of it. The table is docs/testing-and-harness.md §The view and the sound, and the word's own seam is
+crates/ll_game/tests/animals_off.rs: the same headless pass with and without it lists the level's twelve
+animals or none, and the number the run reports is the number the level placed.
+
+```
+cargo run -q -p ll_game -- --level zaria-02 --mute --no-creatures \
+  --spawn 660,150 --steps 900 --script 'i2.0'
+```
+
 ## 2026-12-04 — a climbable lets down at the engine's clock, not its record's
 
 The last of the three reports from that play, about a different ladder: "ladder near sep have little

@@ -1168,8 +1168,8 @@ impl Game {
                 }
                 continue;
             }
-            let creature = match self.world.object_owners.get(i) == Some(&Owner::Actor) {
-                true => self.world.creatures.binary_search_by_key(&i, |c| c.src_index).ok(),
+            let creature = match self.world.object_owners.get(i) == Some(&Owner::Actor) && !self.world.no_creatures {
+                true => self.world.creatures.binary_search_by_key(&i, |c| c.src_index).ok(), // `--no-creatures`: no body, and no picture in its place
                 false => None,
             };
             if let Some(c) = creature.map(|k| &self.world.creatures[k]) {

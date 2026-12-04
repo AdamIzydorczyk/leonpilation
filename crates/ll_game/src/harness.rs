@@ -115,6 +115,10 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     // through it.
     let owners = ownership(&level.manifest.objects);
     let mut creatures = actors(&level, &owners, Tunables::default());
+    if args.no_creatures {
+        log::info!("--no-creatures: {} animals the level placed are out of this run", creatures.len());
+        creatures.clear();
+    }
     for c in &mut creatures {
         creatures::catch_in_the_ground(c, &terrain);
     }
@@ -149,10 +153,11 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
         if args.no_bg && is_decor(obj) {
             continue; // the test view draws no painted scenery
         }
-        if owners[i] == Owner::Actor {
+        if owners[i] == Owner::Actor && !args.no_creatures {
             // Live body once simulated (`--sim`); the rest pose at the
             // authored position otherwise — the bottom-line anchor
-            // reproduces the authored placement exactly.
+            // reproduces the authored placement exactly. An animal the
+            // launch left out (`--no-creatures`) draws neither.
             let c = creatures.iter().find(|c| c.src_index == i);
             let (anim_i, frame, mirrored, x, y) = match c {
                 Some(c) => {

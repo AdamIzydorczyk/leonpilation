@@ -122,6 +122,16 @@ pub struct Args {
     /// without anything painted behind them. `B` toggles it live.
     #[arg(long)]
     pub(crate) no_bg: bool,
+    /// Leave the level's animals out of the run: none of them is armed,
+    /// so nothing is drawn at their placements, nothing walks, and
+    /// nothing answers the lion. A test aid for routes and gadgets —
+    /// the rope, the climbs, the water — where an animal on the way is
+    /// only noise; the run says how many it left off. A launch word
+    /// only: never a property, never stored progress, never a level's
+    /// own word. A level whose route asks for a defeated animal does not
+    /// reach its end with this on, and that is the point of it.
+    #[arg(long)]
+    pub(crate) no_creatures: bool,
     /// Debug: synthesize walking right (no keyboard needed).
     #[arg(long, hide = true)]
     pub(crate) auto_walk: bool,

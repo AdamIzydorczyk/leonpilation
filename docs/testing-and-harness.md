@@ -63,7 +63,13 @@ where a scenario's end position is read.
   windowless rest shot).
 - `crates/ll_game/tests/level_seam.rs` deliberately uses the windowless
   rest shot: loading the level IS its question, and a window would add
-  only flakiness. Pure unit tests use `Game::empty` and never open one.
+  only flakiness. `crates/ll_game/tests/animals_off.rs` runs the same
+  door with `--sim` added for the same reason — its question is the
+  launch word's effect on the build, and a window would add only
+  flakiness. (`--sim` alone is NOT that door: with no `--shot` the run
+  opens a window and waits for input, which is why the pair is spelled
+  `--shot … --sim N` there.) Pure unit tests use `Game::empty` and
+  never open one.
 
 **The scope of the one-window guard.** The `GAME_RUN` mutex is
 process-local: it guarantees one window at a time *inside one test
@@ -500,6 +506,7 @@ and the run's exit condition (`done`) — lives in
 | `--zoom F` | 2.0 | Initial zoom — screen pixels per world pixel. |
 | `--ground` | off | Start with the ground-polyline overlay visible. |
 | `--no-bg` | off | The test view: the backdrop layers and the painted scenery placed as objects all drop out and the ground draws as SOLID lines — what is left is exactly the interactive level. `B` toggles it live. |
+| `--no-creatures` | off | Leave the level's animals out of the run: none armed, so nothing at their placements is drawn, and nothing walks, attacks or throws. The run logs how many it left off (`--no-creatures: 12 animals the level placed are out of this run`). A launch word only — never a property, never saved progress; a level whose route asks for a defeated animal does not reach its end with it on, which is what makes it useful for routes, gadgets and ropes. |
 | `--world-view` | off | Frame the WHOLE level at once, at its own proportions, inside the 16:9 picture with the margin taking the difference. The zoom keys are idle here: the frame IS the level. |
 | `--window W,H` *(hidden)* | 1280×720 | Open at another shape (at least 64×64) to check that the picture is the same at every shape. Fullscreen is `F11`, live. |
 | `--auto-walk` *(hidden)* | off | Debug: synthesize walking right, no keyboard. |

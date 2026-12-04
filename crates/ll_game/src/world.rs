@@ -273,6 +273,11 @@ pub(crate) struct World {
     /// Living creatures (bounds + BY_X physics placements), in manifest
     /// order of `src_index`.
     pub(crate) creatures: Vec<Creature>,
+    /// `--no-creatures`: the launch left the level's animals out, so
+    /// their placements draw nothing and no body of the engine has an
+    /// animal to answer. A test word — it is never a property and never
+    /// reaches a saved game (`config::Args::no_creatures`).
+    pub(crate) no_creatures: bool,
     /// The creatures the level placed in its own water, held back while
     /// that water runs (`Supply::lives_in_the_water`); they join
     /// `creatures` when the supply is cut.
@@ -404,6 +409,7 @@ impl World {
             object_anims: Vec::new(),
             object_owners: Vec::new(),
             creatures: Vec::new(),
+            no_creatures: false,
             waiting_creatures: Vec::new(),
             gadgets: Vec::new(),
             water: None,
@@ -739,6 +745,14 @@ impl World {
             .map(|(o, owner)| object_animator(o, *owner, wd.tunables.fallback_state_seconds))
             .collect();
         wd.creatures = actors(&level, &wd.object_owners, wd.tunables);
+        // `--no-creatures`: the animals stay unarmed, so nothing walks, throws
+        // or is drawn, and the count left out is said — such a run has to look
+        // like one, not like a level that never had animals.
+        wd.no_creatures = args.no_creatures;
+        if wd.no_creatures {
+            log::info!("--no-creatures: {} animals the level placed are out of this run", wd.creatures.len());
+            wd.creatures.clear();
+        }
         // Which of them the level gave something to throw. ZARIA.01 ends
         // both its bird records with `POCISK,jajo.ani,jajo.mov,0,0` — a
         // body of the fruit class, in that class's own egg art, standing
