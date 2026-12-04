@@ -1669,17 +1669,23 @@ mod tests {
         let others = (1..paint.arrows.len()).filter(|&i| drawn(&closed, i)).count();
         assert_eq!(others, 0, "a run that has finished nothing stands no other arrow");
         // A finished chapter stands the arrow AFTER it — and no further
-        // than the game lists: only ZARIA.01 is registered today, so a
-        // run that has won it still stands one arrow (the next chapter
-        // exists as the record's art, not as a level; `menu::stands`
-        // and `menu::unlocked` bound the way by the catalog, and
-        // `the_map_stands_the_reached_chapters_and_the_word_stands_all`
-        // pins the two-level case).
+        // than the game lists. (This expected 0 further while only
+        // ZARIA.01 was registered; `6fcd232` listed the second zaria,
+        // so from 2026-12-03 the won prefix stands its arrow too — the
+        // same two-level shape `menu::entries::the_map_stands_the_
+        // reached_chapters_and_the_word_stands_all` pins. The way is
+        // still a prefix: a chapter only the records carry stands no
+        // arrow without the word.)
         game.progress.win("zaria-01", Some(3));
         let won_a_run = map_arrows(&game, &paint);
+        let listed = match &game.run {
+            RunState::Menu(m) => m.entries.len(),
+            _ => panic!("asking the map keeps the map"),
+        };
+        assert!(listed >= 2, "the game lists a second chapter now; this case is its prefix");
         assert_eq!(
             (1..paint.arrows.len()).filter(|&i| drawn(&won_a_run, i)).count(),
-            0,
+            listed.min(paint.arrows.len()) - 1,
             "the way is a prefix over what the game lists: no arrow for a chapter it has none of"
         );
         // The word is what shows the whole map.
