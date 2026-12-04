@@ -992,6 +992,55 @@ fn spring_the_jump(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &
     }
 }
 
+/// WHICH OF ITS THREE DEFLECTIONS A LANDING ASKS (2026-12-04, the user,
+/// at the same rope: "in cooked graphic there are 3 rope deflection
+/// formats that should be different dependly of possition").
+///
+/// WHAT THE RECORD SAYS: `[A_IDLE]` keys three gestures — `A_JUMP1(1)=
+/// K_GEN1`, `A_JUMP2(1)=K_GEN2`, `A_JUMP3(1)=K_GEN3` — on three sheets
+/// (`jrope_bat3/2/1`), each six rows on the same clock, each ending
+/// `AC_BREAK_NEXT` back to the rest. The record never says which of the
+/// three a landing asks. This engine asked only `K_GEN2`, reading it as
+/// the grown branch's landing key (`spring_the_jump`: the lion's own
+/// jump is the level's second condition) — and that is why every landing
+/// at every x drew one bend, which is the report.
+///
+/// WHAT ITS ART SAYS: the three formats are the SAME gesture drawn at
+/// three places on the line. Read off the sheets, their deepest rows
+/// hang 77 px (`jrope_bat1`, `A_JUMP3`), 76 px (`jrope_bat2`,
+/// `A_JUMP2`) and 78 px (`jrope_bat3`, `A_JUMP1`) below their own rest
+/// picture, with their centres of deflection at x≈703, 712 and 719 —
+/// one format bending left of the sag's middle, one at it, one right of
+/// it. So the engine asks the format whose art bends NEAREST the place
+/// his feet met the line, reading `rope_art::RopeArt::bend`, which is
+/// measured from the level's own sheets when the bundle loads: no table
+/// of positions is written here, and `the_ropes_three_deflections_answer_
+/// three_places` refuses it if the sheets stop disagreeing or the ask
+/// stops following them. All three are gestures the level itself keyed
+/// to its own condition and none has another client — the pour owns no
+/// rope (`is_cans_machine` refuses `JROPE`) and a body asks this family
+/// nothing by touch (`body_never_asks`) — so a landing is what all three
+/// keys wait for, and the landing is the one question the engine asks.
+///
+/// With no picture to measure — a test fixture, or a record whose art
+/// this repository does not carry — the engine asks the record's own
+/// middle gesture, `K_GEN2`: the reading before the art was read, and
+/// what keeps a rope with no sheet answerable at all.
+fn deflection_ask<'a>(obj: &'a PlacedObject, art: Option<&crate::rope_art::RopeArt>, at_x: f32) -> &'a str {
+    let nearest = art.zip(obj.anims.first()).and_then(|(art, rest)| {
+        rest.transitions
+            .iter()
+            .filter(|(_, cond)| cond.starts_with("K_GEN"))
+            .filter_map(|(target, cond)| {
+                let state = obj.anims.iter().position(|a| &a.state == target)?;
+                Some((art.bend(state)?, cond.as_str()))
+            })
+            .min_by(|(a, _), (b, _)| (a - at_x).abs().total_cmp(&(b - at_x).abs()))
+            .map(|(_, cond)| cond)
+    });
+    nearest.unwrap_or("K_GEN2")
+}
+
 /// THE ROPED SPRING — the second report of 2026-12-04, about the line
 /// across the top of ZARIA.02 (the user: "line on the top should work
 /// like trampoline, throw lion up sync with animation, look at video",
@@ -1010,11 +1059,11 @@ fn spring_the_jump(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &
 /// frame 5 moves the anchor up 39 px and draws the head above it (the
 /// recoil), frames 6-7 are rest again.
 ///
-/// WHAT THE ENGINE ASKS: `K_GEN2`, the one of the three a body can
-/// answer — the same reading this engine gave the grown branch's
-/// `A_JUMP(1)=K_GEN2` (the lion's own jump IS the level's second
-/// condition); `K_GEN1` is the can's word and the can owns no rope, and
-/// what `K_GEN3` waits for is not written anywhere in this level.
+/// WHAT THE ENGINE ASKS: one of the three, by WHERE the body landed —
+/// see `deflection_ask` just above, which is that law and the record it
+/// reads. (The first reading of this rope asked only `K_GEN2`, the same
+/// key the grown branch's landing answers; that is superseded, and why
+/// is written there.)
 ///
 /// THE ASK IS A CROSSING, NOT A STAND: the rope's `collision` line is
 /// not terrain, so nothing holds the lion there; the ask is his feet
@@ -1051,7 +1100,7 @@ fn spring_the_rope(
     let crossing = lion.vy > 0.0 && g.feet_above_line && lion.y >= line_y;
     g.feet_above_line = lion.y < line_y;
     let in_spring = (props.spring_start..=props.spring_stop).contains(&at);
-    let asked = "K_GEN2";
+    let asked = deflection_ask(obj, art, lion.x);
     if !crossing || !in_spring || !g.answer(obj, asked) {
         return;
     }

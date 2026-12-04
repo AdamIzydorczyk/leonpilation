@@ -133,9 +133,9 @@ fn rope_bend_probe_prints_the_formats() {
         );
     }
     for x in [630.0, 660.0, 700.0, 711.0, 730.0, 760.0, 795.0] {
-        println!("ask at x={x}: K_GEN2 (one ask for every place)");
+        println!("ask at x={x}: {}", deflection_ask(obj, Some(&art), x));
     }
-    let _ = obj;
+    println!("no-art ask: {}", deflection_ask(obj, None, 660.0));
 }
 
 #[test]

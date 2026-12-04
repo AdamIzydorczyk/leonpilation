@@ -880,7 +880,7 @@ fn the_ropes_surface_is_the_line_its_picture_draws() {
     // The bed gives further still: the deepest row of the format that
     // answers there hangs below the rest line. That row, not a typed
     // sag, is how far a body may be carried down.
-    let asked_state = rope_state_for_key(obj, "K_GEN2");
+    let asked_state = rope_state_for_key(obj, deflection_ask(obj, Some(&art), 711.0));
     let bed_frame = (0..8usize)
         .max_by_key(|f| art.row(asked_state, *f).map_or(0.0, |row| row.at(711.0).unwrap_or(0.0)) as i32)
         .unwrap();
@@ -989,6 +989,73 @@ fn tree() -> PlacedObject {
             p
         }
     }
+}
+
+/// THE THREE FORMATS ARE NOT ONE FORMAT — which of them answers is
+/// decided by where he landed (2026-12-04, the same words: "in cooked
+/// graphic there are 3 rope deflection formats that should be different
+/// dependly of possition"). ZARIA.02 draws the same gesture at three
+/// places in the bend and its record gives the three states three keys
+/// with identical row timelines, so this choice cannot change any cycle
+/// timing — it only chooses which picture the cycle draws. What the
+/// engine asks for is the format whose drawn bend stands nearest the
+/// landing, never a left-to-right order the art does not have.
+#[test]
+fn the_ropes_three_deflections_answer_three_places() {
+    let level = zaria02();
+    let obj = zaria02_rope(&level);
+    let sheets = zaria02_sheets(&level);
+    let art = zaria02_rope_art(&level, &sheets);
+
+    // The three states of this level's rope, found by their keys, not
+    // by index: index 1 of `anims` is `A_DEAD` here.
+
+    let asked_by = |key: &str| (rope_state_for_key(obj, key), key.to_string());
+    let left = asked_by("K_GEN3");
+    let middle = asked_by("K_GEN2");
+    let right = asked_by("K_GEN1");
+    assert_ne!(left.0, middle.0);
+    assert_ne!(middle.0, right.0);
+
+    // Each is the answer where its own bend stands, and nowhere else:
+    // its sheet's deepest row bends at `bend(...)`, and that x is what
+    // asks for it.
+    for (x, state) in [(640.0f32, left.0), (712.0, middle.0), (770.0, right.0)] {
+        let asked = deflection_ask(obj, Some(&art), x);
+        assert_eq!(
+            Some(asked),
+            Some(
+                obj.anims[0]
+                    .transitions
+                    .iter()
+                    .find(|(t, _)| *t == obj.anims[state].state)
+                    .map(|(_, c)| c.as_str())
+                    .unwrap()
+            ),
+            "at x={x} the engine asks {asked} — the format whose bend stands there draws state {state} (`{}`), bend {:?}",
+            obj.anims[state].state,
+            art.bend(state)
+        );
+    }
+    assert_ne!(deflection_ask(obj, Some(&art), 640.0), deflection_ask(obj, Some(&art), 770.0));
+    assert_ne!(deflection_ask(obj, Some(&art), 712.0), deflection_ask(obj, Some(&art), 770.0));
+
+    // The choice cannot move a cycle: the three rows are one timeline
+    // and all three hands.
+    let timeline = |i: usize| obj.anims[i].timeline.clone();
+    assert_eq!(timeline(left.0), timeline(middle.0));
+    assert_eq!(timeline(middle.0), timeline(right.0));
+    for i in [left.0, middle.0, right.0] {
+        assert_eq!(obj.anims[i].transitions.len(), 1, "state {} hands back more than one way", obj.anims[i].state);
+        assert_eq!(
+            obj.anims[i].transitions[0].0, "A_IDLE",
+            "state {} does not hand back to the rest state",
+            obj.anims[i].state
+        );
+    }
+
+    // No art, no choice: the one key the level's second state answers.
+    assert_eq!(deflection_ask(obj, None, 712.0), "K_GEN2");
 }
 
 /// ZARIA.02's third water-raised machine, in the rhino's ground: the
