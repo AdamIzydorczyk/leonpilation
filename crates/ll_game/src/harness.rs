@@ -122,7 +122,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     let ticks = (args.sim / PHYS_DT).round() as u64;
     for t in 0..ticks {
         for c in &mut creatures {
-            c.step(PHYS_DT, &terrain, lion_pos, true, wh);
+            c.step(PHYS_DT, &terrain, lion_pos, creatures::LionStance::Standing, wh);
             if let Some(obj) = level.manifest.objects.get(c.src_index) {
                 c.advance_playback(obj, PHYS_DT);
             }

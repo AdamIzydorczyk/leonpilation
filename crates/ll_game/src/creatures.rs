@@ -162,6 +162,27 @@ pub enum LionBlow {
     Blade,
 }
 
+/// How the lion's body is committed this tick, as the animals see it.
+/// The three cases are not one case to an animal: an animal's records
+/// were written along the ground it shares with a lion who STANDS; a
+/// lion in his jump arc is a body a bite can still meet, which is the
+/// settled law of `throw_reach_covers` and the strike window; and a lion
+/// whose HAND is on a rung — a ladder or a rope he is gripping — holds
+/// himself off that ground entirely, which is what no animal has a word
+/// for (`gesture_is_asked`, the user, 2026-12-04: "sep attacking when
+/// lion is on ladder but shouldnt"). Carried as one value rather than a
+/// `grounded` flag because the two unsupported cases must not be
+/// confused by the caller.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum LionStance {
+    /// His foot stands on the level's ground.
+    Standing,
+    /// His hand is on a rung (`Lion::gripping`): no footing of his own.
+    Hanging,
+    /// A jump, a fall, a fling: his arc.
+    Airborne,
+}
+
 /// A reaction a record names for one kind of blow, read the same way
 /// the plain one is: its state index, its seconds at the object row
 /// clock, and the sound its own row asks.
@@ -701,8 +722,8 @@ impl Creature {
     /// the landing, and a lion who never lands is never a target. (A
     /// bite keeps its answer for a lion in the air too — the body's
     /// reach is a contact, and contact does not need the landing first.)
-    fn throw_reach_covers(&self, terrain: &Terrain, lion: (f32, f32), lion_grounded: bool) -> bool {
-        self.ammo && lion_grounded && !self.reach_covers(lion) && {
+    fn throw_reach_covers(&self, terrain: &Terrain, lion: (f32, f32), stance: LionStance) -> bool {
+        self.ammo && stance == LionStance::Standing && !self.reach_covers(lion) && {
             let (hx, hy) = self.throwing_hand();
             let (ax, ay) = lion_aim(lion);
             (ax - hx).hypot(ay - hy) <= self.t.throw_range && !terrain.line_crosses_ground((hx, hy), (ax, ay))
@@ -1073,14 +1094,15 @@ impl Creature {
 
     /// One fixed physics tick, same cadence and terrain laws as the
     /// lion (`physics-tuning`: only ever called with the fixed dt).
-    /// `lion_grounded` says whether the lion's foot currently stands on
-    /// ground — a thrown animal only aims at a lion who does.
+    /// `stance` says how the lion's body is committed this tick — on his
+    /// feet, off the ground with a hand on a rung, or in his arc. What
+    /// each case is worth to an animal is the law in `gesture_is_asked`.
     // One animal's physics tick: aggro, walk, strike window, bite,
     // immunity and the end, all on the same clock and the same terrain
     // laws as the lion (docs/gameplay-mechanics.md, "Animals — the strike
     // window, the bite, the immunity, the aggro, the end"). The tick is
     // the parts in that order; each part is the law it names.
-    pub fn step(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), lion_grounded: bool, world_h: f32) {
+    pub fn step(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), stance: LionStance, world_h: f32) {
         self.return_to_post(world_h);
         self.run_clocks(dt);
 
@@ -1088,7 +1110,7 @@ impl Creature {
         // level gave a thrown body to, the lion on the far side of a
         // clear line (see `noticed_the_lion`, ENGINE LAW).
         let noticed = self.noticed_the_lion(lion, terrain);
-        self.run_attack_gesture(dt, terrain, lion, lion_grounded, noticed);
+        self.run_attack_gesture(dt, terrain, lion, stance, noticed);
 
         // What the animal SOUNDS like is its state's own word, asked at
         // the state's own row, on the clock that state's art plays at
@@ -1178,10 +1200,31 @@ impl Creature {
     /// keeps its own wider law (a clear line and a lion who STANDS at
     /// the end of it, `throw_reach_covers`), which already reaches
     /// further than any `scope=` in this game.
-    fn gesture_is_asked(&self, terrain: &Terrain, lion: (f32, f32), lion_grounded: bool, noticed: bool) -> bool {
-        self.reach_covers(lion)
-            || self.throw_reach_covers(terrain, lion, lion_grounded)
-            || (noticed && !self.ammo && self.notice_range_covers(lion))
+    ///
+    /// And a lion HANGING FROM A RUNG is nothing to attack (the user,
+    /// 2026-12-04: "sep attacking when lion is on ladder but
+    /// shouldnt"). `Lion` keeps no `grounding` and no footing while a
+    /// hand is on a rung: he holds himself off the level's ground, out
+    /// of the band its walkers and sentries were written for, and no
+    /// record gives an animal a word for striking a body up there. So
+    /// the stance ask refuses this one case and ONLY this one: a lion on
+    /// his feet and a lion in his jump arc are answered exactly as they
+    /// have been since the strike window was written — `throw_reach_
+    /// covers` keeps its own standing law and a bite still answers a
+    /// body in the air, both of which are this engine's settled play
+    /// (docs/gameplay-mechanics.md, and the 2026-11-30 word on the
+    /// throw). Widening it further would quietly make a jump an escape
+    /// from every animal in the game, and no report asked for that.
+    ///
+    /// The ask is what is refused, never a blow already under way: a
+    /// running gesture is still measured in its own strike window
+    /// against the lion's picture box, so an animal that began before he
+    /// reached for the rung still lands it.
+    fn gesture_is_asked(&self, terrain: &Terrain, lion: (f32, f32), stance: LionStance, noticed: bool) -> bool {
+        !matches!(stance, LionStance::Hanging)
+            && (self.reach_covers(lion)
+                || self.throw_reach_covers(terrain, lion, stance)
+                || (noticed && !self.ammo && self.notice_range_covers(lion)))
     }
 
     /// The attack gesture on the tick: a running one holds the aim it
@@ -1193,7 +1236,7 @@ impl Creature {
     /// wind-up that leads to it. This is the window damage is spent
     /// inside, and the lion's blade is taken at the same point
     /// (`Lion::fight_hit_open`).
-    fn run_attack_gesture(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), lion_grounded: bool, noticed: bool) {
+    fn run_attack_gesture(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), stance: LionStance, noticed: bool) {
         if self.attacking {
             // The aim a gesture was begun with is the aim it is let go
             // with — a throw included. It was the law for a bite (the
@@ -1215,7 +1258,7 @@ impl Creature {
         } else if self.phase == Phase::Alive
             && self.atk_anim.is_some()
             && self.cooldown <= 0.0
-            && self.gesture_is_asked(terrain, lion, lion_grounded, noticed)
+            && self.gesture_is_asked(terrain, lion, stance, noticed)
         {
             // An attack is aimed at the creature it attacks. ENGINE LAW:
             // the ask and the blow are two ranges — `scope=` can open a

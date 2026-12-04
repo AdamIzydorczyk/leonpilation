@@ -782,8 +782,9 @@ impl Game {
         // level. Only `Lion::start_departure` opens that window,
         // and only the level's last animal closes it.
         if !lion.departing() && !lion.departed() {
+            let stance = lion_stance(lion);
             for c in &mut self.world.creatures {
-                c.step(PHYS_DT, terrain, lion_pos, lion.grounded(), wh);
+                c.step(PHYS_DT, terrain, lion_pos, stance, wh);
             }
             // …and the animals that carry one let go of it at the
             // row their own reach opens on. An egg is the level's
@@ -1390,6 +1391,23 @@ impl Game {
         }
     }
 }
+/// How the lion's body is committed this tick — on his feet, off the
+/// ground with a hand on a rung, or in his arc — as ONE value, because
+/// the two unsupported cases are different questions to an animal and a
+/// bare `grounded` flag conflated them (`creatures::LionStance`,
+/// `Creature::gesture_is_asked`). The order is the lion's own: a grip
+/// owns the tick (`Lion::step_climb` returns before any footing is
+/// read), so it is asked first.
+fn lion_stance(lion: &lion::Lion) -> creatures::LionStance {
+    if lion.gripping() {
+        creatures::LionStance::Hanging
+    } else if lion.grounded() {
+        creatures::LionStance::Standing
+    } else {
+        creatures::LionStance::Airborne
+    }
+}
+
 /// The lion being out: one of the lives the interface counts is spent and
 /// the next one starts again at the last spot he marked — the level's start
 /// until he reaches a crown, that crown's spot after — with his energy

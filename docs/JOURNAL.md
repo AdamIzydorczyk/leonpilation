@@ -10,6 +10,36 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-04 — a lion on a ladder is nothing for an animal to attack
+
+Asked from the same play, two words after the notice-range law above: "sep attacking when lion is on
+ladder but shouldnt". The probe is the ladder at (180,245) under the SEP's ledge at (200,200): a
+grip on that rung puts the lion's feet at 275 and the bird's at 250, and the bird committed a fresh
+1.2 s gesture at him while his hand was on the rung and his feet on nothing.
+
+The narrow reading is what shipped. `Creature::step` is now told the lion's STANCE — `Standing`,
+`Hanging`, `Airborne` — as one value, because what conflated the two unsupported cases was a bare
+`grounded` flag: `Lion` carries no `grounding` while a hand is on a rung and none in mid-air, so the
+first attempt at this law (refuse every ask that is not a lion standing) could not tell a ladder from
+a hop. That first attempt was measured before it was dropped, and the measurement is the reason it is
+not in the game: it re-wrote `opening-cat` — the SEP and the two lizards stop answering the lion's
+launch arc off the cat, the whole ZARIA.01 opening goes differently — i.e. it makes a jump an escape
+from every animal in the game, which nobody asked for and which the 2026-11-30 throw law already
+settles at its own boundary (a thrown body waits for a lion who stands; a bite is a contact and needs
+no landing). So `gesture_is_asked` refuses exactly one stance: a body holding itself off the level's
+ground, out of the band the walkers' and sentries' records were written for. A gesture already begun
+still lands its blow — the ask is what is refused, not a blow under way.
+
+Measured: `cargo run -q -p ll_game -- --level zaria-02 --mute --climbs-down --spawn 200,270 --steps
+900 --script 'i0.2,u9.0'` — one `actor 55 starts its attack` before the grip, and that one hits him
+at (200,248) while he hangs; nothing new is asked while a hand is on the rung; the next ask comes
+when he climbs on to the ledge and stands. `./scripts/golden.sh check` says `ok opening-cat`,
+`ok opening-climb`, `ok opening-rest`: the decline above is checked, not argued. Pinned by
+`a_lion_on_a_ladder_is_nothing_to_attack_until_he_stands_again` (same body, same height, refused
+while hanging and asked the tick he stands) and `a_lion_in_his_arc_is_still_a_bite`. The law is
+docs/gameplay-mechanics.md §Animals. Whether "a blow already swinging still lands on a hanging lion"
+reads fair at the controls is the human's half: `cargo run -q -p ll_game -- --level zaria-02`.
+
 ## 2026-12-04 — an animal answers the range its own record watches
 
 Asked from the same ZARIA.02 play: "sep should attack when lion is on same platform, like on zaria 1"

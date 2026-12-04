@@ -1079,6 +1079,15 @@ impl Lion {
         self.climbing_rope
     }
 
+    /// True while his hand is on a rung — the grip state itself, whether
+    /// or not he is moving along it. The level's animals read this as a
+    /// lion who holds himself off their ground (`creatures::LionStance::
+    /// Hanging`); `climbing_rope` only says which kind of rung it is and
+    /// `climbing_moving` only whether he is sliding on it.
+    pub fn gripping(&self) -> bool {
+        self.climbing
+    }
+
     /// Offer (or withdraw) a place for the pickaxe for the next tick.
     pub fn set_chisel(&mut self, zone: Option<ChiselZone>) {
         self.chisel = zone;

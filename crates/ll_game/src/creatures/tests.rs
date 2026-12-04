@@ -207,8 +207,8 @@ fn a_lion_under_the_perch_is_no_target_at_all() {
     assert!(under.y < 500.0, "it stands on its perch, above the path");
 
     for _ in 0..600 {
-        under.step(PHYS_DT, &terrain, (330.0, 690.0), true, 760.0);
-        away.step(PHYS_DT, &terrain, (1900.0, 690.0), true, 760.0);
+        under.step(PHYS_DT, &terrain, (330.0, 690.0), LionStance::Standing, 760.0);
+        away.step(PHYS_DT, &terrain, (1900.0, 690.0), LionStance::Standing, 760.0);
         assert_eq!(
             (under.x, under.y, under.dir),
             (away.x, away.y, away.dir),
@@ -232,7 +232,7 @@ fn an_animal_that_carries_a_body_throws_it_along_its_own_perch() {
 
     let mut at = -1.0;
     for _ in 0..600 {
-        c.step(PHYS_DT, &terrain, (target, 450.0), true, 760.0);
+        c.step(PHYS_DT, &terrain, (target, 450.0), LionStance::Standing, 760.0);
         if c.throw_due() {
             at = c.attack_len - c.attack_timer;
             break;
@@ -273,8 +273,8 @@ fn a_lion_in_the_air_waits_for_his_landing_to_be_a_target() {
 
     let mut at = -1.0;
     for _ in 0..600 {
-        air.step(PHYS_DT, &terrain, target, false, 760.0);
-        landed.step(PHYS_DT, &terrain, target, true, 760.0);
+        air.step(PHYS_DT, &terrain, target, LionStance::Airborne, 760.0);
+        landed.step(PHYS_DT, &terrain, target, LionStance::Standing, 760.0);
         assert!(!air.attacking, "no gesture at a lion in the air");
         assert!(!air.throw_due(), "…and no body let go to him");
         if landed.throw_due() {
@@ -298,7 +298,7 @@ fn a_throwing_animal_aims_where_the_lion_was_when_the_gesture_began() {
     c.carries_thrown_body();
     let mut moved = c.x + 120.0;
     loop {
-        c.step(PHYS_DT, &terrain, (moved, 450.0), true, 760.0);
+        c.step(PHYS_DT, &terrain, (moved, 450.0), LionStance::Standing, 760.0);
         if c.attacking {
             break;
         }
@@ -311,7 +311,7 @@ fn a_throwing_animal_aims_where_the_lion_was_when_the_gesture_began() {
     let mut threw = false;
     for _ in 0..120 {
         moved += 8.0;
-        c.step(PHYS_DT, &terrain, (moved, 450.0), true, 760.0);
+        c.step(PHYS_DT, &terrain, (moved, 450.0), LionStance::Standing, 760.0);
         if c.throw_due() {
             threw = true;
             break;
@@ -333,7 +333,7 @@ fn an_animal_beside_the_lion_bites_and_does_not_throw() {
     let mut attacked = false;
     for _ in 0..600 {
         // Level with it, inside the reach its body arms.
-        c.step(PHYS_DT, &terrain, (c.x + 20.0, c.y), true, 760.0);
+        c.step(PHYS_DT, &terrain, (c.x + 20.0, c.y), LionStance::Standing, 760.0);
         attacked |= c.attacking;
         assert!(!c.throw_due(), "the body answers what the body reaches");
     }
@@ -365,10 +365,10 @@ fn an_animal_meets_what_it_can_reach_and_throws_at_what_it_cannot() {
 
     let (mut close_attacked, mut threw, mut past_threw) = (false, false, false);
     for _ in 0..900 {
-        close.step(PHYS_DT, &terrain, (close.x + reach - 6.0, close.y), true, 760.0);
+        close.step(PHYS_DT, &terrain, (close.x + reach - 6.0, close.y), LionStance::Standing, 760.0);
         close_attacked |= close.attacking;
         threw |= close.throw_due();
-        past.step(PHYS_DT, &terrain, (past.x + reach + 24.0, past.y), true, 760.0);
+        past.step(PHYS_DT, &terrain, (past.x + reach + 24.0, past.y), LionStance::Standing, 760.0);
         past_threw |= past.throw_due();
     }
     assert!(close_attacked, "at arm's length: its own rows answer");
@@ -401,7 +401,7 @@ fn a_bird_flying_over_a_lion_opens_its_attack_on_his_body() {
     assert!(lion.1 > over.attack_box().3, "his feet stand out of its strike box");
     let mut attacked = false;
     for _ in 0..300 {
-        over.step(PHYS_DT, &terrain, lion, true, 760.0);
+        over.step(PHYS_DT, &terrain, lion, LionStance::Standing, 760.0);
         attacked |= over.attacking;
     }
     assert!(attacked, "the body over his head is inside its reach");
@@ -410,7 +410,7 @@ fn a_bird_flying_over_a_lion_opens_its_attack_on_his_body() {
     let far = (high.x, high.y + 200.0);
     let mut answered = false;
     for _ in 0..300 {
-        high.step(PHYS_DT, &terrain, far, true, 760.0);
+        high.step(PHYS_DT, &terrain, far, LionStance::Standing, 760.0);
         answered |= high.attacking;
     }
     assert!(!answered, "two bodies down is still nothing to it");
@@ -424,7 +424,7 @@ fn an_animal_without_ammunition_never_throws() {
     let obj = bird();
     let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the bird is placed");
     for _ in 0..600 {
-        c.step(PHYS_DT, &terrain, (c.x + 120.0, 450.0), true, 760.0);
+        c.step(PHYS_DT, &terrain, (c.x + 120.0, 450.0), LionStance::Standing, 760.0);
         assert!(!c.throw_due());
     }
 }
@@ -466,7 +466,7 @@ fn lands_on_the_terrain_and_patrols_inside_its_bounds() {
     let terrain = flat();
     let mut xs = vec![c.x];
     for _ in 0..600 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
         xs.push(c.x);
         assert!(c.y <= 681.0 + 0.01, "never sinks through the floor");
     }
@@ -484,12 +484,12 @@ fn chases_the_lion_once_inside_scope() {
     let mut c = Creature::from_placed(0, &wide, FRAME, Tunables::default()).unwrap();
     let terrain = flat();
     for _ in 0..120 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0); // settle + patrol left
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0); // settle + patrol left
     }
     let before = c.x;
     let lion = (before + 50.0, 680.0);
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     }
     assert!(c.x > before, "chases toward the lion ({before} -> {})", c.x);
 }
@@ -518,7 +518,7 @@ fn a_rhino_notices_a_lion_the_other_end_of_its_strip_away() {
     let from = c.x;
     let lion = (from + 110.0, 680.0);
     for _ in 0..120 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     }
     assert!(c.x > from + 20.0, "a lion 110 px along the ledge is met, not waited for: {from} → {}", c.x);
     assert_eq!(c.facing, Facing::Right, "and it turned to face him");
@@ -532,7 +532,7 @@ fn a_rhino_notices_a_lion_the_other_end_of_its_strip_away() {
     let mut lizard = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the lizard is an actor");
     let stood = lizard.x;
     for _ in 0..120 {
-        lizard.step(PHYS_DT, &terrain, (stood + 110.0, 680.0), true, 700.0);
+        lizard.step(PHYS_DT, &terrain, (stood + 110.0, 680.0), LionStance::Standing, 700.0);
     }
     assert!(
         lizard.x < c.x - 20.0,
@@ -548,7 +548,7 @@ fn a_rhino_notices_a_lion_the_other_end_of_its_strip_away() {
     let mut wide = Creature::from_placed(0, &wide, FRAME, Tunables::default()).expect("the rhino is an actor");
     let stood = wide.x;
     for _ in 0..120 {
-        wide.step(PHYS_DT, &terrain, (stood + 250.0, 680.0), true, 700.0);
+        wide.step(PHYS_DT, &terrain, (stood + 250.0, 680.0), LionStance::Standing, 700.0);
     }
     assert!(wide.x > stood + 20.0, "an authored range wider than the floor is kept: {stood} → {}", wide.x);
 }
@@ -559,10 +559,10 @@ fn attacks_when_the_lion_steps_into_the_box_then_ends() {
     let mut c = spawn();
     let terrain = flat();
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     let lion = (c.x + 30.0, 680.0);
-    c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     assert!(c.attacking, "inside the danger box: attack");
 
     let anim_i = c.current_frame(&obj).0;
@@ -572,7 +572,7 @@ fn attacks_when_the_lion_steps_into_the_box_then_ends() {
     // authored durations) and ends before any re-trigger.
     let mut ended = false;
     for _ in 0..(600 + 30) {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
         ended |= !c.attacking;
         if ended {
             break;
@@ -595,10 +595,10 @@ fn one_started_attack_puts_one_blow_on_the_lion() {
     let mut c = spawn();
     let terrain = flat();
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     let lion = (c.x + 30.0, 680.0);
-    c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     assert!(c.attacking, "inside the danger box: attack");
     assert!(!c.lion_bitten(), "a started attack may put its blow out");
 
@@ -607,7 +607,7 @@ fn one_started_attack_puts_one_blow_on_the_lion() {
     c.note_lion_bite();
     let mut still_open = true;
     while still_open {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
         still_open = c.attacking;
         if still_open {
             assert!(c.lion_bitten(), "one attack, one blow — the window is not a clock");
@@ -616,7 +616,7 @@ fn one_started_attack_puts_one_blow_on_the_lion() {
     // A NEW attack asks again: its blow comes armed.
     let mut next = false;
     for _ in 0..1_200 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
         if c.attacking {
             next = !c.lion_bitten();
             break;
@@ -646,10 +646,10 @@ fn an_animal_with_no_attack_rows_bites_with_its_body() {
     let mut w = spawn();
     let terrain = flat();
     for _ in 0..60 {
-        w.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        w.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     assert!(!w.bites_on_contact(), "rows exist, so the rows decide");
-    w.step(PHYS_DT, &terrain, (w.x + 30.0, 680.0), true, 700.0);
+    w.step(PHYS_DT, &terrain, (w.x + 30.0, 680.0), LionStance::Standing, 700.0);
     assert!(w.attacking, "its own state answers the lion");
     assert!(!w.striking() && !w.bites_on_contact(), "and its wind-up bites nobody — that is the old rule, kept");
 }
@@ -666,7 +666,7 @@ fn its_attack_turns_to_face_the_lion_it_is_biting() {
     let mut c = Creature::from_placed(0, &narrow, FRAME, Tunables::default()).expect("worm is an actor");
     let terrain = flat();
     for _ in 0..400 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
         if c.facing == Facing::Left {
             break;
         }
@@ -674,7 +674,7 @@ fn its_attack_turns_to_face_the_lion_it_is_biting() {
     assert_eq!(c.facing, Facing::Left, "its patrol is walking left");
     // Just outside the notice range, inside the reach.
     let lion = (c.x + 24.0, c.y);
-    c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     assert!(c.attacking, "the reach still starts the attack");
     assert_eq!(c.facing, Facing::Right, "and the attack aims at him");
     let (_, _, mirrored) = c.current_frame(&narrow);
@@ -693,16 +693,16 @@ fn its_bite_is_out_at_the_strike_of_its_rows_not_the_first_one() {
     let mut c = spawn();
     let terrain = flat();
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     let lion = (c.x + 30.0, 680.0);
-    c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     assert!(c.attacking, "inside the danger box: the state is up");
     assert!(!c.striking(), "its first row is the wind-up");
 
     let mut bit = false;
     for _ in 0..17 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
         bit |= c.striking();
     }
     assert!(bit, "the middle of the state is the blow");
@@ -732,14 +732,14 @@ fn its_bite_is_open_where_its_own_rows_arm_it() {
 
     let terrain = flat();
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     let lion = (c.x + 30.0, 680.0);
-    c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     assert!(c.attacking, "inside its reach: the state is up");
 
     for _ in 0..66 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     }
     assert!(
         c.attacking && !c.striking(),
@@ -747,7 +747,7 @@ fn its_bite_is_open_where_its_own_rows_arm_it() {
          spider has not armed a blow yet"
     );
     for _ in 0..8 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     }
     assert!(
         c.striking(),
@@ -773,12 +773,12 @@ fn an_animal_asks_for_its_sound_at_the_row_its_own_state_writes() {
     let mut c = Creature::from_placed(0, &sep, FRAME, Tunables::default()).expect("the vulture is an actor");
     let terrain = flat();
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     let lion = (c.x + 30.0, 680.0);
     let mut asked = Vec::new();
     for tick in 0..120_u32 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
         if let Some(row) = c.just_asked() {
             asked.push((tick, row));
         }
@@ -812,13 +812,13 @@ fn an_ask_written_before_its_bite_is_caught_up_to_the_bite() {
     let mut c = Creature::from_placed(0, &spider, FRAME, Tunables::default()).expect("the spider is an actor");
     let terrain = flat();
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     let lion = (c.x + 30.0, 680.0);
     let mut asked = Vec::new();
     let mut bite_at = None;
     for tick in 0..120_u32 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
         if let Some(row) = c.just_asked() {
             asked.push((tick, row));
         }
@@ -856,7 +856,7 @@ fn being_hit_has_its_own_state_and_its_own_sound() {
     let far = (c.x + 400.0, c.y);
     c.hit_by_lion(1, 5.0, LionBlow::Blade);
     assert_eq!(c.phase(), Phase::Hit);
-    c.step(PHYS_DT, &terrain, far, true, 700.0);
+    c.step(PHYS_DT, &terrain, far, LionStance::Standing, 700.0);
     assert_eq!(c.just_asked(), Some(11), "asked on the first row of being hit");
     assert_eq!(c.just_asked(), None, "once");
     // Its last life: the death state asks its own row, four in.
@@ -864,13 +864,13 @@ fn being_hit_has_its_own_state_and_its_own_sound() {
     // own rows, blink and immunity together (the lion's law too,
     // `Lion::hit_from`): step it out, and the second swing reaches.
     while c.blinking() {
-        c.step(PHYS_DT, &terrain, far, true, 700.0);
+        c.step(PHYS_DT, &terrain, far, LionStance::Standing, 700.0);
     }
     assert!(c.hit_by_lion(2, 1_000.0, LionBlow::Blade), "the window is over: it lands");
     assert_eq!(c.phase(), Phase::Dying);
     let mut asked = None;
     for tick in 0..60_u32 {
-        c.step(PHYS_DT, &terrain, far, true, 700.0);
+        c.step(PHYS_DT, &terrain, far, LionStance::Standing, 700.0);
         if let Some(row) = c.just_asked() {
             assert!(asked.is_none(), "one ask per state");
             asked = Some((tick, row));
@@ -895,7 +895,7 @@ fn an_animal_the_level_says_nothing_about_makes_nothing() {
     let terrain = flat();
     c.hit_by_lion(1, 1_000.0, LionBlow::Blade);
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (c.x + 400.0, c.y), true, 700.0);
+        c.step(PHYS_DT, &terrain, (c.x + 400.0, c.y), LionStance::Standing, 700.0);
         assert_eq!(c.just_asked(), None, "no word, no sound");
     }
 }
@@ -909,7 +909,7 @@ fn mirror_flag_tracks_facing_against_the_authored_sign() {
     let (_, _, mirrored_left) = c.current_frame(&obj);
     assert!(!mirrored_left, "'-n' art is the natural left-facing pose: draws unflipped left");
     for _ in 0..300 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0); // hit the bound, turn right
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0); // hit the bound, turn right
     }
     assert_eq!(c.facing, Facing::Right);
     let (_, _, mirrored_right) = c.current_frame(&obj);
@@ -934,7 +934,7 @@ fn walk_animation_is_fed_by_distance_not_time() {
     // And the physics step accumulates travel into it.
     let terrain = flat();
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     assert!(c.moved > 4.0, "steps accumulate travelled px");
 }
@@ -948,7 +948,7 @@ fn zero_gravity_scripts_keep_their_authored_height() {
     let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).unwrap();
     let terrain = flat();
     for _ in 0..300 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     assert!((c.y - 681.0).abs() < 0.01, "G=0 means no falling");
 }
@@ -1008,7 +1008,7 @@ fn a_still_sentry_is_an_animal_and_keeps_its_post() {
     let terrain = flat();
     let (post, foot) = (c.x, c.y);
     for _ in 0..600 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
         assert_eq!(c.x, post, "the coil does not travel");
     }
     assert!((foot - 681.0).abs() < 0.01, "and it stands on the ground it was placed on");
@@ -1020,7 +1020,7 @@ fn a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows() {
     let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the sentry is an actor");
     let terrain = flat();
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     // Noticed at 60 px — inside `scope=100`, outside any reach: it
     // looks at him, and (since the notice-range ask below) commits to
@@ -1028,7 +1028,7 @@ fn a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows() {
     // sentry is territory.
     let lion = (c.x + 60.0, 680.0);
     for _ in 0..30 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     }
     assert_eq!(c.facing, Facing::Right, "the head turns to what it noticed");
 
@@ -1036,7 +1036,7 @@ fn a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows() {
     // OWN rows: the bite is out at the second row 4 opens and closes
     // at row 8, not at the engine's fallback window.
     let lion = (c.x + 30.0, 680.0);
-    c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     assert!(c.attacking, "the window is armed");
     let (from, to) = c.strike_bounds();
     let anim = &obj.anims[obj.anims.iter().position(|a| a.state == "A_ATAK").unwrap()];
@@ -1049,7 +1049,7 @@ fn a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows() {
     // Through the whole gesture it never left the post.
     let post = c.x;
     for _ in 0..40 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
         assert_eq!(c.x, post, "even a strike does not walk the sentry");
     }
 }
@@ -1073,13 +1073,13 @@ fn a_noticed_lion_on_its_own_ground_asks_the_sentry_its_strike() {
     let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the sentry is an actor");
     let terrain = flat();
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     // A lion 90 px along the SAME floor: inside `scope=100`, far outside
     // the box a blow of this body reaches.
     let lion = (c.x + 90.0, 680.0);
     assert!(!c.reach_covers(lion), "90 px is not this body's reach");
-    c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     assert!(c.attacking, "the range its own record watches is the ask");
     assert_eq!(c.facing, Facing::Right, "and the gesture is aimed at him");
 
@@ -1087,7 +1087,7 @@ fn a_noticed_lion_on_its_own_ground_asks_the_sentry_its_strike() {
     // run at a lion who stays outside the box the hit is measured in.
     let mut struck = false;
     for _ in 0..120 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
         struck |= c.striking();
         assert!(!c.reach_covers(lion), "the blow is still `attack_box`");
     }
@@ -1097,15 +1097,15 @@ fn a_noticed_lion_on_its_own_ground_asks_the_sentry_its_strike() {
     // sees the wind-up is playing it, and stepping into it is the ask.
     let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the sentry is an actor");
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     let lion = (c.x + 90.0, 680.0);
-    c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
     assert!(c.attacking, "the notice range opened it");
     let lion = (c.x + 30.0, 680.0);
     let mut reached = false;
     for _ in 0..120 {
-        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, 700.0);
         reached |= c.striking() && c.reach_covers(lion);
     }
     assert!(reached, "the gesture it began at the edge lands on the lion who walked in");
@@ -1123,16 +1123,64 @@ fn the_notice_range_ask_never_reaches_up_a_level_it_cannot_touch() {
     let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the sentry is an actor");
     let terrain = flat();
     for _ in 0..60 {
-        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     // Two bodies up the same wall of its own scope is nothing to it:
     // the ask keeps the heights the strike box has.
     let above = (c.x + 90.0, c.y - 90.0);
     assert!(c.scope.0 > 90.0 && (above.1 - c.y).abs() < c.scope.1, "the fixture is inside `scope=`");
     for _ in 0..120 {
-        c.step(PHYS_DT, &terrain, above, true, 700.0);
+        c.step(PHYS_DT, &terrain, above, LionStance::Standing, 700.0);
         assert!(!c.attacking, "and nothing is asked up a level it cannot reach");
     }
+}
+
+/// A LION HANGING FROM A RUNG is nothing to attack: no animal commits
+/// its gesture to a body it has no record for striking (the user,
+/// 2026-12-04: "sep attacking when lion is on ladder but shouldnt").
+/// The ask returns the tick his hand comes off the rung. And the case
+/// next door is deliberately UNCHANGED: a lion in his jump arc is still
+/// a target for a body — that is the settled law of the strike window
+/// and of `throw_reach_covers` (2026-11-30), and widening the ladder
+/// law to the air would make a jump an escape from every animal in the
+/// game, which no report asked for.
+#[test]
+fn a_lion_on_a_ladder_is_nothing_to_attack_until_he_stands_again() {
+    let obj = worm();
+    let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the lizard is an actor");
+    let terrain = flat();
+    for _ in 0..60 {
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
+    }
+    // Inside the body's reach at the same height the standing case below
+    // is asked at, but hanging: a hand on a rung and no footing of his
+    // own, which is what `Lion::gripping` is.
+    for _ in 0..200 {
+        c.step(PHYS_DT, &terrain, (c.x + 20.0, 680.0), LionStance::Hanging, 700.0);
+        assert!(!c.attacking, "a lion on a rung is not a target");
+    }
+    // His hand comes off the rung onto the platform beside the animal:
+    // the same body at the same place, and now the gesture is asked.
+    c.step(PHYS_DT, &terrain, (c.x + 20.0, 680.0), LionStance::Standing, 700.0);
+    assert!(c.attacking, "standing again, in the same place, is the ask");
+}
+
+/// The air keeps its answer (the boundary of the ladder law above): the
+/// body's reach is a contact, and contact has never needed the landing
+/// first. What the air does not get is a THROWN weapon — that law is
+/// `a_lion_in_the_air_waits_for_his_landing_to_be_a_target`, and it is
+/// unchanged.
+#[test]
+fn a_lion_in_his_arc_is_still_a_bite() {
+    let walker = flat();
+    let mut c = Creature::from_placed(0, &worm(), FRAME, Tunables::default()).expect("the lizard is an actor");
+    for _ in 0..60 {
+        c.step(PHYS_DT, &walker, (5000.0, 680.0), LionStance::Standing, 700.0);
+    }
+    // The very same body at the very same height the hanging lion was
+    // refused at — only the stance differs.
+    c.step(PHYS_DT, &walker, (c.x + 20.0, 680.0), LionStance::Airborne, 700.0);
+    assert!(c.attacking, "the same body mid-air still asks the bite");
 }
 
 /// ZARIA.02's records place their walkers under their own floor —
@@ -1150,7 +1198,7 @@ fn the_ground_catches_an_animal_the_placement_buried() {
     assert_eq!(c.y, 670.0, "the level's surface catches it");
     assert!(c.grounding.is_some(), "and it stands on that surface, not falls through it");
     for _ in 0..120 {
-        c.step(PHYS_DT, &buried, (5000.0, 690.0), true, 700.0);
+        c.step(PHYS_DT, &buried, (5000.0, 690.0), LionStance::Standing, 700.0);
     }
     assert_eq!(c.y, 670.0, "and keeps standing while it walks");
 
@@ -1231,7 +1279,7 @@ fn a_worm_takes_two_blow_and_then_its_own_death() {
     let terrain = flat();
     let far = (c.x + 400.0, c.y);
     while c.blinking() {
-        c.step(PHYS_DT, &terrain, far, true, 700.0);
+        c.step(PHYS_DT, &terrain, far, LionStance::Standing, 700.0);
     }
     assert!(!c.blinking(), "the blink is the whole window, and ends with it");
     c.hit_by_lion(8, LION_CONTACT_DAMAGE, LionBlow::Blade);
@@ -1287,7 +1335,7 @@ fn a_dying_body_repeats_the_rows_its_own_death_asks_for() {
         // measured from their first tick.
         if id > 1 {
             while c.blinking() {
-                c.step(PHYS_DT, &terrain, far, true, 700.0);
+                c.step(PHYS_DT, &terrain, far, LionStance::Standing, 700.0);
             }
         }
         c.hit_by_lion(id, LION_CONTACT_DAMAGE, LionBlow::Blade);
@@ -1331,7 +1379,7 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
     let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the bird is placed");
     let perch_y = c.y;
     for _ in 0..120 {
-        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, 700.0);
     }
     assert!((c.y - perch_y).abs() < 2.0, "alive, it stands on its perch: y={:.0}", c.y);
 
@@ -1343,7 +1391,7 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
     for id in 1..=2 {
         if id > 1 {
             while c.blinking() {
-                c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, 700.0);
+                c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, 700.0);
             }
         }
         assert!(c.hit_by_lion(id, LION_CONTACT_DAMAGE, LionBlow::Blade), "the swing at {id} lands: its window has run");
@@ -1360,7 +1408,7 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
         let (anim_i, frame, _) = c.current_frame(&obj);
         assert_eq!(obj.anims[anim_i].state, "A_DEAD", "its dying art owns the body");
         seen.push(frame);
-        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, 700.0);
         assert!(c.y > perch_y - 1.0, "a dying body is never back on its perch: y={:.0}", c.y);
         assert!(
             !c.dying_finished(),
@@ -1405,7 +1453,7 @@ fn a_living_animal_that_falls_out_of_the_map_is_back_at_its_post() {
     let mut back_on_perch = false;
     let mut deepest = c.y;
     for _ in 0..1200 {
-        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, 700.0);
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, 700.0);
         deepest = deepest.max(c.y);
         fell |= c.y > 600.0;
         if fell && c.y <= perch_y + 1.0 {
@@ -1431,14 +1479,14 @@ fn a_struck_animal_stands_until_its_own_reaction_is_done() {
     c.hit_by_lion(1, 5.0, LionBlow::Blade);
     assert_eq!(c.phase(), Phase::Hit);
     for _ in 0..30 {
-        c.step(PHYS_DT, &terrain, far, true, 700.0);
+        c.step(PHYS_DT, &terrain, far, LionStance::Standing, 700.0);
         assert_eq!(c.x, x0, "the animal holds through its `A_DOSTAL`");
     }
     assert_eq!(c.phase(), Phase::Hit, "0.25 s of steps: still reeling");
     // 6 × 200 ms at the ÷4 row clock is 0.3 s: past that the animal
     // is itself again — the hit is not a death.
     for _ in 0..15 {
-        c.step(PHYS_DT, &terrain, far, true, 700.0);
+        c.step(PHYS_DT, &terrain, far, LionStance::Standing, 700.0);
     }
     assert_eq!(c.phase(), Phase::Alive, "its rows are done: the worm walks again");
     assert!(c.x < x0, "back on its patrol, x={}", c.x);
@@ -1489,7 +1537,7 @@ fn the_level_s_last_animal_holds_at_its_death_instead_of_dying() {
     assert!(last.blinking(), "the struck body blinks while the window runs");
     let step_past_window = |c: &mut Creature| {
         while c.blinking() {
-            c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+            c.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
         }
     };
     step_past_window(&mut last);
@@ -1499,7 +1547,7 @@ fn the_level_s_last_animal_holds_at_its_death_instead_of_dying() {
     assert!(last.hit_by_lion(3, LION_CONTACT_DAMAGE, LionBlow::Blade), "the last of its life");
     assert_eq!(last.phase(), Phase::Dying);
     for _ in 0..600 {
-        last.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        last.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     assert_eq!(last.phase(), Phase::Dying, "a hold does not wear off");
     assert!(!last.dying_finished(), "so it is never taken out");
@@ -1507,7 +1555,7 @@ fn the_level_s_last_animal_holds_at_its_death_instead_of_dying() {
     ordinary.hit_by_lion(1, LION_CONTACT_DAMAGE, LionBlow::Blade);
     assert_eq!(ordinary.phase(), Phase::Dying);
     for _ in 0..300 {
-        ordinary.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+        ordinary.step(PHYS_DT, &terrain, (5000.0, 680.0), LionStance::Standing, 700.0);
     }
     assert!(ordinary.dying_finished(), "a real death ends at its rows");
 }
@@ -1566,7 +1614,7 @@ fn zaria_02_places_twelve_animals_and_every_one_keeps_its_own_shape() {
             let (born_x, born_y) = (c.x, c.y);
             let lion = (world_h * 10.0, world_h * 10.0); // nowhere near any of them
             for _ in 0..600 {
-                c.step(PHYS_DT, &terrain, lion, true, world_h);
+                c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
                 assert!(c.y < world_h + 60.0, "the {kind} at its post never walks below the map");
                 if kind == "PARROT" {
                     assert!((c.y - born_y).abs() < 0.01, "a G=0 bird keeps the height it was placed at");
@@ -1620,7 +1668,7 @@ fn zaria_02_s_crocodile_answers_each_blow_with_the_reaction_it_named() {
 
     // Wait the reaction out, then the blade lands: the sword reaction.
     for _ in 0..200 {
-        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, world_h);
     }
     assert_eq!(c.phase(), Phase::Alive, "the reaction played its full length");
     assert!(c.hit_by_lion(7, 5.0, LionBlow::Blade));
@@ -1628,7 +1676,7 @@ fn zaria_02_s_crocodile_answers_each_blow_with_the_reaction_it_named() {
     // And when its life is spent it still dies its own `A_DEAD` death.
     for id in 20.. {
         while c.blinking() {
-            c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+            c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, world_h);
         }
         if c.hit_by_lion(id, 40.0, LionBlow::Blade) && c.phase() == Phase::Dying {
             assert_eq!(c.active_anim(), idx("A_DEAD"), "the death is the record's one state it does not vary");
@@ -1685,14 +1733,14 @@ fn a_shot_bird_falls_and_keeps_its_own_parachute() {
     let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32), Tunables::default())
         .expect("the bird is placed");
     for _ in 0..120 {
-        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, world_h);
     }
     let perch = c.y;
     for id in 1..=3 {
         // Each swing waits out the hurt window the last one armed
         // — exactly the reaction's own rows, blink and all.
         while c.blinking() {
-            c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+            c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, world_h);
         }
         c.hit_by_lion(id, LION_CONTACT_DAMAGE, LionBlow::Blade);
     }
@@ -1705,7 +1753,7 @@ fn a_shot_bird_falls_and_keeps_its_own_parachute() {
         let (a, frame, _) = c.current_frame(bird);
         seen.push(bird.anims[a].state.clone());
         frames.push(frame);
-        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, world_h);
     }
     let other: Vec<&String> = seen.iter().filter(|s| s.as_str() != "A_DEAD").collect();
     assert!(other.is_empty(), "states seen while it fell: {other:?}");
@@ -1845,14 +1893,14 @@ fn a_struck_animal_s_window_is_its_rows_with_the_grace_floor_under_it() {
     let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32), Tunables::default())
         .expect("the bird is placed");
     for _ in 0..120 {
-        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, world_h);
     }
     let t = Tunables::default();
     assert!(c.hit_by_lion(1, 10.0, LionBlow::Blade), "the blow lands");
     assert!(c.blinking(), "and its window is the blink the player sees");
     let mut steps = 0;
     while c.blinking() {
-        c.step(PHYS_DT, &terrain, (5000.0, 690.0), true, world_h);
+        c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, world_h);
         steps += 1;
         assert!(steps < 400, "the window is its rows with the floor, not open-ended");
     }

@@ -1033,6 +1033,7 @@ mod tests {
     use crate::tunables::Tunables;
 
     use crate::creatures;
+    use crate::creatures::LionStance;
     use crate::rows;
     use crate::terrain::Terrain;
     use ll_cook::manifest::Manifest;
@@ -1342,7 +1343,7 @@ mod tests {
                     bit = Some(tick - began);
                 }
             }
-            c.step(PHYS_DT, &terrain, lion, true, world_h);
+            c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
         }
         let began = began.expect("it attacks what stands in its reach");
         let bit = bit.expect("and its blow goes out inside its own window");
@@ -1374,7 +1375,7 @@ mod tests {
         let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32), Tunables::default())
             .expect("the rhinoceros is placed");
         for _ in 0..120 {
-            c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), true, world_h);
+            c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), LionStance::Standing, world_h);
         }
         assert_eq!(c.phase(), Phase::Alive, "it stands there, alive");
         let is_body = rhino.anims.get(c.active_anim()).and_then(|a| solid_word(a.solid.as_deref()));
@@ -1435,7 +1436,7 @@ mod tests {
             .expect("the bird is placed");
         let mut lion = Lion::new(c.x + 30.0, c.y, Tunables::default());
         for _ in 0..300 {
-            c.step(PHYS_DT, &terrain, (lion.x, lion.y), true, world_h);
+            c.step(PHYS_DT, &terrain, (lion.x, lion.y), LionStance::Standing, world_h);
             if c.striking() {
                 break;
             }
@@ -1466,7 +1467,7 @@ mod tests {
 
         // A NEW attack is a new gesture, and it reaches him again.
         for _ in 0..600 {
-            c.step(PHYS_DT, &terrain, (lion.x, lion.y), true, world_h);
+            c.step(PHYS_DT, &terrain, (lion.x, lion.y), LionStance::Standing, world_h);
             if !c.lion_bitten() && c.striking() {
                 break;
             }
@@ -1495,7 +1496,7 @@ mod tests {
         let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32), Tunables::default())
             .expect("the bird is placed");
         for _ in 0..120 {
-            c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), true, world_h);
+            c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), LionStance::Standing, world_h);
         }
         assert_eq!(c.phase(), Phase::Alive, "it stands there, alive");
         // The record's own answer first, so what runs below is known to
