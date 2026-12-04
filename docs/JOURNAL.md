@@ -3939,3 +3939,68 @@ watering can, per the law that a mechanism must be verifiable from
 one command. The feel of the puzzle — that the plant is jumpable and
 the spring fair — is the human's half: `cargo run -q -p ll_game --
 --level zaria-02`.
+
+## 2026-12-04 — the rope's bed is its picture: the surface follows the drawn line
+
+Three more words at the same `JROPE`, from the controls: "lion on rope
+should be bump higher, and bumping surface shouldnt by flat it should
+follow the line shape(be lower)", and "in cooked graphic there are 3
+rope deflection formats that should be different dependly of possition".
+
+The middle one is the one that changed what a rope IS. Its record's
+`collision` array — `(490,235)…(695,230)` — is a straight line, and its
+art is not: measured off the cooked sheets, the drawn upper edge hangs
+17-24 px below that array at every x of the bend (y=253 at x=711, where
+the record says 230). Two readings had already stood the lion on the
+record's array and then on the authored polyline; both left him ~20 px
+above his own rope while the art bent under him, and the live log said
+so (`takes the landing at (711,230)`). So THE SURFACE IS READ FROM THE
+PICTURE — `rope_art` measures each frame once at load, the ask, the hold
+and the throw look it up at the x he stands at in the frame the row clock
+is playing. This is the engine's second cited override of this record's
+geometry (the first is reading its line past its last point to the next
+knot); only its HEIGHT is overridden — where a surface exists at all is
+still the record's line and the span fractions the picture's knots set.
+No analytic sag, no parabola, no typed depth: the picture's own rows, or
+nothing. A rope whose art gives no line to stand on says so at `warn` and
+runs on its record's line, which keeps the clean-cook-silence law intact.
+
+OF THE THREE DEFLECTIONS, THE ONE WHOSE ART BENDS NEAREST THE LANDING.
+The record keys `A_JUMP1/2/3` to `K_GEN1/2/3` and never says which a
+landing asks; the engine had asked `K_GEN2` alone (the grown branch's
+reading of the same condition) and drew one bend everywhere. The three
+formats are that same gesture drawn at three places — deepest rows 77,
+76, 78 px down, centres of deflection at x≈703, 712, 719 — so the ask
+follows the landing's x. That this cannot move a cycle is asserted, not
+assumed: the three states share one row timeline and one `AC_BREAK_NEXT`
+hand-off. With no art to measure, `K_GEN2` remains, so the fixtures and
+any record this repository cannot draw still answer.
+
+THE HIGHER BUMP IS MEASURED, NOT ASKED FOR BLINDLY. A bump's height is
+two numbers — the impulse and the bed's own recoil — and once the bed
+followed the picture the second number started paying: standing at one x,
+the peak above the catch point went from 24 px to 53 px with `rope_bounce`
+unchanged. Measured across 240/280/300/320/360 (53/61/66/71/82 px), 300
+px/s is the highest number that keeps standing continuous (16 takings in
+12 s, the ground never reached, no drift) and stays under his own jump's
+100 px. The old 240 and the 320 that was once called a launch both
+measured a FLAT bed — a straight 205 px array, an ask that stopped at 72
+px of drawn sag, and a hold that pinned his x — so their arguments are
+cited where they were written and superseded there, not deleted.
+
+Landing rules got one honest fix out of this: the hold and the throw now
+share ONE test for whether he is on the line (`on_the_line`) — at or
+through it, or above it only as far as the surface moved under him since
+the last tick. Before that the bed's own recoil row lifted him off the
+bed and cancelled the throw it was supposed to make.
+
+Pinned by `the_ropes_surface_is_the_line_its_picture_draws` and
+`the_ropes_three_deflections_answer_three_places`; the numbers these laws
+quote are printed by the new `crates/ll_game/src/gadgets/tests/probes.rs`
+(`#[ignore]`d on purpose — a probe answers, a pin refuses). `rope_bounce`
+is a named property, so `config/game.ron` was regenerated from the code:
+one row moved, 240 → 300. The laws are
+docs/gameplay-mechanics.md §the roped-spring paragraphs and the census
+addendum in docs/roadmap/v0.3-0.9.md. The feel — whether the bump is now
+high enough, whether the bed reads as his rope — stays the human's half:
+`cargo run -q -p ll_game -- --level zaria-02 --no-creatures`.
