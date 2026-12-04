@@ -82,13 +82,36 @@ pub(crate) const JUMP_CUT: f32 = 0.45; // release while rising → tap hop
 /// climb art at all falls back to).
 pub const CLIMB_PACE_FALLBACK_PX_PER_S: f32 = 40.0;
 
-/// The climb OUT at the top: a plain straight rise over the edge
-/// (~13 px at constant speed) with the pose held — no exit animation
-/// (the authored A_WYJSCIE is a water-egest gesture, wrong on a
-/// ladder). Physics resumes right after: the lion lands on the
-/// platform the ladder tops into, or falls if there is nothing.
-pub(crate) const LIFT_SPEED: f32 = 110.0; // px/s
-pub(crate) const LIFT_TICKS: i64 = 14;
+/// The climb OUT at the top of a ladder or rope is a hop, and this is
+/// how far above the top of the rung column it carries him when the
+/// level has no floor for him to reach (2026-12-04, the user: "every
+/// ladder or other climbing scenario should works that after hands of
+/// lion touch platform it should be throwed up slightly to reach
+/// platform"). It is the height the climb-out used to be — a constant
+/// 110 px/s over 14 ticks, 12.8 px, pose held — kept as the number the
+/// level's own floor is measured AGAINST, not as a speed: the hop is
+/// ballistic now, like every other throw in this game, so his air
+/// control stays his on the way up. No record gives a climb an exit
+/// gesture — the authored `A_WYJSCIE` is a water-egest pose, wrong on a
+/// ladder — so nothing is lost by letting the in-air pose be what he
+/// shows, which is what the level's springs already do.
+pub(crate) const CLIMB_MOUNT_CLEAR: f32 = 13.0;
+
+/// How far above the top of a climbable the engine looks for the floor
+/// that climbable is hung to (px), and how high the climb-out hop is
+/// allowed to carry him to it. THE CLIMB-OUT REACHES THE LEVEL'S FLOOR,
+/// NOT A FIXED NUMBER (the same report as `CLIMB_MOUNT_CLEAR`): the
+/// hop's height is this engine's clearance above whatever ground stands
+/// nearest above the top of the rung column, asked of the level's own
+/// ground within this reach. No `DRABINKA` or `LINA` record carries a
+/// `collision` of its own — none in either level cooked here does — so
+/// the level's ground is the only word any of them gives for where a
+/// climb ends. 60 px sits above every mount in the two levels (their
+/// ladders' tops already stand a few px ABOVE the floor line they lead
+/// to, which is why the ask answers a gap of 0 there and the hop is
+/// just the clearance) and below the one hard limit, which is his own
+/// jump — 100 px — so a climb can never throw him past a jump.
+pub const CLIMB_MOUNT_REACH: f32 = 60.0;
 
 /// Grace windows as whole ticks at 120 Hz (0.10 s / 0.117 s).
 pub(crate) const COYOTE_TICKS: i64 = 12;
@@ -495,10 +518,6 @@ pub struct Lion {
     /// climb pose advances hand-over-hand while climbing and freezes —
     /// hanging on still must not cycle the animation.
     climbing_moving: bool,
-    /// Ticks left of the climb-out rise (`LIFT_SPEED`): a straight
-    /// vertical move over the top edge with the pose held, then the
-    /// ordinary step resumes.
-    lift_ticks: i64,
     /// Up intent of the latest step: on the ground away from a
     /// climbable it becomes the look-up pose, never a jump — jump is
     /// the Space key alone.
@@ -2024,7 +2043,6 @@ impl Lion {
             chisel: None,
             chisel_ticks: 0,
             chisel_chop: false,
-            lift_ticks: 0,
             up_intent: false,
             down_intent: false,
             walled_at: NO_WALL,
@@ -2121,7 +2139,6 @@ impl Lion {
         self.launch_vx = 0.0;
         self.climbing = false;
         self.climbing_moving = false;
-        self.lift_ticks = 0;
         self.up_intent = false;
         self.down_intent = false;
         // A dive that was cut short by falling out of the world is over;
@@ -2332,7 +2349,7 @@ impl Lion {
 
         let input = self.step_gestures(input);
 
-        if self.step_climb(&input) {
+        if self.step_climb(&input, terrain) {
             return;
         }
 
@@ -2893,22 +2910,10 @@ impl Lion {
 
     /// Climb-pose bookkeeping: the pose advances only while the
     /// grip actually moves.
-    fn step_climb(&mut self, input: &StepInput) -> bool {
+    fn step_climb(&mut self, input: &StepInput, terrain: &Terrain) -> bool {
         self.climbing_moving = false;
         self.up_intent = input.up;
         self.down_intent = input.down;
-
-        // The climb-out rise (top mount): a plain straight rise with
-        // the pose held, no animation; then ordinary physics resumes,
-        // landing on the top platform — or falling if there is none.
-        if self.lift_ticks > 0 {
-            self.lift_ticks -= 1;
-            self.y -= self.t.lift_speed * PHYS_DT;
-            if self.lift_ticks == 0 {
-                self.climbing = false;
-            }
-            return true;
-        }
 
         // Ladder / rope climbing: the caller offers the rung column of
         // an extended gadget via `set_climb`. Grab it with up/down and
@@ -2946,31 +2951,34 @@ impl Lion {
                 self.last_press_tick = NEVER;
             } else if self.climbing && at_top && input.up {
                 // Reaching the TOP while still pushing up ends the
-                // climb: a climb-out — the plain little rise over the
-                // edge (see `LIFT_SPEED`), pose held, no exit
-                // animation. Normal physics resumes right after: the
-                // lion lands on the platform the ladder tops into (the
-                // ends sit exactly on its line), or falls if there is
-                // nothing there.
-                self.lift_ticks = self.t.lift_ticks;
+                // climb: the climb-out hop onto the level's floor
+                // (`climb_out`). Physics resumes on the same tick: the
+                // lion lands on the platform the ladder tops into, or
+                // falls if there is nothing there.
+                self.climb_out(terrain);
             } else if self.climbing && (at_top || at_bottom) && input.dir != 0 {
                 // At either end, walking off steps onto that floor —
-                // the ladder ends sit exactly on its floor line.
+                // the ladder ends sit exactly on its floor line. At the
+                // TOP the same climb-out answers: the player who walks
+                // off a climb means the same platform as the one who
+                // keeps pushing Up, and the direction key he is holding
+                // is exactly what the hop's air control steers with.
                 self.climbing = false;
+                if at_top {
+                    self.climb_out(terrain);
+                }
             } else {
                 // Grab intent — with two exceptions. Near the TOP of an
-                // extended ladder, Up never (re)grabs: the climb-out
-                // already got him there, and this keeps its fall from
-                // re-gripping itself into a bounce. And the grip does not
-                // take him back while a hop he just left it for is still
-                // RISING: his Up key is still down the whole way up, and
-                // without this he is back on the rung the tick after he
-                // let go, which reads as a jump that never happened.
+                // extended ladder, Up never (re)grabs: the climb-out hop
+                // already got him there, and this keeps its fall back
+                // past the top from re-gripping itself into a bounce.
+                // And the grip does not take him back while a hop he
+                // just left it for is still RISING: his Up key is still
+                // down the whole way up, and without this he is back on
+                // the rung the tick after he let go, which reads as a
+                // jump that never happened.
                 let rising_off = self.in_jump && self.vy < 0.0;
-                let wants = (input.up || input.down)
-                    && self.lift_ticks == 0
-                    && !rising_off
-                    && !(input.up && self.y <= z.top + self.t.step_tol);
+                let wants = (input.up || input.down) && !rising_off && !(input.up && self.y <= z.top + self.t.step_tol);
                 if in_x && in_y && (wants || self.climbing) {
                     if !self.climbing {
                         // …and the pace it is taken at, because that is the
@@ -3015,6 +3023,43 @@ impl Lion {
             self.climbing = false;
         }
         false
+    }
+
+    /// THE CLIMB-OUT IS A HOP TO THE LEVEL'S FLOOR (2026-12-04, the
+    /// user: "every ladder or other climbing scenario should works that
+    /// after hands of lion touch platform it should be throwed up
+    /// slightly to reach platform"). Every climb ends the same way: the
+    /// moment his hands are at the top of the rung column he is thrown
+    /// up. How far is read off the level, not typed — the engine asks
+    /// the level's own ground for the floor nearest the top of the
+    /// column (`Terrain::nearest_surface`, within `climb_mount_reach`)
+    /// and makes the hop carry him `climb_mount_clear` CLEAR of it;
+    /// where there is no such floor above him — a rope hung over open
+    /// air, or the top whose line his feet already stand over, which is
+    /// what every ladder in both levels cooked here does — the ask
+    /// answers nothing and the hop is the clearance alone. A climbable
+    /// carries no `collision` of its own in any record here, so the
+    /// level's ground is the only word any of them gives for where a
+    /// climb ends. The throw is `Lion::bounce`, the same one the
+    /// level's springs use: his horizontal motion and air control stay
+    /// his — the direction key he is holding steers him onto the ledge —
+    /// and the height is capped at his own jump, because a mount is
+    /// below a jump by definition and a floor higher than that is the
+    /// level's question, not the climb's.
+    fn climb_out(&mut self, terrain: &Terrain) {
+        let gap = terrain
+            .nearest_surface(self.x, self.y, self.t.climb_mount_reach)
+            .map_or(0.0, |(_, fy)| (self.y - fy).max(0.0));
+        let up = (2.0 * self.t.gravity_rise * (gap + self.t.climb_mount_clear)).sqrt().min(self.t.jump_velocity);
+        // The height the hop actually carries, so a report of a mount
+        // being too low or too high has one number to check.
+        let height = up * up / (2.0 * self.t.gravity_rise);
+        log::info!(
+            "the climb-out: {} px of floor above the top of the climb — thrown up at {up:.0} px/s, {height:.0} px up",
+            gap.round()
+        );
+        self.climbing = false;
+        self.bounce(up);
     }
 
     /// Grace-window bookkeeping: refresh coyote only while standing and

@@ -595,6 +595,7 @@ needs_bundle=1
 log_routes=(
     'zaria-02-open|--mute --assets $COOKED_BUNDLE --spawn 50,550 --steps 300 --script i1,w2'
     'zaria-02-exit|--mute --assets $COOKED_BUNDLE --spawn 1900,550 --steps 4000 --script w0.6,x0.5,...,x0.5,i12'
+    'zaria-02-climb|--mute --assets $COOKED_BUNDLE --climbs-down --spawn 300,380 --steps 700 --script i0.2,a0.7,u4.0'
 )
 shot_routes=(
     'zaria-02-rest|--mute --assets $COOKED_BUNDLE'
@@ -608,7 +609,11 @@ of the window on that animal's death-row word (§The end of the level
 in `docs/gameplay-mechanics.md` — the `GEN AC_XCHG_LEVEL` door; a
 measured run frames no film, so it ends at the word). The `...` in
 the script is elision for this page only — the shipped file spells
-every step.
+every step. A mechanic the level's other routes never reach is not
+accepted, so a route is added when one appears: `zaria-02-climb` is
+the climb of the ladder at (180,245) up to the SEP's ledge, added
+2026-12-04 when the climb-out at the top of a climb became a law
+(§The climb in `docs/gameplay-mechanics.md`).
 
 Route arguments carry no quoted spaces — the DSL and the flags fit single
 words. Routes share the golden anchors' mechanism and files

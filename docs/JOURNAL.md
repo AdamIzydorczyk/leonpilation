@@ -10,6 +10,49 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-04 — every climb ends with a hop onto the floor it is hung to
+
+Asked from the same ZARIA.02 play, right after the two above: "every ladder or other climbing scenario
+should works that after hands of lion touch platform it should be throwed up slightly to reach platform".
+Probed first, because the sentence could mean two things. It is not that the levels' mounts fail: the
+ladder at (180,245) puts his feet at 236.6 and the SEP's ledge line `(76,233)…(333,258)` is at 250 under
+him, the ladder at (1350,505) tops at 507 with the terrace at 510 — both are reached today, by the fixed
+13 px rise. What fails is the case the fixed rise cannot reach (a floor standing ABOVE the top of the
+rung column), and what the words ask for is the throw itself, everywhere.
+
+So the climb-out is now a hop and its height is the level's. At the top of a climb — Up still held, or a
+direction: the player who walks off a climb means the same platform as the one who keeps pushing Up, and
+the direction key he holds is exactly what the hop steers with — the lion is thrown with `Lion::bounce`,
+the same throw the level's springs use, air control kept. The engine asks the level's own ground for the
+floor nearest the top of the column (`Terrain::nearest_surface`, within the named `climb_mount_reach`)
+and carries him `climb_mount_clear` clear of it; no floor above, no gap. That ask is the only reading
+available: no `DRABINKA` or `LINA` in either level carries a `collision` array at all, so the level's
+ground is the only word any climbable gives for where a climb ends. The height is capped at his own jump
+(100 px), because a mount is below a jump by definition. The 13 px of the old rise becomes the clearance
+above the floor instead of a constant-speed crawl through the air — same height where the level asks
+nothing more, and a floor that stands above the top is now reached instead of hung under. No record gives
+a climb an exit gesture (`A_WYJSCIE` is a water-egest pose and stays unused), so the in-air pose is what
+he shows, as it is for the plant and the rope.
+
+`config/game.ron` loses `lift_speed`/`lift_ticks` with the rise they described and gains
+`climb_mount_clear`/`climb_mount_reach`; the file is regenerated from the code, as it must be.
+
+Measured: `cargo run -q -p ll_game -- --level zaria-02 --mute --climbs-down --spawn 300,380 --steps 700
+--script 'i0.2,a0.7,u4.0'` — `lion gripping the ladder at (234,385) at 45 px/s`, `the climb-out: 0 px of
+floor above the top of the climb — thrown up at 177 px/s, 13 px up`, and he stands on the SEP's ledge at
+(226,252), which is the first moment in any scripted route of this level where a lion is standing up
+there: the SEP then answers him, and the stance law of the entry above answers nothing while his hand is
+still on the rung. The terrace climb, `--spawn 1350,540 --script 'i0.2,u3.0'`: the same words, and he
+stands at (1384,510.4) on the terrace; what follows there is the `pajak` hitting him, not the mount.
+Pinned by `the_climb_out_hops_to_the_floor_the_level_hung_the_climb_to` and
+`a_floor_beyond_the_climbs_reach_is_not_what_the_climb_out_seeks`, and — because no accepted route had
+ever reached the top of a climb — accepted through the level: `scripts/recipes/zaria-02.sh` carries a new
+route, `zaria-02-climb`, whose anchor carries those words. ZARIA.01's three opening anchors and
+`zaria-02-open`/`exit`/`rest` are byte-identical: no accepted route of theirs reaches a climb's top.
+Whether a 13 px hop reads as the mount the user meant, and whether the air-control part reads as taking
+the wheel away at a ladder whose ledge is off to one side, is the human's half:
+`cargo run -q -p ll_game -- --level zaria-02`. The law is docs/gameplay-mechanics.md §The climb.
+
 ## 2026-12-04 — a lion on a ladder is nothing for an animal to attack
 
 Asked from the same play, two words after the notice-range law above: "sep attacking when lion is on

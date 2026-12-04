@@ -1127,8 +1127,8 @@ fn a_jump_off_a_rung_works_with_the_climb_key_held() {
 #[test]
 fn the_top_of_a_climb_ends_with_a_climb_out_onto_the_platform() {
     // Ladders/ropes top out exactly on the platform they belong to;
-    // pushing up at the top ENDS the climb with a plain little rise
-    // over the edge (no gesture) — never the climb pose cycling in
+    // pushing up at the top ENDS the climb with the climb-out hop over
+    // the edge (`climb_out`) — never the climb pose cycling in
     // mid-air, never a re-grip bounce while the key stays held.
     let mut lion = Lion::new(210.0, 520.0, Tunables::default());
     let terrain = Terrain::from_polylines(
@@ -1167,6 +1167,97 @@ fn the_top_of_a_climb_ends_with_a_climb_out_onto_the_platform() {
     }
     assert!(!lion.climbing);
     assert!((lion.y - 520.0).abs() < 1.0);
+}
+
+/// EVERY CLIMB ENDS WITH THE CLIMB-OUT HOP, AND ITS HEIGHT IS THE
+/// LEVEL'S FLOOR (the user, 2026-12-04: "every ladder or other climbing
+/// scenario should works that after hands of lion touch platform it
+/// should be throwed up slightly to reach platform"). The case the old
+/// fixed 13 px rise could not answer: the floor a prop is hung to
+/// stands ABOVE the top of its rung column, where the climb alone
+/// cannot put him. The height is asked of the level's own ground — no
+/// `DRABINKA` or `LINA` record carries a `collision` of its own, so the
+/// ground is the only word any of them gives for where a climb ends —
+/// and the throw is `Lion::bounce`, his air control kept. The same hop
+/// answers the WALK-OFF at the top: whoever steps off a climb means the
+/// same platform as whoever keeps pushing Up.
+#[test]
+fn the_climb_out_hops_to_the_floor_the_level_hung_the_climb_to() {
+    let t = Tunables::default();
+    let terrain = Terrain::from_polylines(
+        &[
+            vec![pt(-100, 680), pt(5000, 680)],
+            // The floor this ladder is hung to stands 20 px ABOVE the
+            // top of its rung column (`ladder_zone`, top 510).
+            vec![pt(150, 490), pt(900, 490)],
+        ],
+        700.0,
+    );
+    let up = StepInput { up: true, ..StepInput::default() };
+    let mut lion = Lion::new(210.0, 520.0, t);
+    let mut thrown = None;
+    for _ in 0..150 {
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+        lion.step(&up, &terrain, 2240.0);
+        if thrown.is_none() && !lion.climbing && lion.vy < 0.0 {
+            thrown = Some(lion.vy);
+        }
+    }
+    let thrown = thrown.expect("the top of a climb throws him up");
+    let plain = (2.0 * GRAVITY_RISE * CLIMB_MOUNT_CLEAR).sqrt();
+    assert!(
+        thrown.abs() > plain,
+        "the hop is sized by the level's floor, not by a fixed clearance: {thrown} where the clearance alone gives {plain}"
+    );
+    assert!(thrown.abs() <= t.jump_velocity, "a mount is never above his own jump: {thrown}");
+    assert!(lion.grounded(), "he ends on that floor, not back on the rung");
+    assert!((lion.y - 490.0).abs() < 1.0, "y={}", lion.y);
+
+    // The walk-off at the top is the same climb-out. He is already at
+    // the top (a grip taken one px above it, held for a tick with Down
+    // so Up never asks the hop); one step with a direction is the
+    // other half of the same rule.
+    let mut lion = Lion::new(210.0, 506.0, t);
+    let hold = StepInput { down: true, ..StepInput::default() };
+    lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+    lion.step(&hold, &terrain, 2240.0);
+    assert!(lion.climbing, "the grip holds him at the top");
+    let walk = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+    lion.step(&walk, &terrain, 2240.0);
+    assert!(!lion.climbing && lion.vy < 0.0, "walking off the top hops too: vy={}", lion.vy);
+    for _ in 0..120 {
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+        lion.step(&walk, &terrain, 2240.0);
+    }
+    assert!(lion.grounded(), "and the hop lands him on the floor it was aimed at");
+    assert!((lion.y - 490.0).abs() < 1.0, "y={}", lion.y);
+}
+
+/// THE ASK IS BOUNDED, AND NAMED: a floor further above the top of the
+/// column than `climb_mount_reach` is not the floor this climb belongs
+/// to, and the hop stays the clearance alone — so a climb never becomes
+/// a way to reach a ledge the level never hung it to.
+#[test]
+fn a_floor_beyond_the_climbs_reach_is_not_what_the_climb_out_seeks() {
+    let t = Tunables::default();
+    let terrain = Terrain::from_polylines(
+        &[
+            vec![pt(-100, 680), pt(5000, 680)],
+            // 90 px above the top of the column: out of reach.
+            vec![pt(150, 420), pt(900, 420)],
+        ],
+        700.0,
+    );
+    let up = StepInput { up: true, ..StepInput::default() };
+    let mut lion = Lion::new(210.0, 520.0, t);
+    let cap = (2.0 * GRAVITY_RISE * CLIMB_MOUNT_CLEAR).sqrt();
+    for _ in 0..200 {
+        lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
+        lion.step(&up, &terrain, 2240.0);
+        assert!(lion.vy >= -cap - 0.001, "the hop is the clearance, not the unreachable floor: vy={}", lion.vy);
+        assert!(lion.y > 480.0, "he never gets near that ledge: y={}", lion.y);
+    }
 }
 
 #[test]

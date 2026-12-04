@@ -488,9 +488,22 @@ already let down.
 
 Holding still hangs on and the climb pose FREEZES — the animation advances only while the grip moves. The jump key lets go of the rung and hops EVEN WITH a climb key held: `[A_WSP]` names
 `A_PRE_JUMP(1)=K_JUMP` as its own jump exit, and the same Up re-grabbing next tick is answered where the grip is asked for — no grip while the hop he just left it for is still rising, a re-grip coming
-back down inside the column. At either end a walk-off steps onto that floor (the authored ends sit exactly on the floor/platform lines). Pushing UP at the top ends the climb with a CLIMB-OUT: a plain,
-brief straight rise over the edge with the pose held — NO animation (the authored `A_WYJSCIE` "exit" is a water-egest gesture, wrong on a ladder; it stays unused) — then normal physics resumes onto
-the platform the ladder tops into. Near the top, Up never (re)grabs (no bounce); Down still descends. Poses are the authored climb states, `A_WSP` (sheet `climb`) for ladders and `A_WSP_LIN` (sheet
+back down inside the column. AT EITHER END a walk-off steps onto that floor (the authored ends sit exactly on the floor/platform lines), AND AT THE TOP BOTH KEYS END THE CLIMB THE SAME WAY: WITH THE
+CLIMB-OUT HOP (2026-12-04, the user: "every ladder or other climbing scenario should works that after hands of lion touch platform it should be throwed up slightly to reach platform"). The moment his
+hands are at the top of the rung column — Up still held, or a direction, whichever ends the climb — he is THROWN UP, `Lion::bounce` again and his air control kept, so the direction key he is holding is
+what steers him onto the ledge. HOW FAR is the level's, not a number typed here: the engine asks the level's own ground for the floor nearest the top of the column (`Terrain::nearest_surface`, within
+`climb_mount_reach`) and makes the hop carry him `climb_mount_clear` CLEAR of it; where no floor stands above him the ask answers nothing and the hop is the clearance alone. No `DRABINKA` or `LINA`
+carries a `collision` of its own in either level cooked here, so the level's ground is the only word any of them gives for where a climb ends — and every ladder in both levels is in fact hung so that its
+column's top already stands a few px ABOVE the floor line it leads to (ZARIA.02's (180,245): his feet top out at 247.9 against the SEP's ledge line `(76,233)…(333,258)`, 250 at his x; (1350,505): top at
+507 against the terrace, 510 there), which is why the ask answers 0 px at those two and the hop is exactly the clearance — `the climb-out: 0 px of floor above the top of the climb — thrown up at 177 px/s,
+13 px up`. The height is capped at his own jump (100 px): a mount is below a jump by definition, and a floor higher than that is the level's question, not the climb's. What this replaces is the old fixed
+13 px constant-speed rise with the pose held — the same height, now ballistic, so a floor that DOES stand above the top of a column is reached instead of hung under. No record gives a climb an exit
+gesture — the authored `A_WYJSCIE` is a water-egest pose and stays unused — so the in-air pose is what he shows, as it is for the level's springs. Pinned by
+`the_climb_out_hops_to_the_floor_the_level_hung_the_climb_to` (a floor 20 px above the column: he is thrown, and stands on that floor after; the walk-off at the top is answered the same way) and
+`a_floor_beyond_the_climbs_reach_is_not_what_the_climb_out_seeks` (90 px above: the hop stays the clearance); and accepted through the level — `scripts/recipes/zaria-02.sh` now carries `zaria-02-climb`,
+whose anchor records `lion gripping the ladder at (234,385) at 45 px/s`, then the climb-out line above, then the SEP answering a lion standing on its ledge. No accepted route had reached the top of a
+climb before it. `config/game.ron`: the two `lift_*` properties go with the rise they described, and the two `climb_mount_*` are their successors — the file remains the code's own numbers, regenerated.
+Near the top, Up never (re)grabs (no bounce); Down still descends. Poses are the authored climb states, `A_WSP` (sheet `climb`) for ladders and `A_WSP_LIN` (sheet
 `climb_r`) for ropes, chosen by which kind is gripped.
 
 PALMS ARE NOT CLIMBABLES — they are the route. Palms (`PALMA`) are plain platforms, exactly as the original authored them: each placement carries one `1 x,y;x,y` collision line (its crown surface),
