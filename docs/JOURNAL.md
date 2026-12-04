@@ -10,6 +10,39 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-04 — the roped line bumps, and a trampoline keeps its body
+
+Two reports, same play, same minute: "rope trampoline should continously bumping lion, not only once"
+and "rope trampoline throw lion to high". The rope's law was an hour old, so both were measured before
+anything was touched. It was not broken: `--spawn 592,150 --script 'i3.0'` — a straight fall onto the
+middle of the line, no key held — was taken, thrown, and taken again, four times, because the record's
+own `AC_BREAK_NEXT` re-arms the gesture. What was wrong was the height. The lift had been the pair the
+engine named for the plants, `jump_velocity + plant_spring` = 650 px/s, and that carries 173 px up and
+~160 px sideways per bounce; the line is 205 px long and only its middle 104 px asks anything, so a
+lion with a direction key on him left the spring after the first bounce. The live probe with a key held
+said it plainly: one throw at x=592, and the parrot that sits at (500,380) hit him off the line before
+the rope saw him again. One bump, then nothing — which is the report.
+
+So the rope throws by a property of its own, `rope_bounce` (the code's 320 px/s): a 43 px arc with at
+most ~50 px of drift, and under his own jump's 100 px — that ceiling is what separates a bump from a
+launch, and it is the same reasoning the climb-out hop of an hour ago used. The level sets no number
+here: no ground polyline of ZARIA.02 passes above any x of the span `(490,235)…(695,230)`, so there is
+no ceiling to clear, only the question of whether the next fall crosses the line again. The throw is
+still `Lion::bounce` on the still-synced recoil row, so his horizontal motion and air control stay his
+— that is what lets a bouncing lion be steered along the line instead of pinned to it.
+
+Measured after: `cargo run -q -p ll_game -- --level zaria-02 --mute --spawn 620,150 --steps 600
+--script 'i1.0,d1.0,a2.0'` — four catches, walking x=620 → 558 → 521 under the held key, each log line
+ending `the rope throws: its A_JUMP2 recoil lets the lion go at (…,) at 320 px/s, 43 px up`. The
+height line is new in that log because the two complaints were about a height: a report that a bounce
+reads wrong now has one number to check. Pinned by `the_rope_takes_him_again_after_it_throws` (three
+bounces on one line, none a stand) and `the_ropes_bump_stays_under_his_own_jump` (the arc of a bounce
+never reaches what his jump reaches); `config/game.ron` gains `rope_bounce` as the code's own number.
+No accept or golden anchor moved: none of them reaches the rope. Whether 43 px is the bump the user
+meant — the one number here that is feel rather than arithmetic — is the human half:
+`cargo run -q -p ll_game -- --level zaria-02`, and the two probes above with `RUST_LOG=debug`. The law
+is docs/gameplay-mechanics.md (the roped-spring paragraphs).
+
 ## 2026-12-04 — every climb ends with a hop onto the floor it is hung to
 
 Asked from the same ZARIA.02 play, right after the two above: "every ladder or other climbing scenario

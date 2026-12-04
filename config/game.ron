@@ -60,6 +60,7 @@
     "rest_tol": 1,
     "rhino_notice_px": 150,
     "roll_speed": 130,
+    "rope_bounce": 320,
     "run_speed": 100,
     "side": 26,
     "smooth_rate": 8,

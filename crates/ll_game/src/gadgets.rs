@@ -495,6 +495,25 @@ fn pour_reaches(lion: (f32, f32), b: (f32, f32, f32, f32), root_y: f32, reach: f
 /// the line is the spring.
 pub(crate) const SPRING_END: f32 = 0.25;
 
+/// How hard a roped spring throws: ENGINE LAW and the user's word for
+/// it (2026-12-04, same play: "rope trampoline should continously
+/// bumping lion, not only once" and "rope trampoline throw lion to
+/// high"). A trampoline is only a trampoline while the body comes back
+/// DOWN onto it. What the pair the plant springs with (650 px/s) does
+/// to a rope was measured before this number: 173 px of height and
+/// ~160 px of drift per bounce — with no key held the rope does re-ask
+/// (four bounces at `--spawn 592,150 --script 'i3.0'`), but a lion in
+/// play carries sideways and is off the middle of a 205 px line after
+/// one, which is exactly the single launch the user reported. Nothing
+/// above ZARIA.02's line would catch him — no ground polyline passes
+/// above any x of the span (490,235)…(695,230) in that level — so the
+/// height is not the level's ceiling, it is the difference between a
+/// bump and a launch: 320 px/s carries 43 px and at most ~50 px of
+/// drift per bounce, small enough that the next fall crosses the line
+/// again wherever the bounce landed him, and far enough under his own
+/// jump's 100 px that a spring never reaches where a jump decides.
+pub(crate) const ROPE_BOUNCE: f32 = 320.0;
+
 /// The authored line's surface under `x`: its height there, and where
 /// on the line that stands as a fraction of the line's LENGTH — `0.0`
 /// at the first authored point, `1.0` at the last. `None` past either
@@ -805,10 +824,10 @@ fn spring_the_jump(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &
 /// the impulse arrives at 210 ms, on that recoil row, a head shorter
 /// than the gesture: the art and the impulse move together. Before this
 /// the level had a picture and no body: the rope was a plain prop. The
-/// lift is the pair this engine already named for a spring (his
-/// `jump_velocity` plus the plant's `plant_spring`), not a third
-/// number — the same height the grown branch throws at, and the
-/// playability law it sits under.
+/// throw is `ROPE_BOUNCE` — a bump sized to come back down onto the
+/// line (the user asked for continuous bumping, and the measurement
+/// that set the number is on that constant), not the plant's 650 px/s
+/// pair, which turns a 205 px line into a one-time launch.
 fn spring_the_rope(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
     if !is_rope_spring(&obj.kind) {
         return;
@@ -854,19 +873,22 @@ fn carry_on_rope(obj: &PlacedObject, lion: &mut Lion) {
 
 /// The rope lets go at the recoil row of its own gesture, and only
 /// while the lion still stands on the line; if he walked off it
-/// mid-sag, the cycle completes into nothing. A bounce, not a fling:
-/// his horizontal motion and his air control stay his own, which is
-/// what lets a bounce carry him across the gap the line is strung over.
+/// mid-sag, the cycle completes into nothing. A BOUNCE, not a fling:
+/// his horizontal motion and his air control stay his own, and the
+/// height is `ROPE_BOUNCE` — a bump that brings him back down onto
+/// the line, not a launch that carries him off it (the law and its
+/// measurement are on the constant).
 fn rope_throw(obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
     let still_on = line_under(&obj.collision, lion.x).is_some_and(|(line_y, _)| (lion.y - line_y).abs() <= 8.0);
     if !still_on {
         log::debug!("the rope's throw cancelled: the lion left the line");
         return;
     }
-    let lift = props.jump_velocity + props.plant_spring;
+    let lift = props.rope_bounce;
     lion.bounce(lift);
+    let height = lift * lift / (2.0 * props.gravity_rise);
     log::info!(
-        "the rope throws: its `A_JUMP2` recoil lets the lion go at ({:.0},{:.0}) at {lift:.0} px/s",
+        "the rope throws: its `A_JUMP2` recoil lets the lion go at ({:.0},{:.0}) at {lift:.0} px/s, {height:.0} px up",
         lion.x,
         lion.y
     );
@@ -1313,14 +1335,97 @@ mod tests {
             (sag - PHYS_DT..sag + recoil + PHYS_DT).contains(&at),
             "let go on its recoil row, within the tick the clock steps at: {at:.3} s into a {cycle:.3} s cycle"
         );
-        let lift = t.jump_velocity + t.plant_spring;
-        assert_eq!(lion.vy, -lift, "and the throw is upward at {lift} px/s");
+        let lift = t.rope_bounce;
+        assert_eq!(lion.vy, -lift, "and the throw is the rope's own bump at {lift} px/s");
 
         // The gesture ends back at the rest, so a rope that has thrown
         // is waiting for the next body — a trampoline re-arms.
         g.step(&obj, cycle * 2.0);
         assert_eq!(g.state_index(), 0, "`A_JUMP2` → `A_IDLE` on its own `AC_BREAK_NEXT` row");
         assert!(g.held(), "and holds its rest frame for the next ask");
+    }
+
+    /// The rope mid-throw: the fixture crossed, was taken, and was run
+    /// through its own gesture to the impulse — the lion leaves it at
+    /// his feet on the line, going up at the rope's bump.
+    fn rope_mid_throw(obj: &PlacedObject, t: &Tunables) -> (Gadget, Lion) {
+        let (mut g, mut lion) = crosses_the_line(obj, 592.0, t);
+        let cycle = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
+        for _ in 0..(cycle / PHYS_DT) as u32 + 2 {
+            g.step(obj, PHYS_DT);
+            if g.take_fling() {
+                rope_throw(obj, &mut lion, t);
+                break;
+            }
+        }
+        (g, lion)
+    }
+
+    /// One full bounce from that throw: his own fall — the engine's rise
+    /// gravity up, its fall gravity down, `PHYS_DT`, no direction key —
+    /// until the line takes him. Answers whether it did, and the height
+    /// the arc carried.
+    fn one_bounce(obj: &PlacedObject, t: &Tunables, g: &mut Gadget, lion: &mut Lion) -> (bool, f32) {
+        let line_y = line_under(&obj.collision, lion.x).expect("the line is under him").0;
+        let mut apex = 0.0f32;
+        for _ in 0..(20.0 / PHYS_DT) as u32 {
+            let held = g.winding();
+            g.step(obj, PHYS_DT);
+            if g.take_fling() {
+                rope_throw(obj, lion, t);
+            }
+            spring_the_rope(g, obj, lion, t);
+            if g.winding() && !held {
+                return (true, apex); // the line just took him
+            }
+            if g.winding() {
+                carry_on_rope(obj, lion); // the hold the engine gives him through its rows
+                continue;
+            }
+            let grav = if lion.vy > 0.0 { t.gravity_fall } else { t.gravity_rise };
+            lion.vy += grav * PHYS_DT;
+            lion.y += lion.vy * PHYS_DT;
+            apex = apex.max(line_y - lion.y);
+        }
+        (false, apex)
+    }
+
+    /// A TRAMPOLINE KEEPS BUMPING (the user, 2026-12-04: "rope
+    /// trampoline should continously bumping lion, not only once"). The
+    /// rope took him, threw him, and its own records re-arm it — what
+    /// this pins is that the NEXT fall asks it too, at the same place on
+    /// the same line, three times over. What the pair the plant springs
+    /// with (650 px/s) did to a rope was measured live before this: a
+    /// 173 px arc carrying ~160 px sideways, so a lion with any intent
+    /// on him left the middle of a 205 px line after the first throw.
+    #[test]
+    fn the_rope_takes_him_again_after_it_throws() {
+        let obj = rope();
+        let t = Tunables::default();
+        let (mut g, mut lion) = rope_mid_throw(&obj, &t);
+        assert!(lion.vy < 0.0, "the throw sends him up");
+        for bounce in 2..=4 {
+            let (caught, apex) = one_bounce(&obj, &t, &mut g, &mut lion);
+            assert!(caught, "bounce {bounce}: the line never took him again");
+            assert!(apex > 20.0, "bounce {bounce} was a stand, not a bump: {apex:.0} px up");
+        }
+    }
+
+    /// …AND THE BUMP IS UNDER HIS OWN JUMP (the same report: "rope
+    /// trampoline throw lion to high"). A spring that out-throws a jump
+    /// is a launch: the player leaves the line instead of staying on it.
+    #[test]
+    fn the_ropes_bump_stays_under_his_own_jump() {
+        let obj = rope();
+        let t = Tunables::default();
+        let (mut g, mut lion) = rope_mid_throw(&obj, &t);
+        let (caught, apex) = one_bounce(&obj, &t, &mut g, &mut lion);
+        assert!(caught, "the fall after the bump is the rope's question");
+        let jump_high = t.jump_velocity * t.jump_velocity / (2.0 * t.gravity_rise);
+        assert!(
+            apex < jump_high,
+            "the rope carried him {apex:.0} px above its line, past the {jump_high:.0} px his own jump reaches"
+        );
     }
 
     /// THE ENDS ARE SILENT (the user, 2026-12-04: "in context o line
