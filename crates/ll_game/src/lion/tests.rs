@@ -2862,3 +2862,50 @@ fn a_held_look_gesture_holds_its_look_instead_of_cycling_it() {
         assert!(!rows[first_hold..].contains(&0), "{what} returned to the top of its way in under a held key");
     }
 }
+
+/// A ROPE KEEPS THE SIDES WHILE IT KEEPS HIM UP (the law and the
+/// measurement that set its number are on `gadgets::ROPE_SIDEWAYS`). In
+/// free air a direction key answers at the level's air speed; while a
+/// roped spring is the thing bouncing him it answers at the rope's keep.
+/// The vertical half is untouched, and the ground clearing the mark is
+/// what ends it: the same key reaches the full speed again.
+#[test]
+fn a_rope_bouncing_him_keeps_his_sideways_intent() {
+    let t = Tunables::default();
+    let ground = flat_terrain();
+    let walk = StepInput { dir: -1, push: -1, ..StepInput::default() };
+    let air_speed = |roped: bool| {
+        let mut lion = Lion::new(700.0, 300.0, t);
+        if roped {
+            lion.set_roped();
+        }
+        for _ in 0..60 {
+            lion.step(&walk, &ground, 2240.0);
+        }
+        (lion.vx, lion.y)
+    };
+    let (free, y_free) = air_speed(false);
+    let (kept, y_kept) = air_speed(true);
+    assert!(y_free < 600.0 && y_kept < 600.0, "both runs are air: {y_free:.0} and {y_kept:.0}");
+    assert!(free <= -t.air_intent * 0.9, "free air answers the key at the level's speed: {free:.0} px/s");
+    assert!(
+        kept.abs() <= t.air_intent * t.rope_sideways + 1.0,
+        "the rope owns his sides at {} px/s and answered {kept:.0}",
+        t.air_intent * t.rope_sideways
+    );
+    // And it is the rope, not the air: the level's ground takes him, the
+    // mark goes with the landing, and his speed is his own again.
+    let mut lion = Lion::new(700.0, 300.0, t);
+    lion.set_roped();
+    for _ in 0..600 {
+        lion.step(&walk, &ground, 2240.0);
+        if lion.on_level_ground() {
+            break;
+        }
+    }
+    assert!(lion.on_level_ground(), "the level took him back");
+    for _ in 0..60 {
+        lion.step(&walk, &ground, 2240.0);
+    }
+    assert!(lion.vx <= -t.run_speed * 0.9, "on the ground the same key answers {:.0} px/s", lion.vx);
+}

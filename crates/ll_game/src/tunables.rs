@@ -136,11 +136,16 @@ pub struct Tunables {
     pub plant_spring: f32,
     pub pour_reach: f32,
     pub pour_up: f32,
-    /// Which part of a spring's own line throws: the outer fraction at
-    /// each end asks nothing (the law, `gadgets::SPRING_END`).
-    pub spring_end: f32,
+    /// Where along a spring's own line its throw begins and ends, as a
+    /// fraction of the line's length (the law, `gadgets::SPRING_START`
+    /// and `SPRING_STOP`, measured off the picture's knots).
+    pub spring_start: f32,
+    pub spring_stop: f32,
     /// How hard a roped spring throws, px/s (the law, `gadgets::ROPE_BOUNCE`).
     pub rope_bounce: f32,
+    /// What a rope keeps of its lion's sideways intent while it is the
+    /// thing bouncing him (the law, `gadgets::ROPE_SIDEWAYS`).
+    pub rope_sideways: f32,
     // The animals (creatures.rs).
     pub melee_reach: f32,
     pub attack_cooldown: f32,
@@ -217,8 +222,10 @@ impl Default for Tunables {
             plant_spring: gadgets::PLANT_SPRING,
             pour_reach: gadgets::POUR_REACH,
             pour_up: gadgets::POUR_UP,
-            spring_end: gadgets::SPRING_END,
+            spring_start: gadgets::SPRING_START,
+            spring_stop: gadgets::SPRING_STOP,
             rope_bounce: gadgets::ROPE_BOUNCE,
+            rope_sideways: gadgets::ROPE_SIDEWAYS,
             melee_reach: creatures::MELEE_REACH,
             attack_cooldown: creatures::ATTACK_COOLDOWN,
             throw_range: creatures::THROW_RANGE,
@@ -300,10 +307,12 @@ static TABLE: &[(&str, char)] = &[
     ("rhino_notice_px", 'f'),
     ("roll_speed", 'f'),
     ("rope_bounce", 'f'),
+    ("rope_sideways", 'f'),
     ("run_speed", 'f'),
     ("side", 'f'),
     ("smooth_rate", 'f'),
-    ("spring_end", 'f'),
+    ("spring_start", 'f'),
+    ("spring_stop", 'f'),
     ("start_lives", 'i'),
     ("step_tol", 'f'),
     ("strike_end", 'f'),
@@ -529,10 +538,12 @@ pub(crate) fn apply(t: &mut Tunables, name: &str, v: PropValue) -> Result<(), St
         ('f', "rhino_notice_px") => t.rhino_notice_px = v.as_f32(),
         ('f', "roll_speed") => t.roll_speed = v.as_f32(),
         ('f', "rope_bounce") => t.rope_bounce = v.as_f32(),
+        ('f', "rope_sideways") => t.rope_sideways = v.as_f32(),
         ('f', "run_speed") => t.run_speed = v.as_f32(),
         ('f', "side") => t.side = v.as_f32(),
         ('f', "smooth_rate") => t.smooth_rate = v.as_f32(),
-        ('f', "spring_end") => t.spring_end = v.as_f32(),
+        ('f', "spring_start") => t.spring_start = v.as_f32(),
+        ('f', "spring_stop") => t.spring_stop = v.as_f32(),
         ('i', "start_lives") => t.start_lives = whole("the starting life count", v.as_i64()?)?,
         ('f', "step_tol") => t.step_tol = v.as_f32(),
         ('f', "strike_end") => t.strike_end = v.as_f32(),
@@ -788,10 +799,12 @@ mod tests {
                         "rhino_notice_px" => t.rhino_notice_px,
                         "roll_speed" => t.roll_speed,
                         "rope_bounce" => t.rope_bounce,
+                        "rope_sideways" => t.rope_sideways,
                         "run_speed" => t.run_speed,
                         "side" => t.side,
                         "smooth_rate" => t.smooth_rate,
-                        "spring_end" => t.spring_end,
+                        "spring_start" => t.spring_start,
+                        "spring_stop" => t.spring_stop,
                         "step_tol" => t.step_tol,
                         "strike_end" => t.strike_end,
                         "strike_start" => t.strike_start,

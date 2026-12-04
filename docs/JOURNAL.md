@@ -10,6 +10,64 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-04 — the rope's bend is what its picture draws, and a rope keeps its lion
+
+The fourth report at one rope: "currently still works wrong, as long as i keeps bouncing around middle
+it shouldnt fall, before first knot and after last knot line should be penetrable and lion shouldnt
+bounce". Both halves were this engine's numbers, not the level's, and both were measured before being
+moved.
+
+WHERE THE LINE ANSWERS was a typed fraction (`spring_end`, 0.25 then 0.2 of the record's line silent at
+each end). The picture is the record of what a rope is: `jrope_bat1` is 460 px wide, and its own
+`source_anchor` (14,·) at pos (490,230) puts its first column at world x=476, so ZARIA.02's rope is
+DRAWN from x=476 to x=935 — 240 px further than the `collision` array the level authored
+((490,235)…(695,230)). The thick blobs in the rest frame — columns of ink far deeper than the drawn
+line's own 5-6 px — are where it is tied and where its segments meet: x≈491-507, 613-623, 799-805,
+904-922; the sagging segment is between the middle two. So of the authored line, x≈623..695 is the part
+under which anything bends; its first 133 px are tie into the level's own ground polyline (which ends at
+x=495), and its far point is inside the sag. `spring_start` = 0.649, `spring_stop` = 1.0, and the
+number's authority is the sheet, not a remembered value: `the_ropes_spring_span_is_what_its_art_draws`
+decodes the cooked PNG, finds the knots by ink depth, and refuses when the constant and the picture
+disagree. Everything the user asked to be penetrable — the part before the first knot, and past the
+record's own end — is penetrable, with no gesture at all.
+
+WHY HE STILL FELL was arithmetic, and the user's own choice ("lower the bump" over the three alternatives
+put to him with their measurements). `rope_throw` handed back the speed he fell in with, and the hold
+let a held key slide him along its own rows; `rope_bounce` at 320 px/s gave 43 px of height and 0.53 s
+of air, so a bouncing lion travelled ~50 px per bounce against a 72 px bend: one landing past the knot,
+the fall he reported. Three changes, one law: the bump is ALONG the line (`lion.vx` returns with the
+throw — `A_JUMP2` is a line bending back up, it has no sideways half); the hold keeps its place
+(`carry_on_rope` pins `Gadget::rope_hold_x`, the place its line took him, not wherever the rows walked
+him); and the height is down to 240 px/s — 24 px, 0.40 s of air, well under his own jump's 100 px. That
+still leaves 20 px of travel per bump at free air, which is two bumps of room on this line, so the rope
+now keeps what it owns: `rope_sideways` = 0.2 (`Lion::roped`, set by `rope_throw`, cleared by the
+level's ground, water, a climb, or another machine's impulse). A 72 px bend and the level's free-air 100
+px/s cannot both be true, and no height changes that ratio — air time and travel fall together. Held to
+0.2, a bump carries ~10 px: he bounces where he stands and can walk along the rope and off its end.
+Plants, catapults, jumps and every other air in the game are untouched.
+
+Measured at the engine's own clock, in a test that drives `Lion::step` and the gadget block in
+`Game::frame`'s order over the level's own platform (`crates/ll_game/src/gadgets.rs`
+`run_on_rope`): from the middle of the bend with a direction held, the rope takes him at
+`[659, 649, 639, 629]` and then the tie lets him through and the platform catches him at y≈444;
+standing, 22 takings in 12 s and never dropped. Measured live, with the animals out of the way:
+`--spawn 660,150 --steps 900 --script 'i2.0'` throws thirteen times at x=660, `'w0.3,i3.0'` thirteen
+times at x=691, and `'w1.0,i4.0'` once, after which he walks off the line's end at x=695 and falls
+through — which is the ask's other half, working.
+
+Pinned by `the_ropes_line_asks_nothing_where_its_picture_is_tied`,
+`a_lion_at_rest_bounces_on_the_rope_for_as_long_as_he_stays_on_it`,
+`a_running_lion_bounces_along_the_bend_and_its_tie_lets_him_go`,
+`the_ropes_bump_is_vertical_and_its_hold_keeps_its_place`, `the_ropes_bump_stays_under_his_own_jump`
+and `a_rope_bouncing_him_keeps_his_sideways_intent` (in `lion::tests`);
+`the_rope_takes_him_again_after_it_throws` and `the_ends_of_the_ropes_line_neither_gesture_nor_throw`
+are superseded — x=592, the x those fixtures crossed, is tie now, and a fall there is meant to pass
+through. `config/game.ron` regenerates with `spring_start`/`spring_stop`/`rope_sideways` and the lower
+`rope_bounce`; no golden or accept anchor moved. Whether 24 px and 20 px/s feel like a trampoline is the
+human half: `cargo run -q -p ll_game -- --level zaria-02`, and the live levers are `--tune
+rope_bounce=… --tune rope_sideways=… --tune spring_start=…`. The law is docs/gameplay-mechanics.md (the
+roped-spring paragraphs).
+
 ## 2026-12-04 — a climbable lets down at the engine's clock, not its record's
 
 The last of the three reports from that play, about a different ladder: "ladder near sep have little
