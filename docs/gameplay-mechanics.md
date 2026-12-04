@@ -251,6 +251,29 @@ sideways notice is floored at its own record's OTHER number, 150 px (`RHINO_NOTI
 the lizards carry `scope=20`, SHORTER than their own ~50 px strike, so they never chase — territory, not hunters; the fish has no `scope=`, no attack rows, no bounds — its answer is its body, and
 there is no aggro to give it.
 
+THE NOTICE RANGE IS ALSO AN ASK (2026-12-04). Playing ZARIA.02 asked for the other half of the aggro: "sep should attack when lion is on same platform, like on zaria 1" and "snake not 
+attacking lion on ground". The engine had the notice box answer ONE thing — walking — and opened a gesture only where the body already reached (`reach_covers`), 47 px for the snake at 
+(1190,690). For an animal that walks, that is a hunt: it closes, then it bites. For the still sentries it is a contradiction, because their records write `F=0,0 T=0,0` — nothing ever brings 
+the body nearer — and the same records write `scope=100`: a sentry that claims to see a hundred px and answers only what stands on it is a prop with a strike window, which is exactly what 
+the level's own ground route met. **ENGINE LAW**: for an animal whose weapon is its body, the authored `scope=` box also ASKS the gesture — the animal's own `A_ATAK` rows, the wind-up — with 
+one bound: `notice_range_covers` is the animal's strike box with its SIDE halves opened to `scope=` and its top and bottom left exactly as `attack_box` sets them, so the ask widens along the 
+ground a lion and an animal share and never up or down a level neither can touch (a bird 200 px over a lion stays nothing to it, however wide its own scope — 
+`a_bird_flying_over_a_lion_opens_its_attack_on_his_body` still stands). WHAT A BLOW REACHES is unchanged, still `attack_box` measured against the lion's picture box: a gesture begun at the 
+edge of the notice range is a wind-up the player can see and step out of, and the bite lands where he walks in. Nothing is asked of an animal with something to throw — its throw law 
+(`throw_reach_covers`: a clear line, a lion who STANDS at the end of it, `THROW_RANGE`) is already wider than any `scope=` this game ships, which is why ZARIA.01's birds behave as they 
+always did. The records this overrides are the walk-less `A_RUN`s, cited in the clause of `run_attack_gesture`; the range is the record's own number, invented by nobody. Pinned by 
+`a_noticed_lion_on_its_own_ground_asks_the_sentry_its_strike` — the ask at 90 px, the blow still `attack_box`, the same gesture landing on a lion who walks in, and nothing asked up a level 
+it cannot reach — and measured live:
+
+```
+cargo run -q -p ll_game -- --level zaria-02 --mute --spawn 1050,690 --steps 400 --script 'w2.2'
+```
+
+says `actor 59 starts its attack at the lion 100 px to its left` — the snake's authored range, where the same run used to wait for 47 px — then `the snake hits the lion for 10 at 
+(1190,690)`. The accept anchor for the same level's exit route moved with it and was re-recorded: the crocodile now commits at its own notice edge and STANDS through its gesture, so its 
+position under the lion's blows holds at (1965,691) where it used to walk in to (1962,691), and its first blow lands before the lion's first wind-up instead of after it. The lion's damage, 
+the 16 blows that end the crocodile and the level's ending are unchanged — `ok zaria-02-open` and `ok zaria-02-rest` never moved.
+
 A DEATH RECORD CARRYING ITS OWN `F` WORD SAYS: THIS BODY IS NO LONGER STANDING. `SEP.MOV`'s `[A_DEAD]` writes `G=0,70` and eight rows of `F 0,-70` — the only animal death record here with a vertical
 word of its own, and the one whose art (`sep_death`) IS the bird under a parachute. **ENGINE LAW** ×2: (1) what is read from that word is the FACT, not the direction — taken literally a `-70` written
 by every row carries the bird off the level, and the `T=20,30` beside it would hold the fall to a 30 px/s crawl the art has no need of — so the body is let go of the surface it died on, that surface
@@ -274,7 +297,8 @@ nothing and arm a bite instead: `SNAKE.MOV` `[A_RUN] BY_TIME F=0,0 T=0,0` with `
 its exit path. **ENGINE LAW**: an armed strike window is an animal's word, and it outranks the locomotion test — the binding-invariant order, playability and consistency over a literal reading; the
 records cited as the reading this overrides are the walk-less `A_RUN`s themselves, and they are cited in `creatures::is_actor`. The still shape adds nothing invented: no edge rules, no patrol intent,
 the head turns with the notice law and the body keeps its post, and the strike re-aims by the existing gesture law (`a_still_sentry_is_an_animal_and_keeps_its_post`,
-`a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows` — the bite pinned to the record's rows, not the fallback window). One rule, every case that meets it: TUNGA2.12's twelve `ZWIERZ`-named
+`a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows` — the bite pinned to the record's rows, not the fallback window); the range in which that gesture is ASKED is the notice-range paragraph  every case that meets it: TUNGA2.12's twelve `ZWIERZ`-named
+above, which is what makes this shape answer the level's ground route rather than only what stands on top of it. One rule, every case that meets it: TUNGA2.12's twelve `ZWIERZ`-named
 snake sentries and SADES.06's `MEWA` at `scope=0` were props before this and are animals now, exactly as their records count them.
 
 A BLOW ANSWERS WITH THE REACTION THE RECORD NAMED FOR IT (2026-12-03, ZARIA.02). CROCODIL.MOV names two hurt states by the blow that raises them: `[A_DOSTAL_KOKOSEM]` raised by

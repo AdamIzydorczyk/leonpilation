@@ -10,6 +10,50 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-04 — an animal answers the range its own record watches
+
+Asked from the same ZARIA.02 play: "sep should attack when lion is on same platform, like on zaria 1"
+and "snake not attacking lion on ground". Neither animal was silent — the probes say so, and they are
+below — but both answered only what already touched them: the gesture opened at `reach_covers`, which
+for the snake at (1190,690) is 47 px, while its own record writes `scope=100`. For an animal that
+walks, reach-then-bite is a hunt. For the two `SNAKE` records it is a contradiction the level walks
+into: `snake.mov` writes `[A_RUN] BY_TIME F=0,0 T=0,0` — nothing in the record ever brings the body
+nearer — and the same record claims to see a hundred px. A sentry whose only authored range asks
+nothing is a prop with a strike window, sitting in the middle of the level's own ground route.
+
+Decided, and it is the binding order asked for by name (playability and consistency, the record
+cited and never dropped): for an animal whose weapon is its body, the authored `scope=` box also ASKS
+the gesture. `Creature::notice_range_covers` is the animal's strike box with its SIDE halves opened to
+`scope=` and its top and bottom exactly as `attack_box` sets them — the ask widens along the ground a
+lion and an animal share, never up or down a level neither can touch, so the bird 200 px over a lion
+is still nothing to it (`a_bird_flying_over_a_lion_opens_its_attack_on_his_body` stands unchanged).
+WHAT A BLOW CARRIES did not move at all: the hit is still `attack_box` against the lion's picture box,
+so a gesture begun at the notice edge is a wind-up the player can step out of and the bite lands where
+he walks in. An animal the level gave a thrown body to keeps its throw law, which is already wider
+than any `scope=` in this game — that is why ZARIA.01's birds, the SEP at (300,450) and the rhino's
+authored 40,150 box all behave as they did. The range used is the record's own number; no new
+tunable, nothing in `config/`.
+
+Measured, in the order the level lays out:
+
+```
+cargo run -q -p ll_game -- --level zaria-02 --mute --spawn 1050,690 --steps 400 --script 'w2.2'
+```
+
+before the change: `actor 59 starts its attack at the lion 47 px to its left`; after it:
+`actor 59 starts its attack at the lion 100 px to its left` — the authored scope — and the same run
+then lands two blows, `the snake hits the lion for 10 at (1190,690)` twice. The SEP on ZARIA.02's
+first ledge needed nothing: `--spawn 300,230 --script 'a2.0'` on the ledge it patrols already throws
+at 90 px (the level gave that one a `POCISK`) and bites at 46. The same law asked of the CROCODIL
+moved the `zaria-02-exit` accept anchor and it was re-recorded with the diff in the commit: its first
+blow now precedes the lion's first wind-up, and it holds its ground at (1965,691) instead of walking
+from (1989,691) into (1962,691) under the blows — the same 200 life, the same 16 blows, the same
+death and the same ending. `zaria-02-open`, `zaria-02-rest` and every ZARIA.01 golden anchor never
+moved. Pinned by `a_noticed_lion_on_its_own_ground_asks_the_sentry_its_strike`. The law is
+docs/gameplay-mechanics.md §Animals (the notice-range paragraph) and the census addendum in
+docs/roadmap/v0.3-0.9.md. Whether the earlier commitment reads as fair play at the controls is the
+human's half: `cargo run -q -p ll_game -- --level zaria-02`.
+
 ## 2026-12-04 — the grown branch is a trampoline, and the tower of ZARIA.02 opens
 
 Asked from the window: "branches (jbranch_jbranch.png) should works as trempoline, similar like

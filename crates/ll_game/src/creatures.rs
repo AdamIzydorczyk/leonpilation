@@ -656,6 +656,24 @@ impl Creature {
         covers(lion) || covers(lion_aim(lion))
     }
 
+    /// The notice-range ASK, and only an ask: this animal's strike box
+    /// with its SIDE halves opened to the `scope=` its own record
+    /// writes, its top and bottom left exactly as `attack_box` sets
+    /// them. So the ask widens along the ground an animal and a lion
+    /// share — the range the level says it watches — and never up or
+    /// down: what is asked is still a blow that could land, and the
+    /// box the hit is measured in is what decides that (a bird 200 px
+    /// over a lion is nothing to it, however wide its own `scope=` —
+    /// pinned by `a_bird_flying_over_a_lion_opens_its_attack_on_his_body`).
+    /// The law this serves is `run_attack_gesture`'s notice-range
+    /// clause; the range of the blow is `reach_covers`, unchanged.
+    fn notice_range_covers(&self, lion: (f32, f32)) -> bool {
+        let b = self.attack_box();
+        let side = self.scope.0;
+        let covers = |p: (f32, f32)| p.0 >= b.0 - side && p.0 <= b.2 + side && p.1 >= b.1 && p.1 <= b.3;
+        covers(lion) || covers(lion_aim(lion))
+    }
+
     /// The reach of a THROW, for an animal the level gave ammunition: a
     /// lion STANDING on ground within the distance its arm carries
     /// (`THROW_RANGE`), with nothing of the level standing between, and
@@ -1070,7 +1088,7 @@ impl Creature {
         // level gave a thrown body to, the lion on the far side of a
         // clear line (see `noticed_the_lion`, ENGINE LAW).
         let noticed = self.noticed_the_lion(lion, terrain);
-        self.run_attack_gesture(dt, terrain, lion, lion_grounded);
+        self.run_attack_gesture(dt, terrain, lion, lion_grounded, noticed);
 
         // What the animal SOUNDS like is its state's own word, asked at
         // the state's own row, on the clock that state's art plays at
@@ -1125,6 +1143,11 @@ impl Creature {
     /// by is not aggro, it is scenery. The line is asked of a thrower
     /// only: `scope=` remains the whole answer for an animal whose
     /// weapon is its body, which is what the authored rows are for.
+    /// What the box decides is BOTH things the level's animals do with
+    /// what they see — walking toward it (`walk_the_authored_path`) and
+    /// committing to the gesture (`run_attack_gesture`, the notice-range
+    /// ask): one answer for one box, so an animal never watches at a
+    /// range it will not answer.
     fn noticed_the_lion(&self, lion: (f32, f32), terrain: &Terrain) -> bool {
         self.scope.0 > 0.0
             && (lion.0 - self.x).abs() < self.scope.0
@@ -1132,15 +1155,45 @@ impl Creature {
             && (!self.ammo || !terrain.line_crosses_ground(self.throwing_hand(), lion_aim(lion)))
     }
 
+    /// What asks this animal's attack gesture, its three ranges in one
+    /// named part: its own body, its throw, or the notice range its own
+    /// record writes along the ground it shares with the lion.
+    ///
+    /// THE NOTICE-RANGE ASK is the third of those (the user,
+    /// 2026-12-04: "sep should attack when lion is on same platform,
+    /// like on zaria 1"; "snake not attacking lion on ground").
+    /// `scope=` is what an animal CHASES (see the note on
+    /// `noticed_the_lion`), and the animals whose records write
+    /// `F=0,0 T=0,0` — the still sentries, SNAKE.MOV among them — can
+    /// never close a distance themselves, so read as only a head-turn
+    /// that box leaves a sentry which claims to see 100 px biting
+    /// nothing but what walks into its body. Playability outranks the
+    /// literal reading: the notice box asks the gesture, for an animal
+    /// whose weapon is its body and along the ground it shares with him
+    /// — `notice_range_covers` keeps the ask inside the heights where a
+    /// blow of its own could land. WHAT THE BLOW REACHES is untouched:
+    /// the box it is measured in is still `attack_box`, so a gesture
+    /// begun at the edge of the notice range is a wind-up the player can
+    /// walk out of, and the bite lands where he walks in. A thrower
+    /// keeps its own wider law (a clear line and a lion who STANDS at
+    /// the end of it, `throw_reach_covers`), which already reaches
+    /// further than any `scope=` in this game.
+    fn gesture_is_asked(&self, terrain: &Terrain, lion: (f32, f32), lion_grounded: bool, noticed: bool) -> bool {
+        self.reach_covers(lion)
+            || self.throw_reach_covers(terrain, lion, lion_grounded)
+            || (noticed && !self.ammo && self.notice_range_covers(lion))
+    }
+
     /// The attack gesture on the tick: a running one holds the aim it
-    /// began with and spends itself, and a new one opens only on the
-    /// animal's own reach. WHERE an animal's attack IS its bite: the
+    /// began with and spends itself, and a new one opens on the animal's
+    /// own reach or on the range its own record says it watches (see the
+    /// notice-law clause below). WHERE an animal's attack IS its bite: the
     /// first tick of the `ATC_ON`…`ATC_OFF` window its own record arms,
     /// opened no earlier than the row its art reaches on — and not the
     /// wind-up that leads to it. This is the window damage is spent
     /// inside, and the lion's blade is taken at the same point
     /// (`Lion::fight_hit_open`).
-    fn run_attack_gesture(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), lion_grounded: bool) {
+    fn run_attack_gesture(&mut self, dt: f32, terrain: &Terrain, lion: (f32, f32), lion_grounded: bool, noticed: bool) {
         if self.attacking {
             // The aim a gesture was begun with is the aim it is let go
             // with — a throw included. It was the law for a bite (the
@@ -1162,15 +1215,13 @@ impl Creature {
         } else if self.phase == Phase::Alive
             && self.atk_anim.is_some()
             && self.cooldown <= 0.0
-            // What opens the gesture is the animal's own reach. A throw
-            // adds its ground law — a clear line, and a lion who STANDS
-            // at the end of it (see `throw_reach_covers`).
-            && (self.reach_covers(lion)
-                || self.throw_reach_covers(terrain, lion, lion_grounded))
+            && self.gesture_is_asked(terrain, lion, lion_grounded, noticed)
         {
             // An attack is aimed at the creature it attacks. ENGINE LAW:
-            // `scope=` is the authored notice range, and the reach that
-            // starts the swing is wider than it — an animal can strike at
+            // the ask and the blow are two ranges — `scope=` can open a
+            // gesture at a body the blow cannot touch, and a body inside
+            // the blow may be outside the notice box, so an animal can
+            // strike at
             // a lion it has not noticed, and then it would play its rows
             // the way it happened to be walking, away from the blow it is
             // landing. So the first row of its own attack state turns it

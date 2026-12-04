@@ -10,8 +10,7 @@ creatures alive: 12, waiting in the water: 0, gadgets armed: 34, lake: none, wat
 pickables on the map: 24 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads
-machete attacks (Ground): 2 blows, this one 108 ticks, strike open at ticks [(45, 99)]
-the crocodil hits the lion for 25 at (1989,691): energy 75
+the crocodil hits the lion for 25 at (1991,691): energy 75
 machete attacks (Ground): 2 blows, this one 108 ticks, strike open at ticks [(45, 99)]
 the lion's blow lands on the crocodil at (1969,691): life 200 -> 165
 the key answers with blow 2 of 2 of the same attack, not a new one
@@ -20,17 +19,17 @@ the lion's blow lands on the crocodil at (1965,691): life 165 -> 130
 the key chains blow 4 — cycling the 2 its own rows write, from the first again
 the key chains blow 5 — cycling the 2 its own rows write, from the first again
 the key chains blow 6 — cycling the 2 its own rows write, from the first again
-the lion's blow lands on the crocodil at (1964,691): life 130 -> 95
+the lion's blow lands on the crocodil at (1965,691): life 130 -> 95
 the key chains blow 7 — cycling the 2 its own rows write, from the first again
 the key chains blow 8 — cycling the 2 its own rows write, from the first again
-the lion's blow lands on the crocodil at (1963,691): life 95 -> 60
+the lion's blow lands on the crocodil at (1965,691): life 95 -> 60
 the key chains blow 9 — cycling the 2 its own rows write, from the first again
 the key chains blow 10 — cycling the 2 its own rows write, from the first again
 the key chains blow 11 — cycling the 2 its own rows write, from the first again
-the lion's blow lands on the crocodil at (1962,691): life 60 -> 25
+the lion's blow lands on the crocodil at (1965,691): life 60 -> 25
 the key chains blow 12 — cycling the 2 its own rows write, from the first again
 the key chains blow 13 — cycling the 2 its own rows write, from the first again
-the lion's blow lands on the crocodil at (1962,691): life 25 -> -10, it dies
+the lion's blow lands on the crocodil at (1965,691): life 25 -> -10, it dies
 the key chains blow 14 — cycling the 2 its own rows write, from the first again
 the key chains blow 15 — cycling the 2 its own rows write, from the first again
 the key chains blow 16 — cycling the 2 its own rows write, from the first again

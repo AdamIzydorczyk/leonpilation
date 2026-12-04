@@ -1023,7 +1023,9 @@ fn a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows() {
         c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
     }
     // Noticed at 60 px — inside `scope=100`, outside any reach: it
-    // looks at him. It does not leave the post: a sentry is territory.
+    // looks at him, and (since the notice-range ask below) commits to
+    // the gesture its own rows arm. It does not leave the post: a
+    // sentry is territory.
     let lion = (c.x + 60.0, 680.0);
     for _ in 0..30 {
         c.step(PHYS_DT, &terrain, lion, true, 700.0);
@@ -1049,6 +1051,87 @@ fn a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows() {
     for _ in 0..40 {
         c.step(PHYS_DT, &terrain, lion, true, 700.0);
         assert_eq!(c.x, post, "even a strike does not walk the sentry");
+    }
+}
+
+/// THE NOTICE-RANGE ASK (the user, 2026-12-04: "sep should attack when
+/// lion is on same platform, like on zaria 1", and "snake not attacking
+/// lion on ground"). ZARIA.02's two `SNAKE` records are the still
+/// sentry in full: `scope=[100]` — the range the level says it watches —
+/// together with `F=0,0 T=0,0`, so nothing in the record ever brings the
+/// body nearer. Read as a head-turn only, that authored range asks
+/// nothing at all, and a snake on its own floor answers a lion standing
+/// ten steps short of it with silence until he is on top of it. So the
+/// notice box asks the GESTURE — the animal's own `A_ATAK` rows, a
+/// wind-up the player can see and step out of — while the blow stays
+/// measured in `attack_box`: what moved is the commitment, not the
+/// reach, and the vertical is the strike box's own, so no animal
+/// strikes up or down a level it could never touch.
+#[test]
+fn a_noticed_lion_on_its_own_ground_asks_the_sentry_its_strike() {
+    let obj = sentry();
+    let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the sentry is an actor");
+    let terrain = flat();
+    for _ in 0..60 {
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+    }
+    // A lion 90 px along the SAME floor: inside `scope=100`, far outside
+    // the box a blow of this body reaches.
+    let lion = (c.x + 90.0, 680.0);
+    assert!(!c.reach_covers(lion), "90 px is not this body's reach");
+    c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    assert!(c.attacking, "the range its own record watches is the ask");
+    assert_eq!(c.facing, Facing::Right, "and the gesture is aimed at him");
+
+    // The ask is not a longer blow: its wind-up and its strike window
+    // run at a lion who stays outside the box the hit is measured in.
+    let mut struck = false;
+    for _ in 0..120 {
+        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        struck |= c.striking();
+        assert!(!c.reach_covers(lion), "the blow is still `attack_box`");
+    }
+    assert!(struck, "the window does open, at a body it cannot touch");
+
+    // And the same gesture is the bite when he walks in: the player who
+    // sees the wind-up is playing it, and stepping into it is the ask.
+    let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the sentry is an actor");
+    for _ in 0..60 {
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+    }
+    let lion = (c.x + 90.0, 680.0);
+    c.step(PHYS_DT, &terrain, lion, true, 700.0);
+    assert!(c.attacking, "the notice range opened it");
+    let lion = (c.x + 30.0, 680.0);
+    let mut reached = false;
+    for _ in 0..120 {
+        c.step(PHYS_DT, &terrain, lion, true, 700.0);
+        reached |= c.striking() && c.reach_covers(lion);
+    }
+    assert!(reached, "the gesture it began at the edge lands on the lion who walked in");
+}
+
+/// The ask widens along the ground, not up or down: the notice-range
+/// clause keeps the heights the strike box has, so a lion inside the
+/// authored `scope=` two bodies up the same wall asks nothing. (The
+/// user, 2026-12-04, asked for the animals of ZARIA.02 to answer a
+/// lion on their own platform; nothing asked for a snake to strike at
+/// the sky.)
+#[test]
+fn the_notice_range_ask_never_reaches_up_a_level_it_cannot_touch() {
+    let obj = sentry();
+    let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the sentry is an actor");
+    let terrain = flat();
+    for _ in 0..60 {
+        c.step(PHYS_DT, &terrain, (5000.0, 680.0), true, 700.0);
+    }
+    // Two bodies up the same wall of its own scope is nothing to it:
+    // the ask keeps the heights the strike box has.
+    let above = (c.x + 90.0, c.y - 90.0);
+    assert!(c.scope.0 > 90.0 && (above.1 - c.y).abs() < c.scope.1, "the fixture is inside `scope=`");
+    for _ in 0..120 {
+        c.step(PHYS_DT, &terrain, above, true, 700.0);
+        assert!(!c.attacking, "and nothing is asked up a level it cannot reach");
     }
 }
 
