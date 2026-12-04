@@ -50,6 +50,7 @@ pub mod menu;
 pub mod playback;
 pub mod powerups;
 pub mod present;
+pub mod rope_art;
 pub mod rows;
 pub mod screens;
 pub mod sound;

@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ll_cook::manifest::Manifest;
+use ll_cook::manifest::{Manifest, PlacedObject};
 use ll_render::{Renderer, TexId};
 
 pub struct LevelAssets {
@@ -23,6 +23,15 @@ pub struct LevelAssets {
     /// line (the split the screens made, 2026-12-03). Carried for the
     /// records' sake; drawn by nothing.
     pub unclaimed: BTreeMap<String, TexId>,
+    /// Roped springs' pictures read as surfaces, by the placement's
+    /// index in `manifest.objects` — the line each frame of a `JROPE`
+    /// actually draws, and where each of its deflections bends. Read
+    /// from the same PNGs uploaded above, once, here: a rope's surface
+    /// is its art and not the two-point array its record writes, and
+    /// only this load has both in hand (`rope_art`, and
+    /// `gadgets::rope_surface` for the law). Empty for every level that
+    /// places no `JROPE`, which is every level but ZARIA.02.
+    pub rope_pictures: BTreeMap<usize, crate::rope_art::RopeArt>,
 }
 
 /// Read one bundle's manifest and hold the cook→load contract: a
@@ -54,6 +63,10 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     let screens_art =
         upload_all(renderer, dir, manifest.screens_art.iter().map(|s| (s.name.as_str(), s.png.as_str())))?;
     let unclaimed = upload_all(renderer, dir, manifest.unclaimed.iter().map(|s| (s.name.as_str(), s.png.as_str())))?;
+    // A roped spring's surface is its PICTURE, not the two-point array
+    // its record writes: read the drawn line here, where the bundle's
+    // own files are in hand, and carry it with the textures.
+    let rope_pictures = read_ropes(&manifest, dir);
     log::info!(
         "loaded level {} ({} layers, {} sheets, {} ground polylines)",
         manifest.level.name,
@@ -63,6 +76,12 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     );
     // The backdrop's parallax is the level's own numbers; naming them
     // here makes the drift checkable from the shell.
+    log_backdrop_drift(&manifest);
+    Ok(LevelAssets { manifest, layers, sheets, screens_art, unclaimed, rope_pictures })
+}
+
+/// The one log line that names the backdrop's authored drift.
+fn log_backdrop_drift(manifest: &Manifest) {
     log::info!(
         "backdrop drift (authored speed): {}",
         manifest
@@ -72,7 +91,6 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
             .collect::<Vec<_>>()
             .join(", ")
     );
-    Ok(LevelAssets { manifest, layers, sheets, screens_art, unclaimed })
 }
 
 /// One named picture list → name → texture: the same upload for every
@@ -92,12 +110,71 @@ fn upload_all<'a>(
 }
 
 fn upload_png(renderer: &mut Renderer, label: &str, path: &Path) -> Result<TexId> {
+    let rgba = decode_png(path)?;
+    Ok(renderer.upload_rgba(label, rgba.width(), rgba.height(), rgba.as_raw()))
+}
+
+/// One PNG → its pixels. The renderer's upload and a rope's surface are
+/// the two things that need them, and both read from this one path.
+fn decode_png(path: &Path) -> Result<image::RgbaImage> {
     let img = image::ImageReader::open(path)
         .with_context(|| format!("opening {}", path.display()))?
         .with_guessed_format()
         .with_context(|| format!("guessing format of {}", path.display()))?
         .decode()
         .with_context(|| format!("decoding {}", path.display()))?;
-    let rgba = img.to_rgba8();
-    Ok(renderer.upload_rgba(label, rgba.width(), rgba.height(), rgba.as_raw()))
+    Ok(img.to_rgba8())
+}
+
+/// Read every roped spring's pictures in this bundle. The sheets its
+/// own states draw are decoded once each — the same files
+/// `upload_all` handed to the renderer — and `RopeArt::measure` follows
+/// the line in them. A rope whose art gives no line to follow says so
+/// at `warn` and runs on its record's line: the same honesty the cook's
+/// unknown-record fallbacks hold to, and the reason the accept harness
+/// can hear it.
+fn read_ropes(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::rope_art::RopeArt> {
+    let mut out = BTreeMap::new();
+    for (index, obj) in manifest.objects.iter().enumerate() {
+        if !crate::gadgets::is_rope_spring(&obj.kind) {
+            continue;
+        }
+        let pixels = rope_pixels(manifest, dir, obj);
+        if let Some(art) = crate::rope_art::RopeArt::measure(manifest, obj, &pixels) {
+            out.insert(index, art);
+        } else {
+            log::warn!(
+                "{} at ({},{}) draws no line this engine can stand on: its own record's line is the surface",
+                obj.kind,
+                obj.pos.x,
+                obj.pos.y
+            );
+        }
+    }
+    out
+}
+
+/// The pixels of the sheets one roped spring's states draw — each sheet
+/// decoded once, whether several states share it. A sheet that cannot be
+/// read is said at `warn` and left out, which leaves the rope with a
+/// shorter set of rows for `RopeArt::measure` to find a line in and
+/// that rope back on its record's line; the level itself loaded, so
+/// nothing else here fails over it.
+fn rope_pixels(manifest: &Manifest, dir: &Path, obj: &PlacedObject) -> BTreeMap<String, image::RgbaImage> {
+    let mut pixels = BTreeMap::new();
+    for anim in &obj.anims {
+        if pixels.contains_key(&anim.sheet) {
+            continue;
+        }
+        let Some(sheet) = manifest.sheets.iter().find(|s| s.name == anim.sheet) else {
+            continue;
+        };
+        match decode_png(&dir.join(&sheet.png)) {
+            Ok(img) => {
+                pixels.insert(sheet.name.clone(), img);
+            }
+            Err(e) => log::warn!("reading {}'s picture {} at {} failed: {e}", obj.kind, sheet.name, sheet.png),
+        }
+    }
+    pixels
 }

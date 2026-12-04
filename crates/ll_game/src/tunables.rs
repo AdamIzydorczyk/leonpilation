@@ -437,6 +437,11 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("gadgets.TERRACE_LADDER", "ZARIA.02's authored ladder box, stowed off the upper terrace"),
     ("gadgets.ROPE", "ZARIA.01's authored rope box"),
     ("gadgets.PALMA_BOX", "ZARIA.01's authored palm box"),
+    ("rope_art.INK", "the sheet's own ink cutoff — where a rope's picture stops being paper, read off the art"),
+    (
+        "rope_art.MIN_BEND",
+        "the px a drawn row must hang below the rest pose to be a deflection at all — the art's line width, not a feel number",
+    ),
     ("creatures.ATTACK_BOX", "the authored attack box"),
     ("creatures.LION_MID", "the lion's authored mid-body for a bite line"),
     ("thrown.THROW_HAND", "the authored hand offset a throw starts from"),

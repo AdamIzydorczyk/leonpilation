@@ -113,7 +113,7 @@ fn is_sign(kind: &str) -> bool {
 /// strung head — the sheets are `jrope_bat1/2/3`. It is NOT the other
 /// rope in this game: `LINA` is a climbable (see `climb_zone`) and
 /// never a spring, and the two families stay separate.
-fn is_rope_spring(kind: &str) -> bool {
+pub(crate) fn is_rope_spring(kind: &str) -> bool {
     kind.eq_ignore_ascii_case("JROPE")
 }
 
@@ -213,6 +213,12 @@ pub struct Gadget {
     /// crossing edge is what makes a landing a landing for a line that
     /// is not terrain (the roped spring, `spring_the_rope`).
     feet_above_line: bool,
+    /// Where a roped spring's surface stood last tick. Its picture
+    /// moves — the line bends down and recoils up through its rows — and
+    /// what the hold may carry him is as far as that surface moved, no
+    /// further: the picture's own step, never a typed slack (the law is
+    /// on `carry_on_rope`, 2026-12-04).
+    held_surface: Option<f32>,
     /// The row of the level's sound list this machine's running state
     /// asked for on this tick (`just_asked`), from its `sample=` and the
     /// `smpauto` written on one of its rows. `asked_state_done` keeps it
@@ -242,6 +248,7 @@ impl Gadget {
             stood_on: false,
             falling_onto: false,
             feet_above_line: false,
+            held_surface: None,
             asked: None,
             asked_done: false,
             t,
@@ -340,6 +347,7 @@ impl Gadget {
     fn rewind(&mut self) {
         self.clock = 0.0;
         self.asked_done = false;
+        self.held_surface = None;
     }
 
     /// The row of the level's sound list this machine asked for on this
@@ -687,6 +695,54 @@ fn line_runs_to(poly: &[PointI32], stop: f32) -> f32 {
     l + stop * (r - l)
 }
 
+/// The surface a roped spring gives at `x` this tick: the line its
+/// PICTURE is drawing under him, and where that stands on the authored
+/// line as a fraction of it.
+///
+/// THE SURFACE IS THE PICTURE, NOT THE ARRAY (2026-12-04, the user at
+/// this rope: "bumping surface shouldnt by flat it should follow the
+/// line shape(be lower)"). WHAT THE RECORD SAYS: `collision` is two
+/// points, `(490,235)…(695,230)` — a straight line, and the engine put
+/// his feet on it. WHAT ITS ART DRAWS: at EVERY x of the span this
+/// engine throws from the rope hangs 17-24 px BELOW that line, and by a
+/// different amount at every x — its drawn upper edge stands at y≈250
+/// at x=630, y≈253 at x=730, y≈252 at x=780, against the authored
+/// line's y≈234, 229, 228. That is the report: a lion standing on a
+/// line the level never drew, ~20 px above his rope, while the picture
+/// bent under him.
+///
+/// So the height is read from the art — `rope_art` reads each frame the
+/// machine can draw once, when the bundle loads — at the frame the
+/// machine's own row clock is playing, which is the same frame the draw
+/// path is drawing: the picture and the surface are one reading of one
+/// sheet and cannot fall out of step. His feet go on the drawn UPPER
+/// edge, because that is where feet rest and it is the edge every other
+/// reading of this art takes (`SPRING_START`/`SPRING_STOP`, and the
+/// straightness measurement that licensed reading the authored line on
+/// to its second knot).
+///
+/// This is an override of that record's HEIGHT and nothing else: the
+/// authored line still decides WHERE a rope's surface exists — its two
+/// ends, `line_runs_to`, and what the span fractions mean, the knot law
+/// above. And where the picture gives nothing to stand on — this
+/// repository carries no art for the record, or the frame draws no rope
+/// at this x — the authored line is the surface, exactly as before.
+/// `the_ropes_surface_is_the_line_its_picture_draws` reads the cooked
+/// sheet the other way round, by column, and refuses if the two
+/// readings diverge or if this engine drifts back onto the array.
+fn rope_surface(
+    g: &Gadget,
+    obj: &PlacedObject,
+    art: Option<&crate::rope_art::RopeArt>,
+    x: f32,
+    props: &Tunables,
+) -> Option<(f32, f32)> {
+    let (authored, at) = line_under(&obj.collision, x, line_runs_to(&obj.collision, props.spring_stop))?;
+    let frame = g.current_frame(obj).0;
+    let drawn = art.and_then(|art| art.surface(g.state_index(), frame, x));
+    Some((drawn.unwrap_or(authored), at))
+}
+
 /// Whether `feet_y` stands on a point of this authored polyline —
 /// the same one-way surface `Terrain::add_platforms` put down.
 fn feet_on_polyline(poly: &[PointI32], x: f32, feet_y: f32) -> bool {
@@ -729,7 +785,7 @@ pub(crate) fn tick_gadgets(
         // and only while the lion is still on it. If he walked or
         // jumped off meanwhile, the cycle completes into nothing.
         if g.take_fling() {
-            let_go(obj, level, lion, props);
+            let_go(g, obj, level, lion, props);
             continue;
         }
         if g.winding() {
@@ -740,7 +796,7 @@ pub(crate) fn tick_gadgets(
             answer_the_pour(g, obj, level, lion, props);
         }
         spring_the_jump(g, obj, lion, props);
-        spring_the_rope(g, obj, lion, props);
+        spring_the_rope(g, obj, level.rope_pictures.get(&g.src_index), lion, props);
         answer_a_body(g, obj, level, lion);
     }
 }
@@ -752,7 +808,7 @@ pub(crate) fn tick_gadgets(
 /// its PICTURE box, which is what its art moves under him.
 fn carry(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
     if is_rope_spring(&obj.kind) {
-        carry_on_rope(obj, lion, props);
+        carry_on_rope(g, obj, level.rope_pictures.get(&g.src_index), lion, props);
     } else {
         carry_on_winding(g, obj, level, lion);
     }
@@ -761,9 +817,9 @@ fn carry(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lio
 /// …and lets him go at the row its own gesture reaches the end of. Same
 /// family split, same reason: the rope throws from its line's own
 /// recoil, the plant from its art's whip.
-fn let_go(obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
+fn let_go(g: &Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
     if is_rope_spring(&obj.kind) {
-        rope_throw(obj, lion, props);
+        rope_throw(g, obj, level.rope_pictures.get(&g.src_index), lion, props);
     } else {
         catapult_throw(obj, level, lion, props);
     }
@@ -954,13 +1010,11 @@ fn spring_the_jump(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &
 /// frame 5 moves the anchor up 39 px and draws the head above it (the
 /// recoil), frames 6-7 are rest again.
 ///
-/// WHAT THE ENGINE ASKS. Of the three keys, the only one a body can
-/// answer is the second — the same reading this engine gave the grown
-/// branch's `A_JUMP(1)=K_GEN2` (see `spring_the_jump`): the lion's own
-/// jump is the level's second condition. The other two stay unasked
-/// here — `K_GEN1` is the can's word and the rope is not the can's
-/// machine, and what `K_GEN3` waits for is not written in this level's
-/// records.
+/// WHAT THE ENGINE ASKS: `K_GEN2`, the one of the three a body can
+/// answer — the same reading this engine gave the grown branch's
+/// `A_JUMP(1)=K_GEN2` (the lion's own jump IS the level's second
+/// condition); `K_GEN1` is the can's word and the can owns no rope, and
+/// what `K_GEN3` waits for is not written anywhere in this level.
 ///
 /// THE ASK IS A CROSSING, NOT A STAND: the rope's `collision` line is
 /// not terrain, so nothing holds the lion there; the ask is his feet
@@ -980,39 +1034,87 @@ fn spring_the_jump(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &
 /// line (the user asked for continuous bumping, and the measurement
 /// that set the number is on that constant), not the plant's 650 px/s
 /// pair, which turns a 205 px line into a one-time launch.
-fn spring_the_rope(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
+fn spring_the_rope(
+    g: &mut Gadget,
+    obj: &PlacedObject,
+    art: Option<&crate::rope_art::RopeArt>,
+    lion: &mut Lion,
+    props: &Tunables,
+) {
     if !is_rope_spring(&obj.kind) {
         return;
     }
-    let runs_to = line_runs_to(&obj.collision, props.spring_stop);
-    let Some((line_y, at)) = line_under(&obj.collision, lion.x, runs_to) else {
+    let Some((line_y, at)) = rope_surface(g, obj, art, lion.x, props) else {
         g.feet_above_line = false;
         return;
     };
     let crossing = lion.vy > 0.0 && g.feet_above_line && lion.y >= line_y;
     g.feet_above_line = lion.y < line_y;
     let in_spring = (props.spring_start..=props.spring_stop).contains(&at);
-    if !crossing || !in_spring || !g.answer(obj, "K_GEN2") {
+    let asked = "K_GEN2";
+    if !crossing || !in_spring || !g.answer(obj, asked) {
         return;
     }
-    // The rope takes him: held on the line, the throw comes with its
-    // own recoil row.
+    // The rope takes him: held on the line its own picture draws, the
+    // throw coming with its own recoil row.
     g.catch_lion();
     lion.y = line_y;
     lion.vy = 0.0;
     lion.set_temp_ground();
+    g.held_surface = Some(line_y);
     log::info!(
-        "the rope takes the landing at ({:.0},{:.0}): its `A_JUMP2` asks, the lion is held through the sag",
+        "the rope takes the landing at ({:.0},{:.0}): its `{}` asks, the lion is held on the line its picture draws",
         lion.x,
-        lion.y
+        lion.y,
+        obj.anims[g.state_index()].state
     );
 }
 
-/// The rope carries him while its rows run: the authored line stays
-/// under his feet through the sag and the recoil. The same hold the
-/// catapult's art gives (`carry_on_winding`), read from the line the
-/// record wrote instead of from a picture box — the rope's frames are
-/// 460 px wide and their top is its anchor, not its surface.
+/// Whether a roped spring has him this tick — the ONE test its hold and
+/// its throw share, so the picture's own motion cannot cancel the throw
+/// its own recoil row is supposed to make.
+///
+/// He is on the line if his feet are at it or through it (`slack`: the
+/// 2 px the engine's own one-way surfaces use, `feet_on_polyline`, and
+/// the 8 px the throw has always asked). Above it, he is on it only as
+/// far as the line came to HIM: the distance its surface moved under him
+/// since the last tick — `Gadget::held_surface`, the picture's own step,
+/// never a typed slack. A body rising on his own key (`vy < 0.0`) has
+/// left: the hold keeps its bed under him, it does not reel him in.
+fn on_the_line(g: &Gadget, surface: f32, lion: &Lion, slack: f32) -> bool {
+    let above = surface - lion.y;
+    if above <= slack {
+        return true;
+    }
+    if lion.vy < 0.0 {
+        return false;
+    }
+    let step = g.held_surface.map_or(0.0, |was| (surface - was).abs());
+    above <= step + slack
+}
+
+/// The rope carries him while its rows run, and what carries him is the
+/// line its PICTURE is drawing: the surface under his feet follows the
+/// rope down through its bend and up through its recoil, at the x he has
+/// walked to. The same hold the catapult's art gives (`carry_on_winding`),
+/// read from the level's rope art instead of from a picture box — the
+/// rope's frames are 460 px wide and their top is its anchor, not its
+/// surface.
+///
+/// THE SURFACE MOVES, AND CARRIES HIM NO FURTHER THAN IT MOVED
+/// (2026-12-04, the user at this rope: "bumping surface shouldnt by
+/// flat it should follow the line shape(be lower)"). The first reading
+/// kept him on the record's straight array; then the hold was the
+/// authored polyline and he stood ~20 px above his own rope while its
+/// art bent under him. The surface is now the drawn line of the frame
+/// the machine is playing, so a hold is a trampoline's bed: it gives
+/// under him by the 27-78 px the format he landed on draws and lifts him
+/// back on its recoil row, which is where the impulse lands
+/// (`FLING_MOMENT`) — the sync his first report asked for, now carried
+/// by the body as well as the picture. What bounds the carry is the
+/// picture's own step: the distance its surface moved under him since
+/// the last tick, nothing typed. A body rising on his own key is never
+/// pulled — the hold keeps its bed under him, it does not reel him in.
 ///
 /// THE LINE IS A SURFACE UNDER HIM, NOT A PIN (2026-12-04, the user, at
 /// the same rope: "when im pressing button forward on rope lion barerly
@@ -1021,25 +1123,32 @@ fn spring_the_rope(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &
 /// reading held him AT the x that took him — `A_JUMP2` is the line's own
 /// motion, drawn with nothing walking along it — and that made ~210 ms of
 /// every 263 ms cycle deaf to his key: a held direction carried him 8 px
-/// per cycle, which is the report. His feet are on the `collision` line
-/// the record wrote, and the engine's one answer for feet on a line is
-/// that it is ground: so the hold keeps the LINE under him wherever he
-/// has walked to, never the place. That is the same rule the catapult's
-/// picture-box hold runs (it carries its box; the lion walks inside it),
-/// and it costs nothing in the picture: the rope's rows are its own
-/// vertical bend, and its surface is an authored polyline that does not
-/// move sideways. Walking off the part the picture bends ends the cycle
-/// as `rope_throw` already says — into nothing, and the fall takes him.
-fn carry_on_rope(obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
-    let runs_to = line_runs_to(&obj.collision, props.spring_stop);
-    let Some((line_y, _)) = line_under(&obj.collision, lion.x, runs_to) else {
+/// per cycle, which is the report. His feet are on the surface the rope
+/// draws, and the engine's one answer for feet on a surface is that it is
+/// ground: so the hold keeps the SURFACE under him wherever he has walked
+/// to, never the place. That is the same rule the catapult's picture-box
+/// hold runs (it carries its box; the lion walks inside it), and it costs
+/// nothing in the picture: the rope's rows are its own vertical bend, and
+/// its surface is a line that does not move sideways. Walking off the
+/// part the picture bends ends the cycle as `rope_throw` already says —
+/// into nothing, and the fall takes him.
+fn carry_on_rope(
+    g: &mut Gadget,
+    obj: &PlacedObject,
+    art: Option<&crate::rope_art::RopeArt>,
+    lion: &mut Lion,
+    props: &Tunables,
+) {
+    let Some((surface, _)) = rope_surface(g, obj, art, lion.x, props) else {
+        g.held_surface = None;
         return;
     };
-    if lion.y >= line_y - 2.0 {
-        lion.y = line_y;
+    if on_the_line(g, surface, lion, 2.0) {
+        lion.y = surface;
         lion.vy = 0.0;
         lion.set_temp_ground();
     }
+    g.held_surface = Some(surface);
 }
 
 /// The rope lets go at the recoil row of its own gesture, and only
@@ -1061,10 +1170,15 @@ fn carry_on_rope(obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
 /// from the hold being a surface he stands on (`carry_on_rope`) and the
 /// throw's height, not from taking his air away from him; the keep is
 /// superseded and his air is the level's one air.
-fn rope_throw(obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
-    let runs_to = line_runs_to(&obj.collision, props.spring_stop);
+fn rope_throw(
+    g: &Gadget,
+    obj: &PlacedObject,
+    art: Option<&crate::rope_art::RopeArt>,
+    lion: &mut Lion,
+    props: &Tunables,
+) {
     let still_on =
-        line_under(&obj.collision, lion.x, runs_to).is_some_and(|(line_y, _)| (lion.y - line_y).abs() <= 8.0);
+        rope_surface(g, obj, art, lion.x, props).is_some_and(|(surface, _)| on_the_line(g, surface, lion, 8.0));
     if !still_on {
         log::debug!("the rope's throw cancelled: the lion left the line");
         return;
@@ -1074,7 +1188,8 @@ fn rope_throw(obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
     lion.vx = 0.0;
     let height = lift * lift / (2.0 * props.gravity_rise);
     log::info!(
-        "the rope throws: its `A_JUMP2` recoil lets the lion go at ({:.0},{:.0}) at {lift:.0} px/s, {height:.0} px up",
+        "the rope throws: its `{}` recoil lets the lion go at ({:.0},{:.0}) at {lift:.0} px/s, {height:.0} px up",
+        obj.anims[g.state_index()].state,
         lion.x,
         lion.y
     );

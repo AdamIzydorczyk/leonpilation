@@ -256,10 +256,10 @@ fn crosses_the_line(obj: &PlacedObject, x: f32, t: &Tunables) -> (Gadget, Lion) 
     let mut g = Gadget::from_placed(0, obj, *t).expect("the rope is built");
     let mut lion = Lion::new(x, 210.0, *t);
     lion.vy = 400.0;
-    spring_the_rope(&mut g, obj, &mut lion, t);
+    spring_the_rope(&mut g, obj, None, &mut lion, t);
     assert_eq!(g.state_index(), 0, "a body ABOVE the line is never the ask");
     lion.y = 236.0;
-    spring_the_rope(&mut g, obj, &mut lion, t);
+    spring_the_rope(&mut g, obj, None, &mut lion, t);
     (g, lion)
 }
 
@@ -301,7 +301,7 @@ fn the_rope_throws_the_lion_that_falls_on_the_middle_of_its_line() {
             assert!(!g.take_fling(), "no throw while the line is still bending under him");
         }
         if g.take_fling() && thrown_at.is_none() {
-            rope_throw(&obj, &mut lion, &t);
+            rope_throw(&g, &obj, None, &mut lion, &t);
             thrown_at = Some(clock);
         }
     }
@@ -329,7 +329,7 @@ fn rope_mid_throw(obj: &PlacedObject, t: &Tunables) -> (Gadget, Lion) {
     for _ in 0..(cycle / PHYS_DT) as u32 + 2 {
         g.step(obj, PHYS_DT);
         if g.take_fling() {
-            rope_throw(obj, &mut lion, t);
+            rope_throw(&g, obj, None, &mut lion, t);
             break;
         }
     }
@@ -373,17 +373,18 @@ fn step_together(
     terrain: &Terrain,
     g: &mut Gadget,
     obj: &PlacedObject,
+    art: Option<&crate::rope_art::RopeArt>,
     t: &Tunables,
 ) -> bool {
     lion.step(input, terrain, 2240.0);
     let was = g.winding();
     g.step(obj, PHYS_DT);
     if g.take_fling() {
-        rope_throw(obj, lion, t);
+        rope_throw(g, obj, art, lion, t);
     } else if g.winding() {
-        carry_on_rope(obj, lion, t);
+        carry_on_rope(g, obj, art, lion, t);
     } else {
-        spring_the_rope(g, obj, lion, t);
+        spring_the_rope(g, obj, art, lion, t);
     }
     g.winding() && !was
 }
@@ -402,7 +403,7 @@ struct RopeRun {
     floor: Option<f32>,
 }
 
-fn run_on_rope(obj: &PlacedObject, t: &Tunables, input: &StepInput) -> RopeRun {
+fn run_on_rope(obj: &PlacedObject, art: Option<&crate::rope_art::RopeArt>, t: &Tunables, input: &StepInput) -> RopeRun {
     let (mut g, mut lion) = rope_mid_throw(obj, t);
     let terrain = Terrain::from_polylines(&[floor_under_rope()], 600.0);
     let line_y = line_under(&obj.collision, lion.x, line_runs_to(&obj.collision, t.spring_stop))
@@ -410,7 +411,7 @@ fn run_on_rope(obj: &PlacedObject, t: &Tunables, input: &StepInput) -> RopeRun {
         .0;
     let mut run = RopeRun { caught: vec![lion.x], apex: 0.0, floor: None };
     for _ in 0..(12.0 / PHYS_DT) as u32 {
-        if step_together(&mut lion, input, &terrain, &mut g, obj, t) {
+        if step_together(&mut lion, input, &terrain, &mut g, obj, art, t) {
             run.caught.push(lion.x);
         }
         run.apex = run.apex.max(line_y - lion.y);
@@ -453,7 +454,7 @@ fn the_ropes_bump_is_vertical_and_its_hold_walks_with_him() {
     let mut thrown = None;
     let mut walked: f32 = 0.0;
     for _ in 0..(cycle / PHYS_DT) as u32 + 2 {
-        step_together(&mut lion, &walk, &terrain, &mut g, &obj, &t);
+        step_together(&mut lion, &walk, &terrain, &mut g, &obj, None, &t);
         walked = walked.max(caught_at - lion.x);
         if lion.vy < 0.0 {
             thrown = Some((lion.x, lion.vx));
@@ -490,7 +491,7 @@ fn a_running_lion_bounces_along_the_bend_and_its_tie_lets_him_go() {
     let obj = rope();
     let t = Tunables::default();
     let walk = StepInput { dir: -1, push: -1, ..StepInput::default() };
-    let run = run_on_rope(&obj, &t, &walk);
+    let run = run_on_rope(&obj, None, &t, &walk);
     let first = *run.caught.first().expect("the bend takes a falling body");
     let (_, at) = line_under(&obj.collision, first, line_runs_to(&obj.collision, t.spring_stop))
         .expect("the rope's line runs under its own taking");
@@ -514,7 +515,7 @@ fn a_running_lion_bounces_along_the_bend_and_its_tie_lets_him_go() {
 fn a_lion_at_rest_bounces_on_the_rope_for_as_long_as_he_stays_on_it() {
     let obj = rope();
     let t = Tunables::default();
-    let run = run_on_rope(&obj, &t, &StepInput::default());
+    let run = run_on_rope(&obj, None, &t, &StepInput::default());
     assert!(
         run.caught.len() >= 10,
         "standing on the bend he was taken {} times in twelve seconds — the rope should never let him go",
@@ -530,7 +531,7 @@ fn a_lion_at_rest_bounces_on_the_rope_for_as_long_as_he_stays_on_it() {
 fn the_ropes_bump_stays_under_his_own_jump() {
     let obj = rope();
     let t = Tunables::default();
-    let run = run_on_rope(&obj, &t, &StepInput::default());
+    let run = run_on_rope(&obj, None, &t, &StepInput::default());
     assert!(run.apex > 5.0, "a bump, not a stand: {:.0} px up", run.apex);
     let jump_high = t.jump_velocity * t.jump_velocity / (2.0 * t.gravity_rise);
     assert!(
@@ -558,9 +559,9 @@ fn the_ropes_line_asks_nothing_where_its_picture_is_tied() {
         let (mut g, mut lion) = crosses_the_line(&obj, x, &t);
         for _ in 0..(cycle / PHYS_DT) as u32 + 4 {
             g.step(&obj, PHYS_DT);
-            spring_the_rope(&mut g, &obj, &mut lion, &t);
+            spring_the_rope(&mut g, &obj, None, &mut lion, &t);
             if g.take_fling() {
-                rope_throw(&obj, &mut lion, &t);
+                rope_throw(&g, &obj, None, &mut lion, &t);
             }
         }
         assert_eq!(g.state_index(), 0, "the fall at x={x} never asked its `A_JUMP2`");
@@ -581,6 +582,41 @@ fn zaria02() -> ll_cook::manifest::Manifest {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02/manifest.ron");
     let text = std::fs::read_to_string(&path).expect("the cooked ZARIA.02 bundle is an input this repository carries");
     ron::from_str(&text).expect("the cooked manifest reads")
+}
+
+/// The three sheets ZARIA.02's rope draws — decoded, the same bytes
+/// `assets::load` hands the renderer. Decoded here by path because a
+/// unit test has no window to upload into; the reading they are given
+/// to is the load's own, and `the_ropes_surface_is_the_line_its_-
+/// picture_draws` is what refuses the two drifting apart.
+fn zaria02_sheets(level: &ll_cook::manifest::Manifest) -> std::collections::BTreeMap<String, image::RgbaImage> {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
+    let rope = zaria02_rope(level);
+    let mut out = std::collections::BTreeMap::new();
+    for anim in &rope.anims {
+        if out.contains_key(&anim.sheet) {
+            continue;
+        }
+        let Some(sheet) = level.sheets.iter().find(|s| s.name == anim.sheet) else {
+            continue;
+        };
+        out.insert(
+            sheet.name.clone(),
+            image::open(dir.join(&sheet.png))
+                .expect("the cooked rope sheet is an input this repository carries")
+                .to_rgba8(),
+        );
+    }
+    out
+}
+
+/// Read the level's OWN rope pictures the way the load does.
+fn zaria02_rope_art(
+    level: &ll_cook::manifest::Manifest,
+    pixels: &std::collections::BTreeMap<String, image::RgbaImage>,
+) -> crate::rope_art::RopeArt {
+    crate::rope_art::RopeArt::measure(level, zaria02_rope(level), pixels)
+        .expect("ZARIA.02's rope draws a line this engine can stand on")
 }
 
 fn zaria02_rope(level: &ll_cook::manifest::Manifest) -> &PlacedObject {
@@ -607,6 +643,7 @@ fn zaria02_terrain(level: &ll_cook::manifest::Manifest) -> Terrain {
 fn chain_run(
     obj: &PlacedObject,
     level: &ll_cook::manifest::Manifest,
+    art: Option<&crate::rope_art::RopeArt>,
     t: &Tunables,
     script: &[(f32, i32, bool)],
 ) -> (Vec<f32>, f32, f32, bool) {
@@ -630,7 +667,7 @@ fn chain_run(
                 jump_held: jump_now,
                 ..StepInput::default()
             };
-            if step_together(&mut lion, &input, &terrain, &mut g, obj, t) {
+            if step_together(&mut lion, &input, &terrain, &mut g, obj, art, t) {
                 caught.push(lion.x);
             }
         }
@@ -665,14 +702,17 @@ fn the_ropes_bend_carries_him_across_to_the_ground_its_branch_stands_on() {
     let level = zaria02();
     let obj = zaria02_rope(&level);
     let t = Tunables::default();
+    let sheets = zaria02_sheets(&level);
+    let art = zaria02_rope_art(&level, &sheets);
     let (caught, x, y, grounded) = chain_run(
         obj,
         &level,
+        Some(&art),
         &t,
         &[
             (1.2, 0, false), // stand: the bend takes him, again and again
-            (1.1, 1, false), // hold toward the far side: the hold walks with him
-            (0.4, 1, true),  // and one jump from the last knot
+            (1.6, 1, false), // hold toward the far side: the hold walks with him
+            (0.4, 0, true),  // and one jump from the last knot, no key on him
             (2.4, 1, false), // …onto the level's ground past it
         ],
     );
@@ -699,20 +739,23 @@ fn the_ropes_bend_carries_him_across_to_the_ground_its_branch_stands_on() {
     );
     // The far side, and the branch's own ground: the top path the
     // level wrote, not the slope under it and not the valley floor.
-    let top_path = level
+    let on_branch_ground = feet_on_polyline(branch_ground(&level), x, y)
+        && level.objects.iter().any(|o| o.kind == "JBRANCH" && (o.pos.x as f32 - x).abs() < 30.0);
+    assert!(
+        on_branch_ground,
+        "he came down at ({x:.1},{y:.1}): not on the top path (859..1145) where the level's `JBRANCH` stands",
+    );
+}
+
+/// The ground ZARIA.02's `JBRANCH` at (1138,275) stands on: the top
+/// path its records write from (859,283) to (1145,269).
+fn branch_ground(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::PointI32] {
+    level
         .ground
         .polylines
         .iter()
         .find(|p| p.first().is_some_and(|p0| p0.x == 859))
-        .expect("ZARIA.02 writes its top path from (859,283)");
-    let (near, at_branch) = (
-        feet_on_polyline(top_path, x, y),
-        level.objects.iter().any(|o| o.kind == "JBRANCH" && (o.pos.x as f32 - x).abs() < 30.0),
-    );
-    assert!(
-        near && at_branch,
-        "he came down at ({x:.1},{y:.1}): not on the top path (859..1145) where the level's `JBRANCH` stands",
-    );
+        .expect("ZARIA.02 writes its top path from (859,283)")
 }
 
 /// WHERE THE PICTURE BENDS IS WHAT THE ART DRAWS (2026-12-04, the
@@ -792,6 +835,137 @@ fn the_ropes_spring_span_is_what_its_art_draws() {
         "the ask ends at x={asked_to:.1}, but the picture stops bending at x={:.1} — its knots moved, or the constant did",
         next_knot.0
     );
+}
+
+/// Which state of a rope a key of its rest state leads to — the record
+/// writes the key on the rest state's side of the hand-back, so a
+/// state never names the key that asks for it.
+fn rope_state_for_key(obj: &PlacedObject, key: &str) -> usize {
+    let target = obj.anims[0]
+        .transitions
+        .iter()
+        .find(|(_, c)| c == key)
+        .map(|(t, _)| t.clone())
+        .unwrap_or_else(|| panic!("the record writes no key {key}"));
+    obj.anims
+        .iter()
+        .position(|a| a.state == target)
+        .unwrap_or_else(|| panic!("the key {key} leads to `{target}`, which this record does not draw"))
+}
+
+/// THE SURFACE A ROPE GIVES IS THE LINE ITS OWN PICTURE DRAWS, not the
+/// two-point array its record writes (2026-12-04, the user at this rope:
+/// "bumping surface shouldnt by flat it should follow the line
+/// shape(be lower)"). Measured off ZARIA.02's OWN sheets, at its OWN
+/// record: the rest row hangs BELOW the authored line at every x of the
+/// bend, and what the engine stands a body on is that drawn line, not
+/// the straight one. The numbers are the picture's, asserted as this
+/// repository's pin (cross-checked the same day): at x=711 the line the
+/// record wrote is y=230 and the rope's art draws its upper edge at
+/// y=253, so a lion let fall there must be caught at the picture, ~23 px
+/// under the record. `rope_art::surface` is the only reading of it and
+/// this pin is what refuses the two drifting apart.
+#[test]
+fn the_ropes_surface_is_the_line_its_picture_draws() {
+    let level = zaria02();
+    let obj = zaria02_rope(&level);
+    let sheets = zaria02_sheets(&level);
+    let art = zaria02_rope_art(&level, &sheets);
+    let t = Tunables::default();
+
+    // The picture's own numbers first: what its rest row and its deepest
+    // row are, against the line the record wrote.
+    let (record_y, rest_y, bed_y) = the_pictures_line_hangs_below_the_records(obj, &art);
+
+    // The bed gives further still: the deepest row of the format that
+    // answers there hangs below the rest line. That row, not a typed
+    // sag, is how far a body may be carried down.
+    let asked_state = rope_state_for_key(obj, "K_GEN2");
+    let bed_frame = (0..8usize)
+        .max_by_key(|f| art.row(asked_state, *f).map_or(0.0, |row| row.at(711.0).unwrap_or(0.0)) as i32)
+        .unwrap();
+    let deepest_row =
+        art.row(asked_state, bed_frame).and_then(|row| row.at(711.0)).expect("the format's deepest row reaches this x");
+    assert!(
+        (deepest_row - bed_y).abs() <= 0.01,
+        "the format `{}` answering x=711 draws its deepest row at y={deepest_row:.0}; the bed read there was y={bed_y:.0}",
+        obj.anims[asked_state].state
+    );
+
+    // And the engine stands a body on THAT line and carries him along
+    // it. A lion let fall at the middle of the bend with no key on him:
+    // his feet start above the record's line, so only a surface below
+    // the picture's rest line can catch him — and where he is caught,
+    // and how far he is carried, is that surface, not the record's.
+    let mut lion = Lion::new(711.0, rest_y - 3.0, t);
+    let mut g = Gadget::from_placed(0, obj, t).expect("the rope is built");
+    spring_the_rope(&mut g, obj, Some(&art), &mut lion, &t);
+    assert!(!g.winding(), "a body above the line with no fall on him is never the ask");
+    lion.vy = 60.0;
+    lion.y += 6.0; // six rows of fall, and his feet are through the picture's line
+    spring_the_rope(&mut g, obj, Some(&art), &mut lion, &t);
+    assert!(
+        g.winding(),
+        "a body at y={:.0}, above the picture's rest line (y={rest_y:.0}), was not caught by it — the surface is not the picture's",
+        lion.y
+    );
+    assert!(
+        (lion.y - rest_y).abs() <= 1.0,
+        "the rope caught him at y={:.0}; the picture draws its rest line at y={rest_y:.0} and the record's line is y={record_y:.0}",
+        lion.y
+    );
+    let mut deepest = lion.y;
+    for _ in 0..40 {
+        carry_on_rope(&mut g, obj, Some(&art), &mut lion, &t);
+        deepest = deepest.max(lion.y);
+        g.step(obj, PHYS_DT);
+    }
+    assert!(
+        (deepest - bed_y).abs() <= 2.0,
+        "the hold carried him to y={deepest:.0}; the row this cycle draws is y={bed_y:.0} — the hold is not following the picture"
+    );
+}
+
+/// Reading the rope's OWN picture against the line its record wrote, at
+/// the middle of the bend, and refusing if the picture stopped hanging:
+/// returns the record's line, the picture's rest line and the lowest
+/// row any of its deflections draws there — all y, at x=711. These are
+/// the numbers `the_ropes_surface_is_the_line_its_picture_draws` then
+/// asks the engine to stand a body on.
+fn the_pictures_line_hangs_below_the_records(obj: &PlacedObject, art: &crate::rope_art::RopeArt) -> (f32, f32, f32) {
+    let rest = art.row(0, 0).expect("the rope's rest pose is the row its states bend from");
+    // Every x the bend answers hangs under the authored line, by the
+    // picture's own margin (never less than the 8 px the picture's
+    // line-width noise is worth: MIN_BEND).
+    let mut lowest = 0.0f32;
+    for x in (624..=798).step_by(6) {
+        let (authored, _) = line_under(&obj.collision, x as f32, f32::INFINITY).expect("inside the line");
+        let drawn = rest.at(x as f32).expect("inside the bend");
+        assert!(
+            drawn > authored + crate::rope_art::MIN_BEND,
+            "at x={x} the picture hangs {drawn:.0} and the record's line {authored:.0}: the surface is the record's, not the picture's"
+        );
+        lowest = lowest.max(drawn - authored);
+    }
+    let record_y = line_under(&obj.collision, 711.0, f32::INFINITY).unwrap().0;
+    let rest_y = rest.at(711.0).unwrap();
+    let bed_y = (0..obj.anims.len())
+        .flat_map(|state| (0..8usize).map(move |f| (state, f)))
+        .filter_map(|(state, f)| art.row(state, f).and_then(|row| row.at(711.0)))
+        .fold(rest_y, f32::max);
+    // The pin's numbers, at the middle of the bend (2026-12-04, off the
+    // cooked sheet): the record's line is y=230 there and the rope's own
+    // art draws its upper edge at y=253.
+    assert!(
+        (record_y - 229.6).abs() <= 0.5 && (rest_y - 253.0).abs() <= 1.0,
+        "the picture's rest line at x=711 read y={rest_y:.0} (the record's line: y={record_y:.0}) — the sheet or the reading moved"
+    );
+    assert!(lowest >= 20.0, "the deepest margin off the line is only {lowest:.0} px — the picture stopped hanging");
+    assert!(
+        bed_y - rest_y >= 20.0,
+        "the deepest row this rope draws at x=711 is y={bed_y:.0}, its rest line y={rest_y:.0}: no bed to give"
+    );
+    (record_y, rest_y, bed_y)
 }
 
 fn tree() -> PlacedObject {
@@ -1242,3 +1416,9 @@ fn ground_lines_are_solid_along_a_slope() {
     assert_eq!(flat.len(), 1, "an axis-aligned run is one rectangle");
     assert_eq!(flat[0], [0.0, 100.0, 300.0, 1.0]);
 }
+
+// The measurements this module's laws are argued from are in
+// `tests/probes.rs` — they print, they do not assert, and they are run
+// by hand (`-- --ignored --nocapture`); a pin is a refusal, a probe is
+// a number.
+mod probes;
