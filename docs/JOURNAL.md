@@ -10,6 +10,61 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-04 — the rope's spring is the segment between its two knots, and that is the chain
+
+The user's picture of this rope, drawn on the level's own art: `jrope_bat1` pasted into an image 463 px
+wide with a red vertical line at x=149 and x=336 of it. The frame's `source_anchor` (14,·) at pos
+(490,230) puts its column 0 at world x=476, so those two lines stand at world x≈625 and x≈810 — the
+first free knot and the second. His words with it: "look at this image, it shows when should be in the
+middle arrea when lion should jump on rope, it is similar to implemented". A minute earlier he had asked
+for the run that drawing describes: "lion standing before jump to rope, it jumping to the midle, its bump
+3 times and on end it is on next side of rope on branch, if it will be possible to do it will be done
+good". I had measured that chain as impossible at those coordinates and asked which of four answers to
+take; the drawing is his answer to that question, and it is the third reading of the same span: his first
+ask ("only middle part of them shoud throw lion") set the middle, his second ("before first knot and after
+last knot line should be penetrable") made the knots the boundary, and this one says the boundary is the
+picture's two knots, not the record's last point.
+
+WHAT THE RECORD SAYS AND WHAT IT CANNOT DO. `JROPE` at pos (490,230) writes `collision` as two points,
+`(490,235)…(695,230)` — 205 px, ending 72 px into the drawn sag and 104 px short of its second knot.
+Pinned before this: the ask ran x=623..695 (`spring_start` 0.649, `spring_stop` 1.0). Measured, that made
+the chain he asked for fail by arithmetic, not by feel: the top path on the far side of the rope is the
+level's own polyline `(859,283)…(1145,269)`, where the level also places its `JBRANCH` at (1138,275), and
+its near end is 164 px past the record's last point. From x=695, at the level's free air (140 px/s) plus
+his own jump (100 px), a body carries ~115 px before it has fallen the 53 px to that path — about 50 px
+short, every time. The drawing says what to do about it: the surface stops where the PICTURE's rope stops
+bending.
+
+THE THIRD READING, AND THE OVERRIDE IT CARRIES. `spring_start` stays 0.649 (x=623, the first knot's far
+edge); `spring_stop` is 1.507 — a fraction of the AUTHORED line's length, above 1.0, which is x=799, the
+second knot's near edge, symmetric with the start. Above 1.0 the surface is the authored line read on past
+its last point along that point's own direction (`line_under`'s `runs_to`), with the fraction still
+measured in the record's scale so `1.0` stays the point the level wrote. This is an override of that
+record, named in the code and in docs/gameplay-mechanics.md, and it was measured before it was allowed:
+the drawn top edge across that 104 px is straight (fit of its columns between the knots, at most 1.3 px of
+residual) and the record's direction diverges from it by under 4 px, so continuing the authored line
+continues the picture rather than inventing a shape. Past the second knot the picture still draws 130 px
+of rope and the engine now asks nothing there either: `--spawn 810,150` and `830,150` with `--script
+'i2.0'` are silent, zero takings. Measured, the whole drawn bend answers: the same probe at x=640, 700,
+750 and 790 each takes 13 landings and throws 13 times, all on the part the picture bends.
+
+THE CHAIN HE ASKED FOR, LIVE ON THE LEVEL'S RECORDS. `--spawn 711,150 --steps 3000 --script
+'i1.2,w1.1,j0.4,w2.4'` (animals out with `--no-creatures`): he is taken and thrown at x=711 twice, the
+held direction carries the takings right — `(735,229)`, thrown at 757, `(795,228)` at the last knot — the
+walk past that knot completes the cycle into nothing (`the rope's throw cancelled: the lion left the
+line`), and one jump later he stands at x=1142, y=270 on the top path, at the x the `JBRANCH` stands at.
+Pinned by `the_ropes_bend_carries_him_across_to_the_ground_its_branch_stands_on`, which loads the cooked
+ZARIA.02 bundle rather than a fixture: its rope, every ground it writes, and the branch's own position, so
+the pin refuses if the level stops supporting the chain. `the_ropes_spring_span_is_what_its_art_draws` now
+measures BOTH ends of the span from the sheet, and refuses if either end drifts off its knot.
+
+The test module of `gadgets` moved to `crates/ll_game/src/gadgets/tests.rs` in the same change: with the
+level-reading chain pin and its helpers, `gadgets.rs` passed the size ratchet's file budget, and the
+`lion` module already keeps its tests in exactly that shape. `config/game.ron` regenerates with the new
+number; no golden or accept anchor moved. Whether the middle he marked is the middle he wants in play is
+the human half: `cargo run -q -p ll_game -- --level zaria-02 --no-creatures` at the bend, with
+`--tune spring_start=… --tune spring_stop=… --tune rope_bounce=…` live. The law is
+docs/gameplay-mechanics.md (the roped-spring paragraphs).
 ## 2026-12-04 — the rope's hold answers his key, and a rope's air is his own
 
 The fifth and sixth reports at the same rope: "when im pressing button forward on rope lion barerly
