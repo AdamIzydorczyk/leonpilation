@@ -11,6 +11,7 @@ creatures alive: 12, waiting in the water: 0, gadgets armed: 35, lake: none, wat
 pickables on the map: 24 (all authored); interface belt items: 6
 sound: --mute — the level runs silent
 the game hears the gamepads
+collected coconut at (216,516) — holding 1
 lion gripping the ladder at (234,385) at 45 px/s
 the climb-out: 0 px of floor above the top of the climb — thrown up at 177 px/s, 13 px up
 the sep at (103,234) throws what its own record carries: a pocisk leaves it at (121,193), aimed at (213,188), 10 off the lion

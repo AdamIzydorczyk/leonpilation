@@ -406,6 +406,7 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("menu/laws.CREDITS_ROWS", "the screens' row places — the engine's own layout on the plate"),
     ("menu/laws.CREDITS_CENTER_X", "the screens' row places — the engine's own layout on the plate"),
     ("menu/art.FONTS", "the map's letter sheet — the glyph grids themselves"),
+    ("items.HANGING_STATE", "the state name exactly as the level's records name it"),
     ("mechanics.FLOW_STATE", "the state name exactly as the level's records name it"),
     ("mechanics.HELD_STATE", "the state name exactly as the level's records name it"),
     ("mechanics.ROLL_STATE", "the state name exactly as the level's records name it"),

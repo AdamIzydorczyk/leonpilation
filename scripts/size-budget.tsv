@@ -64,7 +64,7 @@ crates/ll_game/src/gadgets/tests/probes.rs	154	75	11
 crates/ll_game/src/gadgets/tests.rs	1491	49	8
 crates/ll_game/src/harness.rs	329	125	29
 crates/ll_game/src/inputs.rs	355	69	23
-crates/ll_game/src/items.rs	522	34	8
+crates/ll_game/src/items.rs	649	34	8
 crates/ll_game/src/keymap.rs	586	65	59
 crates/ll_game/src/level_build.rs	499	28	9
 crates/ll_game/src/level_screens.rs	1302	43	13
@@ -90,7 +90,7 @@ crates/ll_game/src/sound.rs	1673	46	14
 crates/ll_game/src/state.rs	446	17	7
 crates/ll_game/src/terrain.rs	325	23	13
 crates/ll_game/src/thrown.rs	1007	85	20
-crates/ll_game/src/tunables.rs	913	89	80
+crates/ll_game/src/tunables.rs	914	89	80
 crates/ll_game/src/view.rs	268	36	18
 crates/ll_game/src/world.rs	1039	352	42
 crates/ll_game/tests/animals_off.rs	57	14	3
