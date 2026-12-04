@@ -476,6 +476,23 @@ it — from its 384 the apex this build measures, 113 px, carries his feet to 27
 `cargo run -q -p ll_game -- --level zaria-02 --mute --spawn 210,384 --steps 500 --script 'i0.3,j0.6,i1.2,u1.5'` at the ladder under the SEP. Up/down inside the zone swaps the platformer laws for a
 steady hand-over-hand climb: no gravity, the body drawn onto the rung column.
 
+THE LET-DOWN RUNS AT TWICE THE RECORD'S ROW CLOCK (2026-12-04, the user, from the same play: "ladder near sep have little lag since ladder roll down"). Nothing was broken in the machine — the complaint
+is a wait, and the wait is the rows. `DRAB.MOV`'s `[A_DROP]` is nine rows of 500…200 source ms = 2 700 ms, 0.675 s at this engine's ÷4 row clock (ZARIA.01's eight-row ropes: 0.625 s), and NOTHING is
+climbable before those rows END: the `K_NEVER` park is the extended art, so until it is drawn there is no rung column to grip — `climb_zone` asks `parked`. Measured at ZARIA.02's ladder at (180,245)
+with Up held through the fall: the ask at presented frame 24, the park and the grip at frame 65 — 41 frames, 0.68 s, the rows exactly. There is no earlier grip to be had for the asking: the rung column
+IS that extended art, and mid-fall the drawn column's bottom still stands tens of px above the platform he is on — only the 56 px slack of `in_reach` reaches it, for a row or two, and it would hand him
+a column whose rungs move under him. So the answer is the clock, not a new state: `LETDOWN_SPEEDUP` (the property `letdown_speedup`, the code's 2.0) re-clocks that one state — `Gadget::row_feed` is the
+row clock `current_frame` draws at, the span the state's hand-off is measured against, and the scale its `sample=` word is asked at, all three read from the live state so they cannot disagree. Same
+nine frames, same order, same number, `drab.wav` still on its second row, in half the time; the park still lands on the LAST row because that is the art. The licence is the one the climb's own pace has
+always taken on the rows that draw it (the next paragraph: pace is travel per cycle, never the pose clock) — and it is bounded the same way, by what the rows still read as. The record's rows are
+500/400/400/300/300/200/200/200/200 source ms: 125…50 ms at the ÷4 clock, 62.5…25 ms at the let-down's. That tail is below the ~40 ms floor the climb poses keep, and it is kept for a different reason
+than those rows were written: a loop a player must read as a cycle must not flicker, and this is a one-shot of a falling bundle whose fastest rows are its last, which is what a falling thing looks like.
+The record being overridden (row durations) is named in the constant. Measured after: the same probe parks at frame 44 and is gripped at 45 — twenty frames, 0.34 s. Pinned by
+`the_let_down_parks_on_the_records_last_row_at_the_engines_feed` (the park at
+`record / letdown_speedup`, every row still drawn, the extended frame still held) and by
+`the_ladder_is_heard_where_its_own_drop_asks_it` (the sound row rides the re-clocked picture). Whether half a second reads right at the controls is the human half: `cargo run -q -p ll_game --
+--level zaria-02`, that ladder under the SEP.
+
 The pace is MEASURED OFF THE POSE THAT DRAWS IT (`climb_pace_px_per_s`): a climbing hand keeps its grip while the body rises to it, so what one cycle climbs is exactly how much lower the gripping hand
 sits above his feet in the frames that follow, summed around the cycle and divided by those rows' seconds at the ÷4 state-feed clock. This level measures 31 px/s up a ladder — its art repeats rungs
 every 16-17 px, so one cycle climbs exactly one rung — and 59 px/s up a rope; the record's own pace sits between them (the pickaxe writes `m 9,-40` per pass, 40 px/s). THE FLOOR under an offered pace

@@ -46,6 +46,7 @@
     "lead_follow_rate": 1.2,
     "lead_full_v": 100,
     "lead_view": 0.25,
+    "letdown_speedup": 2,
     "lion_contact_damage": 35,
     "look_view": 0.19444445,
     "max_fall": 700,

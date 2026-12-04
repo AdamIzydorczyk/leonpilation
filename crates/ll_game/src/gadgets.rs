@@ -117,6 +117,14 @@ fn is_rope_spring(kind: &str) -> bool {
     kind.eq_ignore_ascii_case("JROPE")
 }
 
+/// The machines a lion CLIMBS: the `DRABINKA` ladders and `LINA` ropes
+/// of both levels. One definition of that set, read by the two places
+/// that ask it — the rung column (`climb_zone`) and the let-down that
+/// comes before any column exists (`LETDOWN_SPEEDUP`).
+fn is_climbable(kind: &str) -> bool {
+    kind.eq_ignore_ascii_case("LINA") || kind.eq_ignore_ascii_case("DRABINKA")
+}
+
 /// The machines the watering can owns: the plants, the sign, and the
 /// ladders its water teaches. The gate is not decoration — ZARIA.02's
 /// `POCISK` fruit wait on the same `K_GEN1` the sign and plants do, so
@@ -148,6 +156,30 @@ fn body_never_asks(kind: &str) -> bool {
 /// wait for the settle — it dragged; ~0.8 releases him WITH the
 /// upswing, while the recovery frames still play behind him.
 pub(crate) const FLING_MOMENT: f32 = 0.8;
+
+/// How much faster the engine plays a climbable's LET-DOWN than the
+/// record writes it. ENGINE LAW over a record, on the user's word
+/// (2026-12-04, from the same ZARIA.02 play: "ladder near sep have
+/// little lag since ladder roll down"). `DRAB.MOV`'s `[A_DROP]` is
+/// nine rows of 500…200 ms — 2 700 source ms, 0.675 s on this engine's
+/// ÷4 row clock, and 0.625 s for the 8-row ropes of ZARIA.01 — and no
+/// ladder or rope is climbable before those rows END: the `K_NEVER`
+/// park is the extended art, and until it is drawn the rung column
+/// has not reached the lion. Measured at ZARIA.02's ladder at (180,245)
+/// with the Up key held through the fall: the ask at presented frame
+/// 24, the park and the grip at frame 65 — 41 frames, 0.68 s, the
+/// rows exactly. Nor is there an earlier grip to be had for the asking:
+/// the rung column IS the extended art (`climb_zone` asks `parked`),
+/// and mid-fall the drawn column's bottom still stands tens of px
+/// above the platform he stands on — only the 56 px slack of `in_reach`
+/// reaches it, for a row or two, and it would hand the lion a column
+/// whose rungs move under him. What answers the report is therefore
+/// the clock, not a new state: the same nine frames, in half the time
+/// — their order, their number and their sound row (`[A_DROP]
+/// sample=6`, `drab.wav` at the second row) unchanged. The same
+/// licence the climb's own pace takes on the rows that draw it (§The
+/// climb), and a named property, never an edit to the cooked records.
+pub(crate) const LETDOWN_SPEEDUP: f32 = 2.0;
 
 pub struct Gadget {
     /// Index into `manifest.objects`.
@@ -265,6 +297,20 @@ impl Gadget {
         self.held && obj.anims[self.state].gate.as_deref() == Some("K_NEVER")
     }
 
+    /// The row clock this machine plays its CURRENT state at: the
+    /// level's ÷4 feed, except for a climbable's let-down, which the
+    /// engine plays faster — the law and the record it overrides are on
+    /// `LETDOWN_SPEEDUP`. Read from the live state instead of stored,
+    /// so the frame draw, the hand-off at the end of the rows and the
+    /// state's own sound ask can never disagree about what time it is.
+    fn row_feed(&self, obj: &PlacedObject) -> f32 {
+        if is_climbable(&obj.kind) && obj.anims[self.state].state == "A_DROP" {
+            TIME_FEED_SCALE * self.t.letdown_speedup
+        } else {
+            TIME_FEED_SCALE
+        }
+    }
+
     /// What to draw: (frame index, authored mirror) of the live state.
     /// Authored `0,duration` pacing rows hold the current picture
     /// (the playback component resolves them), they are never drawn
@@ -274,10 +320,11 @@ impl Gadget {
         if self.held || anim.timeline.is_empty() {
             return playback::held_frame(anim, 0);
         }
+        let feed = self.row_feed(obj);
         let mut acc = 0.0;
         let mut entry = anim.timeline.len() - 1;
         for (i, (_, d, _)) in anim.timeline.iter().enumerate() {
-            acc += row_seconds(*d, TIME_FEED_SCALE);
+            acc += row_seconds(*d, feed);
             if self.clock < acc {
                 entry = i;
                 break;
@@ -302,6 +349,22 @@ impl Gadget {
         self.asked.take()
     }
 
+    /// The row of the level's sound list the live state asks for at this
+    /// point of its own rows — asked once per run of the state
+    /// (`rewind` clears it). `ask_at` reads the authored row-ms at the
+    /// level's own feed; a state this engine re-clocks (`row_feed`) asks
+    /// at the same point of ITS rows, so the word rides the picture
+    /// however fast that picture runs.
+    fn ask_of_state(&self, obj: &PlacedObject, anim: &ll_cook::manifest::ObjectAnim) -> Option<u32> {
+        if self.asked_done {
+            return None;
+        }
+        ask_at(Some(anim))
+            .map(|(row, at)| (row, at * (TIME_FEED_SCALE / self.row_feed(obj))))
+            .filter(|(_, at)| self.clock >= *at)
+            .map(|(row, _)| row)
+    }
+
     /// Advance one physics tick: play the one-shot, follow its
     /// authored `AC_BREAK_NEXT` edge, or re-arm when there is none.
     pub fn step(&mut self, obj: &PlacedObject, dt: f32) {
@@ -320,14 +383,12 @@ impl Gadget {
         // `[A_RUN] sample=3` of `KAT.MOV`, the plant's own whip, asked at
         // the seventh row of its ten. A machine that names nothing makes
         // nothing: the palms, the rope and the parked crown are that
-        // silence.
-        if !self.asked_done
-            && let Some((row, _)) = ask_at(Some(anim)).filter(|(_, at)| self.clock >= *at)
-        {
+        // silence (`ask_of_state` is where that is read).
+        if let Some(row) = self.ask_of_state(obj, anim) {
             self.asked = Some(row);
             self.asked_done = true;
         }
-        let total = rows::object_span_seconds(anim, TIME_FEED_SCALE).max(0.05);
+        let total = rows::object_span_seconds(anim, self.row_feed(obj)).max(0.05);
         // The launch moment: the upswing, a beat before the gesture
         // fully settles — full cocking motion first, but the impulse
         // rides the whip instead of waiting for it.
@@ -1001,10 +1062,10 @@ pub(crate) fn gadget_box(
 pub(crate) fn climb_zone(gadgets: &[Gadget], level: &LevelAssets, lion: &Lion) -> Option<ClimbZone> {
     gadgets.iter().find_map(|g| {
         let obj = level.manifest.objects.get(g.src_index)?;
-        let rope = obj.kind.eq_ignore_ascii_case("LINA");
-        if !rope && !obj.kind.eq_ignore_ascii_case("DRABINKA") {
-            return None;
+        if !is_climbable(&obj.kind) {
+            return None; // palms, plants, props: no rung column
         }
+        let rope = obj.kind.eq_ignore_ascii_case("LINA");
         if !g.parked(obj) {
             return None; // still stowed or mid-unroll
         }
@@ -1632,12 +1693,57 @@ mod tests {
         assert_eq!(asked.len(), 1, "one drop, one ask — not one per tick");
         let (tick, row) = asked[0];
         assert_eq!(row, 6, "`drab.wav`, the row its `[A_DROP]` names");
-        let at = f64::from(tick) / 120.0;
+        let at = f64::from(tick + 1) / 120.0; // the clock of the step that asked it
+        // The word rides the picture, and this picture runs at the
+        // engine's let-down feed (`LETDOWN_SPEEDUP`): the second row of
+        // nine 400 ms rows is 0.1 s on the ÷4 clock, and on the
+        // let-down's own clock it is half that.
+        let row2 = 400.0 / 4_000.0 / f64::from(Tunables::default().letdown_speedup);
         assert!(
-            (0.09..0.15).contains(&at),
-            "at its second row of nine 400 ms rows on the ÷4 row clock: \
-             tick {tick} is {at:.3} s in"
+            (row2 - 0.01..row2 + 0.01).contains(&at),
+            "at its second row of nine 400 ms rows, at the let-down's own feed: \
+             tick {tick} is {at:.3} s in, its second row is at {row2:.3} s"
         );
+    }
+
+    /// THE LET-DOWN RUNS ON THE ENGINE'S CLOCK (the user, 2026-12-04:
+    /// "ladder near sep have little lag since ladder roll down"). The
+    /// record's `[A_DROP]` rows — nine of them here, as in `DRAB.MOV` —
+    /// are the picture of a ladder coming down to a lion; the wait they
+    /// impose before anything is climbable is the complaint. The engine
+    /// re-clocks that one state: same frames, same order, same sound
+    /// row, in `1 / letdown_speedup` of the record's time — and the
+    /// park still lands on the LAST row, because that is the extended
+    /// art the rung column is.
+    #[test]
+    fn the_let_down_parks_on_the_records_last_row_at_the_engines_feed() {
+        const DT: f32 = 1.0 / 120.0;
+        let obj = ladder();
+        let t = Tunables::default();
+        let record = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
+        let mut g = Gadget::from_placed(0, &obj, t).unwrap();
+        assert!(g.touch(&obj), "the ask starts the let-down");
+        let mut drawn = Vec::new();
+        let mut parked_at = None;
+        for tick in 0..(record / DT) as u32 + 20 {
+            g.step(&obj, DT);
+            drawn.push(g.current_frame(&obj).0);
+            if g.parked(&obj) {
+                parked_at = Some(f64::from(tick) * f64::from(DT));
+                break;
+            }
+        }
+        let at = parked_at.expect("the let-down ends at its park");
+        let want = f64::from(record / t.letdown_speedup);
+        assert!(
+            (want - f64::from(DT)..=want + f64::from(DT)).contains(&at),
+            "parked at {at:.3} s against the record's {want:.3} s"
+        );
+        let rows = obj.anims[1].timeline.len();
+        for frame in 1..=rows {
+            assert!(drawn.contains(&frame), "row {frame} of the let-down was skipped: its picture is not the record's");
+        }
+        assert_eq!(g.current_frame(&obj).0, rows + 1, "and it holds the fully extended frame it always held");
     }
 
     /// The plant asks its own row too — and this is the level replacing an

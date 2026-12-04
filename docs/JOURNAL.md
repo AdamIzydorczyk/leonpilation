@@ -10,6 +10,43 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-04 — a climbable lets down at the engine's clock, not its record's
+
+The last of the three reports from that play, about a different ladder: "ladder near sep have little
+lag since ladder roll down". This machine was not broken either, and measuring it said so: the ask
+lands, the let-down plays, the grip follows — with the Up key held at ZARIA.02's ladder at (180,245),
+`gadget drabinka triggered` at presented frame 24 and `gadget drabinka state → A_DOWN` with the grip at
+frame 65. Forty-one frames = 0.68 s, which is exactly `DRAB.MOV`'s `[A_DROP]`: nine rows of 500…200
+source ms, 2 700 ms, 0.675 s at this engine's ÷4 row clock (the 8-row ropes of ZARIA.01: 0.625 s).
+The lag IS the animation, and the engine had no licence to shorten it: a ladder is climbable only when
+its rows have ENDED, because the `K_NEVER` park is the extended art — there is no rung column to grip
+until it is drawn (`climb_zone` asks `parked`). An earlier grip was looked for and dismissed: mid-fall
+the drawn column's bottom is still tens of px above the platform he stands on, and only the 56 px slack
+of `in_reach` touches it, for a row or two, and it would grip a column whose rungs move under him.
+
+So the clock, not a new state: `LETDOWN_SPEEDUP` (`letdown_speedup`, the code's 2.0). `Gadget::row_feed`
+is now the one row clock a machine runs at, read from its live state — the frame draw, the span its
+hand-off is measured against, and the scale its `sample=` word asks at all read it, so the picture, the
+park and the sound of a re-clocked state cannot come apart. The let-down keeps every row of its
+picture, in that order, at that number, with `drab.wav` still on its second row, in half the time; the
+park still lands on the last row because that row is the art. The rows are 500/400/400/300/300/200/200/200/200
+source ms — 125…50 ms at the ÷4 clock, 62.5…25 ms at the let-down's — and that tail sits below the ~40 ms floor
+the climb poses keep, for a reason that is not the same case: that floor protects a loop a player reads as a
+cycle, and this is a one-shot of a bundle coming down, whose fastest rows are its last. The licence is the one
+§The climb has always taken on the rows that draw a climb — pace is travel per cycle, never the pose clock —
+and the record being overridden (row durations, again, not row content) is named in the constant, per the
+engine's law that an override cites what it overrode. Measured after: the park at frame 44 and the grip at 45 —
+twenty frames of rows,
+0.34 s. No golden or accept anchor moved: those routes' ladders are already let down (`--climbs-down`)
+or reached after their rows finish either way.
+
+Pinned by `the_let_down_parks_on_the_records_last_row_at_the_engines_feed` (the park at
+`record / letdown_speedup`, every row still drawn, the extended frame still held) and by
+`the_ladder_is_heard_where_its_own_drop_asks_it`, whose expected instant is now the row at the
+let-down's own feed. `config/game.ron` gains `letdown_speedup` as the code's own number. Half a second
+is the human half: `cargo run -q -p ll_game -- --level zaria-02`, that ladder under the SEP. The law is
+docs/gameplay-mechanics.md §The climb.
+
 ## 2026-12-04 — the roped line bumps, and a trampoline keeps its body
 
 Two reports, same play, same minute: "rope trampoline should continously bumping lion, not only once"
