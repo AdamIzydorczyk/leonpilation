@@ -606,31 +606,48 @@ pub(crate) const SPRING_STOP: f32 = 1.507;
 /// How hard a roped spring throws: ENGINE LAW and the user's word for
 /// it (2026-12-04, same play: "rope trampoline should continously
 /// bumping lion, not only once" and "rope trampoline throw lion to
-/// high"). A trampoline is only a trampoline while the body comes back
-/// DOWN onto it. What the pair the plant springs with (650 px/s) does
-/// to a rope was measured before this number: 173 px of height and
-/// ~160 px of drift per bounce — with no key held the rope does re-ask
-/// (four bounces at `--spawn 592,150 --script 'i3.0'`), but a lion in
-/// play carries sideways and is off the middle of a 205 px line after
-/// one, which is exactly the single launch the user reported. Nothing
-/// above ZARIA.02's line would catch him — no ground polyline passes
-/// above any x of the span (490,235)…(695,230) in that level — so the
-/// height is not the level's ceiling, it is the difference between a
-/// bump and a launch. And a launch is what 320 px/s was measured to be
-/// at this rope: 43 px of air, 0.53 s of it, ~50 px of sideways travel
-/// per bounce against a 72 px bend — one bump of room, then the line
-/// lets him go (the report: "currently still works wrong, as long as i
-/// keeps bouncing around middle it shouldnt fall"). 240 px/s is the same
-/// shape a fifth lower: 24 px up, 0.40 s of air. What keeps him ON the
-/// bend is that height and the hold — the line stays under his feet
-/// through the sag (`carry_on_rope`) — not his air, which is his own
-/// (see `rope_throw`); at this height a standing body comes back down on
-/// the part of the picture that bends, and measured numbers for the two
-/// cases are on the pins named there. Air time and travel fall together,
-/// so lowering this buys rhythm rather than more bounces; the height
-/// stays far under his own jump's 100 px, where a jump, not a spring,
-/// decides.
-pub(crate) const ROPE_BOUNCE: f32 = 240.0;
+/// high"; then, at the same rope once its bed began following its own
+/// picture, "lion on rope should be bump higher"). A trampoline is only
+/// a trampoline while the body comes back DOWN onto it, so this is one
+/// of two numbers that set how high he goes: the impulse, and the bed's
+/// own recoil.
+///
+/// THE MEASUREMENT, AT THE DRAWN BED (the same day, ZARIA.02, standing
+/// at one x on the middle of the bend, `--spawn 711,150 --script
+/// 'i12.0'`, apex taken above the place the line caught him). The bed
+/// gives him 30 px before any impulse is applied: the held lion rides the
+/// format's deepest row ~76 px down and is lifted back up past the catch
+/// point by the recoil row, which is where the impulse lands
+/// (`FLING_MOMENT`, 210 ms of the 263 ms cycle). On top of that the
+/// impulse carries `lift²/2g`:
+///
+/// | `rope_bounce` | impulse | highest point above the catch point |
+/// |---|---|---|
+/// | 240 (the first number) | 24 px | 53 px |
+/// | 280 | 33 px | 61 px |
+/// | **300** | **38 px** | **66 px** |
+/// | 320 | 43 px | 71 px |
+/// | 360 | 54 px | 82 px |
+///
+/// 300 px/s is the highest number that keeps both laws the reports
+/// asked for: standing, the rope re-asks forever (16 takings in 12 s at
+/// one x, `grounded` never true, no drift) and his rise stays under his
+/// own jump's 100 px, where a jump and not a spring decides
+/// (`the_ropes_bump_stays_under_his_own_jump`). 360 reaches 82 px, too
+/// near a jump to be a spring.
+///
+/// WHAT SUPERSEDES THE OLD CAUTION. This constant carried 240 because
+/// 320 px/s had been measured as a launch — "43 px of height and ~50 px
+/// of drift per bounce… one landing of a walking lion was already past
+/// the knot". That measurement was of the FIRST bed: a straight 205 px
+/// array, an ask that stopped at its 72 px of drawn sag, and a hold that
+/// pinned his x. The bed is now the picture's own bend, 176 px of it
+/// answers, and the hold keeps the surface under him wherever he has
+/// walked (`carry_on_rope`); measured at those, 300 px/s drifts nothing
+/// when he asks nothing and carries him to the level's far side when he
+/// holds a direction. The old number's argument was about the width of
+/// the bed, and the width changed.
+pub(crate) const ROPE_BOUNCE: f32 = 300.0;
 
 // `ROPE_SIDEWAYS` (0.2) is GONE, superseded the same day at the same
 // rope: it scaled a bouncing lion's sideways intent because a 72 px bend
