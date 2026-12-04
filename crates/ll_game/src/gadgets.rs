@@ -126,15 +126,27 @@ fn is_climbable(kind: &str) -> bool {
     kind.eq_ignore_ascii_case("LINA") || kind.eq_ignore_ascii_case("DRABINKA")
 }
 
-/// The machines the watering can owns: the plants, the sign, and the
-/// ladders its water teaches. The gate is not decoration — ZARIA.02's
-/// `POCISK` fruit wait on the same `K_GEN1` the sign and plants do, so
-/// a pour aimed without a family gate waters fruit and puts machines
-/// in flight that the level hung for a throw. A word that reaches
-/// everything is not the can's word (the user, 2026-12-03: pouring
-/// where none of the puzzle stands "should do nothing").
+/// The machines the watering can owns: the plants and the sign. The
+/// gate is not decoration — ZARIA.02's `POCISK` fruit wait on the
+/// same `K_GEN1` the sign and plants do, so a pour aimed without a
+/// family gate waters fruit and puts machines in flight that the
+/// level hung for a throw. A word that reaches everything is not the
+/// can's word (the user, 2026-12-03: pouring where none of the
+/// puzzle stands "should do nothing").
+///
+/// The `DRABINKA` ladders USED to stand in this list: the engine read
+/// their `[A_UP] WAIT K_GEN1` gate as the can's too, and the 2026-12-03
+/// walkway measurements repeat `drabinka answered by the level's pour`.
+/// That reading is superseded (the user, 2026-12-04, of the ladder
+/// under the walkway — "ladder back to snake can be scroll down from
+/// the grown, it should be possible only from platform above", and
+/// asked, "only body touch from above"): a ladder is the level's way
+/// for the LION, and what rolls it down is his body meeting the
+/// stowed art — from the platform it hangs over, or up from a jump
+/// below it as 2026-12-04's own SEP law reads (unchanged). The
+/// record's gate spelling stays; the ask is no longer the water's.
 fn is_cans_machine(kind: &str) -> bool {
-    is_plant(kind) || is_sign(kind) || kind.eq_ignore_ascii_case("DRABINKA")
+    is_plant(kind) || is_sign(kind)
 }
 
 /// The families the lion's BODY never asks THROUGH `touch`, whatever
@@ -1002,11 +1014,13 @@ fn answer_the_pour(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion
     if !g.held() {
         return;
     }
-    // The pour answers the can's own machines — the sign, the plants,
-    // the ladder. A hanging fruit, a rope, a palm or a catapult was
-    // wound for another body and another key; the can is not a
-    // universal lever (the user, 2026-12-03: pouring where nothing of
-    // the puzzle stands "should do nothing").
+    // The pour answers the can's own machines — the sign and the
+    // plants. A hanging fruit, a rope, a palm, a ladder or a
+    // catapult was wound for another body and another key; the can
+    // is not a universal lever (the user, 2026-12-03: pouring where
+    // nothing of the puzzle stands "should do nothing"; and
+    // 2026-12-04 taking the ladders out of the can's hand — see
+    // `is_cans_machine`).
     if !is_cans_machine(&obj.kind) {
         return;
     }

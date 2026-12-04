@@ -1254,13 +1254,16 @@ fn no_body_touches_a_plant_or_a_sign_their_growth_stays_the_pours() {
 /// `POCISK` fruit wait behind the same `K_GEN1` its sign and plants
 /// do, so an ungated pour puts fruit in flight and calls machines
 /// the level never watered (the user, 2026-12-03: pouring where
-/// nothing of the puzzle stands "should do nothing").
+/// nothing of the puzzle stands "should do nothing"). The ladders
+/// left this list on 2026-12-04 — a ladder is the lion's, his body
+/// asks it (`the_jump_from_the_platform_below_rolls_down_the_ladder_under_the_SEP`);
+/// the superseded reading is quoted on `is_cans_machine`.
 #[test]
 fn the_can_answers_only_its_own_machines_and_no_other_placement() {
-    for kind in ["JBRANCH", "TREE", "ZTABL", "DRABINKA"] {
+    for kind in ["JBRANCH", "TREE", "ZTABL"] {
         assert!(is_cans_machine(kind), "{kind} is the can's own machine");
     }
-    for kind in ["POCISK", "BAL", "PALMA", "KATAPULT", "LINA", "SEP", "SURPRISE"] {
+    for kind in ["DRABINKA", "POCISK", "BAL", "PALMA", "KATAPULT", "LINA", "SEP", "SURPRISE"] {
         assert!(!is_cans_machine(kind), "{kind} is wound for another body and another key");
     }
 }
