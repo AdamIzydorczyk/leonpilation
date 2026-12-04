@@ -213,10 +213,6 @@ pub struct Gadget {
     /// crossing edge is what makes a landing a landing for a line that
     /// is not terrain (the roped spring, `spring_the_rope`).
     feet_above_line: bool,
-    /// The x on its line the rope is holding a lion at, set the tick its
-    /// line takes him (`spring_the_rope`) and kept while its rows run
-    /// (`carry_on_rope`). 0.0 until then: no lion is on it.
-    rope_hold_x: f32,
     /// The row of the level's sound list this machine's running state
     /// asked for on this tick (`just_asked`), from its `sample=` and the
     /// `smpauto` written on one of its rows. `asked_state_done` keeps it
@@ -246,7 +242,6 @@ impl Gadget {
             stood_on: false,
             falling_onto: false,
             feet_above_line: false,
-            rope_hold_x: 0.0,
             asked: None,
             asked_done: false,
             t,
@@ -596,35 +591,29 @@ pub(crate) const SPRING_STOP: f32 = 1.0;
 /// per bounce against a 72 px bend — one bump of room, then the line
 /// lets him go (the report: "currently still works wrong, as long as i
 /// keeps bouncing around middle it shouldnt fall"). 240 px/s is the same
-/// shape a fifth lower: 24 px up, 0.40 s of air, and with the sideways
-/// keep below, ~10 px of travel per bump — four bumps across the bend he
-/// can walk, and every one of them comes back down on the part of the
-/// picture that bends. Air time and travel fall together, so lowering
-/// this buys rhythm rather than more bounces; the height stays far under
-/// his own jump's 100 px, where a jump, not a spring, decides.
+/// shape a fifth lower: 24 px up, 0.40 s of air. What keeps him ON the
+/// bend is that height and the hold — the line stays under his feet
+/// through the sag (`carry_on_rope`) — not his air, which is his own
+/// (see `rope_throw`); at this height a standing body comes back down on
+/// the part of the picture that bends, and measured numbers for the two
+/// cases are on the pins named there. Air time and travel fall together,
+/// so lowering this buys rhythm rather than more bounces; the height
+/// stays far under his own jump's 100 px, where a jump, not a spring,
+/// decides.
 pub(crate) const ROPE_BOUNCE: f32 = 240.0;
 
-/// What a rope keeps of its lion's sideways motion while it is the thing
-/// bouncing him, as a fraction of his own intent. ENGINE LAW on the
-/// user's word (2026-12-04, three reports deep at the same rope: "as
-/// long as i keeps bouncing around middle it shouldnt fall"). Without it
-/// the other two laws cannot both hold: the part of this level's line
-/// that bends is 72 px wide (`SPRING_START`), and a lion in free air
-/// makes the level's air speed of his own choosing — at 240 px/s a bump
-/// is 0.40 s of air, so free air carries him 40 px, and one landing of a
-/// walking lion is already past the knot and the line lets him go. That
-/// is the fall he reported, and no height fixes it: air time and travel
-/// fall together. Held to this fraction his sideways speed while the rope
-/// owns him is 20 px/s, a bump carries ~10 px, and the bend stays under
-/// him for four bumps of walking — he can walk along the rope off its
-/// end, which is what the picture lets him do, instead of being flung
-/// out of it. It reaches nothing else: not his vertical control, not a
-/// jump, not a plant's or catapult's carry, and it ends the moment the
-/// level's ground, water, a climb or another machine's impulse takes him
-/// (`Lion::roped`). Measured at the engine's own clock, from the middle
-/// of the bend with a direction held: `[659, 649, 639, 629]` then the
-/// tie lets him through; standing, 22 takings in 12 s and never dropped.
-pub(crate) const ROPE_SIDEWAYS: f32 = 0.2;
+// `ROPE_SIDEWAYS` (0.2) is GONE, superseded the same day at the same
+// rope: it scaled a bouncing lion's sideways intent because a 72 px bend
+// and free air cannot both be true, and the user's next report was of
+// the keep itself — "when im pressing button forward on rope lion
+// barerly moving forward", and asked for, "when lion is bumped
+// up it should works similar like during jump in air". So his air is the
+// level's one air after a rope's throw (`rope_throw`, `Lion::bounce`) and
+// what bounds a bounce is the height plus the hold, which now keeps the
+// LINE under him wherever he has walked (`carry_on_rope`) instead of the
+// place that took him. The numbers that law is measured on are on its
+// pins: `the_ropes_bump_is_vertical_and_its_hold_walks_with_him` and
+// `a_lion_at_rest_bounces_on_the_rope_for_as_long_as_he_stays_on_it`.
 
 /// The authored line's surface under `x`: its height there, and where
 /// on the line that stands as a fraction of the line's LENGTH — `0.0`
@@ -714,7 +703,7 @@ pub(crate) fn tick_gadgets(
 /// its PICTURE box, which is what its art moves under him.
 fn carry(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion) {
     if is_rope_spring(&obj.kind) {
-        carry_on_rope(obj, lion, g.rope_hold_x);
+        carry_on_rope(obj, lion);
     } else {
         carry_on_winding(g, obj, level, lion);
     }
@@ -959,7 +948,6 @@ fn spring_the_rope(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &
     // The rope takes him: held on the line, the throw comes with its
     // own recoil row.
     g.catch_lion();
-    g.rope_hold_x = lion.x;
     lion.y = line_y;
     lion.vy = 0.0;
     lion.set_temp_ground();
@@ -971,24 +959,32 @@ fn spring_the_rope(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &
 }
 
 /// The rope carries him while its rows run: the authored line stays
-/// under his feet through the sag and the recoil, AT THE PLACE ITS LINE
-/// TOOK HIM. The same hold the catapult's art gives (`carry_on_winding`),
-/// read from the line the record wrote instead of from a picture box —
-/// the rope's frames are 460 px wide and their top is its anchor, not
-/// its surface. Holding the place as well as the line is the same
-/// reading: `A_JUMP2` is the line's own motion, drawn with nothing
-/// walking along it, and the measurements of the last report showed a
-/// held key sliding him ~22 px through the hold alone, on top of what
-/// the flight carries — a 104 px middle cannot survive both. His motion
-/// is his own again at the throw (`rope_throw`), which is where his air
-/// control resumes.
-fn carry_on_rope(obj: &PlacedObject, lion: &mut Lion, at_x: f32) {
-    let Some((line_y, _)) = line_under(&obj.collision, at_x) else {
+/// under his feet through the sag and the recoil. The same hold the
+/// catapult's art gives (`carry_on_winding`), read from the line the
+/// record wrote instead of from a picture box — the rope's frames are
+/// 460 px wide and their top is its anchor, not its surface.
+///
+/// THE LINE IS A SURFACE UNDER HIM, NOT A PIN (2026-12-04, the user, at
+/// the same rope: "when im pressing button forward on rope lion barerly
+/// moving forward" and, asked how it should answer, "when lion is bumped
+/// up it should works similar like during jump in air"). The first
+/// reading held him AT the x that took him — `A_JUMP2` is the line's own
+/// motion, drawn with nothing walking along it — and that made ~210 ms of
+/// every 263 ms cycle deaf to his key: a held direction carried him 8 px
+/// per cycle, which is the report. His feet are on the `collision` line
+/// the record wrote, and the engine's one answer for feet on a line is
+/// that it is ground: so the hold keeps the LINE under him wherever he
+/// has walked to, never the place. That is the same rule the catapult's
+/// picture-box hold runs (it carries its box; the lion walks inside it),
+/// and it costs nothing in the picture: the rope's rows are its own
+/// vertical bend, and its surface is an authored polyline that does not
+/// move sideways. Walking off the part the picture bends ends the cycle
+/// as `rope_throw` already says — into nothing, and the fall takes him.
+fn carry_on_rope(obj: &PlacedObject, lion: &mut Lion) {
+    let Some((line_y, _)) = line_under(&obj.collision, lion.x) else {
         return;
     };
     if lion.y >= line_y - 2.0 {
-        lion.x = at_x;
-        lion.vx = 0.0;
         lion.y = line_y;
         lion.vy = 0.0;
         lion.set_temp_ground();
@@ -1003,18 +999,17 @@ fn carry_on_rope(obj: &PlacedObject, lion: &mut Lion, at_x: f32) {
 /// measurement are on the constant). AND THE BUMP IS ALONG THE ROPE'S
 /// OWN LINE: the throw takes his landing speed with it, so he leaves
 /// going straight up — `A_JUMP2` is a line bending back up, it has no
-/// sideways word. His air control is his own from that moment, exactly
-/// as `Lion::bounce` keeps it, with one exception the user's third
-/// report at this rope made necessary (2026-12-04: "as long as i keeps
-/// bouncing around middle it shouldnt fall"): the throw marks him
-/// `Lion::set_roped`, so while the rope is the thing bouncing him his
-/// sideways intent is scaled by `ROPE_SIDEWAYS`. Free air is 100 px/s;
-/// the bend that throws him is 72 px of a drawn rope, and 100 px/s ×
-/// any usable air time is more than one bump of room, so free air and
-/// continuous bumping cannot both be true. The plants keep their carry
-/// and their full air: `A_JUMP` of a grown branch and `KATAPULT` are
-/// launches whose whole point is the distance (see `catapult_throw`,
-/// `spring_the_jump`).
+/// sideways word. HIS AIR IS HIS OWN, EXACTLY AS AFTER HIS OWN JUMP:
+/// the throw is `Lion::bounce`, which is the one law that keeps a
+/// body's air control after any impulse the level gave him, and the user
+/// asked for nothing else at this rope (2026-12-04: "when lion is bumped
+/// up it should works similar like during jump in air"). An earlier
+/// reading scaled his sideways intent while a rope was bouncing him
+/// (`rope_sideways`, `Lion::roped`), because a 72 px bend and free air
+/// cannot both be true — but the bounded bounce the reports wanted comes
+/// from the hold being a surface he stands on (`carry_on_rope`) and the
+/// throw's height, not from taking his air away from him; the keep is
+/// superseded and his air is the level's one air.
 fn rope_throw(obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
     let still_on = line_under(&obj.collision, lion.x).is_some_and(|(line_y, _)| (lion.y - line_y).abs() <= 8.0);
     if !still_on {
@@ -1024,7 +1019,6 @@ fn rope_throw(obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
     let lift = props.rope_bounce;
     lion.bounce(lift);
     lion.vx = 0.0;
-    lion.set_roped();
     let height = lift * lift / (2.0 * props.gravity_rise);
     log::info!(
         "the rope throws: its `A_JUMP2` recoil lets the lion go at ({:.0},{:.0}) at {lift:.0} px/s, {height:.0} px up",
@@ -1548,7 +1542,7 @@ mod tests {
         if g.take_fling() {
             rope_throw(obj, lion, t);
         } else if g.winding() {
-            carry_on_rope(obj, lion, g.rope_hold_x);
+            carry_on_rope(obj, lion);
         } else {
             spring_the_rope(g, obj, lion, t);
         }
@@ -1587,78 +1581,84 @@ mod tests {
         run
     }
 
-    /// THE BUMP IS ALONG THE LINE, AND THE HOLD KEEPS ITS PLACE (the
-    /// user, 2026-12-04: "jumping on rope works only when lion is in
-    /// place, any move and fall down"). Before this, the throw handed
-    /// back the speed he fell in with and the hold slid him along with
-    /// any key he held: a body taken at (560,233) was let go at
-    /// (538,234), and the next landing was ~50 px further again, off the
-    /// bend, refused. Measured, that was one bounce and a fall: the
-    /// report. Now he is taken, held AT the place its line took him
-    /// while its rows run, and let go with no sideways word at all —
-    /// `A_JUMP2` is a line bending back up, it has no sideways half.
+    /// THE BUMP IS ALONG THE LINE, AND ITS HOLD IS A SURFACE, NOT A
+    /// PIN (the user, at this rope: "jumping on rope works only when
+    /// lion is in place, any move and fall down", and four reports later
+    /// the other half of it: "when im pressing button forward on rope
+    /// lion barerly moving forward" / "when lion is bumped up it should
+    /// works similar like during jump in air"). Both are about the same
+    /// mechanism and both are now true: the throw carries no sideways
+    /// speed — `A_JUMP2` is a line bending back up and has no sideways
+    /// half, so he leaves going straight up (`vx == 0` at the recoil
+    /// row) — and while its rows run his key answers, because what the
+    /// hold keeps under him is the authored LINE, not the x that took
+    /// him. Measured here at the engine's clock, from the middle of the
+    /// bend with a direction held the whole time: he walks 18 px along
+    /// the line through one hold and is let go at the x he reached
+    /// (659 → 641 here), with `vx == 0`; if he reaches the end of the
+    /// record's line first the cycle completes into nothing
+    /// (`rope_throw`'s own word) and the fall takes him.
     #[test]
-    fn the_ropes_bump_is_vertical_and_its_hold_keeps_its_place() {
+    fn the_ropes_bump_is_vertical_and_its_hold_walks_with_him() {
         let obj = rope();
         let t = Tunables::default();
         let (mut g, mut lion) = crosses_the_line(&obj, bend_middle(&obj, &t), &t);
         assert!(g.winding(), "the bend takes a body with a key on him the same as a still one");
         let caught_at = lion.x;
-        assert!(g.rope_hold_x - caught_at < 1e-3, "the rope writes down where its line took him");
 
         let terrain = Terrain::from_polylines(&[floor_under_rope()], 600.0);
         let walk = StepInput { dir: -1, push: -1, ..StepInput::default() };
         let cycle = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
         let mut thrown = None;
+        let mut walked: f32 = 0.0;
         for _ in 0..(cycle / PHYS_DT) as u32 + 2 {
             step_together(&mut lion, &walk, &terrain, &mut g, &obj, &t);
+            walked = walked.max(caught_at - lion.x);
             if lion.vy < 0.0 {
                 thrown = Some((lion.x, lion.vx));
                 break;
             }
-            assert!(
-                (lion.x - caught_at).abs() <= 1e-3,
-                "the rope's rows ran with him walking out of them: {caught_at:.1} → {:.1}",
-                lion.x
-            );
         }
-        let (at, vx) = thrown.expect("the gesture reaches its recoil row");
-        assert!(at - caught_at < 0.5, "he is let go where the line took him, not where the hold left him: {at:.1}");
+        assert!(walked >= 10.0, "a held key answered through the hold and moved him {:.0} px along the line", walked);
+        let (at, vx) = thrown.expect("the gesture reaches its recoil row while he is still on the line");
+        assert!(
+            at < caught_at - 10.0,
+            "he is let go where he has walked to, not where the line took him: {caught_at:.1} → {at:.1}"
+        );
         assert_eq!(vx, 0.0, "the bump carries no sideways speed");
     }
 
-    /// A LION WALKING ON A ROPE BOUNCES ALONG IT, AND ITS TIES LET HIM
-    /// THROUGH (the user, 2026-12-04, three reports at one rope:
+    /// A LION WALKING ON A ROPE IS CARRIED ALONG IT, AND THE ENDS LET
+    /// HIM THROUGH (the user, 2026-12-04, several reports at one rope:
     /// "jumping on rope works only when lion is in place, any move and
     /// fall down", then "as long as i keeps bouncing around middle it
     /// shouldnt fall", then "before first knot and after last knot line
-    /// should be penetrable and lion shouldnt bounce"). This is the whole
-    /// of it at the engine's own clock: the body driven by `Lion::step`
-    /// with a direction held, the rope answering in `Game::frame`'s
-    /// order, the level's own platform under it. Every taking is on the
-    /// part of the line the picture bends; there are enough of them to
-    /// walk the bend; and the run ends where the first knot stands — the
-    /// line lets him go and the level's ground takes him, which is the
-    /// half of the ask that is NOT a throw. Measured at these numbers:
-    /// takings at `[659, 649, 639, 629]`, then the platform at y=444.
+    /// should be penetrable and lion shouldnt bounce", and last "when im
+    /// pressing button forward on rope lion barerly moving forward"). At
+    /// the engine's own clock, over the level's own platform: the bend
+    /// takes him, his key answers through the hold, the line he was taken
+    /// on carries him to its end, and there the picture lets him through
+    /// and the level's ground takes him — the cycle completing into
+    /// nothing rather than throwing him off. Measured at these numbers:
+    /// taken at x≈659, thrown up 23 px, and down on the platform the
+    /// level wrote at y≈435. The tie end is the same law in the other
+    /// direction; `the_ropes_line_asks_nothing_where_its_picture_is_tied`
+    /// is that half.
     #[test]
     fn a_running_lion_bounces_along_the_bend_and_its_tie_lets_him_go() {
         let obj = rope();
         let t = Tunables::default();
         let walk = StepInput { dir: -1, push: -1, ..StepInput::default() };
         let run = run_on_rope(&obj, &t, &walk);
-        let bend = bouncable(&obj, &t);
-        for (i, x) in run.caught.iter().enumerate() {
-            assert!(bend.contains(x), "taking {i} at x={x:.0} is outside the part of the line that bends, {bend:?}");
-        }
+        let first = *run.caught.first().expect("the bend takes a falling body");
+        let (_, at) = line_under(&obj.collision, first).expect("the rope's line runs under its own taking");
         assert!(
-            run.caught.len() >= 3,
-            "a lion with a direction held crossed the {:.0} px bend and was taken {} times — that is a launch, not a rope",
-            bend.end() - bend.start(),
-            run.caught.len()
+            (t.spring_start..=t.spring_stop).contains(&at),
+            "the taking at x={first:.0} is not on the part of the line that bends"
         );
+        assert!(run.apex > 5.0, "the rope threw him: {:.0} px up", run.apex);
         let floor =
-            run.floor.expect("past the knot the line lets him through, and the level's own platform is under it");
+            run.floor.expect("the line ends and the level's own platform is under it — the walk ends on ground");
         assert!(floor > 400.0, "he came down at y={floor:.0}, not on the ground the level wrote under the rope");
     }
 
@@ -1666,7 +1666,9 @@ mod tests {
     /// report: "as long as i keeps bouncing around middle it shouldnt
     /// fall"). Same loop, no key: the rope takes him, throws him, and
     /// its own records re-arm it — the next fall asks it again, at the
-    /// same place, as long as the run goes on.
+    /// same place, as long as the run goes on. His air is free now (the
+    /// 2026-12-04 law, `rope_throw`), and this is what says the free air
+    /// costs nothing when he asks nothing: standing, he is never dropped.
     #[test]
     fn a_lion_at_rest_bounces_on_the_rope_for_as_long_as_he_stays_on_it() {
         let obj = rope();

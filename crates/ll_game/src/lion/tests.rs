@@ -2863,49 +2863,53 @@ fn a_held_look_gesture_holds_its_look_instead_of_cycling_it() {
     }
 }
 
-/// A ROPE KEEPS THE SIDES WHILE IT KEEPS HIM UP (the law and the
-/// measurement that set its number are on `gadgets::ROPE_SIDEWAYS`). In
-/// free air a direction key answers at the level's air speed; while a
-/// roped spring is the thing bouncing him it answers at the rope's keep.
-/// The vertical half is untouched, and the ground clearing the mark is
-/// what ends it: the same key reaches the full speed again.
+/// A BOUND TAKEN FROM A SPRING IS THE LEVEL'S ONE AIR (the user,
+/// 2026-12-04, at ZARIA.02's rope — "when im pressing button forward on
+/// rope lion barerly moving forward", and asked how it should answer:
+/// "when lion is bumped up it should works similar like during jump in
+/// air"). This engine had been scaling a bouncing lion's sideways intent
+/// down while a rope owned him; that is superseded, and what pins the
+/// new law is that the two ways up — his own key, or a machine's
+/// impulse — reach the same sideways speed at the same air cost. The
+/// only difference between them is the height, which is the machine's
+/// number, never his control (`gadgets::ROPE_BOUNCE`).
 #[test]
-fn a_rope_bouncing_him_keeps_his_sideways_intent() {
+fn a_machines_throw_leaves_his_air_his_own() {
     let t = Tunables::default();
     let ground = flat_terrain();
     let walk = StepInput { dir: -1, push: -1, ..StepInput::default() };
-    let air_speed = |roped: bool| {
-        let mut lion = Lion::new(700.0, 300.0, t);
-        if roped {
-            lion.set_roped();
+
+    // His own jump, from the flat ground up.
+    let mut jumped = Lion::new(700.0, 300.0, t);
+    let mut air_ticks = 0;
+    let mut jump_vx: f32 = 0.0;
+    for _ in 0..200 {
+        jumped.step(&StepInput { push: 1, ..walk }, &ground, 2240.0);
+        if !jumped.grounded() {
+            air_ticks += 1;
+            jump_vx = jump_vx.max(-jumped.vx);
         }
-        for _ in 0..60 {
-            lion.step(&walk, &ground, 2240.0);
+    }
+
+    // The machine's throw: `Lion::bounce`, which is every machine's way
+    // of letting a body go, the roped spring's `rope_throw` among them.
+    let mut thrown = Lion::new(700.0, 300.0, t);
+    thrown.bounce(t.rope_bounce);
+    let mut thrown_ticks = 0;
+    let mut thrown_vx: f32 = 0.0;
+    for _ in 0..200 {
+        thrown.step(&walk, &ground, 2240.0);
+        if !thrown.grounded() {
+            thrown_ticks += 1;
+            thrown_vx = thrown_vx.max(-thrown.vx);
         }
-        (lion.vx, lion.y)
-    };
-    let (free, y_free) = air_speed(false);
-    let (kept, y_kept) = air_speed(true);
-    assert!(y_free < 600.0 && y_kept < 600.0, "both runs are air: {y_free:.0} and {y_kept:.0}");
-    assert!(free <= -t.air_intent * 0.9, "free air answers the key at the level's speed: {free:.0} px/s");
+    }
+
+    assert!(air_ticks > 20 && thrown_ticks > 20, "both are air: {air_ticks} and {thrown_ticks} ticks");
     assert!(
-        kept.abs() <= t.air_intent * t.rope_sideways + 1.0,
-        "the rope owns his sides at {} px/s and answered {kept:.0}",
-        t.air_intent * t.rope_sideways
+        jump_vx >= t.air_intent * 0.9 && thrown_vx >= t.air_intent * 0.9,
+        "a held key answers at the level's air speed ({:.0} px/s) in his own jump ({jump_vx:.0}) and in a machine's throw ({thrown_vx:.0}) alike",
+        t.air_intent
     );
-    // And it is the rope, not the air: the level's ground takes him, the
-    // mark goes with the landing, and his speed is his own again.
-    let mut lion = Lion::new(700.0, 300.0, t);
-    lion.set_roped();
-    for _ in 0..600 {
-        lion.step(&walk, &ground, 2240.0);
-        if lion.on_level_ground() {
-            break;
-        }
-    }
-    assert!(lion.on_level_ground(), "the level took him back");
-    for _ in 0..60 {
-        lion.step(&walk, &ground, 2240.0);
-    }
-    assert!(lion.vx <= -t.run_speed * 0.9, "on the ground the same key answers {:.0} px/s", lion.vx);
+    assert!(thrown_vx - jump_vx < 1.0, "the two airs are the same air: {jump_vx:.0} px/s against {thrown_vx:.0}");
 }

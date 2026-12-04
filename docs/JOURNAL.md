@@ -10,6 +10,54 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-04 — the rope's hold answers his key, and a rope's air is his own
+
+The fifth and sixth reports at the same rope: "when im pressing button forward on rope lion barerly
+moving forward", and — asked which of four ways to answer it, with their measurements — "when lion is
+bumped up it should works similar like during jump in air".
+
+The number was not the problem, and measuring that first is what stopped a wrong fix. With a direction
+held, `--spawn 660,150 --steps 900 --script 'w1.0,i4.0'` answered the same at every
+`--tune rope_sideways=0.2 … 1.0`: one throw at x=690, then a fall. Two thirds of every cycle (210 ms of
+its 263 ms) could not hear him at all, because the hold was a pin: `carry_on_rope` wrote his x back to
+the place its line took him and zeroed `vx` on each of its ticks, so a cycle carried him only the ~8 px
+his kept air made.
+
+THE HOLD IS A SURFACE, NOT A PIN. What the rope's rows keep under his feet is its authored `collision`
+LINE at whatever x he has reached — not the x that took him. That is the same reading the engine already
+runs for the cat's plant: `carry_on_winding` holds its art's box and the lion walks inside it; here the
+surface is the polyline the record wrote, which does not move sideways in its own frames. `Gadget::
+rope_hold_x` is gone. Measured at the engine's clock, mid-bend with a direction held: he travels 18 px
+along the line through one hold (659 → 641) and the throw releases him where he walked to, still with
+`vx == 0` — `A_JUMP2` is a line bending back up and has no sideways half, which was not in question.
+
+THE KEEP IS GONE. `rope_sideways` (0.2, `Lion::roped`) was written this same morning to hold two earlier
+asks together — "as long as i keeps bouncing around middle it shouldnt fall" and "before first knot and
+after last knot line should be penetrable" — and its own reasoning is now the reason it goes: a 72 px bend
+and the level's free air cannot both be true, and this engine had chosen to buy the bend out of his
+control. The user chose the other side, and the engine has one law for it: `Lion::bounce` is how every
+machine lets a body go and it keeps his air; the rope now uses it and nothing else. What bounds a bounce
+is the throw's height and the hold, not his intent. Measured live with the animals out of the run:
+standing, 13 throws in two seconds at one place (x=660); a 12 s standing run in the test never reaches
+the ground. Held left, he walks past the first knot and is thrown anyway at x=607 — the ask is the
+crossing, the release only asks that the line is still under him. Held right, he reaches the record's own
+end (x=695) inside the hold, the cycle completes into nothing — `the rope's throw cancelled: the lion left
+the line` — and the platform the level wrote takes him. A fall asked at x=685 is taken 14 times: 0.95
+along the line is inside the part the picture bends, which corrects what yesterday's entry assumed about
+that probe.
+
+Pinned by `the_ropes_bump_is_vertical_and_its_hold_walks_with_him` and
+`a_machines_throw_leaves_his_air_his_own` (in `lion::tests`: his own jump and a machine's throw reach the
+same sideways speed at the same air cost — the machine's number is height, never control);
+`the_ropes_bump_is_vertical_and_its_hold_keeps_its_place` and
+`a_rope_bouncing_him_keeps_his_sideways_intent` are superseded by them, and
+`a_running_lion_bounces_along_the_bend_and_its_tie_lets_him_go` now pins the walk-off-and-land chain
+(caught at x≈659, 23 px up, down on the platform at y≈435). `config/game.ron` regenerates from the code
+without the property; no golden or accept anchor moved. Whether this is the rope he meant is the human
+half: `cargo run -q -p ll_game -- --level zaria-02 --no-creatures`, at the bend
+(`--spawn 660,150 --steps 900 --script 'i2.0'` stands; `'a1.0,i4.0'` walks the line and finds the tie;
+`'w1.0,i4.0'` finds the end of it), with `--tune rope_bounce=… --tune spring_start=… --tune
+spring_stop=…` live. The law is docs/gameplay-mechanics.md (the roped-spring paragraphs).
 ## 2026-12-04 — the rope's bend is what its picture draws, and a rope keeps its lion
 
 The fourth report at one rope: "currently still works wrong, as long as i keeps bouncing around middle

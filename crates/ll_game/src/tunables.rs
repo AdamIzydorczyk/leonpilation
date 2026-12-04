@@ -143,9 +143,6 @@ pub struct Tunables {
     pub spring_stop: f32,
     /// How hard a roped spring throws, px/s (the law, `gadgets::ROPE_BOUNCE`).
     pub rope_bounce: f32,
-    /// What a rope keeps of its lion's sideways intent while it is the
-    /// thing bouncing him (the law, `gadgets::ROPE_SIDEWAYS`).
-    pub rope_sideways: f32,
     // The animals (creatures.rs).
     pub melee_reach: f32,
     pub attack_cooldown: f32,
@@ -225,7 +222,6 @@ impl Default for Tunables {
             spring_start: gadgets::SPRING_START,
             spring_stop: gadgets::SPRING_STOP,
             rope_bounce: gadgets::ROPE_BOUNCE,
-            rope_sideways: gadgets::ROPE_SIDEWAYS,
             melee_reach: creatures::MELEE_REACH,
             attack_cooldown: creatures::ATTACK_COOLDOWN,
             throw_range: creatures::THROW_RANGE,
@@ -307,7 +303,6 @@ static TABLE: &[(&str, char)] = &[
     ("rhino_notice_px", 'f'),
     ("roll_speed", 'f'),
     ("rope_bounce", 'f'),
-    ("rope_sideways", 'f'),
     ("run_speed", 'f'),
     ("side", 'f'),
     ("smooth_rate", 'f'),
@@ -538,7 +533,6 @@ pub(crate) fn apply(t: &mut Tunables, name: &str, v: PropValue) -> Result<(), St
         ('f', "rhino_notice_px") => t.rhino_notice_px = v.as_f32(),
         ('f', "roll_speed") => t.roll_speed = v.as_f32(),
         ('f', "rope_bounce") => t.rope_bounce = v.as_f32(),
-        ('f', "rope_sideways") => t.rope_sideways = v.as_f32(),
         ('f', "run_speed") => t.run_speed = v.as_f32(),
         ('f', "side") => t.side = v.as_f32(),
         ('f', "smooth_rate") => t.smooth_rate = v.as_f32(),
@@ -799,7 +793,6 @@ mod tests {
                         "rhino_notice_px" => t.rhino_notice_px,
                         "roll_speed" => t.roll_speed,
                         "rope_bounce" => t.rope_bounce,
-                        "rope_sideways" => t.rope_sideways,
                         "run_speed" => t.run_speed,
                         "side" => t.side,
                         "smooth_rate" => t.smooth_rate,

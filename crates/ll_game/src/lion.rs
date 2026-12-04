@@ -471,14 +471,6 @@ pub struct Lion {
     /// see `Water::takes`.
     in_jump: bool,
 
-    /// A rope is bouncing him: set the tick a roped spring throws him
-    /// (`gadgets::rope_throw`) and held until the level's own ground, or
-    /// a climb, takes him back. While it stands his sideways intent is
-    /// scaled by `Tunables::rope_sideways` — the rope keeps its lion
-    /// sideways while it keeps him up (the law and its measurement,
-    /// `gadgets::ROPE_SIDEWAYS`). Vertical control is untouched.
-    roped: bool,
-
     /// A ladder/rope the game offered this tick (its fully-extended
     /// rungs), set by the caller before each `step`; None otherwise.
     climb: Option<ClimbZone>,
@@ -1298,7 +1290,6 @@ impl Lion {
         self.grounding = None;
         self.launched = false;
         self.launch_vx = 0.0;
-        self.roped = false;
         self.vx = 0.0;
         self.vy = 0.0;
         // The water costs him life. ENGINE LAW, and the readable data
@@ -2041,7 +2032,6 @@ impl Lion {
             launched: false,
             launch_vx: 0.0,
             in_jump: false,
-            roped: false,
             climb: None,
             climbing: false,
             climbing_rope: false,
@@ -2137,19 +2127,6 @@ impl Lion {
         self.grounding = None;
         self.jump_cut = true;
         self.last_ground_tick = NEVER;
-        // Any machine's impulse is its own claim on the body: what a rope
-        // was keeping of his sideways motion ends here (`roped`).
-        self.roped = false;
-    }
-
-    /// "A roped spring is the thing bouncing you." Set when its throw
-    /// lets him go (`gadgets::rope_throw`); while it stands his sideways
-    /// intent is scaled by `Tunables::rope_sideways` and his vertical
-    /// control is untouched. The level's ground, water, a climb, or
-    /// another machine's impulse clears it. Why the rope needs it at all
-    /// is the measurement on `gadgets::ROPE_SIDEWAYS`.
-    pub(crate) fn set_roped(&mut self) {
-        self.roped = true;
     }
 
     pub fn respawn(&mut self, x: f32, y: f32) {
@@ -2160,7 +2137,6 @@ impl Lion {
         self.grounding = None;
         self.launched = false;
         self.launch_vx = 0.0;
-        self.roped = false;
         self.climbing = false;
         self.climbing_moving = false;
         self.up_intent = false;
@@ -2670,7 +2646,6 @@ impl Lion {
                     self.y = y;
                     self.vy = 0.0;
                     self.in_jump = false;
-                    self.roped = false;
                 }
                 // Walked off a ledge: coyote time now owns the grace.
                 None => self.grounding = None,
@@ -2692,7 +2667,6 @@ impl Lion {
                 self.launched = false;
                 self.launch_vx = 0.0;
                 self.in_jump = false;
-                self.roped = false;
             }
         }
     }
@@ -3036,7 +3010,6 @@ impl Lion {
                     self.launched = false;
                     self.launch_vx = 0.0;
                     self.in_jump = false;
-                    self.roped = false;
                     self.vx = 0.0;
                     let center = (z.left + z.right) * 0.5;
                     self.x = approach(self.x, center, 400.0 * PHYS_DT);
@@ -3145,15 +3118,12 @@ impl Lion {
 
         // Horizontal: accelerate toward the intent (crisper on ground).
         // Inside a launch arc the intent steers around the fling's
-        // base speed, so a catapult throw still lands where aimed.
-        // A rope that is bouncing him is the one air where his intent is
-        // NOT his full speed: the bend that throws him is a part of the
-        // picture, and at the free-air speed one bump walks him past it
-        // (`roped`, and the measurement on `Tunables::rope_sideways`).
-        let mut thrust = if self.grounded() { self.t.run_speed } else { self.t.air_intent };
-        if self.roped && !self.grounded() {
-            thrust *= self.t.rope_sideways;
-        }
+        // base speed, so a catapult throw still lands where aimed. A
+        // rope's throw is the same air: `bounce` is the one law, and the
+        // player's intent is his own (the user, 2026-12-04, at the rope:
+        // "when lion is bumped up it should works similar like during
+        // jump in air").
+        let thrust = if self.grounded() { self.t.run_speed } else { self.t.air_intent };
         let target_vx = self.launch_vx + input.dir as f32 * thrust;
         let accel = if self.grounded() { self.t.ground_accel } else { self.t.air_accel };
         self.vx = approach(self.vx, target_vx, accel * PHYS_DT);
