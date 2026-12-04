@@ -82,9 +82,12 @@ pub fn is_gadget(obj: &PlacedObject) -> bool {
 /// engine's (see `pour_ask`). The shape alone would claim animals,
 /// balloons and boxes whose laws this engine has not written (the
 /// census, docs/roadmap/v0.3-0.9.md §CENSUS), so the family names it
-/// out: the ZTABL sign, the JBRANCH and TREE plants, and nothing else.
+/// out: the ZTABL sign, the JBRANCH and TREE plants, and the roped
+/// spring `JROPE`, whose law is written below (`spring_the_rope`, the
+/// user, 2026-12-04: "line on the top should work like trampoline,
+/// throw lion up sync with animation"). Nothing else.
 fn is_asked_machine(obj: &PlacedObject) -> bool {
-    is_plant(&obj.kind) || is_sign(&obj.kind)
+    is_plant(&obj.kind) || is_sign(&obj.kind) || is_rope_spring(&obj.kind)
 }
 
 /// The ZARIA.02 water-raised families. `JBRANCH` grows (and, grown,
@@ -102,6 +105,18 @@ fn is_sign(kind: &str) -> bool {
     kind.eq_ignore_ascii_case("ZTABL")
 }
 
+/// The roped spring: ZARIA.02's line across the gap at the top of the
+/// level (`JROPE` at (490,230), the drawn line its `collision` carries
+/// from (490,235) to (695,230), tied to the level's own ledge
+/// (460,235)…(495,235)). The solution glossary names this prop a rope
+/// (docs/research/lew-leon-internet.md) and its record draws it as a
+/// strung head — the sheets are `jrope_bat1/2/3`. It is NOT the other
+/// rope in this game: `LINA` is a climbable (see `climb_zone`) and
+/// never a spring, and the two families stay separate.
+fn is_rope_spring(kind: &str) -> bool {
+    kind.eq_ignore_ascii_case("JROPE")
+}
+
 /// The machines the watering can owns: the plants, the sign, and the
 /// ladders its water teaches. The gate is not decoration — ZARIA.02's
 /// `POCISK` fruit wait on the same `K_GEN1` the sign and plants do, so
@@ -111,6 +126,20 @@ fn is_sign(kind: &str) -> bool {
 /// where none of the puzzle stands "should do nothing").
 fn is_cans_machine(kind: &str) -> bool {
     is_plant(kind) || is_sign(kind) || kind.eq_ignore_ascii_case("DRABINKA")
+}
+
+/// The families the lion's BODY never asks, whatever its position:
+///
+/// - the plant and the sign — their `K_GEN1` is the level's pour to
+///   answer (see `tick_gadgets`). Brushing one would hand over the
+///   puzzle the can exists for, and the level placed both out of a
+///   mere jump's reach for exactly that reason;
+/// - the roped spring — it asks its OWN question, a body CROSSING the
+///   middle of its line with fall on him (`spring_the_rope`). The box
+///   test would answer that for a walk off the ledge the line is tied
+///   to, and its art box is the whole 460 px of a frame, not the line.
+fn body_never_asks(kind: &str) -> bool {
+    is_plant(kind) || is_sign(kind) || is_rope_spring(kind)
 }
 
 /// When the caught lion is released: a fraction of the one-shot
@@ -148,6 +177,10 @@ pub struct Gadget {
     /// `stood_on` two ticks later this is the difference between a
     /// landing (the plant's trampoline ask) and a step onto its edge.
     falling_onto: bool,
+    /// Whether his feet were above a spring line last tick — the
+    /// crossing edge is what makes a landing a landing for a line that
+    /// is not terrain (the roped spring, `spring_the_rope`).
+    feet_above_line: bool,
     /// The row of the level's sound list this machine's running state
     /// asked for on this tick (`just_asked`), from its `sample=` and the
     /// `smpauto` written on one of its rows. `asked_state_done` keeps it
@@ -176,6 +209,7 @@ impl Gadget {
             was_touching: false,
             stood_on: false,
             falling_onto: false,
+            feet_above_line: false,
             asked: None,
             asked_done: false,
             t,
@@ -385,6 +419,17 @@ impl Gadget {
         self.pending_fling
     }
 
+    /// Catch the lion on this machine: it holds him through the rest of
+    /// its own one-shot gesture and the release edge comes at
+    /// `FLING_MOMENT` into it (see `take_fling`). The catapult arms
+    /// this from its `K_GEN1` contact; the roped spring arms it from
+    /// the landing that just asked its `A_JUMP2`. One law for a machine
+    /// that has a lion on it: the impulse rides the art, it does not
+    /// arrive before it.
+    pub fn catch_lion(&mut self) {
+        self.pending_fling = true;
+    }
+
     /// Consumes the release edge: true on the tick the throw
     /// animation reaches its upswing (`FLING_MOMENT`) — main
     /// launches the lion then, riding the whip of the cocking
@@ -439,6 +484,40 @@ fn pour_reaches(lion: (f32, f32), b: (f32, f32, f32, f32), root_y: f32, reach: f
     dx * dx + dy * dy <= reach * reach
 }
 
+/// Which part of a spring's own line throws. ENGINE LAW, and the
+/// user's word for it (2026-12-04, of ZARIA.02's rope: "in context o
+/// line only middle part of them shoud throw lion, in place when it is
+/// scraped, rest of line should not invoke animation and throwing").
+/// Where a line is tied and where it simply runs out, the art is drawn
+/// thin against its anchor and there is nothing to bend under the lion;
+/// so the outer `SPRING_END` fraction at each end asks nothing at all —
+/// no gesture, no throw, the body falls through it — and the middle of
+/// the line is the spring.
+pub(crate) const SPRING_END: f32 = 0.25;
+
+/// The authored line's surface under `x`: its height there, and where
+/// on the line that stands as a fraction of the line's LENGTH — `0.0`
+/// at the first authored point, `1.0` at the last. `None` past either
+/// end. The walk is the one `feet_on_polyline` walks, so the surface a
+/// spring reads and the surface the terrain laid are the same line.
+fn line_under(poly: &[PointI32], x: f32) -> Option<(f32, f32)> {
+    let total: f32 = poly.windows(2).map(|w| ((w[1].x - w[0].x) as f32).hypot((w[1].y - w[0].y) as f32)).sum();
+    if total <= 0.0 {
+        return None;
+    }
+    let mut along = 0.0;
+    for w in poly.windows(2) {
+        let (x1, y1) = (w[0].x as f32, w[0].y as f32);
+        let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+        if x1 != x2 && x >= x1.min(x2) && x <= x1.max(x2) {
+            let t = (x - x1) / (x2 - x1);
+            return Some((y1 + (y2 - y1) * t, (along + t * (x2 - x1).hypot(y2 - y1)) / total));
+        }
+        along += (x2 - x1).hypot(y2 - y1);
+    }
+    None
+}
+
 /// Whether `feet_y` stands on a point of this authored polyline —
 /// the same one-way surface `Terrain::add_platforms` put down.
 fn feet_on_polyline(poly: &[PointI32], x: f32, feet_y: f32) -> bool {
@@ -481,30 +560,66 @@ pub(crate) fn tick_gadgets(
         // and only while the lion is still on it. If he walked or
         // jumped off meanwhile, the cycle completes into nothing.
         if g.take_fling() {
-            catapult_throw(obj, level, lion, props);
+            let_go(obj, level, lion, props);
             continue;
         }
         if g.winding() {
-            carry_on_winding(g, obj, level, lion);
+            carry(g, obj, level, lion);
             continue;
         }
         if pour_ask {
             answer_the_pour(g, obj, level, lion, props);
         }
         spring_the_jump(g, obj, lion, props);
-        if !g.held() {
-            continue;
-        }
-        let (frame, mirrored) = g.current_frame(obj);
-        let Some(b) = gadget_box(level, obj, frame, mirrored) else { continue };
-        // PALMA crowns answer the rising edge only — one brush is
-        // exactly one sway cycle, standing on one never re-arms it.
-        if !g.contact(obj, gadget_touches(&obj.kind, b, lion)) {
-            continue;
-        }
-        if g.touch(obj) {
-            log::info!("gadget {} triggered", obj.kind.to_lowercase());
-        }
+        spring_the_rope(g, obj, lion, props);
+        answer_a_body(g, obj, level, lion);
+    }
+}
+
+/// The two spring families hold the lion through their own art, and the
+/// surface they hold him ON is the difference: the rope has an authored
+/// `collision` LINE and no body of its own in the level, so its hold is
+/// that line; the catapult (and every plant that winds) carries him on
+/// its PICTURE box, which is what its art moves under him.
+fn carry(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion) {
+    if is_rope_spring(&obj.kind) {
+        carry_on_rope(obj, lion);
+    } else {
+        carry_on_winding(g, obj, level, lion);
+    }
+}
+
+/// …and lets him go at the row its own gesture reaches the end of. Same
+/// family split, same reason: the rope throws from its line's own
+/// recoil, the plant from its art's whip.
+fn let_go(obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
+    if is_rope_spring(&obj.kind) {
+        rope_throw(obj, lion, props);
+    } else {
+        catapult_throw(obj, level, lion, props);
+    }
+}
+
+/// The machine in a WAITING state reads the lion's body against its own
+/// PICTURE — the box its current frame draws, widened per family by
+/// `gadget_touches` — and answers the touch its family allows. The edge
+/// is `Gadget::contact`, so one brush is exactly one gesture: standing
+/// on a palm never re-arms its sway.
+fn answer_a_body(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion) {
+    // A machine that is not waiting for anything — mid-gesture, or at
+    // rest with nothing keyed to its state — asks nothing of a body.
+    if !g.held() {
+        return;
+    }
+    let (frame, mirrored) = g.current_frame(obj);
+    let Some(b) = gadget_box(level, obj, frame, mirrored) else {
+        return;
+    };
+    if !g.contact(obj, gadget_touches(&obj.kind, b, lion)) {
+        return;
+    }
+    if g.touch(obj) {
+        log::info!("gadget {} triggered", obj.kind.to_lowercase());
     }
 }
 
@@ -652,6 +767,111 @@ fn spring_the_jump(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &
     }
 }
 
+/// THE ROPED SPRING — the second report of 2026-12-04, about the line
+/// across the top of ZARIA.02 (the user: "line on the top should work
+/// like trampoline, throw lion up sync with animation, look at video",
+/// then "only middle part of them shoud throw lion … rest of line
+/// should not invoke animation and throwing").
+///
+/// WHAT THE RECORD SAYS. `JROPE`'s `[A_IDLE]` keys three gestures to
+/// the level's three conditions — `A_JUMP1(1)=K_GEN1`, `A_JUMP2(1)=
+/// K_GEN2`, `A_JUMP3(1)=K_GEN3` — each on its own sheet
+/// (`jrope_bat3/2/1`), each six rows (150,150,150,200,200,200 ms)
+/// ending `AC_BREAK_NEXT` back to the rest. So the gesture is
+/// repeatable by itself: a rope that has thrown once is waiting for the
+/// next body, exactly as the cat's plant is. And the art is a spring's
+/// art: frame 0 is the line at rest, frames 1-4 are the same line
+/// drawn DEEPER (63→113 px below its anchor: the sag under a weight),
+/// frame 5 moves the anchor up 39 px and draws the head above it (the
+/// recoil), frames 6-7 are rest again.
+///
+/// WHAT THE ENGINE ASKS. Of the three keys, the only one a body can
+/// answer is the second — the same reading this engine gave the grown
+/// branch's `A_JUMP(1)=K_GEN2` (see `spring_the_jump`): the lion's own
+/// jump is the level's second condition. The other two stay unasked
+/// here — `K_GEN1` is the can's word and the rope is not the can's
+/// machine, and what `K_GEN3` waits for is not written in this level's
+/// records.
+///
+/// THE ASK IS A CROSSING, NOT A STAND: the rope's `collision` line is
+/// not terrain, so nothing holds the lion there; the ask is his feet
+/// crossing that line downward (`feet_above_line` last tick, on or past
+/// it now, fall on him). Only the MIDDLE of the line asks it —
+/// `SPRING_END` at each end is silent, gesture included — and the
+/// throw is SYNCED: the rope keeps him on the line through its own rows
+/// (`carry_on_rope`) and lets go at `FLING_MOMENT` into them, the one
+/// law the cat's plant already runs. On the level's ÷4 row clock this
+/// record's cycle is 263 ms — bend 163 ms, recoil row 163–213 ms — so
+/// the impulse arrives at 210 ms, on that recoil row, a head shorter
+/// than the gesture: the art and the impulse move together. Before this
+/// the level had a picture and no body: the rope was a plain prop. The
+/// lift is the pair this engine already named for a spring (his
+/// `jump_velocity` plus the plant's `plant_spring`), not a third
+/// number — the same height the grown branch throws at, and the
+/// playability law it sits under.
+fn spring_the_rope(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
+    if !is_rope_spring(&obj.kind) {
+        return;
+    }
+    let Some((line_y, at)) = line_under(&obj.collision, lion.x) else {
+        g.feet_above_line = false;
+        return;
+    };
+    let crossing = lion.vy > 0.0 && g.feet_above_line && lion.y >= line_y;
+    g.feet_above_line = lion.y < line_y;
+    let in_spring = (props.spring_end..=1.0 - props.spring_end).contains(&at);
+    if !crossing || !in_spring || !g.answer(obj, "K_GEN2") {
+        return;
+    }
+    // The rope takes him: held on the line, the throw comes with its
+    // own recoil row.
+    g.catch_lion();
+    lion.y = line_y;
+    lion.vy = 0.0;
+    lion.set_temp_ground();
+    log::info!(
+        "the rope takes the landing at ({:.0},{:.0}): its `A_JUMP2` asks, the lion is held through the sag",
+        lion.x,
+        lion.y
+    );
+}
+
+/// The rope carries him while its rows run: the authored line stays
+/// under his feet through the sag and the recoil. The same hold the
+/// catapult's art gives (`carry_on_winding`), read from the line the
+/// record wrote instead of from a picture box — the rope's frames are
+/// 460 px wide and their top is its anchor, not its surface.
+fn carry_on_rope(obj: &PlacedObject, lion: &mut Lion) {
+    let Some((line_y, _)) = line_under(&obj.collision, lion.x) else {
+        return;
+    };
+    if lion.y >= line_y - 2.0 {
+        lion.y = line_y;
+        lion.vy = 0.0;
+        lion.set_temp_ground();
+    }
+}
+
+/// The rope lets go at the recoil row of its own gesture, and only
+/// while the lion still stands on the line; if he walked off it
+/// mid-sag, the cycle completes into nothing. A bounce, not a fling:
+/// his horizontal motion and his air control stay his own, which is
+/// what lets a bounce carry him across the gap the line is strung over.
+fn rope_throw(obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
+    let still_on = line_under(&obj.collision, lion.x).is_some_and(|(line_y, _)| (lion.y - line_y).abs() <= 8.0);
+    if !still_on {
+        log::debug!("the rope's throw cancelled: the lion left the line");
+        return;
+    }
+    let lift = props.jump_velocity + props.plant_spring;
+    lion.bounce(lift);
+    log::info!(
+        "the rope throws: its `A_JUMP2` recoil lets the lion go at ({:.0},{:.0}) at {lift:.0} px/s",
+        lion.x,
+        lion.y
+    );
+}
+
 /// Who may trigger a gadget, per family:
 /// - `KATAPULT`: only landing ON it from above (a fling, not a brush);
 /// - `PALMA`: real body contact with the art box only — one sway
@@ -660,13 +880,10 @@ fn spring_the_jump(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &
 ///   and grab the rope, or reach the stowed ladder from the platform
 ///   under it, and it comes down to where you can climb it. The law, with
 ///   the records it overrode, is on the ladder branch below.
+///
+/// The families the body asks NOTHING of are named in `body_never_asks`.
 pub(crate) fn gadget_touches(kind: &str, b: (f32, f32, f32, f32), lion: &Lion) -> bool {
-    if is_plant(kind) || is_sign(kind) {
-        // The lion's body never asks these: their `K_GEN1` is the
-        // level's pour to answer (see `tick_gadgets`). Brushing a
-        // plant or a sign would hand over the puzzle the can exists
-        // for, and the level placed both out of a mere jump's reach
-        // for exactly that reason.
+    if body_never_asks(kind) {
         return false;
     }
     if kind.eq_ignore_ascii_case("KATAPULT") {
@@ -1002,6 +1219,137 @@ mod tests {
         leaping.vy = -t.jump_velocity;
         spring_the_jump(&mut g, &obj, &mut leaping, &t);
         assert_eq!(leaping.vy, -lift, "the jump off it adds the plant's spring to his own jump");
+    }
+
+    /// ZARIA.02's rope at (490,230), as its record reads: no `WAIT`
+    /// line, three gestures keyed to the level's three conditions on
+    /// the rest state, each six rows ending `AC_BREAK_NEXT` back to the
+    /// rest, and the drawn line carried in `collision`.
+    fn rope() -> PlacedObject {
+        PlacedObject {
+            kind: "JROPE".into(),
+            ..{
+                let mut p = ladder();
+                p.pos = PointI32 { x: 490, y: 230 };
+                p.collision = vec![PointI32 { x: 490, y: 235 }, PointI32 { x: 695, y: 230 }];
+                let rows = || (1..=6).map(|f| (f, if f <= 3 { 150 } else { 200 }, false)).collect();
+                p.anims = vec![
+                    anim(
+                        "A_IDLE",
+                        None,
+                        &[("A_JUMP1", "K_GEN1"), ("A_JUMP2", "K_GEN2"), ("A_JUMP3", "K_GEN3")],
+                        vec![(0, 100, false), (0, 100, false)],
+                    ),
+                    anim("A_JUMP1", None, &[("A_IDLE", "AC_BREAK_NEXT")], rows()),
+                    anim("A_JUMP2", None, &[("A_IDLE", "AC_BREAK_NEXT")], rows()),
+                    anim("A_JUMP3", None, &[("A_IDLE", "AC_BREAK_NEXT")], rows()),
+                ];
+                p
+            }
+        }
+    }
+
+    /// The ask, up to the tick it lands: a body at `x` CROSSING the
+    /// rope's line with fall on him. `from_placed` at rest, one step
+    /// with his feet above the line (which asks nothing at any x), then
+    /// the crossing. x=592 is 0.49 along the line — inside its middle;
+    /// x=500 and x=690 are its ends.
+    fn crosses_the_line(obj: &PlacedObject, x: f32, t: &Tunables) -> (Gadget, Lion) {
+        let mut g = Gadget::from_placed(0, obj, *t).expect("the rope is built");
+        let mut lion = Lion::new(x, 210.0, *t);
+        lion.vy = 400.0;
+        spring_the_rope(&mut g, obj, &mut lion, t);
+        assert_eq!(g.state_index(), 0, "a body ABOVE the line is never the ask");
+        lion.y = 236.0;
+        spring_the_rope(&mut g, obj, &mut lion, t);
+        (g, lion)
+    }
+
+    /// THE ROPED SPRING (the user, 2026-12-04: "line on the top should
+    /// work like trampoline, throw lion up sync with animation"). The
+    /// landing on the middle of the line asks `[A_IDLE] A_JUMP2(1)=
+    /// K_GEN2`; the rope keeps the lion on its line through the sag,
+    /// and the impulse arrives ON THE RECOIL ROW of its own gesture —
+    /// the row its art draws the head above the anchor — never before
+    /// it. Then the gesture re-arms on its own `AC_BREAK_NEXT`.
+    #[test]
+    fn the_rope_throws_the_lion_that_falls_on_the_middle_of_its_line() {
+        let obj = rope();
+        assert!(is_gadget(&obj), "the keyed `[A_IDLE] A_JUMP2(1)=K_GEN2` is the same winding-up");
+        let t = Tunables::default();
+        assert!(
+            Gadget::from_placed(0, &obj, t).is_some_and(|g| g.held()),
+            "its rest frame holds behind the keyed starts"
+        );
+
+        // The ask is a body CROSSING the line with fall on him: above
+        // the line nothing was asked, and the crossing reaches `A_JUMP2`.
+        let (mut g, mut lion) = crosses_the_line(&obj, 592.0, &t);
+        assert_eq!(g.state_index(), 2, "the crossing asks `[A_IDLE] A_JUMP2(1)=K_GEN2`");
+        assert!(g.winding(), "and the rope takes him: the throw waits for its own art");
+        let line_y = 235.0 + (230.0 - 235.0) * ((592.0 - 490.0) / (695.0 - 490.0));
+        assert!((lion.y - line_y).abs() < 0.01 && lion.vy == 0.0, "held on the line, not thrown on the landing tick");
+
+        // The rows play: through the bend nothing throws, and the
+        // release lands on the record's own recoil row (row 5 of six).
+        let sag: f32 = obj.anims[2].timeline[..4].iter().map(|(_, d, _)| row_seconds(*d, TIME_FEED_SCALE)).sum();
+        let recoil = row_seconds(200, TIME_FEED_SCALE);
+        let cycle = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
+        let mut thrown_at = None;
+        let mut clock = 0.0;
+        while clock < cycle + PHYS_DT {
+            g.step(&obj, PHYS_DT);
+            clock += PHYS_DT;
+            if clock < sag {
+                assert!(!g.take_fling(), "no throw while the line is still bending under him");
+            }
+            if g.take_fling() && thrown_at.is_none() {
+                rope_throw(&obj, &mut lion, &t);
+                thrown_at = Some(clock);
+            }
+        }
+        let at = thrown_at.expect("the gesture throws once");
+        assert!(
+            (sag - PHYS_DT..sag + recoil + PHYS_DT).contains(&at),
+            "let go on its recoil row, within the tick the clock steps at: {at:.3} s into a {cycle:.3} s cycle"
+        );
+        let lift = t.jump_velocity + t.plant_spring;
+        assert_eq!(lion.vy, -lift, "and the throw is upward at {lift} px/s");
+
+        // The gesture ends back at the rest, so a rope that has thrown
+        // is waiting for the next body — a trampoline re-arms.
+        g.step(&obj, cycle * 2.0);
+        assert_eq!(g.state_index(), 0, "`A_JUMP2` → `A_IDLE` on its own `AC_BREAK_NEXT` row");
+        assert!(g.held(), "and holds its rest frame for the next ask");
+    }
+
+    /// THE ENDS ARE SILENT (the user, 2026-12-04: "in context o line
+    /// only middle part of them shoud throw lion, in place when it is
+    /// scraped, rest of line should not invoke animation and throwing").
+    /// Where the line is tied and where it runs out, the same fall
+    /// asks nothing at all: no gesture, no hold, no throw.
+    #[test]
+    fn the_ends_of_the_ropes_line_neither_gesture_nor_throw() {
+        let obj = rope();
+        let t = Tunables::default();
+        let cycle = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
+        for x in [500.0, 690.0] {
+            let (mut g, mut lion) = crosses_the_line(&obj, x, &t);
+            for _ in 0..(cycle / PHYS_DT) as u32 + 4 {
+                g.step(&obj, PHYS_DT);
+                spring_the_rope(&mut g, &obj, &mut lion, &t);
+                if g.take_fling() {
+                    rope_throw(&obj, &mut lion, &t);
+                }
+            }
+            assert_eq!(g.state_index(), 0, "the fall at x={x} never asked its `A_JUMP2`");
+            assert!(!g.winding(), "the fall at x={x} was never caught");
+            assert!(lion.vy > 0.0, "the fall at x={x} is still falling — the line let it through");
+        }
+        // And the middle of the same line does ask it: the ends are a
+        // part of the line, not a different rule.
+        let (g, _) = crosses_the_line(&obj, 592.0, &t);
+        assert_eq!(g.state_index(), 2, "the middle of the same line asks");
     }
 
     fn tree() -> PlacedObject {

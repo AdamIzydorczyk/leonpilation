@@ -40,6 +40,48 @@ while hanging and asked the tick he stands) and `a_lion_in_his_arc_is_still_a_bi
 docs/gameplay-mechanics.md §Animals. Whether "a blow already swinging still lands on a hanging lion"
 reads fair at the controls is the human's half: `cargo run -q -p ll_game -- --level zaria-02`.
 
+## 2026-12-04 — the roped line at the top of ZARIA.02 is a trampoline
+
+Asked from the same play: "line on the top should work like trampoline, throw lion up sync with
+animation, look at video", and on the same object: "in context o line only middle part of them shoud
+throw lion, in place when it is scraped, rest of line should not invoke animation and throwing".
+"JROPE", not "JBRANCH" — the branch mechanics stay a separate mechanism, untouched by this entry.
+The line is `JROPE` at (490,230), whose `collision` array is the drawn line (490,235)…(695,230),
+tied to the level's own ledge polyline (460,235)…(495,235), crossing the 164 px gap to the next ground
+at (859,283)…(1145,269), with the platform (520,433)…(682,446) 200 px below it. Until this entry the
+level drew it and nothing else: no body owned
+it. Its record had the whole mechanism written on it and no reader: `[A_IDLE]` keys `A_JUMP1=K_GEN1`,
+`A_JUMP2=K_GEN2`, `A_JUMP3=K_GEN3`, each six rows ending `AC_BREAK_NEXT` back to the rest, on sheets
+named `jrope_bat1/2/3` whose frames ARE a spring's motion — rest, then the line drawn deeper and
+deeper (63→113 px), then frame 5 with its anchor moved 39 px UP and the head drawn above it, then
+rest.
+
+Decided: the ask is the landing — a body CROSSING that line with fall on him — and only the ONE key a
+body can answer, `K_GEN2`, the same reading this engine gave the grown branch's `A_JUMP(1)=K_GEN2`;
+`K_GEN1` is the can's word and the can owns no rope, and `K_GEN3` is left unasked because nothing in
+this level says what it waits for. The throw is SYNCED, which is what "sync with animation" asked
+for and what the engine already knew how to do: the rope takes him (`Gadget::catch_lion`), keeps its
+authored line under his feet through the sag (`carry_on_rope`), and lets go at `FLING_MOMENT` into
+its own rows — 210 ms of its 263 ms cycle, on the recoil row, the same moment the cat lets go of its
+plant. And the ends are silent, at the user's choice of rule: `spring_end`, a named property at the
+code's 0.25, is the dead fraction at each end — a line has nothing to bend where it is tied and where
+it runs out — so for this 205 px line the spring is x≈541..644 and a fall elsewhere passes through
+with no gesture at all. The lift is the pair the engine already named for a spring, 650 px/s through
+`Lion::bounce` — the branch's height, no third number.
+
+Measured: `cargo run -q -p ll_game -- --level zaria-02 --mute --spawn 592,150 --steps 420 --script
+'i3.0'` — `the rope takes the landing at (592,233)`, then `the rope throws: its A_JUMP2 recoil lets
+the lion go at (592,233) at 650 px/s`, and the trace carries his feet from 232 up to 59 — 173 px,
+where his held jump reaches 113 — and back onto the line, and it takes him again. The silent end,
+`--spawn 685,180`: no ask, and he drops through to the platform at (520,433)…(682,446). Claiming the
+family moves ZARIA.02's load line from `gadgets armed: 34` to `35`, and that single word is the whole
+diff of the re-recorded accept anchors (`zaria-02-open` was the anchor that showed it); the picture and
+the route logs did not move. Pinned by `the_rope_throws_the_lion_that_falls_on_the_middle_of_its_line`
+and `the_ends_of_the_ropes_line_neither_gesture_nor_throw`. The law is docs/gameplay-mechanics.md
+(the roped-spring paragraphs) and the census addendum in docs/roadmap/v0.3-0.9.md. Whether 650 px/s
+carries him where the level means him to go, and whether the release reads as the rope throwing, is
+the human's half: `cargo run -q -p ll_game -- --level zaria-02 --spawn 592,150`.
+
 ## 2026-12-04 — an animal answers the range its own record watches
 
 Asked from the same ZARIA.02 play: "sep should attack when lion is on same platform, like on zaria 1"

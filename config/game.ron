@@ -63,6 +63,7 @@
     "run_speed": 100,
     "side": 26,
     "smooth_rate": 8,
+    "spring_end": 0.25,
     "start_lives": 5,
     "step_tol": 12,
     "strike_end": 0.8,

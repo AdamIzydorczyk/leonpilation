@@ -133,6 +133,9 @@ pub struct Tunables {
     pub plant_spring: f32,
     pub pour_reach: f32,
     pub pour_up: f32,
+    /// Which part of a spring's own line throws: the outer fraction at
+    /// each end asks nothing (the law, `gadgets::SPRING_END`).
+    pub spring_end: f32,
     // The animals (creatures.rs).
     pub melee_reach: f32,
     pub attack_cooldown: f32,
@@ -208,6 +211,7 @@ impl Default for Tunables {
             plant_spring: gadgets::PLANT_SPRING,
             pour_reach: gadgets::POUR_REACH,
             pour_up: gadgets::POUR_UP,
+            spring_end: gadgets::SPRING_END,
             melee_reach: creatures::MELEE_REACH,
             attack_cooldown: creatures::ATTACK_COOLDOWN,
             throw_range: creatures::THROW_RANGE,
@@ -290,6 +294,7 @@ static TABLE: &[(&str, char)] = &[
     ("run_speed", 'f'),
     ("side", 'f'),
     ("smooth_rate", 'f'),
+    ("spring_end", 'f'),
     ("start_lives", 'i'),
     ("step_tol", 'f'),
     ("strike_end", 'f'),
@@ -516,6 +521,7 @@ pub(crate) fn apply(t: &mut Tunables, name: &str, v: PropValue) -> Result<(), St
         ('f', "run_speed") => t.run_speed = v.as_f32(),
         ('f', "side") => t.side = v.as_f32(),
         ('f', "smooth_rate") => t.smooth_rate = v.as_f32(),
+        ('f', "spring_end") => t.spring_end = v.as_f32(),
         ('i', "start_lives") => t.start_lives = whole("the starting life count", v.as_i64()?)?,
         ('f', "step_tol") => t.step_tol = v.as_f32(),
         ('f', "strike_end") => t.strike_end = v.as_f32(),
@@ -772,6 +778,7 @@ mod tests {
                         "run_speed" => t.run_speed,
                         "side" => t.side,
                         "smooth_rate" => t.smooth_rate,
+                        "spring_end" => t.spring_end,
                         "step_tol" => t.step_tol,
                         "strike_end" => t.strike_end,
                         "strike_start" => t.strike_start,
