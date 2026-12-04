@@ -10,7 +10,115 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-04 — the branch chain is what set the spring: 160 → 700, measured
+
+"from 1. branch should be possible jump to branch 2, from branch 2
+should be possible to jump to branch 3, from branch 3 should be possible
+jump to next tree, on platform close of 2 parrots." ZARIA.02's three
+`JBRANCH` plants already stair that way — (1308,575), (1140,440),
+(1138,275) — and the parrots patrol over the hill at
+`(1412,318)…(1538,268)`; what was missing was only the plant's half of
+the throw. The trampoline law shipped that morning with 160 because
+nothing had measured the stair; this sitting measured it, and the
+stair's own geometry is now the author of the number.
+
+MEASURED, NOT TUNED BY EYE. A new `#[ignore]`d probe
+(`gadgets::tests::probes::branch_chain_probe_prints_the_hops`) grows
+the chain by the engine's own path — the can's answer, the `A_GROW`
+rows, the hand-off that lays the shape — and then runs a scripted hop:
+`PROBE_DROP="x,y:script"` asks one gap at a time (a free-air fall onto
+a branch is the spring's landing edge), `PROBE_SPAWN`/`PROBE_HOP` run
+the whole stair. Every row the constant now quotes came out of that
+probe at `PROBE_SPRING=700`; the battery said where the floor is — at
+500 the last arc dips short of the hill and lands on the shelf at
+(1439,501), at 600 only the third branch's very east tip clears it —
+so 700 was taken as the middle of a window, not its edge, and the
+failures are cited with it. The whole chain runs end to end from the
+can's walkway: springs at (1375,585), (1182,438), (1196,273), and the
+hill's ridge takes him.
+
+No mechanism was added and no other number moved: three trampolines
+plus the lion's own air is the whole of it. `config/game.ron`
+regenerated from the code — one row, `plant_spring` 160 → 700. No
+golden anchor and no accepted route lands on a plant, and ZARIA.01
+carries no `JBRANCH` at all, which is why `golden.sh check` and
+`accept.sh check` passed with nothing re-recorded. The size ratchet
+re-recorded two rows: `gadgets.rs` +28 is the measured table on the
+constant, `probes.rs` 154→321 is the probe that produced it. The law
+is docs/gameplay-mechanics.md §the branch-chain paragraph. Whether the
+stair feels right at the controls is the human half:
+`cargo run -q -p ll_game -- --level zaria-02` — water the lowest plant
+and go up.
+
+## 2026-12-04 — a pour no longer rolls a ladder down: the can's word ends at its family
+
+"ladder back to snake can be scroll down from the grown, it should be
+possible only from platform above"; asked which ask to keep, "only body
+touch from above." The 2026-12-03 reading — that a ladder's
+`[A_UP] WAIT K_GEN1` gate is the can's word — is superseded: the
+record's spelling stays, `gadgets::is_cans_machine` refuses `DRABINKA`.
+A word that opens every machine in a level is not a word; the can's
+family is what the can owns. The body's half was shipped the same day
+as the SEP ladder law and did not move, so "only from platform above"
+is that level's geometry, not a new gate. Pinned by
+`the_can_answers_only_its_own_machines_and_no_other_placement`; the
+walkway press now answers `ztabl` and `jbranch`, and the body triggers
+`drabinka` on its own. The law is docs/gameplay-mechanics.md §the
+climb, "the can's word ends at its family".
+
+## 2026-12-04 — a fruit hung under a branch is met at the branch
+
+"coconuts below branch near ladder close to SEP can be collectable
+without touching, by walking in platform above." ZARIA.02's `POCISK` at
+(186,499),(210,503) hang in `A_WISI` — one held frame, `gravity=(0,0)`,
+`K_NEVER`: the record says the fruit hangs, so the engine asked where it
+hangs from. At load, a fruit in that state is asked whether the level's
+OWN ground polylines cross over its picture (`surface_over`); when one
+does, its body band is met a second time AT THAT SURFACE. No reach is
+typed — both levels answer the question themselves (ZARIA.02: five of
+23 fruit with a surface over them, the asked pair at 101 and 104 px;
+ZARIA.01: five, none on an accepted route). One walk of that branch now
+logs five `collected coconut` lines where it took three. Pinned by
+`a_fruit_hanging_under_a_branch_is_collected_from_the_branch`;
+`accept.sh` re-recorded `zaria-02-climb` by one line — the route
+stands on the branch the fruit hangs from, and that is the ask met.
+The law is docs/gameplay-mechanics.md §the SEP-branch fruit.
+
+## 2026-12-04 — a brush asks a grown plant's shake, and never its growth
+
+"first plant (near rihno) should react on touch by animation of moving
+leafs" and "branches should react on touch using animation"; asked what
+a landing on a grown branch should ask, the user's own answer kept that
+edge on `A_JUMP` alone. `JBRANCH`'s grown `[A_WAIT]` keys
+`A_SHAKE(1)=K_GEN1` — the can's own condition, spelled on another
+state — so `Gadget::shake` reads the TARGET (the transition aimed at
+`A_SHAKE`, by whatever condition that record named): the rhino's `TREE`
+spells `A_SHAKE(1)=AC_START`, a spelling no level key is, and it
+answers the touch its own art asks for. `Gadget::step` follows
+`AC_TIME` now — the state's clock running out, the same reading as the
+lion's `A_DEAD(33)=AC_TIME` line. The brush is the palms' art-box
+contact WITHOUT standing on the laid shape, edge-only: one brush, one
+gesture. Pinned by four tests, named in
+`feat[game][gadgets][zaria-02]: a touch on a plant shakes its leaves`.
+The law is docs/gameplay-mechanics.md §the plant-shake paragraph.
+
+## 2026-12-04 — two map-and-chapter tests that had been red for a day, unseen
+
+Nothing this round changed the map or the chapter list, and that is the
+report: `screens::tests::the_map_draws` still stated "only ZARIA.01 is
+registered today", and the unbuilt-chapter test walked only the first
+entry of a catalog that `6fcd232` (zaria-02, 2026-12-03) made two.
+Both only run where a renderer exists — without an adapter they skip —
+so they have been red, unseen, since the second level landed. Fixed as
+laws, not as constants: the won map stands the listed next chapter's
+arrow, the same two-level shape
+`menu::entries::the_map_stands_the_reached_chapters_and_the_word_stands_all`
+pins, and the chapter walk passes every listed chapter on its way to
+the one that is not built. `test[game][screens]` ×2, both green under
+`cargo test --workspace` with a display.
+
 ## 2026-12-04 — the rope's spring is the segment between its two knots, and that is the chain
+
 
 The user's picture of this rope, drawn on the level's own art: `jrope_bat1` pasted into an image 463 px
 wide with a red vertical line at x=149 and x=336 of it. The frame's `source_anchor` (14,·) at pos
