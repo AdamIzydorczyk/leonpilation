@@ -709,6 +709,10 @@ mod tests {
     /// chapters beyond the catalog's — answers that it is not built
     /// and keeps the map (asked 2026-12-02: the arrows stand "even
     /// for now not implemented"; no ask starts what has no bundle).
+    /// The ask walks to the FIRST chapter past the catalog, not to a
+    /// fixed place: when this was written the map's second chapter was
+    /// still unbuilt, and a day later the second zaria was (the
+    /// catalog grows; the test must not).
     #[test]
     fn a_chapter_that_is_not_built_keeps_the_map() {
         let Ok(renderer) = pollster::block_on(Renderer::new()) else {
@@ -730,11 +734,17 @@ mod tests {
         // `App::new` copies the command's words into it.
         game.app.launch.unlock_all = true;
         game.show_menu();
+        let listed = match &game.run {
+            RunState::Menu(m) => m.entries.len(),
+            _ => panic!("show_menu leaves the map"),
+        };
         assert!(
-            game.map_standing().len() > 1,
+            game.map_standing().len() > listed,
             "with the word up the records give the map chapters the catalog does not list"
         );
-        game.menu_cursor(true); // to the second chapter
+        for _ in 0..listed {
+            game.menu_cursor(true); // to the first chapter the catalog does not carry
+        }
         game.menu_confirm();
         assert!(matches!(game.run, RunState::Menu(_)), "an unbuilt chapter starts no level: the map stays");
     }
