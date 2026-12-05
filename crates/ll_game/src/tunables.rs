@@ -143,6 +143,9 @@ pub struct Tunables {
     pub spring_stop: f32,
     /// How hard a roped spring throws, px/s (the law, `gadgets::ROPE_BOUNCE`).
     pub rope_bounce: f32,
+    /// How long a touched branch holds before its record's `AC_TIME` break,
+    /// in physics ticks (the law, `gadgets::BRANCH_HOLD_TICKS`).
+    pub branch_hold_ticks: i64,
     // The animals (creatures.rs).
     pub melee_reach: f32,
     pub attack_cooldown: f32,
@@ -222,6 +225,7 @@ impl Default for Tunables {
             spring_start: gadgets::SPRING_START,
             spring_stop: gadgets::SPRING_STOP,
             rope_bounce: gadgets::ROPE_BOUNCE,
+            branch_hold_ticks: gadgets::BRANCH_HOLD_TICKS,
             melee_reach: creatures::MELEE_REACH,
             attack_cooldown: creatures::ATTACK_COOLDOWN,
             throw_range: creatures::THROW_RANGE,
@@ -255,6 +259,7 @@ static TABLE: &[(&str, char)] = &[
     ("apex_threshold", 'f'),
     ("attack_cooldown", 'f'),
     ("balloon_energy", 'f'),
+    ("branch_hold_ticks", 'i'),
     ("buffer_ticks", 'i'),
     ("climb_mount_clear", 'f'),
     ("climb_mount_reach", 'f'),
@@ -515,6 +520,7 @@ pub(crate) fn apply(t: &mut Tunables, name: &str, v: PropValue) -> Result<(), St
         ('f', "apex_threshold") => t.apex_threshold = v.as_f32(),
         ('f', "attack_cooldown") => t.attack_cooldown = v.as_f32(),
         ('f', "balloon_energy") => t.balloon_energy = v.as_f32(),
+        ('i', "branch_hold_ticks") => t.branch_hold_ticks = v.as_i64()?,
         ('i', "buffer_ticks") => t.buffer_ticks = v.as_i64()?,
         ('f', "climb_mount_clear") => t.climb_mount_clear = v.as_f32(),
         ('f', "climb_mount_reach") => t.climb_mount_reach = v.as_f32(),
@@ -767,6 +773,7 @@ mod tests {
                     "hit_grace_ticks" => t.hit_grace_ticks.to_string(),
                     "coyote_ticks" => t.coyote_ticks.to_string(),
                     "buffer_ticks" => t.buffer_ticks.to_string(),
+                    "branch_hold_ticks" => t.branch_hold_ticks.to_string(),
                     "fight_buffer_ticks" => t.fight_buffer_ticks.to_string(),
                     "start_lives" => t.start_lives.to_string(),
                     "max_lives" => t.max_lives.to_string(),

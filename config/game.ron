@@ -14,6 +14,7 @@
     "apex_threshold": 196,
     "attack_cooldown": 0.8,
     "balloon_energy": 32,
+    "branch_hold_ticks": 96,
     "buffer_ticks": 14,
     "climb_mount_clear": 13,
     "climb_mount_reach": 60,

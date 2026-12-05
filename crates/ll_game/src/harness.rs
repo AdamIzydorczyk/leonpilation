@@ -15,7 +15,7 @@ use crate::creatures;
 use crate::follow::FollowCam;
 use crate::gadgets::ground_line_sprites;
 use crate::inputs::Script;
-use crate::level_build::{Owner, actors, level_walls, ownership, palm_platforms, world_size};
+use crate::level_build::{Owner, actors, branch_ground, level_walls, ownership, palm_platforms, world_size};
 use crate::lion::{Lion, PHYS_DT};
 use crate::present::backdrop_tiles;
 use crate::present::{actor_sprite, build_water_tracks, lion_sprite, object_sprite, sheet_frame, swimmer_sprites};
@@ -106,6 +106,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     let water_tracks = build_water_tracks(&level);
     let mut ground = level.manifest.ground.polylines.clone();
     ground.extend(palm_platforms(&level));
+    ground.extend(branch_ground(&level));
     let terrain = {
         let mut t = terrain::Terrain::from_polylines(&ground, level.manifest.level.world_size.h as f32);
         t.add_walls(&level_walls(&level));

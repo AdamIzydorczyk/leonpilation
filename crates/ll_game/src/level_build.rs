@@ -166,6 +166,37 @@ pub(crate) fn palm_platforms(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::
     palm_crowns(&level.manifest.objects)
 }
 
+/// The ground line of every `BRANCH` placement — ZARIA.02's bare branch at
+/// (1532,279), the one the parrots' hill ends on. The user asked for it to
+/// be solid (2026-12-05: "near parrots is branch without leafs it should be
+/// solid and after while of touching it should fall down with animation
+/// branch_branch.png"), and its record is the level's own word for both
+/// halves: `anipl2.des` writes the placement `BRANCH,dummy,branch.mov,
+/// 1532,279` with the collision `1 0,-10;80,-10;`, which the cook resolves
+/// to `(1532,269)-(1612,269)` — 80 px of branch continuing the hill line
+/// `(1412,318)…(1538,268)` east. `PALMA` crowns are this engine's precedent
+/// for a prop whose authored line is ground from the load; `gadgets::
+/// tend_branch` takes that ground away while the branch is breaking and puts
+/// it back when its own regrowth reaches its rest state.
+///
+/// The line, not a measured picture: measured off `branch_branch.png` the
+/// settled `A_WAIT` frame draws its top edge at y≈265 along x 1531..1592 —
+/// under 4 px from the record's 269, one picture and one record naming one
+/// place. Where they disagree the picture rules (`crate::plant_art`).
+pub(crate) fn branch_ground(level: &LevelAssets) -> Vec<Vec<ll_cook::manifest::PointI32>> {
+    branch_lines(&level.manifest.objects)
+}
+
+/// The selection rule, split out so it is testable without loaded assets —
+/// the same shape as [`palm_crowns`].
+pub(crate) fn branch_lines(objects: &[PlacedObject]) -> Vec<Vec<ll_cook::manifest::PointI32>> {
+    objects
+        .iter()
+        .filter(|o| gadgets::is_branch(&o.kind) && o.collision.len() >= 2)
+        .map(|o| o.collision.clone())
+        .collect()
+}
+
 /// The animator a placement draws itself with while nothing else owns it
 /// — an animal, a machine or a piece of the level's machinery has its own
 /// state machine (the `Owner` arms: `Actor`, `Machine`, `Lake`, `Boulder`).
@@ -475,6 +506,32 @@ mod tests {
             params: vec![],
         }
     }
+    #[test]
+    fn the_branch_by_the_parrots_lays_its_own_record_line() {
+        // The `ANIPL2` dummy the level writes as `BRANCH,dummy,branch.mov,
+        // 1532,279` with the collision `1 0,-10;80,-10;` — the cook
+        // resolves that to the world line below, and it is the ground the
+        // user asked for ("near parrots is branch without leafs it should
+        // be solid", 2026-12-05). `gadgets::tend_branch` owns the other
+        // half of that record: the break, and the regrowth that lays it back.
+        let mut branch = palm_at(1_532, [(1_532, 269), (1_612, 269)]);
+        branch.kind = "BRANCH".into();
+        assert_eq!(
+            branch_lines(std::slice::from_ref(&branch)),
+            vec![vec![
+                ll_cook::manifest::PointI32 { x: 1_532, y: 269 },
+                ll_cook::manifest::PointI32 { x: 1_612, y: 269 },
+            ]],
+            "the line the record wrote, at the place the cook resolved it to"
+        );
+        // The family is named, not the shape: a palm's crown has its own
+        // path, and a branch with no authored line lays nothing.
+        assert!(branch_lines(std::slice::from_ref(&palm_at(1_532, [(1_532, 269), (1_612, 269)]))).is_empty());
+        let mut bare = branch;
+        bare.collision = Vec::new();
+        assert!(branch_lines(std::slice::from_ref(&bare)).is_empty(), "no line, no ground");
+    }
+
     #[test]
     fn every_authored_palm_crown_is_ground() {
         // All THREE ZARIA.01 palms carry authored crown lines, and

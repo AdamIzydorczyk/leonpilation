@@ -932,6 +932,140 @@ fn walk_along(lion: &mut Lion, terrain: &mut Terrain, world_w: f32, dir: i32, to
     }
     false
 }
+
+/// ZARIA.02's bare `BRANCH` — the one its parrots' hill ends on — read from
+/// the bundle the game loads: (1532,279), the ground line `(1532,269)-
+/// (1612,269)`, and the states `BRANCH.MOV` writes with the one state the
+/// cook could not carry (`A_TO_GROW`, no `seq=` line) missing from the list.
+fn zaria02_branch(level: &ll_cook::manifest::Manifest) -> &PlacedObject {
+    level.objects.iter().find(|o| o.kind == "BRANCH").expect("the level places the branch by its parrots")
+}
+
+/// The level's own hill line under its parrots, `(1412,318)…(1538,268)`, at
+/// one x — the ground that must keep holding the lion while the branch
+/// planted at its east end breaks off and regrows.
+fn branch_hill(terrain: &Terrain, x: f32) -> bool {
+    terrain.surface_below(x, 200.0, 320.0).is_some_and(|(_, y)| (y - 268.7).abs() <= 0.5)
+}
+
+/// Runs the engine's own order for a branch: `Gadget::step`, then the
+/// cycle-driver with the body's answer the caller measured.
+fn run_branch(obj: &PlacedObject, g: &mut Gadget, terrain: &mut Terrain, t: &Tunables, ticks: u32, touching: bool) {
+    for _ in 0..ticks {
+        let was = obj.anims[g.state_index()].state.clone();
+        g.step(obj, PHYS_DT);
+        branch_cycle(g, obj, &was, touching, terrain, t);
+    }
+}
+
+/// THE BRANCH BY THE PARROTS IS GROUND, AND A BODY STANDING ON IT BREAKS IT
+/// OFF AFTER A WHILE — THEN THE RECORD GROWS IT BACK (2026-12-05, the user:
+/// "near parrots is branch without leafs it should be solid and after while
+/// of touching it should fall down with animation branch_branch.png"). Run on
+/// the level's own record and its own line, on top of the level's own
+/// ground: the ask, the hold the record could not carry (`time=10,30` —
+/// `ll_format::mov` carries one `Option<u32>`, so the engine's
+/// `branch_hold_ticks` stands in, cited on `tend_branch`), the ground going
+/// with `A_BREAK` and coming back with its regrowth, and the hand-off to
+/// `A_TO_GROW` — a state the cook has no sheet for — continued into `A_GROW`
+/// because that is what `[A_TO_GROW]`'s own only line said. The level's hill
+/// line, which ends 1 px from this branch's, holds the lion throughout: a
+/// machine takes back its own ground, never the level's.
+#[test]
+fn touched_branch_breaks_off_and_grows_back_taking_its_ground_with_it() {
+    let level = zaria02();
+    let obj = zaria02_branch(&level);
+    let t = Tunables::default();
+    assert!(is_gadget(obj), "the rest state's `A_WAIT(1)=AC_START` is a wound machine");
+    assert_eq!(
+        obj.collision,
+        vec![PointI32 { x: 1532, y: 269 }, PointI32 { x: 1612, y: 269 }],
+        "the ground is the line the record wrote, continued east from the hill's (1538,268)",
+    );
+    assert!(
+        obj.anims.iter().all(|a| a.state != "A_TO_GROW"),
+        "the bundle carries no art for that state — the law's premise"
+    );
+
+    let mut terrain = zaria02_terrain(&level);
+    terrain.add_platforms(std::slice::from_ref(&obj.collision));
+    let mut g = Gadget::from_placed(0, obj, t).expect("the branch is built");
+    assert!(g.held(), "`[A_IDLE] A_WAIT(1)=AC_START` — the rest state waits for a body");
+
+    // Solid, as asked: standing on it, its line is the ground his feet meet.
+    assert_eq!(terrain.surface_below(1_580.0, 200.0, 320.0).map(|(_, y)| y), Some(269.0));
+    // The level's own hill, 1 px off this branch's west end: a different
+    // segment, and the one that holds the lion there.
+    assert!(branch_hill(&terrain, 1_536.0), "the level's hill line, not the branch, is the ground there");
+
+    run_branch(obj, &mut g, &mut terrain, &t, 1, true);
+    assert_eq!(obj.anims[g.state_index()].state, "A_WAIT", "the body's touch answers `AC_START`");
+    run_branch(obj, &mut g, &mut terrain, &t, 60, true);
+    assert_eq!(obj.anims[g.state_index()].state, "A_WAIT", "a touched branch holds: `time=10,30` asked for a while");
+    assert_eq!(
+        terrain.surface_below(1_580.0, 200.0, 320.0).map(|(_, y)| y),
+        Some(269.0),
+        "still ground while it waits"
+    );
+
+    // 96 ticks is the engine's hold; the state's own one row of 100 adds 6
+    // more (floored at `step`'s 0.05 s), so the break comes at tick 102.
+    run_branch(obj, &mut g, &mut terrain, &t, 45, true);
+    assert_eq!(
+        obj.anims[g.state_index()].state,
+        "A_BREAK",
+        "its `AC_TIME` break comes after the while of being touched"
+    );
+    assert!(terrain.surface_below(1_580.0, 200.0, 320.0).is_none(), "the branch's 80 px of ground fell with it");
+    assert!(branch_hill(&terrain, 1_536.0), "the level's own hill is not displaced by the break");
+
+    // `A_BREAK`'s six rows of 200 end `AC_BREAK_NEXT` → a state that is not
+    // in the bundle. The chain's next link is the record's own.
+    run_branch(obj, &mut g, &mut terrain, &t, 40, true);
+    assert_eq!(
+        obj.anims[g.state_index()].state,
+        "A_GROW",
+        "the dropped `A_TO_GROW` continues into the state its own line named"
+    );
+    run_branch(obj, &mut g, &mut terrain, &t, 60, true);
+    assert_eq!(obj.anims[g.state_index()].state, "A_IDLE", "`[A_GROW] A_IDLE(1)=AC_BREAK_NEXT` brings it back");
+    assert_eq!(
+        terrain.surface_below(1_580.0, 200.0, 320.0).map(|(_, y)| y),
+        Some(269.0),
+        "and its ground is ground again"
+    );
+    // …and it does not break again under a body that never moved: one stand,
+    // one fall, `Gadget::contact`'s edge.
+    run_branch(obj, &mut g, &mut terrain, &t, 200, true);
+    assert_eq!(
+        obj.anims[g.state_index()].state,
+        "A_IDLE",
+        "the regrown branch waits for a body that left and came back"
+    );
+}
+
+/// THE OTHER EDGE OF THE SAME ASK: a body that walks off a branch that has
+/// not broken asks `AC_OFF`, and the branch hangs again — `[A_WAIT]` writes
+/// both lines, and a level whose branch snapped off behind a lion who only
+/// brushed it would be a record half-read.
+#[test]
+fn a_body_leaving_a_waiting_branch_asks_it_to_hang_again() {
+    let level = zaria02();
+    let obj = zaria02_branch(&level);
+    let t = Tunables::default();
+    let mut terrain = zaria02_terrain(&level);
+    terrain.add_platforms(std::slice::from_ref(&obj.collision));
+    let mut g = Gadget::from_placed(0, obj, t).expect("the branch is built");
+    run_branch(obj, &mut g, &mut terrain, &t, 1, true);
+    assert_eq!(obj.anims[g.state_index()].state, "A_WAIT");
+    run_branch(obj, &mut g, &mut terrain, &t, 20, false);
+    assert_eq!(obj.anims[g.state_index()].state, "A_IDLE", "its `A_IDLE` answers `AC_OFF`");
+    assert_eq!(terrain.surface_below(1_580.0, 200.0, 320.0).map(|(_, y)| y), Some(269.0), "the ground never went");
+    // And it is armed again: the next stand is a new ask.
+    run_branch(obj, &mut g, &mut terrain, &t, 1, true);
+    assert_eq!(obj.anims[g.state_index()].state, "A_WAIT", "the edge re-arms");
+}
+
 /// Every surface the level wrote — the rope's ties, the platform under
 /// the line, the top path on the far side, the slope under it, the
 /// valley floor. All of them, because the question is where the run

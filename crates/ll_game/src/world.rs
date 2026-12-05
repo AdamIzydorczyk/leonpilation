@@ -30,8 +30,8 @@ use crate::gadgets::Gadget;
 use crate::items::{self, Inventory, ItemKind, WorldItem};
 use crate::kind_of;
 use crate::level_build::{
-    Owner, actors, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership, palm_platforms,
-    split_in_the_water, throw_state_ticks, world_size,
+    Owner, actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
+    palm_platforms, split_in_the_water, throw_state_ticks, world_size,
 };
 use crate::lion::{self, Action, ChiselZone, Facing, FightSpec, Lion, PHYS_DT, Water};
 use crate::mechanics::{self, Boulder, Supply, Waterfall};
@@ -812,6 +812,9 @@ impl World {
         // they are dropped from) and it is the route they roll along.
         let mut ground = level.manifest.ground.polylines.clone();
         ground.extend(palm_platforms(&level));
+        // …and the branch the level's hill ends on, which its own record
+        // breaks off and regrows (`level_build::branch_ground`).
+        ground.extend(branch_ground(&level));
         let world_h = level.manifest.level.world_size.h as f32;
         let mut terrain = Terrain::from_polylines(&ground, world_h);
         // The level's own walls: the records of the file its `blokady=`

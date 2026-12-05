@@ -87,7 +87,21 @@ pub fn is_gadget(obj: &PlacedObject) -> bool {
 /// user, 2026-12-04: "line on the top should work like trampoline,
 /// throw lion up sync with animation"). Nothing else.
 fn is_asked_machine(obj: &PlacedObject) -> bool {
-    is_plant(&obj.kind) || is_sign(&obj.kind) || is_rope_spring(&obj.kind)
+    is_plant(&obj.kind) || is_sign(&obj.kind) || is_rope_spring(&obj.kind) || is_branch(&obj.kind)
+}
+
+/// THE BRANCH THAT BREAKS OFF: ZARIA.02's bare (`without leafs`) branch at
+/// (1532,279), the one the parrots' hill ends on. `BRANCH.MOV` writes a
+/// cycle a BODY starts — `[A_IDLE] A_WAIT(1)=AC_START`, the rest state's
+/// only start keyed to a condition on the transition, the second spelling of
+/// a wound machine (`is_asked_machine`) — and `[A_WAIT]` answers
+/// `A_BREAK(1)=AC_TIME` / `A_IDLE(1)=AC_OFF`. The user asked for exactly
+/// that picture's behaviour at it (2026-12-05: "near parrots is branch
+/// without leafs it should be solid and after while of touching it should
+/// fall down with animation branch_branch.png"), and the ground half is the
+/// level's own: `level_build::branch_ground`.
+pub(crate) fn is_branch(kind: &str) -> bool {
+    kind.eq_ignore_ascii_case("BRANCH")
 }
 
 /// The ZARIA.02 water-raised families. `JBRANCH` grows (and, grown,
@@ -237,6 +251,14 @@ pub struct Gadget {
     /// further: the picture's own step, never a typed slack (the law is
     /// on `carry_on_rope`, 2026-12-04).
     held_surface: Option<f32>,
+    /// The current state's clock, extended in seconds. The one engine-
+    /// authored hold: `BRANCH.MOV`'s `[A_WAIT] time=10,30` is a RANGE and
+    /// this repository's parser carries `time` as a single `Option<u32>`
+    /// (`ll_format::mov`), so no number arrives with the state; what a
+    /// touched branch waits before it breaks is the engine's named property
+    /// (`tend_branch`, `branch_hold_ticks`). Cleared with every state, like
+    /// the clock it lengthens.
+    state_hold: f32,
     /// The row of the level's sound list this machine's running state
     /// asked for on this tick (`just_asked`), from its `sample=` and the
     /// `smpauto` written on one of its rows. `asked_state_done` keeps it
@@ -254,11 +276,17 @@ impl Gadget {
             // The rest state holds — behind a `WAIT` gate, or asked by
             // its own keyed transition (see `is_asked_machine`). The
             // key's NAME is the record's: ZTABL/JBRANCH write
-            // `K_GEN1`, `TREE` writes `K_GEN2` on its `[A_TO_GROW]`;
-            // the engine asks no machine by a key it never wrote.
+            // `K_GEN1`, `TREE` writes `K_GEN2` on its `[A_TO_GROW]`,
+            // `BRANCH` writes `AC_START` on its `[A_IDLE]` — a condition
+            // the lion's body answers, which is no key of the level's and
+            // is still the record's own spelling of a waiting machine
+            // (`is_branch`).
             held: obj.anims.first().is_some_and(|a| a.gate.is_some())
                 || (is_asked_machine(obj)
-                    && obj.anims.first().is_some_and(|a| a.transitions.iter().any(|(_, c)| c.starts_with("K_")))),
+                    && obj
+                        .anims
+                        .first()
+                        .is_some_and(|a| a.transitions.iter().any(|(_, c)| c.starts_with("K_") || c == "AC_START"))),
             clock: 0.0,
             pending_fling: false,
             fling_ready: false,
@@ -267,6 +295,7 @@ impl Gadget {
             falling_onto: false,
             feet_above_line: false,
             held_surface: None,
+            state_hold: 0.0,
             asked: None,
             asked_done: false,
             t,
@@ -311,8 +340,11 @@ impl Gadget {
     pub fn contact(&mut self, obj: &PlacedObject, touching: bool) -> bool {
         // Palms sway once per brush, and a plant shakes its leaves once
         // per brush — standing under one, or walking past it slowly, is
-        // one contact and one gesture, not one per tick.
-        let edge_only = obj.kind.eq_ignore_ascii_case("PALMA") || is_plant(&obj.kind);
+        // one contact and one gesture, not one per tick. A branch breaks
+        // once per brush for the same reason: its regrowth reaches its rest
+        // state under a lion who never moved (`tend_branch`), and a branch
+        // that re-asked there would fall on him for ever.
+        let edge_only = obj.kind.eq_ignore_ascii_case("PALMA") || is_plant(&obj.kind) || is_branch(&obj.kind);
         let fire = if edge_only { touching && !self.was_touching } else { touching };
         self.was_touching = touching;
         fire
@@ -369,6 +401,29 @@ impl Gadget {
         self.clock = 0.0;
         self.asked_done = false;
         self.held_surface = None;
+        self.state_hold = 0.0;
+    }
+
+    /// Lengthen the CURRENT state's clock — the hold a record asked for in a
+    /// form the cook could not carry (`state_hold`). Asked after the state is
+    /// started; a state's one run of its rows is one act, so like the clock
+    /// it lengthens it is cleared at every start.
+    pub(crate) fn hold_state(&mut self, seconds: f32) {
+        self.state_hold = seconds;
+    }
+
+    /// Start one of this machine's OWN states by name. The one case this
+    /// engine runs today is a hand-off to a state the cook had to drop for
+    /// want of art (`tend_branch`); the chain's next link is the record's
+    /// word, not a new one.
+    pub(crate) fn start_named(&mut self, obj: &PlacedObject, state: &str) -> bool {
+        let Some(next) = obj.anims.iter().position(|a| a.state == state) else {
+            return false;
+        };
+        self.state = next;
+        self.held = false;
+        self.rewind();
+        true
     }
 
     /// The row of the level's sound list this machine asked for on this
@@ -417,7 +472,7 @@ impl Gadget {
             self.asked = Some(row);
             self.asked_done = true;
         }
-        let total = rows::object_span_seconds(anim, self.row_feed(obj)).max(0.05);
+        let total = rows::object_span_seconds(anim, self.row_feed(obj)).max(0.05) + self.state_hold;
         // The launch moment: the upswing, a beat before the gesture
         // fully settles — full cocking motion first, but the impulse
         // rides the whip instead of waiting for it.
@@ -621,6 +676,19 @@ pub(crate) const PLANT_SPRING: f32 = 700.0;
 /// the sign: water answers machines standing near the lion's level,
 /// not ones rooted on a terrace above him.
 pub(crate) const POUR_UP: f32 = 130.0;
+
+/// How long a touched branch holds before its own `AC_TIME` break, in
+/// physics ticks. ENGINE LAW, and the record it stands in for cannot be
+/// carried: `BRANCH.MOV` writes `[A_WAIT] time=10,30` — a RANGE, while this
+/// repository's parser carries `time` as one `Option<u32>` (`ll_format::mov`)
+/// — so no number reaches the engine with the state, and its two numbers are
+/// in a unit no record here defines. What the user asked for is a while:
+/// "after while of touching it should fall down" (2026-12-05). 96 ticks is
+/// 0.8 s at the engine's fixed step — long enough that walking across the
+/// branch crosses it (its own 80 px at the lion's walking speed is ~0.55 s),
+/// short enough that standing on it plainly ends in the fall its art draws.
+/// A named property, `branch_hold_ticks`, so `config/game.ron` states it.
+pub(crate) const BRANCH_HOLD_TICKS: i64 = 96;
 
 /// Whether a pour from `lion` (feet) reaches the machine: the box
 /// itself, or an open gap no wider than the reach (`pour_reach`), AND
@@ -898,6 +966,7 @@ pub(crate) fn tick_gadgets(
         spring_the_jump(g, obj, level.plant_pictures.get(&g.src_index), lion, props);
         spring_the_rope(g, obj, level.rope_pictures.get(&g.src_index), lion, props);
         answer_a_body(g, obj, level, lion, terrain);
+        tend_branch(g, obj, &was_state, level, lion, terrain, props);
     }
 }
 
@@ -969,11 +1038,126 @@ fn answer_a_body(
         }
         return;
     }
+    if is_branch(&obj.kind) {
+        // Its body ask is `tend_branch` — this family's rest state keys its
+        // start to `AC_START`, not to the `K_GEN1` that `touch` answers, and
+        // its other ask, `AC_OFF`, is a body LEAVING.
+        return;
+    }
     if !g.contact(obj, gadget_touches(&obj.kind, b, lion, terrain)) {
         return;
     }
     if g.touch(obj) {
         log::info!("gadget {} triggered", obj.kind.to_lowercase());
+    }
+}
+
+/// THE BRANCH BY THE PARROTS IS GROUND, AND A BODY STANDING ON IT BREAKS IT
+/// OFF AFTER A WHILE (2026-12-05, the user at ZARIA.02: "near parrots is
+/// branch without leafs it should be solid and after while of touching it
+/// should fall down with animation branch_branch.png"). `BRANCH.MOV` writes
+/// the cycle its art draws — `[A_IDLE] A_WAIT(1)=AC_START`, `[A_WAIT]
+/// A_BREAK(1)=AC_TIME` and `A_IDLE(1)=AC_OFF`, `[A_BREAK]` six rows of 200
+/// with `sample=33` (`galaz.wav`, asked at its second row) and
+/// `A_TO_GROW(1)=AC_BREAK_NEXT`, `[A_GROW]` five rows of 300 back to
+/// `A_IDLE` — and this function is the body's half of it, in the engine's
+/// order each tick: the ground the record wrote going and coming back, the
+/// hand-off the bundle cannot carry, then the two asks.
+///
+/// THE GROUND IS THE RECORD'S LINE, NOT A MEASURED PICTURE. `(1532,269)-
+/// (1612,269)` is put down at load beside the palm crowns
+/// (`level_build::branch_ground`), the `PALMA` precedent: measured off
+/// `branch_branch.png`, the settled `A_WAIT` frame draws its top edge at
+/// y≈265 along x 1531..1592 against that line's 269 — under 4 px, one
+/// picture and one record saying one place. Where they disagree the picture
+/// wins (`crate::plant_art`); where they agree there is nothing to choose.
+/// It is ground while its rest state and `A_WAIT` hold it, and it falls with
+/// `A_BREAK`: the surface goes when the break starts and comes back only
+/// when the record's own regrowth reaches `A_IDLE`.
+///
+/// THE ASKS ARE THE BODY'S, EDGE BOTH WAYS: standing inside the picture its
+/// current frame draws asks `AC_START`; walking off before it breaks asks
+/// `AC_OFF` and the branch hangs again. One stand is one fall — `Gadget::
+/// contact` is edge-only for this family, so the regrown branch waits for a
+/// body that left and came back.
+///
+/// THE CLOCK THE RECORD COULD NOT CARRY: `[A_WAIT] time=10,30` is written as
+/// a RANGE, and `ll_format::mov` carries `time` as one `Option<u32>`, so no
+/// number reaches this engine with the state. What a touched branch waits is
+/// therefore the engine's named property `branch_hold_ticks`, read as the
+/// user's word — "after while of touching it should fall down".
+///
+/// THE HAND-OFF OUT OF `A_BREAK` NAMES A STATE THE BUNDLE CANNOT CARRY:
+/// `[A_BREAK] A_TO_GROW(1)=AC_BREAK_NEXT`, and `[A_TO_GROW]` writes no
+/// `seq=` line, so the cook has no sheet to bake and `ll_cook::pipeline`
+/// drops the state — the manifest carries no `A_TO_GROW` to step into. That
+/// block's own only line was `A_GROW(1)=AC_TIME`, and `[A_GROW]` begins at
+/// frame 1, the frame `[A_TO_GROW]`'s single row `1,300` draws: the chain
+/// continues into `A_GROW`, and what is lost is the artless beat between
+/// them. No other family this engine drives hands off to a dropped state.
+fn tend_branch(
+    g: &mut Gadget,
+    obj: &PlacedObject,
+    was_state: &str,
+    level: &LevelAssets,
+    lion: &Lion,
+    terrain: &mut crate::terrain::Terrain,
+    props: &Tunables,
+) {
+    if !is_branch(&obj.kind) {
+        return;
+    }
+    // Same box as every other machine's: `gadget_box` of the frame it is
+    // drawing and the shared test of `gadget_touches`, so a body that never
+    // meets the picture asks nothing however near it stands.
+    let (frame, mirrored) = g.current_frame(obj);
+    let touching = gadget_box(level, obj, frame, mirrored).is_some_and(|b| gadget_touches(&obj.kind, b, lion, terrain));
+    branch_cycle(g, obj, was_state, touching, terrain, props);
+}
+
+/// The cycle itself, asked by a `touching` its caller measured against the
+/// picture the machine is drawing — split out for the same reason the
+/// ladder's geometry is split from its ask: the box is the shared law
+/// (`gadget_box`, `gadget_touches`), this record's cycle is the family's.
+pub(crate) fn branch_cycle(
+    g: &mut Gadget,
+    obj: &PlacedObject,
+    was_state: &str,
+    touching: bool,
+    terrain: &mut crate::terrain::Terrain,
+    props: &Tunables,
+) {
+    let state = obj.anims[g.state_index()].state.clone();
+    if was_state == "A_WAIT" && state == "A_BREAK" {
+        terrain.remove_platforms(std::slice::from_ref(&obj.collision));
+        log::info!("the branch at ({},{}) breaks: its ground falls with it", obj.pos.x, obj.pos.y);
+    } else if was_state == "A_GROW" && state == "A_IDLE" {
+        terrain.add_platforms(std::slice::from_ref(&obj.collision));
+        log::info!("the branch at ({},{}) hangs again: its record's line is ground", obj.pos.x, obj.pos.y);
+    }
+    if state == "A_BREAK" && g.held() {
+        // Its rows ended and the hand-off found nothing to step into — the
+        // parked state. Follow the record's chain one link further.
+        if g.start_named(obj, "A_GROW") {
+            log::debug!("the branch at ({},{}) regrows: its `A_TO_GROW` carries no art", obj.pos.x, obj.pos.y);
+        }
+        return;
+    }
+    if g.contact(obj, touching) && state == "A_IDLE" && g.answer(obj, "AC_START") {
+        g.hold_state(props.branch_hold_ticks as f32 * PHYS_DT);
+        log::info!("gadget branch waits: its `A_WAIT` answers the body's touch");
+    } else if state == "A_WAIT" && !touching {
+        // `[A_WAIT] A_IDLE(1)=AC_OFF` — keyed on a state whose rows are
+        // RUNNING (the record's clock and the engine's hold on them), so the
+        // ask cannot wait for a `held` state the way `answer` does. The
+        // target is still the record's own: read off the line, started by
+        // name.
+        let named = obj.anims[g.state_index()].transitions.iter().find(|(_, c)| c == "AC_OFF").map(|(t, _)| t.clone());
+        if let Some(named) = named
+            && g.start_named(obj, &named)
+        {
+            log::info!("gadget branch hangs again: its `[A_WAIT] {named}(1)=AC_OFF` answers the body leaving");
+        }
     }
 }
 

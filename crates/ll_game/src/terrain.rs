@@ -95,6 +95,28 @@ impl Terrain {
         }
     }
 
+    /// Ground taken away during play: the mirror of [`Terrain::add_platforms`].
+    /// It removes a segment only when the caller names that exact segment —
+    /// both endpoints equal — so the level's own ground, a line of its own,
+    /// is never displaced by a machine taking back its own. ZARIA.02's
+    /// `BRANCH` at (1532,279) is why this exists: its record breaks the
+    /// branch off after a while of being stood on (`[A_WAIT] A_BREAK(1)=
+    /// AC_TIME`) and its art draws it falling; the surface it was is ground
+    /// again only when the record's own regrowth reaches its rest state
+    /// (`gadgets::tend_branch`). The level's hill line ends at (1538,268),
+    /// 1 px from that branch's (1532,269) — a different segment, and it holds
+    /// the lion through the break (pinned by `touched_branch_breaks_off_and_
+    /// grows_back_taking_its_ground_with_it`).
+    pub fn remove_platforms(&mut self, polys: &[Vec<Point>]) {
+        for poly in polys {
+            for w in poly.windows(2) {
+                let (x1, y1) = (w[0].x as f32, w[0].y as f32);
+                let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+                self.segs.retain(|s| !(s.x1 == x1 && s.y1 == y1 && s.x2 == x2 && s.y2 == y2));
+            }
+        }
+    }
+
     /// A surface put down during play is the ground a body STANDS ON at
     /// its own place: where it crosses the level's authored ground
     /// within one walking step of it, the laid line answers the walking
