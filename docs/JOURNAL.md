@@ -10,6 +10,79 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-05 — the scepter is the run's, TAK goes back to the marked spot,
+## and the won crown stands in the middle
+
+Three asks at the same sitting, at ZARIA.02: "1. bulawa should be passed to
+next levels", "2. after chose yes to continue on use buawa lion should back to
+last checkpoint with 5 lives", "3. crown after kill crocodile should appears in
+the center of screen not in the left down corner".
+
+**THE SCEPTER COUNT IS THE RUN'S, NOT THE CHAPTER'S.** The count the last round
+put on `World::berlo` was scoped to one level; the ask is what the same
+sitting's map-memory law already answers for lives, so it is the same rule, not
+a new one: `menu::Progress` writes the number at the one ending edge
+(`level_chain_on`) and reads it at the one level-beginning edge
+(`map_memory::carried_into`), and both numbers ride into a load as one
+`world::Carry` — so the chain in this process and a later process off the map
+cannot drift. `menu::kept_for` differs from `menu::carry_for` in two ways and
+both are because a scepter is not a life: no level's records and no launch word
+name a starting scepter, so it answers a plain number (no predecessor → none)
+and nothing outranks it. The unlock-all word reads and writes neither number —
+one rule for both, cited with the word's own 2026-12-02 ask. The law is
+§THE COUNT IS THE RUN'S in docs/gameplay-mechanics.md, and the carry's shape is
+added to its own bullet in docs/roadmap/v0.2.md; pinned by
+`the_scepters_an_ending_left_start_the_next_chapter`, by
+`the_unlock_all_word_carries_no_lives_and_keeps_the_saved_ones` (extended), by
+`the_maps_memory_returns_to_the_next_process` (a real ZARIA.01 ending through a
+real file into what ZARIA.02 begins on) and by
+`a_level_starts_on_the_lives_the_map_remembers` (the numbers reaching a world).
+`World::load`'s `carry: Option<u32>` became `carry: Carry`, and the load's two
+counts are set in one place, `apply_carry` — the load is already the register's
+largest function, so the paydown was taken instead of a re-record.
+
+**TAK IS A RETURN, NOT A REPLAY.** The earlier ask of the same day said "if
+player press yes should start level again with 5 lives and lost berlo" and the
+first implementation began the chapter afresh. Asked again at the picture —
+"after chose yes to continue on use buawa lion should back to last checkpoint
+with 5 lives" — the second ask supersedes the first, and it is the record the
+law follows now: `flow::continue_the_run` spends one scepter, sets the count to
+`tunables.start_lives`, and stands the lion at `world.checkpoint` with his
+energy back — the very return `lose_a_life` makes, with no life paid for it.
+The level is not restarted: a crocodile beaten, a fruit taken and a crown part
+won stay done, because the chance buys going ON. `start_level_fresh` and
+`flow::current_level` went with it, unused. Pinned by
+`a_run_that_kept_a_scepter_is_asked_and_may_go_on`, which marks a spot away
+from the spawn, stands the lion elsewhere with his energy spent, wins a crown
+part and takes a fruit, answers TAK, and asks for all of it back. The law is
+§TAK SPENDS ONE SCEPTER… in docs/gameplay-mechanics.md.
+
+**THE CROWN'S PLACE IS THE ASK'S, ITS ART AND ITS MOMENT ARE THE RECORD'S.**
+The last round read the centring out of ZARIA.02's own belt: `crown.seq` at
+(85,55) of the 320×200 canvas spans to (231,145), so its centre is the
+canvas' middle. That reading was wrong about what a belt is — every belt part
+keeps its authored distance from the bottom edge and the near side, which is
+what makes it a belt at any window size, and (85,55) is a lower-left place. The
+ask says where the crown stands, so the record's placement is what this
+overrides, named in `present.rs` and in the law: the crown draws at the middle
+of the view at the canvas' own share (`view_w / 320`), not at the belt's
+`hud_scale` share, because it is one picture about the whole level and not a
+widget of the belt — and the belt's own share, and
+`a_launch_hud_scale_scales_the_belt`, are untouched. The pin reads the record's
+place back through the belt's placement math and asserts the crown is NOT
+there, so the override is said rather than hidden. The law is
+§THE CROWN THE LEVEL ASKS FOR… in docs/gameplay-mechanics.md, now pinned by its
+own test, `the_crown_a_level_word_wins_stands_in_the_middle_and_blinks`, split
+out of the belt's digit test — one test per law, which also paid back the
+length the crown block had borrowed from it.
+
+Nothing here moves a picture or a log the harness holds: goldens and every
+accept recipe checked with **nothing re-recorded**. `cargo test --workspace`
+558 passed, 0 failed, 7 ignored; clippy clean; `refs-check` clean. The size
+ratchet refused nine rows and is re-recorded with this entry as its reason:
+three new laws, the tests that pin them, and one `Carry` record — no production
+function grew.
+
 ## 2026-12-05 — a run bounded in steps walks on the measurement clock: the
 ## suite's 88 s read down to 50 s
 
