@@ -10,6 +10,229 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-05 — the stair stops being one number: each branch is sized by the level, the branch answers the contact, and the stair is climbed in order
+
+Four more reports at the same three `JBRANCH`es, and the fourth undid what
+this session had just built. "apply all behaviours of that branch to rest 2
+branches, only check that strenght of throwing will be enought/not to big to
+achive, from first branch second, from second third and from third platform
+close to two parrots"; "third branch can throw lion out of up line of level,
+but only that much as neccessary to achive next platform"; "branch should
+reacts not on jump but on contact after fall, so it throw up not when lion
+standing on branch nad presing jump, should after press jump normally go up,
+and bounce after hit surface of branch"; "branches must be use in order, it is
+imposible to jump instantly form third branch, first must be jump from first to
+second, and from second to third, but it is possible to jump multiple time on
+same branch since jump to next, on fail lion must start on first".
+
+ONE TYPED NUMBER CANNOT HOLD "ENOUGHT" AND "NOT TO BIG" AT THE SAME TIME, AND
+THE MEASUREMENT SAID SO BEFORE ANYTHING WAS REBUILT. At ZARIA.02, on this
+session's own window: +150 over his own jump misses the top branch by 6 px;
++200 — the value this session shipped a few hours earlier — stairs the three
+branches and never makes the 214 px crossing to the parrots' hill; +400 skips
+branch 2 and lands on the top one; +600 reaches the hill with ~240 px of arc
+above the map's top edge. That is the binding-invariant order doing its work:
+playability and consistency outrank a literal reading of a record that names a
+spring and never its size, and one rule applied the same way at every branch
+means a rule that MEASURES, not a knob. So the strength left `config/game.ron`
+and went to the level.
+
+THE LEVEL IS ASKED AT THE LOAD, PER PLANT (`plant_throw`, called from
+`assets::load`, carried in `LevelAssets::plant_throws`) — the load is the one
+place that has the level's ground polylines and every plant's drawn surface
+together. The least straight-up let-go whose arc lands on that plant's next
+PLATFORM: the level's other spring plants' drawn surfaces first, its own ground
+polylines only where no branch is above it ("from third platform close to two
+parrots"); a surface more than one body lower is the way down and not a step;
+and no platform his own legs already reach, asked honestly — his own
+`jump_velocity`, the sideways half his own body gives him, and asked of the
+platform as one platform. The record it overrides is the one the trampoline law
+already cited: `[A_WAIT] A_JUMP(1)=K_GEN2` spells the spring, never its size.
+ZARIA.02 answers +46, +149 and +605 px/s over his own jump, and those numbers
+are in no file — not `config/levels.ron`, which may never reach what a level's
+own manifest states, not `config/game.ron`. `plant_spring` stays, demoted to
+what stands WHERE THE LEVEL CANNOT BE ASKED (a fixture, one isolated branch, a
+bundle with no art to measure), and it no longer over-rides an answer the level
+gave: "only that much as neccessary" is a maximum too.
+
+THE ORDER CAME OUT OF THE SAME MEASUREMENT, READ FROM ITS OTHER END —
+`PlantThrow::previous`, the branch that had to throw him at the platform this
+one is sized for. `Lion::thrown_from` carries it through the air;
+`spring_the_jump` refuses a later step to a body that did not come along the
+stair and welcomes back a body it threw itself ("it is possible to jump
+multiple time on same branch since jump to next"); and `ends_the_flight` clears
+it where his feet find the level's own ground, asked about every plant at once.
+"On fail lion must start on first" is therefore what his feet do — no
+teleport, no respawn, no new state, and no per-level table of branch numbers
+anywhere.
+
+THE BRANCH ANSWERS THE CONTACT, NOT THE KEY — the half of the 2026-12-04
+trampoline law that asked a standing press is struck: a press on a branch is
+`lion::JUMP_APEX_PX` and nothing else, and the machine stays in `A_WAIT`; what
+asks `A_JUMP` is feet on the surface it laid after a tick of falling. This
+removed the last thing that made a branch read as a launch pad, and the
+fixtures now run the engine's real order instead of pressing.
+
+FOUND IN THE WINDOW, NOT IN THE PINS: the level's own route still refused him.
+Jumping up onto the low branch, his body brushes its leaves on the way up —
+`gadget jbranch shakes: its A_SHAKE answers the touch at (1250,542)` — four
+rows of 500 ms, and his feet reached the surface inside them, so the throw was
+refused. The stronger ask now cuts the weaker short
+(`Gadget::answer_at_rest`): the landing ends the state that names it, or
+follows the current state's own `AC_BREAK_NEXT`/`AC_TIME` line nearer its rest
+state, and asks. Live, the same run says `the grown plant springs: its A_JUMP
+answers the landing on it at (1250,546), the lion let go at 536 px/s` — 536,
+which is the level's 46 over his own 490, and it answers again on the next
+landing.
+
+What moved: `config/game.ron` carries one row this session lowered for the
+earlier reading (`plant_spring` 700 → 200, now the fallback) and no new
+property — the two bounds the measurement carries (`plant_throw.REACH_DROP_PX`,
+`REACH_LIMIT_PX_PER_S`) are exceptions in the tunables census, not knobs. No
+load line, no golden anchor and no accepted route moved: the three branches were
+already armed, and ZARIA.01 carries none. Pinned by
+`the_level_writes_its_branch_stair` and
+`the_branch_chain_stairs_one_branch_at_a_time`, printed by
+`cargo test -q -p ll_game --lib branch_chain_probe -- --ignored --nocapture`
+(`PROBE_PLAN=0` for the comparison against the property). The law as shipped is
+docs/gameplay-mechanics.md §THE STAIR IS THE LEVEL'S. What stays the window's:
+whether a repeated bounce and the ordered stair READ right — `cargo run -q -p
+ll_game -- --level zaria-02 --mute --give "watering can" --spawn 1330,569`,
+pour the low one, walk up its arm, and climb it in order.
+
+## 2026-12-05 — the same plants, three more asks: a plant with no throw art is only ground, a branch throws again when he falls back on it, and the throw is straight up
+
+Three more reports at the same plants, each one a correction of what the
+hour before had built. "first plant close rihno now can throw up lion and
+grown withoud use water can (hard to reproduce), appears when i jumping on
+platform above", and the law that answers it: "that plant should simply grow
+up on use water can, and be after grown platform to go higher, no additional
+logic". Then, asked as a run at the water-can sign: "lion using can, moving
+forward, jumping and beeing throw up, after fall when hit the ground branch
+throw it again". Then, reversing the reach this session had just added:
+"throwing shouldnt consider vector of running, it always should be thoriwing
+line up".
+
+A `K_GEN2` IS NOT ONE WORD ACROSS A FAMILY. The rhino's `TREE` keys that
+condition to its GROWTH — `[A_TO_GROW] A_GROW(1)=K_GEN2` — while
+`JBRANCH.MOV` keys it to the throw, `[A_WAIT] A_JUMP(1)=K_GEN2`. The spring
+asked the condition and so grew a tree that draws no throw, then bounced him
+off it. The ask is read by the STATE it answers, never by the key
+(`Gadget::answer_toward`); and a plant whose own rows name no `A_JUMP` state
+is not a spring at all — its grown crown is ground, exactly as the user
+asked, and nothing else. No new mechanism, one question asked correctly.
+
+THE TRAMPOLINE WAS ONE-SHOT BECAUSE ITS OWN ART HIJACKED THE MACHINE.
+`[A_JUMP]` runs four rows of 100 and hands back to `A_WAIT`, so the branch is
+waiting again while he is still in the air; his arc then falls back through
+the same leaves and §the brush exclusion called that a brush, starting
+`A_SHAKE` — four rows of 500 — one tick before his feet reached the surface.
+The body a plant threw is coming back to it, not brushing it:
+`Gadget::thrown_off`, cleared where a flight ends (his feet, anywhere), asked
+in one function, `gadgets::shake_a_brush`, which the live tick and the pin
+call alike. The repeat itself needs no engine help: it is the record's own
+hand-off back to `A_WAIT`. Pinned by
+`the_branch_throws_him_again_when_his_fall_brings_it_back_its_surface` — the
+pour, the walk west from the sign's walkway onto the branch's free arm, one
+press, and no jump input after it.
+
+THE THROW GOES UP. `plant_forward`, `gadgets::plant_carry`,
+`Lion::bounce_toward` and `Lion::carry_along` are removed, both asks let go
+with `Lion::bounce` alone, and `config/game.ron` regenerates without that
+row: the same file now differs from the shipped one by two rows only, 700 →
+200 and 96 → 300. What it costs is named rather than hidden: the top branch's
+free arm and the parrots' bare branch are 334 px apart, and pressed at
+(1195,247) with his air intent held east, a straight-up throw sets him down
+at (1430,502) on the shelf under the hill — that crossing is the level's
+route and his own jump, not the branch aiming him. The chain pin's third case
+now asks the law itself: the press walking east and the press standing still
+begin with the same ask of the same plant and start the same arc, tops within
+1 px, inside the level. The laws are
+docs/gameplay-mechanics.md §the body a plant threw is coming back to it and
+§the throw is straight up; the census block in `docs/roadmap/v0.3-0.9.md`
+carries all three.
+
+## 2026-12-05 — five ZARIA.02 reports at the grown branches: the throw follows the picture, a walk is a stand, and the stair is one branch at a time
+
+Five more reports at the same level, four of them about the three
+`JBRANCH` branches and one about the bare `BRANCH` by its parrots: "first
+branch throw to high, it should make achivable branch 2, not branch on the
+top"; "branch 2 should make achivable branch on top, but not throw to
+high"; "branch on top should throw bit forward not out of map, but still
+make achivable next tree"; "branch near 2 parrots should give more time
+before fall, it should make achivable next tree close to berlo using
+standard jump"; "bouncable branches shoud make posible throw up not only
+at part on end of branch close leafs, from middle of branch to end should
+make bounce", refined by the user's own boundary — "mayby do it other way,
+first lowest branch should be bouncable from middle to end, two shorter
+should be bouncalbe on whole surface". Every one of the five ended as a
+measurement off the level's own art or ground, and the two that changed a
+number changed it DOWN.
+
+THE MIDDLE OF A BRANCH WAS REFUSING THE PRESS BECAUSE THE ENGINE CALLED A
+WALK A BRUSH. `plant_body_asks` asked "is he standing on the line I laid"
+with feet exactly on it, while the engine's own walk puts feet up to
+`lion::STEP_TOL` into any surface it steps across — measured, at x=1250
+his feet stood at y=550 against the drawn edge at 549.3. The branch spent
+its rows answering `A_SHAKE` and refused `A_JUMP`, which is the report.
+One reading now, `gadgets::feet_on_polyline`: at the line or below it is a
+stand, above it only by `EXACT_PX` = 2 px, the margin the walkway over the
+first branch needs to stay a floor and not a trampoline. The law is
+docs/gameplay-mechanics.md §feet at or under the line are on it; pinned by
+`walking_the_free_arm_of_a_grown_branch_and_pressing_is_thrown`, and the
+walkway's half by `a_grown_branch_under_the_levels_ground_is_the_ground_a_-
+body_stands_on`, which the first attempt at this fix broke.
+
+WHERE A BRANCH THROWS IS WHERE ITS OWN `A_JUMP` FRAMES BEND. The user's
+boundary is what the sheets say once the throw picture is matched row for
+row against the settled surface: the plant at (1308,575) lays
+(1189,549)…(1308,572) and throws 1189..1293, the two short ones throw the
+whole of their free arm. `plant_art::bend_span`, the same reading
+`rope_art` had long made for the rope. The law is §and the branch throws
+where its own picture bends; the rows are printed by
+`bend_span_probe_prints_where_a_branch_bends`.
+
+A THROW CARRIES HIM WITH THE LINE HE WAS GOING, AND THAT IS WHAT MAKES
+THE NEXT TREE REACHABLE: ~~`plant_forward` = 150 px/s, applied at both asks~~ — **struck the same day**: "throwing shouldnt consider vector of running, it always should be thoriwing line up". The throw is upward only, at both asks; `plant_forward`, `plant_carry`, `Lion::bounce_toward` and `Lion::carry_along` are out and `config/game.ron` states one row less. What that reach bought, and what it costs now, is written where the law stands — §THE THROW IS STRAIGHT UP in `docs/gameplay-mechanics.md`, with the measured rows kept: from the top branch a straight-up press, air intent held east, ends at (1430,502), the shelf under the hill, and the last crossing becomes his own jump off the level's ground.
+its launch carried into the air-intent law. Measured with the one knob
+moved — 0 he never leaves the shelf under the hill, 100 the hill, 150 the
+bare branch at (1565,269), 300 the `BERLO`'s own branch. The law is §the
+spring carries him with the line he was going.
+
+THE SPRING COMES DOWN: 700 → 200. The old window asked the stair from a
+free-air DROP onto each branch; the reports ask standing, and standing,
+reach and height are one number — a value that overshoots one link reaches
+two. Re-measured standing, walked onto the branch first: at 100 the top
+branch is missed by 6 px, at 300 a press on the LOW branch ends with an arc
+outside the level (y=-6), so the floor is 150 and the ceiling is 300 and
+the shipped value sits between with room; one arc spans one branch, asserted
+as the arc's top against the next-but-one branch's own surface (y=333
+against 258..270). The law is §the stair is one branch at a time; the rows
+are printed by `reach_probe_prints_where_a_throw_lands` and asserted by
+`the_branch_chain_stairs_one_branch_at_a_time`.
+
+THE PARROTS' BRANCH, AND THE WHILE IT OWES A BODY, GET THEIR LAW NOW —
+the behaviour shipped at `71a2b0e` this morning without one. Its authored
+line is ground, it falls with `A_BREAK` and hangs again when its own
+regrowth reaches `A_IDLE`, and the while is `branch_hold_ticks` = 300
+because `BRANCH.MOV` writes `time=10,30`, a range this repository's parser
+cannot carry: 2.5 s, three crossings of an 80 px branch at `run_speed`, so
+a body can walk it, stop, aim, and reach the `BERLO`'s branch on his own
+jump. The law is docs/gameplay-mechanics.md §the parrots' branch is ground;
+pinned by `touched_branch_breaks_off_and_grows_back_taking_its_ground_with_-
+it`, `a_body_leaving_a_waiting_branch_asks_it_to_hang_again`, and
+`the_bare_branch_holds_long_enough_to_walk_off_and_jump_to_the_berlo`.
+
+`config/game.ron` was regenerated from the code, never typed: two rows
+moved (`plant_spring` 700 → 200, `branch_hold_ticks` 96 → 300) and one is
+new (`plant_forward: 150`). The size ratchet was re-recorded with its
+reason in the commit — six rows, all in the files this round's work is in
+(`gadgets.rs` +130, `plant_art.rs` +105, its probes +327, its pins +479).
+Every guardrail is green: the workspace's tests, clippy clean at
+`--all-targets`, `refs-check`, `golden.sh check`, `accept.sh check`. What
+stays for the window is the feel of it: the stair climbed in play, the
+bare branch walked out to the parrots, and whether 2.5 s reads as a while.
+
 ## 2026-12-05 — four ZARIA.02 reports: a belt asked by role, a laid surface that claims, a ladder that must be reachable
 
 Four reports at one sitting: "ladder behind snake still fallen on jump
