@@ -10,6 +10,67 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-05 — a chain step the stair continues from gets a half-body of height
+
+"first and second branch should have little buffer of jump high" (first put as
+"first branch should throw bit higher"). The per-branch measurement shipped an
+hour earlier sizes each throw as the LEAST arc that lands a body on the next
+surface — and at branches 1 and 2 of ZARIA.02's stair that least is a graze: a
+landing the stair cannot continue from. So `plant_throw` now adds
+`CHAIN_STEP_BUFFER_PX` — half a body, 28 px of rise — to the measured let-go,
+keyed on what the target IS: a surface belonging to a plant whose rows name
+`A_JUMP` is a step this engine will be asked from again, and gets the buffer;
+the level's own ground (a hill, a shelf, a `TREE` crown that throws nothing) is
+a chain-end and keeps the bare minimum — the same hour's "only that much as
+neccessary to achive next platform" still holds there. One rule, not two knobs,
+and no new number in any `config/`: ZARIA.02 answers +106 and +199 where it
+answered +46 and +149, and its third step, aimed at the parrots' hill, still
+answers +605. The record this overrides is that measurement's own "the strength
+is the least its nearest point asks", cited in `plant_throw`'s module doc and
+registered in the tunables census. The hill crossing is the narrow part of the
+level — the descending arc must come down through y=318 inside x∈[1412..1538]
+or it sits on the shelf — so the pins' climb script was re-cut and the
+`zaria-02-climb` anchor re-recorded at the same commit; the probe prints
+596 → 689 → 1095. Pinned by `the_level_writes_its_branch_stair` and
+`the_branch_chain_stairs_one_branch_at_a_time`. The law is
+docs/gameplay-mechanics.md §THE STAIR IS THE LEVEL'S. What stays the window's:
+whether those two hops now READ as hops.
+
+## 2026-12-05 — collecting a fruit is the lion's model meeting its picture; the 2026-12-04 branch-law is withdrawn
+
+Two screenshots at ZARIA.02's middle branch — the lion walking it, and the red
+cluster that hung under it gone in the next frame — and one sentence: "lion
+collecting coconuts below platform, but shouldnt". Asked the rule, one phrase:
+only by TOUCHING the fruit, the 2026-12-04 ask ("collectable without touching,
+by walking in platform above") with it. Asked the shape, his own words: "why
+coconuts cant be simply get only by touch (colision betwen coconut and lion
+model)". So that is now the one ask this engine has always asked of boxes,
+balloons and tools: the lion's model — the same `BODY_HALF`/`BODY_TOP` box the
+terrain runs him on — swept along the physics step he takes (`lion::PHYS_DT` is
+1/120 s and a coconut's picture is 12×13 px, so an un-swept test misses what it
+passed through), against the box the item's OWN drawn frame says. What went is
+what stood in between: a ±22 px / 34 px reach halo around a derived point, and
+the day-old second band AT the surface a hanging fruit dangles from. `A_WISI`
+states only that the fruit stays where it was placed; `hangs_from`,
+`surface_over` and `HANGING_STATE` leave `items` entirely, and the load-time
+census of which fruit have ground over them lives only in the pin. Measured
+through the window: the walk that took five an hour earlier
+(`--spawn 122,383 --script 'w2.5'`) takes none — his feet are the branch and
+his body is 56 up, and every picture starts below his feet (the SEP pair 112
+and 128 px down; even the three with 1-, 2- and 5-px draw-anchor gaps hang
+their pictures 12–18 px below the line) — while standing on the level's own
+ledge at (150,523)…(166,528) takes the (192,512) coconut and a hop from it
+takes the cluster's three. Pinned by
+`a_fruit_hanging_under_a_branch_is_not_collected_through_it` (re-cut from
+`…is_collected_from_the_branch`, whose name the 2026-12-04 entry keeps as it
+wrote it). The `zaria-02-climb` anchor moved one line — no more
+`collected coconut at (216,516)` on the branch walk, and the route now takes
+`(243,189)` on the SEP's ledge — every other line, every other anchor, and
+ZARIA.01 unchanged. The law is docs/gameplay-mechanics.md §COLLECTING A FRUIT
+IS THE LION'S MODEL MEETING ITS PICTURE. What stays the window's: the
+feel of brushing a hanging coconut mid-hop, and of walking a branch over one
+and keeping it.
+
 ## 2026-12-05 — the stair stops being one number: each branch is sized by the level, the branch answers the contact, and the stair is climbed in order
 
 Four more reports at the same three `JBRANCH`es, and the fourth undid what
