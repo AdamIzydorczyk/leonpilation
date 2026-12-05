@@ -538,6 +538,69 @@ pub struct Creature {
     t: Tunables,
 }
 
+/// What one record's three owned states read as: how long each runs,
+/// where its blow is armed, what it says it sounds like, and what words
+/// its rows write. Read ONCE, from the rows the body is built on, so a
+/// state's length, its ask and its words can never end up read on two
+/// different clocks — `anim_seconds`, `strike_rows`, `art_opens`,
+/// `ask_at*` and `words_at` all ride the rows the cook carried
+/// verbatim (`ObjectAnim::signals` included), and none of these numbers
+/// is this engine's.
+struct StateReads {
+    attack_len: f32,
+    strike_at: Option<(f32, f32)>,
+    ask_attack: Option<(u32, f32)>,
+    ask_hurt: Option<(u32, f32)>,
+    ask_death: Option<(u32, f32)>,
+    words_attack: Vec<(f32, String)>,
+    words_hurt: Vec<(f32, String)>,
+    words_death: Vec<(f32, String)>,
+    hit_base_len: f32,
+    hit_len: f32,
+    dead_len: f32,
+}
+
+/// The reads above, taken off the record's own three states. A state the
+/// record does not write reads as nothing — the fallback length only
+/// where the engine has always used one.
+fn state_reads(
+    obj: &PlacedObject,
+    atk: Option<usize>,
+    hurt: Option<usize>,
+    death: Option<usize>,
+    t: &Tunables,
+) -> StateReads {
+    let seconds = |i: Option<usize>| {
+        i.map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds))
+    };
+    StateReads {
+        attack_len: seconds(atk),
+        strike_at: atk.and_then(|i| {
+            strike_rows(&obj.anims[i]).map(|(from, to)| (art_opens(&obj.anims[i]).unwrap_or(from).max(from), to))
+        }),
+        // What its own states say they sound like, at the second in the
+        // state their own row asks — the ATTACK caught up to its own
+        // strike (`ask_at_strike`), the reactions as written.
+        ask_attack: atk.and_then(|i| ask_at_strike(&obj.anims[i])),
+        ask_hurt: ask_at(hurt.map(|i| &obj.anims[i])),
+        ask_death: ask_at(death.map(|i| &obj.anims[i])),
+        // The words these same states write on their rows, at the second
+        // their own rows start on: ZARIA.02's crocodile is the record
+        // that names two (`GEN AC_SHOW_CROWN` on the first row of
+        // `[A_DEAD]`, `AC_XCHG_LEVEL` on the last). Read off the cook's
+        // signals verbatim — this engine invents no word and drops none.
+        words_attack: words_at(atk.map(|i| &obj.anims[i])),
+        words_hurt: words_at(hurt.map(|i| &obj.anims[i])),
+        words_death: words_at(death.map(|i| &obj.anims[i])),
+        // The plain reaction's length and the one currently in force:
+        // they start equal, and a blow that names its own reaction moves
+        // only the second (`Creature::hit_by_lion`).
+        hit_base_len: seconds(hurt),
+        hit_len: seconds(hurt),
+        dead_len: seconds(death),
+    }
+}
+
 impl Creature {
     /// Spawn an actor. `rest_frame` is the size of `rest_frame()`'s
     /// sprite frame (from the sheet): its height places the foot, its
@@ -563,6 +626,12 @@ impl Creature {
         // one is read. A record that names none (every other animal
         // here) builds none; the plain answer stays the whole answer.
         let named_reactions = named_reactions(obj, &t);
+        // What its three states read as — their lengths, where the blow
+        // is armed, what each says it sounds like, what words their rows
+        // write. One reading of one set of rows, taken beside the body it
+        // builds (`state_reads`; the reads stay in one place so no two of
+        // them can be read on different clocks).
+        let reads = state_reads(obj, atk_anim, hit_base, dead_anim, &t);
         let mut scope_x = obj.scope.first().copied().unwrap_or(0) as f32;
         let mut scope_y = obj.scope.get(1).map_or(scope_x, |v| *v as f32);
         // The rhinoceros is the one animal whose authored notice box is
@@ -635,8 +704,7 @@ impl Creature {
             hit_anim: hit_base,
             named_reactions,
             hit_base,
-            hit_base_len: hit_base
-                .map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds)),
+            hit_base_len: reads.hit_base_len,
             hit_base_ask: ask_at(hit_base.map(|i| &obj.anims[i])),
             dead_anim,
             // Its own `A_DEAD` gated `K_NEVER`: a hold, not a death
@@ -644,29 +712,17 @@ impl Creature {
             death_holds: dead_anim.is_some_and(|i| obj.anims[i].gate.as_deref() == Some("K_NEVER")),
             death_level_change: dead_anim
                 .is_some_and(|i| obj.anims[i].signals.iter().any(|(_, command)| command == "AC_XCHG_LEVEL")),
-            attack_len: atk_anim
-                .map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds)),
-            strike_at: atk_anim.and_then(|i| {
-                strike_rows(&obj.anims[i]).map(|(from, to)| (art_opens(&obj.anims[i]).unwrap_or(from).max(from), to))
-            }),
-            // What its own states say they sound like, at the second in
-            // the state their own row asks — the ATTACK caught up to
-            // its own strike (`ask_at_strike`), the reactions as written.
-            ask_attack: atk_anim.and_then(|i| ask_at_strike(&obj.anims[i])),
-            ask_hurt: ask_at(hit_base.map(|i| &obj.anims[i])),
-            ask_death: ask_at(dead_anim.map(|i| &obj.anims[i])),
+            attack_len: reads.attack_len,
+            strike_at: reads.strike_at,
+            ask_attack: reads.ask_attack,
+            ask_hurt: reads.ask_hurt,
+            ask_death: reads.ask_death,
             asked: None,
             asked_state: u8::MAX,
             asked_done: false,
-            // The words these same states write on their rows, at the
-            // second their own rows start on: ZARIA.02's crocodile is the
-            // record that names two (`GEN AC_SHOW_CROWN` on the first row
-            // of `[A_DEAD]`, `GEN AC_XCHG_LEVEL` on the last). Read off
-            // the cook's `signals` verbatim — this engine invents no word
-            // and drops none.
-            words_attack: words_at(atk_anim.map(|i| &obj.anims[i])),
-            words_hurt: words_at(hit_base.map(|i| &obj.anims[i])),
-            words_death: words_at(dead_anim.map(|i| &obj.anims[i])),
+            words_attack: reads.words_attack,
+            words_hurt: reads.words_hurt,
+            words_death: reads.words_death,
             asked_words: Vec::new(),
             asked_words_state: u8::MAX,
             asked_words_count: 0,
@@ -677,10 +733,8 @@ impl Creature {
                 strike_rows(&obj.anims[atk_anim.unwrap()])
                     .map_or(t.fallback_state_seconds * t.strike_start, |(from, _)| from)
             }),
-            hit_len: hit_base
-                .map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds)),
-            dead_len: dead_anim
-                .map_or(t.fallback_state_seconds, |i| anim_seconds(&obj.anims[i], t.fallback_state_seconds)),
+            hit_len: reads.hit_len,
+            dead_len: reads.dead_len,
 
             attacking: false,
             attack_timer: 0.0,
