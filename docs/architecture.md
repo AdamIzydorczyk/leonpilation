@@ -181,7 +181,13 @@ The seams that matter, as the code states them:
   `frame()` dispatches on the state; `physics_tick` runs the
   fixed 120 Hz step; the picture advances by steps counted off the
   simulation, never by wall clock (that frame-rate law is stated once, in
-  `engine-conventions.md`).
+  `engine-conventions.md`). The step is fed from one of two clocks, and the
+  choice is the run's bound, not a mode: a played run and a `--frames` run
+  are fed the wall clock with `MAX_STEPS_PER_FRAME` as its catch-up bound,
+  and a run whose end is counted in steps is fed `MEASUREMENT_STEPS_PER_FRAME`
+  ticks per frame so it costs the machine's time (`ends_on_a_step_count`;
+  the law, the verification and the door are §The rules in
+  `testing-and-harness.md`).
   What the scheduler calls lives in the simulation modules — the
   lion's steps at `lion.rs`'s side, the throw at `thrown.rs`, the
   machines at `gadgets.rs`, the pushes at `combat.rs`, the supplies

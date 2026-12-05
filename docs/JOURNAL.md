@@ -10,6 +10,145 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-05 — a run bounded in steps walks on the measurement clock: the
+## suite's 88 s read down to 56 s
+
+"at the end analyse preformance of tests, check that there are things to
+improve, mayby part of tests are redand, maby can by run more optimal
+(paralel or something)", and the same sitting's follow-up: "about tests — you
+should also check how tests run in parallel, and about 7 ignored tests".
+
+Measured first, end to end. `cargo test --workspace` was 87.7 s of wall clock,
+and 75.7 s of it was one test binary — `crates/ll_game/tests/opening_flow.rs`.
+Everything else together was 5.6 s. Nothing was redundant: 12 windowed tests,
+all answering different questions. The cost was a clock. `Game::frame()` fed
+the fixed 120 Hz step from `Instant::now()`, so a scenario asked for 1 200
+steps was billed 10 s of a human minute, and the windowed suite is mostly
+step-bounded waiting: 71 s of simulated time in one file.
+
+The user chose the step bound (offered against a `--frames` variant): a run
+whose END is counted in steps — `--steps N`, or a `--script`'s own length plus
+the settle — is a measurement, so its frame loop stops pacing the simulation
+and is handed a whole frame of ticks, `MEASUREMENT_STEPS_PER_FRAME` (20). A
+played run keeps the wall clock and its catch-up bound, now named
+`MAX_STEPS_PER_FRAME` instead of an inline 8; `--frames N` keeps the wall
+clock too, because a presented frame is the thing that bound measures. Both
+numbers are registered in `tunables::EXCEPTIONS` with this entry as their
+reason, as the engine-constant census asks. `ends_on_a_step_count` is the one
+question that decides, and `only_a_step_count_bounds_the_run_the_measurement
+_clock_drives` refuses a new bound that would silently join the fast path.
+
+Why the batch is safe: it changes the clock, not the world. The same
+`--steps 1200 --script "i4,a1.5,u2.0"` scenario gives byte-identical logs at
+1, 2, 4, 8, 10 and 20 ticks a frame and on the wall clock; `opening-climb`
+matches its anchor exactly either way; the in-unit pin is
+`the_measurement_batch_moves_the_clock_and_not_the_world`. The same
+wall-clock probe also settled where an anchor delta belonged: `opening-cat`
+says something new this round, and says the same thing with the measurement
+clock turned off — so it is the animal laws of the entry below, not this one.
+
+What it bought: `opening_flow.rs` 75.7 s → 41 s in the same suite run (37.5 s
+asked on its own), with nothing in the file
+re-tuned; the sit-test 15.6 s → 2.0 s; the framing test 25.1 s → 6.1 s; the
+determinism test 11.1 s → 1.5 s; the whole suite 88 s → 56 s. Two step targets
+were then cut where the question did not need them —
+`framing_never_moves_the_measured_world` 1 200 → 600 steps and
+`the_same_script_runs_to_the_same_log` 600 → 300, each with a comment naming
+why that number answers it; the one 1 800-step wait stays, because ZARIA.01's
+level asks for a 1 740-step wait of its own. What is left in the windowed
+suite is deliberately real: title-card beats, a real deflation, the boot
+chain's order. `the_second_level_opens_on_its_own_card` now sets the card's
+beat to 0.2 s through `--config` instead of waiting out the shipped 4 s — it
+asks WHICH card stands, not how long a card holds.
+
+The two other questions, answered as asked. Parallelism: `cargo test` runs test
+binaries one after another, and unit tests already run multi-threaded inside a
+binary — 431 of `ll_game`'s in ~3 s at 32 threads against ~5 s at one. The
+windowed legs are serial by design (`GAME_RUN`, `target/ll-game-windowed-test
+.lock`, one window at a time), so their 37 s is real-time flow and no amount of
+threading wins it; a latent hazard found while checking this is now written
+down — several unit tests call `std::env::set_current_dir`, a process-global
+mutation, always to the same workspace root, so they agree today and would race
+each other if any of them went elsewhere. The 7 ignored tests are all in
+`crates/ll_game/src/gadgets/tests/probes.rs`: probes that print a measurement
+and cannot fail, with pins beside them that do refuse. Asked with
+`--ignored --nocapture`, all seven run green in 0.02 s — no rot; the door is
+now named in docs/testing-and-harness.md so it has to stay open.
+
+The law, the cost of each kind of scenario and the probe door are in
+docs/testing-and-harness.md §The rules and §Windowed test conventions; the
+frame-loop half is in docs/architecture.md and docs/engine-conventions.md.
+
+## 2026-12-05 — the level's crown on the screen, the scepter's second chance,
+## one rhino on two levels, and a patrol that turns
+
+Five reports at ZARIA.02, each shipped against the record it touches, with the
+record it overrode named where the override lives.
+
+"rihno seems be inconsistent in context of attack moment with zaria 1 rihno".
+ZARIA.01's `NOSOROG` writes `scope=40,150`, ZARIA.02's writes `scope=60`;
+everything else the two records spell — `accel=(180,0)`, the cap, nine 400 ms
+attack rows — is the same animal. Read literally the second one notices 60 px
+along its path, inside its own ~80 px strike, so it is bitten before it ever
+notices: that is the report. The existing `RHINO_NOTICE_PX` floor is now one
+rule on both halves of the box and both levels; the level's own `bounds=`
+strips and energies stay different because those are the placement's.
+`the_two_rhinos_of_the_two_levels_are_driven_by_one_law` builds both animals
+from their own bundles, refuses if the records ever start spelling their
+rhinos differently, and asks both the same approach. ZARIA.01's own box does
+not move with this — its record already claims 150 px up and down.
+
+"parrot when rotating left and right stuck for moment". The bounds rule turned
+the INTENT at the strip's edge and the ordinary intent law braked the body
+through zero: ~150 of the ~240 ticks of one parrot's own crossing were spent
+standing at an end. `walk_the_authored_path` mirrors the velocity instead
+(`vx = -vx`, capped as every speed is), and `a_patrol_turn_never_brakes_the_
+body_through_zero` asks 1 800 ticks of that strip for both ends and no slow
+tick. This is also the whole of the `opening-cat` anchor delta this round:
+ZARIA.01's lizard no longer stands at its strip's end, so it meets the lion at
+(271,683) instead of (320,683) and he is not driven out of the level in that
+scenario. Measured, not assumed — with the mirror turned off, this same build
+reproduces the old anchor word for word. The anchor is re-recorded with the
+law, not worked around.
+
+"after defeat crocodile should appears crown on the screen with first recovered
+part before start animation", then "crown should sow in center part of screen,
+and restored crown part should blinking". The level already writes all of it:
+its CROCODIL.MOV puts `GEN AC_SHOW_CROWN` on the FIRST row of its `[A_DEAD]`
+and `AC_XCHG_LEVEL` only on the last, and its `belka.des` lays `crown.seq` at
+(85,55) with the `crown=on` switch beside it — 146×90 on the 320×200 belt, so
+that authored place is centred at (158,100), the middle of the screen to
+within two px. Nothing draws that part and nothing spent that word before
+this; now each word raises `crown_parts`, and the art's own two frames (crown
+with a jewel, crown without) alternate at `CROWN_BLINK_TICKS` — 24 steps, four
+of the engine's 50 ms iterations, 0.2 s each way, an engine number because
+`crown.seq` carries no rows and no readable word gives a part a pace.
+ZARIA.01's belt names no crown part and draws none.
+
+"berlo should be collectable, it give additional chance when lion lost all
+lifes, after that should appears green titles with continuation ask, amount of
+berlo and option yes or no (similar behavior like esc button but)… if player
+press yes should start level again with 5 lives and lost berlo". This
+supersedes a census reading — `BERLO` at (1920,190) was decor on the strength
+of a measured answer in docs/research/lew-leon-internet.md, and that line in
+docs/roadmap/v0.3-0.9.md is struck. It is `ItemKind::Berlo` now: a pickup, a
+count on the run, never a slot item. When the counted lives reach zero and a
+scepter is held, the game stands its OWN `kontyn` screen from the screens
+bundle — its title, its `ctak`/`cnie`, its `x` mark, with the kept number
+composed through the bundle's `numbers` strip at that mark — and its keys and
+paces are the map's form's (0.4 s move, 0.2 s per step, 400 ms repeat hold).
+TAK spends one berlo and restarts at the level's own `start_lives`; NIE,
+Escape, or no berlo goes to the map, as before. A measured run is never asked.
+
+"on -no-creatures should also disapears models of creatures, currently texture
+still left in game": the switch took the animals out of the simulation and left
+their placements on screen, because the picture was asked from the placement
+list, not from the armed creatures. Both draw paths now ask the switch — the
+`--shot` path and the windowed frame path — and `crates/ll_game/tests/
+animals_off.rs` is rewritten to ask exactly that: the animals are out of the
+log and out of the picture, with a `zaria-02-animals-off` still added to
+scripts/recipes/zaria-02.sh.
+
 ## 2026-12-05 — a chain step the stair continues from gets a half-body of height
 
 "first and second branch should have little buffer of jump high" (first put as

@@ -383,7 +383,14 @@ A RHINO IS MEANT TO BE SEEN COMING. Its record is the only one with a tall, thin
 read literally it first notices a lion it is already hitting; its `accel=(180,0)` — the hardest-starting locomotion here (spiders and lizards write 100, seps 110, every one capped at the same 40 px/s)
 — was never asked for anything, because a lion walking at 180 px/s spends those 40 px in a fifth of a second while the horn comes out 1.2 s into its nine 400 ms rows. **ENGINE LAW**: a NOSOROG's
 sideways notice is floored at its own record's OTHER number, 150 px (`RHINO_NOTICE_PX`) — not an invented range but the one the record already claims, inside the range the level uses sideways (spiders
-100, the SEP2 on the terrace 200). A floor, not a replacement: more stays more, and `bounds=1680,1950` stands — it still never leaves its strip. The rest of the aggro census is the records as written:
+100, the SEP2 on the terrace 200). A floor, not a replacement: more stays more, and `bounds=1680,1950` stands — it still never leaves its strip. **THE FLOOR IS BOTH HALVES OF THE BOX, AND THE TWO
+RHINOS ARE ONE ANIMAL** (2026-12-05, the user at ZARIA.02: "rihno seems be inconsistent in context of attack moment with zaria 1 rihno"). ZARIA.02 writes its `NOSOROG` at (500,650) with `scope=60` —
+one number, so its vertical half repeats it — where ZARIA.01's at (1700,600) writes `scope=40,150`. Read literally the second rhino notices 60 px along its path, which is INSIDE its own ~80 px strike:
+it would be bitten before it ever noticed, which is what the report describes. What the two records DO spell alike is the animal — `accel=(180,0)`, the same cap, nine 400 ms attack rows with the horn at
+the same rows — and the notice box's height is what decides whether the animal CHASES, hence where it stands when the lion arrives. One floor, both axes, both levels; the level's own `bounds=` strips and
+energies stay different (340…700 at 80 against 1680…1950 at 60) because those are the placement's, not the animal's. The record this overrides is that `scope=60` line, named at
+`creatures::RHINO_NOTICE_PX` and pinned by `the_two_rhinos_of_the_two_levels_are_driven_by_one_law`, which builds both animals from their own bundles, asks them the same approach, and refuses if the two
+records ever start spelling their rhinos differently. The rest of the aggro census is the records as written:
 the lizards carry `scope=20`, SHORTER than their own ~50 px strike, so they never chase — territory, not hunters; the fish has no `scope=`, no attack rows, no bounds — its answer is its body, and
 there is no aggro to give it.
 
@@ -444,6 +451,13 @@ the head turns with the notice law and the body keeps its post, and the strike r
 `a_still_sentry_turns_to_the_lion_and_bites_from_its_own_rows` — the bite pinned to the record's rows, not the fallback window); the range in which that gesture is ASKED is the notice-range paragraph  every case that meets it: TUNGA2.12's twelve `ZWIERZ`-named
 above, which is what makes this shape answer the level's ground route rather than only what stands on top of it. One rule, every case that meets it: TUNGA2.12's twelve `ZWIERZ`-named
 snake sentries and SADES.06's `MEWA` at `scope=0` were props before this and are animals now, exactly as their records count them.
+
+A WALK TO THE END OF AN AUTHORED STRIP IS A TURN, NOT A STOP (2026-12-05, the user at the ZARIA.02 parrot: "parrot when rotating left and right stuck for moment"). The bounds rule turns the INTENT at
+the strip's edge, and the ordinary intent law then braked the body through zero and re-accelerated it — so a patroller spent about 150 of the ~240 ticks of its own crossing standing at an end, which is
+what read as stuck. `Creature::walk_the_authored_path` mirrors the velocity when the intent opposes the body: at the turn `vx = -vx`, capped as every speed is capped, and the authored acceleration is
+untouched everywhere else. The record gives `bounds=` and `accel=`; neither says the animal must come to a halt at the edge of the strip it was authored to walk, and a bird that stops in mid-air reads
+as a stalled machine rather than a patrol. Pinned by `a_patrol_turn_never_brakes_the_body_through_zero`: 1 800 ticks of one parrot's own strip, both ends reached (≥2 turns), and no tick after it is up
+to speed below half its authored cap — the same run answered ~150 slow ticks before this.
 
 A BLOW ANSWERS WITH THE REACTION THE RECORD NAMED FOR IT (2026-12-03, ZARIA.02). CROCODIL.MOV names two hurt states by the blow that raises them: `[A_DOSTAL_KOKOSEM]` raised by
 `A_DOSTAL_KOKOSEM(1)=K_GEN3`, `[A_DOSTAL_MIECZEM]` by `A_DOSTAL_MIECZEM(1)=K_GEN4`. The engine already tells those hits apart at its hit sites — a thrown body (`thrown.rs`), the blade and the
@@ -527,8 +541,7 @@ showing amount of lifes and seems not show coconuts, should works same as zaria-
 carries, and each level spells its digits its own way — ZARIA.01 `CYFRYD`/`CYFRY_M`, ZARIA.02 `LITT`/`LITM`, RAN.01 `litm`/`ikoko`/`crown` (§the belt in docs/asset-pipeline.md). Matching the
  literals was what made ZARIA.02's interface lose both counters: `present::hud_sprites` asked the two names ZARIA.01 writes, found no belt part, and drew nothing there while the energy meter and the
 item slot drew normally. The seam is a ROLE for every part the interface uses — the lives digits, the fruit digits, the meter, the slot frame — and a level's naming is its own; a part no role names
-stays undrawn, and a part that has no role has no caller: `hud_crown` is still asked by its own name because nothing draws it, and that is pinned so a future "crown in the corner" is a decision, not
-an accident. What a belt DOES once found is unchanged by this, and so is the fruit count's own condition — it draws when the slot holds a fruit, exactly as ZARIA.01's has all along, which is why the
+stays undrawn. What that rule used to leave out is the crown, and it no longer does — the crown has its role, `hud_crown`, and its ask is a word the level writes (§the crown below). What a belt DOES once found is unchanged by this, and so is the fruit count's own condition — it draws when the slot holds a fruit, exactly as ZARIA.01's has all along, which is why the
 report's second half ("seems not show coconuts") is the same missing part, not a second law. Pinned by `the_belt_of_the_level_that_names_its_digits_differently_draws_the_same_numbers`: ZARIA.02's
 belt is loaded from its own manifest and must draw the same 9 interface items ZARIA.01's does — on the unfixed tree it fails `left: 0, right: 1`. The picture itself is not pinned as a golden: the
 `--shot` anchors are rest-frame shots and the belt is drawn only in play, which is why every anchor hash held across this fix. **ENGINE LAW**: nine is the most the counter holds (`MAX_LIVES`), and a box offering a tenth life refuses it exactly as it refuses a
@@ -564,6 +577,37 @@ deflated half, past the right edge of a 640 px picture, at one speed whatever le
 when it ends the tune returns only because the player has it on, and every spent life plays the SAME tune over the SAME 151 rows — the holding always starts from the state's own rows. A measured run
 budgets the cut: step and script clocks keep moving while it plays, so a scenario crossing the pit again must budget one cut per crossing — four falls from (300,650) answer "the lion is down out of
 the level: 4 lives left" down to "1", and the world comes back with him at (300,650), energy whole.
+
+THE CROWN THE LEVEL ASKS FOR STANDS ON THE SCREEN, AND THE PART IT JUST WON FLASHES (2026-12-05, the user at ZARIA.02's ending: "after defeat crocodile should appears crown on the screen with first
+recovered part before start animation", and the same hour: "crown should sow in center part of screen, and restored crown part should blinking"). Two halves, and neither is this engine's invention.
+WHERE: ZARIA.02's `belka.des` lays `crown.seq` out at (85,55) and writes the switch `crown=on` beside it — a belt part the cook already carried and named and nothing drew. The art is 146×90 of the
+320×200 canvas the belt was authored for, so that place spans 85…231 across and 55…145 down, its centre (158,100) — the middle of the screen, within two px. No placement is invented here; the ask is
+answered by drawing the part at the place the record gives it, under the role `hud_crown`. WHICH PART, WHEN: the level's own word, on the level's own rows. Its CROCODIL.MOV writes `GEN AC_SHOW_CROWN`
+on the FIRST row of its `[A_DEAD]` and `GEN AC_XCHG_LEVEL` on its last, so the crown goes up with its first part BEFORE the dying art has run a row and the level ends after it — the order the report
+asked for is the order the record writes. Each such word raises `World::crown_parts` by one. WHAT: the art's own two frames, frame 1 the crown with a jewel set in it and frame 0 the crown with nothing
+set in it, so the first recovered part really is the first picture, and a count past the frames the sheet holds draws its last — the art is the ceiling and no crown art is added. THE FLASH is the two
+frames alternating at `present::CROWN_BLINK_TICKS` — 24 steps, four of the engine's own 50 ms iterations, so 0.2 s with the part and 0.2 s without. It is
+**ENGINE LAW** in that number and in nothing else: `crown.seq` carries no rows, so no readable word gives this part a pace, and the only blink clock this engine owns is the hurt body's 50 ms beat —
+whole, which reads as damage, so the part takes four of them. A level
+whose belt places no crown part draws none whatever its records ask — ZARIA.01's belt names none. Pinned by `the_crocodile_s_death_asks_its_words_at_their_own_rows` and
+`the_belt_draws_head_lives_then_the_slot_at_half_the_authored_share`, which asks all three states: no part won (nothing under any name, at no place), one part won (the crown with its jewel at
+(85,55)), and half a flash cycle on (the crown without it).
+
+A SCEPTER KEPT BUYS ONE MORE TRY, AND THE GAME ASKS ABOUT IT IN ITS OWN WORDS (2026-12-05, the user at ZARIA.02: "berlo should be collectable, it give additional chance when lion lost all lifes,
+after that should appears green titles with continuation ask, amount of berlo and option yes or no (similar behavior like esc button but)… if player press yes should start level again with 5 lives and
+lost berlo"). The record it overrides is a reading, not a line: `BERLO` at (1920,190) was census'd as decor on the strength of a measured answer in docs/research/lew-leon-internet.md, and that
+citation is what this replaces — the item is now `ItemKind::Berlo`, a pickup at its authored place, held as a count on the run, and never an item in the equipment slot (its art is a scepter on the
+ground, not a thing to hold: `the_scepter_a_level_places_is_a_pickable_and_never_a_slot`). Nothing else about the run changes while it is carried — the ask comes only when the counted lives reach zero,
+and a run that kept none ends exactly as it always did: at zero the count stops, says so in the log, and hands the run to the map.
+
+THE ASK IS THE SCREENS BUNDLE'S OWN `kontyn` RECORD, not a screen this engine wrote. The record names its title, its two options (`tak` and `nie`, spelled `ctak`/`cnie` by the bundle because they are
+that screen's) and an `x` mark; the count the ask shows is composed in — the run's kept number drawn through the bundle's own `numbers` strip, at the mark's right edge, because the mark is where the
+record says a number goes and the strip is the only digits the bundle carries. The green the report describes is that art's green: the ask is composed by `level_screens::continue_pages` from the same
+`ContinueAsk` read once per process (the game's ask, not a level's — never re-parsed, never re-uploaded) exactly as the map's pictures are. Its keys and its pace are the map's form's: left/right
+move the cursor 0.4 s, 0.2 s per step, holding a key waits 400 ms before it repeats, Space answers the highlighted option, Escape answers `nie`. TAK spends ONE berlo and starts the level again at the
+level's `start_lives` — five on ZARIA.02, the level's own number, not a word this engine chose; NIE, or Escape, or a run with no berlo, goes to the map. A measured run is never asked (§the
+determinism law in docs/testing-and-harness.md). Pinned by `the_continuation_ask_stands_where_its_record_puts_it`,
+`the_continuation_ask_shows_the_kept_count_where_its_own_art_places_it`, `a_run_that_kept_a_scepter_is_asked_and_may_go_on` and `a_run_that_answers_its_ask_on_nie_goes_to_the_map`.
 
 ## Crowns and checkpoints — one turn, one spot, one law
 

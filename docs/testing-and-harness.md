@@ -22,6 +22,25 @@ launch flag of `ll-game`, mirroring `Args` in `crates/ll_game/src/config.rs`.
 - **A `--script` run exits by itself**: the scenario's end plus a 2 s
   settle, counted in fixed-step ticks (240 of them). A parser error aborts
   the launch.
+- **A run bounded in steps walks on the measurement clock.** `--steps N`,
+  and a `--script` whose own length is its end, is bounded in *steps*, so
+  its frame loop feeds the fixed step a whole frame of ticks —
+  `MEASUREMENT_STEPS_PER_FRAME`, twenty of them — rather than the wall
+  clock's two. What such a run costs is then the machine's time and not
+  the scenario's: a measured minute is a second of wall clock (measured
+  2026-12-05, when the windowed suite turned out to be ninety per cent
+  simulated seconds: 88 s of `cargo test --workspace`, 71 s of it
+  step-bounded waiting). The batch moves nothing in the world: one
+  `--steps 1200` scenario gives byte-identical logs at 1, 2, 4, 8, 10 and
+  20 ticks a frame and on the wall clock (verified the same day;
+  `the_measurement_batch_moves_the_clock_and_not_the_world` holds it
+  in-unit, the golden anchors hold it at the process boundary). A played
+  run keeps the wall clock with its catch-up bound
+  (`MAX_STEPS_PER_FRAME`), and so does `--frames N` — that bound is the
+  window's, and a presented frame is the thing it measures. A title card,
+  a film or the map standing in front of *any* run keeps its real
+  seconds: those read the window's clock and no measurement flag
+  hastens them.
 - **One game at a time.** The windowed harness holds a GPU device and a
   display connection; two windowed runs at once make each other flaky —
   in the test suite this is the `GAME_RUN` mutex and the cross-process
@@ -57,6 +76,30 @@ where a scenario's end position is read.
   the window and GPU device tear down asynchronously behind the exit.
 - A scenario must terminate on its own (a step target), never on a wall
   clock, or its log and picture are not the same in every run.
+- **What a windowed scenario costs.** A step-bounded scenario costs the
+  machine's time (§The rules, the measurement clock) — tens of
+  milliseconds. A *flow* scenario — no step target, because its question
+  is the boot chain, the map, or a death-out — has no bound but the wall
+  clock, so its harness waits real seconds. Keep such a wait at the
+  shortest length that still answers the question, and say in the test
+  why that number is that number. Where a real-time wait is standing in
+  for a beat the engine owns (a title card's), move the beat with a
+  `--config` file instead of waiting for it: that is the same
+  `a_config_file_moves_the_law_it_names` law, dogfooded, and it is why
+  `the_last_life_brings_up_the_main_menu` does not spend the shipped four
+  seconds on a card it is not asking about.
+- **No parallel windowed runs, and nothing to win by parallelising.** The
+  windowed legs are serial *on purpose* (`GAME_RUN`, the lockfile, and
+  §the scope of the one-window guard below): twelve of
+  `opening_flow.rs` in parallel threads still cost one window at a time,
+  so their 41 s is real-time flow, not queueing. Concurrency is not where
+  the suite's time was; the measurement clock is. Unit tests, on the
+  other hand, already run on parallel threads inside one binary — 431 of
+  `ll_game`'s in ~3 s at 32 threads against ~5 s at one — which is why no
+  unit test may move shared process state: several of them call
+  `std::env::set_current_dir` to the workspace root, the same value, so
+  they agree; a test that set it anywhere else would race every other
+  test in that binary and show up as an unexplained red.
 - What framed runs may be compared: the step-counted log lines, with the
   framing lines off — never windowed end-pictures, which ride the
   wall-clock frame clock (that is why the goldens hash only the
@@ -197,6 +240,18 @@ writes a test's own output onto the harness's `test <name> …` line, so
 - Test function names are citable API: docs, code comments and
   JOURNAL entries quote them. A rename is a `docs`+`test` commit that
   fixes every citation of the old name too.
+- **An `#[ignore]` is either a probe door or a debt.** The ignored tests
+  in `crates/ll_game/src/gadgets/tests/probes.rs` are the probe door: a
+  probe answers "what is the number today", so it prints and cannot fail,
+  and the pins beside it are what refuse when the number moves — its
+  module header names the door and the pins. Such a test is `#[ignore]`d
+  so a normal run does not read as a printout, and the door must stay
+  open: a probe that panics is a broken probe, and the suite will not say
+  so. Ask it: `cargo test -q -p ll_game --lib gadgets::tests::probes --
+  --ignored --nocapture` (asked 2026-12-05: all seven run green in
+  0.02 s — every ignored test in this repository is under that one
+  header). An `#[ignore]` with no such header is a test that stopped
+  being run: fix it or delete it, do not leave it.
 
 ## Running a scenario
 
@@ -471,8 +526,8 @@ and the run's exit condition (`done`) — lives in
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `--frames N` | — | Exit after N presented frames. A wall-clock bound — the presented frames come from the window — not a simulation pin. A bounded run stays bounded: it walks its own chain and exits, never opening a menu that outlives its bound. |
-| `--steps N` | — | Exit after exactly N physics steps of the fixed 120 Hz step. The one that pins the simulation; wins over a `--script`'s own end and is the step the run stops on. |
+| `--frames N` | — | Exit after N presented frames. A wall-clock bound — the presented frames come from the window — not a simulation pin, and the one measurement that keeps the wall clock of the frame loop (§The rules). A bounded run stays bounded: it walks its own chain and exits, never opening a menu that outlives its bound. |
+| `--steps N` | — | Exit after exactly N physics steps of the fixed 120 Hz step. The one that pins the simulation; wins over a `--script`'s own end and is the step the run stops on. Fed the measurement clock, so it costs the machine's time and not the scenario's (§The rules). |
 | `--shot PATH` | — | Render one full-world still (every layer, every placed object at its rest frame, the lion at spawn) to a PNG and exit — no window. With a windowed run it saves the final frame; with `--window` that is the WHOLE window, margin included. Answers with `wrote <path>/<width>`. |
 | `--sim S` | `0.0` | With `--shot`: advance the creature simulation S seconds on the fixed step before capturing — movement, terrain landing and bounds checked headless. |
 

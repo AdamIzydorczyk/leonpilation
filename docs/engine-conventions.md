@@ -473,7 +473,13 @@ law, in [gameplay mechanics](gameplay-mechanics.md).
 This is the engine's determinism law, written once here; every other doc points at it. Physics
 AND the row playback run on a fixed 120 Hz step with a render-frame accumulator (clamped
 substeps); only the FRAME loop runs on the window's clock, and the two are kept apart on purpose,
-so the feel — and the picture — is the same at any frame rate. Ground is the cooked polylines as
+so the feel — and the picture — is the same at any frame rate. A run whose END is counted in
+steps takes the further step: there the frame loop does not pace the simulation at all, it is
+handed a whole frame of ticks (`MEASUREMENT_STEPS_PER_FRAME`, against the played run's
+`MAX_STEPS_PER_FRAME`). That is safe only because the batch is not the world — one scenario,
+byte-identical logs at 1, 2, 4, 8, 10 and 20 ticks a frame and on the wall clock (verified
+2026-12-05) — and the law, the door and the cost are stated once in
+[testing and harness](testing-and-harness.md). Ground is the cooked polylines as
 one-way swept surfaces; the tuned jump-feel constants are still game law in
 [gameplay mechanics](gameplay-mechanics.md) — as DEFAULTS now: each stays in the module
 that owns it, and one ordered door (`crates/ll_game/src/tunables.rs`: code <
