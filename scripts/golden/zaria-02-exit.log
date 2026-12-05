@@ -14,27 +14,28 @@ the crocodil hits the lion for 25 at (1991,691): energy 75
 machete attacks (Ground): 2 blows, this one 108 ticks, strike open at ticks [(45, 99)]
 the lion's blow lands on the crocodil at (1969,691): life 200 -> 165
 the key answers with blow 2 of 2 of the same attack, not a new one
-the key chains blow 3 — cycling the 2 its own rows write, from the first again
 the lion's blow lands on the crocodil at (1965,691): life 165 -> 130
+the key chains blow 3 — cycling the 2 its own rows write, from the first again
 the key chains blow 4 — cycling the 2 its own rows write, from the first again
+the crocodil hits the lion for 25 at (1965,691): energy 50
+machete attacks (Ground): 2 blows, this one 108 ticks, strike open at ticks [(45, 99)]
+the key answers with blow 2 of 2 of the same attack, not a new one
+the key chains blow 3 — cycling the 2 its own rows write, from the first again
+the key chains blow 4 — cycling the 2 its own rows write, from the first again
+the lion's blow lands on the crocodil at (1901,690): life 130 -> 95
 the key chains blow 5 — cycling the 2 its own rows write, from the first again
 the key chains blow 6 — cycling the 2 its own rows write, from the first again
-the lion's blow lands on the crocodil at (1965,691): life 130 -> 95
+the lion's blow lands on the crocodil at (1898,690): life 95 -> 60
 the key chains blow 7 — cycling the 2 its own rows write, from the first again
-the key chains blow 8 — cycling the 2 its own rows write, from the first again
-the lion's blow lands on the crocodil at (1965,691): life 95 -> 60
-the key chains blow 9 — cycling the 2 its own rows write, from the first again
-the key chains blow 10 — cycling the 2 its own rows write, from the first again
-the key chains blow 11 — cycling the 2 its own rows write, from the first again
-the lion's blow lands on the crocodil at (1965,691): life 60 -> 25
-the key chains blow 12 — cycling the 2 its own rows write, from the first again
-the key chains blow 13 — cycling the 2 its own rows write, from the first again
-the lion's blow lands on the crocodil at (1965,691): life 25 -> -10, it dies
+the crocodil hits the lion for 25 at (1898,690): energy 25
+machete attacks (Ground): 2 blows, this one 108 ticks, strike open at ticks [(45, 99)]
+the key answers with blow 2 of 2 of the same attack, not a new one
+the key chains blow 3 — cycling the 2 its own rows write, from the first again
+the lion's blow lands on the crocodil at (1847,689): life 60 -> 25
+the key chains blow 4 — cycling the 2 its own rows write, from the first again
+the key chains blow 5 — cycling the 2 its own rows write, from the first again
+the lion's blow lands on the crocodil at (1844,689): life 25 -> -10, it dies
 the crocodil's own death rows write AC_SHOW_CROWN: the crown appears on the screen, part 1 of the run's crown
-the key chains blow 14 — cycling the 2 its own rows write, from the first again
-the key chains blow 15 — cycling the 2 its own rows write, from the first again
-the key chains blow 16 — cycling the 2 its own rows write, from the first again
-the key chains blow 17 — cycling the 2 its own rows write, from the first again
-the key chains blow 18 — cycling the 2 its own rows write, from the first again
+the key chains blow 6 — cycling the 2 its own rows write, from the first again
 the lion has beaten the level's last crocodil: its own death's rows write AC_XCHG_LEVEL — the level's word to change the level
 the level's end has played: the game lets go of the window

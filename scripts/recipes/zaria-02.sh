@@ -13,7 +13,11 @@
 # ZARIA.02) — a measured run lets go of the window at that word. The
 # route presses the tool key in short chained blows; six land and the
 # lion wears no life doing it, the record's 200-energy boss taken at
-# the blade's own law.
+# the blade's own law — and the boss ANSWERS inside that fight: its own
+# bites land and take the level's 100 of energy down to 25, and it
+# walks its strip while it answers (the anchor's x moves with it). That
+# half is the 2026-12-05 fight law: the reel a body is in is its own,
+# and so is the gesture (creatures::hit_by_lion).
 cook_level="ZARIA.02"
 needs_bundle=1
 log_routes=(
