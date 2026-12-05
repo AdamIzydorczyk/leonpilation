@@ -56,6 +56,15 @@ const BLINK_TICKS: u64 = (lion::ENGINE_ITERATION / PHYS_DT) as u64;
 /// second clock.
 const CROWN_BLINK_TICKS: u64 = 4 * BLINK_TICKS;
 
+/// The screen the belt and the level's screens were authored for: 320×200.
+/// Every belt part's position and every screen canvas is written in these
+/// pixels (`place` below keeps them at their authored distance from the
+/// screen's edges), and a picture that belongs to the whole screen — the
+/// won crown — is centred in them. Registered as an exception in the
+/// engine-constant census: it is the records' canvas, not a knob.
+const SCREEN_W: f32 = 320.0;
+const SCREEN_H: f32 = 200.0;
+
 /// Render of a placed level object at one animation frame, faithful to
 /// the original blitter: the frame is drawn at `pos` minus its own
 /// SOURCE anchor (0,0 when it has none — raw bitmaps land top-left),
@@ -530,8 +539,6 @@ pub(crate) fn hud_sprites(
     hud_scale: f32,
 ) -> Vec<Sprite> {
     let (energy, lives, crown_parts, phys_steps) = (read.energy, read.lives, read.crown_parts, read.phys_steps);
-    const SCREEN_W: f32 = 320.0;
-    const SCREEN_H: f32 = 200.0;
     // `hud_scale` is the belt's share of the 320-px screen it was
     // authored for — the default, and the user story behind it
     // ("hud is too big in current resolution, should be scaled down",
@@ -621,11 +628,22 @@ pub(crate) fn hud_sprites(
     // in center part of screen, and restored crown part should blinking").
     // The part is not this engine's invention: ZARIA.02's belt lays
     // `crown.seq` out at (85,55) and writes the switch `crown=on` beside
-    // it (`ll_format::des`, kept named in docs/asset-pipeline.md §Belt),
-    // and that place IS the middle of the screen the belt was authored
-    // for: the art is 146×90 of the 320×200 canvas, so (85,55) spans
-    // 85…231 across and 55…145 down — its centre at (158,100), the
-    // canvas' own middle at (160,100). No placement is invented here.
+    // it (`ll_format::des`, kept named in docs/asset-pipeline.md §Belt).
+    // WHAT THAT PLACE IS, AND WHY THIS ONE DRAWS ELSEWHERE: the belt is a
+    // strip hugged to the screen's bottom corners — `place()` keeps every
+    // belt part at its authored distance from the bottom edge and the near
+    // side — so (85,55) is a lower-left place, and the first version of
+    // this drew the crown there. The user asked twice ("crown should sow
+    // in center part of screen", then, at the picture: "crown after kill
+    // crocodile should appears in the center of screen not in the left
+    // down corner"), so the record's belt placement is what this overrides,
+    // named here and in docs/gameplay-mechanics.md: the crown's own role
+    // and art are the record's, its PLACE is the middle of the view.
+    // It is drawn at the canvas' own scale (`view_w / SCREEN_W`), the size
+    // the art holds in the 320×200 canvas the records write in — not at
+    // the belt's share `s`: this is one picture about the whole level, not
+    // a widget of the belt, and the belt's share has its own law
+    // (`a_launch_hud_scale_scales_the_belt`).
     // Its crocodile writes `GEN AC_SHOW_CROWN` on the FIRST row of its
     // `[A_DEAD]` — the level asking for its crown before its dying art
     // has run a row, and its own ending (`AC_XCHG_LEVEL`) only on the
@@ -642,6 +660,7 @@ pub(crate) fn hud_sprites(
         && crown_parts > 0
         && let Some(sheet) = level.manifest.sheets.iter().find(|s| s.name == p.sheet)
         && !sheet.frames.is_empty()
+        && let Some(&tex) = level.sheets.get(&p.sheet)
     {
         let parts = (crown_parts as usize).min(sheet.frames.len() - 1);
         // THE PART THAT WAS JUST WON IS THE PART THAT FLASHES: the two
@@ -650,8 +669,17 @@ pub(crate) fn hud_sprites(
         // `CROWN_BLINK_TICKS`. Crown art with a single frame has nothing
         // to alternate and draws as it is.
         let blink = phys_steps % (2 * CROWN_BLINK_TICKS) >= CROWN_BLINK_TICKS;
-        let frame = if blink { parts.saturating_sub(1) } else { parts };
-        out.extend(frame_sprite(&p.sheet, frame, 0.0, p.x, p.y));
+        let frame = &sheet.frames[if blink { parts.saturating_sub(1) } else { parts }];
+        // The middle of what the player sees, at the canvas' own scale —
+        // see the block above for why this is not `place(p.x, p.y)`.
+        let vs = cam.view_w / SCREEN_W;
+        let (w, h) = (frame.w as f32 * vs, frame.h as f32 * vs);
+        out.push(Sprite {
+            tex,
+            src: [frame.x, frame.y, frame.w, frame.h],
+            dst: [cam.left + (cam.view_w - w) / 2.0, cam.top + (cam.view_h - h) / 2.0, w, h],
+            mode: SpriteMode::Normal,
+        });
     }
 
     // Bottom-right: ONE slot state at a time, as the reference
@@ -2103,6 +2131,23 @@ mod tests {
         let level = assets::load(&mut renderer, &dir).expect("the cooked bundle loads");
         Some((renderer, level))
     }
+    /// The belt's own placement math, for the tests that ask where a part
+    /// stands: the same hug to the screen's bottom corners `hud_sprites`
+    /// runs, at a launch's share of the 320×200 canvas. A test that
+    /// expects a part somewhere ELSE — the won crown stands in the
+    /// middle — says what the record's place was by this, and names the
+    /// ask that overrode it.
+    fn belt_place(cam: &FollowCam, hud_scale: f32) -> impl Fn(i32, i32) -> (f32, f32) {
+        let s = cam.view_w / SCREEN_W * hud_scale;
+        move |x: i32, y: i32| {
+            let sx = if (x as f32) < SCREEN_W / 2.0 {
+                cam.left + x as f32 * s
+            } else {
+                cam.left + cam.view_w - (SCREEN_W - x as f32) * s
+            };
+            (sx, cam.top + cam.view_h - (SCREEN_H - y as f32) * s)
+        }
+    }
     /// The belt law as a list (P0 characterization for the present
     /// module): the head first, then the lives digits, the corner slot
     /// LAST — later = on top is list position, so everything authored
@@ -2202,9 +2247,9 @@ mod tests {
     /// ten-glyph strips). The roles are the level-constant law, so the
     /// lives number and the fruit count draw here exactly as they do
     /// there — one digit per frame at the authored place — from the
-    /// art this level carries. The belt's crown part is the one part this
-    /// level alone places: it draws only once a level word has won a part
-    /// (see the crown block below), and never at all with none won.
+    /// art this level carries. The belt's crown part — the one part this
+    /// level alone places — is another law and another test,
+    /// `the_crown_a_level_word_wins_stands_in_the_middle_and_blinks`.
     #[test]
     fn the_belt_of_the_level_that_names_its_digits_differently_draws_the_same_numbers() {
         let Some((_device, level)) = belt_bundle_at("zaria-02") else {
@@ -2265,49 +2310,84 @@ mod tests {
             2,
             "the count is the zero-padded pair over the bowl, as on zaria-01"
         );
-        if let Some(crown) = level.manifest.sheets.iter().find(|sh| sh.name == "hud_crown") {
-            let c = &crown.frames[0];
-            assert!(
-                sprites.iter().chain(with_fruit.iter()).all(|sp| sp.src != [c.x, c.y, c.w, c.h]),
-                "no part won: this belt's crown draws under no name and at no place"
-            );
-            // ONE PART WON — the level's `GEN AC_SHOW_CROWN` asked it, so
-            // the crown appears at the authored (85,55) WITH that part set
-            // in it: the second frame of `crown.seq` is the crown with a
-            // jewel, the first is the crown with nothing in it, and the
-            // first is what no code draws. (Asked 2026-12-05: "after
-            // defeat crocodile should appears crown on the screen with
-            // first recovered part".)
-            let won = hud_sprites(
+    }
+
+    /// THE CROWN A LEVEL WORD WINS — where it stands and how it
+    /// flashes. ZARIA.02's crocodile writes `GEN AC_SHOW_CROWN` on the
+    /// FIRST row of its `[A_DEAD]` and its `belka.des` lays `crown.seq`
+    /// out beside the `crown=on` switch, so the part, the moment and the
+    /// art are the level's (asked 2026-12-05: "after defeat crocodile
+    /// should appears crown on the screen with first recovered part").
+    /// THE PLACE IS NOT THAT PLACE. A belt is a strip hugged to the
+    /// screen's bottom corners, so the record's (85,55) is a lower-left
+    /// spot, and the same hour's ask — "crown should sow in center part
+    /// of screen", then at the picture: "crown after kill crocodile
+    /// should appears in the center of screen not in the left down
+    /// corner" — is what moves it to the middle of the view, at the
+    /// canvas' own scale. The record's place is read back below and
+    /// asserted to be somewhere else: an override is named, not hidden.
+    #[test]
+    fn the_crown_a_level_word_wins_stands_in_the_middle_and_blinks() {
+        let Some((_device, level)) = belt_bundle_at("zaria-02") else {
+            eprintln!("skip: no GPU adapter for the belt art");
+            return;
+        };
+        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
+        let placed = |name: &str| level.manifest.hud.iter().find(|h| h.sheet == name);
+        let at = belt_place(&cam, config::DEFAULT_HUD_SCALE);
+        let inv = Inventory::starting();
+        let crown =
+            level.manifest.sheets.iter().find(|sh| sh.name == "hud_crown").expect("this belt lays its crown out");
+        let (bare, part) = (&crown.frames[0], &crown.frames[1]);
+        let (bare_src, part_src) = ([bare.x, bare.y, bare.w, bare.h], [part.x, part.y, part.w, part.h]);
+        let reads = |parts: u32, steps: u64| {
+            hud_sprites(
                 &inv,
                 &level,
                 &cam,
-                &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 1, phys_steps: 0 },
+                &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: parts, phys_steps: steps },
                 config::DEFAULT_HUD_SCALE,
-            );
-            let part = &crown.frames[1];
-            let drawn: Vec<&Sprite> = won.iter().filter(|sp| sp.src == [part.x, part.y, part.w, part.h]).collect();
-            assert_eq!(drawn.len(), 1, "the crown draws exactly once, with its first part");
-            let crown_place = placed("hud_crown").expect("this belt lays its crown out");
-            let (cx, cy) = at(crown_place.x, crown_place.y);
-            assert_eq!((drawn[0].dst[0], drawn[0].dst[1]), (cx, cy), "at the place this level's own belt lays it out");
-            // AND THE PART FLASHES. Half of the blink cycle on, the same
-            // crown draws the frame without it — the two pictures the art
-            // holds, alternating, never both at once. ("restored crown
-            // part should blinking", same hour.)
-            let flashed = hud_sprites(
-                &inv,
-                &level,
-                &cam,
-                &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 1, phys_steps: CROWN_BLINK_TICKS },
-                config::DEFAULT_HUD_SCALE,
-            );
-            let bare = &crown.frames[0];
-            let now: Vec<&Sprite> = flashed.iter().filter(|sp| sp.src == [bare.x, bare.y, bare.w, bare.h]).collect();
-            assert_eq!(now.len(), 1, "half a cycle on: the crown draws without the part");
-            assert_eq!(now[0].dst, drawn[0].dst, "in the same place, the same size");
-            assert!(flashed.iter().all(|sp| sp.src != [part.x, part.y, part.w, part.h]), "never both frames at once");
-        }
+            )
+        };
+        // NOTHING WON, NOTHING DRAWN: with no level word spent the crown
+        // is not part of the belt at all.
+        let none = reads(0, 0);
+        assert!(none.iter().all(|sp| sp.src != bare_src), "no part won: the crown draws under no name and at no place");
+        // ONE PART WON — the crown appears WITH that part set in it: the
+        // second frame of `crown.seq` is the crown with a jewel, the
+        // first is the crown with nothing in it, and the first is what no
+        // code draws on its own.
+        let won = reads(1, 0);
+        let drawn: Vec<&Sprite> = won.iter().filter(|sp| sp.src == part_src).collect();
+        assert_eq!(drawn.len(), 1, "the crown draws exactly once, with its first part");
+        // AND IT STANDS IN THE MIDDLE OF THE SCREEN: the centre of the
+        // view, at the size the art holds in the 320x200 canvas the
+        // records write in — not at the belt's share of it.
+        let vs = cam.view_w / SCREEN_W;
+        let (w, h) = (part.w as f32 * vs, part.h as f32 * vs);
+        let (dx, dy) = (drawn[0].dst[0], drawn[0].dst[1]);
+        assert!(
+            (dx - (cam.left + (cam.view_w - w) / 2.0)).abs() < 0.01
+                && (dy - (cam.top + (cam.view_h - h) / 2.0)).abs() < 0.01,
+            "the crown's centre is the view's centre: drawn at ({dx},{dy}) size {w}x{h} in a {}x{} view",
+            cam.view_w,
+            cam.view_h
+        );
+        let belt = placed("hud_crown").expect("this belt lays its crown out");
+        let (bx, by) = at(belt.x, belt.y);
+        assert!(
+            dx != bx || dy != by,
+            "the belt's own place ({bx},{by}) is not where it stands — the ask overrode it, and that is said here, not hidden"
+        );
+        // AND THE PART THAT WAS JUST WON FLASHES: half of the blink cycle
+        // on, the same crown draws the frame without it — the two
+        // pictures the art holds, alternating, never both at once.
+        // ("restored crown part should blinking", same hour.)
+        let flashed = reads(1, CROWN_BLINK_TICKS);
+        let now: Vec<&Sprite> = flashed.iter().filter(|sp| sp.src == bare_src).collect();
+        assert_eq!(now.len(), 1, "half a cycle on: the crown draws without the part");
+        assert_eq!(now[0].dst, drawn[0].dst, "in the same place, the same size");
+        assert!(flashed.iter().all(|sp| sp.src != part_src), "never both frames at once");
     }
 
     /// The launch's `hud_scale` IS the belt's share of the screen:

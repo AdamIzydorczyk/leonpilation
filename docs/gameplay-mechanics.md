@@ -580,18 +580,23 @@ the level: 4 lives left" down to "1", and the world comes back with him at (300,
 
 THE CROWN THE LEVEL ASKS FOR STANDS ON THE SCREEN, AND THE PART IT JUST WON FLASHES (2026-12-05, the user at ZARIA.02's ending: "after defeat crocodile should appears crown on the screen with first
 recovered part before start animation", and the same hour: "crown should sow in center part of screen, and restored crown part should blinking"). Two halves, and neither is this engine's invention.
-WHERE: ZARIA.02's `belka.des` lays `crown.seq` out at (85,55) and writes the switch `crown=on` beside it — a belt part the cook already carried and named and nothing drew. The art is 146×90 of the
-320×200 canvas the belt was authored for, so that place spans 85…231 across and 55…145 down, its centre (158,100) — the middle of the screen, within two px. No placement is invented here; the ask is
-answered by drawing the part at the place the record gives it, under the role `hud_crown`. WHICH PART, WHEN: the level's own word, on the level's own rows. Its CROCODIL.MOV writes `GEN AC_SHOW_CROWN`
+WHERE — AND WHERE NOT: ZARIA.02's `belka.des` lays `crown.seq` out at (85,55) and writes the switch `crown=on` beside it — a belt part the cook already carried and named and nothing drew. **THE
+PLACE THE RECORD GIVES IT IS NOT WHERE IT STANDS, AND THAT IS AN OVERRIDE, NAMED HERE.** A belt is a strip hugged to the screen's bottom corners — every part keeps its authored distance from the
+bottom edge and the near side, which is what makes it a belt at any window size — so (85,55) of the 320×200 canvas is a lower-left place, and the first answer drew it there. The user asked twice
+("crown should sow in center part of screen", then at the picture: "crown after kill crocodile should appears in the center of screen not in the left down corner"), so the crown stands at the middle of
+the view. What stays the record's is the role (`hud_crown`), the art, the part and the moment; what the ask owns is the place, and the place alone: it is drawn at the canvas' own share
+(`view_w / 320`), the size the art holds in the records' canvas, and not at the belt's `hud_scale` share — this is one picture about the whole level, not a widget of the belt (§the belt's share, and
+`a_launch_hud_scale_scales_the_belt`, are untouched). WHICH PART, WHEN: the level's own word, on the level's own rows. Its CROCODIL.MOV writes `GEN AC_SHOW_CROWN`
 on the FIRST row of its `[A_DEAD]` and `GEN AC_XCHG_LEVEL` on its last, so the crown goes up with its first part BEFORE the dying art has run a row and the level ends after it — the order the report
 asked for is the order the record writes. Each such word raises `World::crown_parts` by one. WHAT: the art's own two frames, frame 1 the crown with a jewel set in it and frame 0 the crown with nothing
 set in it, so the first recovered part really is the first picture, and a count past the frames the sheet holds draws its last — the art is the ceiling and no crown art is added. THE FLASH is the two
 frames alternating at `present::CROWN_BLINK_TICKS` — 24 steps, four of the engine's own 50 ms iterations, so 0.2 s with the part and 0.2 s without. It is
 **ENGINE LAW** in that number and in nothing else: `crown.seq` carries no rows, so no readable word gives this part a pace, and the only blink clock this engine owns is the hurt body's 50 ms beat —
 whole, which reads as damage, so the part takes four of them. A level
-whose belt places no crown part draws none whatever its records ask — ZARIA.01's belt names none. Pinned by `the_crocodile_s_death_asks_its_words_at_their_own_rows` and
-`the_belt_draws_head_lives_then_the_slot_at_half_the_authored_share`, which asks all three states: no part won (nothing under any name, at no place), one part won (the crown with its jewel at
-(85,55)), and half a flash cycle on (the crown without it).
+whose belt places no crown part draws none whatever its records ask — ZARIA.01's belt names none. Pinned by `the_crocodile_s_death_asks_its_words_at_their_own_rows` for the word and its rows, and by
+`the_crown_a_level_word_wins_stands_in_the_middle_and_blinks` for the picture, which asks all four states: no part won (nothing under any name, at no place), one part won (the crown with its jewel, at
+the view's centre), that place is NOT the belt's (85,55) — read back through the belt's own placement math and named in the failure message — and half a flash cycle on (the same place and size, the
+crown without it, never both frames at once).
 
 A SCEPTER KEPT BUYS ONE MORE TRY, AND THE GAME ASKS ABOUT IT IN ITS OWN WORDS (2026-12-05, the user at ZARIA.02: "berlo should be collectable, it give additional chance when lion lost all lifes,
 after that should appears green titles with continuation ask, amount of berlo and option yes or no (similar behavior like esc button but)… if player press yes should start level again with 5 lives and
