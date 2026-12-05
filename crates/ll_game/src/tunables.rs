@@ -346,6 +346,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ),
     ("rows.TIME_FEED_SCALE", "the row-ms unit the cooked records are written in — a format law"),
     ("rows.ROW_MS_IN_S", "row-ms per second derived from that unit"),
+    (
+        "terrain.CLAIM_TOL",
+        "an alias of `lion::STEP_TOL`: how close a surface laid during play must stand to the level's ground to claim that place — one step, not a second knob",
+    ),
     ("config.DEFAULT_WINDOW", "already a launch knob (--window, the launch file)"),
     ("config.DEFAULT_ZOOM", "already a launch knob (--zoom, the launch file)"),
     ("config.DEFAULT_HUD_SCALE", "already a launch knob (the launch file)"),

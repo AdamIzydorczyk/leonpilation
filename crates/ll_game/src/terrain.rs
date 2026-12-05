@@ -16,6 +16,12 @@ pub struct Segment {
     pub y1: f32,
     pub x2: f32,
     pub y2: f32,
+    /// Whether this surface was put down DURING play rather than written
+    /// by the level at load: a boulder's top, a grown plant's authored
+    /// `collide` line. The distinction is asked once, by
+    /// [`Terrain::claims_at`], inside [`Terrain::support`] — the walking
+    /// query. A falling body is still answered by [`Terrain::surface_below`].
+    pub laid: bool,
 }
 
 impl Segment {
@@ -65,7 +71,7 @@ impl Terrain {
                 if y1 > world_h && y2 > world_h {
                     continue;
                 }
-                segs.push(Segment { x1, y1, x2, y2 });
+                segs.push(Segment { x1, y1, x2, y2, laid: false });
             }
         }
         Self { segs, walls: Vec::new() }
@@ -74,17 +80,51 @@ impl Terrain {
     /// Ground that appears during play: the top of a boulder that has
     /// come to rest is a real platform (its `A_STAND` state is
     /// authored `SOLID`), the same one-way surface as an authored
-    /// palm crown.
+    /// palm crown, and a grown plant lays its own authored `collide`
+    /// line. Such a surface CLAIMS the place it stands in — see
+    /// [`Terrain::claimed_at`].
     pub fn add_platforms(&mut self, polys: &[Vec<Point>]) {
         for poly in polys {
             for w in poly.windows(2) {
                 let (x1, y1) = (w[0].x as f32, w[0].y as f32);
                 let (x2, y2) = (w[1].x as f32, w[1].y as f32);
                 if x1 != x2 {
-                    self.segs.push(Segment { x1, y1, x2, y2 });
+                    self.segs.push(Segment { x1, y1, x2, y2, laid: true });
                 }
             }
         }
+    }
+
+    /// A surface put down during play is the ground a body STANDS ON at
+    /// its own place: where it crosses the level's authored ground
+    /// within one walking step of it, the laid line answers the walking
+    /// query, not the older one. A FALLING body still lands on the
+    /// first surface it meets — [`Terrain::surface_below`] is untouched,
+    /// one-way surfaces stay passable from above.
+    ///
+    /// ENGINE LAW, and the tolerance is the engine's own step
+    /// (`lion::STEP_TOL` — the same 12 px that keeps feet attached
+    /// while walking, so no new height is invented). The records read
+    /// and overruled are both the level's: ZARIA.02 lays its first
+    /// `JBRANCH` at (1308,575) UNDER the walkway the level draws at
+    /// `(1294,569)-(1361,569)`, 6 px below it, and its third at
+    /// (1138,275) 3-8 px below the top path `(859,283)…(1145,269)` the
+    /// rope chain lands a lion on. Asked as authored-only, the player
+    /// pours those two plants and still walks the level's ground over
+    /// them, so they hold nothing and spring nothing — "only second
+    /// branch is solid after grown and keep lion" (the user,
+    /// 2026-12-05: the second branch hangs over open air, the only one
+    /// whose ground he could ever reach). The ground the player grew IS
+    /// the ground at that place, which is what the pour is for.
+    const CLAIM_TOL: f32 = 12.0;
+
+    fn claims_at(&self, x: f32, y: f32) -> Option<(usize, f32)> {
+        self.segs
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| s.laid)
+            .filter_map(|(i, s)| s.y_at(x).filter(|ly| (ly - y).abs() <= Self::CLAIM_TOL).map(|ly| (i, ly)))
+            .min_by(|a, b| (a.1 - y).total_cmp(&(b.1 - y)))
     }
 
     /// The walls that stand in a body's way: the level's own records,
@@ -183,11 +223,20 @@ impl Terrain {
     /// This is the walking query: while walking, the feet stay attached to
     /// a surface within step tolerance (slope follow + small ledges).
     pub fn support(&self, x: f32, foot_y: f32, tol: f32) -> Option<(usize, f32)> {
-        self.segs
+        let authored = self
+            .segs
             .iter()
             .enumerate()
             .filter_map(|(i, s)| s.y_at(x).filter(|y| (y - foot_y).abs() <= tol).map(|y| (i, y)))
-            .min_by(|a, b| (a.1 - foot_y).abs().total_cmp(&(b.1 - foot_y).abs()))
+            .min_by(|a, b| (a.1 - foot_y).abs().total_cmp(&(b.1 - foot_y).abs()));
+        match authored {
+            // A surface laid during play claims the place it stands in
+            // (§`claims_at`): the walking query is asked by a body that
+            // is standing, and where the player's grown plant crosses
+            // the level's ground within a step, his is the ground.
+            Some((_, y)) => self.claims_at(x, y).or(authored),
+            None => None,
+        }
     }
 }
 
@@ -321,5 +370,32 @@ mod tests {
     fn vertical_segments_are_skipped() {
         let t = Terrain::from_polylines(&[vec![pt(10, 10), pt(10, 100)]], 700.0);
         assert!(t.support(10.0, 50.0, 100.0).is_none());
+    }
+
+    /// ZARIA.02's shape of the ask: the level's walkway at y=569 and a
+    /// `JBRANCH` line laid 6 px below it. A standing body is answered by
+    /// the ground the player grew (that is what the pour is for); a
+    /// falling body still meets the level's own surface first, because
+    /// one-way surfaces pass a fall through — the landing law is the
+    /// plant's own `A_JUMP` ask, not a hidden floor under the walkway.
+    #[test]
+    fn a_laid_surface_claims_the_place_it_stands_in_for_a_walking_body() {
+        let mut t = Terrain::from_polylines(&[vec![pt(1294, 569), pt(1361, 569)]], 700.0);
+        t.add_platforms(&[vec![pt(1308, 575), pt(1353, 574), pt(1413, 605)]]);
+        let (_, y) = t.support(1330.0, 569.0, crate::lion::STEP_TOL).expect("the walkway answers");
+        assert!((y - 574.51).abs() < 0.05, "walking there, his line is the ground");
+        let (id, _) = t.surface_below(1330.0, 500.0, 600.0).expect("a fall is caught");
+        assert!(!t.segs[id].laid, "a fall still meets the level's own surface first");
+        // Beyond the walkway's end only the laid line crosses the column.
+        // Beyond the walkway's end only the laid line crosses the column:
+        // its slope, (1353,574)→(1413,605), at x=1380 is y=587.95.
+        let got = t.support(1380.0, 585.0, crate::lion::STEP_TOL).expect("his line continues");
+        assert!((got.1 - 587.95).abs() < 0.05, "the laid slope at x=1380 is y=587.95, got {got:?}");
+        // A laid surface farther than a step below asks nothing: the
+        // claim is the step, not a general preference for new ground.
+        let mut far = Terrain::from_polylines(&[vec![pt(1294, 569), pt(1361, 569)]], 700.0);
+        far.add_platforms(&[vec![pt(1308, 590), pt(1413, 590)]]);
+        let (_, y) = far.support(1330.0, 569.0, crate::lion::STEP_TOL).expect("the walkway answers");
+        assert_eq!(y, 569.0, "21 px below is not its place");
     }
 }

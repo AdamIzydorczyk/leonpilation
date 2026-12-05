@@ -829,10 +829,10 @@ fn the_ropes_bend_carries_him_across_to_the_ground_its_branch_stands_on() {
             (1.2, 0, false), // stand: the bend takes him, again and again
             (1.6, 1, false), // hold toward the far side: the hold walks with him
             (0.4, 0, true),  // and one jump from the last knot, no key on him
-            (2.4, 1, false), // …onto the level's ground past it
+            (2.4, 1, false), // …onto the ground past it, where its branch stands
         ],
     );
-    assert!(grounded, "the run ends standing on the level's own ground, not in the air: ({x:.1},{y:.1})");
+    assert!(grounded, "the run ends standing, not in the air: ({x:.1},{y:.1})");
     let took: Vec<String> = caught.iter().map(|v| format!("{v:.0}")).collect();
     assert!(
         caught.len() >= 3,
@@ -853,25 +853,164 @@ fn the_ropes_bend_carries_him_across_to_the_ground_its_branch_stands_on() {
         "the bend did not carry him toward the far side: [{}]",
         took.join(", ")
     );
-    // The far side, and the branch's own ground: the top path the
-    // level wrote, not the slope under it and not the valley floor.
-    let on_branch_ground = feet_on_polyline(branch_ground(&level), x, y)
-        && level.objects.iter().any(|o| o.kind == "JBRANCH" && (o.pos.x as f32 - x).abs() < 30.0);
+    // The far side, and the branch's own ground: the top path the level
+    // wrote — and at this place, since 2026-12-05, the line its own
+    // `JBRANCH` at (1138,275) laid during play (`Terrain::support`
+    // §claims_at), which is what the branch is standing on. Not the
+    // slope under it and not the valley floor.
+    let third = level.objects.iter().find(|o| o.kind == "JBRANCH" && o.pos.x == 1138).expect("its third branch");
+    let on_branch_ground = feet_on_polyline(top_path(&level), x, y) || feet_on_polyline(&third.collision, x, y);
     assert!(
         on_branch_ground,
-        "he came down at ({x:.1},{y:.1}): not on the top path (859..1145) where the level's `JBRANCH` stands",
+        "he came down at ({x:.1},{y:.1}): not on the top path (859..1145) or its plant's line, where the \
+         level's `JBRANCH` stands",
     );
+    assert!(x > 1100.0, "he was carried to x={x:.1} — the chain asked for the far side of its second knot",);
 }
 
 /// The ground ZARIA.02's `JBRANCH` at (1138,275) stands on: the top
 /// path its records write from (859,283) to (1145,269).
-fn branch_ground(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::PointI32] {
+fn top_path(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::PointI32] {
     level
         .ground
         .polylines
         .iter()
         .find(|p| p.first().is_some_and(|p0| p0.x == 859))
         .expect("ZARIA.02 writes its top path from (859,283)")
+}
+
+/// The level's own walkway over the first `JBRANCH`: the one ground
+/// record drawn from (1294,569) to (1361,569).
+fn walkway_ground(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::PointI32] {
+    level
+        .ground
+        .polylines
+        .iter()
+        .find(|p| p.first().is_some_and(|p0| p0.x == 1294))
+        .expect("ZARIA.02 draws its walkway from (1294,569)")
+}
+
+/// THE GROUND A PLAYER GREW IS THE GROUND AT THAT PLACE (2026-12-05,
+/// the user: "only second branch is solid after grown and keep lion",
+/// "third and first branch not react propertly on jump, it should throw
+/// up when lion staying on them nad press jump"). ZARIA.02 stands its
+/// first `JBRANCH` at (1308,575) with its laid shape — `(1308,575)
+/// (1353,574) (1413,605)` — 6 px BELOW the can's walkway, the level's
+/// own ground `(1294,569)-(1361,569)`; and its third at (1138,275)
+/// with `(1138,291)…(1200,273)` under the top path `(859,283)…
+/// (1145,269)` the rope chain lands a lion on — in the 7 px they
+/// overlap the plant's line stands 19 px below the path's, and past
+/// x=1145, where the path's own record stops, only the plant's line
+/// continues. Asked as authored-only, a body walks the level's line
+/// over the first plant and steps off the second's edge into nothing:
+/// they hold nothing and spring nothing, and the level leaves exactly
+/// one of its three — the second, over open air — usable. So
+/// `Terrain::support` lets a surface laid during play claim the place
+/// it stands in, within one step (`lion::STEP_TOL`);
+/// `Terrain::surface_below` is untouched, so a falling body still
+/// meets the level's own surface first and the plant's throw stays the
+/// `A_JUMP` ask, not a hidden floor under the level's art.
+///
+/// Measured here on the level's OWN records: at x=1330, 6 px below the
+/// walkway, the walking query answers the plant's line (y≈574.5) and
+/// not the level's (569), so a body walking there stands ON the plant,
+/// and a jump pressed while standing is thrown at `jump_velocity +
+/// plant_spring` — the standing-first shape of the ask, the walk
+/// holding him and the press letting him go.
+#[test]
+fn a_grown_branch_under_the_levels_ground_is_the_ground_a_body_stands_on() {
+    let level = zaria02();
+    let t = Tunables::default();
+    let mut terrain = zaria02_terrain(&level);
+    let plants: Vec<&PlacedObject> = level.objects.iter().filter(|o| o.kind == "JBRANCH").collect();
+    let world_w = level.level.world_size.w as f32;
+
+    // The first: under the level's own walkway.
+    let first = plants.iter().find(|o| o.pos.x == 1308 && o.pos.y == 575).expect("its first branch");
+    let mut g = Gadget::from_placed(index_of(&plants, first), first, t).expect("the plant is built");
+    assert!(g.answer(first, "K_GEN1"), "the water answers `[A_IDLE] A_GROW(1)=K_GEN1`");
+    grow_and_stand(&mut g, first, &mut terrain);
+    assert!(feet_on_polyline(walkway_ground(&level), 1330.0, 569.0), "the level's walkway runs at y=569 there");
+    let (_, claimed) =
+        terrain.support(1330.0, 569.0, crate::lion::STEP_TOL).expect("the walking question is answered there");
+    assert!(
+        feet_on_polyline(&first.collision, 1330.0, claimed) && (claimed - 574.5).abs() < 0.5,
+        "6 px under the walkway the walking query answers y={claimed:.1} — the level's line, not the plant's",
+    );
+
+    // And the engine's own answer to a press there: the plant's full
+    // lift, arriving while he is STANDING on it, not only on a landing.
+    let mut lion = Lion::new(1330.0, 563.0, t);
+    for _ in 0..(0.4 / PHYS_DT) as u32 {
+        lion.step(&StepInput::default(), &terrain, world_w);
+        spring_the_jump(&mut g, first, &mut lion, &t);
+    }
+    assert!(
+        lion.grounded() && feet_on_polyline(&first.collision, lion.x, lion.y),
+        "a body walking up to the walkway stands at ({:.1},{:.1}) — not on the plant's line, so it holds nothing",
+        lion.x,
+        lion.y
+    );
+    let let_go = press_and_let_go(&mut lion, &mut g, first, &mut terrain, &t, world_w);
+    assert!(
+        let_go > t.jump_velocity + t.plant_spring - 60.0,
+        "a jump asked while standing on the plant let him go at {let_go:.0} px/s — his own jump, not \
+         its `jump_velocity + plant_spring` = {:.0}",
+        t.jump_velocity + t.plant_spring
+    );
+
+    // The third: the level's top path stops at x=1145 and only the
+    // plant's line goes on — the ground past its edge is his.
+    let third = plants.iter().find(|o| o.pos.x == 1138 && o.pos.y == 275).expect("its third branch");
+    terrain.add_platforms(std::slice::from_ref(&third.collision));
+    let (_, y) = terrain
+        .support(1190.0, 269.0, crate::lion::STEP_TOL)
+        .expect("the walking question is answered where the level's path stops");
+    assert!(
+        feet_on_polyline(&third.collision, 1190.0, y),
+        "the plant's line is not the ground past the path's edge: it answered y={y:.1}",
+    );
+}
+
+/// The index the level itself numbers a placed object by.
+fn index_of(plants: &[&PlacedObject], obj: &PlacedObject) -> usize {
+    plants.iter().position(|p| std::ptr::eq(*p, obj)).expect("the same object")
+}
+
+/// The water's ask, its rows, and the shape it stands with: play the
+/// machine to rest and lay what it grew into the level's ground.
+fn grow_and_stand(g: &mut Gadget, obj: &PlacedObject, terrain: &mut Terrain) {
+    for _ in 0..(30.0 / PHYS_DT) as u32 {
+        let was = obj.anims[g.state_index()].state.clone();
+        g.step(obj, PHYS_DT);
+        lay_grown_plant(obj, &was, g.state_index(), terrain);
+        if obj.anims[g.state_index()].state == "A_WAIT" && g.held() {
+            return;
+        }
+    }
+    panic!("the plant never came to rest");
+}
+
+/// A jump pressed while standing: the fastest speed he lets go at.
+fn press_and_let_go(
+    lion: &mut Lion,
+    g: &mut Gadget,
+    obj: &PlacedObject,
+    terrain: &mut Terrain,
+    t: &Tunables,
+    world_w: f32,
+) -> f32 {
+    let mut let_go = 0.0f32;
+    for i in 0..(1.5 / PHYS_DT) as u32 {
+        let input = StepInput { jump_pressed: i == 0, jump_held: i < 12, ..StepInput::default() };
+        lion.step(&input, terrain, world_w);
+        let was = obj.anims[g.state_index()].state.clone();
+        g.step(obj, PHYS_DT);
+        lay_grown_plant(obj, &was, g.state_index(), terrain);
+        spring_the_jump(g, obj, lion, t);
+        let_go = let_go.min(lion.vy);
+    }
+    -let_go
 }
 
 /// WHERE THE PICTURE BENDS IS WHAT THE ART DRAWS (2026-12-04, the

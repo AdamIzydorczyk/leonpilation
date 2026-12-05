@@ -60,13 +60,13 @@ fn chain_probe_prints_the_walk() {
     let mut was_ground = false;
     let mut caught = Vec::new();
     let (mut take_y, mut apex) = (0.0f32, 0.0f32);
-    for (n, (seconds, dir, jump_now)) in script.iter().enumerate() {
-        for i in 0..(*seconds / PHYS_DT) as u32 {
+    for (n, &(seconds, dir, jump_now)) in script.iter().enumerate() {
+        for i in 0..(seconds / PHYS_DT) as u32 {
             let input = StepInput {
-                dir: *dir,
-                push: *dir,
-                jump_pressed: *jump_now && i == 0,
-                jump_held: *jump_now,
+                dir,
+                push: dir,
+                jump_pressed: jump_now && i == 0,
+                jump_held: jump_now,
                 ..StepInput::default()
             };
             let took = step_together(&mut lion, &input, &terrain, &mut g, obj, Some(&art), &t);
@@ -229,15 +229,10 @@ fn walk_chain(
     let segs = keys(script);
     let mut apex = lion.y;
     let mut was_ground = lion.grounded();
-    for (n, (seconds, dir, jump)) in segs.iter().enumerate() {
-        for i in 0..(*seconds / PHYS_DT) as u32 {
-            let input = StepInput {
-                dir: *dir,
-                push: *dir,
-                jump_pressed: *jump && i == 0,
-                jump_held: *jump,
-                ..StepInput::default()
-            };
+    for (n, &(seconds, dir, jump)) in segs.iter().enumerate() {
+        for i in 0..(seconds / PHYS_DT) as u32 {
+            let input =
+                StepInput { dir, push: dir, jump_pressed: jump && i == 0, jump_held: jump, ..StepInput::default() };
             lion.step(&input, terrain, world_w);
             let pre_vy = lion.vy;
             for (gi, obj) in plants.iter().enumerate() {
@@ -270,6 +265,92 @@ fn pair(text: &str) -> [f32; 2] {
     [p.next().unwrap().parse().unwrap(), p.next().unwrap().parse().unwrap()]
 }
 
+/// The y of a grown shape at one x.
+fn surface_at(poly: &[ll_cook::manifest::PointI32], x: f32) -> f32 {
+    poly.windows(2)
+        .find(|w| x >= w[0].x.min(w[1].x) as f32 && x <= w[0].x.max(w[1].x) as f32)
+        .map(|w| {
+            let t = (x - w[0].x as f32) / (w[1].x as f32 - w[0].x as f32);
+            w[0].y as f32 + (w[1].y as f32 - w[0].y as f32) * t
+        })
+        .unwrap()
+}
+
+/// DOES THE LAID SHAPE HOLD HIM, AND DOES IT THROW HIM WHEN HE ASKS?
+/// One branch, one x: an 8 px settle — too small a fall for a landing
+/// ask, inside the step that keeps feet attached — so the answer to "he
+/// stands there" is the walking query alone; then a jump pressed while
+/// standing, the let-go and the apex. 2026-12-05, the user: "only
+/// second branch is solid after grown and keep lion", "third and first
+/// branch not react propertly on jump, it should throw up when lion
+/// staying on them nad press jump".
+fn stand_probe_asks(
+    which: usize,
+    x: f32,
+    above: f32,
+    grown: &mut [(&PlacedObject, Gadget)],
+    terrain: &mut crate::terrain::Terrain,
+    world_w: f32,
+    t: Tunables,
+) {
+    let obj = grown[which].0;
+    // A stand asked west of the shape begins on the level's ground there;
+    // the height it steps down to is the shape's west end.
+    let at = f32::max(x, obj.collision[0].x as f32);
+    let y = surface_at(&obj.collision, at);
+    println!(
+        "branch {which} at ({},{}) laid ({},({}))..({},({})) — ask at x={x}",
+        obj.pos.x,
+        obj.pos.y,
+        obj.collision.first().expect("two points").x,
+        obj.collision.first().expect("two points").y,
+        obj.collision.last().expect("two points").x,
+        obj.collision.last().expect("two points").y,
+    );
+    let script: &str = match above {
+        f if f > 0.0 => "i0.4,i0.4,i0.4",
+        _ => "w0.8,i0.4",
+    };
+    // Asked from the west, he arrives the way the level's own approach
+    // brings him: down onto its ground, then walking.
+    let above = if above == 0.0 { -40.0 } else { above };
+    for (label, script) in [("walk/stand", script), ("press", "i0.3,j1.5,i1.0")] {
+        let mut lion = Lion::new(x, y - above, t);
+        let mut apex = y - above;
+        let mut let_go = 0.0f32;
+        let segs = keys(script);
+        for &(seconds, dir, jump) in &segs {
+            for i in 0..(seconds / PHYS_DT) as u32 {
+                let input =
+                    StepInput { dir, push: dir, jump_pressed: jump && i == 0, jump_held: jump, ..StepInput::default() };
+                lion.step(&input, terrain, world_w);
+                let pre = lion.vy;
+                for (o, g) in grown.iter_mut() {
+                    let was = obj.anims[g.state_index()].state.clone();
+                    g.step(o, PHYS_DT);
+                    lay_grown_plant(o, &was, g.state_index(), terrain);
+                    spring_the_jump(g, o, &mut lion, &t);
+                }
+                if jump && i == 0 {
+                    let_go = lion.vy;
+                }
+                if lion.vy < pre - 10.0 {
+                    println!("  {label}: SPRING at x={:.0} y={:.0}, let go at {:.0}", lion.x, lion.y, -lion.vy);
+                }
+                apex = apex.min(lion.y);
+            }
+        }
+        println!(
+            "  {label}: grounded={} x={:.0} y={:.0} press_vy={let_go:.0} apex_up={:.0} state={}",
+            lion.grounded(),
+            lion.x,
+            lion.y,
+            y - apex,
+            obj.anims[grown[which].1.state_index()].state
+        );
+    }
+}
+
 /// ZARIA.02's branch chain, printed. The three `JBRANCH` plants the level
 /// stairs up the right wall — (1308,575), (1140,440), (1138,275) — grown
 /// as its water grows them, then one hop taken per run. Move one knob per
@@ -284,6 +365,13 @@ fn pair(text: &str) -> [f32; 2] {
 /// engine's own letters), prepended with a short fall. The far platform
 /// a carry reaches (or the valley under a missed one) is the answer.
 /// `PROBE_SPAWN`/`PROBE_HOP` run a scripted chain instead.
+/// `PROBE_STAND="0 1@40% 2@70%"` asks the standing question from above —
+/// an 8 px settle, too small a fall for a landing ask — per branch ("does
+/// the laid shape hold him, and does it throw him when he presses jump"):
+/// an index, optionally `@x` (a percent of the shape's width).
+/// `PROBE_WALK="0 2@-60"` asks it the way the level's own approach
+/// brings him: from the level's ground `x` px west of the shape's west
+/// end (a bare index is its west end), walking east.
 #[test]
 #[ignore]
 fn branch_chain_probe_prints_the_hops() {
@@ -296,6 +384,47 @@ fn branch_chain_probe_prints_the_hops() {
     }
     println!("PLANT_SPRING={} jump_velocity={}", t.plant_spring, t.jump_velocity);
     let (plants, mut gadgets) = grown_chain(&level, &mut terrain, t);
+
+    // "He walks the level's ground up to it and onto it" — the chain's
+    // real approach: a step, not a fall. Same standing question after.
+    if let Ok(s) = std::env::var("PROBE_WALK") {
+        for spec in s.split_whitespace() {
+            let (which, at) = spec.split_once('@').unwrap_or((spec, "0%"));
+            let which = which.parse::<usize>().unwrap();
+            let l = plants[which].collision[0].x as f32;
+            let r = plants[which].collision.last().unwrap().x as f32;
+            let x = match at.strip_suffix('%') {
+                Some(p) => l + (p.parse::<f32>().unwrap() / 100.0) * (r - l),
+                None => l + at.parse::<f32>().unwrap(),
+            };
+            let mut grown: Vec<(&PlacedObject, Gadget)> = plants.iter().copied().zip(gadgets.drain(..)).collect();
+            stand_probe_asks(which, x, 0.0, &mut grown, &mut terrain, world_w, t);
+            gadgets = grown.into_iter().map(|(_, g)| g).collect();
+        }
+        return;
+    }
+
+    // "Does it hold him, and does it throw him when he asks?" — one
+    // branch at a time, at the x's given.
+    if let Ok(s) = std::env::var("PROBE_STAND") {
+        for spec in s.split_whitespace() {
+            let (which, at) = spec.split_once('@').unwrap_or((spec, "50%"));
+            let which = which.parse::<usize>().unwrap();
+            let x = match at.strip_suffix('%') {
+                Some(p) => {
+                    let f = p.parse::<f32>().unwrap() / 100.0;
+                    let l = plants[which].collision[0].x as f32;
+                    let r = plants[which].collision.last().unwrap().x as f32;
+                    l + f * (r - l)
+                }
+                None => at.parse().unwrap(),
+            };
+            let mut grown: Vec<(&PlacedObject, Gadget)> = plants.iter().copied().zip(gadgets.drain(..)).collect();
+            stand_probe_asks(which, x, 8.0, &mut grown, &mut terrain, world_w, t);
+            gadgets = grown.into_iter().map(|(_, g)| g).collect();
+        }
+        return;
+    }
 
     // A single-hop run answers one gap at a time: spawn free-air above a
     // branch (the fall onto it is the spring's landing edge) and hold the
