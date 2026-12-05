@@ -1686,6 +1686,292 @@ fn zaria_02_s_crocodile_answers_each_blow_with_the_reaction_it_named() {
     }
 }
 
+/// ZARIA.02's snake, on the level's own art: its `[A_ATAK]` arms
+/// `ATC_ON` on row 3 of ten 400 ms rows and lets go on row 7, and the
+/// packed picture reaches its fullest on row 5 — the head stands 92 px
+/// out there and is back at 72 px on row 6. The row the engine holds the
+/// blow back to is therefore 5: the bite is out 0.50 s into the state,
+/// not the 0.60 s the pose-change reading used to answer with, which was
+/// a bite spent as the head came back in (the user, 2026-12-05: "check
+/// that snake attack is synced with animation and demage is taken when
+/// animation is extended as far as possible during the attack, same
+/// bahaviour like all mlee atackikng animals should have"). The same
+/// law the rhinoceros was measured against on 2026-11-30, asked of every
+/// animal that reaches — which is what "same behaviour" asks for.
+#[test]
+fn the_snake_of_zaria_02_bites_where_its_own_head_is_out() {
+    let m = zaria02();
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    let (i, snake) = m
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, o)| o.kind == "SNAKE" && o.pos.x == 1190)
+        .expect("ZARIA.02 places its snake at the post by the ladder");
+    let run = snake.anims.iter().position(|a| a.state == "A_RUN").expect("and it moves");
+    let sheet = m.sheets.iter().find(|s| s.name == snake.anims[run].sheet).expect("its art is baked");
+    let rest = &sheet.frames[creatures::rest_frame(snake)];
+    let atk = snake.anims.iter().position(|a| a.state == "A_ATAK").expect("and it attacks");
+    assert_eq!(
+        snake.anims[atk].contact,
+        Some(5),
+        "its own picture names row 5, the row the head is out on — the \
+         window its record arms (3…7) still bounds the answer"
+    );
+
+    let mut c = Creature::from_placed(i, snake, (rest.w as i32, rest.h as i32), Tunables::default())
+        .expect("the sentry is placed");
+    creatures::catch_in_the_ground(&mut c, &terrain);
+    // The lion stands inside the sentry's own reach, as in the rhino's
+    // pin: the ask is not what opens here, the reach is.
+    let lion = (c.x + 30.0, c.y);
+    let mut began = None;
+    let mut bit = None;
+    for tick in 0..200 {
+        if c.attacking {
+            let began = *began.get_or_insert(tick);
+            if c.striking() && bit.is_none() {
+                bit = Some(tick - began);
+            }
+        }
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
+    }
+    let began = began.expect("the sentry attacks what stands at its post");
+    let bit = bit.expect("and its blow goes out inside its own window");
+    let into = (began + bit) as f32 * PHYS_DT;
+    assert!(
+        (into - 0.50).abs() < 0.02,
+        "the blow is out 0.50 s into its 1.0 s state — row 5, where the \
+         head is as far out as it goes — not the 0.60 s its ATC_ON row \
+         alone nor the row-6 pose reading would say: {into:.3} s"
+    );
+}
+
+/// THE REEL A BODY IS IN IS ITS OWN. ZARIA.02's crocodile names a
+/// 23-row blade reaction (`[A_DOSTAL_MIECZEM]`, 4 600 source ms = 1.15 s
+/// of this engine's clock) and the lion's first blow runs 108 steps =
+/// 0.90 s, so every swing of a spamming player arrived inside the reel
+/// the last one started: the boss was flinching for the whole fight,
+/// taking nothing and answering with nothing. A further blow now costs the
+/// animal its life and leaves the reel running its own rows (the user,
+/// 2026-12-05: "fight with crocodile should be tuned, currently it is
+/// possible to spam machete attack and crocodile have no chance to answer
+/// by his attack and take damage"). What still refuses a blow is the
+/// engine's own grace floor — one swing per three quarters of a second,
+/// the same floor the lion keeps over his own reaction.
+#[test]
+fn a_second_blow_on_a_reeling_boss_costs_it_life_and_leaves_its_reel_running() {
+    let m = zaria02();
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    let lion = (5000.0, 690.0); // nowhere near: this is about being hit
+    let t = Tunables::default();
+
+    let mut c = built_animal(&m, "CROCODIL");
+    assert!(c.hit_by_lion(1, 50.0, LionBlow::Blade), "the first swing reaches");
+    let life_after_first = c.hp;
+    let rows_ms: f32 = m
+        .objects
+        .iter()
+        .find(|o| o.kind == "CROCODIL")
+        .expect("the boss")
+        .anims
+        .iter()
+        .find(|a| a.state == "A_DOSTAL_MIECZEM")
+        .expect("its blade reaction")
+        .timeline
+        .iter()
+        .map(|(_, d, _)| *d as f32)
+        .sum();
+    let reel = rows_ms / 1000.0 / TIME_FEED_SCALE;
+    let reel_ticks = (reel / PHYS_DT) as usize;
+    assert!((c.phase_seconds - reel).abs() < 0.001, "the reel is the record's rows: {reel:.3} s = {reel_ticks} steps");
+    assert!(
+        reel_ticks > t.hit_grace_ticks as usize,
+        "and this record's reaction runs LONGER than the engine's grace — that is the case \
+         the old law turned into a stun-lock"
+    );
+
+    // Past the grace, still inside the reel: a second swing lands and
+    // costs it life. It does not start a second reel — the one running is
+    // the animal's own — and it enters no second state.
+    let in_reel = t.hit_grace_ticks as usize + 10;
+    for _ in 0..in_reel {
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
+    }
+    assert_eq!(c.phase(), Phase::Hit, "still reeling, {in_reel} steps in");
+    assert!(c.blinking(), "the reel is still what the player sees");
+    assert!(
+        c.hurt_window() <= 0.0,
+        "but the immunity its own window armed is the grace, and that has run out — that is \
+         the difference the report turns on"
+    );
+    assert!(c.hit_by_lion(2, 50.0, LionBlow::Blade), "the second swing reaches a reeling boss — that is the report");
+    assert!((c.hp - (life_after_first - 50.0)).abs() < 0.001, "and it pays for it");
+    let left = reel - in_reel as f32 * PHYS_DT;
+    assert!(
+        (c.phase_seconds - left).abs() < 0.01,
+        "the reel was NOT restarted: {left:.3} s of its own rows are left, not a fresh {reel:.2} s"
+    );
+
+    // The animal stands up when its OWN rows end — not a reaction later.
+    let mut stood: usize = 0;
+    while c.phase() == Phase::Hit && stood < 2_000 {
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
+        stood += 1;
+    }
+    assert_eq!(c.phase(), Phase::Alive, "the reel ran its rows and ended");
+    assert!(
+        stood.abs_diff(reel_ticks - in_reel) <= 2,
+        "it stood up {stood} steps after the SECOND blow — the end of its own rows, \
+         {reel_ticks} after the FIRST, not another reel later"
+    );
+}
+
+/// THE OTHER HALF OF THE BOSS'S CHANCE. A blow that lands while the
+/// animal is in the middle of its own bite does not take the bite away:
+/// the animal pays for the blow at once and finishes the gesture its
+/// record wrote, and only then plays the reaction it earned (the user,
+/// 2026-12-05: "it is possible to spam machete attack and crocodile have
+/// no chance to answer by his attack"). Measured before this: at the
+/// lion's own pace (`A_FIGHT` = 108 steps) the boss's twelve-row
+/// `[A_ATAK]` was cancelled about a third of a second into itself, every
+/// single time, so its bite — armed at row 3, its art out at row 7 —
+/// never arrived and the fight was one-sided.
+#[test]
+fn a_blow_in_the_middle_of_an_animal_s_own_bite_does_not_take_the_bite_away() {
+    let m = zaria02();
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    let mut c = built_animal(&m, "CROCODIL");
+    let lion = (c.x - 40.0, c.y); // the fight the level places
+
+    let mut began = None;
+    for tick in 0..400 {
+        if c.attacking && began.is_none() {
+            began = Some(tick);
+            break;
+        }
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
+    }
+    began.expect("the boss bites at what stands at its post");
+    // Half-way into the gesture — after `ATC_ON`, before the art is out —
+    // the lion's swing lands.
+    for _ in 0..30 {
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
+    }
+    assert!(c.attacking && !c.striking(), "mid-gesture, its blow not out yet");
+    let life = c.hp;
+    assert!(c.hit_by_lion(1, 40.0, LionBlow::Blade), "the swing lands");
+    assert!((c.hp - (life - 40.0)).abs() < 0.001, "and is paid for at once");
+    assert!(c.attacking, "the bite the boss began is not taken away from it");
+    assert_eq!(c.phase(), Phase::Alive, "no reaction is entered in the middle of the gesture");
+
+    // The gesture runs to the end its record wrote, and its blow arrives.
+    let mut bit = false;
+    for _ in 0..40 {
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
+        bit |= c.striking();
+        if bit {
+            break;
+        }
+    }
+    assert!(bit, "the bite arrives at the row its own art is out on");
+    let mut reeled = 0;
+    while c.phase() != Phase::Hit && reeled < 400 {
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
+        reeled += 1;
+    }
+    assert_eq!(c.phase(), Phase::Hit, "and only now the reaction it earned");
+}
+
+/// And the fight that report is about, run at the level's own pace: the
+/// lion swings as often as his own `[A_FIGHT]` rows allow — 108 steps of
+/// the first blow, its strike open from step 45, `combat::attack_blows`
+/// of these same rows — and the crocodile is asked what part it has in
+/// that fight. It takes its life at every swing, and every bite it
+/// begins it finishes: each gesture it starts reaches the row its own art
+/// is out on, and the lion pays for standing there. That is the half of
+/// the tuning no single call to `hit_by_lion` shows — the boss's chance.
+#[test]
+fn the_crocodile_of_zaria_02_answers_a_fight_fought_at_the_levels_own_pace() {
+    let m = zaria02();
+    let mut c = built_animal(&m, "CROCODIL");
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    // Stand where the boss's own strip reaches the lion: this is the
+    // fight the level places, not one the test walked him into.
+    let lion = (c.x - 40.0, c.y);
+
+    // The lion's own swing, from his own rows on this level: `[A_FIGHT]`
+    // writes TWO blows — 108 steps with its strike open from step 45, then
+    // 39 steps with its strike open at step 21 — and a player who keeps
+    // the key pressed gets the state again the moment it ends. Those rows
+    // are the times a real spam lands a blow; nothing here is invented.
+    let fight = m.animations.iter().find(|a| a.state == "A_FIGHT").expect("the lion's machete rows are in the bundle");
+    let cycle = crate::rows::state_ticks(fight, TIME_FEED_SCALE);
+    // When each blow of that chain lands, in this engine's steps: the
+    // rows before its own span, then the row its `ATC_ON` opens on.
+    let lands: Vec<i64> = crate::combat::state_blow_spans(fight)
+        .into_iter()
+        .filter_map(|(from, to)| {
+            let blow = crate::combat::blow_span(fight, from, to)?;
+            let open = blow.windows.first()?.0;
+            let mut head = fight.clone();
+            head.timeline = fight.timeline[..from].to_vec();
+            Some(crate::rows::state_ticks(&head, TIME_FEED_SCALE) + open)
+        })
+        .collect();
+    assert_eq!(lands.len(), 2, "the level's own machete state is a two-blow chain");
+    let striking: std::collections::BTreeSet<i64> =
+        (0..30_i64).flat_map(|press| lands.iter().map(move |l| press * cycle + l)).collect();
+
+    let (mut began, mut arrived, mut swings_landed, mut killed) = (0, 0, 0, None);
+    let (mut was_attacking, mut this_gesture_bit) = (false, false);
+    for tick in 0..2_400_i64 {
+        if c.attacking && !was_attacking {
+            began += 1;
+            this_gesture_bit = false;
+        }
+        if c.attacking && c.striking() && c.reach_covers(lion) {
+            // One blow per gesture, the same budget the level's bite loop
+            // keeps (`combat::step_fight`, `Creature::lion_bitten`).
+            this_gesture_bit = true;
+        }
+        if was_attacking && !c.attacking {
+            // The gesture let go: did its blow arrive? Being struck while
+            // it ran is not a reason for it not to.
+            arrived += this_gesture_bit as i32;
+        }
+        was_attacking = c.attacking;
+        if striking.contains(&tick) {
+            // Each swing of the chain is its own aim, the way the engine
+            // gives every started blow its own id (`combat::BlowBudget`).
+            if c.hit_by_lion(tick as u32, LION_CONTACT_DAMAGE, LionBlow::Blade) {
+                swings_landed += 1;
+            }
+            if c.phase() == Phase::Dying {
+                killed = Some(tick);
+                break;
+            }
+        }
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
+    }
+    let killed = killed.expect("the boss dies when the swings keep landing");
+    let cut_by_death = if was_attacking && !this_gesture_bit { 1 } else { 0 };
+    assert!(swings_landed >= 6, "his 200 of authored life is paid for — six swings of 35: {swings_landed} landed");
+    assert!(began >= 2, "the boss answered with its own attack more than once: {began}");
+    assert_eq!(
+        arrived,
+        began - cut_by_death,
+        "and every bite it began it finished: {began} begun, {arrived} arrived, only \
+         {cut_by_death} ended because the boss died in the middle of it — none was cut by a blow"
+    );
+    let fight_s = killed as f32 * PHYS_DT;
+    assert!(fight_s > 4.0, "a fight, not a stun-lock: {fight_s:.1} s");
+}
+
 /// The level ends with the words on its boss's death: `CROCODIL.MOV`
 /// writes `GEN AC_SHOW_CROWN` on the first row of its `[A_DEAD]` and
 /// `GEN AC_XCHG_LEVEL` on its last — carried by the cook as
@@ -1944,13 +2230,16 @@ fn what_stands_on_the_level_is_a_body_and_what_swims_through_him_is_not() {
         assert!(!c.is_body(), "the {o:?} reaches him through the water, and is not a wall");
     }
 }
-/// And the window a blow arms on an animal is its reaction's rows with
-/// the SAME floor the lion's body keeps (`lion::HIT_GRACE_TICKS`): one
-/// law and one number, both sides of a hit. Measured on the level's own
-/// bird — its `[A_DOSTAL]` is nine rows of 300 row-ms, 0.675 s of this
-/// engine's clock, under the 0.75 s floor — the floor is what runs.
+/// THE IMMUNITY A BLOW ARMS IS THE GRACE THE LION'S BODY KEEPS TOO — the
+/// same window and the same number (`lion::HIT_GRACE_TICKS`): one law,
+/// both sides of a hit. What a reaction's ROWS govern is its art and the
+/// hold, not the immunity (the change is dated 2026-12-05 at the
+/// crocodile, see `a_second_blow_on_a_reeling_boss…`). Measured on the
+/// level's own bird — its `[A_DOSTAL]` is nine rows of 300 row-ms, 0.675 s
+/// of this engine's clock, UNDER the 0.75 s floor — so what runs is the
+/// floor, and the blink the player sees covers it.
 #[test]
-fn a_struck_animal_s_window_is_its_rows_with_the_grace_floor_under_it() {
+fn a_struck_animal_s_immunity_is_the_grace_the_lion_keeps_too() {
     let m = zaria();
     let world_h = m.level.world_size.h as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);

@@ -654,10 +654,14 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     // contact`), and what keeps it honest is the lion's own grace after
     // a hit, not a second clock. An animal still inside ITS own hurt
     // window — blinking from a blow that just landed — answers nothing
-    // either: the blink means nobody is home to bite.
+    // either: the blink means nobody is home to bite. What is NOT kept
+    // off him is a gesture that was already running when the blow landed:
+    // the animal began that bite before it was struck, and the gesture an
+    // animal is in is its own (`Creature::may_bite_now`, 2026-12-05 —
+    // the half of the crocodile's fight that lets it answer).
     if let Some(lion_box) = lion_body(level, lion, held) {
         for c in creatures.iter_mut() {
-            if c.phase() != Phase::Alive || c.hurt_window() > 0.0 || c.attack_damage() <= 0.0 {
+            if !c.may_bite_now() {
                 continue;
             }
             let (from_rows, from_body) = (c.striking(), c.bites_on_contact());
@@ -1358,6 +1362,50 @@ mod tests {
             }
         }
     }
+    /// The same rows on the census level, ZARIA.02, and named exactly for
+    /// the two animals the 2026-12-05 report is about: the snake's bite
+    /// belongs on row 5 of its ten — the row its head is out on, one row
+    /// EARLIER than the pose-change reading answered with — and the
+    /// crocodile's on row 7 of its twelve, where its own art is out, near
+    /// the end of the window its record arms (3…7). The rest of the
+    /// level's attackers are held to the weaker law, as above: the row the
+    /// art reaches on never falls outside the window the record armed.
+    /// (The user, 2026-12-05: "check that snake attack is synced with
+    /// animation and demage is taken when animation is extended as far as
+    /// possible during the attack, same bahaviour like all mlee atackikng
+    /// animals should have".)
+    #[test]
+    fn every_attack_of_the_census_level_names_the_row_its_art_reaches_on() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
+        let m: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        for kind in ["CROCODIL", "SNAKE", "PARROT", "SEP", "PAJAK", "LICHA", "NOSOROG"] {
+            let obj = m.objects.iter().find(|o| o.kind == kind).unwrap_or_else(|| panic!("ZARIA.02 places a {kind}"));
+            let atk = obj
+                .anims
+                .iter()
+                .find(|a| a.state == "A_ATAK")
+                .unwrap_or_else(|| panic!("and {kind} attacks with its own state"));
+            let (on, off) = *atk.atc.first().unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
+            let row = atk.contact.expect("{kind}'s art moves: it names a row");
+            assert!(
+                on <= row && row <= off,
+                "{kind}: the row its art reaches on ({row}) is inside the \
+                 window its record arms ({on}…{off})"
+            );
+            if kind == "SNAKE" {
+                assert_eq!(
+                    row, 5,
+                    "the row its head stands furthest out on — the pose reading alone \
+                                    answered 6, which is the head coming back in"
+                );
+            }
+            if kind == "CROCODIL" {
+                assert_eq!(row, 7, "its jaw is out at the last row its record arms the blow for");
+            }
+        }
+    }
+
     /// The rhinoceros's blow, on the level's own animal: its record arms
     /// `ATC_ON` on row 3 of nine rows of 400 ms, and its art comes down
     /// through rows 3…5 — the horn is at ground level, in the lion's

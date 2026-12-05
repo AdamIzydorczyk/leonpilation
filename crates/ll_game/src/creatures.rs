@@ -404,13 +404,20 @@ pub struct Creature {
     /// windows longer than his reaction: "spiders and sep can do
     /// double hit" (the user, 2026-11-30).
     lion_blow: BlowBudget,
-    /// The animal's own grace after a blow lands, in seconds: the length
-    /// of its `A_DOSTAL` reaction (`hit_len`) with the same floor the
-    /// lion's body keeps over its own reaction
-    /// (`Lion::hit_from`, `lion::HIT_GRACE_TICKS`). While it runs no second blow reaches the
-    /// body and it is drawn as a blink — one window, the visible part
-    /// IS the invisible one (2026-11-30, the user).
+    /// The animal's own grace after a blow lands: the engine's grace, the
+    /// same floor the lion's body keeps over his own reaction
+    /// (`Lion::hit_from`, `lion::HIT_GRACE_TICKS`). While it runs no
+    /// second blow reaches the body, and it is drawn as a blink — one
+    /// window, the visible part IS the invisible one (2026-11-30, the
+    /// user). It is NOT the reaction's rows: what a record's rows govern
+    /// is the art, and `hit_by_lion` keeps the two apart (2026-12-05).
     hit_cd: f32,
+    /// The reaction a record named for a blow that landed while this animal
+    /// was in the middle of its OWN gesture — the animal pays for the blow
+    /// at once and finishes the gesture it began; this is what it plays
+    /// when those rows are done. See `hit_by_lion`, where it is asked, and
+    /// `run_attack_gesture`, where it is spent.
+    pending_hit: Option<LionBlow>,
 
     grounding: Option<usize>,
     run_anim: usize,
@@ -698,6 +705,7 @@ impl Creature {
             gesture: 0,
             lion_blow: BlowBudget::OPEN,
             hit_cd: 0.0,
+            pending_hit: None,
             grounding: None,
             run_anim,
             atk_anim,
@@ -924,7 +932,12 @@ impl Creature {
     /// `A_DOSTAL` — or, for a record that names its reactions by the
     /// blow (`blow`: the blade, or a thrown body), the named variant
     /// for the kind that landed. At zero life it plays its own
-    /// `A_DEAD` instead and asks to be taken out when that ends.
+    /// `A_DEAD` instead and asks to be taken out when that ends. A blow
+    /// that lands while the animal is already reeling costs it life and
+    /// leaves the reel it is in running its own rows; a blow that lands
+    /// while it is mid-gesture costs it life at once and leaves the
+    /// gesture running, the reaction waiting for it. Both laws, and the
+    /// records they answer, are written out on the branches.
     pub fn hit_by_lion(&mut self, fight_id: u32, dmg: f32, blow: LionBlow) -> bool {
         // A dying animal takes no more blows; a reeling one does — and
         // neither does an animal still inside the window its last blow
@@ -936,11 +949,21 @@ impl Creature {
         if self.phase == Phase::Dying || self.hit_cd > 0.0 || !self.hit_budget.open(fight_id) {
             return false;
         }
+        // What the body is IN decides what a blow may change, and that has
+        // to be asked before anything below is written: an animal in the
+        // middle of its OWN gesture, or in the middle of a reaction, keeps
+        // the animation it is in and pays for the blow. Both laws are
+        // written out on their own branches below.
+        let gesturing = self.attacking;
+        let reeling = self.phase == Phase::Hit;
         self.hit_budget.spend(fight_id);
         self.hp -= dmg;
-        self.attacking = false;
-        self.attack_timer = 0.0;
         if self.hp <= 0.0 {
+            // Death ends everything — the gesture it was in and any
+            // reaction an earlier blow left waiting for it.
+            self.attacking = false;
+            self.attack_timer = 0.0;
+            self.pending_hit = None;
             self.phase = Phase::Dying;
             self.phase_seconds = self.dead_len;
             // A death record that carries an `F` word of its own is the
@@ -952,33 +975,80 @@ impl Creature {
                 self.left_ground = self.grounding.take();
                 self.vy = 0.0;
             }
+        } else if gesturing {
+            // THE GESTURE AN ANIMAL IS IN IS ITS OWN (2026-12-05, same
+            // report: "crocodile have no chance to answer by his attack").
+            // ZARIA.02 gives its boss a twelve-row bite (`[A_ATAK]`,
+            // `ATC_ON` at row 3, its art out at row 7 — 0.35 s of this
+            // engine's clock into a 0.60 s state) and a 23-row blade
+            // reaction; the lion's swing runs 108 steps = 0.90 s. A
+            // pressing player therefore struck it again about a third of a
+            // second after its reaction let go, and the old answer was to
+            // cancel the gesture and start a fresh reaction: the boss's
+            // bite was cut short every single time and never arrived. So
+            // the gesture the animal began runs to the end its record
+            // wrote, and the reaction it earned is played after it. The
+            // damage is taken at once, which is the other half of what the
+            // report asks for.
+            //
+            // THE RECORDS THIS OVERRIDES: most of the animals this
+            // repository has read DO key a reaction out of their attack
+            // state — `KRAB.MOV`, `LICHA.MOV`, `WAZ.MOV` and the rest all
+            // write `A_ATAK … AC_ENEMY_ATC → A_DOSTAL` — and that literal
+            // reading is what this engine followed. It is overridden on the
+            // playability law; and for the animal in front of us the
+            // record does not even ask for it: `CROCODIL.MOV` keys its
+            // reactions (`K_GEN3`, `K_GEN4`) to `[A_RUN]` alone, and
+            // `[A_ATAK]` names no way out of itself at all.
+            self.pending_hit = Some(blow);
+        } else if reeling {
+            // THE REEL A BODY IS IN IS ITS OWN (2026-12-05, at the
+            // crocodile: "fight with crocodile should be tuned"). ZARIA.02
+            // names a 23-row blade reaction (`[A_DOSTAL_MIECZEM]`, 4 600
+            // source ms = 1.15 s of this engine's clock) and the lion's
+            // own swing runs 108 steps = 0.90 s, so a pressing player
+            // struck the boss inside the reaction its last blow had
+            // started. A reaction entered again from its first row is an
+            // animal that never stands up: the boss spent the whole fight
+            // flinching. The rows a record wrote for a reaction are the
+            // animal's own time — the art runs to its end and the animal
+            // is free when its OWN rows end, whatever landed in between.
+            // What a further blow buys is the life it costs.
         } else {
-            // The reaction this record named for the kind of blow that
-            // landed — its own state, its own length, its own sound. A
-            // record that names none for this kind (every other animal
-            // this repository has read) plays the plain `A_DOSTAL`,
-            // exactly as before.
-            let named = self.named_reactions.iter().find(|n| n.blow == blow).copied();
-            self.hit_anim = named.map(|n| n.anim).or(self.hit_base);
-            self.hit_len = named.map_or(self.hit_base_len, |n| n.len);
-            self.ask_hurt = match named {
-                // The variant plays its record's sound, or none — a
-                // named reaction is not answered with the plain one's
-                // word.
-                Some(n) => n.ask,
-                None => self.hit_base_ask,
-            };
-            self.phase = Phase::Hit;
-            self.phase_seconds = self.hit_len;
+            self.begin_reel(blow);
         }
-        // The blow arms the immunity for the reaction's own rows and
-        // never shorter than the grace floor — the same window, the same
-        // floor, as the lion's body keeps over his own reaction
-        // (`Lion::hit_from`, `lion::HIT_GRACE_TICKS`): one law, both
-        // sides of a hit, and one number behind it. The dying body arms
-        // it too and takes no more blows on its own count anyway.
-        self.hit_cd = self.hit_len.max(self.t.hit_grace_ticks as f32 * crate::PHYS_DT);
+        // The immunity a blow arms is the engine's grace — the same
+        // window, the same floor, as the lion's body keeps over his own
+        // reaction (`Lion::hit_from`, `lion::HIT_GRACE_TICKS`): one law,
+        // one number, both sides of a hit. (2026-12-05: it used to be
+        // `hit_len.max(grace)`, which for a record with a long reaction
+        // kept the next blow off for the whole reel, and the boss below
+        // never came up for air. What a reaction's ROWS govern is the
+        // art and the hold — `phase_seconds`, and `blinking()` reads
+        // that too — not the immunity.) The dying body arms it too and
+        // takes no more blows on its own count anyway.
+        self.hit_cd = self.t.hit_grace_ticks as f32 * crate::PHYS_DT;
         true
+    }
+
+    /// The reaction this record named for the kind of blow that landed —
+    /// its own state, its own length, its own sound. A record that names
+    /// none for this kind (every other animal this repository has read)
+    /// plays the plain `A_DOSTAL`. Entered at the blow, or at the end of
+    /// the gesture the blow landed in — both from `hit_by_lion`, which
+    /// says why.
+    fn begin_reel(&mut self, blow: LionBlow) {
+        let named = self.named_reactions.iter().find(|n| n.blow == blow).copied();
+        self.hit_anim = named.map(|n| n.anim).or(self.hit_base);
+        self.hit_len = named.map_or(self.hit_base_len, |n| n.len);
+        self.ask_hurt = match named {
+            // The variant plays its record's sound, or none — a named
+            // reaction is not answered with the plain one's word.
+            Some(n) => n.ask,
+            None => self.hit_base_ask,
+        };
+        self.phase = Phase::Hit;
+        self.phase_seconds = self.hit_len;
     }
 
     /// True once, on the tick its blow goes out (the first tick of its own
@@ -1078,12 +1148,13 @@ impl Creature {
         self.lion_blow.rearm();
     }
 
-    /// Whether this body is inside the window a landed blow armed: its
-    /// own `A_DOSTAL`, for exactly the length its rows run. The caller
-    /// shows the whole window as a blink — the same answer the lion's
-    /// hurt window gets — so the player can see which way a hit went
-    /// and how long the next blow is kept off: the blink IS that
-    /// immunity.
+    /// Whether this body is showing its struck look: the whole window a
+    /// landed blow reads as on screen — the reaction's art for its own
+    /// rows, or the engine's grace after it. The caller shows all of it
+    /// as a blink, the same answer the lion's hurt window gets, so the
+    /// player can see that a hit landed. What keeps the NEXT blow off is
+    /// the narrower thing: `hurt_window` (`hit_by_lion` says which half
+    /// is which).
     pub fn blinking(&self) -> bool {
         // A body already playing its `A_DEAD` is not asked to blink on
         // top of it: the dying art IS the answer to the blow, and the
@@ -1094,11 +1165,22 @@ impl Creature {
         self.phase != Phase::Dying && (self.phase == Phase::Hit || self.hit_cd > 0.0)
     }
 
-    /// Seconds left of the window its last blow armed — its reaction's
-    /// own rows. The level's bite loop asks, so an animal whose body
-    /// is mid-blink answers nothing.
+    /// Seconds left of the immunity its last blow armed — the engine's
+    /// grace, the same floor the lion's body keeps (`hit_by_lion`). The
+    /// level's bite loop asks it, so an animal that was just struck
+    /// answers nothing yet.
     pub fn hurt_window(&self) -> f32 {
         self.hit_cd
+    }
+
+    /// Whether this animal is in a state that can put a blow on the lion
+    /// now: it is itself — not reeling, not dying — and either its own
+    /// gesture is already running or no blow has just landed on it. The
+    /// blink after a hit means nobody is home to bite; a gesture that was
+    /// already under way still bites, because the gesture the animal is in
+    /// is its own (`hit_by_lion`, 2026-12-05).
+    pub fn may_bite_now(&self) -> bool {
+        self.phase == Phase::Alive && (self.attacking || self.hit_cd <= 0.0) && self.attack_damage() > 0.0
     }
 
     /// True once the authored death state has played out AND the body has
@@ -1380,6 +1462,13 @@ impl Creature {
             if self.attack_timer <= 0.0 {
                 self.attacking = false;
                 self.cooldown = self.t.attack_cooldown;
+                // A blow that landed DURING this gesture was paid for when
+                // it landed and left its reaction waiting (`hit_by_lion`,
+                // 2026-12-05). The gesture is done: now the animal plays
+                // the reaction its record named, at the rows it wrote.
+                if let Some(blow) = self.pending_hit.take() {
+                    self.begin_reel(blow);
+                }
             }
         } else if self.phase == Phase::Alive
             && self.atk_anim.is_some()
