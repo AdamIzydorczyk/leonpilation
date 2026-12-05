@@ -474,10 +474,12 @@ pub(crate) fn sheet_frame<'a>(
 /// belt (cooked into `manifest.hud`) names every part and its
 /// top-left on the original 320x200 screen: the energy head
 /// (`energia` — 10 frames, the lion's face fading to a bald head
-/// as energy drains) and the lives digits (`cyfryd`) bottom-left;
-/// bottom-right, ONE framed slot picture: `ikoko` is the whole
-/// panel with its red fruit bowl, the count digits are a separate
-/// digit-per-frame sheet (`cyfry_m`), and `tools` carries framed
+/// as energy drains) and the lives digits bottom-left (`cyfryd` on
+/// ZARIA.01, `litt` on ZARIA.02 — one ten-glyph strip under two
+/// names, see `belt_part` below); bottom-right, ONE framed slot
+/// picture: `ikoko` is the whole panel with its red fruit bowl, the
+/// count digits are a separate digit-per-frame sheet (`cyfry_m`,
+/// `litm`), and `tools` carries framed
 /// slot images for the held tools. The reference frames settle
 /// which shows when: with fruit in the pack the slot is the bowl
 /// panel + the count ("03" over it); with a tool held the slot is
@@ -556,6 +558,22 @@ pub(crate) fn hud_sprites(
         row
     };
     let placed_of = |sheet: &str| level.manifest.hud.iter().find(|h| h.sheet == sheet);
+    // A BELT PART IS ASKED BY ITS ROLE, NOT BY ONE LEVEL'S ART NAME
+    // (2026-12-05, the user, at ZARIA.02: "hud not works propertly, not
+    // showing amount of lifes and seems not show coconuts, should works
+    // same as zaria 1"). The cook writes every belt part's sheet under
+    // the record stem the level's own `belka.des` names, and the 1996
+    // data spells the SAME parts differently: ZARIA.01 carries the lives
+    // digit strip as `CYFRYD.SEQ` and the fruit count as `CYFRY_M.SEQ`,
+    // ZARIA.02 as `LIT`T.SEQ` and `LITM.SEQ` (`litt`/`litm` are "little
+    // numbers" in Polish — the identical ten-glyph digit strips, 10
+    // frames each, at their own authored positions). Asking one name
+    // drew the numbers on one level and nothing at all on the other,
+    // silently; the belt's shape, roles and cycle are the level-constant
+    // law, only the art's name moves. `hud_crown`, which only ZARIA.02's
+    // belt places, keeps its own name — no part of this engine draws it
+    // yet, and nothing draws it under one.
+    let belt_part = |roles: &[&str]| roles.iter().find_map(|n| placed_of(n));
 
     // Bottom-left: the energy head and the lives number. The head is
     // the meter itself — frame 0 is the whole face, and the sheet
@@ -568,8 +586,8 @@ pub(crate) fn hud_sprites(
         let frame = (drained * (n - 1) as f32).round() as usize;
         out.extend(frame_sprite("hud_energia", frame, 0.0, p.x, p.y));
     }
-    if let Some(p) = placed_of("hud_cyfryd") {
-        out.extend(digits("hud_cyfryd", &lives.to_string(), p.x, p.y));
+    if let Some(p) = belt_part(&["hud_cyfryd", "hud_litt"]) {
+        out.extend(digits(p.sheet.as_str(), &lives.to_string(), p.x, p.y));
     }
 
     // Bottom-right: ONE slot state at a time, as the reference
@@ -587,8 +605,8 @@ pub(crate) fn hud_sprites(
             if let Some(p) = placed_of("hud_ikoko") {
                 out.extend(frame_sprite("hud_ikoko", 0, 0.0, p.x, p.y));
             }
-            if let Some(p) = placed_of("hud_cyfry_m") {
-                out.extend(digits("hud_cyfry_m", &format!("{fruit:02}"), p.x, p.y));
+            if let Some(p) = belt_part(&["hud_cyfry_m", "hud_litm"]) {
+                out.extend(digits(p.sheet.as_str(), &format!("{fruit:02}"), p.x, p.y));
             }
         }
         Some(tool) => {
@@ -1996,10 +2014,13 @@ mod tests {
     /// offscreen tests skip without an adapter. The device stays alive
     /// with the returned assets — the TexIds are its ids.
     fn belt_bundle() -> Option<(Renderer, assets::LevelAssets)> {
+        belt_bundle_at("zaria-01")
+    }
+    fn belt_bundle_at(slug: &str) -> Option<(Renderer, assets::LevelAssets)> {
         let Ok(mut renderer) = pollster::block_on(Renderer::new()) else {
             return None;
         };
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-01");
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../assets_cooked/{slug}"));
         let level = assets::load(&mut renderer, &dir).expect("the cooked bundle loads");
         Some((renderer, level))
     }
@@ -2072,6 +2093,71 @@ mod tests {
             "the slot is the bowl plus its zero-padded count"
         );
     }
+    /// The same belt law on the level that SPELLS its digit strips
+    /// differently: ZARIA.02's `belka.des` names `LIT`T/`LIT`M where
+    /// ZARIA.01 names `CYFRYD`/`CYFRY_M` (both "digits", the same
+    /// ten-glyph strips). The roles are the level-constant law, so the
+    /// lives number and the fruit count draw here exactly as they do
+    /// there — one digit per frame at the authored place — from the
+    /// art this level carries. And the part no code draws yet,
+    /// `CROWN`, draws nothing under any name.
+    #[test]
+    fn the_belt_of_the_level_that_names_its_digits_differently_draws_the_same_numbers() {
+        let Some((_device, level)) = belt_bundle_at("zaria-02") else {
+            eprintln!("skip: no GPU adapter for the belt art");
+            return;
+        };
+        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
+        let placed = |name: &str| level.manifest.hud.iter().find(|h| h.sheet == name);
+        let lives_sheet = placed("hud_litt").expect("this belt names its lives digits `litt`");
+        assert!(placed("hud_cyfryd").is_none(), "this bundle carries no `cyfryd` at all");
+        let inv = Inventory::starting();
+        let sprites = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
+        let head = placed("hud_energia").expect("this belt names its head");
+        let s = cam.view_w / 320.0 * config::DEFAULT_HUD_SCALE;
+        let at = |x: i32, y: i32| {
+            let sx = if (x as f32) < 160.0 {
+                cam.left + x as f32 * s
+            } else {
+                cam.left + cam.view_w - (320.0 - x as f32) * s
+            };
+            (sx, cam.top + cam.view_h - (200.0 - y as f32) * s)
+        };
+        let (_, ly) = at(lives_sheet.x, lives_sheet.y);
+        let lives: Vec<&Sprite> = sprites.iter().filter(|sp| (sp.dst[1] - ly).abs() < 0.01).collect();
+        assert_eq!(lives.len(), 1, "five lives is one digit of this level's own `litt` strip");
+        assert_eq!(lives[0].dst[0], at(lives_sheet.x, lives_sheet.y).0, "at the authored place");
+        let strip = level.manifest.sheets.iter().find(|sh| sh.name == "hud_litt").expect("the strip is cooked");
+        let d5 = &strip.frames[5];
+        assert_eq!(lives[0].src, [d5.x, d5.y, d5.w, d5.h], "the digit is the fifth frame of the strip");
+        let (_, ey) = at(head.x, head.y);
+        assert!(sprites.iter().any(|sp| (sp.dst[1] - ey).abs() < 0.01), "the head draws at this belt's own y");
+        let mut fruit = Inventory::starting();
+        fruit.add(ItemKind::Coconut);
+        for _ in 0..8 {
+            if fruit.selected() == Some(ItemKind::Coconut) {
+                break;
+            }
+            fruit.cycle_selected();
+        }
+        assert_eq!(fruit.selected(), Some(ItemKind::Coconut), "the bowl is one entry of the cycle here too");
+        let with_fruit = hud_sprites(&fruit, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
+        let count = placed("hud_litm").expect("this belt names its fruit digits `litm`");
+        let (_, cy) = at(count.x, count.y);
+        assert_eq!(
+            with_fruit.iter().filter(|sp| (sp.dst[1] - cy).abs() < 0.01).count(),
+            2,
+            "the count is the zero-padded pair over the bowl, as on zaria-01"
+        );
+        if let Some(crown) = level.manifest.sheets.iter().find(|sh| sh.name == "hud_crown") {
+            let c = &crown.frames[0];
+            assert!(
+                sprites.iter().chain(with_fruit.iter()).all(|sp| sp.src != [c.x, c.y, c.w, c.h]),
+                "the crown this belt places is drawn by no code yet — under any name"
+            );
+        }
+    }
+
     /// The launch's `hud_scale` IS the belt's share of the screen:
     /// at double the share every piece measures twice as wide —
     /// its distance from its corner doubles with it, because the
