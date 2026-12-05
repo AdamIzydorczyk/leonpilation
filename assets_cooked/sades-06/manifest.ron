@@ -32807,7 +32807,7 @@
                     atc: [
                         (0, 7),
                     ],
-                    contact: Some(4),
+                    contact: Some(3),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -33371,7 +33371,7 @@
                     atc: [
                         (0, 7),
                     ],
-                    contact: Some(4),
+                    contact: Some(3),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -33700,7 +33700,7 @@
                     atc: [
                         (0, 7),
                     ],
-                    contact: Some(4),
+                    contact: Some(3),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -34887,7 +34887,7 @@
                     atc: [
                         (0, 9),
                     ],
-                    contact: Some(1),
+                    contact: Some(0),
                     loops: [],
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
@@ -34952,7 +34952,7 @@
                     atc: [
                         (0, 10),
                     ],
-                    contact: Some(5),
+                    contact: Some(3),
                     loops: [],
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
@@ -42146,7 +42146,7 @@
                     atc: [
                         (0, 11),
                     ],
-                    contact: Some(4),
+                    contact: Some(0),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -42268,7 +42268,7 @@
                     atc: [
                         (0, 11),
                     ],
-                    contact: Some(5),
+                    contact: Some(0),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -45270,7 +45270,7 @@
                     atc: [
                         (0, 4),
                     ],
-                    contact: Some(2),
+                    contact: Some(0),
                     loops: [],
                     sound: Some((31, [
                         0,

@@ -40627,7 +40627,7 @@
                     atc: [
                         (4, 12),
                     ],
-                    contact: Some(8),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((15, [
                         5,
@@ -40874,7 +40874,7 @@
                     atc: [
                         (4, 12),
                     ],
-                    contact: Some(8),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((15, [
                         5,

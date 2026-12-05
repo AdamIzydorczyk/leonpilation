@@ -21357,7 +21357,7 @@
                     atc: [
                         (3, 7),
                     ],
-                    contact: Some(6),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((22, [
                         0,
@@ -21674,7 +21674,7 @@
                     atc: [
                         (3, 7),
                     ],
-                    contact: Some(6),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((26, [
                         3,
@@ -21848,7 +21848,7 @@
                     atc: [
                         (3, 7),
                     ],
-                    contact: Some(6),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((22, [
                         0,
@@ -22008,7 +22008,7 @@
                     atc: [
                         (3, 7),
                     ],
-                    contact: Some(6),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((26, [
                         3,
@@ -22180,7 +22180,7 @@
                     atc: [
                         (3, 7),
                     ],
-                    contact: Some(6),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((26, [
                         3,
@@ -22352,7 +22352,7 @@
                     atc: [
                         (3, 7),
                     ],
-                    contact: Some(6),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((26, [
                         3,
@@ -22491,7 +22491,7 @@
                     atc: [
                         (1, 4),
                     ],
-                    contact: Some(2),
+                    contact: Some(1),
                     loops: [],
                     by_x: true,
                     solid: Some("SEMI_SOLID"),

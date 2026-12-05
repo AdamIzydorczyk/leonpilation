@@ -20645,7 +20645,7 @@
                     atc: [
                         (1, 4),
                     ],
-                    contact: Some(2),
+                    contact: Some(1),
                     loops: [],
                     by_x: true,
                     solid: Some("SEMI_SOLID"),

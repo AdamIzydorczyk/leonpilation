@@ -32888,7 +32888,7 @@
                     atc: [
                         (7, 10),
                     ],
-                    contact: Some(10),
+                    contact: Some(9),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -33223,7 +33223,7 @@
                     atc: [
                         (7, 10),
                     ],
-                    contact: Some(10),
+                    contact: Some(9),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -33558,7 +33558,7 @@
                     atc: [
                         (7, 10),
                     ],
-                    contact: Some(10),
+                    contact: Some(9),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -33893,7 +33893,7 @@
                     atc: [
                         (7, 10),
                     ],
-                    contact: Some(10),
+                    contact: Some(9),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -34383,7 +34383,7 @@
                     atc: [
                         (7, 10),
                     ],
-                    contact: Some(10),
+                    contact: Some(9),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -34718,7 +34718,7 @@
                     atc: [
                         (7, 10),
                     ],
-                    contact: Some(10),
+                    contact: Some(9),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -35053,7 +35053,7 @@
                     atc: [
                         (7, 10),
                     ],
-                    contact: Some(10),
+                    contact: Some(9),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -35388,7 +35388,7 @@
                     atc: [
                         (7, 10),
                     ],
-                    contact: Some(10),
+                    contact: Some(9),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -35723,7 +35723,7 @@
                     atc: [
                         (7, 10),
                     ],
-                    contact: Some(10),
+                    contact: Some(9),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -36058,7 +36058,7 @@
                     atc: [
                         (7, 10),
                     ],
-                    contact: Some(10),
+                    contact: Some(9),
                     loops: [],
                     by_x: false,
                     solid: None,
@@ -40476,7 +40476,7 @@
                     atc: [
                         (0, 12),
                     ],
-                    contact: Some(7),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((12, [
                         2,
@@ -40803,7 +40803,7 @@
                     atc: [
                         (0, 12),
                     ],
-                    contact: Some(7),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((12, [
                         2,
@@ -41694,7 +41694,7 @@
                     atc: [
                         (2, 8),
                     ],
-                    contact: Some(6),
+                    contact: Some(5),
                     loops: [],
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
@@ -42000,7 +42000,7 @@
                     atc: [
                         (2, 8),
                     ],
-                    contact: Some(6),
+                    contact: Some(5),
                     loops: [],
                     by_x: false,
                     solid: Some("SEMI_SOLID"),
@@ -43246,7 +43246,7 @@
                     atc: [
                         (2, 8),
                     ],
-                    contact: Some(6),
+                    contact: Some(5),
                     loops: [],
                     by_x: false,
                     solid: Some("SEMI_SOLID"),

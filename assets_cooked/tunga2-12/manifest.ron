@@ -24853,7 +24853,7 @@
                     atc: [
                         (3, 7),
                     ],
-                    contact: Some(6),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((6, [
                         0,
@@ -25015,7 +25015,7 @@
                     atc: [
                         (3, 7),
                     ],
-                    contact: Some(6),
+                    contact: Some(5),
                     loops: [],
                     sound: Some((6, [
                         0,

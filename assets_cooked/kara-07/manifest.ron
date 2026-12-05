@@ -24830,7 +24830,7 @@
                         (7, 10),
                         (16, 19),
                     ],
-                    contact: Some(8),
+                    contact: Some(7),
                     loops: [],
                     sound: Some((39, [
                         7,
@@ -25080,7 +25080,7 @@
                         (7, 10),
                         (16, 19),
                     ],
-                    contact: Some(8),
+                    contact: Some(7),
                     loops: [],
                     sound: Some((39, [
                         7,

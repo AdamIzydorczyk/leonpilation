@@ -1990,29 +1990,68 @@ fn pose_shift(a: &[(i32, i32)], b: &[(i32, i32)]) -> f64 {
     (a.len() + b.len() - 2 * shared) as f64 / a.len().min(b.len()) as f64
 }
 
-/// The row of an armed state's own window where its ART is out furthest:
-/// the row a blow belongs on. Compared against the animal's standing pose,
-/// so a walk cycle's own bob does not read as a swing. None if the state
+/// The row of an armed state's own window where its ART is OUT: the row a
+/// blow belongs on. Every comparison is against the animal's standing pose,
+/// so a walk cycle's own bob never reads as a swing. None if the state
 /// arms no window, draws no art, or never moves its pose.
+///
+/// THE PICTURE SAYS IT TWO WAYS AND THE EARLIER WAY WINS (2026-12-05, at
+/// ZARIA.02's snake: "check that snake attack is synced with animation and
+/// demage is taken when animation is extended as far as possible during the
+/// attack, same bahaviour like all mlee atackikng animals should have").
+/// Each way names the row where ITS OWN measure peaks; the earlier of the
+/// two is the row a blow belongs on, because any later row is a pose
+/// already coming back. This only ever holds a blow back — the window the
+/// record armed still bounds what is answered.
+///
+/// - ITS REACH — the ink the pose puts OUTSIDE the silhouette the animal
+///   stands in, measured sideways from where it stands. This is the strike
+///   itself: a snake's head, a bird's beak, a crocodile's jaw. Asked
+///   alone, the old comparison answered the snake one row late: its head
+///   stands out at x=−92 px on row 5 of its ten 400 ms attack rows and is
+///   back at −72 on row 6, and the row named was 6 — the bite landed as
+///   the head came IN.
+/// - ITS CHANGE — how far the pose has moved from the pose it stands in
+///   ([`pose_shift`]). This answers for a blow that IS the body arriving,
+///   where nothing reaches outside the standing silhouette: the
+///   rhinoceros's horn comes DOWN into the lion's legs, and the row a
+///   person read off that animation on 2026-11-30 is what this finds.
+///
+/// Taking the earlier of the two leaves every row someone has checked in
+/// play where it stands — the rhinoceros's 4 of nine, the bird's 5, the
+/// crocodile's 7, the spider's 6 — and moves the ones where the picture
+/// had already started coming back. That is a measurement, not a scale:
+/// the game keeps reading one row, the same `contact:` field, and the
+/// window stays the record's (`ATC_ON`…`ATC_OFF` bound what is measured,
+/// and the row can only ever narrow it).
 fn contact_row(poses: &BTreeMap<String, Vec<(i32, i32)>>, rest: &[(i32, i32)], anim: &ObjectAnim) -> Option<usize> {
     let (from, to) = *anim.atc.first()?;
     if rest.is_empty() || anim.timeline.is_empty() {
         return None;
     }
     let to = to.min(anim.timeline.len() - 1);
-    let mut best: Option<(usize, f64)> = None;
+    let standing: BTreeSet<(i32, i32)> = rest.iter().copied().collect();
+    let stands_wide = rest.iter().map(|(x, _)| x.abs()).max()?;
+    let mut reached: Option<(usize, i32)> = None;
+    let mut changed: Option<(usize, f64)> = None;
     for row in from.min(to)..=to {
         let frame = anim.timeline[row].0;
         if frame == manifest::NO_ART_FRAME {
             continue;
         }
         let pose = poses.get(&format!("{}:{}", anim.sheet, frame))?;
+        let out = pose.iter().filter(|p| !standing.contains(p)).map(|(x, _)| x.abs()).max().unwrap_or(0);
+        if reached.is_none_or(|(_, best)| out > best) {
+            reached = Some((row, out));
+        }
         let shift = pose_shift(rest, pose);
-        if best.is_none_or(|(_, b)| shift > b) {
-            best = Some((row, shift));
+        if changed.is_none_or(|(_, best)| shift > best) {
+            changed = Some((row, shift));
         }
     }
-    best.filter(|(_, b)| *b > 0.0).map(|(row, _)| row)
+    let reaching = reached.filter(|(_, out)| *out > stands_wide).map(|(row, _)| row);
+    let moving = changed.filter(|(_, shift)| *shift > 0.0).map(|(row, _)| row);
+    [reaching, moving].into_iter().flatten().min()
 }
 
 #[cfg(test)]
@@ -2409,8 +2448,9 @@ mod tests {
     /// The row a blow belongs on is the row its ART reaches on, inside the
     /// window the record armed — not the window's opening row, which is
     /// the swing under way. Compared against the pose the animal stands
-    /// in, so a walk cycle's own bob never reads as a swing, and a state
-    /// that moves nothing stays armed from its opening row as it was.
+    /// in, so a walk cycle's own bob never reads as a swing; a state whose
+    /// art neither reaches out nor moves names no row at all, and the
+    /// engine keeps its own reading of that strike.
     #[test]
     fn a_blow_belongs_to_the_row_its_art_reaches_on() {
         let ink =
@@ -2443,6 +2483,41 @@ mod tests {
         let unarmed = pose_state("atk", &(0..9).collect::<Vec<_>>(), Vec::new());
         assert_eq!(contact_row(&poses, &ink(0), &unarmed), None);
         assert_eq!(contact_row(&poses, &[], &anim), None);
+    }
+
+    /// THE REACH OUTRANKS THE CHANGE, AND THE EARLIER ROW WINS (the user,
+    /// 2026-12-05, on ZARIA.02's snake: "demage is taken when animation is
+    /// extended as far as possible during the attack"). Here the pose that
+    /// puts its ink furthest out is row 4 — a head as far extended as it
+    /// goes; the pose that moves the body most is row 5, which is a body
+    /// already thrown past it. Asked the old way, by the change alone, the
+    /// answer was 5 and the blow landed on the way back.
+    #[test]
+    fn the_row_its_reach_is_out_wins_over_the_row_its_body_moves_most() {
+        let stands =
+            |dx: i32| -> Vec<(i32, i32)> { (0..20).map(|x| (x + dx, 0)).chain((0..20).map(|y| (0, y))).collect() };
+        let mut poses: BTreeMap<String, Vec<(i32, i32)>> = BTreeMap::new();
+        for f in 0..9 {
+            let pose = match f {
+                // Row 4: the strike itself — ink to x=28, the body barely
+                // moved. The widest the picture ever gets.
+                4 => stands(9),
+                // Row 5: the same reach is already in (x=27) and the whole
+                // animal has shifted clear off its standing pose.
+                5 => (0..20).map(|x| (x + 8, -20)).chain((0..20).map(|y| (0, y - 20))).collect(),
+                _ => stands(0),
+            };
+            poses.insert(format!("atk:{f}"), pose);
+        }
+        poses.insert("rest:0".into(), stands(0));
+
+        let anim = pose_state("atk", &(0..9).collect::<Vec<_>>(), vec![(3, 7)]);
+        assert_eq!(
+            contact_row(&poses, &stands(0), &anim),
+            Some(4),
+            "row 4 is where the picture is out furthest; row 5 only moves the body further, \
+             and a blow there is a blow spent as the strike comes back in"
+        );
     }
 
     /// The pose an actor is measured FROM is the one it stands in: the
