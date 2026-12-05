@@ -536,7 +536,7 @@ fn branch_chain_probe_prints_the_hops() {
     let spawn = std::env::var("PROBE_SPAWN").map(|s| pair(&s)).unwrap_or([1330.0, 565.0]);
     walk_chain(
         spawn,
-        &std::env::var("PROBE_HOP").unwrap_or_else(|_| "i0.3,a1.0,i0.2,j0.7,a0.45,i1.0,d2.0".into()),
+        &std::env::var("PROBE_HOP").unwrap_or_else(|_| "i0.3,a1.0,i0.2,j0.7,a0.4,i1.3,d2.2".into()),
         &plants,
         &mut gadgets,
         &arts,

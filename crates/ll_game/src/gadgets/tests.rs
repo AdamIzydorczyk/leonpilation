@@ -1642,11 +1642,18 @@ fn walking_the_free_arm_of_a_grown_branch_and_pressing_is_thrown() {
 /// answer, cross-checked 2026-12-05 at `jump_velocity=490`:
 ///
 /// ```text
-/// branch (1308,575) -> (1200,423): +46 px/s over his own jump, any arrival,
+/// branch (1308,575) -> (1200,423): +106 px/s over his own jump, any arrival,
 ///                                   it is the stair's first step
-/// branch (1140,440) -> (1198,258): +149 px/s, and only after (1308,575) threw
+/// branch (1140,440) -> (1198,258): +199 px/s, and only after (1308,575) threw
 /// branch (1138,275) -> (1412,318): +605 px/s, and only after (1140,440) threw
 /// ```
+///
+/// The first two carry `plant_throw::CHAIN_STEP_BUFFER_PX` — half a body of
+/// height over the bare graze, because a step the stair continues from is a
+/// step landed ON, not grazed ("first branch should throw bit higher", "first
+/// and second branch should have little buffer of jump high", 2026-12-05);
+/// the third is the stair's end, sized by its own report's "only that much as
+/// neccessary to achive next platform" with no buffer.
 ///
 /// Three different numbers for three different steps: 125 px and 165 px between
 /// branches, and a 214 px crossing to the hill the two `PARROT`s patrol over —
@@ -1710,10 +1717,15 @@ fn the_level_writes_its_branch_stair() {
         plans[&top].target.1
     );
 
-    // THE SIZES, measured pins (2026-12-05). If one moves, re-measure with
+    // THE SIZES, measured pins (2026-12-05, re-recorded the same day with the
+    // chain-step buffer — the two steps the stair continues from, asked with
+    // half a body over the graze a bare minimum draws, per "first and second
+    // branch should have little buffer of jump high"; the last step stays a
+    // bare minimum, per "only that much as neccessary"). If one moves,
+    // re-measure with
     // `cargo test -q -p ll_game --lib branch_chain_probe -- --ignored --nocapture`
     // and re-record what the probe prints.
-    for &(which, want) in &[(low, 46.0f32), (middle, 149.0), (top, 605.0)] {
+    for &(which, want) in &[(low, 106.0f32), (middle, 199.0), (top, 605.0)] {
         assert!(
             (plans[&which].extra_px_per_s - want).abs() <= 8.0,
             "the branch at ({},{}) is sized at +{:.0} px/s over his own jump, not +{want:.0} — this is a \
@@ -1753,9 +1765,11 @@ fn the_branch_chain_stairs_one_branch_at_a_time() {
     };
 
     // THE STAIR, CLIMBED: lowest branch, middle branch, top branch, the hill —
-    // each reached from the one before, and every landing a throw.
-    let (threw, apex, (x, y), grounded) =
-        chain_fall(&level, &t, (1_250.0, 500.0), "i0.75,a0.4,i0.95,w2.2,i0.5", &plans);
+    // each reached from the one before, and every landing a throw. (The script
+    // reads at the buffer'd heights of 2026-12-05: the west walk that lands him
+    // on the middle branch's west end, where the top branch's crossing starts
+    // at the same place the probe's default run starts it.)
+    let (threw, apex, (x, y), grounded) = chain_fall(&level, &t, (1_250.0, 500.0), "i0.75,a0.65,i2.9,w2.9", &plans);
     assert_eq!(
         firsts(&threw),
         [low, middle, top],
@@ -1810,15 +1824,15 @@ fn the_branch_chain_stairs_one_branch_at_a_time() {
         assert!(grounded, "and he was not standing at y={y:.0} afterwards: the laid branch does not hold him");
     }
 
-    // WHAT THE PROPERTY ALONE DOES: the same stair with ONE number — the top
-    // branch's measured size replaced by `plant_spring`, the other two left at
-    // what the level answered. The stair still climbs; the crossing to the
-    // parrots' hill is not made. And the first two steps ask LESS than the
-    // property (+46 and +149 against 200), so the report's "not to big" is held
-    // as well as its "enought".
+    // WHAT THE PROPERTY ALONE DOES: the same stair, the same script — ONE
+    // number changed, the top branch's measured size replaced by
+    // `plant_spring`, the other two left at what the level answered. The stair
+    // still climbs; the crossing to the parrots' hill is not made. And the
+    // first two steps ask LESS than the property (+106 and +199 against 200),
+    // so the report's "not to big" is held as well as its "enought".
     let mut less = plans.clone();
     less.get_mut(&top).expect("the top branch is sized").extra_px_per_s = t.plant_spring;
-    let (threw, _, (x, y), _) = chain_fall(&level, &t, (1_250.0, 500.0), "i0.75,a0.4,i0.95,w2.2,i0.5", &less);
+    let (threw, _, (x, y), _) = chain_fall(&level, &t, (1_250.0, 500.0), "i0.75,a0.65,i2.9,w2.9", &less);
     assert_eq!(
         firsts(&threw),
         [low, middle, top],
