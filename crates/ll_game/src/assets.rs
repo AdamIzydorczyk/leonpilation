@@ -133,6 +133,29 @@ fn upload_all<'a>(
     Ok(out)
 }
 
+/// The pictures a SCREEN record names, from a bundle that is not a
+/// level's — the game's own screens bundle, read by the continuation
+/// ask in `level_screens`. The same cook→load contract as `load` (the
+/// manifest's own names, the manifest's own `png` paths), without the
+/// ground, ropes or plants a level's load reads: a screen has none.
+/// A name the manifest does not list is left out, as the composer
+/// already said it was.
+pub(crate) fn upload_screens<'a>(
+    renderer: &mut Renderer,
+    dir: &Path,
+    manifest: &Manifest,
+    names: impl Iterator<Item = &'a str>,
+) -> Result<BTreeMap<String, TexId>> {
+    let listed: BTreeMap<&str, &str> = manifest
+        .screens_art
+        .iter()
+        .chain(&manifest.unclaimed)
+        .chain(&manifest.sheets)
+        .map(|s| (s.name.as_str(), s.png.as_str()))
+        .collect();
+    upload_all(renderer, dir, names.filter_map(|n| listed.get(n).copied().map(|p| (n, p))))
+}
+
 fn upload_png(renderer: &mut Renderer, label: &str, path: &Path) -> Result<TexId> {
     let rgba = decode_png(path)?;
     Ok(renderer.upload_rgba(label, rgba.width(), rgba.height(), rgba.as_raw()))

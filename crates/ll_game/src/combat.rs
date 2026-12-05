@@ -472,6 +472,11 @@ pub(crate) struct FightState<'a> {
     /// the level ending itself from inside its records, where no lion
     /// departs (the ZARIA.02 census, docs/roadmap, 2026-12-03).
     pub(crate) level_change_asked: &'a mut bool,
+    /// The run's crown pieces, raised by a `GEN AC_SHOW_CROWN` written on
+    /// the rows of a dying animal — ZARIA.02's crocodile, and the level's
+    /// own word for the crown its belt draws (see
+    /// `Creature::words_of_the_running_state`).
+    pub(crate) crown_parts: &'a mut u32,
     pub(crate) lives: &'a mut u32,
     pub(crate) checkpoint: &'a mut (f32, f32),
     pub(crate) departure_ticks: i64,
@@ -506,6 +511,8 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     let left_behind = &mut *state.left_behind;
     let lives = &mut *state.lives;
     let checkpoint = &mut *state.checkpoint;
+    let level_change_asked = &mut *state.level_change_asked;
+    let crown_parts = &mut *state.crown_parts;
     let held = inventory.selected();
     let hit_len = fight.map_or(1, |f| f.hit_len);
     let objects = &level.manifest.objects;
@@ -601,6 +608,40 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     for c in creatures.iter_mut() {
         if let Some(row) = c.just_asked() {
             sound.play_index(row);
+        }
+        // THE SAME ROWS ALSO SPEAK TO THE GAME. A `GEN <word>` written on
+        // a state's rows is the level signalling from inside an animation
+        // (`Creature::words_of_the_running_state`, `ObjectAnim::signals`),
+        // and it is asked where its record puts it — no earlier, no later,
+        // and once. Which words mean what is decided HERE, by name, and
+        // nothing else in this engine invents a word: ZARIA.02's
+        // crocodile writes `AC_SHOW_CROWN` on the FIRST row of its
+        // `[A_DEAD]` — the crown, with the part that level's ending wins,
+        // before its dying art has run a row (asked 2026-12-05: "after
+        // defeat crocodile should appears crown on the screen with first
+        // recovered part before start animation") — and
+        // `AC_XCHG_LEVEL` on its LAST, the level's word that this death
+        // ends the level. A word no part of this engine answers is said
+        // out loud rather than kept: a clean run has no such line.
+        for word in c.just_asked_words() {
+            let animal = kind_of(objects, c.src_index);
+            match word.as_str() {
+                "AC_SHOW_CROWN" => {
+                    *crown_parts += 1;
+                    log::info!(
+                        "the {animal}'s own death rows write AC_SHOW_CROWN: the crown appears on the screen, part {} of the run's crown",
+                        *crown_parts
+                    );
+                }
+                "AC_XCHG_LEVEL" if !*level_change_asked => {
+                    log::info!(
+                        "the lion has beaten the level's last {animal}: its own death's rows write AC_XCHG_LEVEL — the level's word to change the level",
+                    );
+                    *level_change_asked = true;
+                }
+                "AC_XCHG_LEVEL" => *level_change_asked = true,
+                other => log::warn!("the {animal}'s rows write the level word {other}; nothing here answers it"),
+            }
         }
     }
 
@@ -910,20 +951,25 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     // The other ending, said by the animal's own record: a death whose
     // rows write `GEN AC_XCHG_LEVEL` is the level's word that beating
     // this animal ENDS the level — no departure, no lion carried off
-    // (ZARIA.02's crocodile; the census, docs/roadmap, 2026-12-03).
-    // The word stands on the last of the death's rows, so the door is
-    // raised when those rows are done — which is what `dying_finished`
-    // says. The run-state mirror and the ending's walk answer this as
-    // they answer a departure: one ending state, two ways a level can
-    // say it has one.
+    // (ZARIA.02's crocodile; the census, docs/roadmap, 2026-12-03). The
+    // word is asked at the row it stands on, which is the last of the
+    // death's rows — so the door is raised as those rows end (see
+    // `Creature::words_of_the_running_state`). This half of the answer is
+    // for the case where the rows never finish: a body the level took
+    // away, or one that sank out of it, still carries the word, so its
+    // ending asks the door too. The run-state mirror and the ending's
+    // walk answer this as they answer a departure: one ending state, two
+    // ways a level can say it has one.
     if let Some(c) =
         creatures.iter().find(|c| c.death_asks_level_change() && (c.dying_finished() || c.left_the_level(wh)))
     {
-        log::info!(
-            "the lion has beaten the level's last {}: its own death's rows write AC_XCHG_LEVEL — the level's word to change the level",
-            kind_of(objects, c.src_index),
-        );
-        *state.level_change_asked = true;
+        if !*level_change_asked {
+            log::info!(
+                "the lion has beaten the level's last {}: its own death's rows write AC_XCHG_LEVEL — the level's word to change the level",
+                kind_of(objects, c.src_index),
+            );
+        }
+        *level_change_asked = true;
     }
     if !gone.is_empty() {
         creatures.retain(|c| !c.dying_finished() && !c.left_the_level(wh));

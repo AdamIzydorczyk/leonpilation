@@ -1713,6 +1713,74 @@ fn zaria_02_s_crocodile_death_asks_to_change_the_level() {
     assert_eq!(askers, vec!["CROCODIL".to_string()], "one animal ends this level, and it is the one the level ends on");
 }
 
+/// THE DEATH ASKS ITS OWN WORDS AT THE ROWS THEY STAND ON (asked
+/// 2026-12-05: "after defeat crocodile should appears crown on the screen
+/// with first recovered part before start animation"). ZARIA.02's
+/// `[A_DEAD]` writes `GEN AC_SHOW_CROWN` on row 0 — before its dying art
+/// has drawn a row — and `GEN AC_XCHG_LEVEL` on its LAST row, after the
+/// art and the 7 s hold its rows write. Neither word is this engine's
+/// timing: the first is asked on the first tick of the dying state, the
+/// second as those rows end, and each exactly once. That ordering is the
+/// level's own story — the crown first, its ending last — and the one law
+/// behind both is `Creature::words_of_the_running_state`: a `GEN` word is
+/// asked where its record puts it.
+#[test]
+fn the_crocodile_s_death_asks_its_words_at_their_own_rows() {
+    use crate::lion::LION_CONTACT_DAMAGE;
+    let m = zaria02();
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    let (i, o) =
+        m.objects.iter().enumerate().find(|(_, o)| o.kind == "CROCODIL").expect("ZARIA.02 places its crocodile");
+    let run = o.anims.iter().position(|a| a.state == "A_RUN").unwrap();
+    let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).unwrap();
+    let rest = &sheet.frames[creatures::rest_frame(o)];
+    let mut c = Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default())
+        .expect("the crocodile is placed");
+    creatures::catch_in_the_ground(&mut c, &terrain);
+    // Beaten, the way the level's own life lets it be beaten: the record
+    // gives it `energy=200`, and the blade's window refuses a second blow
+    // before its reaction has run, so the hits are asked one at a time.
+    for id in 1u32..4000 {
+        if c.phase() == Phase::Dying {
+            break;
+        }
+        c.hit_by_lion(id, LION_CONTACT_DAMAGE.max(40.0), LionBlow::Blade);
+        c.step(PHYS_DT, &terrain, (9000.0, 900.0), LionStance::Standing, world_h);
+    }
+    assert_eq!(
+        c.phase(),
+        Phase::Dying,
+        "the level's boss is beaten (its record gives it 200 of life, and its own reaction refuses a second blow while it runs)"
+    );
+    let mut asked = Vec::new();
+    let mut t = 0.0f32;
+    for _ in 0..4000 {
+        c.step(PHYS_DT, &terrain, (9000.0, 900.0), LionStance::Standing, world_h);
+        t += PHYS_DT;
+        for word in c.just_asked_words() {
+            asked.push((t, word));
+        }
+        if c.dying_finished() {
+            break;
+        }
+    }
+    let words: Vec<&str> = asked.iter().map(|(_, w)| w.as_str()).collect();
+    assert_eq!(words, vec!["AC_SHOW_CROWN", "AC_XCHG_LEVEL"], "each word once, in the order its record writes them");
+    let (crown_at, end_at) = (asked[0].0, asked[1].0);
+    assert!(crown_at < 0.02, "the crown is asked for at the first row of the death, before its art: t={crown_at:.3}");
+    // The second word stands on the LAST row of the death — its art and
+    // the long hold its rows write come between the two asks (the row
+    // clock this engine plays authored rows at is `TIME_FEED_SCALE`, so
+    // the record's 7000 units of hold are 1.75 s here, and the whole
+    // state 2.5 s). It is asked as that row begins, not after it.
+    assert!(end_at > crown_at + 1.0, "the level's ending waits for the dying rows and their hold: t={end_at:.3}");
+    assert!(
+        (t - end_at) < 0.1,
+        "and it is asked at the row it stands on, not after the state ends (word t={end_at:.3}, end t={t:.3})"
+    );
+}
+
 /// The level's own bird, on the level's own ground: beaten on its
 /// perch, it keeps its dying art for the whole way down and comes
 /// down on the path under the perch. The record's rows are the

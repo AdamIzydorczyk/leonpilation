@@ -106,7 +106,7 @@ pub(crate) const FALLBACK_STATE_SECONDS: f32 = 1.2;
 pub(crate) const STRIKE_START: f32 = 0.4;
 pub(crate) const STRIKE_END: f32 = 0.8;
 
-/// How far sideways the rhinoceros at least notices the lion, px.
+/// How far the rhinoceros at least notices the lion, px, on either axis.
 /// ENGINE LAW, and the record is what needs it: `NOSOROG` is the only
 /// animal on this level with a `scope=` that is tall and thin —
 /// `[40, 150]`: forty px along the path, a hundred and fifty up and
@@ -502,6 +502,25 @@ pub struct Creature {
     asked: Option<u32>,
     asked_state: u8,
     asked_done: bool,
+    /// The `GEN …` words these same three states write on their rows, at
+    /// the seconds into the state its own row starts on, in row order:
+    /// the level speaking from inside an animation
+    /// (`ObjectAnim::signals`, carried by the cook verbatim). Only these
+    /// three can be asked at their rows, because these are the only
+    /// states whose clock this engine owns (`run_clocks`,
+    /// `attack_timer`); every other state of an animal is played by the
+    /// Animator alone. What a word MEANS is not this module's business —
+    /// the caller answers it by name (see `words_of_the_running_state`).
+    words_attack: Vec<(f32, String)>,
+    words_hurt: Vec<(f32, String)>,
+    words_death: Vec<(f32, String)>,
+    /// One-shot for the caller: the words the running state asked for on
+    /// this tick (`just_asked_words`). `asked_words_state` counts how
+    /// many of that state's words it has already handed out, so each row
+    /// speaks exactly once.
+    asked_words: Vec<String>,
+    asked_words_state: u8,
+    asked_words_count: usize,
     /// Where the aim of the attack that is running now points: the
     /// middle of the lion, as of the row the attack BEGAN on. The
     /// animal's own answer to "what am I throwing at".
@@ -639,6 +658,18 @@ impl Creature {
             asked: None,
             asked_state: u8::MAX,
             asked_done: false,
+            // The words these same states write on their rows, at the
+            // second their own rows start on: ZARIA.02's crocodile is the
+            // record that names two (`GEN AC_SHOW_CROWN` on the first row
+            // of `[A_DEAD]`, `GEN AC_XCHG_LEVEL` on the last). Read off
+            // the cook's `signals` verbatim — this engine invents no word
+            // and drops none.
+            words_attack: words_at(atk_anim.map(|i| &obj.anims[i])),
+            words_hurt: words_at(hit_base.map(|i| &obj.anims[i])),
+            words_death: words_at(dead_anim.map(|i| &obj.anims[i])),
+            asked_words: Vec::new(),
+            asked_words_state: u8::MAX,
+            asked_words_count: 0,
             // Where in its own attack the throw would be let go: the row
             // its reach opens on. `strike_bounds` answers the same
             // question for the bite, fallback included.
@@ -1153,6 +1184,11 @@ impl Creature {
         // (see `sound_of_the_running_state`).
         self.sound_of_the_running_state();
 
+        // And the words the SAME rows write to the game — the level
+        // signalling from inside the animation (see
+        // `words_of_the_running_state`); the caller answers them by name.
+        self.words_of_the_running_state();
+
         // Intent and travel along the authored bounds (see
         // `walk_the_authored_path`), then the fall the script's `G`
         // asks for (see `fall_or_stand`).
@@ -1357,12 +1393,7 @@ impl Creature {
     /// bellows on the first row of `[A_DOSTAL]` IS the tick the blow
     /// lands.
     fn sound_of_the_running_state(&mut self) {
-        let state = match self.phase {
-            Phase::Dying => 2,
-            Phase::Hit => 1,
-            _ if self.attacking => 0,
-            _ => u8::MAX,
-        };
+        let state = self.owned_state_running();
         if state != self.asked_state {
             self.asked_state = state;
             self.asked_done = false;
@@ -1377,17 +1408,83 @@ impl Creature {
             // Where in the running state this tick is: the state's length
             // less the time it has left, the same clock `current_anim`
             // draws these rows on.
-            let elapsed = match state {
-                2 => self.dead_len - self.phase_seconds,
-                1 => self.hit_len - self.phase_seconds,
-                0 => self.attack_len - self.attack_timer,
-                _ => 0.0,
-            };
+            let elapsed = self.elapsed_in_state(state);
             if let Some((row, _)) = ask.filter(|(_, at)| elapsed >= *at) {
                 self.asked = Some(row);
                 self.asked_done = true;
             }
         }
+    }
+
+    /// Which of the states this engine owns a clock for is running: 0 =
+    /// its attack, 1 = its hurt, 2 = its dying, nothing else. Both asks
+    /// of a running state — the sound it says it makes and the `GEN`
+    /// words its rows write — are read on this one slot and its clock, so
+    /// the two can never fall out of step with each other or with the art.
+    fn owned_state_running(&self) -> u8 {
+        match self.phase {
+            Phase::Dying => 2,
+            Phase::Hit => 1,
+            _ if self.attacking => 0,
+            _ => u8::MAX,
+        }
+    }
+
+    /// Seconds into the state on that slot, counted the same way
+    /// `current_anim` draws these rows: the state's length less the time
+    /// it has left.
+    fn elapsed_in_state(&self, state: u8) -> f32 {
+        match state {
+            2 => self.dead_len - self.phase_seconds,
+            1 => self.hit_len - self.phase_seconds,
+            0 => self.attack_len - self.attack_timer,
+            _ => 0.0,
+        }
+    }
+
+    /// The `GEN …` words of the running state, asked at the rows their
+    /// record writes them on: the level signalling the game from inside an
+    /// animal's animation. ZARIA.02's crocodile is the record that names
+    /// them — `[A_DEAD]` writes `GEN AC_SHOW_CROWN` on its FIRST row and
+    /// `GEN AC_XCHG_LEVEL` on its last — which is why the crown is asked
+    /// for before its dying art has run a row and the level's ending after
+    /// the long hold that follows it (asked 2026-12-05: "after defeat
+    /// crocodile should appears crown on the screen with first recovered
+    /// part before start animation"). ENGINE LAW, and the one rule is the
+    /// row: a word is asked where its record puts it, and what the word
+    /// MEANS belongs to the caller, which answers each by name
+    /// (`combat::step_fight`). `death_asks_level_change` stays the fact
+    /// that this animal's death carries the level-ending word, which the
+    /// path that takes a body out of the level still asks.
+    fn words_of_the_running_state(&mut self) {
+        let state = self.owned_state_running();
+        if state != self.asked_words_state {
+            self.asked_words_state = state;
+            self.asked_words_count = 0;
+        }
+        let asks: &[(f32, String)] = match state {
+            2 => &self.words_death,
+            1 => &self.words_hurt,
+            0 => &self.words_attack,
+            _ => &[],
+        };
+        let elapsed = self.elapsed_in_state(state);
+        // Row order, and each row exactly once: the count only moves
+        // forward, so a state that was skipped (a key-skipped cut) or a
+        // clock that went back never asks a word twice.
+        while let Some((at, word)) = asks.get(self.asked_words_count) {
+            if elapsed < *at {
+                break;
+            }
+            self.asked_words.push(word.clone());
+            self.asked_words_count += 1;
+        }
+    }
+
+    /// The words this animal's running state asked for on this tick —
+    /// taken once by the caller, exactly as `just_asked` takes its sound.
+    pub fn just_asked_words(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.asked_words)
     }
 
     /// The walk law for the tick. Intent: stand while attacking, chase
@@ -1615,6 +1712,21 @@ pub(crate) fn ask_at(anim: Option<&ObjectAnim>) -> Option<(u32, f32)> {
 pub(crate) fn ask_at_strike(anim: &ObjectAnim) -> Option<(u32, f32)> {
     let (row, at) = ask_at(Some(anim))?;
     Some((row, strike_rows(anim).map_or(at, |(from, _)| at.max(from))))
+}
+
+/// The `GEN …` words one state's rows write, at the seconds into the
+/// state each of its own rows starts on — the same row clock
+/// `strike_rows` and `sound_of_the_running_state` read these states on.
+/// The cook carries these verbatim (`ObjectAnim::signals`); this only
+/// turns the row number into the moment that row is playing.
+pub(crate) fn words_at(anim: Option<&ObjectAnim>) -> Vec<(f32, String)> {
+    anim.map(|anim| {
+        anim.signals
+            .iter()
+            .map(|(row, word)| (rows::object_row_start_seconds(anim, *row, TIME_FEED_SCALE), word.clone()))
+            .collect()
+    })
+    .unwrap_or_default()
 }
 
 #[cfg(test)]

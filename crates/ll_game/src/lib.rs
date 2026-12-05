@@ -114,6 +114,11 @@ struct App {
     /// menus like the shared textures: the map is the game's, not a
     /// level's, and no reopening of it re-reads or re-uploads.
     menu_paint: Option<state::MenuPaint>,
+    /// The game's own continuation ask — the `kontyn` record of the
+    /// screens bundle the map reads, and the pictures that record
+    /// names, uploaded — read once for the same reason and kept the
+    /// same way. Which ask stands, when, is the run's (`level_screens`).
+    continue_ask: Option<crate::level_screens::ContinueAsk>,
     /// Where the system mouse stands in the window, in window pixels
     /// (`None` until it first moves in). Only the menu listens to it:
     /// `screens::frame_menu` maps it onto the map, draws the records'
@@ -146,6 +151,7 @@ impl App {
             black_tex: None,
             film_tex: None,
             menu_paint: None,
+            continue_ask: None,
             pointer: None,
             keys: KeyMap::defaults(),
             launch: Launch::default(),
@@ -192,6 +198,7 @@ impl App {
             black_tex: Some(black_tex),
             film_tex: None,
             menu_paint: None,
+            continue_ask: None,
             pointer: None,
             keys: KeyMap::defaults(),
             launch: launch.clone(),
@@ -833,7 +840,18 @@ impl Game {
         tick_gadgets(&mut self.world.gadgets, level, lion, terrain, pour_ask, &self.world.sound, &self.world.tunables);
         for it in &mut self.world.items {
             if it.collect(lion_from, lion_pos) {
-                let held = self.world.inventory.add(it.kind);
+                // What a pickup hands the lion depends on what it IS.
+                // Tools and fruit join the kit the belt's slot shows;
+                // the scepter joins nothing — it is a chance kept for the
+                // moment the counted lives run out, and the belt has no
+                // icon for it because the level's own art puts it on the
+                // continue ask instead (see `ItemKind::Berlo`).
+                let held = if it.kind == items::ItemKind::Berlo {
+                    self.world.berlo += 1;
+                    self.world.berlo
+                } else {
+                    self.world.inventory.add(it.kind)
+                };
                 if let Some(i) = it.src_index {
                     self.world.hidden_objects.push(i);
                     // What the pickup sounds like is the level's
@@ -850,7 +868,15 @@ impl Game {
                     // the tool takes its GWIAZDKI sparkles too.
                     self.world.hidden_objects.extend(items::group_siblings(&level.manifest.objects, i));
                 }
-                log::info!("collected {} at ({:.0},{:.0}) — holding {held}", it.kind.label(), it.x, it.y);
+                if it.kind == items::ItemKind::Berlo {
+                    log::info!(
+                        "collected the berlo at ({:.0},{:.0}) — the run keeps {held}, and each one is one more chance",
+                        it.x,
+                        it.y
+                    );
+                } else {
+                    log::info!("collected {} at ({:.0},{:.0}) — holding {held}", it.kind.label(), it.x, it.y);
+                }
             }
         }
     }
@@ -943,6 +969,7 @@ impl Game {
                 hidden: &mut self.world.hidden_objects,
                 left_behind: &mut self.world.left_behind,
                 level_change_asked: &mut self.world.level_change_asked,
+                crown_parts: &mut self.world.crown_parts,
                 lives: &mut self.world.lives,
                 checkpoint: &mut self.world.checkpoint,
                 departure_ticks: self.world.departure_ticks,
@@ -1371,25 +1398,33 @@ impl Game {
                 if self.world.lives == 0 && self.plays_films() {
                     // The last life the interface counts is spent and
                     // its deflation has run its own length (the cut
-                    // belongs to the lion and outlives no one): the
-                    // MAIN MENU takes him (docs/roadmap/v0.2.md, the
-                    // shape the user set 2026-11-30: "losing ALL
-                    // lives brings up the MAIN MENU"). A measured run has
-                    // no frame to stand on and keeps its old law —
-                    // the count simply stops — so every pinned
-                    // scenario stays exactly the picture it was.
-                    log::info!("the last life is spent: the game hands him to the main menu");
-                    self.world.sound.stop_music();
-                    // The deflation's OWN tune goes with him, and the
-                    // edge that would bring it back is cleared: the
-                    // same frame's `death_music_audio` would otherwise
-                    // restart the level's tune a line after it was
-                    // stopped, and a key-skipped cut leaves no frame
-                    // to hear its death-music end. Nothing of a dead
-                    // life plays under the menu.
-                    self.world.sound.stop_death_music();
-                    self.death_music = false;
-                    self.show_menu();
+                    // belongs to the lion and outlives no one). What
+                    // stands next is the run's own doing: a `BERLO`
+                    // kept is the game's continuation ask (the level
+                    // waits behind it and its tune plays on, as behind
+                    // every screen here); with no chance kept the MAIN
+                    // MENU takes him (docs/roadmap/v0.2.md, the shape
+                    // the user set 2026-11-30: "losing ALL lives brings
+                    // up the MAIN MENU"). A measured run has no frame
+                    // to stand on and keeps its old law — the count
+                    // simply stops — so every pinned scenario stays
+                    // exactly the picture it was.
+                    if self.world.berlo > 0 && self.open_continue_ask() {
+                        // The ask owns the window now. Nothing here
+                        // touches the speakers: the deflation's own
+                        // tune ends on its own edge, the frame's
+                        // `death_music_audio` the state table has not
+                        // skipped, and the level's tune comes back up
+                        // under the ask — the law every screen here
+                        // keeps.
+                        log::info!(
+                            "the last life is spent with {} berlo kept: the game asks the run whether it goes on",
+                            self.world.berlo
+                        );
+                    } else {
+                        log::info!("the last life is spent: the game hands him to the main menu");
+                        self.hand_him_to_the_menu();
+                    }
                 } else {
                     self.run = RunState::Playing;
                 }
@@ -1399,6 +1434,19 @@ impl Game {
             }
             _ => {}
         }
+    }
+
+    /// The run is over and the map takes him: the last life's own tune
+    /// goes with him, and the edge that would bring it back is cleared
+    /// — the same frame's `death_music_audio` would otherwise restart
+    /// the level's tune a line after it was stopped, and a key-skipped
+    /// cut leaves no frame to hear its death-music end. Nothing of a
+    /// dead life plays under the map.
+    pub(crate) fn hand_him_to_the_menu(&mut self) {
+        self.world.sound.stop_music();
+        self.world.sound.stop_death_music();
+        self.death_music = false;
+        self.show_menu();
     }
 }
 /// How the lion's body is committed this tick — on his feet, off the

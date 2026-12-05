@@ -322,6 +322,33 @@ pub(crate) struct World {
     /// lion (`lib::Game::sync_run_state`): one ending state, two ways
     /// the level can say it has one.
     pub(crate) level_change_asked: bool,
+    /// The crown pieces this run has recovered, counted by the levels'
+    /// own word: a `GEN AC_SHOW_CROWN` written on the rows of a dying
+    /// animal asks for one (`Creature::words_of_the_running_state`;
+    /// ZARIA.02's crocodile writes it on the FIRST row of its
+    /// `[A_DEAD]`). It is drawn by the belt's crown part — the two-frame
+    /// `crown.seq` those same belts place, its second frame the crown
+    /// with a jewel set in it (see `present::hud_sprites`). Asked
+    /// 2026-12-05: "after defeat crocodile should appears crown on the
+    /// screen with first recovered part before start animation".
+    pub(crate) crown_parts: u32,
+    /// The scepters (`BERLO`) the lion has picked up. Each one is an
+    /// extra chance: when the last life the interface counts is spent
+    /// and this is not nil, the game stands its own green continuation
+    /// ask — the screens bundle's `kontyn`, `czy grasz dalej?` — with
+    /// this number on it, and answers TAK with the level begun again at
+    /// its beginning on its start lives and one scepter spent (see
+    /// `level_screens::ScreenKind::Continue`, asked 2026-12-05:
+    /// "berlo should be collectable, it give additional chance when
+    /// lion lost all lifes, after that should appears green titles with
+    /// continuation ask, amount of berlo and option yes or no … if
+    /// player press yes should start level again with 5 lives and lost
+    /// berlo"). The count belongs to a RUN of one level: it survives
+    /// that level's continuation, and a level that begins afresh from
+    /// the map or the previous level's end starts with none — the same
+    /// scope as the level's own pickups, which stand again when its
+    /// run does.
+    pub(crate) berlo: u32,
     /// The game's properties as THIS level's run resolves them: the
     /// launch's base (code < global file), this level's section from
     /// `config/levels.ron`, and the `--tune` flags on top
@@ -422,6 +449,8 @@ impl World {
             hidden_objects: Vec::new(),
             left_behind: Vec::new(),
             level_change_asked: false,
+            crown_parts: 0,
+            berlo: 0,
             tunables: Tunables::default(),
         }
     }

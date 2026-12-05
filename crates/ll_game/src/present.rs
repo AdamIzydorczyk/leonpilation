@@ -45,6 +45,17 @@ use crate::{draw_order, is_decor, rides_a_plane};
 /// rows (`Lion::hit_from`, `Creature::hit_by_lion`).
 const BLINK_TICKS: u64 = (lion::ENGINE_ITERATION / PHYS_DT) as u64;
 
+/// Half of the won crown part's blink cycle, in physics steps: four of
+/// the engine's own 50 ms iterations. The belt's crown art carries no rows
+/// — `crown.seq` is two pictures, the crown and the crown with a jewel set
+/// in it — so no record gives this part a pace, and the only blink clock
+/// this engine owns is the 50 ms beat above. The hurt blink's own half
+/// period is far too quick to read as anything but damage, so the part
+/// flashes on four of those beats (asked 2026-12-05: "restored crown part
+/// should blinking"). The pace is the engine's; nothing here invents a
+/// second clock.
+const CROWN_BLINK_TICKS: u64 = 4 * BLINK_TICKS;
+
 /// Render of a placed level object at one animation frame, faithful to
 /// the original blitter: the frame is drawn at `pos` minus its own
 /// SOURCE anchor (0,0 when it has none — raw bitmaps land top-left),
@@ -499,14 +510,26 @@ pub(crate) fn sheet_frame<'a>(
 /// head), and `cyfryd` counts the lives the level started with and the
 /// ones his energy has since cost (reference PR-550: the level-start
 /// verb lands energy 100 and 5 lives).
+/// What the belt reads off the run: the numbers it shows and the
+/// engine beat its one flashing part is counted in. Grouped because
+/// they are one reading of one world — the belt's whole knowledge of
+/// it — and not eight separate arguments.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct HudReading {
+    pub(crate) energy: f32,
+    pub(crate) lives: u32,
+    pub(crate) crown_parts: u32,
+    pub(crate) phys_steps: u64,
+}
+
 pub(crate) fn hud_sprites(
     inventory: &Inventory,
     level: &LevelAssets,
     cam: &FollowCam,
-    energy: f32,
-    lives: u32,
+    read: &HudReading,
     hud_scale: f32,
 ) -> Vec<Sprite> {
+    let (energy, lives, crown_parts, phys_steps) = (read.energy, read.lives, read.crown_parts, read.phys_steps);
     const SCREEN_W: f32 = 320.0;
     const SCREEN_H: f32 = 200.0;
     // `hud_scale` is the belt's share of the 320-px screen it was
@@ -571,8 +594,9 @@ pub(crate) fn hud_sprites(
     // drew the numbers on one level and nothing at all on the other,
     // silently; the belt's shape, roles and cycle are the level-constant
     // law, only the art's name moves. `hud_crown`, which only ZARIA.02's
-    // belt places, keeps its own name — no part of this engine draws it
-    // yet, and nothing draws it under one.
+    // belt places, is asked by its own name because it IS the crown part —
+    // one role, one name, and the level's word `AC_SHOW_CROWN` is what
+    // asks it to draw (see the crown block below).
     let belt_part = |roles: &[&str]| roles.iter().find_map(|n| placed_of(n));
 
     // Bottom-left: the energy head and the lives number. The head is
@@ -588,6 +612,46 @@ pub(crate) fn hud_sprites(
     }
     if let Some(p) = belt_part(&["hud_cyfryd", "hud_litt"]) {
         out.extend(digits(p.sheet.as_str(), &lives.to_string(), p.x, p.y));
+    }
+
+    // THE CROWN, ASKED FOR BY THE LEVEL'S OWN WORD
+    // (2026-12-05, the user, at ZARIA.02's ending: "after defeat
+    // crocodile should appears crown on the screen with first recovered
+    // part before start animation", and the same hour: "crown should sow
+    // in center part of screen, and restored crown part should blinking").
+    // The part is not this engine's invention: ZARIA.02's belt lays
+    // `crown.seq` out at (85,55) and writes the switch `crown=on` beside
+    // it (`ll_format::des`, kept named in docs/asset-pipeline.md §Belt),
+    // and that place IS the middle of the screen the belt was authored
+    // for: the art is 146×90 of the 320×200 canvas, so (85,55) spans
+    // 85…231 across and 55…145 down — its centre at (158,100), the
+    // canvas' own middle at (160,100). No placement is invented here.
+    // Its crocodile writes `GEN AC_SHOW_CROWN` on the FIRST row of its
+    // `[A_DEAD]` — the level asking for its crown before its dying art
+    // has run a row, and its own ending (`AC_XCHG_LEVEL`) only on the
+    // last. So the count this draws is the parts those words have asked
+    // for, and the picture is the art's own two frames: frame 1 is the
+    // crown with a jewel set in it, which is why the FIRST recovered part
+    // is what appears first, and frame 0 — the crown with nothing set in
+    // it — is never drawn as such, only as the other half of the blink
+    // below. A count past the frames the art holds draws its last
+    // picture: the art is the ceiling, and this engine adds no crown art
+    // of its own. A level whose belt places no crown part draws none,
+    // whatever its records ask; ZARIA.01's belt names none.
+    if let Some(p) = belt_part(&["hud_crown"])
+        && crown_parts > 0
+        && let Some(sheet) = level.manifest.sheets.iter().find(|s| s.name == p.sheet)
+        && !sheet.frames.is_empty()
+    {
+        let parts = (crown_parts as usize).min(sheet.frames.len() - 1);
+        // THE PART THAT WAS JUST WON IS THE PART THAT FLASHES: the two
+        // frames this art holds are the crown with and without the jewel,
+        // so the blink is the frames alternating, on the pace in
+        // `CROWN_BLINK_TICKS`. Crown art with a single frame has nothing
+        // to alternate and draws as it is.
+        let blink = phys_steps % (2 * CROWN_BLINK_TICKS) >= CROWN_BLINK_TICKS;
+        let frame = if blink { parts.saturating_sub(1) } else { parts };
+        out.extend(frame_sprite(&p.sheet, frame, 0.0, p.x, p.y));
     }
 
     // Bottom-right: ONE slot state at a time, as the reference
@@ -1313,14 +1377,13 @@ impl Game {
         // position from this level's `belka.des` belt (see
         // `present::hud_sprites`).
         if action != Action::Death {
-            sprites.extend(hud_sprites(
-                &self.world.inventory,
-                level,
-                cam,
-                lion.energy(),
-                self.world.lives,
-                self.app.launch.hud_scale,
-            ));
+            let read = HudReading {
+                energy: lion.energy(),
+                lives: self.world.lives,
+                crown_parts: self.world.crown_parts,
+                phys_steps: self.phys_steps,
+            };
+            sprites.extend(hud_sprites(&self.world.inventory, level, cam, &read, self.app.launch.hud_scale));
         }
 
         // THE PICTURE OF A SPENT LIFE — as the original game shows it
@@ -2058,7 +2121,13 @@ mod tests {
         let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
         let scale = cam.view_w / 320.0 * 0.5;
         let inv = Inventory::starting();
-        let sprites = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
+        let sprites = hud_sprites(
+            &inv,
+            &level,
+            &cam,
+            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            config::DEFAULT_HUD_SCALE,
+        );
         assert!(!sprites.is_empty(), "the belt draws from the real bundle");
         let right = |s: &Sprite| s.dst[0] >= cam.left + cam.view_w / 2.0;
         let flags: Vec<bool> = sprites.iter().map(right).collect();
@@ -2080,10 +2149,22 @@ mod tests {
             [energia.frames[0].x, energia.frames[0].y, energia.frames[0].w, energia.frames[0].h],
             "full energy is the sheet's first frame"
         );
-        let drained = hud_sprites(&inv, &level, &cam, 0.0, 5, config::DEFAULT_HUD_SCALE);
+        let drained = hud_sprites(
+            &inv,
+            &level,
+            &cam,
+            &HudReading { energy: 0.0, lives: 5, crown_parts: 0, phys_steps: 0 },
+            config::DEFAULT_HUD_SCALE,
+        );
         let last = energia.frames.last().expect("the meter has frames");
         assert_eq!(drained[0].src, [last.x, last.y, last.w, last.h], "an empty lion is the meter's last frame");
-        let twelve = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 12, config::DEFAULT_HUD_SCALE);
+        let twelve = hud_sprites(
+            &inv,
+            &level,
+            &cam,
+            &HudReading { energy: ENERGY_AT_START, lives: 12, crown_parts: 0, phys_steps: 0 },
+            config::DEFAULT_HUD_SCALE,
+        );
         assert_eq!(
             twelve.iter().filter(|s| !right(s)).count(),
             1 + 2,
@@ -2102,7 +2183,13 @@ mod tests {
             Some(ItemKind::Coconut),
             "the bowl is one more entry of the cycle, never an override"
         );
-        let with_fruit = hud_sprites(&fruit, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
+        let with_fruit = hud_sprites(
+            &fruit,
+            &level,
+            &cam,
+            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            config::DEFAULT_HUD_SCALE,
+        );
         assert_eq!(
             with_fruit.iter().filter(|s| right(s)).count(),
             1 + 2,
@@ -2115,8 +2202,9 @@ mod tests {
     /// ten-glyph strips). The roles are the level-constant law, so the
     /// lives number and the fruit count draw here exactly as they do
     /// there — one digit per frame at the authored place — from the
-    /// art this level carries. And the part no code draws yet,
-    /// `CROWN`, draws nothing under any name.
+    /// art this level carries. The belt's crown part is the one part this
+    /// level alone places: it draws only once a level word has won a part
+    /// (see the crown block below), and never at all with none won.
     #[test]
     fn the_belt_of_the_level_that_names_its_digits_differently_draws_the_same_numbers() {
         let Some((_device, level)) = belt_bundle_at("zaria-02") else {
@@ -2128,7 +2216,13 @@ mod tests {
         let lives_sheet = placed("hud_litt").expect("this belt names its lives digits `litt`");
         assert!(placed("hud_cyfryd").is_none(), "this bundle carries no `cyfryd` at all");
         let inv = Inventory::starting();
-        let sprites = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
+        let sprites = hud_sprites(
+            &inv,
+            &level,
+            &cam,
+            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            config::DEFAULT_HUD_SCALE,
+        );
         let head = placed("hud_energia").expect("this belt names its head");
         let s = cam.view_w / 320.0 * config::DEFAULT_HUD_SCALE;
         let at = |x: i32, y: i32| {
@@ -2157,7 +2251,13 @@ mod tests {
             fruit.cycle_selected();
         }
         assert_eq!(fruit.selected(), Some(ItemKind::Coconut), "the bowl is one entry of the cycle here too");
-        let with_fruit = hud_sprites(&fruit, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
+        let with_fruit = hud_sprites(
+            &fruit,
+            &level,
+            &cam,
+            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            config::DEFAULT_HUD_SCALE,
+        );
         let count = placed("hud_litm").expect("this belt names its fruit digits `litm`");
         let (_, cy) = at(count.x, count.y);
         assert_eq!(
@@ -2169,8 +2269,44 @@ mod tests {
             let c = &crown.frames[0];
             assert!(
                 sprites.iter().chain(with_fruit.iter()).all(|sp| sp.src != [c.x, c.y, c.w, c.h]),
-                "the crown this belt places is drawn by no code yet — under any name"
+                "no part won: this belt's crown draws under no name and at no place"
             );
+            // ONE PART WON — the level's `GEN AC_SHOW_CROWN` asked it, so
+            // the crown appears at the authored (85,55) WITH that part set
+            // in it: the second frame of `crown.seq` is the crown with a
+            // jewel, the first is the crown with nothing in it, and the
+            // first is what no code draws. (Asked 2026-12-05: "after
+            // defeat crocodile should appears crown on the screen with
+            // first recovered part".)
+            let won = hud_sprites(
+                &inv,
+                &level,
+                &cam,
+                &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 1, phys_steps: 0 },
+                config::DEFAULT_HUD_SCALE,
+            );
+            let part = &crown.frames[1];
+            let drawn: Vec<&Sprite> = won.iter().filter(|sp| sp.src == [part.x, part.y, part.w, part.h]).collect();
+            assert_eq!(drawn.len(), 1, "the crown draws exactly once, with its first part");
+            let crown_place = placed("hud_crown").expect("this belt lays its crown out");
+            let (cx, cy) = at(crown_place.x, crown_place.y);
+            assert_eq!((drawn[0].dst[0], drawn[0].dst[1]), (cx, cy), "at the place this level's own belt lays it out");
+            // AND THE PART FLASHES. Half of the blink cycle on, the same
+            // crown draws the frame without it — the two pictures the art
+            // holds, alternating, never both at once. ("restored crown
+            // part should blinking", same hour.)
+            let flashed = hud_sprites(
+                &inv,
+                &level,
+                &cam,
+                &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 1, phys_steps: CROWN_BLINK_TICKS },
+                config::DEFAULT_HUD_SCALE,
+            );
+            let bare = &crown.frames[0];
+            let now: Vec<&Sprite> = flashed.iter().filter(|sp| sp.src == [bare.x, bare.y, bare.w, bare.h]).collect();
+            assert_eq!(now.len(), 1, "half a cycle on: the crown draws without the part");
+            assert_eq!(now[0].dst, drawn[0].dst, "in the same place, the same size");
+            assert!(flashed.iter().all(|sp| sp.src != [part.x, part.y, part.w, part.h]), "never both frames at once");
         }
     }
 
@@ -2186,8 +2322,20 @@ mod tests {
         };
         let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
         let inv = Inventory::starting();
-        let base = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE);
-        let big = hud_sprites(&inv, &level, &cam, ENERGY_AT_START, 5, config::DEFAULT_HUD_SCALE * 2.0);
+        let base = hud_sprites(
+            &inv,
+            &level,
+            &cam,
+            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            config::DEFAULT_HUD_SCALE,
+        );
+        let big = hud_sprites(
+            &inv,
+            &level,
+            &cam,
+            &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
+            config::DEFAULT_HUD_SCALE * 2.0,
+        );
         assert_eq!(base.len(), big.len(), "the same belt, only bigger");
         for (a, b) in base.iter().zip(&big) {
             assert_eq!(a.src, b.src, "every piece stays itself");

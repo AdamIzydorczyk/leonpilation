@@ -59,11 +59,12 @@
 //! keeps (a film borrows the window, not the world).
 
 use ll_cook::manifest::{Manifest, ScreenDef};
-use ll_render::{FrameUnavailable, Sprite, SpriteMode};
+use ll_render::{FrameUnavailable, Sprite, SpriteMode, TexId};
+use std::collections::BTreeMap;
 use winit::keyboard::KeyCode;
 
 use crate::keymap::KeyAction;
-use crate::menu::{BACK_H, BACK_W};
+use crate::menu::{BACK_H, BACK_W, read_screens_manifest};
 use crate::state::{Game, RunState};
 use crate::view::whole_level;
 
@@ -76,6 +77,18 @@ pub(crate) enum ScreenKind {
     QuitAsk,
     /// The block's `POMOC…` pages: the help board, page by page.
     Help,
+    /// THE GAME'S OWN ask, not the level's: the screens bundle's
+    /// `kontyn` — the continuation ask, stood when the run's counted
+    /// lives run out and its collected `BERLO` are still in hand
+    /// (asked 2026-12-05: "berlo should be collectable, it give
+    /// additional chance when lion lost all lifes, after that should
+    /// appears green titles with continuation ask, amount of berlo and
+    /// option yes or no (similar behavior like esc button but)"). The
+    /// screen is the original's, carried by the menu's own bundle
+    /// (`docs/asset-pipeline.md` §Screens), and its yes restarts the
+    /// level at its beginning with its starting lives, one `berlo`
+    /// spent.
+    Continue,
 }
 
 impl ScreenKind {
@@ -87,6 +100,7 @@ impl ScreenKind {
             ScreenKind::Pause => "pauza",
             ScreenKind::QuitAsk => "domenu",
             ScreenKind::Help => "pomoc",
+            ScreenKind::Continue => "kontyn",
         }
     }
 
@@ -95,7 +109,17 @@ impl ScreenKind {
             ScreenKind::Pause => "pause",
             ScreenKind::QuitAsk => "back-to-menu ask",
             ScreenKind::Help => "help board",
+            ScreenKind::Continue => "continuation ask",
         }
+    }
+
+    /// Which bundle carries this screen's record: a level's three
+    /// screens are in its own bundle; the continuation ask is the
+    /// GAME's and stands in the screens bundle the map reads
+    /// (`config::Args::screens`). Nothing about the ask's composition
+    /// differs — the same records, the same law.
+    pub(crate) fn is_the_games_own(&self) -> bool {
+        *self == ScreenKind::Continue
     }
 }
 
@@ -174,6 +198,26 @@ pub(crate) struct ScreenShow {
     clock: f32,
     grab: Option<usize>,
     hover: Option<usize>,
+    /// The pictures of a screen the GAME owns (its continuation ask) —
+    /// uploaded once from the screens bundle, kept beside the show so
+    /// the page draws from the bundle its record stands in. Empty for
+    /// every level's own screens, whose pictures come from the level's
+    /// bundle as they always did.
+    art: BTreeMap<String, ll_render::TexId>,
+}
+
+/// The game's own continuation ask, read ONCE: the `kontyn` record as
+/// the screens bundle carries it, and the pictures that record names,
+/// uploaded. Kept on `App` between askings exactly as the map's
+/// pictures are (`App::menu_paint`): the ask is the game's, not a
+/// level's, and no standing of it re-reads or re-uploads. The PAGES
+/// are composed from this at each standing, because what the ask
+/// shows — how many `berlo` the run kept — is the run's own number
+/// and changes between askings.
+#[derive(Debug, Clone)]
+pub(crate) struct ContinueAsk {
+    manifest: Manifest,
+    art: BTreeMap<String, ll_render::TexId>,
 }
 
 /// `foo.seq` → `foo`: the records name their pictures by their own
@@ -285,10 +329,14 @@ fn compose(manifest: &Manifest, kind: ScreenKind, def: &ScreenDef, page_numbers:
 
 /// What the art's own name says standing on it answers. The words are
 /// the records': `tak`/`nie` on the ask, `next`/`prev` on the help.
+/// The continuation ask's words are the SAME words under the screen's
+/// own prefix — `ctak`/`cnie` are the `kontyn` screen's tak and nie,
+/// the record names them and the art carries them — and they answer
+/// what the unprefixed words answer, because it is the same ask.
 fn word_ask(name: &str) -> Option<ScreenAsk> {
     match name {
-        "tak" => Some(ScreenAsk::Yes),
-        "nie" => Some(ScreenAsk::No),
+        "tak" | "ctak" => Some(ScreenAsk::Yes),
+        "nie" | "cnie" => Some(ScreenAsk::No),
         "next" => Some(ScreenAsk::Next),
         "prev" => Some(ScreenAsk::Prev),
         _ => None,
@@ -359,12 +407,9 @@ fn check_record_keys(kind: ScreenKind, def: &ScreenDef, keys: &[(i32, i32)], but
                     log::warn!("the {} screen keys {code} to button {id}, which the page carries: passed", def.name);
                     continue;
                 }
-                1 => match named[0] {
-                    "tak" => ScreenAsk::Yes,
-                    "nie" => ScreenAsk::No,
-                    "next" => ScreenAsk::Next,
-                    "prev" => ScreenAsk::Prev,
-                    _ => continue,
+                1 => match word_ask(named[0]) {
+                    Some(asked) => asked,
+                    None => continue,
                 },
                 _ => ScreenAsk::Nothing,
             },
@@ -389,7 +434,7 @@ fn check_record_keys(kind: ScreenKind, def: &ScreenDef, keys: &[(i32, i32)], but
 /// such screen — the caller says so, like every missing input.
 fn screens_of(manifest: &Manifest, kind: ScreenKind) -> Option<Vec<Page>> {
     let named: Vec<&ScreenDef> = match kind {
-        ScreenKind::Pause | ScreenKind::QuitAsk => {
+        ScreenKind::Pause | ScreenKind::QuitAsk | ScreenKind::Continue => {
             manifest.screens.iter().filter(|s| s.name == kind.screen_name()).collect()
         }
         ScreenKind::Help => {
@@ -414,6 +459,58 @@ fn screens_of(manifest: &Manifest, kind: ScreenKind) -> Option<Vec<Page>> {
         .collect();
     Some(named.iter().map(|def| compose(manifest, kind, def, &numbers)).collect())
 }
+
+/// The continuation ask's pages, with the number it shows. `kept` is
+/// the run's own: how many `BERLO` it picked up and has not spent.
+fn continue_pages(manifest: &Manifest, kept: u32) -> Option<Vec<Page>> {
+    let mut pages = screens_of(manifest, ScreenKind::Continue)?;
+    let digits = count_digits(manifest, kept);
+    for page in &mut pages {
+        page.pictures.extend(digits.iter().cloned());
+    }
+    Some(pages)
+}
+
+/// THE NUMBER THE ASK SHOWS. Nothing of it is placed by hand: the
+/// record's own `static file=x.seq` line stands a × mark at canvas
+/// (155,54)…(169,68) — its frame's anchor says so — and the same
+/// bundle carries the ten-frame digit strip `numbers`, whose frames'
+/// own anchors put their left edges at canvas 169…175 on the same
+/// line, i.e. at that mark's right edge. The record writes no digit
+/// line because the number is not the record's to know: it is how many
+/// scepters the run kept. So the run's number begins where the strip's
+/// first frame anchors — the mark's own edge — and each further digit
+/// is laid one digit-width on, this engine's one law for a digit strip,
+/// the belt's (`present::digits`), the frame index being the digit. A
+/// bundle with no such strip asks without a number, and the ask still
+/// stands — a missing picture costs only its picture.
+fn count_digits(manifest: &Manifest, kept: u32) -> Vec<Picture> {
+    let Some(Found::Sheet(strip)) = picture_named(manifest, DIGIT_STRIP) else {
+        log::warn!("the continuation ask's bundle carries no {DIGIT_STRIP} strip: the ask stands without a number");
+        return Vec::new();
+    };
+    let wanted: Vec<_> =
+        kept.to_string().chars().filter_map(|ch| strip.frames.get(usize::from(ch as u8 - b'0'))).collect();
+    let Some(first) = wanted.first() else { return Vec::new() };
+    let (origin, mut dx) = ((-first.source_anchor.x as f32, -first.source_anchor.y as f32), 0.0f32);
+    let mut out = Vec::new();
+    for f in wanted {
+        let (l, t) = (origin.0 + dx, origin.1);
+        out.push(Picture {
+            sheet: DIGIT_STRIP.to_owned(),
+            frames: vec![(f.x, f.y, f.w, f.h, [l, t, l + f.w as f32, t + f.h as f32])],
+            every_ms: None,
+        });
+        dx += f.w as f32;
+    }
+    out
+}
+
+/// The digit strip the continuation ask's number is drawn from — the
+/// screens bundle's own name for it (`assets_cooked/screens/sheets/
+/// numbers.png`, ten frames 0…9 in order, each anchored into line
+/// with the record's × mark).
+const DIGIT_STRIP: &str = "numbers";
 
 impl ScreenShow {
     fn page(&self) -> &Page {
@@ -507,13 +604,15 @@ impl ScreenShow {
     ) -> Vec<Sprite> {
         let (kx, ky) = (camera.view_width / BACK_W as f32, camera.view_height / BACK_H as f32);
         let texture = |name: &str| {
-            level
-                .screens_art
-                .get(name)
-                .or_else(|| level.unclaimed.get(name))
-                .or_else(|| level.sheets.get(name))
-                .or_else(|| level.layers.get(name))
-                .copied()
+            self.art.get(name).copied().or_else(|| {
+                level
+                    .screens_art
+                    .get(name)
+                    .or_else(|| level.unclaimed.get(name))
+                    .or_else(|| level.sheets.get(name))
+                    .or_else(|| level.layers.get(name))
+                    .copied()
+            })
         };
         let mut sprites = Vec::new();
         let mut push = |p: &Picture, frame: usize| {
@@ -612,11 +711,15 @@ pub(crate) fn asked_by(kind: ScreenKind, action: Option<KeyAction>, code: Option
         // `key=0,1`: the wildcard code — the same any-key exit a
         // deflation's own record names for itself (`|K_ANY`).
         ScreenKind::Pause => ScreenAsk::Resume,
-        ScreenKind::QuitAsk => match (action, code) {
+        ScreenKind::QuitAsk | ScreenKind::Continue => match (action, code) {
             // The record's own words first: T = tak (`key=84,1`,
             // `;T||t`), N/n/Esc = nie (`key=78,2`/`key=110,2`/
             // `key=27,2`, `;N||n`, `;Esc`). They answer wherever a
-            // stand is — the records key the words themselves.
+            // stand is — the records key the words themselves. The
+            // continuation ask keys the same words the same way
+            // (`key=84,1`/`key=116,1` on its `ctak`, `key=78,0`/
+            // `key=110,0`/`key=27,0` on its `cnie`) — one ask shape,
+            // one answering table.
             (_, Some(KeyCode::KeyT)) => ScreenAsk::Yes,
             (Some(KeyAction::Quit), _) | (_, Some(KeyCode::Escape | KeyCode::KeyN)) => ScreenAsk::No,
             // The words can also be STOOD and then answered: the walk
@@ -740,12 +843,80 @@ impl Game {
             log::warn!("the level carries no {} screen: the key passes", kind.what());
             return false;
         };
+        self.stand_show(kind, pages, BTreeMap::new())
+    }
+
+    /// Stand the GAME's own continuation ask in front of the window —
+    /// the ask the user asked for on 2026-12-05 when the lion's counted
+    /// lives run out and he has kept a `BERLO` ("it give additional
+    /// chance when lion lost all lifes, after that should appears green
+    /// titles with continuation ask, amount of berlo and option yes or
+    /// no"). No level's records define this screen; the game's own
+    /// screens bundle carries it (`kontyn`, beside the map's records),
+    /// so it is read from there, once, and kept like the map's
+    /// pictures. What it shows is the run's own number: the `berlo`
+    /// still in hand, drawn through the bundle's digit strip at the
+    /// places that art's anchors give (see `count_digits`). Nothing is
+    /// asked of the mixer: the ask stands while the level's tune plays
+    /// on, as every screen here does.
+    pub(crate) fn open_continue_ask(&mut self) -> bool {
+        if self.world.berlo == 0 {
+            return false;
+        }
+        if self.app.continue_ask.is_none() {
+            match self.read_continue_ask() {
+                Ok(ask) => self.app.continue_ask = Some(ask),
+                Err(why) => log::warn!("no {} stands: {why}", ScreenKind::Continue.what()),
+            };
+        }
+        let ask = match self.app.continue_ask.as_ref() {
+            Some(ask) => ask.clone(),
+            None => return false,
+        };
+        let Some(pages) = continue_pages(&ask.manifest, self.world.berlo) else {
+            log::warn!(
+                "the screens bundle carries no {} screen: the run ends as it did before the ask existed",
+                ScreenKind::Continue.what()
+            );
+            return false;
+        };
+        self.stand_show(ScreenKind::Continue, pages, ask.art)
+    }
+
+    /// Read the game's own ask: its records out of the screens bundle
+    /// the map reads (`config::Args::screens`) and the pictures those
+    /// records name, uploaded once through the same cook→load contract
+    /// every bundle's pictures go through.
+    fn read_continue_ask(&mut self) -> anyhow::Result<ContinueAsk> {
+        let bundle = self.app.args.screens.clone();
+        let manifest = read_screens_manifest(&bundle)
+            .ok_or_else(|| anyhow::anyhow!("{} carries no screens manifest this engine reads", bundle.display()))?;
+        let pages = screens_of(&manifest, ScreenKind::Continue)
+            .ok_or_else(|| anyhow::anyhow!("{} names no kontyn screen", bundle.display()))?;
+        // Every picture the record names, plus the strip its number is
+        // drawn from — the one picture the record cannot name because
+        // the number is the run's, not the record's.
+        let mut names: std::collections::BTreeSet<&str> = pages
+            .iter()
+            .flat_map(|p| p.pictures.iter().map(|p| p.sheet.as_str()).chain(p.cursor.iter().map(|c| c.sheet.as_str())))
+            .collect();
+        names.insert(DIGIT_STRIP);
+        let renderer = self.app.renderer.as_mut().ok_or_else(|| anyhow::anyhow!("no window to draw the ask in"))?;
+        let art = crate::assets::upload_screens(renderer, &bundle, &manifest, names.into_iter())?;
+        Ok(ContinueAsk { manifest, art })
+    }
+
+    /// The one way a screen stands: latches let go, the page's own
+    /// pointer state read from where the mouse is, the state table
+    /// handed to the screen.
+    fn stand_show(&mut self, kind: ScreenKind, pages: Vec<Page>, art: BTreeMap<String, TexId>) -> bool {
         self.jump_latch = false;
         self.equip_latch = false;
         self.use_latch = false;
         self.throw_latch = false;
+        let whose = if kind.is_the_games_own() { "game's" } else { "level's" };
         log::info!(
-            "the level's {} stands: {} (the level waits, the tune plays on)",
+            "the {whose} {} stands: {} (the level waits, the tune plays on)",
             kind.what(),
             pages.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")
         );
@@ -753,7 +924,8 @@ impl Game {
             .frame_rect()
             .zip(self.app.pointer)
             .and_then(|(r, (mx, my))| pages[0].stands_on(Self::pointer_on_canvas(&r, mx, my)));
-        self.run = RunState::LevelScreen(Box::new(ScreenShow { kind, pages, page: 0, clock: 0.0, grab: None, hover }));
+        self.run =
+            RunState::LevelScreen(Box::new(ScreenShow { kind, pages, page: 0, clock: 0.0, grab: None, hover, art }));
         self.sync_system_cursor();
         true
     }
@@ -846,11 +1018,30 @@ impl Game {
             }
             ScreenAsk::Resume | ScreenAsk::No => {
                 let RunState::LevelScreen(show) = &self.run else { return };
-                log::info!("the level's {} comes down: the level plays again", show.kind.what());
+                let (what, over) = (show.kind.what(), show.kind == ScreenKind::Continue);
+                if over {
+                    // The continuation ask answered NIE: no chance is
+                    // spent, and the run's lives really are gone — the
+                    // map takes him, the law the same hour set for a
+                    // last life ("losing ALL lives brings up the MAIN
+                    // MENU").
+                    log::info!("the {what} comes down on nie: the run's lives are spent, the map takes him");
+                    self.hand_him_to_the_menu();
+                    return;
+                }
+                log::info!("the level's {what} comes down: the level plays again");
                 self.run = RunState::Playing;
                 self.sync_system_cursor();
             }
             ScreenAsk::Yes => {
+                let standing = match &self.run {
+                    RunState::LevelScreen(show) => show.kind,
+                    _ => return,
+                };
+                if standing == ScreenKind::Continue {
+                    self.continue_the_run();
+                    return;
+                }
                 log::info!("the ask was answered yes: the map takes the run");
                 self.world.sound.stop_music();
                 self.show_menu();
@@ -928,6 +1119,16 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(format!("assets_cooked/{slug}"));
         let text = std::fs::read_to_string(dir.join("manifest.ron"))
             .unwrap_or_else(|_| panic!("{slug}'s bundle is staged here and is not: docs/provenance.md"));
+        ron::from_str(&text).expect("a shipped manifest parses")
+    }
+
+    /// The bundle that carries the GAME's own screens — the map's
+    /// records and the continuation ask among them — read from the very
+    /// path the game reads (`menu::SCREENS_BUNDLE`).
+    fn screens_bundle() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(crate::menu::SCREENS_BUNDLE);
+        let text = std::fs::read_to_string(dir.join("manifest.ron"))
+            .expect("the screens bundle is staged here and is not: docs/provenance.md");
         ron::from_str(&text).expect("a shipped manifest parses")
     }
 
@@ -1102,8 +1303,15 @@ mod tests {
                 seen[i] += pages.len();
                 let drawn = !matches!(kind, ScreenKind::Pause);
                 for page in 0..pages.len() {
-                    let show =
-                        ScreenShow { kind: *kind, pages: pages.clone(), page, clock: 0.0, grab: None, hover: None };
+                    let show = ScreenShow {
+                        kind: *kind,
+                        pages: pages.clone(),
+                        page,
+                        clock: 0.0,
+                        grab: None,
+                        hover: None,
+                        art: BTreeMap::new(),
+                    };
                     assert_eq!(
                         hides_system_cursor(&show),
                         drawn,
@@ -1276,6 +1484,156 @@ mod tests {
         game.answer_level_screen(Some(KeyAction::MoveLeft), None);
         game.answer_level_screen(None, Some(KeyCode::Space));
         assert!(matches!(game.run, RunState::Menu(_)), "tak stood and Space confirmed: the map takes the run");
+    }
+
+    /// THE GAME'S OWN ASK, position and all. Its record stands in the
+    /// screens bundle the map reads, and it places every picture at
+    /// (0,0) — the art's own anchors carry the placement: the green
+    /// question `dalej` at (45,100), the × mark `x` at (155,54), the
+    /// scepter `berlo` cycling its 30 frames at arg 5 (the 50 ms engine
+    /// clock, the reading every screen here uses), and the two words
+    /// with their STOOD faces at (86,145) and (171,146). The words are
+    /// `ctak`/`cnie` — the same tak and nie under this screen's own
+    /// prefix — and they answer what the level's ask words answer,
+    /// because it is the same ask: the record keys them T/t, N/n and
+    /// Escape, and `check_record_keys` reads those lines against this
+    /// very table when the page is composed.
+    #[test]
+    fn the_continuation_ask_stands_where_its_record_puts_it() {
+        let m = screens_bundle();
+        let pages = continue_pages(&m, 1).expect("the screens bundle carries the kontyn ask");
+        assert_eq!(pages.len(), 1, "the game defines one continuation ask");
+        assert_eq!(pages[0].name, "kontyn");
+        for (sheet, at) in
+            [("dalej", (45.0, 100.0)), ("x", (155.0, 54.0)), ("ctak", (86.0, 145.0)), ("cnie", (171.0, 146.0))]
+        {
+            let p = picture(&pages[0], sheet);
+            let [l, t, ..] = p.frames[0].4;
+            assert_eq!((l, t), at, "{sheet} stands where its frame's anchor puts it");
+        }
+        let bg = picture(&pages[0], "continue");
+        assert_eq!((bg.frames[0].2, bg.frames[0].3), (320, 200), "the ask's own canvas-wide background");
+        let scepter = picture(&pages[0], "berlo");
+        assert_eq!(scepter.frames.len(), 30, "every frame of the animated scepter cycles — that is the animation");
+        assert_eq!(scepter.every_ms, Some(250), "arg 5 on the 50 ms engine clock");
+        for sheet in ["ctak", "cnie"] {
+            assert_eq!(
+                picture(&pages[0], sheet).frames.len(),
+                2,
+                "{sheet} carries its STOOD face — the record's, not ours"
+            );
+        }
+        let asks: Vec<ScreenAsk> = pages[0].select.iter().map(|s| s.asked).collect();
+        assert_eq!(asks, [ScreenAsk::Yes, ScreenAsk::No], "the left word answers tak, the right nie");
+        let cursor = pages[0].cursor.as_ref().expect("the record's own cursor= line names a pointer");
+        assert_eq!((cursor.sheet.as_str(), cursor.frames[0].2, cursor.frames[0].3), ("mouse", 24, 24));
+        assert_eq!(pages[0].stands_on([100.0, 160.0]), Some(0), "the pointer stands on tak");
+        assert_eq!(pages[0].stands_on([200.0, 160.0]), Some(1), "and on nie");
+        assert_eq!(pages[0].stands_on([160.0, 110.0]), None, "the question itself is nobody's button");
+        // The record's own `key=` lines, answered by this table.
+        assert_eq!(asked_by(ScreenKind::Continue, None, Some(KeyCode::KeyT)), ScreenAsk::Yes, "key=84,1");
+        assert_eq!(asked_by(ScreenKind::Continue, None, Some(KeyCode::KeyN)), ScreenAsk::No, "key=78,0");
+        assert_eq!(
+            asked_by(ScreenKind::Continue, Some(KeyAction::Quit), None),
+            ScreenAsk::No,
+            "key=27,0: Escape is this ask's nie, never a way out of it"
+        );
+        assert_eq!(asked_by(ScreenKind::Continue, Some(KeyAction::MoveRight), None), ScreenAsk::GrabRight);
+        assert_eq!(asked_by(ScreenKind::Continue, Some(KeyAction::Jump), None), ScreenAsk::Confirm);
+    }
+
+    /// THE NUMBER THE ASK SHOWS, read against the art rather than typed
+    /// here: the record places the × mark and writes no digit line,
+    /// because the count is the run's to know; the strip that answers
+    /// the mark is the bundle's own, and its frames' anchors put a
+    /// digit at the mark's right edge, on its line. A longer count is
+    /// laid one digit width on — this engine's one law for a digit
+    /// strip, the belt's (`present::digits`) — and the frame index is
+    /// the digit, as it is there.
+    #[test]
+    fn the_continuation_ask_shows_the_kept_count_where_its_own_art_places_it() {
+        let m = screens_bundle();
+        let strip =
+            m.sheets.iter().find(|s| s.name == DIGIT_STRIP).expect("the screens bundle carries its digit strip");
+        assert_eq!(strip.frames.len(), 10, "one frame per digit");
+        assert!(strip.frames[1].w < strip.frames[0].w, "the second frame is the narrow one: a `1`");
+
+        let one = continue_pages(&m, 7).expect("the ask stands");
+        let mark = picture(&one[0], "x").frames[0];
+        let digits: Vec<&Picture> = one[0].pictures.iter().filter(|p| p.sheet == DIGIT_STRIP).collect();
+        assert_eq!(digits.len(), 1, "a count of seven is one digit");
+        let d = digits[0].frames[0];
+        let seven = &strip.frames[7];
+        assert_eq!((d.0, d.1, d.2, d.3), (seven.x, seven.y, seven.w, seven.h), "and it is the seventh frame");
+        assert!(
+            d.4[0] >= mark.4[2] && d.4[0] <= mark.4[2] + 6.0,
+            "the number begins at the mark's own right edge: {} vs {}",
+            d.4[0],
+            mark.4[2]
+        );
+        assert!(d.4[1] >= mark.4[1] - 4.0 && d.4[1] <= mark.4[3], "on the mark's own line");
+
+        let two = continue_pages(&m, 12).expect("the ask stands");
+        let ds: Vec<&Picture> = two[0].pictures.iter().filter(|p| p.sheet == DIGIT_STRIP).collect();
+        assert_eq!(ds.len(), 2, "twelve is two digits");
+        assert_eq!((ds[0].frames[0].0, ds[1].frames[0].0), (strip.frames[1].x, strip.frames[2].x), "a one, then a two");
+        assert_eq!(
+            ds[1].frames[0].4[0],
+            ds[0].frames[0].4[0] + ds[0].frames[0].2 as f32,
+            "the next digit one width on, the belt's law"
+        );
+    }
+
+    /// THE ASK IN THE RUN. A run whose lives are spent and which kept
+    /// no scepter ends as it always did; one that kept one is ASKED,
+    /// and its TAK begins the level again at its beginning on its
+    /// starting lives with one scepter spent (asked 2026-12-05).
+    #[test]
+    fn a_run_that_kept_a_scepter_is_asked_and_may_go_on() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        assert!(game.start_level(&crate::flow::tests::zaria_02()));
+        game.run = RunState::Playing;
+        game.world.lives = 0;
+        game.world.berlo = 0;
+        assert!(!game.open_continue_ask(), "with nothing kept nothing is asked: the run ends as it always did");
+        game.world.berlo = 2;
+        assert!(game.open_continue_ask(), "with a scepter kept, the game's own ask stands");
+        let RunState::LevelScreen(show) = &game.run else { panic!("the ask owns the window") };
+        assert_eq!(show.kind, ScreenKind::Continue, "and what stands is the game's ask, not a level screen");
+        game.answer_level_screen(None, Some(KeyCode::KeyT));
+        assert!(
+            matches!(game.run, RunState::TitleCard(_) | RunState::Playing),
+            "tak: the level is begun again, framed as every beginning is"
+        );
+        assert_eq!(game.world.lives, game.world.tunables.start_lives, "at its beginning, on its starting lives");
+        assert_eq!(game.world.berlo, 1, "one scepter spent, the rest kept");
+    }
+
+    /// …and the other answer is the one a spent run always had: the map,
+    /// with nothing spent by an answer that spends nothing.
+    #[test]
+    fn a_run_that_answers_its_ask_on_nie_goes_to_the_map() {
+        let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+            return; // no adapter: offscreen tests skip, as in `belt_bundle`
+        };
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
+        game.app.renderer = Some(renderer);
+        assert!(game.start_level(&crate::flow::tests::zaria_02()));
+        game.run = RunState::Playing;
+        game.world.lives = 0;
+        game.world.berlo = 1;
+        assert!(game.open_continue_ask());
+        game.answer_level_screen(Some(KeyAction::Quit), None);
+        assert!(matches!(game.run, RunState::Menu(_)), "Escape is this ask's nie, and the nie is the map");
+        assert_eq!(game.world.berlo, 1, "nothing is spent by an answer that spends nothing");
     }
 
     /// A click answers exactly the word the pointer stands on — the

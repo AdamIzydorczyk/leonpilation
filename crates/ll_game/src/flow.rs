@@ -410,17 +410,33 @@ impl Game {
     /// at different levels, and opens it the way the game opens one:
     /// its own title card, its tune with the card down.
     pub(crate) fn start_level(&mut self, level: &levels::Level) -> bool {
+        // What this chapter starts with, when the run's own map memory
+        // says so: the lives the chapter before it left at its ending
+        // (`menu::carry_for`). The command's `--lives` still outranks
+        // it, and the unlock-all word asks for none of it.
+        let carry = self.carried_lives(&level.slug);
+        self.open_level(level, carry)
+    }
+
+    /// The one way a level is opened when the run keeps NOTHING from
+    /// before it: the chapter begins at its own starting lives — the
+    /// command's `--lives` still outranks that, and nothing else
+    /// decides (`world::lives_at_start`). Asked for by the game's own
+    /// continuation ask, whose answer TAK starts the level again
+    /// ("if player press yes should start level again with 5 lives and
+    /// lost berlo", 2026-12-05): a fresh chapter, never the lives the
+    /// chapter before it happened to leave.
+    pub(crate) fn start_level_fresh(&mut self, level: &levels::Level) -> bool {
+        self.open_level(level, None)
+    }
+
+    fn open_level(&mut self, level: &levels::Level, carry: Option<u32>) -> bool {
         // The world's own cursor law: no map-drawn pointer here.
         if let Some(w) = &self.app.window {
             w.set_cursor_visible(true);
         }
         self.app.args.slug = Some(level.slug.clone());
         self.app.args.assets = Some(level.path.clone());
-        // What this chapter starts with, when the run's own map memory
-        // says so: the lives the chapter before it left at its ending
-        // (`menu::carry_for`). The command's `--lives` still outranks
-        // it, and the unlock-all word asks for none of it.
-        let carry = self.carried_lives(&level.slug);
         let loaded = {
             let Some(renderer) = &mut self.app.renderer else { return false };
             World::load(&self.app.args, &self.app.launch, renderer, carry)
@@ -461,6 +477,47 @@ impl Game {
                 false
             }
         }
+    }
+
+    /// The run's own continuation, answered TAK: one kept `berlo` is
+    /// spent and the level begins again at its beginning with its
+    /// starting lives (asked 2026-12-05: "if player press yes should
+    /// start level again with 5 lives and lost berlo"). The number the
+    /// ask showed is the run's and it carries across the restart: the
+    /// level's own scepters stand on it again, and picking one up
+    /// again is worth one more chance — the same rule before the
+    /// restart as after it. A run whose level is not in the catalog has
+    /// nothing to start again, and its answer is the map, exactly as a
+    /// NIE is.
+    pub(crate) fn continue_the_run(&mut self) {
+        let kept = self.world.berlo.saturating_sub(1);
+        let Some(level) = self.current_level() else {
+            log::warn!(
+                "the level this run stands in is not in {}, so the ask cannot start it again: the map takes him",
+                levels::Catalog::FILE
+            );
+            self.hand_him_to_the_menu();
+            return;
+        };
+        log::info!(
+            "the continuation ask was answered tak: one berlo spent, {kept} kept — {} begins again at its beginning",
+            level.name
+        );
+        if !self.start_level_fresh(&level) {
+            self.hand_him_to_the_menu();
+            return;
+        }
+        self.world.berlo = kept;
+    }
+
+    /// The catalog entry for the level this run is standing in — the
+    /// launch's own resolution (`levels::bundle`, `levels::slug_of`)
+    /// read back: the run names its level by the slug the launch
+    /// settled on, and the catalog says which bundle that is.
+    fn current_level(&self) -> Option<levels::Level> {
+        let catalog = levels::Catalog::load().ok()?;
+        let slug = self.app.args.slug.as_deref()?;
+        catalog.find(slug).cloned()
     }
 
     /// Put the level's OWN green title card in front of the window:

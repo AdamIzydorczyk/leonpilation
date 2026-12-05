@@ -359,6 +359,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "half the lion's body (`BODY_TOP` / 2) of height over the bare minimum, asked only of steps that are themselves a spring plant's surface — the chain's middle steps are landed ON, not grazed; a bound on reading the level, not a feel knob",
     ),
     ("present.BLINK_TICKS", "the hurt-blink length derived from that fixed engine beat"),
+    (
+        "present.CROWN_BLINK_TICKS",
+        "the won crown part's flash, counted in that same beat (4 of them): the belt's crown art carries no rows, so no record gives it a pace, and this engine keeps one blink clock",
+    ),
     ("playback.HELD_MS", "a safety clamp on a stretched hold, not a pace"),
     // Units and derived scales: one number, one owner; a second
     // name would be a second source for one number.
@@ -449,6 +453,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("inputs.NO_KEY", "the input table's key encoding"),
     ("levels.FILE", "the catalog's path — an input root, not a magnitude"),
     ("menu/records.SCREENS_BUNDLE", "the screens bundle's path — an input root, not a magnitude"),
+    (
+        "level_screens.DIGIT_STRIP",
+        "the screens bundle's own name for its digit strip — a picture's name, not a magnitude; the continuation ask's number is drawn through it",
+    ),
     ("menu/records.RAW_BOOT_FILMS", "the three raw fallback names — a name list, not a magnitude"),
     ("lib.PRY_PUSH_ROW", "the authored row index the prying push plays on"),
     ("films.BLOCKS_PER_SECOND", "the .IS film's wire rate — a format law"),

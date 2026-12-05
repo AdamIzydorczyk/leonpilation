@@ -73,6 +73,18 @@ pub enum ItemKind {
     Stick,
     WateringCan,
     Coconut,
+    /// The scepter (`BERLO`), the level's `berlo.mov`/`kberlo.mov`
+    /// placements. NOT a tool and not fruit: it never enters the belt's
+    /// slot cycle and has no `tools` icon, because what it is is a chance
+    /// kept — the extra life the game offers when the counted lives run
+    /// out (see `world::World::berlo` and `level_screens`' continue ask).
+    /// Asked 2026-12-05: "berlo should be collectable, it give additional
+    /// chance when lion lost all lifes, after that should appears green
+    /// titles with continuation ask, amount of berlo and option yes or no
+    /// (similar behavior like esc button but), assets to it should be
+    /// cooked, if player press yes should start level again with 5 lives
+    /// and lost berlo".
+    Berlo,
 }
 
 impl ItemKind {
@@ -84,6 +96,7 @@ impl ItemKind {
             ItemKind::Stick => "stick",
             ItemKind::WateringCan => "watering can",
             ItemKind::Coconut => "coconut",
+            ItemKind::Berlo => "berlo",
         }
     }
 
@@ -100,6 +113,9 @@ impl ItemKind {
             ItemKind::WateringCan => Some(2),
             ItemKind::Pickaxe => Some(3),
             ItemKind::Coconut => None,
+            // The scepter has no belt icon: it is never held in the
+            // slot, only kept as a chance (see `ItemKind::Berlo`).
+            ItemKind::Berlo => None,
         }
     }
 }
@@ -330,6 +346,20 @@ pub fn authored_pickups(objects: &Manifest) -> Vec<WorldItem> {
                     continue;
                 }
             }
+        } else if o.kind.eq_ignore_ascii_case("BERLO") {
+            // THE SCEPTER IS PICKED UP THE SAME ONE WAY as fruit — the
+            // lion's model meeting the picture the object pipeline paints
+            // (`WorldItem::collect`) — and what it hands him is not a
+            // tool and not a throw: it is a chance kept, counted in
+            // `world::World::berlo` and spent on the continuation ask
+            // (asked 2026-12-05, quoted on `ItemKind::Berlo`). This
+            // replaces the census answer that left it as decor
+            // (docs/roadmap §CENSUS ZARIA.02 and docs/research,
+            // 2026-12-03): every `BERLO,……,berlo.mov|kberlo.mov,X,Y`
+            // placement the containers carry is collectible — one per
+            // level in the shipped records — by the one rule, whatever
+            // the count turns out to be.
+            ItemKind::Berlo
         } else {
             continue;
         };
@@ -691,5 +721,54 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
+    }
+
+    /// THE SCEPTER IS A PICKUP, NOT DECOR — and never a belt slot
+    /// (asked 2026-12-05: "berlo should be collectable, it give
+    /// additional chance when lion lost all lifes"). ZARIA.02's records
+    /// place one `BERLO` at (1920,190); the level's own placement
+    /// derives a pickable there, its box is the picture the object
+    /// pipeline paints, and the one meeting law takes it — his model
+    /// crossing the picture, not a band around a typed point. What it
+    /// hands him is not a tool: no belt slot ever shows one, because
+    /// what it buys is the continuation ask (`level_screens`).
+    #[test]
+    fn the_scepter_a_level_places_is_a_pickable_and_never_a_slot() {
+        let m = zaria02();
+        let items = authored_pickups(&m);
+        let placed = m.objects.iter().filter(|o| o.kind.eq_ignore_ascii_case("BERLO")).count();
+        assert_eq!(placed, 1, "ZARIA.02's records place exactly one scepter");
+        assert_eq!(
+            items.iter().filter(|i| i.kind == ItemKind::Berlo).count(),
+            placed,
+            "every one of them is a pickable, not decor"
+        );
+
+        let it = items.iter().find(|i| i.kind == ItemKind::Berlo).expect("the level's own placement is a pickable");
+        let src = it.src_index.expect("items track their placement");
+        let o = &m.objects[src];
+        assert_eq!((o.pos.x, o.pos.y), (1920, 190), "the position the level writes");
+        let a = o.anims.first().expect("and it names its picture");
+        let sheet = m.sheets.iter().find(|s| s.name == a.sheet).expect("the level carries that sheet");
+        let f = sheet.frames.get(a.frame as usize).expect("the level names a frame its sheet holds").clone();
+        assert_eq!(
+            (it.x, it.y),
+            (
+                o.pos.x as f32 - f.source_anchor.x as f32 + f.w as f32 / 2.0,
+                o.pos.y as f32 - f.source_anchor.y as f32 + f.h as f32
+            ),
+            "its box is the picture, foot-centre and all"
+        );
+
+        // The one meeting law, asked of the same derived item the world
+        // holds: no band, no second place.
+        let mut picked = WorldItem::at(ItemKind::Berlo, &m, src).expect("the placement derives a pickable");
+        assert!(
+            !picked.collect((picked.x - 400.0, picked.y - 10.0), (picked.x - 200.0, picked.y - 10.0)),
+            "walking past the picture without meeting it takes nothing"
+        );
+        assert!(picked.collect((picked.x - 20.0, picked.y - 10.0), (picked.x, picked.y)), "meeting it takes it");
+        assert!(!picked.collect((picked.x, picked.y), (picked.x + 1.0, picked.y)), "and it is taken once");
+        assert_eq!(ItemKind::Berlo.tools_frame(), None, "no belt slot ever shows a scepter");
     }
 }
