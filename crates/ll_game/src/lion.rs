@@ -59,6 +59,19 @@ pub const PHYS_DT: f32 = 1.0 / 120.0;
 pub(crate) const JUMP_VELOCITY: f32 = 490.0;
 pub(crate) const GRAVITY_RISE: f32 = 1200.0;
 pub(crate) const GRAVITY_FALL: f32 = 1800.0; // 1.5x rise
+/// THE HEIGHT HIS OWN HELD JUMP CARRIES HIS FEET — measured, not the
+/// analytic `v²/2g`: `APEX_HANG` (half gravity near the top while the
+/// key is held) lifts the sim above that formula's 100 px to 113. The
+/// jump law's own test (`full_jump_reaches_the_designed_apex`) holds
+/// the window 111…119 and names the two levels' geometry that keeps
+/// it; this constant is that measurement, kept where the level code
+/// can read it. It is not a property: it belongs to the jump's, not a
+/// knob of its own — `tunables::the_shipped_files_are_the_codes_own_-
+/// numbers` refuses a line for it. Its one reader is the ladder-reach
+/// gate in `gadgets::gadget_touches` (2026-12-05: a ladder whose top
+/// is more than this above where the lion jumped stays hanging, because
+/// climbing it could not get him anywhere his jump could not).
+pub(crate) const JUMP_APEX_PX: f32 = 113.0;
 pub(crate) const APEX_HANG: f32 = 0.5; // half gravity near the apex while held
 pub(crate) const APEX_THRESHOLD: f32 = JUMP_VELOCITY * 0.4;
 /// The engine's one terminal fall speed: the lion's body and every

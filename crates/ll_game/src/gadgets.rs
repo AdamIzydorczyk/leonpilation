@@ -897,7 +897,7 @@ pub(crate) fn tick_gadgets(
         }
         spring_the_jump(g, obj, lion, props);
         spring_the_rope(g, obj, level.rope_pictures.get(&g.src_index), lion, props);
-        answer_a_body(g, obj, level, lion);
+        answer_a_body(g, obj, level, lion, terrain);
     }
 }
 
@@ -938,7 +938,13 @@ fn let_go(g: &Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, 
 /// which `spring_the_jump` asked a few lines above and answers alone
 /// (the user, 2026-12-04, answered at the report: no shake when
 /// jumping on).
-fn answer_a_body(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion) {
+fn answer_a_body(
+    g: &mut Gadget,
+    obj: &PlacedObject,
+    level: &LevelAssets,
+    lion: &mut Lion,
+    terrain: &crate::terrain::Terrain,
+) {
     // A machine that is not waiting for anything — mid-gesture, or at
     // rest with nothing keyed to its state — asks nothing of a body.
     if !g.held() {
@@ -962,7 +968,7 @@ fn answer_a_body(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: 
         }
         return;
     }
-    if !g.contact(obj, gadget_touches(&obj.kind, b, lion)) {
+    if !g.contact(obj, gadget_touches(&obj.kind, b, lion, terrain)) {
         return;
     }
     if g.touch(obj) {
@@ -1384,13 +1390,21 @@ fn rope_throw(
 ///   cycle per brush (edge-triggered, see `Gadget::contact`);
 /// - `LINA` ropes and `DRABINKA` ladders: any body contact — you jump up
 ///   and grab the rope, or reach the stowed ladder from the platform
-///   under it, and it comes down to where you can climb it. The law, with
-///   the records it overrode, is on the ladder branch below.
+///   under it, and it comes down to where you can climb it. A ladder
+///   asked from BELOW also needs the level's own say: it must hang
+///   within one jump of the ground it hangs over
+///   ([`ladder_asks_from_below`], the law and both readings it
+///   balances).
 ///
 /// The families the body never asks THROUGH this path are named in
 /// `body_never_asks` — and a plant's one body ask, its leaves' shake,
 /// lives beside it in `answer_a_body`, never in `touch`.
-pub(crate) fn gadget_touches(kind: &str, b: (f32, f32, f32, f32), lion: &Lion) -> bool {
+pub(crate) fn gadget_touches(
+    kind: &str,
+    b: (f32, f32, f32, f32),
+    lion: &Lion,
+    terrain: &crate::terrain::Terrain,
+) -> bool {
     if body_never_asks(kind) {
         return false;
     }
@@ -1427,8 +1441,62 @@ pub(crate) fn gadget_touches(kind: &str, b: (f32, f32, f32, f32), lion: &Lion) -
     // 271, inside that span. The same test is what lets him stand on the
     // walkway at (1294,569) and pull down the ladder at (1350,505), whose
     // drawn column reaches 599. A body that never meets the art still
-    // asks nothing: the geometry below is the whole rule.
+    // asks nothing: the geometry below is the whole rule, plus the
+    // level's own say on the one case of [`ladder_asks_from_below`].
+    if kind.eq_ignore_ascii_case("DRABINKA") && !ladder_asks_from_below(b, lion, terrain) {
+        return false;
+    }
     in_y && x_overlap(25.0)
+}
+
+/// WHO MAY ASK A LADDER FROM BELOW — and THE LADDER HAS TO BE HIS TO
+/// ASK (2026-12-05, the user at ZARIA.02: "ladder behind snake still
+/// fallen on jump from ground"). A ladder let down is a route between
+/// two levels; asked where it can be no route, its 0.675 s of `A_DROP`
+/// is paid for nothing. So the level's own geometry decides: a body at
+/// or above the bottom of the ladder's art is met where the ladder
+/// hangs, and asks; a body UNDER it asks only where the level puts
+/// ground within one held jump beneath that art. Where it does, the ask
+/// is the shared test unchanged, exactly as the 2026-12-04 reports
+/// asked ("ladder should roll down by platform below", quoted above):
+/// ZARIA.02's ladder at (180,245) hangs its bundle at 247…295 over the
+/// level's own platform `(117,384)…(456,399)` — 93 px, inside one jump
+/// — and its one at (1350,505), bundle 507…555, over the walkway
+/// `(1294,569)-(1361,569)` — 14 px. Where the level puts NO ground
+/// within a jump under it the ladder hangs over a fall, and only a
+/// body AT the level it hangs from asks it: its one at (1590,490),
+/// bundle 492…540, has the ridge it hangs onto `(1368,513)…(1656,509)`
+/// running THROUGH its art while the nearest ground below the bundle is
+/// the valley floor `(1596,687)…(2289,691)` — 147 px, past one jump. A
+/// lion on that floor asks nothing however he jumps there; a lion
+/// standing on the ridge, inside its art, is answered. The reading this
+/// narrows is that same 2026-12-04 sentence taken as "any platform
+/// below"; it now reads "the platform below, where the level put one
+/// within a jump" — which is what its two routes are. A rope keeps the
+/// unchanged ask: let down it brings its own line to the body that
+/// touched it, so it is a route from wherever it is met (ZARIA.01's
+/// rope at (525,525) is asked at the foot of an arc, not from a
+/// platform).
+fn ladder_asks_from_below(b: (f32, f32, f32, f32), lion: &Lion, terrain: &crate::terrain::Terrain) -> bool {
+    lion.y <= b.3 || hangs_within_a_jump_of_ground(b, terrain)
+}
+
+/// Whether ground — the level's, or a surface the player laid during
+/// play (§`Terrain::claims_at`) — stands within one held jump below a
+/// hanging box. Sampled across the band a body could ask it from (the
+/// box widened by the same `x_overlap` slack the ask itself uses); the
+/// query reaches only down to that jump's depth, so ground farther
+/// down is no answer.
+fn hangs_within_a_jump_of_ground(b: (f32, f32, f32, f32), terrain: &crate::terrain::Terrain) -> bool {
+    let reach = b.3 + crate::lion::JUMP_APEX_PX;
+    let mut x = b.0 - 45.0;
+    while x <= b.2 + 45.0 {
+        if terrain.surface_below(x, b.3 + 0.5, reach).is_some() {
+            return true;
+        }
+        x += 4.0;
+    }
+    false
 }
 
 /// The ground drawn as SOLID lines: the rectangles to draw, in world

@@ -59,9 +59,9 @@ crates/ll_game/src/entities.rs	823	59	6
 crates/ll_game/src/films.rs	198	18	3
 crates/ll_game/src/flow.rs	875	52	12
 crates/ll_game/src/follow.rs	426	27	5
-crates/ll_game/src/gadgets.rs	1512	33	13
+crates/ll_game/src/gadgets.rs	1580	35	15
 crates/ll_game/src/gadgets/tests/probes.rs	450	75	12
-crates/ll_game/src/gadgets/tests.rs	1754	49	8
+crates/ll_game/src/gadgets/tests.rs	1833	49	8
 crates/ll_game/src/harness.rs	329	125	29
 crates/ll_game/src/inputs.rs	355	69	23
 crates/ll_game/src/items.rs	649	34	8
@@ -70,7 +70,7 @@ crates/ll_game/src/level_build.rs	499	28	9
 crates/ll_game/src/level_screens.rs	1302	43	13
 crates/ll_game/src/levels.rs	394	39	9
 crates/ll_game/src/lib.rs	2457	57	17
-crates/ll_game/src/lion.rs	3511	73	28
+crates/ll_game/src/lion.rs	3524	73	28
 crates/ll_game/src/lion/tests.rs	2915	79	16
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/map_memory.rs	169	36	3
@@ -90,7 +90,7 @@ crates/ll_game/src/sound.rs	1673	46	14
 crates/ll_game/src/state.rs	446	17	7
 crates/ll_game/src/terrain.rs	401	23	13
 crates/ll_game/src/thrown.rs	1007	85	20
-crates/ll_game/src/tunables.rs	918	89	80
+crates/ll_game/src/tunables.rs	926	89	80
 crates/ll_game/src/view.rs	268	36	18
 crates/ll_game/src/world.rs	1039	352	42
 crates/ll_game/tests/animals_off.rs	57	14	3

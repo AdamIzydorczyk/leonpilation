@@ -332,6 +332,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     // The clock and what hangs off it: the physics tick is the only
     // clock and it is law, not a knob (docs/engine-conventions.md).
     ("lion.PHYS_DT", "the fixed physics step — the determinism law itself"),
+    (
+        "lion.JUMP_APEX_PX",
+        "the measured height his own held jump carries his feet — a measurement of the jump's, not a knob; the ladder-reach gate reads it",
+    ),
     ("lion.ENGINE_ITERATION", "the fixed engine beat the blink clocks are counted in"),
     ("present.BLINK_TICKS", "the hurt-blink length derived from that fixed engine beat"),
     ("playback.HELD_MS", "a safety clamp on a stretched hold, not a pace"),
@@ -440,6 +444,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("gadgets.SEP_LADDER", "ZARIA.02's authored ladder box, stowed under the SEP's ledge"),
     ("gadgets.SEP_LADDER_DOWN", "that same ladder's authored box once its own rows have let it down"),
     ("gadgets.TERRACE_LADDER", "ZARIA.02's authored ladder box, stowed off the upper terrace"),
+    (
+        "gadgets.SNAKE_LADDER",
+        "ZARIA.02's authored ladder box, hung off the ridge behind its second snake — over a fall, not over a platform",
+    ),
     ("gadgets.ROPE", "ZARIA.01's authored rope box"),
     ("gadgets.PALMA_BOX", "ZARIA.01's authored palm box"),
     ("rope_art.INK", "the sheet's own ink cutoff — where a rope's picture stops being paper, read off the art"),

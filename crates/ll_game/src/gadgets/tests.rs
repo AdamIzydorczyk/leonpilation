@@ -1379,12 +1379,12 @@ fn the_grown_shape_reads_as_the_ground_it_was_laid_as() {
 /// `a_body_touch_asks_a_grown_plants_shake_and_never_its_growth`.
 #[test]
 fn no_body_touches_a_plant_or_a_sign_their_growth_stays_the_pours() {
-    let mut lion = Lion::new(1310.0, 570.0, Tunables::default());
-    assert!(!gadget_touches("JBRANCH", (1290.0, 545.0, 1330.0, 585.0), &lion), "standing in it: nothing");
     let t = Tunables::default();
+    let mut lion = Lion::new(1310.0, 570.0, t);
+    assert!(!gadget_touches("JBRANCH", (1290.0, 545.0, 1330.0, 585.0), &lion, &no_ground()), "standing in it: nothing");
     lion.launch(t.fling_velocity, t.fling_drift_x);
     assert!(
-        !gadget_touches("ZTABL", (1290.0, 545.0, 1330.0, 585.0), &lion),
+        !gadget_touches("ZTABL", (1290.0, 545.0, 1330.0, 585.0), &lion, &no_ground()),
         "not even a launched arc — the can owns these asks"
     );
 }
@@ -1589,6 +1589,14 @@ fn catapult_cocks_full_gesture_and_throws_at_its_end() {
     assert!(g.touch(&obj), "and fires again — it is a trampoline");
 }
 
+/// A sky with no level in it: nothing under anything. The family tests
+/// that are only about a body and an art box ask against this; the
+/// ladder's own pins ask against the ground the level really puts
+/// under it, because that ground is what the law reads.
+fn no_ground() -> Terrain {
+    Terrain::from_polylines(&[], 700.0)
+}
+
 fn lion_on_ladder() -> Lion {
     Lion::new(210.0, 540.0, Tunables::default())
 }
@@ -1598,20 +1606,22 @@ fn a_body_that_never_meets_the_ladder_asks_nothing() {
     // geometry is the whole rule, and no amount of movement turns a
     // miss into an ask.
     let under = Lion::new(210.0, 620.0, Tunables::default());
-    assert!(!gadget_touches("DRABINKA", LADDER, &under), "feet 60 px past its bottom: nothing");
+    assert!(!gadget_touches("DRABINKA", LADDER, &under, &no_ground()), "feet 60 px past its bottom: nothing");
     let past = Lion::new(330.0, 536.0, Tunables::default());
-    assert!(!gadget_touches("DRABINKA", LADDER, &past), "beside it, past the slack: nothing");
+    assert!(!gadget_touches("DRABINKA", LADDER, &past, &no_ground()), "beside it, past the slack: nothing");
 
     // The SEP ladder from the platform under it: standing on that
     // ledge leaves him 89 px short of the stowed bundle, and the
     // engine does not reach for him.
     let mut standing = Lion::new(210.0, 384.0, Tunables::default());
     standing.set_temp_ground();
-    assert!(!gadget_touches("DRABINKA", SEP_LADDER, &standing));
+    assert!(!gadget_touches("DRABINKA", SEP_LADDER, &standing, &no_ground()));
 }
 
 #[test]
 fn the_jump_from_the_platform_below_rolls_down_the_ladder_under_the_sep() {
+    let level = zaria02();
+    let ground = zaria02_terrain(&level);
     // The user's route, and the level's geometry agrees (2026-12-04:
     // "ladder should roll down by jump from platform below in case of
     // ladder below sep"): the held jump from the ledge at 384 carries
@@ -1621,7 +1631,7 @@ fn the_jump_from_the_platform_below_rolls_down_the_ladder_under_the_sep() {
     // rungs.
     let mut reaching = Lion::new(210.0, 271.0, Tunables::default());
     reaching.vy = -20.0;
-    assert!(gadget_touches("DRABINKA", SEP_LADDER, &reaching));
+    assert!(gadget_touches("DRABINKA", SEP_LADDER, &reaching, &ground));
     let grip = Lion::new(210.0, 384.0, Tunables::default());
     let z = ClimbZone {
         left: SEP_LADDER_DOWN.0,
@@ -1635,6 +1645,8 @@ fn the_jump_from_the_platform_below_rolls_down_the_ladder_under_the_sep() {
 
 #[test]
 fn a_lion_standing_at_its_foot_pulls_it_down() {
+    let level = zaria02();
+    let ground = zaria02_terrain(&level);
     // The same test at the height the ladder hangs: ZARIA.02's one at
     // (1350,505) is stowed across the walkway at 569, so standing on
     // that walkway is the ask (the first report of this, the same
@@ -1642,12 +1654,12 @@ fn a_lion_standing_at_its_foot_pulls_it_down() {
     let mut lion = Lion::new(1370.0, 569.0, Tunables::default());
     lion.set_temp_ground();
     assert!(lion.grounded());
-    assert!(gadget_touches("DRABINKA", TERRACE_LADDER, &lion));
+    assert!(gadget_touches("DRABINKA", TERRACE_LADDER, &lion, &ground));
 
     // And the plain body contact at a ladder hung to walking height.
     let mut at_foot = lion_on_ladder();
     at_foot.set_temp_ground();
-    assert!(gadget_touches("DRABINKA", LADDER, &at_foot));
+    assert!(gadget_touches("DRABINKA", LADDER, &at_foot, &no_ground()));
 }
 
 // ZARIA.02's ladder under the SEP's ledge, at the placement the level
@@ -1662,6 +1674,70 @@ const SEP_LADDER_DOWN: (f32, f32, f32, f32) = (192.0, 247.0, 234.0, 339.0);
 // walkway the level puts at (1294,569)-(1361,569).
 const TERRACE_LADDER: (f32, f32, f32, f32) = (1360.0, 507.0, 1402.0, 555.0);
 
+// The third one, (1590,490), hung from the ridge `(1368,513)…
+// (1656,509)` behind the snake at (2050,450): the same rest frame of
+// `drabinka_drabk` at that `pos` is the stowed bundle it draws, and
+// the level's valley floor under it is `(1596,687)…(2289,691)`.
+const SNAKE_LADDER: (f32, f32, f32, f32) = (1600.0, 492.0, 1642.0, 540.0);
+#[test]
+fn the_ladder_behind_the_snake_is_asked_from_the_ridge_it_hangs_from() {
+    // 2026-12-05, the user: "ladder behind snake still fallen on jump
+    // from ground". Read off the level's OWN ground: the ridge this
+    // ladder hangs onto runs THROUGH its art (y≈494 at its own x),
+    // while the nearest surface below its bundle is the valley floor
+    // at 687 — 147 px, past the one held jump (`lion::JUMP_APEX_PX`,
+    // the measured 113 px, pinned by the jump law's own test) that
+    // could reach it. It hangs over a fall: a body under it asks
+    // nothing, and only a body at the level it hangs from is answered.
+    // ZARIA.02's other two ladders stand 93 px and 14 px above the
+    // platforms the level puts under them and answer as the 2026-12-04
+    // reports asked ("ladder should roll down by jump from platform
+    // below in case of ladder below sep").
+    let t = Tunables::default();
+    let ground = zaria02_terrain(&zaria02());
+    assert!(
+        !hangs_within_a_jump_of_ground(SNAKE_LADDER, &ground),
+        "the valley floor stands within one jump under this bundle — the law's reading of the level changed",
+    );
+    assert!(hangs_within_a_jump_of_ground(SEP_LADDER, &ground), "the level puts its platform 93 px under this one");
+    assert!(hangs_within_a_jump_of_ground(TERRACE_LADDER, &ground), "and the walkway 14 px under that one");
+
+    // The two levels of the level, at this ladder's own x.
+    let (_, valley) = ground.surface_below(1621.0, 600.0, 900.0).expect("the level's valley floor");
+    let (_, ridge) = ground.surface_below(1621.0, 0.0, 600.0).expect("the ridge it hangs from");
+    assert!(valley - SNAKE_LADDER.3 > 113.0, "the valley is {valley:.0} — more than one jump under its bottom");
+    for y in [valley, valley - 60.0, valley - 113.0] {
+        let mut under = Lion::new(1621.0, y, t);
+        under.vy = if y > valley - 10.0 { -t.jump_velocity } else { -20.0 };
+        assert!(
+            !gadget_touches("DRABINKA", SNAKE_LADDER, &under, &ground),
+            "a body at ({:.0},{y:.0}) — its own jump off the valley floor — rolled this ladder down",
+            under.x,
+        );
+    }
+    // Met AT the ridge it hangs from, it answers: standing on it, and
+    // in its art just off it.
+    let standing = Lion::new(1621.0, ridge, t);
+    assert!(
+        gadget_touches("DRABINKA", SNAKE_LADDER, &standing, &ground),
+        "a lion on the ridge at {ridge:.0} is met by it"
+    );
+    let hop = Lion::new(1621.0, ridge - 40.0, t);
+    assert!(gadget_touches("DRABINKA", SNAKE_LADDER, &hop, &ground), "and a body in its art off that ridge");
+    // The two routes of 2026-12-04, on the level's own ground: the
+    // apex of a jump off the SEP's platform is inside its ladder's
+    // art, and standing on the walkway asks the ladder the level
+    // hangs across it.
+    let (_, plat) = ground.surface_below(210.0, 300.0, 500.0).expect("the platform under the SEP's ladder");
+    let sep = Lion::new(210.0, plat - 113.0, t);
+    assert!(gadget_touches("DRABINKA", SEP_LADDER, &sep, &ground), "its platform's jump still rolls it down");
+    let walk = Lion::new(1350.0, 569.0, t);
+    assert!(
+        gadget_touches("DRABINKA", TERRACE_LADDER, &walk, &ground),
+        "standing on the walkway still pulls its ladder down"
+    );
+}
+
 // A rope box like the stowed LINA's art at (525, 525).
 const ROPE: (f32, f32, f32, f32) = (541.0, 532.0, 565.0, 600.0);
 #[test]
@@ -1673,10 +1749,10 @@ fn a_jump_tap_asks_the_rope_and_the_ladder_alike() {
     let mut at_rope = Lion::new(550.0, 590.0, Tunables::default());
     at_rope.vy = -300.0;
     assert!(!at_rope.launched);
-    assert!(gadget_touches("LINA", ROPE, &at_rope));
+    assert!(gadget_touches("LINA", ROPE, &at_rope, &no_ground()));
     let mut at_ladder = lion_on_ladder();
     at_ladder.vy = -300.0;
-    assert!(gadget_touches("DRABINKA", LADDER, &at_ladder));
+    assert!(gadget_touches("DRABINKA", LADDER, &at_ladder, &no_ground()));
 }
 #[test]
 fn the_catapult_launch_arc_unrolls_the_ladder_too() {
@@ -1684,16 +1760,19 @@ fn the_catapult_launch_arc_unrolls_the_ladder_too() {
     let t = Tunables::default();
     lion.launch(t.fling_velocity, t.fling_drift_x);
     assert!(lion.launched, "the fling marks the arc");
-    assert!(gadget_touches("DRABINKA", LADDER, &lion));
+    assert!(gadget_touches("DRABINKA", LADDER, &lion, &no_ground()));
 }
 #[test]
 fn the_catapult_needs_a_landing_from_above() {
     let cat = (293.0, 566.0, 329.0, 642.0);
     let mut falling = Lion::new(310.0, 580.0, Tunables::default()); // feet just past the top edge
     falling.vy = 300.0;
-    assert!(gadget_touches("KATAPULT", cat, &falling));
+    assert!(gadget_touches("KATAPULT", cat, &falling, &no_ground()));
     let rising = Lion::new(310.0, 580.0, Tunables::default());
-    assert!(!gadget_touches("KATAPULT", cat, &rising), "running into the plant from the side does nothing");
+    assert!(
+        !gadget_touches("KATAPULT", cat, &rising, &no_ground()),
+        "running into the plant from the side does nothing"
+    );
 }
 
 // The mid-map PALMA at (820,435): its unmirrored rest-frame art
@@ -1707,14 +1786,14 @@ fn the_palm_sway_starts_on_real_contact_not_near_it() {
     // Feet still above the crown: the old 58 px halo would have
     // rustled it already — now nothing happens until he touches.
     let above = Lion::new(873.0, 400.0, Tunables::default());
-    assert!(!gadget_touches("PALMA", PALMA_BOX, &above));
+    assert!(!gadget_touches("PALMA", PALMA_BOX, &above, &no_ground()));
     // Just short of the crown's side: the old 25 px slack would
     // have answered too.
     let beside = Lion::new(960.0, 500.0, Tunables::default());
-    assert!(!gadget_touches("PALMA", PALMA_BOX, &beside));
+    assert!(!gadget_touches("PALMA", PALMA_BOX, &beside, &no_ground()));
     // A real brush starts it.
     let brushing = Lion::new(873.0, 460.0, Tunables::default());
-    assert!(gadget_touches("PALMA", PALMA_BOX, &brushing));
+    assert!(gadget_touches("PALMA", PALMA_BOX, &brushing, &no_ground()));
 }
 /// With the backdrops off the ground IS the level, so its lines have
 /// to be solid: every step of a slope covered, nothing drawn off the
