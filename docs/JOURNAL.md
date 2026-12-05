@@ -10,6 +10,94 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-05 — four ZARIA.02 reports: a belt asked by role, a laid surface that claims, a ladder that must be reachable
+
+Four reports at one sitting: "ladder behind snake still fallen on jump
+from ground"; "only second branch is solid after grown and keep lion";
+"third and first branch not react propertly on jump, it should throw up
+when lion staying on them nad press jump"; "hud not works propertly, not
+showing amount of lifes and seems not show coconuts, should works same
+as zaria-01". Three of the four were measurements, not guesses, and all
+three measurements said the engine had been reading a level wrong rather
+than missing a mechanism.
+
+THE HUD WAS ASKED BY NAME, AND THE NAME IS PER LEVEL. The cook spells a
+belt sheet by the level's own record stem — ZARIA.01 `CYFRYD`/`CYFRY_M`,
+ZARIA.02 `LITT`/`LITM` — and `present::hud_sprites` matched ZARIA.01's
+two literals, so ZARIA.02 had zero belt parts for its digits: no lives,
+no fruit count, while the meter and slot drew normally. A belt part is
+now asked by the role it plays (`belt_part(&["hud_cyfryd", "hud_litt"])`
+and its masked twin); `hud_crown` keeps its own name because nothing
+draws it, and a test says so. Pinned by
+`the_belt_of_the_level_that_names_its_digits_differently_draws_the_same_-
+numbers`, which fails `left: 0, right: 1` on the unfixed tree and draws
+the same 9 items as ZARIA.01 with the fix; every `--shot` anchor hash
+held, because the belt is drawn in play and never at a rest shot. The
+law is docs/gameplay-mechanics.md §the interface-belt paragraph, with
+the naming fact in docs/asset-pipeline.md.
+
+ONLY THE SECOND BRANCH WAS OVER OPEN AIR. Read off ZARIA.02's own
+manifest: its walkway `(1294,569)-(1361,569)` stands 6 px ABOVE the line
+branch 1 lays when grown, and the top path `(859,283)…(1145,269)` runs
+ABOVE branch 3's laid line — at those x the lion stood on the level's
+ground, not on the plant, so the plant was never met and only branch 2,
+at (1140,440), was his. "The newest surface wins everywhere" is wrong the
+other way: a fall from above the walkway would then pass through the
+walkway onto the plant, which no record says. The difference is which
+query is asked: `Terrain::support`, the engine's own standing/step test,
+prefers a surface laid DURING play within `CLAIM_TOL` — an alias of
+`lion::STEP_TOL`, one step, no second knob — while `surface_below` keeps
+plain first-hit so a fall still meets the level's surface first, and only
+`add_platforms` marks a surface laid, so no authored ground is ever
+displaced. All three branches hold a body; the two the level buries are
+stood on at the plant's line. Pinned by
+`terrain::tests::a_laid_surface_claims_the_place_it_stands_in_for_a_-
+walking_body` (574.51 vs 587.95 at x=1330, 21 px clear at x=1380) and
+`gadgets::tests::a_grown_branch_under_the_levels_ground_is_the_ground_a_-
+body_stands_on`; live, `--give "watering can" --spawn 1340,690` logs
+`the plant at (1308,575) stands` and `--spawn 1100,255` walks off the
+top path onto branch 3 and logs `the grown plant springs: its A_JUMP
+answers the jump off it at (1174,271)`. Measured again with the law in
+place, standing on each branch a press springs at 1,180–1,190, so the
+`plant_spring = 700` rows stand and no tunable moved. The law is
+docs/gameplay-mechanics.md §the laid-surface paragraph.
+
+THE LADDER BEHIND THE SNAKE WAS ASKED WHERE IT COULD BE NO ROUTE. This
+is its third report — 2026-12-04's "ladder back to snake … only from
+platform above" and "only body touch from above" were the first two, and
+2026-12-04 closed the can's half of it while the body's half stayed as
+"the platform below", which is the reading still answered from a floor
+197 px under the ridge it hangs from. The level's geometry is now the
+gate (`gadgets::ladder_asks_from_below`): a body at or above the bottom
+of a ladder's art asks; a body under it asks only where the level puts
+ground within one held jump under that art. ZARIA.02's ladders at
+(180,245) and (1350,505) hang 93 px and 14 px above their platforms and
+answer exactly as that report asked; its one at (1590,490) has the ridge
+`(1368,513)…(1656,509)` running through its art while the nearest ground
+below its bundle is the valley floor `(1596,687)…(2289,691)` — 147 px,
+past one jump — so the valley asks nothing and the ridge is answered. The
+reach is measured, `lion::JUMP_APEX_PX = 113.0`: the analytic v²/2g was
+written first and rejected, because it disagrees with the jump law's own
+pinned window of 111…119 px. A rope keeps its unchanged ask — let down,
+it brings its own line to whoever touched it. Pinned by
+`the_ladder_behind_the_snake_is_asked_from_the_ridge_it_hangs_from`,
+which reads the level's own grounds and fails with the gate removed
+("a body at (1621,574) — its own jump off the valley floor — rolled this
+ladder down"); live, `--spawn 1621,600` with three held jumps logs NO
+`gadget drabinka triggered`, `--spawn 1621,470` and `--spawn 1330,567`
+both do. `zaria-02-climb`, the accepted route up that level's first
+ladder, is unchanged. The law is docs/gameplay-mechanics.md §the climb.
+
+Goldens and accept anchors all passed with nothing re-recorded. The size
+ratchet re-recorded seven rows across the three commits — `present.rs`,
+`terrain.rs`, `gadgets.rs`, `lion.rs`, `tunables.rs` and the two
+`gadgets` test files: the interface seam, two new engine constants and
+their exception lines, two new laws and their pins, and the probe knobs
+(`PROBE_WALK`/`PROBE_STAND`) that measured the branch case. Whether any
+of it feels right at the controls is the human half:
+`cargo run -q -p ll_game -- --level zaria-02` — the ladder behind
+the snake, the three branches from the walkway up, and the interface's
+two counters.
 ## 2026-12-04 — the branch chain is what set the spring: 160 → 700, measured
 
 "from 1. branch should be possible jump to branch 2, from branch 2

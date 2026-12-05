@@ -238,6 +238,17 @@ cyfryd.seq
 tools.seq
 ```
 
+## A belt's part names are the level's own spelling, not a vocabulary
+
+The belt lists its parts by record stem, and every level spells its own: ZARIA.01's `belka.des` names
+`energia.seq`, `cyfryd.seq`, `tools.seq`; ZARIA.02's names `litt` and `litm` where ZARIA.01 writes
+`cyfryd` and `cyfry_m`, and RAN.01 names `litm.seq`, `ikoko.seq`, `crown.seq` (§the level notes above
+counts which of those its `ETAPY` block even carries). `ll_cook` carries the stem through as the sheet
+name and the manifest's `hud:` entry, so `assets_cooked/<level>/hud/` differs per level by the data, and
+no level's spelling is a name anything else may match against — ZARIA.02's interface lost its lives and
+fruit counters for exactly that reason when the game asked ZARIA.01's two literals (2026-12-05; the law
+that asks a belt part by ROLE instead is docs/gameplay-mechanics.md §the interface-belt paragraph).
+
 ## Edit a chapter law in data, not Rust
 
 Some facts the cook needs about the shipped game are stated by no level:
