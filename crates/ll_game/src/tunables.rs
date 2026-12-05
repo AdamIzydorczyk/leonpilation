@@ -338,6 +338,14 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     // clock and it is law, not a knob (docs/engine-conventions.md).
     ("lion.PHYS_DT", "the fixed physics step — the determinism law itself"),
     (
+        "lib.MAX_STEPS_PER_FRAME",
+        "the wall clock's catch-up bound on a played run: past it a hitch drops time — a bound on catching up, not a pace of the game",
+    ),
+    (
+        "lib.MEASUREMENT_STEPS_PER_FRAME",
+        "how fast a machine walks a step-bounded measurement run. Not the game's pace: the steps and their order are the same at any number of them — verified 2026-12-05 by running one `--steps 1200` scenario at 2, 4, 6, 10 and 20 and against the wall clock, five byte-identical logs",
+    ),
+    (
         "lion.JUMP_APEX_PX",
         "the measured height his own held jump carries his feet — a measurement of the jump's, not a knob; the ladder-reach gate reads it",
     ),

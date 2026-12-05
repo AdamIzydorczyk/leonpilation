@@ -98,6 +98,14 @@ fn framing_never_moves_the_measured_world() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
+    // The step target is half what this test used to run: the opening is
+    // reached inside the first 300 steps, so 600 keeps the whole script
+    // in the comparison with a margin, and a windowed scenario costs its
+    // simulated seconds — PHYS_DT is 1/120 and `frame` feeds the fixed
+    // step from the wall clock, so 1 200 of them were 10 s of a test
+    // binary. What this pins is that the SAME target ends on the SAME
+    // state with and without a card; the target's length buys nothing
+    // else. (§Windowed test conventions, docs/testing-and-harness.md.)
     let plain = game_log(&run_game(&[
         "--mute",
         "--seed",
@@ -105,7 +113,7 @@ fn framing_never_moves_the_measured_world() {
         "--spawn",
         "320,560",
         "--steps",
-        "1200",
+        "600",
         "--script",
         "i4,a1.5,u2.0",
     ]));
@@ -118,7 +126,7 @@ fn framing_never_moves_the_measured_world() {
         "--spawn",
         "320,560",
         "--steps",
-        "1200",
+        "600",
         "--script",
         "i4,a1.5,u2.0",
     ]));
@@ -144,6 +152,10 @@ fn framing_never_moves_the_measured_world() {
 /// card names the level it was drawn for — ZARIA.02 for a launch of
 /// ZARIA.02, from that bundle's own manifest. The framed-launch shape
 /// (`--films-always` with a measurement tail) keeps the run bounded.
+/// The card's BEAT is set to 0.2 s here by the same `--config` door the
+/// death-out test below uses: this test asks WHICH card stands, not how
+/// long a card holds, and a held beat is 4 s of wall clock it is not
+/// asking about (§Windowed test conventions, what a scenario costs).
 #[test]
 fn the_second_level_opens_on_its_own_card() {
     if !has_display() {
@@ -156,7 +168,22 @@ fn the_second_level_opens_on_its_own_card() {
     let two =
         std::fs::read(root.join("assets_cooked/zaria-02/title/title.png")).expect("the second level's card is cooked");
     assert_ne!(one, two, "each bundle carries its own card: the launch cannot show the first level's by accident");
-    let out = run_game(&["--mute", "--films-always", "--level", "zaria-02", "--steps", "100", "--script", "i1"]);
+    let cfg_dir = std::env::temp_dir().join("leo-own-card");
+    std::fs::create_dir_all(&cfg_dir).expect("a temp config dir");
+    let cfg = cfg_dir.join("short-card.ron");
+    std::fs::write(&cfg, "ConfigFile(title_beat: Some(0.2))").expect("write the config");
+    let out = run_game(&[
+        "--mute",
+        "--films-always",
+        "--level",
+        "zaria-02",
+        "--config",
+        cfg.to_str().unwrap(),
+        "--steps",
+        "100",
+        "--script",
+        "i1",
+    ]);
     assert!(out.status.success(), "the framed run must exit clean");
     let log = game_log(&out);
     assert!(log_contains(&log, "loaded level ZARIA.02"), "the launch opened ZARIA.02: {log:?}");
@@ -370,7 +397,12 @@ fn the_same_script_runs_to_the_same_log() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
-    let scenario = ["--mute", "--seed", "0", "--steps", "600", "--script", "i0.5,w1.0"];
+    // 300 steps (2.5 s of the world) is the shortest tail that still
+    // runs a level to its first animals: enough to compare two logs, and
+    // a windowed scenario costs its simulated seconds (PHYS_DT is 1/120
+    // and `frame` feeds the fixed step from the wall clock), so a longer
+    // tail here buys nothing the law needs. §Windowed test conventions.
+    let scenario = ["--mute", "--seed", "0", "--steps", "300", "--script", "i0.5,w1.0"];
     let first = game_log(&run_game(&scenario));
     let second = game_log(&run_game(&scenario));
     assert!(log_contains(&first, "loaded level ZARIA.01"), "the scenario must actually run: {first:?}");

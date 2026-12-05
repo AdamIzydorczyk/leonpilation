@@ -206,6 +206,38 @@ impl App {
     }
 }
 
+/// The most fixed steps one presented frame may catch up on when the
+/// frame is fed the wall clock: past this the run is a hitch, and the
+/// loop drops the time rather than simulating a block of the world
+/// nobody saw (`physics_tick`'s own tail). A bound on catching up, not
+/// a property of the game — the other half of this pair is the clock a
+/// step-bounded run is fed instead, `harness::MEASUREMENT_STEPS_PER_FRAME`.
+const MAX_STEPS_PER_FRAME: u64 = 8;
+
+/// A run whose end is COUNTED IN STEPS is a measurement of the level,
+/// not a performance: what it shows at step N is the same picture in
+/// every run, and the wall clock has no part in deciding which step
+/// that is. Feeding such a run the wall clock made it COST its
+/// simulated seconds — `--steps 1200` is 10 s of a machine that needs
+/// 0.3 s of CPU for them (measured 2026-12-05; the windowed test suite
+/// was almost entirely that cost, and every scenario note in the docs
+/// had to be budgeted in wall-clock seconds). So a step-bounded run
+/// walks 20 ticks per presented frame and goes at the machine's own
+/// pace. Nothing in the world moves differently: the accumulator still
+/// takes `PHYS_DT` bites, the script's keys are still read per step,
+/// and everything below `physics_tick` already counts off `phys_steps`
+/// rather than off the frame — which is the law that made this safe to
+/// change at all. The window still shows each of those frames, and a
+/// title card or film standing in front of the run keeps its real beat:
+/// those read the wall clock, never this. 20 is ten times the old
+/// real-time rate — enough that a measured minute is a second of wall
+/// clock, while the window still reads as a play and not a freeze. A
+/// `--frames` run takes none of this: its bound is the window's, and a
+/// presented frame is the thing it measures (the other half of this
+/// pair is `MAX_STEPS_PER_FRAME`; the law is stated at
+/// `docs/testing-and-harness.md §The rules`).
+const MEASUREMENT_STEPS_PER_FRAME: u64 = 20;
+
 impl Game {
     /// A game before a level: no world, no window, no picture. This is what a
     /// run stands on while a title card speaks, and the state `main()` hands to
@@ -581,7 +613,13 @@ impl Game {
     /// the camera follows, the sprites are built, the window is given
     /// them, and a finished run does its last thing with the picture.
     fn frame(&mut self) {
-        let dt = self.last.elapsed().as_secs_f32().min(0.05);
+        // The WALL clock. It is the clock of a played run, and of the
+        // things that stand in front of a window in any run — a title
+        // card's beat, a film, the map: those speak in real seconds and
+        // no measurement flag hastens them. The fixed step has its own
+        // clock, chosen below (`MAX_STEPS_PER_FRAME`,
+        // `MEASUREMENT_STEPS_PER_FRAME`).
+        let wall = self.last.elapsed().as_secs_f32().min(0.05);
         self.last = Instant::now();
 
         // The state table. A title card or a film standing in front
@@ -601,11 +639,11 @@ impl Game {
                 return;
             }
             RunState::Menu(_) => {
-                self.frame_menu(dt);
+                self.frame_menu(wall);
                 return;
             }
             RunState::TitleCard(_) => {
-                self.frame_title(dt);
+                self.frame_title(wall);
                 return;
             }
             // A level's OWN screen: the level is presented exactly as
@@ -613,7 +651,7 @@ impl Game {
             // step runs, exactly as for a card or a film — the ask and
             // the law are the `level_screens` module's.
             RunState::LevelScreen { .. } => {
-                self.frame_level_screen(dt);
+                self.frame_level_screen(wall);
                 return;
             }
             RunState::LevelEnd { film: Some(_), .. } => {
@@ -641,7 +679,18 @@ impl Game {
         // forces and collisions only ever run at the fixed dt; rendering
         // presents once per vsync and never feeds the simulation).
         let before_steps = self.phys_steps;
-        self.physics_tick(dt, sim_stop);
+        // Which clock feeds the fixed step. A played run, and any run
+        // whose bound is the WINDOW's (`--frames`), is fed the wall
+        // clock. A run whose bound is COUNTED IN STEPS is fed a whole
+        // frame of ticks: it is a measurement of the level, and the
+        // machine's speed has no part in deciding which step it stops
+        // on — see `MEASUREMENT_STEPS_PER_FRAME`.
+        let (dt, steps_per_frame) = if self.ends_on_a_step_count() {
+            (MEASUREMENT_STEPS_PER_FRAME as f32 * PHYS_DT, MEASUREMENT_STEPS_PER_FRAME)
+        } else {
+            (wall, MAX_STEPS_PER_FRAME)
+        };
+        self.physics_tick(dt, sim_stop, steps_per_frame);
         // Re-derive the run's state right here, not only at the top
         // of the next frame: a deflation or a departure can start or
         // end INSIDE the loop above, and the code this replaced
@@ -685,22 +734,34 @@ impl Game {
         self.check_run_end(&camera, &sprites, &armor_lens);
     }
 
-    /// The fixed step, as many ticks as this frame's time and the
+    /// Whether this run's END is counted in steps: `--steps`, or a
+    /// `--script` whose own length is its end (the same reading the
+    /// exit itself uses, `harness::sim_target`). `--frames` answers no
+    /// even alongside a script: its bound is the window's, and a
+    /// presented frame is the thing that run measures, so it keeps the
+    /// wall clock (`docs/testing-and-harness.md §The rules`).
+    fn ends_on_a_step_count(&self) -> bool {
+        self.app.args.frames.is_none() && sim_target(self.app.args.steps.as_ref(), self.script.as_ref()) != u64::MAX
+    }
+
+    /// The fixed step, as many ticks as this frame's clock and the
     /// run's bound allow. Each tick reads the one-shot keys, steps the
     /// lion into the level, steps everything the world answers to, and
     /// only then counts the tick.
-    fn physics_tick(&mut self, dt: f32, sim_stop: u64) -> u64 {
+    fn physics_tick(&mut self, dt: f32, sim_stop: u64, max_steps: u64) -> u64 {
         self.phys_acc += dt;
         let before_steps = self.phys_steps;
         let mut steps = 0;
-        while self.phys_acc >= PHYS_DT && steps < 8 && before_steps + steps < sim_stop {
+        while self.phys_acc >= PHYS_DT && steps < max_steps && before_steps + steps < sim_stop {
             // The level WAITS for a spent life, exactly as the
             // original's black death scene waits: animals, water and
             // every prop hold their places while he deflates — only
             // his state's own countdown steps (its early return is
             // the whole step). The step counter still moves: the cut
-            // costs a measured run its real seconds, which is what
-            // the README's scenario notes say to budget for.
+            // costs a measured run its STEPS — and in a step-bounded
+            // run those are no longer real seconds
+            // (`MEASUREMENT_STEPS_PER_FRAME`), which is what the
+            // README's scenario notes are budgeted in.
             if self.world.lion.as_ref().is_some_and(|l| l.deflating()) {
                 if let (Some(level), Some(lion), Some(terrain)) =
                     (&self.world.level, &mut self.world.lion, &mut self.world.terrain)
@@ -728,8 +789,11 @@ impl Game {
             self.phys_acc -= PHYS_DT;
             steps += 1;
         }
-        if steps == 8 {
+        if steps == max_steps {
             // After a long hitch, drop time rather than spiral into it.
+            // A frame fed the measurement clock takes this whole batch
+            // every time, so what this drops there is float residue,
+            // never a step.
             self.phys_acc = 0.0;
         }
         steps
@@ -2462,6 +2526,70 @@ mod tests {
         ] {
             assert!(!framed(aimed), "{aimed:?} names its own chain");
         }
+    }
+
+    /// Which runs the measurement clock drives: those whose END is a
+    /// counted step — `--steps`, or a `--script`, which ends on its own
+    /// count. `--frames` never is: that bound is the window's, and a run
+    /// that counts presented frames keeps the wall clock it presents
+    /// them at.
+    #[test]
+    fn only_a_step_count_bounds_the_run_the_measurement_clock_drives() {
+        let bounded = |extra: &[&str]| {
+            let args = Args::parse_from(std::iter::once("ll-game").chain(extra.iter().copied()));
+            let mut game = Game::empty(args);
+            // What `init` does with a `--script` before the first frame
+            // (`flow::init`): the run is bounded by the PARSED scenario,
+            // not by the letters on the command line.
+            game.script = game
+                .app
+                .args
+                .script
+                .as_deref()
+                .map(crate::inputs::Script::parse)
+                .transpose()
+                .expect("the test's script parses");
+            game.ends_on_a_step_count()
+        };
+        assert!(bounded(&["--steps", "120"]), "a step target bounds the run");
+        assert!(bounded(&["--script", "i1"]), "a scripted scenario ends on its own count plus the settle");
+        for unbounded in
+            [["--frames", "120"].as_slice(), &["--frames", "120", "--script", "i1"], &["--level", "zaria-01"], &[]]
+        {
+            assert!(!bounded(unbounded), "{unbounded:?} is bounded by the window or not at all");
+        }
+    }
+
+    /// And the batch itself moves the clock, not the world: the same
+    /// level, walked 240 steps at the played run's catch-up bound and
+    /// at the measurement batch, ends on the same step with the lion at
+    /// the same place — the same proof the golden anchors make at the
+    /// process boundary, held in-unit where a broken batch shows up as
+    /// a red instead of a re-record. (Asked 2026-12-05, when the
+    /// windowed suite turned out to be ninety per cent simulated
+    /// seconds; `docs/testing-and-harness.md §The rules` states the
+    /// law.)
+    #[test]
+    fn the_measurement_batch_moves_the_clock_and_not_the_world() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        std::env::set_current_dir(&root).expect("run from the workspace root");
+        let mut ended: Vec<(u64, f32, f32, f32)> = Vec::new();
+        for batch in [MAX_STEPS_PER_FRAME, MEASUREMENT_STEPS_PER_FRAME, 1] {
+            let Ok(renderer) = pollster::block_on(Renderer::new()) else {
+                return; // no adapter: offscreen tests skip, as in `belt_bundle`
+            };
+            let mut game = Game::empty(Args::parse_from(["ll-game", "--mute", "--steps", "240"]));
+            game.app.renderer = Some(renderer);
+            assert!(game.start_level(&zaria_01()), "the level stands");
+            game.run = RunState::Playing;
+            while game.phys_steps < 240 {
+                game.physics_tick(batch as f32 * PHYS_DT, 240, batch);
+            }
+            let lion = game.world.lion.as_ref().expect("the level stands a lion");
+            ended.push((game.phys_steps, lion.x, lion.y, lion.vy));
+        }
+        assert_eq!(ended[0], ended[1], "8 ticks a frame or 20: the same 240 steps, the same place to end them");
+        assert_eq!(ended[0], ended[2], "and one tick a frame, the worst hitch, answers the same");
     }
 
     /// The balloons the level placed in its own water wait for the supply
