@@ -611,10 +611,22 @@ record says a number goes and the strip is the only digits the bundle carries. T
 `ContinueAsk` read once per process (the game's ask, not a level's — never re-parsed, never re-uploaded) exactly as the map's pictures are. WHO ANSWERS IS THE RECORD'S OWN, and it keys its words: `kontyn`
 writes `key=84,1`/`key=116,1` on its `ctak` (T, t) and `key=78,0`/`key=110,0`/`key=27,0` on its `cnie` (N, n, Escape), so the word answers wherever a stand is — the same answering table the quit ask
 (`QuitAsk`) uses, because that screen spells its words the same way. A word can also be STOOD and then answered: the left/right actions walk the choice and the confirm action (Space, Enter) answers the
-stood word, and a click answers the word the pointer stands on — the map's walk and hold law, which is what this engine brings, since the record names no walk key. TAK spends ONE berlo and starts the
-level again at the level's `start_lives` — five on ZARIA.02, the level's own number, not a word this engine chose; NIE, or Escape, or a run with no berlo, goes to the map. A measured run is never asked
-(§the determinism law in docs/testing-and-harness.md). Pinned by `the_continuation_ask_stands_where_its_record_puts_it`,
-`the_continuation_ask_shows_the_kept_count_where_its_own_art_places_it`, `a_run_that_kept_a_scepter_is_asked_and_may_go_on` and `a_run_that_answers_its_ask_on_nie_goes_to_the_map`.
+stood word, and a click answers the word the pointer stands on — the map's walk and hold law, which is what this engine brings, since the record names no walk key. NIE, or Escape, or a run with no
+berlo, goes to the map, exactly as a run that kept none always did. A measured run is never asked (§the determinism law in docs/testing-and-harness.md). Pinned by
+`the_continuation_ask_stands_where_its_record_puts_it`, `the_continuation_ask_shows_the_kept_count_where_its_own_art_places_it`,
+`a_run_that_kept_a_scepter_is_asked_and_may_go_on` and `a_run_that_answers_its_ask_on_nie_goes_to_the_map`.
+
+TAK SPENDS ONE SCEPTER AND PUTS THE LION BACK AT THE SPOT THE LEVEL MARKED, ON THE LEVEL'S STARTING LIVES — it does not begin the level again. Asked first as "if player press yes should start level
+again with 5 lives and lost berlo" and re-asked at the picture the same day — **"after chose yes to continue on use buawa lion should back to last checkpoint with 5 lives"** — and that second ask is
+the one that stands; the first's "at its beginning" is superseded, and this is the record of it. The return is the one a spent life already makes: `world.checkpoint` is the spot the last crown marked
+(§Crowns and checkpoints, below) and `lose_a_life` stands a body there with its energy back — `flow::continue_the_run` is that return with the two things the bought chance owns and nothing else: the count
+the interface holds goes to `tunables.start_lives` (five on ZARIA.02 — the level's own number, the same number every other beginning stands on, not a word this engine chose) and **no life is paid for
+the return**. The level is not restarted, which is the half that matters for the map: what the run already did — the crocodile beaten, the plant grown, the fruit taken, the crown part won — stays done,
+because the chance buys a chance to go ON, not a replay. The ask is taken down as every screen here is taken down: the level plays on exactly where it stopped, its tune still playing. A run whose world
+holds no lion has nowhere to stand up again, and its answer is the map, exactly as a NIE is. Pinned by `a_run_that_kept_a_scepter_is_asked_and_may_go_on`, which sets a marked spot away from the
+spawn, stands the lion elsewhere with his energy spent, wins a crown part and takes a fruit, and then asks for TAK: he is at the marked spot, on five lives, energy whole, the crown part and the taken
+fruit still as the run left them.
+
 
 ## Crowns and checkpoints — one turn, one spot, one law
 

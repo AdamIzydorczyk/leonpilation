@@ -1039,7 +1039,15 @@ impl Game {
                     _ => return,
                 };
                 if standing == ScreenKind::Continue {
-                    self.continue_the_run();
+                    // TAK buys a return to the level, not a new beginning:
+                    // the world's own law is `flow::continue_the_run` (the
+                    // marked spot, the level's starting lives, one scepter
+                    // spent) and the ask comes down exactly as every screen
+                    // here comes down — the level plays on where it stopped.
+                    if self.continue_the_run() {
+                        self.run = RunState::Playing;
+                        self.sync_system_cursor();
+                    }
                     return;
                 }
                 log::info!("the ask was answered yes: the map takes the run");
@@ -1585,9 +1593,14 @@ mod tests {
     }
 
     /// THE ASK IN THE RUN. A run whose lives are spent and which kept
-    /// no scepter ends as it always did; one that kept one is ASKED,
-    /// and its TAK begins the level again at its beginning on its
-    /// starting lives with one scepter spent (asked 2026-12-05).
+    /// no scepter ends as it always did; one that kept one is ASKED, and
+    /// its TAK spends one scepter and puts the lion back at the spot the
+    /// level marked, on its starting lives, with the level as it stood
+    /// (asked 2026-12-05: "berlo should be collectable, it give
+    /// additional chance when lion lost all lifes…", and the same day at
+    /// the picture: "after chose yes to continue on use buawa lion should
+    /// back to last checkpoint with 5 lives" — that second ask is what
+    /// this pins, and it supersedes "start level again").
     #[test]
     fn a_run_that_kept_a_scepter_is_asked_and_may_go_on() {
         let Ok(renderer) = pollster::block_on(Renderer::new()) else {
@@ -1606,13 +1619,30 @@ mod tests {
         assert!(game.open_continue_ask(), "with a scepter kept, the game's own ask stands");
         let RunState::LevelScreen(show) = &game.run else { panic!("the ask owns the window") };
         assert_eq!(show.kind, ScreenKind::Continue, "and what stands is the game's ask, not a level screen");
+        // Where this run had got to: the last crown it touched marked a
+        // spot, the lion was standing somewhere else, and the level had
+        // things done behind it — a crown part won, a pickup taken.
+        let marked = (512.0, 640.0);
+        game.world.checkpoint = marked;
+        let done = &mut game.world.lion.as_mut().expect("the run stands in its level");
+        done.x = 900.0;
+        done.y = 700.0;
+        done.set_energy(0.0);
+        game.world.crown_parts = 1;
+        game.world.hidden_objects.push(7);
         game.answer_level_screen(None, Some(KeyCode::KeyT));
-        assert!(
-            matches!(game.run, RunState::TitleCard(_) | RunState::Playing),
-            "tak: the level is begun again, framed as every beginning is"
-        );
-        assert_eq!(game.world.lives, game.world.tunables.start_lives, "at its beginning, on its starting lives");
+        assert!(matches!(game.run, RunState::Playing), "tak: the ask comes down and the level plays on");
+        assert_eq!(game.world.lives, game.world.tunables.start_lives, "on the level's own starting lives");
         assert_eq!(game.world.berlo, 1, "one scepter spent, the rest kept");
+        let back = game.world.lion.as_ref().expect("the lion stands again");
+        assert_eq!((back.x, back.y), marked, "at the spot the last crown marked, not at the level's beginning");
+        assert_eq!(
+            back.energy(),
+            game.world.tunables.energy_at_start,
+            "his energy back, as every return from a spent life has it"
+        );
+        assert_eq!(game.world.crown_parts, 1, "the level is not replayed: what the run did stands, crown and all");
+        assert_eq!(game.world.hidden_objects, vec![7], "and the fruit he took is still gone");
     }
 
     /// …and the other answer is the one a spent run always had: the map,

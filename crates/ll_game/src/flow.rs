@@ -479,45 +479,47 @@ impl Game {
         }
     }
 
-    /// The run's own continuation, answered TAK: one kept `berlo` is
-    /// spent and the level begins again at its beginning with its
-    /// starting lives (asked 2026-12-05: "if player press yes should
-    /// start level again with 5 lives and lost berlo"). The number the
-    /// ask showed is the run's and it carries across the restart: the
-    /// level's own scepters stand on it again, and picking one up
-    /// again is worth one more chance — the same rule before the
-    /// restart as after it. A run whose level is not in the catalog has
-    /// nothing to start again, and its answer is the map, exactly as a
-    /// NIE is.
-    pub(crate) fn continue_the_run(&mut self) {
+    /// The run's own continuation, answered TAK: one kept `berlo` is spent
+    /// and the lion goes back to the spot the level marked, on the level's
+    /// starting lives. Asked 2026-12-05 as "if player press yes should
+    /// start level again with 5 lives and lost berlo", and re-asked at the
+    /// picture the same day: "after chose yes to continue on use buawa lion
+    /// should back to last checkpoint with 5 lives" — that second ask is
+    /// what this answers, and it supersedes the first's "at its beginning".
+    ///
+    /// The return is the one a spent life already makes — `world.checkpoint`
+    /// is the spot the last crown marked, and `lose_a_life` stands him
+    /// there with his energy back — with the two things the bought chance
+    /// owns: the count the interface holds goes back to the level's own
+    /// starting number (`tunables.start_lives`, the same number every other
+    /// beginning stands on) and NO life is paid for the return. The level
+    /// itself is not restarted: what the run already did — a crocodile
+    /// beaten, a plant grown, fruit taken — stays done, because the chance
+    /// buys is a chance to go ON, not a replay of the level. A run with no
+    /// lion in the world has nowhere to stand up again, and its answer is
+    /// the map, exactly as a NIE is — which is why this says whether the
+    /// lion stands: the caller is the screen's own answering table, and
+    /// only a run that goes on has its ask taken down.
+    pub(crate) fn continue_the_run(&mut self) -> bool {
         let kept = self.world.berlo.saturating_sub(1);
-        let Some(level) = self.current_level() else {
-            log::warn!(
-                "the level this run stands in is not in {}, so the ask cannot start it again: the map takes him",
-                levels::Catalog::FILE
-            );
+        let (at, back) = (self.world.checkpoint, self.world.tunables.start_lives);
+        if self.world.lion.is_none() {
+            log::warn!("the ask was answered tak with no lion standing in the level: the map takes him");
             self.hand_him_to_the_menu();
-            return;
-        };
-        log::info!(
-            "the continuation ask was answered tak: one berlo spent, {kept} kept — {} begins again at its beginning",
-            level.name
-        );
-        if !self.start_level_fresh(&level) {
-            self.hand_him_to_the_menu();
-            return;
+            return false;
         }
         self.world.berlo = kept;
-    }
-
-    /// The catalog entry for the level this run is standing in — the
-    /// launch's own resolution (`levels::bundle`, `levels::slug_of`)
-    /// read back: the run names its level by the slug the launch
-    /// settled on, and the catalog says which bundle that is.
-    fn current_level(&self) -> Option<levels::Level> {
-        let catalog = levels::Catalog::load().ok()?;
-        let slug = self.app.args.slug.as_deref()?;
-        catalog.find(slug).cloned()
+        self.world.lives = back;
+        if let Some(lion) = self.world.lion.as_mut() {
+            lion.respawn(at.0, at.1);
+            lion.restore_energy();
+        }
+        log::info!(
+            "the continuation ask was answered tak: one berlo spent, {kept} kept — the lion stands again at the marked spot ({:.0},{:.0}) on {back} lives, the level as it stood",
+            at.0,
+            at.1
+        );
+        true
     }
 
     /// Put the level's OWN green title card in front of the window:
