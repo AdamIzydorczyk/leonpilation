@@ -153,15 +153,32 @@ fn rope_states_print_their_keys() {
     }
 }
 
+/// The three surfaces the engine would lay for these plants, read from
+/// their own grown pictures exactly as `assets::read_plants` reads them at
+/// load — the order of `plants`, so a probe measures what the game does.
+fn grown_surfaces(level: &ll_cook::manifest::Manifest, plants: &[&PlacedObject]) -> Vec<crate::plant_art::PlantArt> {
+    let read = zaria02_plants(level);
+    plants
+        .iter()
+        .map(|p| {
+            read.iter()
+                .find(|(_, o, _)| o.pos == p.pos)
+                .map(|(_, _, a)| a.clone())
+                .expect("this plant's grown picture is measurable")
+        })
+        .collect()
+}
+
 /// ZARIA.02's three `JBRANCH` plants, grown as its water grows them: the
 /// can's answer, the `A_GROW` rows, and the hand-off that lays the shape.
 fn grown_chain<'a>(
     level: &'a ll_cook::manifest::Manifest,
     terrain: &mut crate::terrain::Terrain,
     t: Tunables,
-) -> (Vec<&'a PlacedObject>, Vec<Gadget>) {
+) -> (Vec<&'a PlacedObject>, Vec<Gadget>, Vec<crate::plant_art::PlantArt>) {
     let plants: Vec<&PlacedObject> = level.objects.iter().filter(|o| o.kind == "JBRANCH").collect();
     assert_eq!(plants.len(), 3, "the level stairs exactly three branches");
+    let arts = grown_surfaces(level, &plants);
     let mut gadgets: Vec<Gadget> = Vec::new();
     for (i, obj) in plants.iter().enumerate() {
         let mut g = Gadget::from_placed(i, obj, t).expect("the plant is built");
@@ -169,25 +186,30 @@ fn grown_chain<'a>(
         for _ in 0..(30.0 / PHYS_DT) as u32 {
             let was = obj.anims[g.state_index()].state.clone();
             g.step(obj, PHYS_DT);
-            lay_grown_plant(obj, &was, g.state_index(), terrain);
+            lay_grown_plant(obj, &was, g.state_index(), Some(&arts[i]), terrain);
             if obj.anims[g.state_index()].state == "A_WAIT" && g.held() {
                 break;
             }
         }
-        let foot = obj.collision.iter().max_by_key(|p| p.x).expect("the grown shape");
+        let laid = plant_surface(obj, Some(&arts[i]));
         println!(
-            "branch at ({},{}) laid ({})..({}) feet {},{:?} state {}",
+            "branch at ({},{}) laid {} points from ({},{}) to ({},{}) — record said ({},{})..({},{}) — state {}",
             obj.pos.x,
             obj.pos.y,
+            laid.len(),
+            laid.first().expect("a surface").x,
+            laid.first().expect("a surface").y,
+            laid.last().expect("a surface").x,
+            laid.last().expect("a surface").y,
             obj.collision.first().expect("two points").x,
-            foot.x,
             obj.collision.first().expect("two points").y,
-            foot.y,
+            obj.collision.last().expect("two points").x,
+            obj.collision.last().expect("two points").y,
             obj.anims[g.state_index()].state
         );
         gadgets.push(g);
     }
-    (plants, gadgets)
+    (plants, gadgets, arts)
 }
 
 /// The engine's own script letters — `w`/`a` hold a direction, `j` presses
@@ -221,6 +243,7 @@ fn walk_chain(
     script: &str,
     plants: &[&PlacedObject],
     gadgets: &mut [Gadget],
+    arts: &[crate::plant_art::PlantArt],
     terrain: &mut crate::terrain::Terrain,
     world_w: f32,
     t: Tunables,
@@ -238,8 +261,8 @@ fn walk_chain(
             for (gi, obj) in plants.iter().enumerate() {
                 let was = obj.anims[gadgets[gi].state_index()].state.clone();
                 gadgets[gi].step(obj, PHYS_DT);
-                lay_grown_plant(obj, &was, gadgets[gi].state_index(), terrain);
-                spring_the_jump(&mut gadgets[gi], obj, &mut lion, &t);
+                lay_grown_plant(obj, &was, gadgets[gi].state_index(), Some(&arts[gi]), terrain);
+                spring_the_jump(&mut gadgets[gi], obj, Some(&arts[gi]), &mut lion, &t);
             }
             if lion.vy < pre_vy - 10.0 {
                 println!("  t={n} step={i} SPRING at x={:.0} y={:.0}, let go at {:.0}", lion.x, lion.y, -lion.vy);
@@ -284,28 +307,31 @@ fn surface_at(poly: &[ll_cook::manifest::PointI32], x: f32) -> f32 {
 /// second branch is solid after grown and keep lion", "third and first
 /// branch not react propertly on jump, it should throw up when lion
 /// staying on them nad press jump".
+#[allow(clippy::too_many_arguments)]
 fn stand_probe_asks(
     which: usize,
     x: f32,
     above: f32,
     grown: &mut [(&PlacedObject, Gadget)],
+    arts: &[crate::plant_art::PlantArt],
     terrain: &mut crate::terrain::Terrain,
     world_w: f32,
     t: Tunables,
 ) {
     let obj = grown[which].0;
+    let surface = plant_surface(obj, arts.get(which));
     // A stand asked west of the shape begins on the level's ground there;
     // the height it steps down to is the shape's west end.
-    let at = f32::max(x, obj.collision[0].x as f32);
-    let y = surface_at(&obj.collision, at);
+    let at = f32::max(x, surface[0].x as f32);
+    let y = surface_at(&surface, at);
     println!(
         "branch {which} at ({},{}) laid ({},({}))..({},({})) — ask at x={x}",
         obj.pos.x,
         obj.pos.y,
-        obj.collision.first().expect("two points").x,
-        obj.collision.first().expect("two points").y,
-        obj.collision.last().expect("two points").x,
-        obj.collision.last().expect("two points").y,
+        surface.first().expect("a surface").x,
+        surface.first().expect("a surface").y,
+        surface.last().expect("a surface").x,
+        surface.last().expect("a surface").y,
     );
     let script: &str = match above {
         f if f > 0.0 => "i0.4,i0.4,i0.4",
@@ -325,11 +351,11 @@ fn stand_probe_asks(
                     StepInput { dir, push: dir, jump_pressed: jump && i == 0, jump_held: jump, ..StepInput::default() };
                 lion.step(&input, terrain, world_w);
                 let pre = lion.vy;
-                for (o, g) in grown.iter_mut() {
+                for (gi, (o, g)) in grown.iter_mut().enumerate() {
                     let was = obj.anims[g.state_index()].state.clone();
                     g.step(o, PHYS_DT);
-                    lay_grown_plant(o, &was, g.state_index(), terrain);
-                    spring_the_jump(g, o, &mut lion, &t);
+                    lay_grown_plant(o, &was, g.state_index(), arts.get(gi), terrain);
+                    spring_the_jump(g, o, arts.get(gi), &mut lion, &t);
                 }
                 if jump && i == 0 {
                     let_go = lion.vy;
@@ -383,7 +409,7 @@ fn branch_chain_probe_prints_the_hops() {
         t.plant_spring = s.parse().unwrap();
     }
     println!("PLANT_SPRING={} jump_velocity={}", t.plant_spring, t.jump_velocity);
-    let (plants, mut gadgets) = grown_chain(&level, &mut terrain, t);
+    let (plants, mut gadgets, arts) = grown_chain(&level, &mut terrain, t);
 
     // "He walks the level's ground up to it and onto it" — the chain's
     // real approach: a step, not a fall. Same standing question after.
@@ -391,14 +417,15 @@ fn branch_chain_probe_prints_the_hops() {
         for spec in s.split_whitespace() {
             let (which, at) = spec.split_once('@').unwrap_or((spec, "0%"));
             let which = which.parse::<usize>().unwrap();
-            let l = plants[which].collision[0].x as f32;
-            let r = plants[which].collision.last().unwrap().x as f32;
+            let laid = plant_surface(plants[which], Some(&arts[which]));
+            let l = laid[0].x as f32;
+            let r = laid.last().unwrap().x as f32;
             let x = match at.strip_suffix('%') {
                 Some(p) => l + (p.parse::<f32>().unwrap() / 100.0) * (r - l),
                 None => l + at.parse::<f32>().unwrap(),
             };
             let mut grown: Vec<(&PlacedObject, Gadget)> = plants.iter().copied().zip(gadgets.drain(..)).collect();
-            stand_probe_asks(which, x, 0.0, &mut grown, &mut terrain, world_w, t);
+            stand_probe_asks(which, x, 0.0, &mut grown, &arts, &mut terrain, world_w, t);
             gadgets = grown.into_iter().map(|(_, g)| g).collect();
         }
         return;
@@ -413,14 +440,15 @@ fn branch_chain_probe_prints_the_hops() {
             let x = match at.strip_suffix('%') {
                 Some(p) => {
                     let f = p.parse::<f32>().unwrap() / 100.0;
-                    let l = plants[which].collision[0].x as f32;
-                    let r = plants[which].collision.last().unwrap().x as f32;
+                    let laid = plant_surface(plants[which], Some(&arts[which]));
+                    let l = laid[0].x as f32;
+                    let r = laid.last().unwrap().x as f32;
                     l + f * (r - l)
                 }
                 None => at.parse().unwrap(),
             };
             let mut grown: Vec<(&PlacedObject, Gadget)> = plants.iter().copied().zip(gadgets.drain(..)).collect();
-            stand_probe_asks(which, x, 8.0, &mut grown, &mut terrain, world_w, t);
+            stand_probe_asks(which, x, 8.0, &mut grown, &arts, &mut terrain, world_w, t);
             gadgets = grown.into_iter().map(|(_, g)| g).collect();
         }
         return;
@@ -434,7 +462,7 @@ fn branch_chain_probe_prints_the_hops() {
             Some((p, s)) => (p.to_string(), s.to_string()),
             None => (d.clone(), "i3.5".to_string()),
         };
-        walk_chain(pair(&spawn), &format!("i0.35,{rest}"), &plants, &mut gadgets, &mut terrain, world_w, t);
+        walk_chain(pair(&spawn), &format!("i0.35,{rest}"), &plants, &mut gadgets, &arts, &mut terrain, world_w, t);
         return;
     }
     let spawn = std::env::var("PROBE_SPAWN").map(|s| pair(&s)).unwrap_or([1330.0, 570.0]);
@@ -443,6 +471,7 @@ fn branch_chain_probe_prints_the_hops() {
         &std::env::var("PROBE_HOP").unwrap_or_else(|_| "a0.15,j0.9,i2".into()),
         &plants,
         &mut gadgets,
+        &arts,
         &mut terrain,
         world_w,
         t,

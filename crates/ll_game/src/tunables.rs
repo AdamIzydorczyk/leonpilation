@@ -455,6 +455,18 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "rope_art.MIN_BEND",
         "the px a drawn row must hang below the rest pose to be a deflection at all — the art's line width, not a feel number",
     ),
+    (
+        "plant_art.INK",
+        "the sheet's own ink cutoff — where a plant's picture stops being paper, read off the art; one cutoff with `rope_art.INK`",
+    ),
+    (
+        "plant_art.SIMPLIFY_PX",
+        "how far a drawn edge may move to become a polyline — a scale of the art's own step, kept under the engine's walking step",
+    ),
+    (
+        "plant_art.MIN_SPAN",
+        "the shortest drawn span that counts as a surface at all — a broken picture's stub, not a feel number",
+    ),
     ("creatures.ATTACK_BOX", "the authored attack box"),
     ("creatures.LION_MID", "the lion's authored mid-body for a bite line"),
     ("thrown.THROW_HAND", "the authored hand offset a throw starts from"),

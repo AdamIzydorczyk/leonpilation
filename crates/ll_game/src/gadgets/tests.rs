@@ -194,17 +194,17 @@ fn the_grown_branch_throws_the_lion_that_lands_on_it() {
     // A step onto its own laid line asks nothing: no fall, no throw.
     let mut walked = Lion::new(1400.0, 598.0, t);
     walked.set_temp_ground();
-    spring_the_jump(&mut g, &obj, &mut walked, &t);
+    spring_the_jump(&mut g, &obj, None, &mut walked, &t);
     assert_eq!(g.state_index(), 2, "a step onto the branch is not the ask");
     assert!(walked.vy >= 0.0, "and it throws nobody");
 
     // The landing: fall on him the tick before, feet on the line now.
     let mut falling = Lion::new(1400.0, 560.0, t);
     falling.vy = 300.0;
-    spring_the_jump(&mut g, &obj, &mut falling, &t);
+    spring_the_jump(&mut g, &obj, None, &mut falling, &t);
     let mut landed = Lion::new(1400.0, 598.0, t);
     landed.set_temp_ground();
-    spring_the_jump(&mut g, &obj, &mut landed, &t);
+    spring_the_jump(&mut g, &obj, None, &mut landed, &t);
     assert_eq!(g.state_index(), 3, "the landing asks `[A_WAIT] A_JUMP(1)=K_GEN2`");
     let lift = t.jump_velocity + t.plant_spring;
     assert_eq!(landed.vy, -lift, "and the branch lets go upward at {lift} px/s");
@@ -219,11 +219,11 @@ fn the_grown_branch_throws_the_lion_that_lands_on_it() {
     // grown branch keeps its spring (2026-12-03's law, unchanged).
     let mut stood = Lion::new(1400.0, 598.0, t);
     stood.set_temp_ground();
-    spring_the_jump(&mut g, &obj, &mut stood, &t);
+    spring_the_jump(&mut g, &obj, None, &mut stood, &t);
     assert!(stood.vy >= 0.0, "standing on it asks nothing yet");
     let mut leaping = Lion::new(1400.0, 590.0, t);
     leaping.vy = -t.jump_velocity;
-    spring_the_jump(&mut g, &obj, &mut leaping, &t);
+    spring_the_jump(&mut g, &obj, None, &mut leaping, &t);
     assert_eq!(leaping.vy, -lift, "the jump off it adds the plant's spring to his own jump");
     assert!(!g.shake(&obj), "the plant that is mid-`A_JUMP` asks no second gesture of the same contact");
 }
@@ -310,16 +310,22 @@ fn a_plant_is_brushed_off_its_line_never_while_standing_on_it() {
 
     let mut on_it = Lion::new(1353.0, 574.0, t);
     on_it.set_temp_ground();
-    assert!(!plant_body_asks(&obj, art, &on_it), "standing on the laid line is the trampoline's ground, not a brush");
+    assert!(
+        !plant_body_asks(art, &obj.collision, &on_it),
+        "standing on the laid line is the trampoline's ground, not a brush"
+    );
 
     let mut brushing = Lion::new(1353.0, 610.0, t);
     brushing.vy = 200.0;
-    assert!(plant_body_asks(&obj, art, &brushing), "a body in the picture, off its own line, brushes the leaves");
+    assert!(
+        plant_body_asks(art, &obj.collision, &brushing),
+        "a body in the picture, off its own line, brushes the leaves"
+    );
 
     let mut under = Lion::new(1353.0, 700.0, t);
     under.set_temp_ground();
-    assert!(!plant_body_asks(&obj, art, &under), "a walk beneath the picture asks nothing");
-    assert!(!plant_body_asks(&obj, art, &Lion::new(1500.0, 574.0, t)), "nor does a body wide of the picture");
+    assert!(!plant_body_asks(art, &obj.collision, &under), "a walk beneath the picture asks nothing");
+    assert!(!plant_body_asks(art, &obj.collision, &Lion::new(1500.0, 574.0, t)), "nor does a body wide of the picture");
 }
 
 /// One brush, one gesture — the palm's edge law now holds the plant
@@ -739,6 +745,193 @@ fn zaria02_rope(level: &ll_cook::manifest::Manifest) -> &PlacedObject {
     level.objects.iter().find(|o| o.kind == "JROPE").expect("ZARIA.02 places its one JROPE")
 }
 
+/// ZARIA.02's three `JBRANCH` plants and the surfaces read from their own
+/// grown pictures — the sheets decoded by path, the same bytes
+/// `assets::load` hands the renderer, and `PlantArt::measure` reading them
+/// is what `assets::read_plants` does at load.
+fn zaria02_plants(level: &ll_cook::manifest::Manifest) -> Vec<(usize, &PlacedObject, crate::plant_art::PlantArt)> {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
+    level
+        .objects
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| o.kind == "JBRANCH")
+        .map(|(i, o)| {
+            let mut pixels = std::collections::BTreeMap::new();
+            for anim in &o.anims {
+                if pixels.contains_key(&anim.sheet) {
+                    continue;
+                }
+                if let Some(sheet) = level.sheets.iter().find(|s| s.name == anim.sheet) {
+                    pixels.insert(
+                        sheet.name.clone(),
+                        image::open(dir.join(&sheet.png))
+                            .expect("the cooked plant sheet is an input this repository carries")
+                            .to_rgba8(),
+                    );
+                }
+            }
+            let art = crate::plant_art::PlantArt::measure(level, o, &pixels)
+                .expect("ZARIA.02's plant draws a branch this engine can stand on");
+            (i, o, art)
+        })
+        .collect()
+}
+
+/// The level's OWN ground, plus the three grown branches laid as the game
+/// lays them — the terrain a player who has watered all three stands on.
+fn zaria02_grown_terrain(level: &ll_cook::manifest::Manifest) -> (Terrain, Vec<(usize, &PlacedObject)>) {
+    let plants = zaria02_plants(level);
+    let mut ground = zaria02_terrain(level);
+    for (_, _, art) in &plants {
+        ground.add_platforms(&[art.surface()]);
+    }
+    let laid = plants.iter().map(|(i, o, _)| (*i, *o)).collect();
+    (ground, laid)
+}
+
+/// A GROWN PLANT'S PLATFORM IS THE BRANCH ITS PICTURE DRAWS, not the
+/// `collide` line its record carries (2026-12-05, three reports at the same
+/// level: "first branch is penetrable is imposible to walk on it from tree,
+/// should be solid", "on second branch when lion walk from branch back to
+/// tree it falls so it seem be partly penetrable", "same issue when lion
+/// try walk back to tree from third branch on the top, its fall down").
+/// The three plants at (1308,575), (1140,440) and (1138,275): read off the
+/// sheets the renderer is handed, the record's line stands 18-25 px BELOW
+/// the top edge of the arm the art draws, and for the first plant it runs
+/// on the WRONG SIDE of its root at that — east over open air while the
+/// drawn arm lies west, on top of the level's walkway. The drawn edge is
+/// what meets the level's own ground: (1147,435) for the second plant and
+/// (1145,269) for the third are exactly where their art's west end stands,
+/// and the first plant's drawn arm comes down onto the walkway at 569.
+/// So the surface is read from the picture, and the line the record wrote
+/// stays the fallback for a plant with no picture to read (`plant_surface`,
+/// `crate::plant_art` — the same reading `rope_art` set for the rope).
+#[test]
+fn a_grown_plants_surface_is_the_branch_its_picture_draws() {
+    let level = zaria02();
+    let authored = zaria02_terrain(&level);
+    let t = Tunables::default();
+    for (_i, obj, art) in zaria02_plants(&level) {
+        let surface = plant_surface(obj, Some(&art));
+        assert_ne!(
+            surface, obj.collision,
+            "the plant at ({},{}) still lays the line its record wrote",
+            obj.pos.x, obj.pos.y
+        );
+        let (from, to) = (surface.first().unwrap().x as f32, surface.last().unwrap().x as f32);
+        // Every vertex of the surface is within the reach of the plant's own
+        // art: it never reaches past the picture on either side.
+        let (art_from, art_to) = (obj.pos.x as f32 - 200.0, obj.pos.x as f32 + 200.0);
+        assert!(from >= art_from && to <= art_to, "the surface runs {from}..{to}, outside the art's reach");
+        // Where the branch meets the level's ground, the two must be one
+        // surface: the joint is at the level's line's END, and the record's
+        // line put a 20 px step there (the reports' "partly penetrable").
+        let west = surface[0];
+        if let Some((_, level_y)) =
+            authored.surface_below(west.x as f32 - 8.0, west.y as f32 - 40.0, west.y as f32 + 40.0)
+        {
+            assert!(
+                (level_y - west.y as f32).abs() <= t.step_tol,
+                "the branch at ({},{}) starts {} px from the level's ground under its west end — no foot crosses that",
+                obj.pos.x,
+                obj.pos.y,
+                (level_y - west.y as f32).abs()
+            );
+        }
+    }
+    // The first plant specifically: its drawn arm lies WEST of the root its
+    // record hangs its line east from, and it comes down onto the walkway
+    // the level puts at (1294,569)-(1361,569) — the "tree" the report
+    // walks from. Over that arm the record put NOTHING: the authored
+    // terrain there is open air, which is what the report called
+    // "penetrable".
+    let (grown, _) = zaria02_grown_terrain(&level);
+    let first = zaria02_plants(&level).into_iter().find(|(_, o, _)| o.pos.x == 1308).expect("the first plant");
+    let surface = plant_surface(first.1, Some(&first.2));
+    for x in [1_220.0, 1_250.0, 1_275.0] {
+        let drawn = edge_at(&surface, x).expect("the drawn arm reaches this far");
+        assert!(
+            grown.surface_below(x, 400.0, 620.0).is_some_and(|(_, y)| (y - drawn).abs() <= t.step_tol),
+            "at x={x} the branch its picture draws stands at {drawn:.0} and that is not the ground a body meets",
+        );
+        assert!(
+            authored.surface_below(x, 400.0, 620.0).is_none(),
+            "the level puts no ground at x={x}: this plant's own line runs east of its root, over open air",
+        );
+    }
+    // And where the drawn arm reaches the walkway, the two are one surface:
+    // a foot crosses the joint, it does not stop at it.
+    let walkway = authored.surface_below(1_300.0, 540.0, 600.0).expect("the walkway at its own x").1;
+    let branch = edge_at(&surface, 1_300.0).expect("the drawn branch reaches the walkway");
+    assert!(
+        (branch - walkway).abs() <= t.step_tol,
+        "the drawn branch stands at {branch:.0} where the level's walkway stands at {walkway:.0}",
+    );
+}
+
+/// The height a polyline stands at, at one x — `None` past either end.
+fn edge_at(poly: &[PointI32], x: f32) -> Option<f32> {
+    poly.windows(2).find_map(|w| {
+        let (a, b) = (w[0], w[1]);
+        if a.x == b.x || x < a.x.min(b.x) as f32 || x > a.x.max(b.x) as f32 {
+            return None;
+        }
+        let k = (x - a.x as f32) / (b.x as f32 - a.x as f32);
+        Some(a.y as f32 + (b.y as f32 - a.y as f32) * k)
+    })
+}
+
+/// THE WALK THE THREE REPORTS ASK FOR: a lion on the level's ground, the
+/// branch grown out of it, and the walk onto the branch and back. The
+/// claims are the feet, not the query: he must never lose the surface, on
+/// either side of the joint.
+#[test]
+fn walking_onto_a_grown_branch_and_back_never_lets_his_feet_go() {
+    let level = zaria02();
+    let (mut ground, _) = zaria02_grown_terrain(&level);
+    let t = Tunables::default();
+    let world_w = level.level.world_size.w as f32;
+    // The three joints, from the ground the level puts BESIDE each: the two
+    // `jbranchl` plants out of the hill and top path they grew out of
+    // (their reports both read "when lion walk from branch back to tree it
+    // falls"), and the first plant off its walkway — west, along the arm
+    // its art draws, which is the arm the report called penetrable.
+    for (start_x, target_x, back_to, from_y) in
+        [(1_130.0, 1_190.0, 1_080.0, 400.0f32), (1_130.0, 1_190.0, 1_080.0, 230.0), (1_340.0, 1_240.0, 1_345.0, 500.0)]
+    {
+        let y = ground
+            .surface_below(start_x, from_y, from_y + 120.0)
+            .unwrap_or_else(|| panic!("the level puts no ground at ({start_x},{from_y}) — the fixture drifted"))
+            .1;
+        let mut lion = Lion::new(start_x, y - 2.0, t);
+        for _ in 0..30 {
+            lion.step(&StepInput::default(), &ground, world_w);
+        }
+        assert!(lion.grounded(), "he never settled on the level's ground at ({start_x},{y:.0})");
+        let there = walk_along(&mut lion, &mut ground, world_w, if target_x > start_x { 1 } else { -1 }, target_x);
+        assert!(there, "walking to {target_x} he lost his feet at ({:.0},{:.0})", lion.x, lion.y);
+        let back = walk_along(&mut lion, &mut ground, world_w, if back_to > target_x { 1 } else { -1 }, back_to);
+        assert!(back, "walking back to {back_to} he lost his feet at ({:.0},{:.0})", lion.x, lion.y);
+    }
+}
+
+/// Walks a body along whatever his feet are on until he reaches `to_x`, and
+/// answers whether he got there without his feet leaving. 1200 ticks is two
+/// seconds — further than any of these runs.
+fn walk_along(lion: &mut Lion, terrain: &mut Terrain, world_w: f32, dir: i32, to_x: f32) -> bool {
+    for _ in 0..1200 {
+        if (dir > 0 && lion.x >= to_x) || (dir < 0 && lion.x <= to_x) {
+            return true;
+        }
+        let input = StepInput { dir, push: dir, ..StepInput::default() };
+        lion.step(&input, terrain, world_w);
+        if !lion.grounded() {
+            return false;
+        }
+    }
+    false
+}
 /// Every surface the level wrote — the rope's ties, the platform under
 /// the line, the top path on the far side, the slope under it, the
 /// valley floor. All of them, because the question is where the run
@@ -943,7 +1136,7 @@ fn a_grown_branch_under_the_levels_ground_is_the_ground_a_body_stands_on() {
     let mut lion = Lion::new(1330.0, 563.0, t);
     for _ in 0..(0.4 / PHYS_DT) as u32 {
         lion.step(&StepInput::default(), &terrain, world_w);
-        spring_the_jump(&mut g, first, &mut lion, &t);
+        spring_the_jump(&mut g, first, None, &mut lion, &t);
     }
     assert!(
         lion.grounded() && feet_on_polyline(&first.collision, lion.x, lion.y),
@@ -983,7 +1176,7 @@ fn grow_and_stand(g: &mut Gadget, obj: &PlacedObject, terrain: &mut Terrain) {
     for _ in 0..(30.0 / PHYS_DT) as u32 {
         let was = obj.anims[g.state_index()].state.clone();
         g.step(obj, PHYS_DT);
-        lay_grown_plant(obj, &was, g.state_index(), terrain);
+        lay_grown_plant(obj, &was, g.state_index(), None, terrain);
         if obj.anims[g.state_index()].state == "A_WAIT" && g.held() {
             return;
         }
@@ -1006,8 +1199,8 @@ fn press_and_let_go(
         lion.step(&input, terrain, world_w);
         let was = obj.anims[g.state_index()].state.clone();
         g.step(obj, PHYS_DT);
-        lay_grown_plant(obj, &was, g.state_index(), terrain);
-        spring_the_jump(g, obj, lion, t);
+        lay_grown_plant(obj, &was, g.state_index(), None, terrain);
+        spring_the_jump(g, obj, None, lion, t);
         let_go = let_go.min(lion.vy);
     }
     -let_go
@@ -1335,7 +1528,7 @@ fn the_tree_answers_the_pour_by_its_own_key_and_its_trunk_becomes_ground() {
 
     let mut ground = crate::terrain::Terrain::from_polylines(&[], 800.0);
     assert!(ground.surface_below(780.0, 600.0, 700.0).is_none(), "before it grows nothing is there");
-    lay_grown_plant(&obj, "A_GROW", 2, &mut ground);
+    lay_grown_plant(&obj, "A_GROW", 2, None, &mut ground);
     assert!(ground.surface_below(780.0, 600.0, 700.0).is_some(), "the authored `0,0;60,0` line is ground");
 }
 

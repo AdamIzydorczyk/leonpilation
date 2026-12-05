@@ -47,6 +47,7 @@ pub mod lion;
 pub mod map_memory;
 pub mod mechanics;
 pub mod menu;
+pub mod plant_art;
 pub mod playback;
 pub mod powerups;
 pub mod present;

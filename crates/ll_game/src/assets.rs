@@ -32,6 +32,15 @@ pub struct LevelAssets {
     /// `gadgets::rope_surface` for the law). Empty for every level that
     /// places no `JROPE`, which is every level but ZARIA.02.
     pub rope_pictures: BTreeMap<usize, crate::rope_art::RopeArt>,
+    /// Grown plants' pictures read as surfaces, by the placement's index
+    /// in `manifest.objects` — the top edge the branch each `JBRANCH`
+    /// settles into draws. Read from the same PNGs uploaded above, once,
+    /// here, for the same reason as a rope's line: the branch the player
+    /// sees is what he must be able to stand on, and only this load has
+    /// the art and the records in hand (`plant_art`, and
+    /// `gadgets::plant_surface` for the law). Empty for every level that
+    /// places no grown plant.
+    pub plant_pictures: BTreeMap<usize, crate::plant_art::PlantArt>,
 }
 
 /// Read one bundle's manifest and hold the cook→load contract: a
@@ -67,6 +76,10 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     // its record writes: read the drawn line here, where the bundle's
     // own files are in hand, and carry it with the textures.
     let rope_pictures = read_ropes(&manifest, dir);
+    // A grown plant's platform is its PICTURE too: where its drawn branch
+    // stands is where the lion must be able to walk (the reports, and the
+    // measurements, are in `plant_art`).
+    let plant_pictures = read_plants(&manifest, dir);
     log::info!(
         "loaded level {} ({} layers, {} sheets, {} ground polylines)",
         manifest.level.name,
@@ -77,7 +90,7 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     // The backdrop's parallax is the level's own numbers; naming them
     // here makes the drift checkable from the shell.
     log_backdrop_drift(&manifest);
-    Ok(LevelAssets { manifest, layers, sheets, screens_art, unclaimed, rope_pictures })
+    Ok(LevelAssets { manifest, layers, sheets, screens_art, unclaimed, rope_pictures, plant_pictures })
 }
 
 /// The one log line that names the backdrop's authored drift.
@@ -139,7 +152,7 @@ fn read_ropes(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::rope_ar
         if !crate::gadgets::is_rope_spring(&obj.kind) {
             continue;
         }
-        let pixels = rope_pixels(manifest, dir, obj);
+        let pixels = sheet_pixels(manifest, dir, obj);
         if let Some(art) = crate::rope_art::RopeArt::measure(manifest, obj, &pixels) {
             out.insert(index, art);
         } else {
@@ -154,13 +167,39 @@ fn read_ropes(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::rope_ar
     out
 }
 
-/// The pixels of the sheets one roped spring's states draw — each sheet
+/// Read every grown plant's picture in this bundle. Its grown state — the
+/// one its own `A_GROW` hands off to — is measured as the surface its art
+/// draws; a plant whose art gives no edge to stand on says so at `warn` and
+/// lays the `collide` line its record wrote, the same honesty the rope's
+/// fallback holds to.
+fn read_plants(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::plant_art::PlantArt> {
+    let mut out = BTreeMap::new();
+    for (index, obj) in manifest.objects.iter().enumerate() {
+        if !crate::gadgets::is_plant(&obj.kind) || obj.collision.len() < 2 {
+            continue;
+        }
+        let pixels = sheet_pixels(manifest, dir, obj);
+        if let Some(art) = crate::plant_art::PlantArt::measure(manifest, obj, &pixels) {
+            out.insert(index, art);
+        } else {
+            log::warn!(
+                "{} at ({},{}) draws no branch this engine can stand on: its own record's line is the surface",
+                obj.kind,
+                obj.pos.x,
+                obj.pos.y
+            );
+        }
+    }
+    out
+}
+
+/// The pixels of the sheets one placement's states draw — each sheet
 /// decoded once, whether several states share it. A sheet that cannot be
-/// read is said at `warn` and left out, which leaves the rope with a
-/// shorter set of rows for `RopeArt::measure` to find a line in and
-/// that rope back on its record's line; the level itself loaded, so
-/// nothing else here fails over it.
-fn rope_pixels(manifest: &Manifest, dir: &Path, obj: &PlacedObject) -> BTreeMap<String, image::RgbaImage> {
+/// read is said at `warn` and left out, which leaves the machine with a
+/// shorter set of rows to find a line in and that machine back on its
+/// record's line; the level itself loaded, so nothing else here fails
+/// over it.
+fn sheet_pixels(manifest: &Manifest, dir: &Path, obj: &PlacedObject) -> BTreeMap<String, image::RgbaImage> {
     let mut pixels = BTreeMap::new();
     for anim in &obj.anims {
         if pixels.contains_key(&anim.sheet) {

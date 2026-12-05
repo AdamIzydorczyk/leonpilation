@@ -98,7 +98,7 @@ fn is_asked_machine(obj: &PlacedObject) -> bool {
 /// growing of tree_tree"); `ZTABL` morphs to its answer number. None
 /// is ever asked through `touch` — a plant's other body ask, its
 /// leaves' shake, is in `Gadget::shake`.
-fn is_plant(kind: &str) -> bool {
+pub(crate) fn is_plant(kind: &str) -> bool {
     kind.eq_ignore_ascii_case("JBRANCH") || kind.eq_ignore_ascii_case("TREE")
 }
 
@@ -869,7 +869,7 @@ pub(crate) fn tick_gadgets(
         let Some(obj) = level.manifest.objects.get(g.src_index) else { continue };
         let was_state = obj.anims[g.state_index()].state.clone();
         g.step(obj, PHYS_DT);
-        lay_grown_plant(obj, &was_state, g.state_index(), terrain);
+        lay_grown_plant(obj, &was_state, g.state_index(), level.plant_pictures.get(&g.src_index), terrain);
         // What a machine sounds like is written on its own state
         // (`sample=` + `smpauto`), so it ASKS, at the row and on the clock
         // its own art plays at: the ladder's `A_DROP` is `drab.wav` at its
@@ -895,7 +895,7 @@ pub(crate) fn tick_gadgets(
         if pour_ask {
             answer_the_pour(g, obj, level, lion, props);
         }
-        spring_the_jump(g, obj, lion, props);
+        spring_the_jump(g, obj, level.plant_pictures.get(&g.src_index), lion, props);
         spring_the_rope(g, obj, level.rope_pictures.get(&g.src_index), lion, props);
         answer_a_body(g, obj, level, lion, terrain);
     }
@@ -955,7 +955,8 @@ fn answer_a_body(
         return;
     };
     if is_plant(&obj.kind) {
-        if !g.contact(obj, plant_body_asks(obj, b, lion)) {
+        let surface = plant_surface(obj, level.plant_pictures.get(&g.src_index));
+        if !g.contact(obj, plant_body_asks(b, &surface, lion)) {
             return;
         }
         if g.shake(obj) {
@@ -981,8 +982,8 @@ fn answer_a_body(
 /// shape: a brush of the leaves from the side or below. Standing or
 /// landing on the laid line is `spring_the_jump`'s ground, not a brush;
 /// a walk of a grown branch never sets its leaves moving.
-fn plant_body_asks(obj: &PlacedObject, b: (f32, f32, f32, f32), lion: &Lion) -> bool {
-    let on_its_own_ground = lion.grounded() && feet_on_polyline(&obj.collision, lion.x, lion.y);
+fn plant_body_asks(b: (f32, f32, f32, f32), surface: &[PointI32], lion: &Lion) -> bool {
+    let on_its_own_ground = lion.grounded() && feet_on_polyline(surface, lion.x, lion.y);
     !on_its_own_ground && lion.y > b.1 && lion.y - 56.0 < b.3 && lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2
 }
 
@@ -1016,22 +1017,44 @@ fn carry_on_winding(g: &Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &
     }
 }
 
-/// A grown plant becomes ground. `[A_GROW]`'s rows END at the grown
-/// shape — the `collide` polyline the placement carries (`0,0;45,-
-/// 1;105,30;` under ZARIA.02's first plant) — and that shape IS the
+/// A GROWN PLANT BECOMES GROUND, AND ITS GROUND IS THE BRANCH IT DRAWS.
+/// `[A_GROW]`'s rows END at the grown shape — and that shape IS the
 /// platform the level raised the lion up to (the user, 2026-12-03:
 /// "make the JBRANCH plants grow so the lion can jump on them"). The
 /// boulder's `A_STAND` set this engine's precedent for a platform
 /// that appears during play: `Terrain::add_platforms`, the palm
 /// crown's own one-way surface. The hand-off out of `A_GROW` is the
 /// one edge it happens at — laid once, not re-laid every tick.
-fn lay_grown_plant(obj: &PlacedObject, was_state: &str, state: usize, terrain: &mut crate::terrain::Terrain) {
+///
+/// WHICH line it lays is [`plant_surface`]: the record's `collide` line was
+/// this engine's first answer, and ZARIA.02's three plants say it is the
+/// wrong one — see [`crate::plant_art`] for the measurements and the three
+/// reports that overrode it.
+fn lay_grown_plant(
+    obj: &PlacedObject,
+    was_state: &str,
+    state: usize,
+    art: Option<&crate::plant_art::PlantArt>,
+    terrain: &mut crate::terrain::Terrain,
+) {
     let grown_up =
         is_plant(&obj.kind) && was_state == "A_GROW" && obj.anims[state].state != "A_GROW" && obj.collision.len() >= 2;
     if grown_up {
-        terrain.add_platforms(std::slice::from_ref(&obj.collision));
-        log::info!("the plant at ({},{}) stands: its authored shape is ground", obj.pos.x, obj.pos.y);
+        terrain.add_platforms(&[plant_surface(obj, art)]);
+        log::info!("the plant at ({},{}) stands: its grown picture is ground", obj.pos.x, obj.pos.y);
     }
+}
+
+/// THE SURFACE A GROWN PLANT LAYS: the top edge its grown picture draws,
+/// read once when the bundle loaded (`crate::plant_art`); the `collide`
+/// polyline its record carries is the fallback for any plant whose art
+/// gives no edge — a test fixture, a sheet this repository does not carry.
+/// One source, asked three ways: laying the platform, reading whether a
+/// body stands on it (`spring_the_jump`), and reading whether a body is
+/// merely brushing its leaves (`plant_body_asks`). A picture and a record
+/// that disagree cannot be answered twice with two different answers.
+pub(crate) fn plant_surface(obj: &PlacedObject, art: Option<&crate::plant_art::PlantArt>) -> Vec<PointI32> {
+    art.map(|art| art.surface()).unwrap_or_else(|| obj.collision.clone())
 }
 
 /// The level's one pour answers the asks it raised itself for:
@@ -1105,11 +1128,17 @@ fn pour_ask(obj: &PlacedObject, state: usize) -> &str {
 /// landing: he came down onto the laid shape with fall on him (the
 /// KATAPULT reads the same difference — a fling, not a brush), and a step
 /// off its edge asks nothing.
-fn spring_the_jump(g: &mut Gadget, obj: &PlacedObject, lion: &mut Lion, props: &Tunables) {
+fn spring_the_jump(
+    g: &mut Gadget,
+    obj: &PlacedObject,
+    art: Option<&crate::plant_art::PlantArt>,
+    lion: &mut Lion,
+    props: &Tunables,
+) {
     if !is_plant(&obj.kind) || obj.collision.len() < 2 {
         return;
     }
-    let on_it = lion.grounded() && feet_on_polyline(&obj.collision, lion.x, lion.y);
+    let on_it = lion.grounded() && feet_on_polyline(&plant_surface(obj, art), lion.x, lion.y);
     let landing = on_it && g.falling_onto;
     g.falling_onto = !lion.grounded() && lion.vy > 0.0;
     let lift = props.jump_velocity + props.plant_spring;
