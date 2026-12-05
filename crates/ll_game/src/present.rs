@@ -1186,34 +1186,50 @@ impl Game {
                 }
                 continue;
             }
-            let creature = match self.world.object_owners.get(i) == Some(&Owner::Actor) && !self.world.no_creatures {
-                true => self.world.creatures.binary_search_by_key(&i, |c| c.src_index).ok(), // `--no-creatures`: no body, and no picture in its place
-                false => None,
-            };
-            if let Some(c) = creature.map(|k| &self.world.creatures[k]) {
-                if blink_off && c.blinking() {
-                    continue; // the animal's own answer to a blow that landed
-                }
-                let (anim_i, frame, mirrored) = c.current_frame(obj);
-                if creatures::is_swimmer(obj) {
-                    let sheet = &obj.anims[anim_i].sheet;
-                    let ring = self.world.water_tracks.get(sheet).and_then(|t| t.get(frame)).copied().unwrap_or(0);
-                    sprites.extend(swimmer_sprites(
-                        level,
-                        ring,
-                        sheet,
-                        frame,
-                        mirrored,
-                        c.x,
-                        c.y,
-                        self.world.tunables.swimmer_leap_stretch,
-                    ));
+            if self.world.object_owners.get(i) == Some(&Owner::Actor) {
+                // `--no-creatures`: no body, and NO picture in its place
+                // either (asked 2026-12-05: "--no-creatures should also
+                // disapears models of creatures, currently texture still
+                // left in game"). An animal's placement is not a prop with
+                // an actor bolted on: the one word that takes the animal
+                // out of the run takes its picture with it, so the level
+                // reads as a level with nothing moving in it. Falling
+                // through to the prop path below drew its first frame at
+                // its authored spot — a texture standing in for a body
+                // the launch had just said was out.
+                if self.world.no_creatures {
                     continue;
                 }
-                if let Some(spr) = actor_sprite(level, &obj.anims[anim_i].sheet, frame, mirrored, c.x, c.y) {
-                    sprites.push(spr);
+                let creature = self.world.creatures.binary_search_by_key(&i, |c| c.src_index).ok();
+                if let Some(c) = creature.map(|k| &self.world.creatures[k]) {
+                    if blink_off && c.blinking() {
+                        continue; // the animal's own answer to a blow that landed
+                    }
+                    let (anim_i, frame, mirrored) = c.current_frame(obj);
+                    if creatures::is_swimmer(obj) {
+                        let sheet = &obj.anims[anim_i].sheet;
+                        let ring = self.world.water_tracks.get(sheet).and_then(|t| t.get(frame)).copied().unwrap_or(0);
+                        sprites.extend(swimmer_sprites(
+                            level,
+                            ring,
+                            sheet,
+                            frame,
+                            mirrored,
+                            c.x,
+                            c.y,
+                            self.world.tunables.swimmer_leap_stretch,
+                        ));
+                        continue;
+                    }
+                    if let Some(spr) = actor_sprite(level, &obj.anims[anim_i].sheet, frame, mirrored, c.x, c.y) {
+                        sprites.push(spr);
+                    }
+                    continue;
                 }
-                continue;
+                // An animal this engine never armed (the one case
+                // `actors()` leaves out) still draws the picture its
+                // record placed — the fallback under the actor path,
+                // unchanged.
             }
             let (frame, mirrored) = match anim.as_mut() {
                 Some(a) => {

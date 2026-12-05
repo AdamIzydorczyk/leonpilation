@@ -154,11 +154,23 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
         if args.no_bg && is_decor(obj) {
             continue; // the test view draws no painted scenery
         }
-        if owners[i] == Owner::Actor && !args.no_creatures {
+        if owners[i] == Owner::Actor {
+            // `--no-creatures`: no body and NO picture in its place —
+            // asked 2026-12-05 ("--no-creatures should also disapears
+            // models of creatures, currently texture still left in
+            // game"). An animal's placement is not a prop with an actor
+            // bolted on, in the view or in the window: the one word
+            // that takes the animal out of the run takes its picture
+            // with it, and the level reads as a level with nothing
+            // moving in it. Falling through to the prop path below drew
+            // its rest frame at its authored spot — a texture standing
+            // in for a body the launch had just said was out.
+            if args.no_creatures {
+                continue;
+            }
             // Live body once simulated (`--sim`); the rest pose at the
             // authored position otherwise — the bottom-line anchor
-            // reproduces the authored placement exactly. An animal the
-            // launch left out (`--no-creatures`) draws neither.
+            // reproduces the authored placement exactly.
             let c = creatures.iter().find(|c| c.src_index == i);
             let (anim_i, frame, mirrored, x, y) = match c {
                 Some(c) => {
