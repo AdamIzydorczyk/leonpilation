@@ -1650,8 +1650,11 @@ fn a_lion_standing_at_its_foot_pulls_it_down() {
     // The same test at the height the ladder hangs: ZARIA.02's one at
     // (1350,505) is stowed across the walkway at 569, so standing on
     // that walkway is the ask (the first report of this, the same
-    // day: "ladder near sep still not roll down on touch").
-    let mut lion = Lion::new(1370.0, 569.0, Tunables::default());
+    // day: "ladder near sep still not roll down on touch"). The x is on
+    // the level's own line: the walkway runs to 1361, and the ground a
+    // body stands on is what the ask reads (`the_ladder_across_the_
+    // walkway_is_not_asked_from_the_valley_floor_under_it`).
+    let mut lion = Lion::new(1350.0, 569.0, Tunables::default());
     lion.set_temp_ground();
     assert!(lion.grounded());
     assert!(gadget_touches("DRABINKA", TERRACE_LADDER, &lion, &ground));
@@ -1692,15 +1695,24 @@ fn the_ladder_behind_the_snake_is_asked_from_the_ridge_it_hangs_from() {
     // ZARIA.02's other two ladders stand 93 px and 14 px above the
     // platforms the level puts under them and answer as the 2026-12-04
     // reports asked ("ladder should roll down by jump from platform
-    // below in case of ladder below sep").
+    // below in case of ladder below sep"). Which body may ask with that
+    // ground — its own, not any ground under the ladder — is the next
+    // test, from the same day's next report.
     let t = Tunables::default();
     let ground = zaria02_terrain(&zaria02());
+    // The ground each of the three hangs over, at a body standing on it.
     assert!(
-        !hangs_within_a_jump_of_ground(SNAKE_LADDER, &ground),
+        !stands_on_the_platform_it_hangs_over(SNAKE_LADDER, &Lion::new(1621.0, 687.0, t), &ground),
         "the valley floor stands within one jump under this bundle — the law's reading of the level changed",
     );
-    assert!(hangs_within_a_jump_of_ground(SEP_LADDER, &ground), "the level puts its platform 93 px under this one");
-    assert!(hangs_within_a_jump_of_ground(TERRACE_LADDER, &ground), "and the walkway 14 px under that one");
+    assert!(
+        stands_on_the_platform_it_hangs_over(SEP_LADDER, &Lion::new(210.0, 388.0, t), &ground),
+        "the level puts its platform 93 px under this one"
+    );
+    assert!(
+        stands_on_the_platform_it_hangs_over(TERRACE_LADDER, &Lion::new(1330.0, 569.0, t), &ground),
+        "and the walkway 14 px under that one"
+    );
 
     // The two levels of the level, at this ladder's own x.
     let (_, valley) = ground.surface_below(1621.0, 600.0, 900.0).expect("the level's valley floor");
@@ -1736,6 +1748,60 @@ fn the_ladder_behind_the_snake_is_asked_from_the_ridge_it_hangs_from() {
         gadget_touches("DRABINKA", TERRACE_LADDER, &walk, &ground),
         "standing on the walkway still pulls its ladder down"
     );
+}
+
+/// THE PLATFORM A LADDER HANGS ACROSS IS THE ONE UNDER THE BODY THAT ASKS
+/// IT (2026-12-05, the user at the same level: "ladder behind snake still
+/// fall down when lion jump to it direction"). Behind the snake at
+/// (1190,650) — the snake the level puts beside its watering can, the
+/// `GRABOBJ` at (1250,670) — stands the ladder at (1350,505), hung across
+/// the walkway `(1294,569)-(1361,569)`. The walkway lies 14 px under the
+/// stowed bundle, so 2026-12-04's law answers a lion standing on IT; what
+/// that law never said is that a lion anywhere near the ladder answers it.
+/// The valley floor under that walkway is 121 px lower again, and a lion
+/// jumping off the valley floor is not at the level the ladder hangs
+/// across: the level put its route one storey above him. The reading this
+/// narrows is the same 2026-12-04 sentence: "the platform below, where the
+/// level put one within a jump" is the platform UNDER THE BODY, not any
+/// platform under the ladder.
+#[test]
+fn the_ladder_across_the_walkway_is_not_asked_from_the_valley_floor_under_it() {
+    let level = zaria02();
+    let ground = zaria02_terrain(&level);
+    let t = Tunables::default();
+    // The two levels at this ladder's own column: the walkway it hangs
+    // across, and the valley floor 121 px under that.
+    let (_, walk) = ground.surface_below(1330.0, 500.0, 600.0).expect("the walkway it hangs across");
+    let (_, valley) = ground.surface_below(1330.0, 600.0, 800.0).expect("the valley floor under it");
+    assert!(valley - walk > 100.0, "the level's two levels here are {:.0} px apart", valley - walk);
+
+    // His held jump off the valley floor carries his feet INTO this ladder's
+    // art — the geometry meets him at the apex — and that is what rolled it
+    // down. The ground he stands on is what refuses.
+    for y in [valley - 80.0, valley - 95.0, valley - 113.0] {
+        let mut lion = Lion::new(1380.0, y, t);
+        lion.vy = -20.0;
+        assert!(
+            !stands_on_the_platform_it_hangs_over(TERRACE_LADDER, &lion, &ground),
+            "the ground under a body at ({:.0},{y:.0}) is its own valley floor, not the walkway",
+            lion.x,
+        );
+        assert!(
+            !gadget_touches("DRABINKA", TERRACE_LADDER, &lion, &ground),
+            "a body at ({:.0},{y:.0}) — its own jump off the valley floor — rolled this ladder down",
+            lion.x,
+        );
+    }
+    // The walkway IS the platform it hangs across: standing on it asks, and
+    // so does the jump off it — 2026-12-04's route, unchanged. (The x is
+    // ON the walkway: the level's line ends at 1361, and a body past its
+    // edge stands on nothing.)
+    let walk_lion = Lion::new(1350.0, walk, t);
+    assert!(stands_on_the_platform_it_hangs_over(TERRACE_LADDER, &walk_lion, &ground));
+    assert!(gadget_touches("DRABINKA", TERRACE_LADDER, &walk_lion, &ground));
+    let mut hop = Lion::new(1330.0, walk - 60.0, t);
+    hop.vy = -20.0;
+    assert!(gadget_touches("DRABINKA", TERRACE_LADDER, &hop, &ground), "and the jump off that walkway");
 }
 
 // A rope box like the stowed LINA's art at (525, 525).

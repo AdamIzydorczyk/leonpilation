@@ -1471,32 +1471,43 @@ pub(crate) fn gadget_touches(
 /// lion on that floor asks nothing however he jumps there; a lion
 /// standing on the ridge, inside its art, is answered. The reading this
 /// narrows is that same 2026-12-04 sentence taken as "any platform
-/// below"; it now reads "the platform below, where the level put one
-/// within a jump" — which is what its two routes are. A rope keeps the
+/// below"; it first read "the platform below, where the level put one
+/// within a jump" — and the user's next report of the same day narrowed
+/// it once more, to the platform under the BODY ([`stands_on_the_platform_
+/// it_hangs_over`]), which is the only one its two routes ever were. A rope keeps the
 /// unchanged ask: let down it brings its own line to the body that
 /// touched it, so it is a route from wherever it is met (ZARIA.01's
 /// rope at (525,525) is asked at the foot of an arc, not from a
 /// platform).
 fn ladder_asks_from_below(b: (f32, f32, f32, f32), lion: &Lion, terrain: &crate::terrain::Terrain) -> bool {
-    lion.y <= b.3 || hangs_within_a_jump_of_ground(b, terrain)
+    lion.y <= b.3 || stands_on_the_platform_it_hangs_over(b, lion, terrain)
 }
 
-/// Whether ground — the level's, or a surface the player laid during
-/// play (§`Terrain::claims_at`) — stands within one held jump below a
-/// hanging box. Sampled across the band a body could ask it from (the
-/// box widened by the same `x_overlap` slack the ask itself uses); the
-/// query reaches only down to that jump's depth, so ground farther
-/// down is no answer.
-fn hangs_within_a_jump_of_ground(b: (f32, f32, f32, f32), terrain: &crate::terrain::Terrain) -> bool {
-    let reach = b.3 + crate::lion::JUMP_APEX_PX;
-    let mut x = b.0 - 45.0;
-    while x <= b.2 + 45.0 {
-        if terrain.surface_below(x, b.3 + 0.5, reach).is_some() {
-            return true;
-        }
-        x += 4.0;
-    }
-    false
+/// WHETHER THE GROUND THIS BODY STANDS ON IS THE PLATFORM THE LADDER HANGS
+/// ACROSS (2026-12-05, the user's next report at the same law: "ladder
+/// behind snake still fall down when lion jump to it direction"). The gate
+/// above it asked the LEVEL: is there ground within one held jump under
+/// this bundle anywhere across the band a body could ask from. That answers
+/// for a body standing on the walkway at (1294,569)…(1361,569), and it
+/// answers just the same for a body on the valley floor 121 px under that
+/// walkway — which is the report: the ladder at (1350,505) unrolls for a
+/// lion who is not at the level it hangs across, and whose own jump cannot
+/// reach the walkway it would lead him to. So the reach stays the level's
+/// and the QUESTION becomes the body's: the surface asked is the one under
+/// HIS OWN column, and it claims the ask only if it is the ground within
+/// one held jump of the bundle — the platform he is standing on, or jumped
+/// from. A body past the edge of that platform is not standing on it, and
+/// the ask stops with it: the same one-rule reading `hangs_within_a_jump_
+/// of_ground`'s band gave every body under the ladder, narrowed to the body
+/// the route belongs to.
+fn stands_on_the_platform_it_hangs_over(
+    b: (f32, f32, f32, f32),
+    lion: &Lion,
+    terrain: &crate::terrain::Terrain,
+) -> bool {
+    terrain
+        .surface_below(lion.x, lion.y - 1.0, b.3 + crate::lion::JUMP_APEX_PX)
+        .is_some_and(|(_, y)| y - b.3 <= crate::lion::JUMP_APEX_PX)
 }
 
 /// The ground drawn as SOLID lines: the rectangles to draw, in world
