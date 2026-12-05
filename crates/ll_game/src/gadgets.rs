@@ -20,6 +20,8 @@
 //! (SOLID-family) code the reference project still lists as unmodeled,
 //! so they are clean tuned values like the lion's own.
 
+use std::collections::BTreeSet;
+
 use ll_cook::manifest::{PlacedObject, PointI32};
 use ll_render::{Sprite, SpriteMode, TexId};
 
@@ -779,6 +781,34 @@ pub(crate) const POUR_UP: f32 = 130.0;
 /// this law and stays the human's.
 pub(crate) const BRANCH_HOLD_TICKS: i64 = 300;
 
+/// How far a `ZTABL` sign may stand from a plant and still be THAT
+/// plant's number. ENGINE LAW, read off ZARIA.02 — the only level the
+/// records carry the pair on, and they carry it three times over, each
+/// sign laid beside one branch: (1310,545) stands 30 px above JBRANCH
+/// (1308,575), (1090,390) 71 px from (1140,440), (1090,235) 63 px from
+/// (1138,275). The NEXT branch of every one of those stands 125 px away
+/// or further, so the pairing is the record's and this number only says
+/// what "beside" measures — it sits in the gap between 71 and 125. It is
+/// a bound on reading the record, not a feel knob, and no level's own
+/// numbers state it.
+pub(crate) const SIGN_BRANCH_PX: f32 = 96.0;
+
+/// The branch a sign's number belongs to (see `SIGN_BRANCH_PX`): the
+/// nearest of the can's plants within that distance of where the record
+/// laid the sign. A sign with no plant beside it answers nothing — the
+/// number of no branch is no branch's number.
+fn paired_branch(objects: &[PlacedObject], sign: &PlacedObject) -> Option<usize> {
+    let (sx, sy) = (sign.pos.x as f32, sign.pos.y as f32);
+    objects
+        .iter()
+        .enumerate()
+        .filter(|(_, o)| is_plant(&o.kind))
+        .map(|(i, o)| ((o.pos.x as f32 - sx).hypot(o.pos.y as f32 - sy), i))
+        .filter(|(d, _)| *d <= SIGN_BRANCH_PX)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, i)| i)
+}
+
 /// Whether a pour from `lion` (feet) reaches the machine: the box
 /// itself, or an open gap no wider than the reach (`pour_reach`), AND
 /// the machine not rooted far above the lion's own level — `root_y` is
@@ -1068,6 +1098,11 @@ pub(crate) fn tick_gadgets(
     // tick, about every plant in play, before any plant is allowed to answer.
     let in_play = grown_plants(gadgets, level);
     ends_the_flight(lion, &in_play);
+    // Where the water lands, asked once for the whole pour: the same reach
+    // measured of every machine of the can's family, and a sign may only be
+    // asked by the branch it stands beside (`the_water_lands_on`).
+    let watered: BTreeSet<usize> =
+        if pour_ask { the_water_lands_on(gadgets, level, lion, props) } else { BTreeSet::new() };
     let (pictures, throws) = (&level.plant_pictures, &level.plant_throws);
     for g in gadgets {
         let Some(obj) = level.manifest.objects.get(g.src_index) else { continue };
@@ -1097,7 +1132,7 @@ pub(crate) fn tick_gadgets(
             continue;
         }
         if pour_ask {
-            answer_the_pour(g, obj, level, lion, props);
+            answer_the_pour(g, obj, &level.manifest.objects, &watered);
         }
         spring_the_jump(g, obj, pictures.get(&g.src_index), throws.get(&g.src_index), lion, props);
         spring_the_rope(g, obj, level.rope_pictures.get(&g.src_index), lion, props);
@@ -1421,6 +1456,51 @@ pub(crate) fn plant_throw_span(art: Option<&crate::plant_art::PlantArt>) -> Opti
     art.and_then(|art| art.spring_span())
 }
 
+/// Where the level's one pour LANDS: every machine of the can's family the
+/// reach covers, as manifest indices, and the machine his feet are on is
+/// never among them. A plant under his boots is a plant he is standing on,
+/// not a plant he is watering — the difference the 2026-12-05 report turns
+/// on (below). Asked once for the whole pour, so every machine is measured
+/// by the same reach and the sign law below can ask what the same water
+/// reached.
+///
+/// THE NUMBER BESIDE A BRANCH ANSWERS WITH THAT BRANCH (2026-12-05, at
+/// ZARIA.02's tower of three: "number sign next to branch should appears
+/// after use water can next to it, currently using can on branch 3 shows
+/// number 3 on top and number 2 next to branch below"). Standing on the
+/// middle branch to water the top one, one pour reached the top sign AND
+/// the sign standing by the branch under his feet, and the level showed
+/// two numbers for one watering. `paired_branch` is the record's own
+/// pairing, and the sign's answer now rides the branch it was laid beside:
+/// one watered branch, one number.
+fn the_water_lands_on(gadgets: &[Gadget], level: &LevelAssets, lion: &Lion, props: &Tunables) -> BTreeSet<usize> {
+    gadgets
+        .iter()
+        .filter_map(|g| {
+            let obj = level.manifest.objects.get(g.src_index)?;
+            if !is_cans_machine(&obj.kind) || feet_on_this_plant(lion, obj, level.plant_pictures.get(&g.src_index)) {
+                return None;
+            }
+            let (frame, mirrored) = g.current_frame(obj);
+            let b = gadget_box(level, obj, frame, mirrored)?;
+            if pour_reaches((lion.x, lion.y), b, obj.pos.y as f32, props.pour_reach, props.pour_up) {
+                Some(g.src_index)
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// Which machine the press may ask at all: the water reached it, and a
+/// `ZTABL` is asked only by the water that reached the branch it was laid
+/// beside (`the_water_lands_on`, 2026-12-05). A plant is asked by the water
+/// on itself, sign law or no sign law.
+fn the_pour_asks(obj: &PlacedObject, objects: &[PlacedObject], index: usize, watered: &BTreeSet<usize>) -> bool {
+    watered.contains(&index)
+        && (!is_sign(&obj.kind) || paired_branch(objects, obj).is_some_and(|branch| watered.contains(&branch)))
+}
+
 /// The level's one pour answers the asks it raised itself for:
 /// ZARIA.02 writes `[A_DRAP] A_KONEWKA(1)=K_FIRE,K_F3` — the standing
 /// press with the can — and its signs, plants and ladders hold their
@@ -1431,7 +1511,7 @@ pub(crate) fn plant_throw_span(art: Option<&crate::plant_art::PlantArt>) -> Opti
 /// write). The press is the player's word — the ask lands on the tick
 /// the pose starts, the same reading the walk-ends-the-radio and the
 /// blow-ends-the-radio edges use.
-fn answer_the_pour(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &Lion, props: &Tunables) {
+fn answer_the_pour(g: &mut Gadget, obj: &PlacedObject, objects: &[PlacedObject], watered: &BTreeSet<usize>) {
     if !g.held() {
         return;
     }
@@ -1442,14 +1522,11 @@ fn answer_the_pour(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion
     // nothing of the puzzle stands "should do nothing"; and
     // 2026-12-04 taking the ladders out of the can's hand — see
     // `is_cans_machine`).
-    if !is_cans_machine(&obj.kind) {
+    if !is_cans_machine(&obj.kind) || !the_pour_asks(obj, objects, g.src_index, watered) {
         return;
     }
-    let (frame, mirrored) = g.current_frame(obj);
-    let Some(b) = gadget_box(level, obj, frame, mirrored) else { return };
     let key = pour_ask(obj, g.state_index());
-    let root_y = obj.pos.y as f32;
-    if pour_reaches((lion.x, lion.y), b, root_y, props.pour_reach, props.pour_up) && g.answer(obj, key) {
+    if g.answer(obj, key) {
         log::info!("gadget {} answered by the level's pour", obj.kind.to_lowercase());
     }
 }
@@ -1661,11 +1738,17 @@ pub(crate) fn ends_the_flight(lion: &mut Lion, plants: &[(&PlacedObject, Option<
 /// Are his feet on ANY grown plant's surface — the surface that plant's throw
 /// is asked on, the same line `spring_the_jump` reads.
 pub(crate) fn feet_on_a_plant(lion: &Lion, plants: &[(&PlacedObject, Option<&crate::plant_art::PlantArt>)]) -> bool {
-    plants.iter().any(|(obj, art)| {
-        is_plant(&obj.kind)
-            && obj.collision.len() >= 2
-            && feet_on_polyline(&plant_surface(obj, *art), lion.x, lion.y, crate::lion::STEP_TOL)
-    })
+    plants.iter().any(|(obj, art)| feet_on_this_plant(lion, obj, *art))
+}
+
+/// Are his feet on THIS plant's own surface? Its art lays the line and the
+/// `Terrain` holds him on it, so this is the one question "is he standing
+/// on it" asks — the water law (`the_water_lands_on`) and the chain law
+/// (`ends_the_flight`) both ask it and must get the same answer.
+fn feet_on_this_plant(lion: &Lion, obj: &PlacedObject, art: Option<&crate::plant_art::PlantArt>) -> bool {
+    is_plant(&obj.kind)
+        && obj.collision.len() >= 2
+        && feet_on_polyline(&plant_surface(obj, art), lion.x, lion.y, crate::lion::STEP_TOL)
 }
 
 /// WHICH OF ITS THREE DEFLECTIONS A LANDING ASKS (2026-12-04, the user,

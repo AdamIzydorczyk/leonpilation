@@ -2329,6 +2329,110 @@ fn a_pour_reaches_exactly_its_own_distance_and_no_terrace_above() {
     assert!(pour_reaches((1340.0, 575.0), (1330.0, 505.0, 1370.0, 551.0), 505.0, POUR_REACH, POUR_UP));
 }
 
+/// ZARIA.02 is the only level the records lay a number beside a branch, and
+/// it lays the pair three times over: `ZTABL` (1310,545) stands 30 px above
+/// `JBRANCH` (1308,575), (1090,390) 71 px from (1140,440), and (1090,235)
+/// 63 px from (1138,275) — while the NEXT branch of every one of those
+/// stands 125 px away or further. The pairing is the record's own;
+/// `paired_branch` reads it, and `SIGN_BRANCH_PX` is only the bound that
+/// reading needs — it sits in the gap between 71 and 125.
+///
+/// And the number answers with ITS branch (the user, 2026-12-05: "number
+/// sign next to branch should appears after use water can next to it,
+/// currently using can on branch 3 shows number 3 on top and number 2 next
+/// to branch below"). Standing on the middle branch and pouring at the top
+/// one, the water reached the top branch, the sign beside it, AND the sign
+/// beside the branch under his boots — the lower branch was never watered,
+/// so its number stays dark. One watered branch, one number.
+#[test]
+fn a_signs_number_answers_with_the_branch_it_stands_beside() {
+    let m = zaria02();
+    let at = |kind: &str, x: i32, y: i32| {
+        m.objects
+            .iter()
+            .position(|o| o.kind == kind && o.pos.x == x && o.pos.y == y)
+            .unwrap_or_else(|| panic!("the level lays {kind} at ({x},{y})"))
+    };
+    let (top, middle, lower) = (at("JBRANCH", 1138, 275), at("JBRANCH", 1140, 440), at("JBRANCH", 1308, 575));
+    let (upper_sign, middle_sign, lower_sign) =
+        (at("ZTABL", 1090, 235), at("ZTABL", 1090, 390), at("ZTABL", 1310, 545));
+    let branches = [top, middle, lower];
+    let distance = |a: usize, b: usize| {
+        let (a, b) = (&m.objects[a], &m.objects[b]);
+        ((a.pos.x - b.pos.x) as f32).hypot((a.pos.y - b.pos.y) as f32)
+    };
+
+    // The record's pairing, and the gap the bound sits in: every sign's own
+    // branch is the nearest of the three, and the next one is 125 px away or
+    // further. That is what makes the pairing the record's and not a guess.
+    let mut paired = 0.0f32;
+    let mut unpaired = f32::MAX;
+    for sign in [upper_sign, middle_sign, lower_sign] {
+        let mut near = branches.map(|b| (distance(sign, b), b)).to_vec();
+        near.sort_by(|a, b| a.0.total_cmp(&b.0));
+        paired = paired.max(near[0].0);
+        unpaired = unpaired.min(near[1].0);
+    }
+    assert!(
+        paired <= SIGN_BRANCH_PX && SIGN_BRANCH_PX < unpaired,
+        "the bound sits in the record's own gap: the furthest pair it wrote is {paired:.0} px, \
+         the nearest pair it never wrote is {unpaired:.0} px"
+    );
+    assert_eq!(paired_branch(&m.objects, &m.objects[upper_sign]), Some(top));
+    assert_eq!(paired_branch(&m.objects, &m.objects[middle_sign]), Some(middle));
+    assert_eq!(paired_branch(&m.objects, &m.objects[lower_sign]), Some(lower));
+
+    // The pour the report describes: his feet on the middle branch, the
+    // water on the top one. What the reach covers is the top branch and
+    // BOTH signs — and the branch under his feet is never in the water at
+    // all (`a_plant_the_lion_stands_on_is_never_one_the_water_lands_on`).
+    let reached: std::collections::BTreeSet<usize> = [top, upper_sign, middle_sign].into_iter().collect();
+    assert!(
+        the_pour_asks(&m.objects[upper_sign], &m.objects, upper_sign, &reached),
+        "the top branch was watered: its number appears"
+    );
+    assert!(
+        !the_pour_asks(&m.objects[middle_sign], &m.objects, middle_sign, &reached),
+        "the sign beside the branch he is standing on answers nothing: that branch was not watered"
+    );
+    let reached: std::collections::BTreeSet<usize> = [middle, middle_sign].into_iter().collect();
+    assert!(
+        the_pour_asks(&m.objects[middle_sign], &m.objects, middle_sign, &reached),
+        "water the middle branch and its own number is the one that appears"
+    );
+    // A plant is asked by the water on itself, sign law or no sign law.
+    let reached: std::collections::BTreeSet<usize> = [middle].into_iter().collect();
+    assert!(the_pour_asks(&m.objects[middle], &m.objects, middle, &reached), "the branch itself answers");
+}
+
+/// A PLANT UNDER HIS BOOTS IS NOT ONE THE WATER LANDS ON. `the_water_lands_on`
+/// keeps every plant of the can's family the reach covers except the one his
+/// feet are on — asked with the same line the chain law and the throw law
+/// read (`feet_on_polyline`, `crate::lion::STEP_TOL`), so the two questions
+/// can never disagree. A branch he is standing on is not a branch he is
+/// pouring on: that is the half of the 2026-12-05 report the number beside
+/// the lower branch came from.
+#[test]
+fn a_plant_the_lion_stands_on_is_never_one_the_water_lands_on() {
+    let obj = plant();
+    let t = Tunables::default();
+    let line = plant_surface(&obj, None);
+    assert!(line.len() >= 2, "its authored line is the surface he stands on");
+    let standing = Lion::new(1330.0, 574.5, t);
+    assert!(
+        feet_on_this_plant(&standing, &obj, None),
+        "his feet are on its line at x=1330: this plant is the ground he is on, not a plant he is watering"
+    );
+    let above = Lion::new(1330.0, 534.5, t);
+    assert!(
+        !feet_on_this_plant(&above, &obj, None),
+        "40 px up the same x is a pour, not a stand: 40 px is past one step ({})",
+        crate::lion::STEP_TOL
+    );
+    let short = Lion::new(1200.0, 574.5, t);
+    assert!(!feet_on_this_plant(&short, &obj, None), "and the line ends where its record ends");
+}
+
 /// The exact-geometry reading — 2 px — the pins ask a fixture's line with.
 /// The engine asks its two plant questions with the walking question, one
 /// step (`crate::lion::STEP_TOL`); a pin that says "his feet are AT this
