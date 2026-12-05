@@ -707,8 +707,13 @@ impl Game {
                 continue;
             }
             let input = self.tick_input();
+            // Where the model stands before the step: collecting a thing
+            // sweeps the lion's box along the step he takes, so the ask
+            // is the model meeting the picture, not the model arriving
+            // beside it (`WorldItem::collect`).
+            let lion_from = self.world.lion.as_ref().map_or((0.0, 0.0), |l| (l.x, l.y));
             self.step_lion(&input);
-            self.step_bodies();
+            self.step_bodies(lion_from);
             self.step_verbs(&input);
             self.step_machines();
             self.tick_audio_edges();
@@ -771,8 +776,10 @@ impl Game {
 
     /// The bodies that answer to the lion's position: his animals,
     /// what they carry, what is in the air, the level's machinery and
-    /// what the ground hands over.
-    fn step_bodies(&mut self) {
+    /// what the ground hands over. `lion_from` is where his model
+    /// stood before this physics step — collecting sweeps it across
+    /// the step.
+    fn step_bodies(&mut self, lion_from: (f32, f32)) {
         let (Some(level), Some(lion), Some(terrain)) =
             (&self.world.level, &mut self.world.lion, &mut self.world.terrain)
         else {
@@ -825,7 +832,7 @@ impl Game {
         let pour_ask = lion.take_pour_ask();
         tick_gadgets(&mut self.world.gadgets, level, lion, terrain, pour_ask, &self.world.sound, &self.world.tunables);
         for it in &mut self.world.items {
-            if it.collect(lion.x, lion.y) {
+            if it.collect(lion_from, lion_pos) {
                 let held = self.world.inventory.add(it.kind);
                 if let Some(i) = it.src_index {
                     self.world.hidden_objects.push(i);

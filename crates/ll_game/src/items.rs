@@ -26,7 +26,9 @@
 //! stick are pickable.
 //!
 //! These objects already draw through the object pipeline at their
-//! authored spots; collecting one hides its whole authored GROUP —
+//! authored spots; collecting one is the lion's model meeting that
+//! picture — one ask, no reach and no second meeting-place
+//! (`WorldItem::collect`) — and it hides the whole authored GROUP:
 //! the `.grp` members are one set, so the tool's GWIAZDKI sparkles
 //! vanish with it (`group_siblings`) — and the pickup joins the kit
 //! WITHOUT touching the corner slot: what the lion holds is the
@@ -42,6 +44,8 @@
 use std::collections::BTreeMap;
 
 use ll_cook::manifest::Manifest;
+
+use crate::lion::{BODY_HALF, BODY_TOP};
 
 /// Everything the lion can carry. The machete and the insect
 /// swatter (packa) are STARTING equipment — held from the first
@@ -100,41 +104,28 @@ impl ItemKind {
     }
 }
 
-/// The state of a fruit the level authored HANGING. `POCISK` writes it
-/// first — `A_WISI`, Polish for "it hangs" — and says so three times
-/// over: the row is one held frame (`0,0`), its physics are `gravity =
-/// (0,0)`, and its gate is `K_NEVER`, the gate this engine reads as
-/// "stays until the level asks". ZARIA.02 puts 21 of its 23 fruit in
-/// that state, and two of them UNDER a branch: the coconuts at
-/// (186,499),(210,503) hang 101 and 104 px below the surface the level
-/// draws as the line (117,384)…(456,399), the branch that stands by the
-/// ladder at (180,245) under the SEP's tent. The user asked for those
-/// on 2026-12-04: "coconuts below branch near ladder close to SEP can
-/// be collectable without touching, by walking in platform above".
-const HANGING_STATE: &str = "A_WISI";
-
-/// One collectible lying on the map; `(x, y)` is its foot point —
-/// derived from the placement and its drawn frame box, so it matches
-/// exactly what the object pipeline paints. `src_index` is the
-/// manifest placement collecting hides. `hangs_from` is the y of the
-/// surface a hanging fruit hangs under, if the level put one over it
-/// (see `hangs_from` below and `HANGING_STATE`).
+/// One collectible lying on the map. `(x, y)` is its foot point and
+/// `top`/`half_w` are the rest of the box its OWN drawn frame says it
+/// has — derived from the placement, the frame's size and its source
+/// anchor, so the box matches exactly what the object pipeline paints.
+/// Collecting is one question with one answer: the lion's model —
+/// `lion::BODY_HALF` wide about his x, `lion::BODY_TOP` up from his
+/// feet, swept along the step he just took — meeting that box
+/// (`collect`). No reach halo and no second meeting-place: that model
+/// used to be wider than the picture (a ±22 px / 34 px band around a
+/// derived point, while a coconut's picture is 12×13), which is what
+/// let a lion walking a branch take the fruit hanging under it, and
+/// what the user's "lion collecting coconuts below platform, but
+/// shouldnt" ended.
 pub struct WorldItem {
     pub kind: ItemKind,
     pub x: f32,
     pub y: f32,
+    /// The picture's own box: top edge and half width, from the frame
+    /// this placement draws. The bottom edge is `y`, the foot point.
+    top: f32,
+    half_w: f32,
     pub src_index: Option<usize>,
-    /// The surface this fruit hangs from — the level's own ground,
-    /// read at load, not a typed reach: ENGINE LAW over the level's
-    /// geometry (the user, 2026-12-04, quoted on `HANGING_STATE`). No
-    /// record names a reach, and none is needed: the level's own
-    /// polylines say which fruit hang from a branch and which sit in
-    /// open air. Of ZARIA.02's 23 fruit exactly five have a surface
-    /// over them — three at the branch they touch (gaps of 1, 2 and 5
-    /// px) and the two under it (101 and 104 px) — and every other
-    /// fruit in the level has nothing above it at all, so it keeps
-    /// being a thing the lion must reach himself.
-    hangs_from: Option<f32>,
     taken: bool,
 }
 
@@ -146,31 +137,47 @@ impl WorldItem {
         let f = sheet.frames.get(a.frame as usize)?;
         // Objects draw at `pos - source_anchor`; foot = bottom edge.
         let an = f.source_anchor;
+        let top = o.pos.y as f32 - an.y as f32;
         let x = o.pos.x as f32 - an.x as f32 + f.w as f32 / 2.0;
-        let y = o.pos.y as f32 - an.y as f32 + f.h as f32;
-        let hangs_from =
-            (a.state == HANGING_STATE).then(|| surface_over(objects, x, o.pos.y as f32 - an.y as f32)).flatten();
-        Some(Self { kind, x, y, src_index: Some(index), hangs_from, taken: false })
+        let y = top + f.h as f32;
+        let half_w = f.w as f32 / 2.0;
+        Some(Self { kind, x, y, top, half_w, src_index: Some(index), taken: false })
     }
 
-    /// Body-vs-item overlap: the lion's box (feet at `(x, y)`, body
-    /// 56 up) against the item's ~32-tall spot plus a small reach
-    /// halo — walking past it or brushing it mid-jump collects,
-    /// passing fully below or leaping well above does not.
+    /// THE ONE ASK: the lion's model meeting the picture. His box is
+    /// the one the engine already runs him on — `lion::BODY_HALF` wide
+    /// about his x, `lion::BODY_TOP` up from his feet — taken along the
+    /// whole step he just took, from `from` to `to`; the item's box is
+    /// the frame it draws. Any overlap collects; standing, walking or
+    /// flying past the picture without meeting it does not.
     ///
-    /// A fruit that hangs is also collected at the surface it hangs
-    /// FROM: the same body band moved up to that surface, which is what
-    /// "walking in platform above" is — the lion never touches the
-    /// fruit, he walks the branch it dangles from.
-    fn touches(&self, lion_x: f32, lion_y: f32) -> bool {
-        let in_band = |at: f32| lion_y > at - 34.0 && lion_y - 56.0 < at;
-        lion_x > self.x - 22.0 && lion_x < self.x + 22.0 && (in_band(self.y) || self.hangs_from.is_some_and(in_band))
-    }
-
-    /// Collect by the lion at `(x, y)`; returns true only on the
-    /// pickup that actually took it (once per item).
-    pub fn collect(&mut self, lion_x: f32, lion_y: f32) -> bool {
-        if self.taken || !self.touches(lion_x, lion_y) {
+    /// The step is swept because a body moves several pixels a physics
+    /// tick — 4 px a tick at the top of a jump, more on a plant's
+    /// throw — and a fruit's picture is 13 px tall: an un-swept box
+    /// test would miss the fruit a fast body passed straight through.
+    /// That honesty is all the old reach-halo ever was, and the rest
+    /// of it (±22 px, a 34 px band, and once a second band AT the
+    /// branch for hanging fruit — the 2026-12-04 ask "collectable
+    /// without touching, by walking in platform above") is what let a
+    /// lion take fruit through a branch he was standing on; the same
+    /// user at this same level a day later ended it: "lion collecting
+    /// coconuts below platform, but shouldnt", and the rule confirmed
+    /// in one phrase — only by touching the fruit. `A_WISI`, the state
+    /// the level's hanging fruit names, says a fruit stays where it
+    /// was placed and nothing more; under this ask a lion walking a
+    /// branch is simply above the fruit under it, and a body above a
+    /// thing never meets it.
+    pub fn collect(&mut self, from: (f32, f32), to: (f32, f32)) -> bool {
+        if self.taken {
+            return false;
+        }
+        // The model box swept over the step: x between its two ends
+        // grown by `BODY_HALF`, y from the highest body top it held to
+        // the lowest foot it touched.
+        let (left, right) = (from.0.min(to.0) - BODY_HALF, from.0.max(to.0) + BODY_HALF);
+        let (high, low) = (from.1.min(to.1) - BODY_TOP, from.1.max(to.1));
+        let meets = right > self.x - self.half_w && left < self.x + self.half_w && low > self.top && high < self.y;
+        if !meets {
             return false;
         }
         self.taken = true;
@@ -304,34 +311,6 @@ pub fn group_siblings(objects: &[ll_cook::manifest::PlacedObject], idx: usize) -
     objects.iter().enumerate().filter(|(j, o)| *j != idx && o.group == Some(g)).map(|(j, _)| j).collect()
 }
 
-/// The level's own surface directly over a point: the LOWEST of its
-/// ground polylines that crosses `x` and lies above `top` — the top of
-/// the picture standing under it. Read straight out of `manifest.ground`
-/// (the same polylines `level_build` lays as terrain), because the
-/// question "does this fruit hang from a branch?" is one the level
-/// answers and the engine only reads. `None` when nothing stands over
-/// it — a fruit in open air hangs from nothing and is collected the way
-/// every other pickable is, by the lion reaching it.
-fn surface_over(objects: &Manifest, x: f32, top: f32) -> Option<f32> {
-    let mut best: Option<f32> = None;
-    for poly in &objects.ground.polylines {
-        for w in poly.windows(2) {
-            let (a, b) = (&w[0], &w[1]);
-            let lo = a.x.min(b.x) as f32;
-            let hi = a.x.max(b.x) as f32;
-            if x < lo || x > hi {
-                continue;
-            }
-            let t = if b.x == a.x { 0.0 } else { (x - a.x as f32) / (b.x - a.x) as f32 };
-            let y = a.y as f32 + (b.y - a.y) as f32 * t;
-            if y < top && best.is_none_or(|cur| y > cur) {
-                best = Some(y);
-            }
-        }
-    }
-    best
-}
-
 /// The level's whole pickup set, read off its authored placements:
 /// fruit from `POCISK`/`pocisk_kokos`, tools from the expanded
 /// `GRABG` groups' `GRABOBJ` members. An unknown `GRABOBJ` art is
@@ -373,25 +352,43 @@ mod tests {
         ron::from_str(&text).expect("parse manifest.ron")
     }
 
-    /// The `(foot point, hanging surface)` of the fruit a level places at
-    /// an authored position — a fruit with nothing over it says `None`.
-    fn fruit_at(m: &Manifest, items: &[WorldItem], x: i32, y: i32) -> (f32, f32, Option<f32>) {
+    /// The fruit a level places at an authored position, derived exactly
+    /// as the world derives it — the test asks `collect` against the
+    /// picture the object pipeline paints and never types a box.
+    fn picture_at(m: &Manifest, items: &[WorldItem], x: i32, y: i32) -> WorldItem {
         let src = m
             .objects
             .iter()
             .position(|o| o.pos == PointI32 { x, y })
             .unwrap_or_else(|| panic!("the level places an object at ({x},{y})"));
-        let it = items
-            .iter()
-            .find(|i| i.src_index == Some(src))
-            .unwrap_or_else(|| panic!("the fruit at ({x},{y}) is part of the collection"));
-        (it.x, it.y, it.hangs_from)
+        assert!(items.iter().any(|i| i.src_index == Some(src)), "the fruit at ({x},{y}) is part of the collection");
+        WorldItem::at(ItemKind::Coconut, m, src).expect("the placement derives a pickable")
     }
 
-    /// A fruit carrying the surface `authored_pickups` read over it, so
-    /// the test asks `touches` and never types a reach.
-    fn hanging_fruit(x: f32, y: f32, hangs_from: Option<f32>) -> WorldItem {
-        WorldItem { kind: ItemKind::Coconut, x, y, src_index: None, hangs_from, taken: false }
+    /// The fruit's own drawn box, as derived: centre, bottom edge, and
+    /// the half width and height its frame says.
+    fn picture_of(m: &Manifest, x: i32, y: i32) -> (f32, f32, f32, f32) {
+        let items = authored_pickups(m);
+        let it = picture_at(m, &items, x, y);
+        (it.x, it.y, it.half_w, it.y - it.top)
+    }
+
+    /// The level's own ground directly over a point — the test's reading
+    /// of the same polylines the terrain is built from, used only to
+    /// count which fruit hang under a surface.
+    fn ground_over(m: &Manifest, x: f32, top: f32) -> bool {
+        m.ground.polylines.iter().any(|poly| {
+            poly.windows(2).any(|w| {
+                let (a, b) = (&w[0], &w[1]);
+                let lo = a.x.min(b.x) as f32;
+                let hi = a.x.max(b.x) as f32;
+                if x < lo || x > hi {
+                    return false;
+                }
+                let t = if b.x == a.x { 0.0 } else { (x - a.x as f32) / (b.x - a.x) as f32 };
+                a.y as f32 + (b.y - a.y) as f32 * t < top
+            })
+        })
     }
 
     /// The level's own placements ARE the collection: every authored
@@ -438,64 +435,113 @@ mod tests {
         );
     }
 
-    #[test]
-    fn walking_or_jumping_into_an_item_collects_it_once() {
-        let mut it =
-            WorldItem { kind: ItemKind::Coconut, x: 100.0, y: 200.0, src_index: None, hangs_from: None, taken: false };
-        // Walking past on the same surface.
-        assert!(it.collect(118.0, 200.0));
-        assert!(!it.collect(100.0, 200.0), "never picked twice");
-        // Brushing it mid-jump just above the shelf works…
-        let mut it =
-            WorldItem { kind: ItemKind::Coconut, x: 100.0, y: 200.0, src_index: None, hangs_from: None, taken: false };
-        assert!(it.collect(100.0, 170.0));
-        // …but leaping well over it, passing fully below it, or
-        // wide of it never does.
-        let mut it =
-            WorldItem { kind: ItemKind::Coconut, x: 100.0, y: 200.0, src_index: None, hangs_from: None, taken: false };
-        assert!(!it.collect(100.0, 150.0));
-        assert!(!it.collect(100.0, 270.0));
-        assert!(!it.collect(130.0, 200.0));
+    /// A fruit with a typed picture box — only for the geometry of
+    /// `collect` itself; everything level-shaped uses `picture_at`.
+    fn fruit(x: f32, y: f32, w: f32, h: f32) -> WorldItem {
+        WorldItem { kind: ItemKind::Coconut, x, y, top: y - h, half_w: w / 2.0, src_index: None, taken: false }
     }
 
-    /// ZARIA.02 is the level that hangs fruit under a branch, and its
-    /// own polylines are the whole rule: the two coconuts under the
-    /// branch by the SEP's ladder are read as hanging from that branch
-    /// — and the lion walking the branch collects them, 104 px above the
-    /// fruit, without ever touching it (the user, 2026-12-04:
-    /// "coconuts below branch near ladder close to SEP can be
-    /// collectable without touching, by walking in platform above").
-    /// Every fruit the level hangs in open air keeps `hangs_from` none:
-    /// this law never reaches a fruit the level did not hang from a
-    /// surface.
     #[test]
-    fn a_fruit_hanging_under_a_branch_is_collected_from_the_branch() {
-        let m = zaria02();
-        let items = authored_pickups(&m);
-        let branch = (385.0, 388.0);
+    fn walking_or_jumping_into_an_item_collects_it_once() {
+        // A 12×13 picture with its foot at (100,200) — the coconut's
+        // real art size — so the box is x ∈ [94,106], y ∈ [187,200].
+        // (Up the screen is DOWN in y, so `BODY_TOP` up from the feet
+        // is `y − 56`.)
+        let mut it = fruit(100.0, 200.0, 12.0, 13.0);
+        // Walking past on the same surface — the model, 64 wide about
+        // his x, meets the picture.
+        assert!(it.collect((118.0, 200.0), (120.0, 200.0)));
+        assert!(!it.collect((100.0, 200.0), (100.0, 200.0)), "never picked twice");
+        // Brushing it mid-jump from the floor below — the head enters
+        // the picture at its bottom edge, 200…
+        let mut it = fruit(100.0, 200.0, 12.0, 13.0);
+        assert!(it.collect((100.0, 250.0), (100.0, 245.0)));
+        // …but standing under it short of the picture, leaping clean
+        // over it, or wide of it never does.
+        let mut it = fruit(100.0, 200.0, 12.0, 13.0);
+        assert!(!it.collect((100.0, 256.0), (100.0, 256.0)), "the head stops 6 px under the picture");
+        let mut it = fruit(100.0, 200.0, 12.0, 13.0);
+        assert!(!it.collect((100.0, 145.0), (100.0, 145.0)), "feet past the picture, a whole body over it");
         assert!(
-            fruit_at(&m, &items, 186, 499).2.is_some_and(|s| s > branch.0 && s < branch.1),
-            "the branch the level draws as (117,384)…(456,399), read at this fruit's x"
+            !it.collect((150.0, 200.0), (152.0, 200.0)),
+            "a 44 px miss beside the picture — his flank, 32 off his x, still clears it"
         );
-        assert!(fruit_at(&m, &items, 210, 503).2.is_some(), "its pair hangs from the same branch");
+        // The step is swept, and that is not decoration: a jump's arc
+        // crosses the picture between two ticks, and neither end of
+        // that step stands in it.
+        let mut it = fruit(100.0, 200.0, 12.0, 13.0);
+        assert!(it.collect((75.0, 195.0), (125.0, 195.0)), "the step passes through the picture between the ticks");
+    }
 
-        // Walking the branch takes the fruit under it, once; the floor
-        // under the fruit, a walk far above the branch, and a walk past
-        // it on the branch all ask nothing.
-        let (fx, fy, hang) = fruit_at(&m, &items, 210, 503);
-        let on_branch = hang.expect("it hangs from the branch");
-        let mut it = hanging_fruit(fx, fy, hang);
-        assert!(it.collect(fx, on_branch), "walking the branch above takes the fruit under it");
-        assert!(!it.collect(fx, on_branch), "…and it is his once, only");
-        let mut it = hanging_fruit(fx, fy, hang);
-        assert!(!it.collect(fx, 690.0), "the floor under the fruit asks nothing");
-        assert!(!it.collect(fx, on_branch - 140.0), "nor a walk 140 px above the branch");
-        assert!(!it.collect(fx + 40.0, on_branch), "nor a walk past it on the branch");
+    /// ZARIA.02 is the level that hangs fruit under a branch, and one
+    /// ask answers every fruit on its map: the lion's model meeting the
+    /// picture. The two coconuts under the branch by the SEP's ladder —
+    /// placed at (186,499) and (210,503), over 100 px below the surface
+    /// the level draws as the line (117,384)…(456,399) — are never in
+    /// the body of a lion walking that branch, so walking it collects
+    /// nothing through it (the user, 2026-12-05, at this level: "lion
+    /// collecting coconuts below platform, but shouldnt", and the rule
+    /// confirmed: only by touching the fruit). The earlier ask for that
+    /// very walk-collect — "coconuts below branch near ladder close to
+    /// SEP can be collectable without touching, by walking in platform
+    /// above", 2026-12-04 — is withdrawn by the later message; the pin
+    /// is re-cut to the rule, not dropped, so both asks are on the
+    /// record. What the fruit still answers is its own picture, where
+    /// the lion's body actually reaches it.
+    #[test]
+    fn a_fruit_hanging_under_a_branch_is_not_collected_through_it() {
+        let m = zaria02();
+        let (fx, fy, half_w, h) = picture_of(&m, 210, 503);
+        let branch_y = 391.0;
+        assert!(
+            fy - h > branch_y + BODY_TOP,
+            "the fruit's picture hangs under the branch the level draws as (117,384)…(456,399): its top is a whole body below the line at this x"
+        );
+        let pair = picture_of(&m, 186, 499);
+        assert!(pair.1 - pair.3 > branch_y, "its pair hangs under the same branch");
 
-        // And the open air: every fruit of this level without a surface
-        // over it is still a thing the lion has to reach.
-        let loose = items.iter().filter(|i| i.kind == ItemKind::Coconut && i.hangs_from.is_none()).count();
-        assert_eq!(loose, 18, "18 of the level's 23 fruit hang in open air and keep their own law");
+        // Walking the branch above the fruit asks nothing — at the
+        // fruit's x, past it, and 140 px up: his body never meets the
+        // picture, it is a whole body above it.
+        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        assert!(!it.collect((fx, branch_y), (fx, branch_y)), "walking the branch above does not reach through it");
+        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        assert!(!it.collect((fx, branch_y - 140.0), (fx, branch_y - 140.0)), "nor a walk 140 px above the branch");
+        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        assert!(
+            !it.collect((fx + half_w + 31.0, branch_y), (fx + half_w + 33.0, branch_y)),
+            "nor a walk past it on the branch"
+        );
+
+        // At the fruit's own height, under the branch, his body IS on
+        // it — the picture is 13 px tall, his body 56: once, and only.
+        // The level's own route meets it in the air: the floor under it
+        // is y=690 and a standing jump there tops out with the head 9
+        // px short of the pair's low edge, so what touches it is a body
+        // dropping past on a jump off the branch — feet through the
+        // 510s, the whole picture inside his body.
+        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        assert!(it.collect((fx, fy), (fx, fy)), "under the branch, at the fruit: touching it collects");
+        assert!(!it.collect((fx, fy), (fx, fy)), "…and it is his once, only");
+        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        assert!(
+            !it.collect((fx, 690.0), (fx, 690.0)),
+            "the floor under the fruit asks nothing: his head stops at 634, the picture ends at 516"
+        );
+        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        assert!(!it.collect((fx, 577.0), (fx, 577.0)), "the top of a jump from that floor: 9 px short, and no closer");
+        let mut it = picture_at(&m, &authored_pickups(&m), 210, 503);
+        assert!(it.collect((fx, 495.0), (fx, 515.0)), "a body dropping past on a jump off the branch is on it");
+
+        // And the open air: every fruit of this level with no ground
+        // over it is still a thing the lion has to reach, and the ask
+        // for it is the same one — nothing special hangs off `A_WISI`.
+        let under = authored_pickups(&m)
+            .iter()
+            .filter(|i| i.kind == ItemKind::Coconut)
+            .filter(|i| ground_over(&m, i.x, i.top))
+            .count();
+        assert_eq!(under, 5, "5 of the level's 23 fruit hang under a surface; the other 18 hang in open air");
     }
 
     #[test]
