@@ -603,10 +603,12 @@ and a run that kept none ends exactly as it always did: at zero the count stops,
 THE ASK IS THE SCREENS BUNDLE'S OWN `kontyn` RECORD, not a screen this engine wrote. The record names its title, its two options (`tak` and `nie`, spelled `ctak`/`cnie` by the bundle because they are
 that screen's) and an `x` mark; the count the ask shows is composed in — the run's kept number drawn through the bundle's own `numbers` strip, at the mark's right edge, because the mark is where the
 record says a number goes and the strip is the only digits the bundle carries. The green the report describes is that art's green: the ask is composed by `level_screens::continue_pages` from the same
-`ContinueAsk` read once per process (the game's ask, not a level's — never re-parsed, never re-uploaded) exactly as the map's pictures are. Its keys and its pace are the map's form's: left/right
-move the cursor 0.4 s, 0.2 s per step, holding a key waits 400 ms before it repeats, Space answers the highlighted option, Escape answers `nie`. TAK spends ONE berlo and starts the level again at the
-level's `start_lives` — five on ZARIA.02, the level's own number, not a word this engine chose; NIE, or Escape, or a run with no berlo, goes to the map. A measured run is never asked (§the
-determinism law in docs/testing-and-harness.md). Pinned by `the_continuation_ask_stands_where_its_record_puts_it`,
+`ContinueAsk` read once per process (the game's ask, not a level's — never re-parsed, never re-uploaded) exactly as the map's pictures are. WHO ANSWERS IS THE RECORD'S OWN, and it keys its words: `kontyn`
+writes `key=84,1`/`key=116,1` on its `ctak` (T, t) and `key=78,0`/`key=110,0`/`key=27,0` on its `cnie` (N, n, Escape), so the word answers wherever a stand is — the same answering table the quit ask
+(`QuitAsk`) uses, because that screen spells its words the same way. A word can also be STOOD and then answered: the left/right actions walk the choice and the confirm action (Space, Enter) answers the
+stood word, and a click answers the word the pointer stands on — the map's walk and hold law, which is what this engine brings, since the record names no walk key. TAK spends ONE berlo and starts the
+level again at the level's `start_lives` — five on ZARIA.02, the level's own number, not a word this engine chose; NIE, or Escape, or a run with no berlo, goes to the map. A measured run is never asked
+(§the determinism law in docs/testing-and-harness.md). Pinned by `the_continuation_ask_stands_where_its_record_puts_it`,
 `the_continuation_ask_shows_the_kept_count_where_its_own_art_places_it`, `a_run_that_kept_a_scepter_is_asked_and_may_go_on` and `a_run_that_answers_its_ask_on_nie_goes_to_the_map`.
 
 ## Crowns and checkpoints — one turn, one spot, one law

@@ -11,7 +11,7 @@ one sentence of its outcome and points to the law as shipped, never
 restates it.
 
 ## 2026-12-05 — a run bounded in steps walks on the measurement clock: the
-## suite's 88 s read down to 56 s
+## suite's 88 s read down to 50 s
 
 "at the end analyse preformance of tests, check that there are things to
 improve, mayby part of tests are redand, maby can by run more optimal
@@ -50,7 +50,7 @@ clock turned off — so it is the animal laws of the entry below, not this one.
 What it bought: `opening_flow.rs` 75.7 s → 41 s in the same suite run (37.5 s
 asked on its own), with nothing in the file
 re-tuned; the sit-test 15.6 s → 2.0 s; the framing test 25.1 s → 6.1 s; the
-determinism test 11.1 s → 1.5 s; the whole suite 88 s → 56 s. Two step targets
+determinism test 11.1 s → 1.5 s; the whole suite 88 s → 50 s. Two step targets
 were then cut where the question did not need them —
 `framing_never_moves_the_measured_world` 1 200 → 600 steps and
 `the_same_script_runs_to_the_same_log` 600 → 300, each with a comment naming
@@ -135,10 +135,14 @@ docs/roadmap/v0.3-0.9.md is struck. It is `ItemKind::Berlo` now: a pickup, a
 count on the run, never a slot item. When the counted lives reach zero and a
 scepter is held, the game stands its OWN `kontyn` screen from the screens
 bundle — its title, its `ctak`/`cnie`, its `x` mark, with the kept number
-composed through the bundle's `numbers` strip at that mark — and its keys and
-paces are the map's form's (0.4 s move, 0.2 s per step, 400 ms repeat hold).
-TAK spends one berlo and restarts at the level's own `start_lives`; NIE,
-Escape, or no berlo goes to the map, as before. A measured run is never asked.
+composed through the bundle's `numbers` strip at that mark — and the record
+keys its own words: `key=84,1`/`key=116,1` on `ctak` (T, t) and
+`key=78,0`/`key=110,0`/`key=27,0` on `cnie` (N, n, Escape), the same
+answering table the quit ask uses. Standing a word and confirming it, or
+clicking it, is this engine's shape for an ask, taken from the map's walk
+law, because the record names no walk key. TAK spends one berlo and restarts
+at the level's own `start_lives`; NIE, Escape, or no berlo goes to the map,
+as before. A measured run is never asked.
 
 "on -no-creatures should also disapears models of creatures, currently texture
 still left in game": the switch took the animals out of the simulation and left
@@ -148,6 +152,15 @@ list, not from the armed creatures. Both draw paths now ask the switch — the
 animals_off.rs` is rewritten to ask exactly that: the animals are out of the
 log and out of the picture, with a `zaria-02-animals-off` still added to
 scripts/recipes/zaria-02.sh.
+
+What the round left behind, paid down the same day: `scripts/size.sh check`
+refused `creatures.rs` — the record-to-body constructor had grown to 102 NLOC,
+over the shared 100 the budget's `*` row and `clippy.toml` agree on. The
+register's two ways out are a named `#[allow(clippy::too_many_lines)]` beside
+its reason, or a paydown; the length was the same row-reads written twice, so
+it is paid down (`refactor[game][creatures]: one record's states are read in
+one place`, 102 → 97) and no new allow joins the debt register. The picture and
+the logs say nothing: every anchor is byte-identical across that commit.
 
 ## 2026-12-05 — a chain step the stair continues from gets a half-body of height
 
