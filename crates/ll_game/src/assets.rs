@@ -41,6 +41,13 @@ pub struct LevelAssets {
     /// `gadgets::plant_surface` for the law). Empty for every level that
     /// places no grown plant.
     pub plant_pictures: BTreeMap<usize, crate::plant_art::PlantArt>,
+    /// How hard each grown plant throws, measured from the level: the next
+    /// platform that plant's step goes to and the least let-go that reaches
+    /// it (`plant_throw`). Read here, at the load, because the question needs
+    /// the level's ground polylines and every plant's drawn surface together.
+    /// Empty for a level with no grown plant, and a plant missing from it
+    /// throws at the floor `gadgets::PLANT_SPRING`.
+    pub plant_throws: BTreeMap<usize, crate::plant_throw::PlantThrow>,
 }
 
 /// Read one bundle's manifest and hold the cook→load contract: a
@@ -90,7 +97,11 @@ pub fn load(renderer: &mut Renderer, dir: &Path) -> Result<LevelAssets> {
     // The backdrop's parallax is the level's own numbers; naming them
     // here makes the drift checkable from the shell.
     log_backdrop_drift(&manifest);
-    Ok(LevelAssets { manifest, layers, sheets, screens_art, unclaimed, rope_pictures, plant_pictures })
+    // HOW FAR EACH GROWN BRANCH THROWS, read from the level: the question needs
+    // every plant's drawn surface and the level's own ground polylines in one
+    // place, and this is the only place that has both (`plant_throw`).
+    let plant_throws = crate::plant_throw::measure(&manifest, &plant_pictures);
+    Ok(LevelAssets { manifest, layers, sheets, screens_art, unclaimed, rope_pictures, plant_pictures, plant_throws })
 }
 
 /// The one log line that names the backdrop's authored drift.

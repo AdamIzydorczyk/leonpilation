@@ -116,6 +116,17 @@ pub(crate) fn is_plant(kind: &str) -> bool {
     kind.eq_ignore_ascii_case("JBRANCH") || kind.eq_ignore_ascii_case("TREE")
 }
 
+/// Whether this plant's OWN rows name a throw at all: `JBRANCH.MOV`'s
+/// `[A_WAIT] A_JUMP(1)=K_GEN2`, and nothing else. `TREE.MOV` is a grow and a
+/// rest — the user at the plant by the rhino, 2026-12-05: "that plant should
+/// simply grow up on use water can, and be after grown platform to go higher,
+/// no additional logic" — so its crown is ground and nothing more. The same
+/// reading keeps `plant_throw` from sizing a tree for a throw it never makes:
+/// the chains it writes are chains of throws.
+pub(crate) fn is_spring(obj: &PlacedObject) -> bool {
+    is_plant(&obj.kind) && obj.anims.iter().any(|a| a.state == "A_JUMP")
+}
+
 fn is_sign(kind: &str) -> bool {
     kind.eq_ignore_ascii_case("ZTABL")
 }
@@ -233,14 +244,18 @@ pub struct Gadget {
     fling_ready: bool,
     /// Contact state last tick — PALMA crowns answer only the edge.
     was_touching: bool,
-    /// Whether the lion's feet stood on this machine's grown platform
-    /// last tick — the edge of leaving it is the plant's `A_JUMP(1)=
-    /// K_GEN2` ask (see `tick_gadgets`).
-    stood_on: bool,
     /// Whether he was in the air and descending last tick — with
-    /// `stood_on` two ticks later this is the difference between a
-    /// landing (the plant's trampoline ask) and a step onto its edge.
+    /// `feet_on_polyline` two ticks later this is the difference between a
+    /// landing (the plant's trampoline ask, and its only one) and a step
+    /// onto its edge.
     falling_onto: bool,
+    /// Whether THIS plant let him go and his feet have not found ground since
+    /// — his own body, coming back down. The brush of its leaves is refused
+    /// for the length of that flight (`answer_a_body`): the body a branch
+    /// threw is not brushing it, it is returning to it, and asking `A_SHAKE`
+    /// for the arc it started is what refused the landing its throw
+    /// ("after fall when hit the ground branch throw it again", 2026-12-05).
+    thrown_off: bool,
     /// Whether his feet were above a spring line last tick — the
     /// crossing edge is what makes a landing a landing for a line that
     /// is not terrain (the roped spring, `spring_the_rope`).
@@ -291,8 +306,8 @@ impl Gadget {
             pending_fling: false,
             fling_ready: false,
             was_touching: false,
-            stood_on: false,
             falling_onto: false,
+            thrown_off: false,
             feet_above_line: false,
             held_surface: None,
             state_hold: 0.0,
@@ -557,14 +572,77 @@ impl Gadget {
     /// `spring_the_jump`; the two answers never share a contact (the
     /// user's own answer at the same report: no shake when jumping on).
     pub fn shake(&mut self, obj: &PlacedObject) -> bool {
+        self.answer_toward(obj, "A_SHAKE")
+    }
+
+    /// THE ASK IS READ BY THE STATE IT ANSWERS, NOT BY THE CONDITION — the
+    /// same reason `shake` reads its target. One condition on two states is
+    /// two different asks: the `JBRANCH` family keys `[A_WAIT] A_JUMP(1)=
+    /// K_GEN2`, its throw, while the `TREE` by the rhino keys the SAME
+    /// condition to its growth, `[A_TO_GROW] A_GROW(1)=K_GEN2`. A spring
+    /// that asked the condition grew a tree that draws no throw and bounced
+    /// the lion off it (the user, 2026-12-05: "first plant close rihno now
+    /// can throw up lion and grown withoud use water can (hard to
+    /// reproduce), appears when i jumping on platform above").
+    pub(crate) fn answer_toward(&mut self, obj: &PlacedObject, target: &str) -> bool {
         if !self.held {
             return false;
         }
-        let Some(cond) = obj.anims[self.state].transitions.iter().find(|(t, _)| t == "A_SHAKE").map(|(_, c)| c.clone())
+        let Some(cond) = obj.anims[self.state].transitions.iter().find(|(t, _)| t == target).map(|(_, c)| c.clone())
         else {
             return false;
         };
         self.answer(obj, &cond)
+    }
+
+    /// THE STRONGER ASK CUTS THE WEAKER ONE SHORT, AND TAKES THE RECORD'S OWN
+    /// WAY HOME FIRST (2026-12-05, at the branch by the water-can sign: "branch
+    /// should reacts not on jump but on contact after fall, so it throw up not
+    /// when lion standing on branch nad presing jump, should after press jump
+    /// normally go up, and bounce after hit surface of branch"). Measured live,
+    /// the same day: a lion who jumps up onto the branch brushes its leaves on
+    /// the way up (`gadget jbranch shakes: its A_SHAKE answers the touch at
+    /// (1305,526)` — four rows of 500 ms), his feet meet the surface it laid
+    /// half a second later, and the throw was refused: the branch was still
+    /// shaking. The brush is a real ask and keeps its gesture; what outranks it
+    /// is the contact, and the user's sentence says so — the bounce comes when he
+    /// HITS the surface. So: ask the ask; where the current state's rows do not
+    /// name it, follow that state's OWN hand-off line — the `AC_BREAK_NEXT` /
+    /// `AC_TIME` edge `Gadget::step` follows when its rows run out — one step
+    /// nearer the rest state, and ask again. Nothing is invented: the way home is
+    /// the record's, the ask is the record's, and the only thing this engine adds
+    /// is that it answers the landing before the leaf-shake has finished. A
+    /// machine whose states name no way home answers nothing, exactly as before.
+    pub(crate) fn answer_at_rest(&mut self, obj: &PlacedObject, target: &str) -> bool {
+        for _ in 0..obj.anims.len() {
+            if self.answer_toward(obj, target) {
+                return true;
+            }
+            // THE STATE THAT NAMES THE ASK IS ONLY FINISHING ITS ROWS. The
+            // engine's law for a wound machine is that a state runs its rows
+            // once and then STAYS, held, asking its own lines — so a machine
+            // standing at the state that names this ask is one beat away from
+            // asking it (`Gadget::step` ends the rows and sets `held` when they
+            // run out). The landing does not wait out that beat: the rows are
+            // ended, which is all their ending is, and the ask is made.
+            if obj.anims[self.state].transitions.iter().any(|(t, _)| t == target) {
+                self.held = true;
+                continue;
+            }
+            let Some((home, _)) = obj.anims[self.state]
+                .transitions
+                .iter()
+                .find(|(_, c)| c == "AC_BREAK_NEXT" || c == "AC_TIME")
+                .and_then(|(t, c)| obj.anims.iter().position(|a| &a.state == t).map(|i| (i, c.clone())))
+            else {
+                return false;
+            };
+            log::debug!("gadget {} state → {}", obj.kind.to_lowercase(), obj.anims[home].state);
+            self.state = home;
+            self.held = obj.anims[home].gate.is_some();
+            self.rewind();
+        }
+        false
     }
 
     /// Answer one named condition on the held state: the transition its
@@ -625,23 +703,28 @@ impl Gadget {
 /// next step of the route.
 pub(crate) const POUR_REACH: f32 = 150.0;
 
-/// The grown plant's spring: the extra a jump is given as it leaves
-/// the grown shape (`[A_WAIT] A_JUMP(1)=K_GEN2`). ENGINE LAW — the
-/// record writes the spring and the row it sounds like, not its
-/// size. It ADDS to the lion's own jump rather than replacing it, so
-/// his control over the jump (cut, steer, chain) is kept.
+/// The grown plant's spring, asked of the ENGINE rather than the level: the
+/// extra a throw is given as a body leaves the grown shape
+/// (`[A_WAIT] A_JUMP(1)=K_GEN2`). ENGINE LAW — the record writes the spring and
+/// the row it sounds like, never its size. It ADDS to the lion's own jump rather
+/// than replacing it, so his control over the jump (cut, steer, chain) is kept.
 ///
-/// The number is measured (2026-12-04, the user's chain ask: "from 1.
-/// branch should be possible jump to branch 2, from branch 2 should be
-/// possible to jump to branch 3, from branch 3 should be possible jump
-/// to next tree, on platform close of 2 parrots" — ZARIA.02's three
-/// `JBRANCH` plants at (1308,575), (1140,440), (1138,275) stair the
-/// chain, and the parrots at (1450,220),(1550,210) patrol over the
-/// hill the level's own ground lays at (1412,318)…(1538,268)). The
-/// probe that prints these is `gadgets::tests::probes::branch_chain_probe_prints_the_hops`;
-/// at 700 a landing on one branch carries him to the next from any
-/// normal landing spot, and from anywhere along the third branch the
-/// throw reaches the hill — never its shelf below:
+/// SINCE 2026-12-05 THIS IS WHAT STANDS WHERE THE LEVEL CANNOT BE ASKED, not a
+/// number over every plant: `plant_throw` measures, per plant, the least let-go
+/// that reaches that plant's next platform, and a plant the level sized throws by
+/// that and nothing more ("only check that strenght of throwing will be
+/// enought/not to big to achive, from first branch second, from second third and
+/// from third platform close to two parrots", then "only that much as neccessary
+/// to achive next platform"). ZARIA.02's three plants answer +46, +149 and +605
+/// px/s; a plant with no measurable art, a level that places one isolated branch,
+/// and every test fixture fall back here.
+///
+/// What makes a sound fallback was measured on 2026-12-04 at this same chain, and
+/// the reading still holds as a window rather than as a value: the probe
+/// `gadgets::tests::probes::branch_chain_probe_prints_the_hops` prints the hops —
+/// at 700 a landing on one branch carries him to the next from any normal landing
+/// spot, and from anywhere along the third branch the throw reaches the hill,
+/// never its shelf below:
 ///
 /// ```text
 /// branch 1 (1375,585) + west, air-brake  -> (1182,438)  branch 2
@@ -651,14 +734,14 @@ pub(crate) const POUR_REACH: f32 = 150.0;
 /// branch 3 (1195,273) + east             -> (1455,300)  the hill
 /// ```
 ///
-/// The window is wide (the same take-off at 800 lands (1486,280),
-/// still on the hill) and its floor is that last hop: at 500 the arc
-/// dips short of the hill's west end and lands on the shelf under it
-/// at (1439,501); at 600 only a take-off from the branch's very east
-/// tip clears it. The value this replaces — 160, enough for single
-/// hops off the valley floor but not for the chain — is quoted in
-/// docs/JOURNAL.md.
-pub(crate) const PLANT_SPRING: f32 = 700.0;
+/// The window is wide (the same take-off at 800 lands (1486,280), still on the
+/// hill) and its floor is that last hop: at 500 the arc dips short of the hill's
+/// west end and lands on the shelf under it at (1439,501); at 600 only a
+/// take-off from the branch's very east tip clears it. The value this replaced —
+/// 160, enough for single hops off the valley floor but not for the chain — is
+/// quoted in docs/JOURNAL.md, with the day the chain stopped being one number's
+/// business.
+pub(crate) const PLANT_SPRING: f32 = 200.0;
 
 /// How far ABOVE the lion's own feet a pour still reaches — measured
 /// to where the machine is ROOTED (its placement anchor), not to its
@@ -683,12 +766,18 @@ pub(crate) const POUR_UP: f32 = 130.0;
 /// repository's parser carries `time` as one `Option<u32>` (`ll_format::mov`)
 /// — so no number reaches the engine with the state, and its two numbers are
 /// in a unit no record here defines. What the user asked for is a while:
-/// "after while of touching it should fall down" (2026-12-05). 96 ticks is
-/// 0.8 s at the engine's fixed step — long enough that walking across the
-/// branch crosses it (its own 80 px at the lion's walking speed is ~0.55 s),
-/// short enough that standing on it plainly ends in the fall its art draws.
-/// A named property, `branch_hold_ticks`, so `config/game.ron` states it.
-pub(crate) const BRANCH_HOLD_TICKS: i64 = 96;
+/// "after while of touching it should fall down" (2026-12-05), and a day
+/// later the use that while is for: "branch near 2 parrots should give more
+/// time before fall, it should make achivable next tree close of the berlo
+/// using standard jump" — so the while is measured as the level's own
+/// crossing, not as a feeling. The branch is 80 px and `run_speed` is 100
+/// px/s: walking its full length and taking the jump off its far end is
+/// 0.8 s + 0.7 s of flight. 300 ticks (2.5 s at the fixed step) is three of
+/// those crossings — room to walk it, stop, and aim the jump — and the break
+/// still comes to a body that simply stands there. A named property,
+/// `branch_hold_ticks`; whether 2.5 s READS as a while is the window half of
+/// this law and stays the human's.
+pub(crate) const BRANCH_HOLD_TICKS: i64 = 300;
 
 /// Whether a pour from `lion` (feet) reaches the machine: the box
 /// itself, or an open gap no wider than the reach (`pour_reach`), AND
@@ -913,15 +1002,56 @@ fn rope_surface(
 
 /// Whether `feet_y` stands on a point of this authored polyline —
 /// the same one-way surface `Terrain::add_platforms` put down.
-fn feet_on_polyline(poly: &[PointI32], x: f32, feet_y: f32) -> bool {
+/// Feet on this polyline — his feet are at `x`, `feet_y`, and the surface at
+/// that x is one his body stands ON. `tol` is how far BELOW that surface his
+/// feet may be and still count, and the engine asks with its own standing
+/// question, one step (`lion::STEP_TOL`) — the same band `Terrain::support`
+/// walks a body across and the claim law already uses (`terrain::CLAIM_TOL`).
+/// ABOVE the surface only `EXACT_PX` counts: the difference between a body a
+/// surface holds and a body something else holds is which side of the surface
+/// its feet are on.
+///
+/// - Walking west along the plant at (1308,575), his feet stood 5 px INTO its
+///   picture at x=1214 — mid-step on a sloped surface, which the engine allows
+///   him on every other surface. The exact reading called that a brush of the
+///   leaves, asked `A_SHAKE`, and for the 0.9 s of its rows the branch refused
+///   every jump made on it: "bouncable branches shoud make posible throw up not
+///   only at part on end of branch close leafs, from middle of branch to end
+///   should make bounce" (2026-12-05). A walk of a branch is a stand on it.
+/// - Standing on the level's walkway at (1330,569), his feet are 5.5 px ABOVE
+///   that plant's own line, held up by the level's floor. A plant under a floor
+///   is not a trampoline under it: the floor's landing is not the branch's
+///   landing (`a_grown_branch_under_the_levels_ground_is_the_ground_a_body_
+///   stands_on` keeps that reading; the walking law of 2026-12-05, that the
+///   plant claims the place it is laid in, still stands).
+const EXACT_PX: f32 = 2.0;
+
+fn feet_on_polyline(poly: &[PointI32], x: f32, feet_y: f32, tol: f32) -> bool {
     poly.windows(2).any(|w| {
         let (x1, y1) = (w[0].x as f32, w[0].y as f32);
         let (x2, y2) = (w[1].x as f32, w[1].y as f32);
         x1 != x2 && x >= x1.min(x2) && x <= x1.max(x2) && {
             let t = (x - x1) / (x2 - x1);
-            (y1 + (y2 - y1) * t - feet_y).abs() <= 2.0
+            let surface = y1 + (y2 - y1) * t;
+            feet_y - surface <= tol && surface - feet_y <= EXACT_PX
         }
     })
+}
+
+/// Every grown plant in play, with the picture its bundle draws. The chain law
+/// (`ends_the_flight`, `feet_on_a_plant`) has to ask about the plants TOGETHER:
+/// standing on one branch is not the end of the flight to the branch below it.
+fn grown_plants<'a>(
+    gadgets: &[Gadget],
+    level: &'a LevelAssets,
+) -> Vec<(&'a PlacedObject, Option<&'a crate::plant_art::PlantArt>)> {
+    gadgets
+        .iter()
+        .filter_map(|g| {
+            let obj = level.manifest.objects.get(g.src_index)?;
+            is_plant(&obj.kind).then(|| (obj, level.plant_pictures.get(&g.src_index)))
+        })
+        .collect()
 }
 
 pub(crate) fn tick_gadgets(
@@ -933,6 +1063,12 @@ pub(crate) fn tick_gadgets(
     sound: &sound::Sound,
     props: &Tunables,
 ) {
+    // THE CHAIN OF BRANCHES STARTS AGAIN WHERE HIS FEET FIND THE LEVEL'S OWN
+    // GROUND ("on fail lion must start on first", 2026-12-05) — asked once a
+    // tick, about every plant in play, before any plant is allowed to answer.
+    let in_play = grown_plants(gadgets, level);
+    ends_the_flight(lion, &in_play);
+    let (pictures, throws) = (&level.plant_pictures, &level.plant_throws);
     for g in gadgets {
         let Some(obj) = level.manifest.objects.get(g.src_index) else { continue };
         let was_state = obj.anims[g.state_index()].state.clone();
@@ -963,7 +1099,7 @@ pub(crate) fn tick_gadgets(
         if pour_ask {
             answer_the_pour(g, obj, level, lion, props);
         }
-        spring_the_jump(g, obj, level.plant_pictures.get(&g.src_index), lion, props);
+        spring_the_jump(g, obj, pictures.get(&g.src_index), throws.get(&g.src_index), lion, props);
         spring_the_rope(g, obj, level.rope_pictures.get(&g.src_index), lion, props);
         answer_a_body(g, obj, level, lion, terrain);
         tend_branch(g, obj, &was_state, level, lion, terrain, props);
@@ -1025,10 +1161,7 @@ fn answer_a_body(
     };
     if is_plant(&obj.kind) {
         let surface = plant_surface(obj, level.plant_pictures.get(&g.src_index));
-        if !g.contact(obj, plant_body_asks(b, &surface, lion)) {
-            return;
-        }
-        if g.shake(obj) {
+        if shake_a_brush(g, obj, b, &surface, lion) {
             log::info!(
                 "gadget {} shakes: its `A_SHAKE` answers the touch at ({:.0},{:.0})",
                 obj.kind.to_lowercase(),
@@ -1161,13 +1294,50 @@ pub(crate) fn branch_cycle(
     }
 }
 
+/// THE PLANT'S HALF OF THAT ASK, in one question: are its leaves brushed
+/// right now, and is its `A_SHAKE` started if so? Split out of
+/// `answer_a_body` so a scenario pin can ask the live tick's own question —
+/// `tick_gadgets` needs a `LevelAssets`, which needs a renderer, and the
+/// level's own picture box does not.
+fn shake_a_brush(
+    g: &mut Gadget,
+    obj: &PlacedObject,
+    picture: (f32, f32, f32, f32),
+    surface: &[PointI32],
+    lion: &Lion,
+) -> bool {
+    // THE BODY A PLANT THREW IS NOT BRUSHING IT — it is coming back to it.
+    // His arc passes back through the same leaves it was thrown through, and
+    // `[A_WAIT] A_SHAKE` runs four rows of 500 ms: the shake asked for that
+    // flight is what refused his landing its second throw, one tick before he
+    // reached the surface — "after fall when hit the ground branch throw it
+    // again" (2026-12-05, at the water-can sign's branch). The flight ends at
+    // his feet, wherever they find ground (`spring_the_jump` keeps the flag);
+    // after that, a brush is a brush.
+    if g.thrown_off {
+        return false;
+    }
+    g.contact(obj, plant_body_asks(picture, surface, lion)) && g.shake(obj)
+}
+
 /// The body meets a plant's PICTURE (real contact with the art box, as
 /// palms ask it — no halo) while NOT standing on the plant's own laid
 /// shape: a brush of the leaves from the side or below. Standing or
 /// landing on the laid line is `spring_the_jump`'s ground, not a brush;
 /// a walk of a grown branch never sets its leaves moving.
+///
+/// "Standing on its own laid shape" is the engine's ONE standing question —
+/// within one step of the surface (`lion::STEP_TOL`), the same reading
+/// `Terrain::support` and the claim law use — and not an exact-geometry one.
+/// The exact reading was the report: walking west along the branch at
+/// (1308,575) his feet stood 5 px off its drawn edge at x=1214 (one step of
+/// a sloped surface), so the engine called that a brush, asked `A_SHAKE`, and
+/// for the 0.9 s of its rows the branch refused every jump he made —
+/// "bouncable branches shoud make posible throw up not only at part on end
+/// of branch close leafs" (2026-12-05). The walk is a stand; only a body the
+/// surface does not hold is brushing it.
 fn plant_body_asks(b: (f32, f32, f32, f32), surface: &[PointI32], lion: &Lion) -> bool {
-    let on_its_own_ground = lion.grounded() && feet_on_polyline(surface, lion.x, lion.y);
+    let on_its_own_ground = lion.grounded() && feet_on_polyline(surface, lion.x, lion.y, crate::lion::STEP_TOL);
     !on_its_own_ground && lion.y > b.1 && lion.y - 56.0 < b.3 && lion.x + 20.0 > b.0 && lion.x - 20.0 < b.2
 }
 
@@ -1241,6 +1411,16 @@ pub(crate) fn plant_surface(obj: &PlacedObject, art: Option<&crate::plant_art::P
     art.map(|art| art.surface()).unwrap_or_else(|| obj.collision.clone())
 }
 
+/// WHICH PART OF A GROWN PLANT THROWS: the run its own throw picture bends
+/// (`plant_art::PlantArt::spring_span`). `None` — ask the whole surface —
+/// when its art draws no throw to measure: a test fixture, a sheet this
+/// repository does not carry, a record with no `A_JUMP` rows. The same
+/// fallback shape as `plant_surface`, for the same reason: a machine whose
+/// art is not here still answers what the record says it answers.
+pub(crate) fn plant_throw_span(art: Option<&crate::plant_art::PlantArt>) -> Option<(f32, f32)> {
+    art.and_then(|art| art.spring_span())
+}
+
 /// The level's one pour answers the asks it raised itself for:
 /// ZARIA.02 writes `[A_DRAP] A_KONEWKA(1)=K_FIRE,K_F3` — the standing
 /// press with the can — and its signs, plants and ladders hold their
@@ -1306,43 +1486,186 @@ fn pour_ask(obj: &PlacedObject, state: usize) -> &str {
 /// `A_JUMP` ends `AC_BREAK_NEXT` back to `A_WAIT` — so a branch that has
 /// thrown once is waiting for the next landing, exactly as the catapult
 /// is a trampoline. The lift is the pair this engine already named for
-/// this plant: his own `jump_velocity` plus the plant's `plant_spring`,
-/// 1,190 px/s against the catapult's 420 — the branch throws higher than the
-/// cat, as asked, and no third number is invented. The landing must be a
-/// landing: he came down onto the laid shape with fall on him (the
-/// KATAPULT reads the same difference — a fling, not a brush), and a step
-/// off its edge asks nothing.
+/// this plant: his own `jump_velocity` plus the plant's `plant_spring` —
+/// the branch throws higher than the cat's 420, as asked, and no third
+/// number is invented. The landing must be a landing: he came down onto
+/// the laid shape with fall on him (the KATAPULT reads the same
+/// difference — a fling, not a brush), and a step off its edge asks
+/// nothing.
+///
+/// THE PLANT THROWS WHERE ITS OWN PICTURE BENDS (2026-12-05, the user at
+/// these same three plants: "bouncable branches shoud make posible throw up
+/// not only at part on end of branch close leafs, from middle of branch to
+/// end should make bounce", then "first lowest branch should be bouncable
+/// from middle to end, two shorter should be bouncable on whole surface").
+/// Two things were wrong, and the second was the report. FIRST: the walk was
+/// being read as a brush — see `plant_body_asks` — so the branch spent its
+/// `A_SHAKE` rows refusing the very jump asked on it. SECOND: a branch is
+/// fixed at its tree and free at its end, and its throw art draws that; the
+/// engine asked a spring at every px of the surface it lays. Now the ask is
+/// the run the picture moves (`plant_art::PlantArt::spring_span`, measured
+/// when the bundle loads): the plant at (1308,575) throws over x 1190..1293
+/// of the 1189..1308 it lays — its own art stands still at the tree end,
+/// which is also where the level's walkway stands — while the two short
+/// plants throw from x≈1148 to their tips, all of the free arm. With no
+/// throw art to measure, the whole surface asks, as before.
+///
+/// THE THROW IS STRAIGHT UP, AT BOTH ASKS (same day, and it supersedes the
+/// sideways half this engine had just added: "throwing shouldnt consider
+/// vector of running, it always should be thoriwing line up"). The record's
+/// `[A_WAIT] A_JUMP(1)=K_GEN2` is a spring under his feet: what it adds is
+/// upward — the landing and the press alike — and it neither takes from nor
+/// adds to the line his body is going. Where his arc lands is therefore his
+/// own steering, the air-intent law, which is what makes the level's stair
+/// his to walk rather than the branch's to aim; the height is measured at the
+/// level and pinned by `the_branch_chain_stairs_one_branch_at_a_time`.
+///
+/// HOW HARD, AND WHICH STEP OF A CHAIN (2026-12-05, the same three plants:
+/// "only check that strenght of throwing will be enought/not to big to
+/// achive, from first branch second, from second third and from third platform
+/// close to two parrots", "third branch can throw lion out of up line of
+/// level, but only that much as neccessary to achive next platform",
+/// "branches must be use in order, it is imposible to jump instantly form
+/// third branch, first must be jump from first to second, and from second to
+/// third, but it is possible to jump multiple time on same branch since jump
+/// to next, on fail lion must start on first"). One typed number cannot do
+/// this, and the measurement said so at these plants: 200 px/s of added spring
+/// stairs the two short branches and never reaches the parrots' hill; 400 skips
+/// a branch and lands on the top one. So the strength is the level's, not a
+/// knob: `plant_throw` reads, per plant, the LEAST let-go that carries a body
+/// to that plant's next step — the next branch where the level places one, the
+/// platform beyond where it places none — and `plant_spring` is the floor,
+/// standing where nothing was measured. And the stair is climbed in order: a
+/// branch whose plan names a branch before it (`PlantThrow::previous`) answers
+/// only a body whose last throw came from that branch or from itself — the
+/// second half of the user's sentence, that he may bounce here as often as he
+/// likes, and the end of the first, that he may not enter the stair at its
+/// top. `Lion::thrown_from` carries that history, and `ends_the_flight` erases
+/// it where his feet find the level's own ground: a fall puts him back at the
+/// first branch, the only one that answers an arrival there.
 fn spring_the_jump(
     g: &mut Gadget,
     obj: &PlacedObject,
     art: Option<&crate::plant_art::PlantArt>,
+    plan: Option<&crate::plant_throw::PlantThrow>,
     lion: &mut Lion,
     props: &Tunables,
 ) {
     if !is_plant(&obj.kind) || obj.collision.len() < 2 {
         return;
     }
-    let on_it = lion.grounded() && feet_on_polyline(&plant_surface(obj, art), lion.x, lion.y);
+    // NO THROW IN THE RECORD, NO SPRING IN THE WORLD. A plant whose own rows
+    // name no `A_JUMP` state is not a spring at all: the user at the plant by
+    // the rhino, 2026-12-05: "that plant should simply grow up on use water
+    // can, and be after grown platform to go higher, no additional logic".
+    // `TREE.MOV` is exactly that record — a grow and a rest — and the engine
+    // keeps its word: the crown it lays is ground, and nothing else.
+    if !is_spring(obj) {
+        return;
+    }
+    let surface = plant_surface(obj, art);
+    let on_it = lion.grounded() && feet_on_polyline(&surface, lion.x, lion.y, crate::lion::STEP_TOL);
     let landing = on_it && g.falling_onto;
     g.falling_onto = !lion.grounded() && lion.vy > 0.0;
-    let lift = props.jump_velocity + props.plant_spring;
-    if landing && g.answer(obj, "K_GEN2") {
+    // Where the picture bends is where the branch throws. No measured bend:
+    // the whole surface, which is what the engine asked before the art was
+    // read, and what a plant with no throw frames still asks.
+    let throws = plant_throw_span(art).is_none_or(|(from, to)| (from..=to).contains(&lion.x));
+    let (lift, its_step) = asked_by_this_branch(plan, g.src_index, lion, props);
+    // HIS FLIGHT IS OVER WHEN HIS FEET FIND GROUND — anywhere, not only this
+    // plant's line. Until then he is the body this branch threw, and nothing
+    // he does on the way back down is a brush of its leaves (`answer_a_body`).
+    if lion.grounded() {
+        g.thrown_off = false;
+    }
+    // THE ASK IS HIS BODY HITTING THE SURFACE, NOT HIS FINGER ON THE JUMP
+    // KEY (2026-12-05, the user at the branch by the water-can sign: "branch
+    // should reacts not on jump but on contact after fall, so it throw up not
+    // when lion standing on branch nad presing jump, should after press jump
+    // normally go up, and bounce after hit surface of branch"). A press while
+    // he stands on the branch is HIS jump — `lion::JUMP_APEX_PX`, no spring,
+    // and the branch answers nothing; it is the half of the 2026-12-04
+    // trampoline law that is struck here, and `Gadget::stood_on` went with
+    // it. What the branch answers is the meeting: feet on the surface it laid
+    // (`feet_on_polyline`, the one standing question) while the tick before
+    // found him in the air and falling (`falling_onto`). That is also what
+    // makes the surface a trampoline rather than a launch pad: every fall
+    // onto it asks again, as its own `[A_JUMP] A_WAIT(1)=AC_BREAK_NEXT`
+    // hands it back to the rest state to be asked.
+    //
+    // THE ASK IS STILL READ BY THE STATE IT ANSWERS, NOT BY THE KEY
+    // (`answer_toward`), because the same condition is not one word across
+    // this family: the `TREE` by the rhino keys `K_GEN2` to its GROWTH
+    // (`[A_TO_GROW] A_GROW(1)=K_GEN2`) while `JBRANCH.MOV` keys it to the
+    // throw (`[A_WAIT] A_JUMP(1)=K_GEN2`).
+    if landing && throws && its_step && g.answer_at_rest(obj, "A_JUMP") {
         lion.bounce(lift);
-        g.stood_on = false;
+        lion.thrown_from = Some(g.src_index);
+        g.thrown_off = true;
         log::info!(
             "the grown plant springs: its `A_JUMP` answers the landing on it at ({:.0},{:.0}), \
              the lion let go at {lift:.0} px/s",
             lion.x,
             lion.y
         );
-    } else if on_it {
-        g.stood_on = true;
-    } else if g.stood_on && !lion.grounded() && lion.vy < -50.0 && g.answer(obj, "K_GEN2") {
-        lion.vy -= props.plant_spring;
-        log::info!("the grown plant springs: its `A_JUMP` answers the jump off it at ({:.0},{:.0})", lion.x, lion.y);
-    } else {
-        g.stood_on = false;
+    } else if landing && throws && !its_step {
+        log::info!(
+            "the grown plant waits: it is a later step of a chain of branches, and the body on it was not thrown here by the branch before it"
+        );
     }
+}
+
+/// HOW HARD, AND WHICH STEP: the two questions a plant's plan answers, kept
+/// together because they are the same reading — the strength is the least that
+/// reaches this plant's next platform, and the platform is the next STEP, in
+/// order (`plant_throw`).
+///
+/// HOW HARD: the plant's own measured minimum; and where the level could not be
+/// asked — no plan at all — `plant_spring` (the law on that constant says why
+/// it is a fallback and not a floor). A measured size is the level's answer to
+/// "only that much as neccessary"; a property over-riding it would be this
+/// engine answering instead.
+///
+/// WHICH STEP: a branch whose plan names a branch before it refuses a body that
+/// did not arrive from that branch; a body THIS branch threw is always welcome
+/// back ("it is possible to jump multiple time on same branch since jump to
+/// next"), which is what keeps a branch a trampoline and not a turnstile. A
+/// plant with no plan — an isolated branch, a fixture — answers any arrival.
+fn asked_by_this_branch(
+    plan: Option<&crate::plant_throw::PlantThrow>,
+    this: usize,
+    lion: &Lion,
+    props: &Tunables,
+) -> (f32, bool) {
+    let lift = props.jump_velocity + plan.map_or(props.plant_spring, |p| p.extra_px_per_s);
+    let its_step = plan
+        .is_none_or(|p| p.previous.is_none_or(|from| lion.thrown_from == Some(from) || lion.thrown_from == Some(this)));
+    (lift, its_step)
+}
+
+/// ENDS THE FLIGHT WHERE HIS FEET FIND THE LEVEL'S OWN GROUND — the plants in
+/// play asked as ONE question, because standing on one branch must not read as
+/// "the flight is over" to the branch below it. This is the end of "branches
+/// must be use in order… on fail lion must start on first" (2026-12-05): once
+/// he stands on the level again his history holds no throw, so the only branch
+/// that answers an arrival is the one with no branch before it, and the stair
+/// starts over at its first step. Called once a tick by `tick_gadgets` before
+/// any plant is asked; anything asking a plant by hand calls it too, and that
+/// is the order the pins run.
+pub(crate) fn ends_the_flight(lion: &mut Lion, plants: &[(&PlacedObject, Option<&crate::plant_art::PlantArt>)]) {
+    if lion.grounded() && !feet_on_a_plant(lion, plants) {
+        lion.thrown_from = None;
+    }
+}
+
+/// Are his feet on ANY grown plant's surface — the surface that plant's throw
+/// is asked on, the same line `spring_the_jump` reads.
+pub(crate) fn feet_on_a_plant(lion: &Lion, plants: &[(&PlacedObject, Option<&crate::plant_art::PlantArt>)]) -> bool {
+    plants.iter().any(|(obj, art)| {
+        is_plant(&obj.kind)
+            && obj.collision.len() >= 2
+            && feet_on_polyline(&plant_surface(obj, *art), lion.x, lion.y, crate::lion::STEP_TOL)
+    })
 }
 
 /// WHICH OF ITS THREE DEFLECTIONS A LANDING ASKS (2026-12-04, the user,

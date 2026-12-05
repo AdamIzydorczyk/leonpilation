@@ -342,6 +342,18 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "the measured height his own held jump carries his feet — a measurement of the jump's, not a knob; the ladder-reach gate reads it",
     ),
     ("lion.ENGINE_ITERATION", "the fixed engine beat the blink clocks are counted in"),
+    (
+        "gadgets.EXACT_PX",
+        "how far ABOVE a surface his feet still read as standing on it — the sub-pixel exact-geometry reading the pins keep asking with, not a feel number",
+    ),
+    (
+        "plant_throw.REACH_DROP_PX",
+        "one body of the lion (`BODY_TOP` + `STEP_TOL`): below that a surface is the way DOWN, not a step — a bound on reading the level, not a feel knob",
+    ),
+    (
+        "plant_throw.REACH_LIMIT_PX_PER_S",
+        "where the search for a branch's next platform stops; no shipped level asks near it — a bound on the search, not a feel knob",
+    ),
     ("present.BLINK_TICKS", "the hurt-blink length derived from that fixed engine beat"),
     ("playback.HELD_MS", "a safety clamp on a stretched hold, not a pace"),
     // Units and derived scales: one number, one owner; a second
@@ -471,6 +483,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     (
         "plant_art.MIN_SPAN",
         "the shortest drawn span that counts as a surface at all — a broken picture's stub, not a feel number",
+    ),
+    (
+        "plant_art.MIN_BEND",
+        "the px the throw's picture must move the resting surface to be a bend at all — above the sheet's own 1 px drawing noise; the real bends are 4-105 px",
     ),
     ("creatures.ATTACK_BOX", "the authored attack box"),
     ("creatures.LION_MID", "the lion's authored mid-body for a bite line"),

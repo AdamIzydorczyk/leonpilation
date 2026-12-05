@@ -30,6 +30,18 @@
 //! table, no offset, no mirror flag. The record's `collide` line stays what
 //! a plant with no measurable picture falls back on — every test fixture,
 //! and any bundle whose art this repository does not carry.
+//!
+//! The same sheets answer a second question, asked on 2026-12-05: "bouncable
+//! branches shoud make posible throw up not only at part on end of branch
+//! close leafs, from middle of branch to end should make bounce", then "first
+//! lowest branch should be bouncable from middle to end, two shorter should
+//! be bouncable on whole surface". A branch throws where its picture bends,
+//! and the throw's own frames (`[A_WAIT] A_JUMP(1)=K_GEN2`) draw exactly
+//! that: the arm moving down from near its root to its tip. `spring_span`
+//! reads the run, so the long plant at (1308,575) throws over the part its
+//! art moves (x 1190..1293) and not over the 15 px its art holds still at
+//! the tree, while the short plants throw over all but the px where they are
+//! joined to the level's own ground.
 
 use std::collections::BTreeMap;
 
@@ -53,11 +65,19 @@ const SIMPLIFY_PX: f32 = 1.5;
 /// a broken picture, not a platform: the caller falls back to the record.
 const MIN_SPAN: f32 = 24.0;
 
+/// The least the throw's picture must move the resting surface for this
+/// module to call it a bend. 1 px: the sheets draw the arm moving by tens of
+/// px where it throws and by nothing where it is joined to the tree, so the
+/// number only has to stay above the sheet's own 1 px drawing noise.
+const MIN_BEND: f32 = 1.0;
+
 /// One plant's grown surface: its drawn top edge, simplified to its
-/// vertices, in world coordinates (y down).
+/// vertices, in world coordinates (y down) — and the part of that surface
+/// its own throw picture bends.
 #[derive(Debug, Clone)]
 pub struct PlantArt {
     edge: Vec<(f32, f32)>,
+    bend: Option<(f32, f32)>,
 }
 
 impl PlantArt {
@@ -80,7 +100,9 @@ impl PlantArt {
         if to - from < MIN_SPAN {
             return None;
         }
-        Some(Self { edge: simplify(&edge, SIMPLIFY_PX) })
+        let edge = simplify(&edge, SIMPLIFY_PX);
+        let bend = bend_span(manifest, obj, pixels, &edge);
+        Some(Self { edge, bend })
     }
 
     /// The surface as the terrain wants it: the drawn edge's vertices, in
@@ -88,6 +110,89 @@ impl PlantArt {
     pub fn surface(&self) -> Vec<PointI32> {
         self.edge.iter().map(|(x, y)| PointI32 { x: x.round() as i32, y: y.round() as i32 }).collect()
     }
+
+    /// THE PART OF THE SURFACE THAT THROWS — `(west, east)` in world px,
+    /// read from the plant's own throw picture: the widest run where its
+    /// `A_JUMP` frames draw the arm BELOW the surface it rests on, joined
+    /// over the rows of its own gesture. A branch is fixed at the tree and
+    /// free at its end, and its art draws exactly that: the ZARIA.02 plant
+    /// at (1308,575) bends from x=1190 to x=1293 of the 1189..1308 it lays
+    /// — the root end, where the level's own walkway stands, does not move —
+    /// while the short plants at (1140,440) and (1138,275) bend from x=1149
+    /// and x=1147 to their far tips. `None` when its art draws no throw
+    /// (`A_JUMP` absent or not in this bundle): the caller asks the whole
+    /// surface, as it did before the bend was read.
+    pub fn spring_span(&self) -> Option<(f32, f32)> {
+        self.bend
+    }
+}
+
+/// THE STATE A THROWN LION ASKS: the one the plant's settled state keys to
+/// the spring's own condition — `[A_WAIT] A_JUMP(1)=K_GEN2` in both of this
+/// game's `JBRANCH` records, the same line `gadgets::spring_the_jump`
+/// answers. Named, never assumed: a record that spells the ask differently
+/// or draws no such state simply has no measured bend.
+fn throw_state<'a>(
+    manifest: &Manifest,
+    obj: &'a PlacedObject,
+    grown: &ll_cook::manifest::ObjectAnim,
+) -> Option<&'a ll_cook::manifest::ObjectAnim> {
+    let named = grown
+        .transitions
+        .iter()
+        .find(|(_, c)| c == "K_GEN2")
+        .and_then(|(t, _)| obj.anims.iter().find(|a| &a.state == t))?;
+    // A mirrored frame's ink does not stand where its box does, and a sheet
+    // this bundle does not carry has nothing to read: either way there is no
+    // bend to measure, and the caller asks the whole surface.
+    (!named.mirrored && manifest.sheets.iter().any(|s| s.name == named.sheet)).then_some(named)
+}
+
+/// The run of the resting surface the throw's picture moves down, joined
+/// over every row of that gesture. See `PlantArt::spring_span`.
+fn bend_span(
+    manifest: &Manifest,
+    obj: &PlacedObject,
+    pixels: &BTreeMap<String, RgbaImage>,
+    edge: &[(f32, f32)],
+) -> Option<(f32, f32)> {
+    let grown = grown_state(manifest, obj)?;
+    let throw_at = throw_state(manifest, obj, grown)?;
+    let sheet = manifest.sheets.iter().find(|s| s.name == throw_at.sheet)?;
+    let img = pixels.get(&sheet.name)?;
+    let surface_y = |x: f32| {
+        edge.windows(2).find_map(|w| {
+            let (a, b) = (w[0], w[1]);
+            if a.0 == b.0 || x < a.0.min(b.0) || x > a.0.max(b.0) {
+                return None;
+            }
+            let k = (x - a.0) / (b.0 - a.0);
+            Some(a.1 + (b.1 - a.1) * k)
+        })
+    };
+    let mut span: Option<(f32, f32)> = None;
+    for (frame_no, _, _) in &throw_at.timeline {
+        let Some(frame) = sheet.frames.get(*frame_no) else { continue };
+        let mut run: Option<(f32, f32)> = None;
+        for (x, y) in top_edge(img, obj, frame) {
+            if y - surface_y(x).unwrap_or(f32::MAX) >= MIN_BEND {
+                match run {
+                    Some((from, _)) => run = Some((from, x)),
+                    None => run = Some((x, x)),
+                }
+            }
+        }
+        if let Some((from, to)) = run {
+            match &mut span {
+                Some((w, e)) => {
+                    *w = w.min(from);
+                    *e = e.max(to);
+                }
+                None => span = Some((from, to)),
+            }
+        }
+    }
+    span
 }
 
 /// THE STATE A PLANT IS GROWN IN: the one its own `A_GROW` hands off to

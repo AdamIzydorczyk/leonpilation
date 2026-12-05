@@ -483,6 +483,21 @@ pub struct Lion {
     /// body LEAPING across a fall's column from one FALLING into it —
     /// see `Water::takes`.
     in_jump: bool,
+    /// Which grown plant last let him go, and his feet have not found the
+    /// level's own ground since — `None` when no plant holds his flight. A
+    /// CHAIN OF BRANCHES IS CLIMBED IN ORDER (2026-12-05, the user at
+    /// ZARIA.02's three `JBRANCH`es: "branches must be use in order, it is
+    /// imposible to jump instantly form third branch, first must be jump from
+    /// first to second, and from second to third, but it is possible to jump
+    /// multiple time on same branch since jump to next, on fail lion must
+    /// start on first"): each branch knows the branch that had to throw him
+    /// here (`plant_throw::PlantThrow::previous`) and refuses a body whose
+    /// last throw came from anywhere else — while a last throw from THIS
+    /// branch is exactly what makes the second and third bounce on one branch
+    /// possible. His feet on the level's own ground end the flight, and the
+    /// chain starts again at its first branch: `gadgets::ends_the_flight`
+    /// keeps that half, `gadgets::spring_the_jump` the ask.
+    pub(crate) thrown_from: Option<usize>,
 
     /// A ladder/rope the game offered this tick (its fully-extended
     /// rungs), set by the caller before each `step`; None otherwise.
@@ -2045,6 +2060,7 @@ impl Lion {
             launched: false,
             launch_vx: 0.0,
             in_jump: false,
+            thrown_from: None,
             climb: None,
             climbing: false,
             climbing_rope: false,
