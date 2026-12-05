@@ -10,6 +10,90 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — a blow lands where the picture is out, a sign answers its own
+## branch, and the crocodile keeps its bite
+
+Three asks at one sitting, again at ZARIA.02: "1. number sign next to branch
+should appears after use water can next to it, currently using can on branch 3
+shows number 3 on top and number 2 next to branch below"; "2. fight with
+crocodile should be tuned, currently it is possible to spam machete attack and
+crocodile have no chance to answer by his attack and take damage"; "3. check
+that snake attack is synced with animation and demage is taken when animation
+is extended as far as possible during the attack, same bahaviour like all mlee
+atackikng animals should have".
+
+**THE STRIKE ROW IS MEASURED TWICE AND THE EARLIER ANSWER WINS.** Ask 3 is a
+cooker question: `ObjectAnim.contact` (FORMAT_VERSION 34) was measured one way —
+how far a pose MOVES from the pose the animal stands in — and that is right
+about a lunge and wrong about the moment a limb is out. `pipeline::contact_row`
+now measures both that and ITS REACH, the ink a pose puts outside the standing
+silhouette, and takes the earlier of the two peaks. ZARIA.02's snake: its head
+stands out at x=−92 px on row 5 of its ten 400 ms rows and is back at −72 on
+row 6; the old reading answered 6 and the bite landed as the head came IN. The
+field and the format did not change, so `FORMAT_VERSION` stays 39 — but the
+measurement did, and every staged bundle was re-run: 44 lines across nine
+manifests, every one of them a `contact:` value, no sheet byte moved. Four of
+ZARIA.02's seven attackers came out a row earlier (its snake and bird 6→5, its
+louse 2→1) and the rhino's row 4, the 2026-11-30 pin, held. The law is
+§THE PICTURE ANSWERS TWO QUESTIONS AND THE EARLIER ANSWER WINS in
+docs/gameplay-mechanics.md; pinned by `the_row_its_reach_is_out_wins_over_the_row_its_body_moves_most`
+and `a_blow_belongs_to_the_row_its_art_reaches_on` in the cooker,
+`every_attack_of_the_census_level_names_the_row_its_art_reaches_on` on the
+level's art, and `the_snake_of_zaria_02_bites_where_its_own_head_is_out` on the
+level's animal.
+
+**A NUMBER PLATE BELONGS TO THE BRANCH IT WAS LAID BESIDE.** The level's three
+`ZTABL` are not one scoreboard: each stands 30, 63 or 71 px from exactly one
+`JBRANCH`, and the next branch of each is 125 px away or further — the pairing
+is the record's and `SIGN_BRANCH_PX` (96) only bounds the reading, sitting in
+that gap; it is in the tunables census as a record-reading bound, not a feel
+knob. And `the_water_lands_on` refuses the plant his feet are on, asked with the
+same line the chain and trampoline laws read. Both halves of the report — the
+upper number and the wrong lower one — come out of those two sentences. The law
+is §A SIGN'S NUMBER BELONGS TO THE BRANCH IT WAS LAID BESIDE in
+docs/gameplay-mechanics.md, pinned by
+`a_signs_number_answers_with_the_branch_it_stands_beside` and
+`a_plant_the_lion_stands_on_is_never_one_the_water_lands_on`.
+
+**THE FIGHT: THE REEL A BODY IS IN IS ITS OWN, AND SO IS THE GESTURE.** The
+immunity an animal's blow used to arm was `max(its reaction's rows, the grace
+floor)`, and for a boss with a 23-row, 1.15 s blade reaction against a 0.90 s
+swing that meant the next blow was kept off until the reel had finished by
+itself. The immunity is now the grace floor alone — one number both sides of a
+hit — and what the reaction's rows govern is its art and its hold. A second blow
+on a reeling animal costs it life and leaves the reel running; a blow inside the
+animal's own gesture costs it life at once and the reaction waits for the
+gesture (`pending_hit`), while `Creature::may_bite_now` lets a begun bite still
+land on him. Measured at the level's own pace, the machete's two-blow `[A_FIGHT]`
+chain with the key held: **landed=6 began=4 arrived=4, none cut by a blow, 6.6 s**
+— the same run before the law had it begin six gestures and arrive with one, each
+cut ~11 steps into a 147-step state. Its 200 of authored life and the lion's
+damage are unchanged: the ask was that the boss be ABLE to answer, not tougher.
+The records this overrides are named in the code — most animals write
+`A_ATAK … AC_ENEMY_ATC → A_DOSTAL`, while `CROCODIL.MOV` keys its reactions to
+`[A_RUN]` alone and `[A_ATAK]` names no way out of itself. The law is
+§THE IMMUNITY A BLOW ARMS IS THE GRACE FLOOR and §THE GESTURE AN ANIMAL IS IN
+IS ITS OWN in docs/gameplay-mechanics.md, pinned by
+`a_second_blow_on_a_reeling_boss_costs_it_life_and_leaves_its_reel_running`,
+`a_blow_in_the_middle_of_an_animal_s_own_bite_does_not_take_the_bite_away`,
+`a_struck_animal_s_immunity_is_the_grace_the_lion_keeps_too` (renamed from its
+old rows-plus-floor wording) and
+`the_crocodile_of_zaria_02_answers_a_fight_fought_at_the_levels_own_pace`.
+
+The ZARIA.01 golden anchors held unchanged through all three changes — the
+level's opening, its catapult chain and its first rung say the same words and
+draw the same picture — and the only accept anchor that moved is ZARIA.02's
+exit route, which moved because the fight law asks it to: the boss now lands
+its own bites (75 of the level's 100 energy, no life), the same six blade
+landings end it inside six chained presses where the old record needed 18, and
+its x drifts because an animal that finishes its own gesture walks its authored
+strip. Every moved line is named in that commit's body, and the recipe's own
+comment now states the half it used to leave out. Windowed anchors on this
+machine run at ~2 fps of presentation; a `another windowed run holds the lock`
+failure in this round's first runs was that single-window lock and a stale
+windowed test process, not a law. The feel stays the human's half:
+`cargo run -q -p ll_game -- --level zaria-02`.
+
 ## 2026-12-05 — the scepter is the run's, TAK goes back to the marked spot,
 ## and the won crown stands in the middle
 
