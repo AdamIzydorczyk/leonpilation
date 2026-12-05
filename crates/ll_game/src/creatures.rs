@@ -124,6 +124,22 @@ pub(crate) const STRIKE_END: f32 = 0.8;
 /// and 150 is inside the range the level's other placements use
 /// sideways (the spiders 100, the SEP2 on the terrace 200), and inside
 /// the 270 px `bounds=` strip it was given.
+///
+/// THE SAME FLOOR APPLIES TO BOTH HALVES OF THE BOX (2026-12-05, the
+/// second rhino report: "rihno seems be inconsistent in context of
+/// attack moment with zaria 1 rihno"). ZARIA.02's `NOSOROG` at (500,650)
+/// writes `scope=60` — one number, so its vertical half repeats it —
+/// while ZARIA.01's at (1700,600) writes `scope=40,150`. What the two
+/// records DO spell the same is the animal: `accel=(180,0)`, the same
+/// cap, nine 400 ms attack rows with the horn at the same rows. Only the
+/// notice differs — and the notice box's height is what decides whether
+/// the animal CHASES, which is what decides where it happens to be
+/// standing when the lion arrives. (Its `bounds=` strip and its energy
+/// are the level's own and stay different: 340…700 at 80 against
+/// 1680…1950 at 60.) One floor on both axes is one rhino, on both
+/// levels; `the_two_rhinos_of_the_two_levels_are_driven_by_one_law`
+/// pins the built boxes, the motion and the gesture equal and asks both
+/// animals the same approach.
 pub const RHINO_NOTICE_PX: f32 = 150.0;
 
 /// A creature that sinks this far past the world floor fell into a pit:
@@ -528,12 +544,32 @@ impl Creature {
         // one is read. A record that names none (every other animal
         // here) builds none; the plain answer stays the whole answer.
         let named_reactions = named_reactions(obj, &t);
-        let scope_x = obj.scope.first().copied().unwrap_or(0) as f32;
-        let scope_y = obj.scope.get(1).map_or(scope_x, |v| *v as f32);
+        let mut scope_x = obj.scope.first().copied().unwrap_or(0) as f32;
+        let mut scope_y = obj.scope.get(1).map_or(scope_x, |v| *v as f32);
         // The rhinoceros is the one animal whose authored notice box is
-        // too thin sideways to play at all: it is floored at its own
-        // record's other number (see `RHINO_NOTICE_PX`).
-        let scope_x = if obj.kind.eq_ignore_ascii_case("NOSOROG") { scope_x.max(t.rhino_notice_px) } else { scope_x };
+        // too thin to play at all: BOTH of its halves are floored at the
+        // record's other number (see `RHINO_NOTICE_PX`). The sideways
+        // half was the first finding; the vertical half is the second,
+        // and it is what made the two rhinos of these two levels behave
+        // differently at the same distance (asked 2026-12-05: "verify
+        // sync of attack, rihno seems be inconsistent in context of
+        // attack moment with zaria 1 rihno"). The records differ only in
+        // this one number: ZARIA.01 writes `scope=40,150`, ZARIA.02
+        // writes `scope=60` — one value, which this same reading repeats
+        // on the vertical half, so ZARIA.02's rhino claims to notice a
+        // lion 60 px up or down and ZARIA.01's 150. Every other number
+        // of the two records is byte-identical (same `A_ATAK` rows, same
+        // `ATC_ON…ATC_OFF` rows 3…7, same `F=180 T=40`), and measured at
+        // the same geometry both open the gesture at 130 px — so the
+        // record difference is the whole of the inconsistency, and one
+        // rhino behaving like the other is what the consistency law asks.
+        // The floor is the same record's OWN number: `scope=40,150`
+        // claims 150 px up and down, and a rhino is meant to be seen
+        // coming whichever level placed it.
+        if obj.kind.eq_ignore_ascii_case("NOSOROG") {
+            scope_x = scope_x.max(t.rhino_notice_px);
+            scope_y = scope_y.max(t.rhino_notice_px);
+        }
         let spawn = if swimmer { (obj.pos.x as f32, obj.pos.y as f32) } else { spawn_pos(obj, rest_frame.1) };
         Some(Self {
             src_index,

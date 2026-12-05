@@ -1918,6 +1918,85 @@ fn a_struck_animal_s_window_is_its_rows_with_the_grace_floor_under_it() {
          floor answers"
     );
 }
+/// Builds the first animal of a kind from a shipped bundle exactly as the
+/// game does at level start — its own rest frame sizes it, the level's
+/// own ground catches it — so a pin can ask what the engine makes of a
+/// record rather than what this file says about one.
+fn built_animal(m: &Manifest, kind: &str) -> Creature {
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    let (i, o) = m
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, o)| o.kind == kind)
+        .unwrap_or_else(|| panic!("the level places a {kind}"));
+    let run = o.anims.iter().position(|a| a.state == "A_RUN").expect("the animal has its moving state");
+    let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).expect("its art is baked");
+    let rest = &sheet.frames[rest_frame(o)];
+    let mut c = Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default())
+        .expect("the animal is an actor");
+    creatures::catch_in_the_ground(&mut c, &terrain);
+    c
+}
+
+/// ONE RHINO, BOTH LEVELS (asked 2026-12-05: "verify sync of attack,
+/// rihno seems be inconsistent in context of attack moment with zaria 1
+/// rihno"). The two records are the same animal written twice: the same
+/// `A_ATAK` (nine rows of 400 ms, `ATC_ON…ATC_OFF` rows 3…7), the same
+/// `A_RUN` (eight rows of 7 ms, `BY_X`), the same `F=180 T=40`, the same
+/// art stems — measured at the same geometry both open the gesture at
+/// 130 px and hold the blow to the same part of their rows. They differ
+/// in one number the engine has to read: ZARIA.01 writes `scope=40,150`
+/// and ZARIA.02 writes `scope=60`, one value, which the same reading
+/// repeats on the vertical half. That box is what the animal CHASES by,
+/// so a lion standing 60…150 px above the strip made the ZARIA.02 rhino
+/// ignore him while the ZARIA.01 one came — a different attack moment
+/// from two records of one animal, and the consistency law's answer is
+/// one box on both levels: the floor (`RHINO_NOTICE_PX`) applies to both
+/// halves. Every number the engine drives a rhino from is equal here.
+#[test]
+fn the_two_rhinos_of_the_two_levels_are_driven_by_one_law() {
+    let first = zaria();
+    let second = zaria02();
+    let raw = |m: &Manifest| {
+        m.objects.iter().find(|o| o.kind == "NOSOROG").expect("the level places its rhinoceros").scope.clone()
+    };
+    assert_ne!(
+        raw(&first),
+        raw(&second),
+        "the two records do spell their notice boxes differently: {:?} vs {:?}",
+        raw(&first),
+        raw(&second)
+    );
+    let (a, b) = (built_animal(&first, "NOSOROG"), built_animal(&second, "NOSOROG"));
+    let strike = |m: &Manifest| {
+        let o = m.objects.iter().find(|o| o.kind == "NOSOROG").expect("the level places its rhinoceros");
+        strike_rows(&o.anims[o.anims.iter().position(|a| a.state == "A_ATAK").expect("the rhino has its attack state")])
+    };
+    assert_eq!(a.scope, b.scope, "one rhino notices as far as the other: {:?} vs {:?}", a.scope, b.scope);
+    assert_eq!((a.cap, a.accel), (b.cap, b.accel), "and moves by the same numbers its record gave it");
+    assert_eq!(a.attack_len, b.attack_len, "and its gesture is as long as the other's");
+    assert_eq!(strike(&first), strike(&second), "armed on the same part of the same rows");
+    // The moment of the ask, at the same body-to-body geometry on both
+    // levels — the point of the report. Both see a lion a hundred px to
+    // the side and a hundred px above (the strip's edge, a ledge), and
+    // neither sees one past the box.
+    for (m, c) in [(&first, &a), (&second, &b)] {
+        let terrain = Terrain::from_polylines(&m.ground.polylines, m.level.world_size.h as f32);
+        for (dx, dy, want) in [(100.0, 0.0, true), (100.0, 100.0, true), (-100.0, -100.0, true), (200.0, 0.0, false)] {
+            let at = (c.x + dx, c.y + dy);
+            assert_eq!(
+                c.noticed_the_lion(at, &terrain),
+                want,
+                "the rhino at ({:.0},{:.0}) at dx={dx} dy={dy}",
+                c.x,
+                c.y
+            );
+        }
+    }
+}
+
 /// The picture authored inside an animal's own record is that animal's
 /// — the rhino's armour. Read as a placement of its own, its numbers
 /// put it at the world corner (20,29), 1700 px from the animal it
