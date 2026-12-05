@@ -31,5 +31,13 @@ log_routes=(
 )
 shot_routes=(
     'zaria-02-rest|--mute --assets $COOKED_BUNDLE'
+    # The same view with the launch word `--no-creatures` on it: no
+    # animal body and NO animal texture in its place (asked
+    # 2026-12-05: "--no-creatures should also disapears models of
+    # creatures, currently texture still left in game"). The byte of
+    # this picture is the whole-world view with the level's animals
+    # and their pictures gone; `crates/ll_game/tests/animals_off.rs`
+    # pins the difference against the `rest` view above.
+    'zaria-02-animals-off|--mute --assets $COOKED_BUNDLE --no-creatures'
 )
 feel_cmd="cargo run -q -p ll_game -- --level zaria-02  # play it; the map's second arrow; the crocodile ends the level by its own word"
