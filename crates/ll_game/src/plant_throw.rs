@@ -64,6 +64,17 @@
 //! patrol over for the top branch — the route the user named, arrived at from
 //! the level's geometry with no per-placement table anywhere.
 //!
+//! A CHAIN STEP IS LANDED ON, NOT GRAZED (2026-12-05, later the same day, at
+//! those measured minimums in the window: "first branch should throw bit
+//! higher", then "first and second branch should have little buffer of jump
+//! high"): the least that reaches a point is the arc whose apex grazes it, and
+//! a step the stair continues from is a place he must land ON, settle, and be
+//! thrown from again. So a candidate that is itself a spring plant's surface is
+//! asked with [`CHAIN_STEP_BUFFER_PX`] of height over the graze. The chain's
+//! LAST step keeps the bare minimum: the platform beyond the last branch is
+//! where the stair ends, and "only that much as neccessary to achive next
+//! platform" stands there without a buffer — the same report, its other half.
+//!
 //! THE BALLISTIC HALF IS THE LION'S OWN, NOT A SECOND MODEL: the arc is the
 //! engine's gravity (`lion::GRAVITY_RISE`/`GRAVITY_FALL`), the reach is his air
 //! steering (`lion::AIR_INTENT` at `lion::AIR_ACCEL`, read from standing still —
@@ -105,6 +116,21 @@ pub(crate) const REACH_DROP_PX: f32 = BODY_TOP + STEP_TOL;
 /// feel knob — a bound on the search; no shipped level asks near it (the
 /// largest measured ask at ZARIA.02 is ~600 px/s of added spring).
 pub(crate) const REACH_LIMIT_PX_PER_S: f32 = 1600.0;
+
+/// The height a CHAIN STEP is measured with over the bare graze a minimum
+/// gives: half the lion's body (`lion::BODY_TOP / 2`). The arc of a true
+/// minimum apexes AT the platform and crosses it with no fall — fine for the
+/// stair's last step, where he came to climb down anyway, but the stair's
+/// middle steps are places he must land on, settle on, and be thrown from
+/// again, and a graze reads as brushing the branch's end, not standing on the
+/// branch. The user asked for exactly this buffer, and only for those steps
+/// (2026-12-05: "first branch should throw bit higher", "first and second
+/// branch should have little buffer of jump high") — the last branch of the
+/// chain keeps the plain minimum, its own report's "only that much as
+/// neccessary to achive next platform" being that other half. Asked only of
+/// candidates that are themselves spring plants' surfaces: what makes a step
+/// continue the chain is that it throws again.
+pub(crate) const CHAIN_STEP_BUFFER_PX: f32 = BODY_TOP / 2.0;
 
 /// Where a plant's throw is aimed, how hard it must be, and which branch he
 /// had to come from to be entitled to it.
@@ -148,14 +174,18 @@ pub fn measure(manifest: &Manifest, pictures: &BTreeMap<usize, PlantArt>) -> BTr
         };
         // THE NEXT BRANCH FIRST. The level's other grown plants; and only if
         // none of them is a step he could be thrown to, the level's own
-        // ground — the platform beyond the last branch of the chain.
+        // ground — the platform beyond the last branch of the chain. A plant
+        // that throws again is a step the stair continues from and is asked
+        // with the landing buffer; a crown that never throws (the rhino's
+        // `TREE`) and the level's ground are chain-ends and stay bare.
         let mut next: Option<PlantThrow> = None;
-        for branch in pictures.iter().filter(|(other, _)| *other != index).map(|(_, art)| art) {
-            best_toward(&mut next, &branch.surface(), &laid, from, to);
+        for (other, art) in pictures.iter().filter(|(other, _)| *other != index) {
+            let buffer = if crate::gadgets::is_spring(&manifest.objects[*other]) { CHAIN_STEP_BUFFER_PX } else { 0.0 };
+            best_toward(&mut next, &art.surface(), &laid, from, to, buffer);
         }
         if next.is_none() {
             for surface in &manifest.ground.polylines {
-                best_toward(&mut next, surface, &laid, from, to);
+                best_toward(&mut next, surface, &laid, from, to, 0.0);
             }
         }
         if let Some(mut next) = next {
@@ -194,8 +224,19 @@ pub fn measure(manifest: &Manifest, pictures: &BTreeMap<usize, PlantArt>) -> BTr
 /// parrots' hill. Measured 2026-12-05.) `laid` is the surface the body stands on
 /// and `(from, to)` the part of it a throw counts from — the ask is asked of the
 /// plant, so the launch point is the point of its own arm nearest where it is
-/// going, and the height the arc starts from is that point's height.
-fn best_toward(best: &mut Option<PlantThrow>, surface: &[PointI32], laid: &[PointI32], from: f32, to: f32) {
+/// going, and the height the arc starts from is that point's height. The
+/// `buffer` is how far over the bare graze a true minimum draws this platform
+/// is asked with — [`CHAIN_STEP_BUFFER_PX`] where the platform is itself a
+/// spring plant's surface (a step the stair continues from is a step landed
+/// ON), zero where the chain ends.
+fn best_toward(
+    best: &mut Option<PlantThrow>,
+    surface: &[PointI32],
+    laid: &[PointI32],
+    from: f32,
+    to: f32,
+    buffer: f32,
+) {
     if surface.iter().any(|point| own_jump_reaches(laid, (point.x as f32, point.y as f32))) {
         return;
     }
@@ -205,7 +246,9 @@ fn best_toward(best: &mut Option<PlantThrow>, surface: &[PointI32], laid: &[Poin
         if point.y as f32 > ly + REACH_DROP_PX {
             continue;
         }
-        let Some(let_go) = required_let_go(lx, ly, point.x as f32, point.y as f32) else { continue };
+        let Some(let_go) = required_let_go(lx, ly, point.x as f32, point.y as f32, buffer) else {
+            continue;
+        };
         if let_go > REACH_LIMIT_PX_PER_S {
             continue;
         }
@@ -258,18 +301,20 @@ fn own_jump_reaches(laid: &[PointI32], at: (f32, f32)) -> bool {
         laid.iter().fold((f32::MAX, f32::MIN), |(left, right), p| (left.min(p.x as f32), right.max(p.x as f32)));
     let lx = at.0.clamp(left, right);
     let Some(ly) = surface_y(laid, lx) else { return false };
-    required_let_go(lx, ly, at.0, at.1).is_some_and(|let_go| let_go <= JUMP_VELOCITY)
+    required_let_go(lx, ly, at.0, at.1, 0.0).is_some_and(|let_go| let_go <= JUMP_VELOCITY)
 }
 
 /// The least let-go, straight up from `(lx, ly)`, whose arc comes down through
 /// `(tx, ty)` with his own body able to reach it: the arc must clear the
-/// target's height by one step (`STEP_TOL`), and by the time it crosses that
-/// height it must have carried him the horizontal distance plus that same
-/// step. Both halves grow with the let-go, so the answer is the higher of two
-/// floors, the second found by bisection on the reach.
-fn required_let_go(lx: f32, ly: f32, tx: f32, ty: f32) -> Option<f32> {
+/// target's height by one step (`STEP_TOL`) plus `buffer` — zero for a
+/// chain-end, [`CHAIN_STEP_BUFFER_PX`] for a step that throws again, the two
+/// cases the caller knows apart — and by the time it crosses that height it
+/// must have carried him the horizontal distance plus that same step. Both
+/// halves grow with the let-go, so the answer is the higher of two floors, the
+/// second found by bisection on the reach.
+fn required_let_go(lx: f32, ly: f32, tx: f32, ty: f32, buffer: f32) -> Option<f32> {
     let dx = (tx - lx).abs() + STEP_TOL;
-    let rise = (ly + STEP_TOL - ty).max(0.0);
+    let rise = (ly + STEP_TOL + buffer - ty).max(0.0);
     let floor = (2.0 * GRAVITY_RISE * rise).sqrt();
     if own_reach(crossing_time(floor, ly, ty)?) >= dx {
         return Some(floor);

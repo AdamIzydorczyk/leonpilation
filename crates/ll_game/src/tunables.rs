@@ -354,6 +354,10 @@ static EXCEPTIONS: &[(&str, &str)] = &[
         "plant_throw.REACH_LIMIT_PX_PER_S",
         "where the search for a branch's next platform stops; no shipped level asks near it — a bound on the search, not a feel knob",
     ),
+    (
+        "plant_throw.CHAIN_STEP_BUFFER_PX",
+        "half the lion's body (`BODY_TOP` / 2) of height over the bare minimum, asked only of steps that are themselves a spring plant's surface — the chain's middle steps are landed ON, not grazed; a bound on reading the level, not a feel knob",
+    ),
     ("present.BLINK_TICKS", "the hurt-blink length derived from that fixed engine beat"),
     ("playback.HELD_MS", "a safety clamp on a stretched hold, not a pace"),
     // Units and derived scales: one number, one owner; a second
@@ -431,7 +435,6 @@ static EXCEPTIONS: &[(&str, &str)] = &[
     ("menu/laws.CREDITS_ROWS", "the screens' row places — the engine's own layout on the plate"),
     ("menu/laws.CREDITS_CENTER_X", "the screens' row places — the engine's own layout on the plate"),
     ("menu/art.FONTS", "the map's letter sheet — the glyph grids themselves"),
-    ("items.HANGING_STATE", "the state name exactly as the level's records name it"),
     ("mechanics.FLOW_STATE", "the state name exactly as the level's records name it"),
     ("mechanics.HELD_STATE", "the state name exactly as the level's records name it"),
     ("mechanics.ROLL_STATE", "the state name exactly as the level's records name it"),
