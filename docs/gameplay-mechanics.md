@@ -338,9 +338,20 @@ window's opening row. Only a state that arms nothing is the engine's to shape, a
 
 The window's OPENING is held back to the row the animal's own art reaches on — `ObjectAnim.contact`, measured at bake time off the packed frames against the pose it stands in (FORMAT_VERSION 34).
 `ATC_ON` says when a blow MAY land; the art says where it lands, and for the rhinoceros those are not the same row; the opening moves only LATER, never earlier, never past `ATC_OFF` — a pull-back
-still touches what it bit. The louse arms rows 4…8 of eight, the sep 5…10 of twelve, the rhino 4…8 of nine; opened on the art, this level's four attacks are out from rows 6, 5, 5 and 4 (0.60, 0.50,
-0.50 and 0.40 s) — for three the record had it exactly right, the fourth was a row early. The rhino's horn comes DOWN through its rows, its tip at ground level in the lion's legs only at the row its
-art reaches furthest (`ObjectAnim.contact: 4`, in the row numbers the game plays with): its blow is spent from 0.40 s of its nine 400 ms rows, not 0.30 s — where the picture actually arrives.
+still touches what it bit. **THE PICTURE ANSWERS TWO QUESTIONS AND THE EARLIER ANSWER WINS** (2026-12-05, at ZARIA.02's snake: "check that snake attack is synced with animation and demage is taken
+when animation is extended as far as possible during the attack, same bahaviour like all mlee atackikng animals should have"). The field did not change and no number was added, so `FORMAT_VERSION`
+stays 39 — what changed is the measurement, and every bundle's `contact:` was re-run (44 lines across nine bundles, all of them `contact:`, no sheet byte moved). Two measures of the same rows:
+
+- **ITS REACH** — the ink a pose puts OUTSIDE the silhouette the animal stands in, measured sideways from where it stands. This is the strike itself: a snake's head, a bird's beak, a crocodile's jaw.
+- **ITS CHANGE** — how far the pose has moved from the pose it stands in. This is the one the first reading asked, and it is right about a lunge and wrong about the moment a limb is out.
+
+Each peaks somewhere inside the window; the EARLIER peak is the row the blow belongs on, because any later row is a pose already coming back. Asked by the change alone, ZARIA.02's snake answered row 6
+of its ten 400 ms rows — and its head stands out at x=−92 px on row 5 and is already back at −72 on row 6, so the bite landed as the head came IN. Asked by the reach, it answers row 5. Measured on
+ZARIA.02 with both signals, the level's seven attacks open on rows 5 (snake, bird, sep, louse), 6 (spider), 7 (crocodile) and 4 (rhino) — 0.50, 0.50, 0.50, 0.50, 0.60, 0.70 and 0.40 s into their
+rows; three of the seven moved a row earlier with this reading. The rhino's horn comes DOWN through its rows, its tip at ground level in the lion's legs only at the row its art reaches furthest
+(`ObjectAnim.contact: 4`, in the row numbers the game plays with): its blow is spent from 0.40 s of its nine 400 ms rows, not 0.30 s — where the picture actually arrives. Pinned by
+`the_row_its_reach_is_out_wins_over_the_row_its_body_moves_most` and `a_blow_belongs_to_the_row_its_art_reaches_on` in the cooker, and on the level's own art by
+`every_attack_of_the_census_level_names_the_row_its_art_reaches_on`; and the snake's bite is timed off its own bundle by `the_snake_of_zaria_02_bites_where_its_own_head_is_out`.
 
 ONE STARTED ATTACK, ONE BLOW ON THE LION: a window longer than the lion's own reaction can land the SAME attack on him twice; now every started attack is followed by at most one hit, a second only
 from a new gesture (`Creature::lion_bitten` / `note_lion_bite` — `hit_by_lion`'s per-swing budget, this way round). The aim is spent by REACHING him, not by hurting him (**ENGINE LAW**, the user,
@@ -349,15 +360,38 @@ from a new gesture (`Creature::lion_bitten` / `note_lion_bite` — `hit_by_lion`
 long `A_ATAK` answer him twice, a bite at the opening of his window and a second one a tenth of a second after it closed: no energy between them, but the reaction's art and its throw-back back on screen
 while he was still visibly blinking, which reads as an i-frame that does not hold. A touch-biter re-arms at its next contact (`open_touch_window`).
 
-THE IMMUNITY IS THE REACTION'S ROWS, WITH ONE FLOOR UNDER THEM. After a hit lands, no second reaches the body for exactly ONE window: the hurt reaction's rows, never shorter than
-`lion::HIT_GRACE_TICKS` (the property `hit_grace_ticks`, 90 steps = 0.75 s). The lion's immunity is the `A_DOSTAL` length his fight kit carries (`hit_from` counts the same `len_ticks` its art plays
-on); a struck animal gets the same law over its own reaction — its `A_DOSTAL` rows at the 4× feed — and while that window runs it answers nothing, bite included. **ENGINE LAW, and a measured one**
-(2026-12-02, the user again: "hitling lion during blinking(iframe) still invoke animation of getting hit and lion is pushable"): this level's own numbers do not agree with each other. The lion's
-`A_DOSTAL` is nine rows of 200 row-ms — 54 steps, 0.45 s — while the animals the same level ships for him hold 0.68 s (the bird, nine of 300), 0.70 s (the spider, seven of 400) and 1.10 s (the
-rhinoceros, eleven of 400). Every animal on the map was authored a longer immunity than the player, and a lion still blinking, hit and thrown again a tenth of a second later, read the whole mechanism as
-not working. The floor puts his window inside the band the level already gives its animals; where the rows are longer, the rows still rule, and the reaction's ART and its throw-back stay the authored
-length either way. The shipped game recorded a second gate — the contact verb's `[obj+0x102]=30`, 1.5 s at 50 ms an iteration — but never a visual for it; the readable data arms a number and shows
-nothing, so this engine binds the invisible window to the animation an eye can see, and the original's number stays noted, unspent.
+THE IMMUNITY A BLOW ARMS IS THE GRACE FLOOR, AND ONE LAW RUNS BOTH SIDES OF A HIT. After a blow lands, no second reaches the body for `lion::HIT_GRACE_TICKS` (the property
+`hit_grace_ticks`, 90 steps = 0.75 s) — the same window the lion's body keeps over his own reaction (`hit_from` counts the same `len_ticks` its art plays on). It used to be
+`max(the reaction's rows, the grace)`, and the rows half is what this engine dropped (2026-12-05, at ZARIA.02's boss: "fight with crocodile should be tuned, currently it is possible to spam
+machete attack and crocodile have no chance to answer by his attack and take damage"). ZARIA.02 names its boss a 23-row blade reaction (`[A_DOSTAL_MIECZEM]`, 4 600 source ms = 1.15 s of this
+engine's clock) and his machete swing runs 108 steps = 0.90 s, so under the rows reading the next blow was kept off the boss for LONGER than its own reel: a pressed key reached it only after the
+reel had finished by itself, and its 200 of authored life came down as a row of stunned flinches. **What a reaction's ROWS govern is its art and its hold** — `phase_seconds`, and `blinking()` reads
+that too — **not the immunity.** (2026-12-02, the user: "hitling lion during blinking(iframe) still invoke animation of getting hit and lion is pushable"): this level's own numbers do not agree with
+each other. The lion's `A_DOSTAL` is nine rows of 200 row-ms — 54 steps, 0.45 s — while the animals the same level ships for him hold 0.68 s (the bird, nine of 300), 0.70 s (the spider, seven of
+400) and 1.10 s (the rhinoceros, eleven of 400); every animal on the map was authored a longer immunity than the player. The floor is what answers that: it puts one window, the lion's own, on both
+sides of a hit. The shipped game recorded a second gate — the contact verb's `[obj+0x102]=30`, 1.5 s at 50 ms an iteration — but never a visual for it; the readable data arms a number and shows
+nothing, so this engine binds the invisible window to the number its own player's body already uses, and the original's number stays noted, unspent.
+
+THE GESTURE AN ANIMAL IS IN IS ITS OWN, AND SO IS THE REEL (2026-12-05, same report). The immunity is one clock; what a body is DOING is a different question, and `hit_by_lion` now asks it before it
+writes anything. Three answers, in the order the question falls out:
+
+- a blow on a body that stands: its life, and the reaction the record named for that kind of blow starts (`begin_reel`);
+- **a blow on a body that is already reeling: its life, and the reel runs its own rows to the end.** A reaction entered again from its first row is an animal that never stands up; ZARIA.02's boss
+  spent the whole of its fight flinching because its 1.15 s reel was restarted every 0.90 s. The rows a record wrote for a reaction are the animal's own time, whatever landed in between;
+- **a blow in the middle of the animal's own gesture: its life at once, the gesture runs to the end its record wrote, and the reaction it earned waits for it** (`pending_hit`, spent by
+  `run_attack_gesture`). The record's bite is the animal's answer and the player's blade does not take it away.
+
+The same law has its other half on the lion's side: `Creature::may_bite_now` replaces the bite loop's `phase != Alive || hurt_window > 0` gate, so an animal whose gesture was already under way when it
+was struck still puts that blow on him — the blink means nobody is home to START a bite, not that a begun one is cancelled. Measured on the level's own boss at the level's own pace — the machete's
+`[A_FIGHT]` chain, two blows per press (108 steps, its strike open from step 45; then 39 steps, open at step 21), key kept held: **six swings land, the boss begins four of its own gestures and every
+one of them arrives** (`landed=6 began=4 arrived=4 cut_by_death=0`, 6.6 s). Before this law the same run had it begin six gestures and arrive with one: each was cut about 11 steps into a 147-step
+state, which is exactly "no chance to answer by his attack". Its life and the lion's were the same before and after — the report asked for the boss to be ABLE to answer and to be HURT, not for a
+tougher boss. Pinned by `a_second_blow_on_a_reeling_boss_costs_it_life_and_leaves_its_reel_running`,
+`a_blow_in_the_middle_of_an_animal_s_own_bite_does_not_take_the_bite_away`, `a_struck_animal_s_immunity_is_the_grace_the_lion_keeps_too` and
+`the_crocodile_of_zaria_02_answers_a_fight_fought_at_the_levels_own_pace` (the last one derives its landing times from the lion's own rows, so a change to `[A_FIGHT]` moves the measurement with it).
+The record this overrides is named on the branch: most of the animals this repository has read key a reaction out of their own attack state — `KRAB.MOV`, `LICHA.MOV`, `WAZ.MOV` and the rest all write
+`A_ATAK … AC_ENEMY_ATC → A_DOSTAL` — and that literal reading is the one being overridden here, on the playability and consistency law. For the animal in front of us the record does not even ask for
+it: `CROCODIL.MOV` keys its reactions (`K_GEN3`, `K_GEN4`) to `[A_RUN]` alone and `[A_ATAK]` names no way out of itself at all.
 
 THE BLINK AND THE I-FRAME WINDOW ARE TWO NUMBERS. The body blinks — drawn every other 50 ms iteration of the original's engine clock — across the window and only that window. Where a reaction can play
 — ground, ladder, rope — the two are one count, the reaction's rows; on a ladder or rope the blink ends at the i-frame timeout. Where his body is held by an animation that plays no reaction, they
