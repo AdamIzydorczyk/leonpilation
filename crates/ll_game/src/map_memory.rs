@@ -1,7 +1,9 @@
-//! The map's MEMORY: the run's progress written down and read back,
-//! and the lives a chapter starts with because the chapter before it
-//! left them at its ending (asked 2026-12-02: "when i exit game and
-//! back to them if i choose zaria 2 i should start with 2 lives").
+//! The map's MEMORY: the run's progress written down and read back, and
+//! the lives and kept scepters a chapter starts with because the chapter
+//! before it left them at its ending (asked 2026-12-02: "when i exit game and
+//! back to them if i choose zaria 2 i should start with 2 lives"; the
+//! scepters joined the same rule on 2026-12-05, "bulawa should be passed to
+//! next levels").
 //! Only the game's own walk has a memory: a launch that opens with
 //! the frame reads it where its walk begins and writes it where the
 //! run's edges are; a `--script`/``--steps`/`--frames`/`--shot` run
@@ -19,7 +21,7 @@ use std::path::PathBuf;
 
 use crate::config::DEFAULT_SAVE;
 use crate::state::Game;
-use crate::{levels, menu};
+use crate::{levels, menu, world};
 
 impl Game {
     /// Where the map's memory stands: the path `--save` named, else
@@ -53,16 +55,23 @@ impl Game {
         self.progress = menu::Progress::read_from(&self.map_memory_path());
     }
 
-    /// The lives this chapter starts with, from what the chapter the
-    /// catalog lists BEFORE it left at its ending — one answer for the
-    /// map's arrow, the chain and a later process alike
-    /// (`menu::carry_for`). `None` is the level's own number: the
-    /// first chapter, a predecessor never finished, an unlisted
-    /// bundle, and every chapter while the unlock-all word stands.
-    pub(crate) fn carried_lives(&self, slug: &str) -> Option<u32> {
-        let catalog = levels::Catalog::load().ok()?;
+    /// What this chapter begins with, from what the chapter the catalog
+    /// lists BEFORE it left at its ending — the lives and the scepters
+    /// together, one answer for the map's arrow, the chain and a later
+    /// process alike (`menu::carry_for`, `menu::kept_for`). Both answers
+    /// are the same shape: no carried lives for the first chapter, a
+    /// predecessor never finished, an unlisted bundle, or ANY chapter
+    /// while the unlock-all word stands; no carried scepter for those
+    /// cases either.
+    pub(crate) fn carried_into(&self, slug: &str) -> world::Carry {
+        let Ok(catalog) = levels::Catalog::load() else {
+            return world::Carry::default();
+        };
         let slugs: Vec<String> = catalog.levels.iter().map(|l| l.slug.clone()).collect();
-        menu::carry_for(&slugs, &self.progress, slug, self.app.launch.unlock_all)
+        world::Carry {
+            lives: menu::carry_for(&slugs, &self.progress, slug, self.app.launch.unlock_all),
+            berlo: menu::kept_for(&slugs, &self.progress, slug, self.app.launch.unlock_all),
+        }
     }
 }
 
@@ -72,7 +81,7 @@ mod tests {
     use crate::flow::tests::zaria_01;
     use crate::menu;
     use crate::state::Game;
-    use crate::world::World;
+    use crate::world::{self, World};
     use clap::Parser;
     use ll_render::Renderer;
     use std::path::Path;
@@ -103,16 +112,21 @@ mod tests {
         game.framed_start = true;
         assert!(game.start_level(&zaria_01()), "the run stands on a level first");
         game.world.lives = 2;
+        game.world.berlo = 1;
         game.level_chain_on();
         let written = menu::Progress::read_from(&save);
         assert_eq!(written.wins(), &["zaria-01".to_string()], "the ending is the map's memory now");
         assert_eq!(written.left_at("zaria-01"), Some(2), "and the lives its ending left with it");
+        assert_eq!(written.kept_at("zaria-01"), Some(1), "and the chance it was holding");
         // A new process reads that memory where its own walk begins.
         let mut next = Game::empty(asked());
         next.framed_start = true;
         next.read_map_memory();
         assert_eq!(next.progress.left_at("zaria-01"), Some(2), "what the last process saved stands again");
-        assert_eq!(next.carried_lives("zaria-01"), None, "the FIRST chapter carries nothing, memory or no memory");
+        assert_eq!(next.progress.kept_at("zaria-01"), Some(1), "the chance with it");
+        let (nothing, both) = (world::Carry::default(), world::Carry { lives: Some(2), berlo: 1 });
+        assert_eq!(next.carried_into("zaria-01"), nothing, "the FIRST chapter carries nothing, memory or no memory");
+        assert_eq!(next.carried_into("zaria-02"), both, "the chapter after begins on both numbers the ending left");
         // The corner RESTART sets the written memory down as well.
         let mut back = Game::empty(asked());
         back.framed_start = true;
@@ -134,6 +148,10 @@ mod tests {
     /// map's memory of the chapter before second, the level's shipped
     /// count last. `menu::carry_for` is what decides the number and
     /// when it applies; this pins that the number reaches the world.
+    /// The chance the run held rides the same load (`Carry.berlo`, asked
+    /// 2026-12-05: "bulawa should be passed to next levels") — with no
+    /// word of its own to outrank it, since no level's records and no
+    /// launch word name a starting scepter.
     #[test]
     fn a_level_starts_on_the_lives_the_map_remembers() {
         let Ok(mut renderer) = pollster::block_on(Renderer::new()) else {
@@ -145,25 +163,28 @@ mod tests {
             &Args::parse_from(["ll-game", "--assets", bundle, "--mute"]),
             &Launch::default(),
             &mut renderer,
-            Some(2),
+            world::Carry { lives: Some(2), berlo: 1 },
         )
         .expect("the level loads offscreen");
         assert_eq!(carried.lives, 2, "the lives the chapter before left are what this one stands on");
+        assert_eq!(carried.berlo, 1, "and the chance it was holding is what this one holds");
         let asked = World::load(
             &Args::parse_from(["ll-game", "--assets", bundle, "--mute", "--lives", "1"]),
             &Launch::default(),
             &mut renderer,
-            Some(4),
+            world::Carry { lives: Some(4), berlo: 2 },
         )
         .expect("the scenario loads offscreen");
         assert_eq!(asked.lives, 1, "a number the command asked for outranks the memory");
+        assert_eq!(asked.berlo, 2, "and nothing outranks the chance, because no word names one");
         let plain = World::load(
             &Args::parse_from(["ll-game", "--assets", bundle, "--mute"]),
             &Launch::default(),
             &mut renderer,
-            None,
+            world::Carry::default(),
         )
         .expect("and with neither word the level's own count stands");
         assert_eq!(plain.lives, 5, "the shipped count is the level's own");
+        assert_eq!(plain.berlo, 0, "and a level begun with nothing carried holds no chance");
     }
 }

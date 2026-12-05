@@ -627,6 +627,16 @@ holds no lion has nowhere to stand up again, and its answer is the map, exactly 
 spawn, stands the lion elsewhere with his energy spent, wins a crown part and takes a fruit, and then asks for TAK: he is at the marked spot, on five lives, energy whole, the crown part and the taken
 fruit still as the run left them.
 
+THE COUNT IS THE RUN'S, AND IT GOES ON TO THE NEXT LEVEL (asked 2026-12-05, in the same breath: **"bulawa should be passed to next levels"**). The scepter count sits on `World::berlo` but its scope is
+a run, not a chapter: what a chapter's ending held is what the chapter after it begins with, by the same one rule the lives already followed (docs/roadmap/v0.2.md, "The lives CARRY") — the map's memory (`menu::Progress`)
+writes both numbers at the one ending edge (`level_chain_on`) and reads both back at the one level-beginning edge (`map_memory::carried_into`, into `world::Carry`), so the chain in this process and a
+later process off the map answer alike. `menu::kept_for` is the answer's other half, and unlike `menu::carry_for` it returns a plain number and not an option: no level's records and no launch word name
+a starting scepter — a chance is only ever something the lion picks up — so a chapter with no finished predecessor begins with none, and `world::apply_carry` is the one place a count enters a world.
+What the two numbers share does not stop at the shape: while the unlock-all word stands, no chapter hands anything on and no ending writes a number, so the values an earlier run kept stand untouched
+under the word and come back when it comes down. A picked-up scepter is therefore worth more than one chapter: the count adds up across the walk, and the levels' own `BERLO` placements stand again when
+their runs do. Pinned by `the_scepters_an_ending_left_start_the_next_chapter` (one shape, both numbers, and the two answering independently — an ending on no lives still hands the chance on),
+`the_unlock_all_word_carries_no_lives_and_keeps_the_saved_ones` and `the_maps_memory_returns_to_the_next_process`, which carries a real ZARIA.01 ending through a real file into what the next chapter
+begins on.
 
 ## Crowns and checkpoints — one turn, one spot, one law
 

@@ -336,18 +336,21 @@ pub(crate) struct World {
     /// extra chance: when the last life the interface counts is spent
     /// and this is not nil, the game stands its own green continuation
     /// ask — the screens bundle's `kontyn`, `czy grasz dalej?` — with
-    /// this number on it, and answers TAK with the level begun again at
-    /// its beginning on its start lives and one scepter spent (see
-    /// `level_screens::ScreenKind::Continue`, asked 2026-12-05:
+    /// this number on it, and answers TAK with the lion back at the
+    /// spot the level marked, on its start lives, one scepter spent (see
+    /// `flow::continue_the_run`, asked 2026-12-05:
     /// "berlo should be collectable, it give additional chance when
     /// lion lost all lifes, after that should appears green titles with
     /// continuation ask, amount of berlo and option yes or no … if
     /// player press yes should start level again with 5 lives and lost
-    /// berlo"). The count belongs to a RUN of one level: it survives
-    /// that level's continuation, and a level that begins afresh from
-    /// the map or the previous level's end starts with none — the same
-    /// scope as the level's own pickups, which stand again when its
-    /// run does.
+    /// berlo", and the same day at the picture: "after chose yes to
+    /// continue on use buawa lion should back to last checkpoint with 5
+    /// lives"). The count belongs to the RUN, not to one level: it
+    /// survives that level's continuation, and what a chapter's ending
+    /// held is what the next chapter begins with — asked the same day
+    /// as "bulawa should be passed to next levels". A level the run has
+    /// never played through another begins with none: only a finished
+    /// chapter hands its number on (`menu::kept_for`).
     pub(crate) berlo: u32,
     /// The game's properties as THIS level's run resolves them: the
     /// launch's base (code < global file), this level's section from
@@ -470,11 +473,12 @@ impl World {
     // put half of the level's records outside the one place that says
     // what a load is.
     #[allow(clippy::too_many_lines)]
-    /// `carry` is the map's memory of the chapter before this one: the
-    /// lives its ending left (`menu::carry_for`), or `None` when the
-    /// level's own number stands. `--lives` outranks it — a command's
+    /// `carry` is what the run brings with it into this level — the lives
+    /// its previous chapter left (`menu::carry_for`) and the scepters it
+    /// has kept (`menu::kept_for`), or `Carry::default()` when nothing is
+    /// brought. `--lives` outranks the lives it carries — a command's
     /// ask for one run is the stronger word.
-    pub(crate) fn load(args: &Args, launch: &Launch, renderer: &mut Renderer, carry: Option<u32>) -> Result<Self> {
+    pub(crate) fn load(args: &Args, launch: &Launch, renderer: &mut Renderer, carry: Carry) -> Result<Self> {
         let zoom = launch.zoom;
         let audio = &launch.audio;
         let mut wd = World::boot(args);
@@ -687,12 +691,10 @@ impl World {
         }
         wd.crowns = level_crowns(&level.manifest.objects);
         wd.checkpoint = spawn_point(args, &level);
-        // The count the interface shows at the level's start, in the
-        // order the words rank: the launch's test aid first (a scenario
-        // must be able to stand on its LAST life), then the map's
-        // memory of the chapter before this one, then the level's own
-        // number (`lives_at_start`).
-        wd.lives = lives_at_start(args, wd.tunables.start_lives, carry);
+        // What the level's run stands on: the count the interface shows
+        // at its start and the chance the run kept — one call, in the
+        // order the words rank (`apply_carry`).
+        apply_carry(&mut wd, args, carry);
         // The water, from the level's own records: the `DRECT` it places
         // over its pool, the two lion states that run there, and what the
         // exit state commands. A level that places no box has no dive.
@@ -1060,6 +1062,37 @@ fn read_throw(wd: &mut World, level: &LevelAssets) {
             air_rows,
             level.manifest.objects[r.src_index].kind,
         );
+    }
+}
+
+/// What a level load may inherit from the run that begins it. Two
+/// numbers, both the run's and neither the level's: the lives the
+/// chapter before left at its ending (`menu::carry_for`, asked
+/// 2026-12-02) and the scepters the run has kept (`menu::kept_for`,
+/// asked 2026-12-05: "bulawa should be passed to next levels"). One
+/// record, because both are read at the same edge — a chapter begin —
+/// from the same map memory, and `Default` says what a level begun with
+/// nothing carried holds: no carried lives (so the level's own number
+/// stands) and no scepter.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct Carry {
+    pub(crate) lives: Option<u32>,
+    pub(crate) berlo: u32,
+}
+
+/// The two numbers a run brings into a level, set into its world — the
+/// one place a count enters a world. The lives follow the order the words
+/// rank, which is `lives_at_start`'s to state. The chance the run kept
+/// stands above nothing: no level's records and no launch word name a
+/// starting scepter — a chance is only ever something the lion picks
+/// up — so what the chapter before held at its ending is the whole
+/// answer, and a level begun with nothing carried holds none (asked
+/// 2026-12-05: "bulawa should be passed to next levels").
+fn apply_carry(wd: &mut World, args: &Args, carry: Carry) {
+    wd.lives = lives_at_start(args, wd.tunables.start_lives, carry.lives);
+    wd.berlo = carry.berlo;
+    if carry.berlo > 0 {
+        log::info!("the run carries {} berlo into this level", carry.berlo);
     }
 }
 

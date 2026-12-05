@@ -101,7 +101,8 @@ pub use art::{
     PRESS_SHIFT, ValueArt, Values, WordArt, label,
 };
 pub use entries::{
-    Answer, Ask, CORNERS, Corner, Entry, Progress, Screen, answer, carry_for, invitation, move_cursor, stands, unlocked,
+    Answer, Ask, CORNERS, Corner, Entry, Progress, Screen, answer, carry_for, invitation, kept_for, move_cursor,
+    stands, unlocked,
 };
 pub use laws::{
     CREDITS_CENTER_X, CREDITS_LINES, CREDITS_ROWS, FALLBACK_ARROW_SPOTS, FALLBACK_WORD_SPOTS, OPTION_BAR_H,

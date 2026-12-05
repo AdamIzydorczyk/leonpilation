@@ -31,7 +31,7 @@ use crate::config::Launch;
 use crate::inputs::Script;
 use crate::state::{Game, MenuFrame, RunState, TitleShow};
 use crate::view::{frame_for, whole_level};
-use crate::world::World;
+use crate::world::{Carry, World};
 use crate::{App, films, levels, menu};
 
 impl Game {
@@ -84,7 +84,7 @@ impl Game {
             return Ok(());
         }
         let args = &app.args;
-        let world = World::load(args, &launch, renderer, None)?;
+        let world = World::load(args, &launch, renderer, Carry::default())?;
         self.app = app;
         self.script = script;
         self.world = world;
@@ -140,12 +140,17 @@ impl Game {
             // arrows to next levels"). And the lives the interface
             // counted here are what the NEXT chapter starts with
             // (asked the same day: "if i finish zaria 1 with 2 lives
-            // zaria 2 starts with 2 lives") — except while the
+            // zaria 2 starts with 2 lives"), as are the scepters the
+            // run held at this ending (asked 2026-12-05: "bulawa
+            // should be passed to next levels") — except while the
             // unlock-all word stands, which asks every chapter to
             // start at the shipped count and writes no carry, so what
             // the run saved before the word stands untouched.
-            let left = if self.app.launch.unlock_all { None } else { Some(self.world.lives) };
-            self.progress.win(&slug, left);
+            let (left, kept) = (
+                if self.app.launch.unlock_all { None } else { Some(self.world.lives) },
+                if self.app.launch.unlock_all { None } else { Some(self.world.berlo) },
+            );
+            self.progress.win(&slug, left, kept);
             self.keep_map_memory();
         }
         let next =
@@ -412,25 +417,15 @@ impl Game {
     pub(crate) fn start_level(&mut self, level: &levels::Level) -> bool {
         // What this chapter starts with, when the run's own map memory
         // says so: the lives the chapter before it left at its ending
-        // (`menu::carry_for`). The command's `--lives` still outranks
-        // it, and the unlock-all word asks for none of it.
-        let carry = self.carried_lives(&level.slug);
+        // (`menu::carry_for`) and the scepters it held then
+        // (`menu::kept_for`). The command's `--lives` still outranks
+        // the lives it carries, and the unlock-all word asks for none of
+        // it.
+        let carry = self.carried_into(&level.slug);
         self.open_level(level, carry)
     }
 
-    /// The one way a level is opened when the run keeps NOTHING from
-    /// before it: the chapter begins at its own starting lives — the
-    /// command's `--lives` still outranks that, and nothing else
-    /// decides (`world::lives_at_start`). Asked for by the game's own
-    /// continuation ask, whose answer TAK starts the level again
-    /// ("if player press yes should start level again with 5 lives and
-    /// lost berlo", 2026-12-05): a fresh chapter, never the lives the
-    /// chapter before it happened to leave.
-    pub(crate) fn start_level_fresh(&mut self, level: &levels::Level) -> bool {
-        self.open_level(level, None)
-    }
-
-    fn open_level(&mut self, level: &levels::Level, carry: Option<u32>) -> bool {
+    fn open_level(&mut self, level: &levels::Level, carry: Carry) -> bool {
         // The world's own cursor law: no map-drawn pointer here.
         if let Some(w) = &self.app.window {
             w.set_cursor_visible(true);
@@ -920,12 +915,13 @@ pub(crate) mod tests {
         // `--mute`: loading a level opens its sound bank like the
         // game does; a unit test has no business asking for a device.
         let args = Args::parse_from(["ll-game", "--assets", dir.to_str().unwrap(), "--mute"]);
-        let first = World::load(&args, &Launch::default(), &mut renderer, None).expect("the level loads offscreen");
+        let first = World::load(&args, &Launch::default(), &mut renderer, Default::default())
+            .expect("the level loads offscreen");
         assert!(first.level.is_some() && first.lion.is_some() && first.terrain.is_some());
         assert!(!first.creatures.is_empty(), "the level's animals come with it");
         let animals = first.creatures.len();
         drop(first);
-        let again = World::load(&args, &Launch::default(), &mut renderer, None)
+        let again = World::load(&args, &Launch::default(), &mut renderer, Default::default())
             .expect("a second load through the SAME renderer");
         assert_eq!(again.creatures.len(), animals, "one level reads the same every time");
         // And the renderer stands on, ready for the next picture.

@@ -1676,7 +1676,7 @@ mod tests {
         // reached_chapters_and_the_word_stands_all` pins. The way is
         // still a prefix: a chapter only the records carry stands no
         // arrow without the word.)
-        game.progress.win("zaria-01", Some(3));
+        game.progress.win("zaria-01", Some(3), Some(0));
         let won_a_run = map_arrows(&game, &paint);
         let listed = match &game.run {
             RunState::Menu(m) => m.entries.len(),

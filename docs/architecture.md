@@ -264,8 +264,11 @@ The seams that matter, as the code states them:
   ask the pointer holds, and the one value bundle (`option_values`)
   the drawing, the row's ask and `ANULUJ` all read. `map_memory.rs`
   is the map's MEMORY: the progress written at the run's edges and
-  read back at a new process's start, and the lives a chapter starts
-  on — the memory's shape itself stays `menu::Progress`.
+  read back at a new process's start, and the lives and kept scepters
+  a chapter starts on because the chapter before it left them —
+  `menu::carry_for` and `menu::kept_for` answer, one `world::Carry`
+  carries both into the load — and the memory's shape itself stays
+  `menu::Progress`.
 - `level_screens.rs` is the LEVEL's own screens — the pause plate, the
   back-to-menu ask, the help board — stood up from that bundle's
   `manifest.screens` with the frame-local placement law, and answered
