@@ -1997,6 +1997,46 @@ fn the_two_rhinos_of_the_two_levels_are_driven_by_one_law() {
     }
 }
 
+/// A TURN AT THE END OF THE STRIP IS A TURN, NOT A STOP (the user,
+/// 2026-12-05, at the ZARIA.02 parrot: "parrot when rotating left and
+/// right stuck for moment"). The parrot's own `A_RUN` is `BY_X
+/// F=120 T=40 G=0,0`: its wings are fed by distance travelled, so a body
+/// whose speed goes through zero draws a bird hanging in the air. Read
+/// literally, the walk law braked the animal from its full 40 px/s back
+/// through zero at every bound: 0.33 s of a stall, ~0.2 s of it below
+/// half speed, at each end of its strip — the moment that was reported.
+/// No record brakes a patrol: `F=` is the locomotion that starts a body
+/// from its rest, and `bounds=` is the end of a walk, not an order to
+/// stop. So an intent that points the other way mirrors the speed and the
+/// authored `F=` governs from there — and the same law covers every
+/// walker that turns, the rhino's 0.22 s of hang included. Pinned as the
+/// speed law it is: once the animal is at speed, no tick of its patrol —
+/// including the tick it turns on — is below half its authored `T=`.
+#[test]
+fn a_patrol_turn_never_brakes_the_body_through_zero() {
+    let m = zaria02();
+    let world_h = m.level.world_size.h as f32;
+    let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
+    let mut c = built_animal(&m, "PARROT");
+    let lion = (world_h * 30.0, world_h * 30.0); // nowhere near it: this is its patrol
+    let mut settled = false;
+    let (mut slow, mut turns) = (0, 0);
+    let mut prev_dir = c.dir;
+    for _ in 0..1_800 {
+        c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
+        if c.dir != 0.0 && prev_dir != 0.0 && c.dir != prev_dir {
+            turns += 1;
+        }
+        prev_dir = c.dir;
+        settled |= c.vx.abs() >= c.cap - 0.01;
+        if settled && c.phase == Phase::Alive && !c.attacking && c.dir != 0.0 && c.vx.abs() < c.cap * 0.5 {
+            slow += 1;
+        }
+    }
+    assert!(turns >= 2, "the run turned at both ends of the authored strip: {turns}");
+    assert_eq!(slow, 0, "{slow} ticks of a patrolling bird below half its authored speed");
+}
+
 /// The picture authored inside an animal's own record is that animal's
 /// — the rhino's armour. Read as a placement of its own, its numbers
 /// put it at the world corner (20,29), 1700 px from the animal it

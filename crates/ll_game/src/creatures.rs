@@ -1420,6 +1420,24 @@ impl Creature {
         }
         // Authored acceleration toward the capped intent speed.
         let prev_x = self.x;
+        // A REVERSAL IS A REVERSAL, NOT A BRAKE (the user, 2026-12-05,
+        // at the ZARIA.02 parrot: "parrot when rotating left and right
+        // stuck for moment"). The bounds rule above flips the intent;
+        // `approach` then spent the animal's whole speed going back
+        // through zero — at the parrot's `F=120 T=40` that is 0.33 s of
+        // near-zero travel at each end of its strip, and because a
+        // flying `A_RUN` is a BY_X state its wings are fed by distance
+        // travelled, the picture holds still with the body: the stall
+        // that was reported. No record brakes a patrol: `F=` is what
+        // starts a body from its rest, and the flip at `bounds=` is the
+        // walk, not a stop. So an intent that points the other way than
+        // the body is going mirrors the speed instead of braking it, and
+        // the authored `F=` still governs from there. One rule for every
+        // walker and flyer that turns — the rhino at `F=180` gets the
+        // same 0.22 s of hang removed.
+        if dir != 0.0 && dir * self.vx < 0.0 {
+            self.vx = -self.vx;
+        }
         self.vx = approach(self.vx, dir * self.cap, self.accel * dt);
         self.x = (self.x + self.vx * dt).clamp(self.bounds.0, self.bounds.1);
         self.moved += (self.x - prev_x).abs();
