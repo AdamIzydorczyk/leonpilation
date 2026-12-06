@@ -406,32 +406,32 @@ impl Game {
     /// pointer's ask becomes the cursor: ONE selection, whether the
     /// keys walked to it or the pointer stood on it. It is taken on
     /// MOVING onto an ask; a resting pointer never overrules a key.
-    fn pointer_ask(m: &mut MenuFrame, paint: Option<&MenuPaint>, standing: &[usize]) {
-        let held = match (m.pointer, paint) {
+    fn pointer_ask(frame: &mut MenuFrame, paint: Option<&MenuPaint>, standing: &[usize]) {
+        let held = match (frame.pointer, paint) {
             (Some(pt), Some(paint)) => Self::word_over(pt, paint)
                 .map(menu::Ask::Corner)
                 .or_else(|| Self::arrow_over(pt, paint, standing).map(menu::Ask::Arrow)),
             _ => None,
         };
         if held.is_some() {
-            m.asked = true;
+            frame.asked = true;
         }
-        if held != m.held_ask {
+        if held != frame.held_ask {
             match held {
                 Some(menu::Ask::Corner(j)) => {
-                    m.corners = true;
-                    m.cursor = j;
+                    frame.corners = true;
+                    frame.cursor = j;
                 }
                 Some(menu::Ask::Arrow(k)) => {
-                    m.corners = false;
-                    m.cursor = k;
+                    frame.corners = false;
+                    frame.cursor = k;
                 }
                 // A screen row is no ask on the map: the map never
                 // holds one, and it moves nothing.
                 Some(menu::Ask::Item(_)) => {}
                 None => {}
             }
-            m.held_ask = held;
+            frame.held_ask = held;
         }
     }
 
@@ -554,10 +554,10 @@ impl Game {
     /// variant — or the sheet's label at the fallback place where the
     /// record is not — and in the EMPHASIZED variant while the
     /// selection stands on it, keys or pointer alike.
-    fn draw_words(sprites: &mut Vec<Sprite>, paint: Option<&MenuPaint>, band: &Band, m: &MenuFrame) {
+    fn draw_words(sprites: &mut Vec<Sprite>, paint: Option<&MenuPaint>, band: &Band, frame: &MenuFrame) {
         let Some(paint) = paint else { return };
         for (j, w) in paint.words.iter().enumerate() {
-            let chosen = m.corners && m.cursor % menu::CORNERS.len() == j;
+            let chosen = frame.corners && frame.cursor % menu::CORNERS.len() == j;
             let word = if chosen { w.emphasis.as_ref().or(w.plain.as_ref()) } else { w.plain.as_ref() };
             match word {
                 Some(p) => place(sprites, p, band, [0, 0]),
@@ -569,7 +569,7 @@ impl Game {
                 // menu-structure step of docs/roadmap/v0.2.md, "Owed
                 // work, carried in on 2026-12-03").
                 None => {
-                    if !chosen || m.held.rem_euclid(1.0) < 0.5 {
+                    if !chosen || frame.held.rem_euclid(1.0) < 0.5 {
                         place_label(sprites, &w.label, band, menu::FALLBACK_WORD_SPOTS[j], false);
                     }
                 }
@@ -692,8 +692,8 @@ impl Game {
     /// that closes the screen again. Same taking law as the map's
     /// (`pointer_ask`): taken on moving onto it; a resting pointer
     /// never overrules the keys.
-    fn pointer_screen(m: &mut MenuFrame, paint: Option<&MenuPaint>, screen: menu::Screen) {
-        let held = match (m.pointer, paint) {
+    fn pointer_screen(frame: &mut MenuFrame, paint: Option<&MenuPaint>, screen: menu::Screen) {
+        let held = match (frame.pointer, paint) {
             (Some(pt), Some(paint)) => Self::word_over(pt, paint)
                 .filter(|j| menu::CORNERS[*j].screen() == Some(screen))
                 .map(menu::Ask::Corner)
@@ -701,16 +701,16 @@ impl Game {
             _ => None,
         };
         if held.is_some() {
-            m.asked = true;
+            frame.asked = true;
         }
-        if held != m.held_ask {
+        if held != frame.held_ask {
             if let Some(h) = held {
-                m.cursor = match h {
+                frame.cursor = match h {
                     menu::Ask::Corner(j) | menu::Ask::Item(j) => j,
-                    menu::Ask::Arrow(_) => m.cursor,
+                    menu::Ask::Arrow(_) => frame.cursor,
                 };
             }
-            m.held_ask = held;
+            frame.held_ask = held;
         }
     }
 
@@ -984,8 +984,8 @@ impl Game {
     /// subset of this (`menu::stands`: the run's reached prefix, or all
     /// of it under the unlock-all word); with no window only the
     /// catalog's count is there to carry.
-    fn map_carried(paint: Option<&MenuPaint>, m: &MenuFrame) -> usize {
-        paint.map(|p| p.arrows.len()).unwrap_or(0).max(m.entries.len())
+    fn map_carried(paint: Option<&MenuPaint>, frame: &MenuFrame) -> usize {
+        paint.map(|p| p.arrows.len()).unwrap_or(0).max(frame.entries.len())
     }
 
     /// Which chapters stand on the map right now — the one answer the
