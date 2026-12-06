@@ -10,6 +10,37 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — the balloon ride is read whole, as one chain of signals
+
+The RAN.01 census answer 5 drew the ride from `LEW.MOV` and said
+the ride "is the existing key map and the state pipeline — no gait
+is invented". The states and their `F`/`T`/`G` arrived with the two
+cook carries (format 42/43); what was missing was the chain that
+makes them a ride. DECIDED: `lion::load_balloon_ride` follows it at
+load — stand answers `K_GEN1` with the wear state; the wear answers
+`K_GEN1`/`K_GEN2` with two distinct walks whose own records name
+themselves `_L`/`_R` (the side-pairing the engine raises, and the
+names agree); each walk's `K_GEN3`/`AC_BREAK_NEXT` hand-offs — the
+`_L` one through the one-row `A_GO_BALON1` arrival, so the two
+boardings differ by exactly the row the record differs them by —
+lead to ONE state answering the four control keys and the landing
+word; the flight's `K_GEN2` leads to the landing, which answers
+`K_GEN2` again with the way off; and the way off hands
+`AC_BREAK_NEXT` back to the stand that opened it. Half a chain is
+no chain: any broken link refuses the whole. The mount is the
+`lions_own` placement of the balloon class — RAN's `BAL_RAN` at
+(14520,210) — never a shape match: a backdrop's still balloon
+answers the shape and is not his.
+
+Pinned by `lion::tests::the_balloon_ride_is_read_from_the_chain_of_-
+his_own_states` (RAN read whole; a ZARIA-shaped answer says nothing;
+one broken link refuses) and `lion::tests::only_rans_lion_authors_-
+a_balloon_ride` — the census as a test: over every bundle in
+`assets_cooked`, ran-01 is the only closed chain and the only owned
+balloon. Read, not run: loads byte-unchanged, the goldens and
+recipes green; what runs the chain is dated with the entry that
+lands it.
+
 ## 2026-12-06 — a walk is the pair the direction keys write
 
 The RAN.01 load note (`playback::a_timeline_with_no_rows_holds_at_-

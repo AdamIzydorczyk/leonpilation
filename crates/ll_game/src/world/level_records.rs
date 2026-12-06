@@ -29,9 +29,9 @@ use crate::items::{self};
 use crate::kind_of;
 use crate::level_build::{
     actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
-    palm_platforms, split_in_the_water, the_air_the_level_authors, throw_state_ticks,
+    palm_platforms, split_in_the_water, the_air_the_level_authors, the_mount_he_owns, throw_state_ticks,
 };
-use crate::lion::PHYS_DT;
+use crate::lion::{PHYS_DT, load_balloon_ride};
 use crate::mechanics::{Boulder, Supply};
 use crate::playback::{find_timeline, look_timeline, walked_and_standing};
 use crate::present::sheet_frame;
@@ -107,6 +107,37 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
     // `POCISK` body they throw. Read in one place, because the
     // second is the first's ask taken off the ground.
     read_throw(world, level);
+    // The balloon ride his own states author, and the balloon his own
+    // descriptor placed (the RAN.01 census answer 5). The chain is
+    // read whole or not at all — `load_balloon_ride` follows it to
+    // the flight, to the landing, and back to the stand that opened
+    // it, and asks nothing of a level whose lion writes no such
+    // thing. Measured over all thirteen bundles: RAN.01 is the only
+    // lion whose states close the chain, and `lewran.des` is the only
+    // lion record that placed a balloon.
+    world.balloon_ride = load_balloon_ride(&level.manifest.animations);
+    if let Some(ride) = &world.balloon_ride {
+        log::info!(
+            "the lion's balloon ride is read from his states: {} wears the turned crown, {} walks to \
+             the balloon and {} inflates it, {} is the ride, {} and {} land him",
+            ride.wear.state,
+            ride.walk_left.state,
+            ride.board_from_right.last().map_or_else(|| "the ride itself".to_owned(), |board| board.state.clone()),
+            ride.fly.state,
+            ride.land.state,
+            ride.set_down.state,
+        );
+    }
+    world.balloon_mount = the_mount_he_owns(&level.manifest);
+    if let Some(mount) = world.balloon_mount {
+        let balloon = &level.manifest.objects[mount];
+        log::info!(
+            "the lion's own balloon: {} at ({},{}) — his chain walks to it",
+            balloon.kind,
+            balloon.pos.left,
+            balloon.pos.top
+        );
+    }
 }
 
 /// The tools the level gives its own key: the place for the pickaxe, from

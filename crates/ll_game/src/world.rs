@@ -98,6 +98,18 @@ pub(crate) struct World {
     /// down the sit and 60→190 back up the stand), and the user asked
     /// it plain (2026-11-30). `None` between waits.
     pub(crate) walkman_song: Option<u32>,
+    /// The balloon ride this level's lion states author between them —
+    /// present only when the whole chain is, closed back to the pose
+    /// that opened it (`lion::load_balloon_ride`; the RAN.01 census
+    /// answer 5). A level whose lion writes no such chain runs no
+    /// ride, and the engine invents none.
+    pub(crate) balloon_ride: Option<lion::BalloonRide>,
+    /// The balloon the level's LION descriptor placed (`BAL_RAN` at
+    /// (14520,210) on RAN.01): the object his chain walks to, marked
+    /// at the cook so shape never decides it (`level_build::
+    /// the_mount_he_owns`). `None` for every lion whose record placed
+    /// nothing — which is every lion but RAN's.
+    pub(crate) balloon_mount: Option<usize>,
     /// How long he has stood still doing nothing, and the length of one
     /// pass of `[A_DRAP]`'s own rows — the wait `AC_TIME` ends. The level
     /// states the number — `[A_DRAP]`'s row list, whose sum
@@ -382,6 +394,8 @@ impl World {
             walkman_ask: None,
             walkman_asked: false,
             walkman_song: None,
+            balloon_ride: None,
+            balloon_mount: None,
             standing_for: 0.0,
             standing_cycle: 0.0,
             pry_timeline: None,

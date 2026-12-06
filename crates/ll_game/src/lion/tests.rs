@@ -725,6 +725,7 @@ fn the_level_walls_stop_the_walk_at_their_faces_and_are_crossed_above() {
 }
 use super::*;
 use crate::combat::load_fight;
+use crate::level_build;
 use crate::playback::{self, look_timeline};
 use crate::rows::{self, Tempo};
 use ll_cook::manifest::Manifest;
@@ -1004,6 +1005,125 @@ fn playback_is_frame_rate_independent() {
 
 fn timeline() -> Vec<(usize, u32)> {
     vec![(9, 6), (10, 6), (11, 6), (12, 6)]
+}
+
+/// A lion state of RAN's shape: one row, named, answering the words
+/// given — the chain of bare signals `load_balloon_ride` follows,
+/// without his art.
+fn ride_state(name: &str, answers: &[(&str, &str)]) -> StateTimeline {
+    StateTimeline {
+        state: name.into(),
+        sheet: "uj09".into(),
+        timeline: vec![(0, 400)],
+        art: Vec::new(),
+        commands: Vec::new(),
+        moves: Vec::new(),
+        loops: Vec::new(),
+        transitions: answers
+            .iter()
+            .map(|(to, word)| (to.to_string(), Some("1".to_string()), word.to_string()))
+            .collect(),
+        atc: Vec::new(),
+        sound: None,
+        time: None,
+        physics: None,
+        pull: Vec::new(),
+    }
+}
+
+/// RAN.01's states, in the shape his `LEW.MOV` writes them (the
+/// census answer 5): `A_STAY → A_MA_KORONE → A_GO_TO_BALON_L/R →
+/// [A_GO_BALON1 →] A_GO_BALON → A_FLY_WUL → A_START_LAD1 → A_LADOW
+/// → A_STAY`, the flight answering the four control keys and the
+/// landing word. The read accepts it whole — including the asymmetric
+/// boarding, the `_L` walk arriving through one more row than the
+/// `_R` one — and refuses it by one broken link.
+#[test]
+fn the_balloon_ride_is_read_from_the_chain_of_his_own_states() {
+    let ran = || {
+        vec![
+            ride_state("A_STAY", &[("A_WALK_FWD", "K_FWD"), ("A_MA_KORONE", "K_GEN1")]),
+            ride_state("A_WALK_FWD", &[("A_STAY", "!K_FWD")]),
+            ride_state("A_MA_KORONE", &[("A_GO_TO_BALON_L", "K_GEN1"), ("A_GO_TO_BALON_R", "K_GEN2")]),
+            ride_state("A_GO_TO_BALON_L", &[("A_GO_BALON1", "K_GEN3")]),
+            ride_state("A_GO_TO_BALON_R", &[("A_GO_BALON", "K_GEN3")]),
+            ride_state("A_GO_BALON1", &[("A_GO_BALON", "AC_BREAK_NEXT")]),
+            ride_state("A_GO_BALON", &[("A_FLY_WUL", "AC_BREAK_NEXT")]),
+            ride_state(
+                "A_FLY_WUL",
+                &[
+                    ("A_DOWN_WUL", "K_DOWN"),
+                    ("A_UP_WUL", "K_UP"),
+                    ("A_RIGHT_WUL", "K_FWD"),
+                    ("A_LEFT_WUL", "K_BKWD"),
+                    ("A_START_LAD1", "K_GEN2"),
+                ],
+            ),
+            ride_state("A_UP_WUL", &[("A_FLY_WUL", "!K_UP")]),
+            ride_state("A_DOWN_WUL", &[("A_FLY_WUL", "!K_DOWN")]),
+            ride_state("A_LEFT_WUL", &[("A_FLY_WUL", "!K_BKWD")]),
+            ride_state("A_RIGHT_WUL", &[("A_FLY_WUL", "!K_FWD")]),
+            ride_state("A_START_LAD1", &[("A_LADOW", "K_GEN2")]),
+            ride_state("A_LADOW", &[("A_STAY", "AC_BREAK_NEXT")]),
+        ]
+    };
+    let ride = load_balloon_ride(&ran()).expect("RAN's chain is read whole");
+    assert_eq!(ride.stand.state, "A_STAY", "the chain closes on the pose that opened it");
+    assert_eq!(ride.wear.state, "A_MA_KORONE", "the crown he wears calls the balloon");
+    assert_eq!(ride.walk_left.state, "A_GO_TO_BALON_L", "the `_L` answer walks left");
+    assert_eq!(ride.walk_right.state, "A_GO_TO_BALON_R", "the `_R` answer walks right");
+    assert_eq!(
+        ride.board_from_left.iter().map(|tl| tl.state.as_str()).collect::<Vec<_>>(),
+        ["A_GO_BALON1", "A_GO_BALON"],
+        "the left walk arrives through the one-row hitch the record writes"
+    );
+    assert_eq!(ride.board_from_right.len(), 1, "the right walk walks straight into the inflation");
+    assert_eq!(ride.fly.state, "A_FLY_WUL", "one shared flight");
+    // ZARIA's lion answers the meet signal from his fight states only
+    // (`A_FIGHT_DOWN(1)=K_GEN1` toward his idle) — a chain that never
+    // opens a balloon, and the read says nothing.
+    let zaria = vec![
+        ride_state("A_DRAP", &[("A_WALK", "K_FWD"), ("A_TO_BOR", "AC_TIME")]),
+        ride_state("A_WALK", &[("A_TURN", "K_BKWD")]),
+        ride_state("A_TURN", &[("A_DRAP", "AC_BREAK_NEXT")]),
+        ride_state("A_FIGHT_DOWN", &[("A_DRAP", "K_GEN1")]),
+        ride_state("A_TO_BOR", &[("A_BORRING", "AC_BREAK_NEXT")]),
+        ride_state("A_BORRING", &[("A_TO_BOR", "AC_BREAK_NEXT")]),
+    ];
+    assert!(load_balloon_ride(&zaria).is_none(), "a lion with no balloon chain runs no ride");
+    // One broken link is no chain: with the landing's second answer
+    // gone, nothing set him down, and the read refuses the whole.
+    let mut broken = ran();
+    for state in &mut broken {
+        if state.state == "A_START_LAD1" {
+            state.transitions.clear();
+        }
+    }
+    assert!(load_balloon_ride(&broken).is_none(), "an open chain is not a ride");
+}
+
+/// The census, as a pin: over every bundle this repository carries,
+/// RAN.01 is the ONLY lion whose states close the balloon chain, and
+/// RAN.01 is the only lion record that placed a balloon. (Measured
+/// 2026-12-06; the roadmap's honest counts rest on this.)
+#[test]
+fn only_rans_lion_authors_a_balloon_ride() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked");
+    let mut with_ride = Vec::new();
+    let mut with_mount = Vec::new();
+    for entry in std::fs::read_dir(&root).expect("the cooked tree is carried here") {
+        let dir = entry.expect("a bundle directory").path();
+        let Ok(text) = std::fs::read_to_string(dir.join("manifest.ron")) else { continue };
+        let manifest: Manifest = ron::from_str(&text).expect("manifest.ron parses");
+        if load_balloon_ride(&manifest.animations).is_some() {
+            with_ride.push(dir.file_name().expect("a bundle name").to_string_lossy().into_owned());
+        }
+        if level_build::the_mount_he_owns(&manifest).is_some() {
+            with_mount.push(dir.file_name().expect("a bundle name").to_string_lossy().into_owned());
+        }
+    }
+    assert_eq!(with_ride, ["ran-01"], "RAN.01's states are the only closed chain");
+    assert_eq!(with_mount, ["ran-01"], "and RAN.01's lion record the only balloon he placed");
 }
 
 fn walk() -> StateTimeline {

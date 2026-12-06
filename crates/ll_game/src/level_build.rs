@@ -74,6 +74,25 @@ pub(crate) fn the_air_the_level_authors(manifest: &Manifest) -> Option<[i32; 2]>
     Some([left, right])
 }
 
+/// The balloon the level's LION descriptor placed — the placement
+/// whose `lions_own` word the cook wrote from the fourth `lew=` field,
+/// of the balloon CLASS: the kind word is `BAL` or that level's
+/// variant of it (`BAL_RAN`, RAN.01's own mount at (14520,210) —
+/// the same class-with-suffix reading the census gives every other
+/// kind, and KARA's `KBOMBA` is no balloon). His chain walks to THIS
+/// one; a backdrop's still balloon answers the same shape and is not
+/// his, which is why the cook marked the line and not the engine
+/// (the RAN.01 census answer 5, 2026-12-06). A lion whose record
+/// placed nothing has no mount.
+pub(crate) fn the_mount_he_owns(manifest: &Manifest) -> Option<usize> {
+    manifest
+        .objects
+        .iter()
+        .enumerate()
+        .find(|(_, object)| object.lions_own && object.kind.to_uppercase().starts_with("BAL"))
+        .map(|(index, _)| index)
+}
+
 pub(crate) fn owner_of(object: &PlacedObject, air: Option<[i32; 2]>) -> Owner {
     if creatures::is_actor(object, air) {
         Owner::Actor

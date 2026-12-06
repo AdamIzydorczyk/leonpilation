@@ -768,6 +768,138 @@ enum Walkman {
     Ending(i64),
 }
 
+/// The balloon ride a level's lion states author between them, read
+/// whole at load or not at all — RAN.01 writes it end to end and the
+/// engine runs it as written, inventing no gait and no step of its
+/// own (the RAN.01 census answer 5, 2026-12-06). Every number the
+/// ride runs by — the walk's `G=400,0`, the flight's `T=90,90
+/// G=0,0`, each steer's `F=1000` thrust and per-axis cap, the
+/// landing's `G=0,200` — is already carried on these timelines, in
+/// `StateTimeline::physics`; the ride reads it from there.
+#[derive(Clone, Debug)]
+pub struct BalloonRide {
+    /// The ground pose that answers the meet signal — and the pose
+    /// the ride ends back at, the chain closing on the state that
+    /// opened it.
+    pub stand: StateTimeline,
+    /// `[A_MA_KORONE]`: he wears the crown that was turned, and the
+    /// balloon chain opens from inside it.
+    pub wear: StateTimeline,
+    /// The walks to his balloon, left and right: the wear state
+    /// answers `K_GEN1` with one and `K_GEN2` with the other, and
+    /// the records name them `_L` and `_R` (`A_GO_TO_BALON_L/_R`) —
+    /// the engine asks the side of the balloon his own record placed
+    /// and raises the matching word, and the names agree with the
+    /// pairing.
+    pub walk_left: StateTimeline,
+    pub walk_right: StateTimeline,
+    /// The boarding states between a walk and the flight, in the
+    /// order the hand-offs write: `A_GO_TO_BALON_L(1)=K_GEN3 →
+    /// A_GO_BALON1 → A_GO_BALON(1)=AC_BREAK_NEXT →` the flight. The
+    /// two walks may reach it by different lengths (the `_L` walk
+    /// plays one more arrival row than the `_R` one) but both must
+    /// arrive at the SAME flight state, or the read refuses the chain.
+    pub board_from_left: Vec<StateTimeline>,
+    pub board_from_right: Vec<StateTimeline>,
+    /// `[A_FLY_WUL]` — the ride: `G=0,0`, `T=90,90`, steered by the
+    /// four control keys, left by the landing word alone.
+    pub fly: StateTimeline,
+    pub steer_up: StateTimeline,
+    pub steer_down: StateTimeline,
+    pub steer_left: StateTimeline,
+    pub steer_right: StateTimeline,
+    /// `[A_START_LAD1]`: the descent the landing word (`K_GEN2` —
+    /// what a popped balloon's own `A_DEAD` raises from its row 6)
+    /// asks for, `G=0,200`; and `[A_LADOW]`, whose rows end
+    /// `unlock,ldir`, set him down and hand him back to the stand.
+    pub land: StateTimeline,
+    pub set_down: StateTimeline,
+}
+
+/// The ride the lion's own states author, followed as ONE chain of
+/// bare signals and accepted only whole, back to the stand that
+/// opened it: the stand answers `K_GEN1` with a wear state; the wear
+/// answers `K_GEN1`/`K_GEN2` with two distinct walks; each walk
+/// answers `K_GEN3` and its `AC_BREAK_NEXT` hand-offs lead to one
+/// shared state that answers `K_UP`, `K_DOWN`, `K_FWD`, `K_BKWD` and
+/// `K_GEN2` — the flight; the flight's `K_GEN2` leads to a landing
+/// that answers `K_GEN2` again with the way off, and that hands
+/// `AC_BREAK_NEXT` back to the stand (RAN.01 census answer 5, read
+/// verbatim from `LEW.MOV`'s thirty states: `A_STAY → A_MA_KORONE →
+/// A_GO_TO_BALON_L/R → [A_GO_BALON1 →] A_GO_BALON → A_FLY_WUL →
+/// A_START_LAD1 → A_LADOW → A_STAY`). Measured over all thirteen
+/// bundles: RAN.01 is the only lion whose states close this chain.
+pub(crate) fn load_balloon_ride(anims: &[StateTimeline]) -> Option<BalloonRide> {
+    fn answered<'a>(anims: &'a [StateTimeline], from: &StateTimeline, word: &str) -> Option<&'a StateTimeline> {
+        let next =
+            from.transitions.iter().find(|(_, _, condition)| condition == word).map(|(target, ..)| target.clone())?;
+        anims.iter().find(|state| state.state == next)
+    }
+    fn is_flight(anims: &[StateTimeline], state: &StateTimeline) -> bool {
+        ["K_UP", "K_DOWN", "K_FWD", "K_BKWD", "K_GEN2"].iter().all(|word| answered(anims, state, word).is_some())
+    }
+    fn boarding<'a>(
+        anims: &'a [StateTimeline],
+        walk: &StateTimeline,
+    ) -> Option<(Vec<&'a StateTimeline>, &'a StateTimeline)> {
+        let mut chain = vec![answered(anims, walk, "K_GEN3")?];
+        for _ in 0..4 {
+            let next = answered(anims, chain.last().unwrap(), "AC_BREAK_NEXT")?;
+            if is_flight(anims, next) {
+                return Some((chain, next));
+            }
+            chain.push(next);
+        }
+        None
+    }
+    for stand in anims {
+        let Some(wear) = answered(anims, stand, "K_GEN1") else { continue };
+        let (Some(walk_left), Some(walk_right)) = (answered(anims, wear, "K_GEN1"), answered(anims, wear, "K_GEN2"))
+        else {
+            continue;
+        };
+        if walk_left.state == walk_right.state {
+            continue;
+        }
+        let (Some((left_board, fly)), Some((right_board, fly_right))) =
+            (boarding(anims, walk_left), boarding(anims, walk_right))
+        else {
+            continue;
+        };
+        if !std::ptr::eq(fly, fly_right) {
+            continue; // the two walks must reach the ONE flight state
+        }
+        let (Some(steer_up), Some(steer_down), Some(steer_left), Some(steer_right)) = (
+            answered(anims, fly, "K_UP"),
+            answered(anims, fly, "K_DOWN"),
+            answered(anims, fly, "K_FWD"),
+            answered(anims, fly, "K_BKWD"),
+        ) else {
+            continue;
+        };
+        let Some(land) = answered(anims, fly, "K_GEN2") else { continue };
+        let Some(set_down) = answered(anims, land, "K_GEN2") else { continue };
+        if answered(anims, set_down, "AC_BREAK_NEXT").is_some_and(|back| back.state == stand.state) {
+            return Some(BalloonRide {
+                stand: stand.clone(),
+                wear: wear.clone(),
+                walk_left: walk_left.clone(),
+                walk_right: walk_right.clone(),
+                board_from_left: left_board.into_iter().cloned().collect(),
+                board_from_right: right_board.into_iter().cloned().collect(),
+                fly: fly.clone(),
+                steer_up: steer_up.clone(),
+                steer_down: steer_down.clone(),
+                steer_left: steer_left.clone(),
+                steer_right: steer_right.clone(),
+                land: land.clone(),
+                set_down: set_down.clone(),
+            });
+        }
+    }
+    None
+}
+
 /// Which of the lion's authored attack poses a fight runs as.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FightVariant {
