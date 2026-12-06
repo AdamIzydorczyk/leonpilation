@@ -901,7 +901,7 @@ pub struct Water {
     /// ground reaches from that point.
     pub exit_pos: Option<(f32, f32)>,
     pub exit_left: bool,
-    /// Extra boxes on the same water, as `[x1,y1,x2,y2]` with `y1<y2`.
+    /// Extra boxes on the same water, as `[left,top,right,bottom]` with `top < bottom`.
     ///
     /// ENGINE READING. ZARIA.01 puts a body of water at three heads and
     /// lets it fall: the three `wodospad` columns, from their crests at
@@ -937,13 +937,13 @@ const COLUMN_CARRY_PX_PER_S: f32 = crate::mechanics::COLUMN_SPEED_PX_PER_S;
 impl Water {
     /// The region line's two corners, in the order they were authored.
     pub fn from_rect(rect: [i32; 4], dive_ticks: i64, exit_ticks: i64) -> Self {
-        let (x1, x2) = (rect[0].min(rect[2]) as f32, rect[0].max(rect[2]) as f32);
-        let (y1, y2) = (rect[1].min(rect[3]) as f32, rect[1].max(rect[3]) as f32);
+        let (left, right) = (rect[0].min(rect[2]) as f32, rect[0].max(rect[2]) as f32);
+        let (top, bottom) = (rect[1].min(rect[3]) as f32, rect[1].max(rect[3]) as f32);
         Self {
-            left: x1,
-            top: y1,
-            right: x2,
-            bottom: y2,
+            left,
+            top,
+            right,
+            bottom,
             dive_ticks,
             exit_ticks,
             exit_pos: None,
@@ -1025,8 +1025,8 @@ impl Water {
             return false;
         }
         let (probe_across, probe_line) = (centre, foot_line - BODY_TOP / 2.0);
-        self.extra[..self.n_extra].iter().any(|[x1, y1, x2, y2]| {
-            probe_across >= *x1 && probe_across <= *x2 && probe_line >= *y1 && probe_line <= *y2
+        self.extra[..self.n_extra].iter().any(|[left, top, right, bottom]| {
+            probe_across >= *left && probe_across <= *right && probe_line >= *top && probe_line <= *bottom
         })
     }
 
@@ -1051,10 +1051,10 @@ impl Water {
         }
         self.extra[..self.n_extra]
             .iter()
-            .find(|[x1, y1, x2, y2]| {
-                probe_across >= *x1 && probe_across <= *x2 && probe_line >= *y1 && probe_line <= *y2
+            .find(|[left, top, right, bottom]| {
+                probe_across >= *left && probe_across <= *right && probe_line >= *top && probe_line <= *bottom
             })
-            .map(|&[_x1, _y1, _x2, y2]| y2)
+            .map(|&[_left, _top, _right, bottom]| bottom)
     }
 }
 
@@ -1177,8 +1177,8 @@ impl Lion {
         if self.facing != Facing::Right || !self.grounded() {
             return false;
         }
-        let (px, py) = (self.centre, self.foot_line - BODY_TOP / 2.0);
-        px >= zone.left && px <= zone.right && py >= zone.top && py <= zone.bottom
+        let (probe_across, probe_line) = (self.centre, self.foot_line - BODY_TOP / 2.0);
+        probe_across >= zone.left && probe_across <= zone.right && probe_line >= zone.top && probe_line <= zone.bottom
     }
 
     /// Take `A_KILOF`: the lion puts the pickaxe into the rock and the
@@ -1859,12 +1859,12 @@ impl Lion {
         if raw_dir == 0 || (raw_dir > 0) != (self.facing == Facing::Right) {
             return;
         }
-        let Some((_, _, px)) =
+        let Some((_, _, pull_speed)) =
             self.fight_pull.iter().find(|(from, to, _)| self.fight_elapsed >= *from && self.fight_elapsed <= *to)
         else {
             return;
         };
-        let carried = *px * if self.facing == Facing::Right { 1.0 } else { -1.0 };
+        let carried = *pull_speed * if self.facing == Facing::Right { 1.0 } else { -1.0 };
         if self.speed_across.abs() < carried.abs() {
             self.speed_across = carried;
         }
@@ -3280,7 +3280,7 @@ impl Game {
         else {
             return;
         };
-        let (ww, _) = world_size(level);
+        let (world_width, _) = world_size(level);
         if input.equip_pressed {
             let before = self.world.inventory.selected();
             self.world.inventory.cycle_selected();
@@ -3323,7 +3323,7 @@ impl Game {
         // decides whether a verb happened. Captured before the
         // step because the step is what changes them.
         let was = (lion.in_jump(), lion.diving(), lion.diving_out());
-        lion.step(input, terrain, ww);
+        lion.step(input, terrain, world_width);
         // And answered with the level's OWN word for each, which
         // is the row its sound list names: row 1 is `jump.wav`;
         // row 4 is `wpad.wav` — "fall in", the same word the
@@ -3373,7 +3373,9 @@ impl Game {
                 lion.dive_done(),
                 lion.centre,
                 lion.foot_line,
-                terrain.support(lion.centre, lion.foot_line, 12.0).map_or(-1.0, |(_, y)| y - lion.foot_line)
+                terrain
+                    .support(lion.centre, lion.foot_line, 12.0)
+                    .map_or(-1.0, |(_, ground_line)| ground_line - lion.foot_line)
             );
         }
         self.world.prev_diving_out = lion.diving_out();
@@ -3469,16 +3471,22 @@ impl Game {
             && let Some(record) = &self.world.throw_record
         {
             if self.world.inventory.spend_fruit() {
-                let (hx, hy) = throw_hand(lion);
+                let (hand_across, hand_line) = throw_hand(lion);
                 let id = self.world.throw_id;
                 self.world.throw_id += 1;
-                self.world.thrown.push(Thrown::new(record, (hx, hy), lion.facing, id, self.world.tunables));
+                self.world.thrown.push(Thrown::new(
+                    record,
+                    (hand_across, hand_line),
+                    lion.facing,
+                    id,
+                    self.world.tunables,
+                ));
                 // Row 7 is `rzut.wav` — `rzut`, "throw": the level's
                 // word for the act, and the act is this row, the one
                 // its own art has no fruit in.
                 self.world.sound.play("rzut.wav");
                 log::info!(
-                    "the fruit leaves his hand at ({hx:.0},{hy:.0}): tick {} of the \
+                    "the fruit leaves his hand at ({hand_across:.0},{hand_line:.0}): tick {} of the \
                              throw, the row its art has no fruit in it",
                     lion.throw_release_at()
                 );
