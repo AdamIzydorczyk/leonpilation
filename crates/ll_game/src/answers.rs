@@ -31,8 +31,8 @@ impl Game {
         if corners {
             return menu::CORNERS.len();
         }
-        let RunState::Menu(m) = &self.run else { return 0 };
-        match m.screen {
+        let RunState::Menu(menu_state) = &self.run else { return 0 };
+        match menu_state.screen {
             Some(screen) => crate::screens::screen_rows(screen),
             None => self.map_standing().len(),
         }
@@ -72,13 +72,13 @@ impl Game {
 
     pub(crate) fn menu_cursor(&mut self, forward: bool) {
         let corners = match &self.run {
-            RunState::Menu(m) => m.corners,
+            RunState::Menu(menu_state) => menu_state.corners,
             _ => return,
         };
         let count = self.menu_group(corners);
-        if let RunState::Menu(m) = &mut self.run {
-            m.asked = true;
-            m.cursor = menu::move_cursor(count, m.cursor, !forward);
+        if let RunState::Menu(menu_state) = &mut self.run {
+            menu_state.asked = true;
+            menu_state.cursor = menu::move_cursor(count, menu_state.cursor, !forward);
         }
     }
 
@@ -88,16 +88,16 @@ impl Game {
     /// group by the same one law.
     pub(crate) fn menu_mode(&mut self) {
         let (corners, asked_over) = match &mut self.run {
-            RunState::Menu(m) => {
-                m.asked = true;
-                m.corners = !m.corners;
-                (m.corners, m.screen.is_some())
+            RunState::Menu(menu_state) => {
+                menu_state.asked = true;
+                menu_state.corners = !menu_state.corners;
+                (menu_state.corners, menu_state.screen.is_some())
             }
             _ => return,
         };
         let count = self.menu_group(corners).max(1);
-        if let RunState::Menu(m) = &mut self.run {
-            m.cursor %= count;
+        if let RunState::Menu(menu_state) = &mut self.run {
+            menu_state.cursor %= count;
         }
         log::info!(
             "the menu asks the {} instead",
@@ -129,8 +129,8 @@ impl Game {
     /// the map standing and says why: the arrows came from the
     /// catalog, so the failure is the bundle, not the ask.
     pub(crate) fn menu_confirm(&mut self) {
-        let RunState::Menu(m) = &self.run else { return };
-        let (screen, corners, cursor) = (m.screen, m.corners, m.cursor);
+        let RunState::Menu(menu_state) = &self.run else { return };
+        let (screen, corners, cursor) = (menu_state.screen, menu_state.corners, menu_state.cursor);
         if corners {
             let corner = menu::CORNERS[cursor % menu::CORNERS.len()];
             self.menu_corner_ask(corner, screen);
@@ -172,20 +172,24 @@ impl Game {
                     // ask out: the word that opened the screen
                     // closes it.
                     self.close_screen();
-                    log::info!("the {} screen goes back to the map", want.map_or("", |s| s.word()));
+                    log::info!("the {} screen goes back to the map", want.map_or("", |screen| screen.word()));
                 } else if want == Some(menu::Screen::Autorzy) && self.open_credits_film() {
                     // The credits play as the game's own film; the map
                     // stands again when it ends.
                 } else {
                     let was = Some(self.option_values());
-                    if let RunState::Menu(m) = &mut self.run {
-                        m.screen = want;
-                        m.corners = false;
-                        m.cursor = 0;
-                        m.held_ask = None;
-                        m.screen_was = was;
+                    if let RunState::Menu(menu_state) = &mut self.run {
+                        menu_state.screen = want;
+                        menu_state.corners = false;
+                        menu_state.cursor = 0;
+                        menu_state.held_ask = None;
+                        menu_state.screen_was = was;
                     }
-                    log::info!("the map's {} opens the {} screen", corner.word(), want.map_or("", |s| s.word()));
+                    log::info!(
+                        "the map's {} opens the {} screen",
+                        corner.word(),
+                        want.map_or("", |screen| screen.word())
+                    );
                 }
             }
         }
@@ -232,17 +236,17 @@ impl Game {
     /// screen has no switches: its one row is the way back.
     fn menu_screen_ask(&mut self, screen: menu::Screen, cursor: usize) {
         let rows = crate::screens::screen_rows(screen);
-        let k = cursor % rows;
+        let row = cursor % rows;
         match screen {
             // The credits keep their one row: the way back.
             menu::Screen::Autorzy => {}
-            menu::Screen::Opcje => match k {
-                k if k < menu::OPTION_ITEMS.len() => {
-                    self.toggle_option(k);
+            menu::Screen::Opcje => match row {
+                row if row < menu::OPTION_ITEMS.len() => {
+                    self.toggle_option(row);
                     return;
                 }
                 // ANULUJ, the second of the form's two words.
-                k if k == rows - 1 => {
+                row if row == rows - 1 => {
                     self.cancel_screen();
                     log::info!("the opcje screen's anuluj: the switches stand back as they were");
                 }
@@ -261,16 +265,16 @@ impl Game {
         if cursor >= self.map_standing().len() {
             return;
         }
-        let RunState::Menu(m) = &self.run else { return };
-        let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
+        let RunState::Menu(menu_state) = &self.run else { return };
+        let slugs: Vec<String> = menu_state.entries.iter().map(|entry| entry.slug.clone()).collect();
         match menu::answer(cursor, &slugs, &self.progress, self.app.launch.unlock_all) {
-            menu::Answer::Play(i) => {
-                let Some(e) = m.entries.get(i).cloned() else { return };
+            menu::Answer::Play(at) => {
+                let Some(entry) = menu_state.entries.get(at).cloned() else { return };
                 // A standing arrow the run may answer IS a catalog
                 // entry — its three fields are the entry's, because
                 // the menu is the catalog — so starting it is the same
                 // call the chain makes, with the level named.
-                let level = levels::Level { slug: e.slug, name: e.name, path: e.bundle };
+                let level = levels::Level { slug: entry.slug, name: entry.name, path: entry.bundle };
                 if self.start_level(&level) {
                     log::info!("the menu starts: {}", level.name);
                 }
@@ -287,9 +291,9 @@ impl Game {
     /// Take any open screen down, leaving the map and the run's memory
     /// exactly as they were.
     fn close_screen(&mut self) {
-        if let RunState::Menu(m) = &mut self.run {
-            m.screen = None;
-            m.held_ask = None;
+        if let RunState::Menu(menu_state) = &mut self.run {
+            menu_state.screen = None;
+            menu_state.held_ask = None;
         }
     }
 
@@ -299,10 +303,10 @@ impl Game {
     /// open screens now). With no screen standing, the key is the
     /// corner `wyjscie` always was: the game lets go of the window.
     pub(crate) fn menu_quit(&mut self, event_loop: &ActiveEventLoop) {
-        if let RunState::Menu(m) = &mut self.run
-            && m.screen.take().is_some()
+        if let RunState::Menu(menu_state) = &mut self.run
+            && menu_state.screen.take().is_some()
         {
-            m.held_ask = None;
+            menu_state.held_ask = None;
             log::info!("the screen goes back to the map");
             return;
         }
@@ -350,7 +354,7 @@ impl Game {
     /// simply stand where the player left them.
     fn cancel_screen(&mut self) {
         let was = match &self.run {
-            RunState::Menu(m) => m.screen_was,
+            RunState::Menu(menu_state) => menu_state.screen_was,
             _ => return,
         };
         let Some(was) = was else { return };
@@ -390,20 +394,20 @@ impl Game {
     /// was set the last frame the mouse moved; a click between frames
     /// answers that same ask, so no pointer position is lost.
     pub(crate) fn menu_click(&mut self) {
-        let RunState::Menu(m) = &mut self.run else { return };
-        let Some(ask) = m.held_ask else { return };
+        let RunState::Menu(menu_state) = &mut self.run else { return };
+        let Some(ask) = menu_state.held_ask else { return };
         match ask {
-            menu::Ask::Arrow(k) => {
-                m.corners = false;
-                m.cursor = k;
+            menu::Ask::Arrow(arrow) => {
+                menu_state.corners = false;
+                menu_state.cursor = arrow;
             }
-            menu::Ask::Corner(j) => {
-                m.corners = true;
-                m.cursor = j;
+            menu::Ask::Corner(corner) => {
+                menu_state.corners = true;
+                menu_state.cursor = corner;
             }
-            menu::Ask::Item(k) => {
-                m.corners = false;
-                m.cursor = k;
+            menu::Ask::Item(item) => {
+                menu_state.corners = false;
+                menu_state.cursor = item;
             }
         }
         self.menu_confirm();
@@ -476,8 +480,8 @@ mod tests {
         game.menu_confirm();
         assert!(matches!(game.run, RunState::Menu(_)), "the map's restart keeps the map and starts no level");
         assert!(!game.progress.ever_started(), "the run stands back at its beginning: nothing begun");
-        if let RunState::Menu(m) = &game.run {
-            let slugs: Vec<String> = m.entries.iter().map(|e| e.slug.clone()).collect();
+        if let RunState::Menu(menu_state) = &game.run {
+            let slugs: Vec<String> = menu_state.entries.iter().map(|entry| entry.slug.clone()).collect();
             assert_eq!(
                 menu::invitation(&slugs, &game.progress, game.app.launch.unlock_all),
                 Some(0),
@@ -492,17 +496,17 @@ mod tests {
         game.menu_mode();
         // The walk starts from the corner group's first word, wherever
         // the rows left the cursor.
-        if let RunState::Menu(m) = &mut game.run {
-            m.cursor = 0;
+        if let RunState::Menu(menu_state) = &mut game.run {
+            menu_state.cursor = 0;
         }
         for _ in 0..3 {
             game.menu_cursor(true); // wyjscie → restart → autorzy → opcje
         }
         game.menu_confirm();
-        if let RunState::Menu(m) = &game.run {
-            assert_eq!(m.screen, Some(menu::Screen::Opcje), "opcje opens its screen");
-            assert!(!m.corners, "the keys walk the rows now");
-            assert_eq!(m.cursor, 0, "the screen opens standing on its first row");
+        if let RunState::Menu(menu_state) = &game.run {
+            assert_eq!(menu_state.screen, Some(menu::Screen::Opcje), "opcje opens its screen");
+            assert!(!menu_state.corners, "the keys walk the rows now");
+            assert_eq!(menu_state.cursor, 0, "the screen opens standing on its first row");
         } else {
             panic!("a screen stands over the map, not instead of it");
         }
@@ -559,8 +563,8 @@ mod tests {
         // The form's first word: keeps what the screen set.
         game.menu_cursor(true);
         game.menu_confirm();
-        if let RunState::Menu(m) = &game.run {
-            assert_eq!(m.screen, None, "OK puts the map back");
+        if let RunState::Menu(menu_state) = &game.run {
+            assert_eq!(menu_state.screen, None, "OK puts the map back");
         }
         assert!(matches!(game.run, RunState::Menu(_)), "the map stands on");
         assert!(
@@ -579,8 +583,8 @@ mod tests {
             game.menu_cursor(true); // …to ANULUJ, the last row
         }
         game.menu_confirm();
-        if let RunState::Menu(m) = &game.run {
-            assert_eq!(m.screen, None, "ANULUJ puts the map back too");
+        if let RunState::Menu(menu_state) = &game.run {
+            assert_eq!(menu_state.screen, None, "ANULUJ puts the map back too");
         }
         assert_eq!(game.app.args.easy, Some(false), "ANULUJ puts the rows back as they were");
         assert_eq!(game.music_volume, 1, "every one of them — bars and words alike");
@@ -604,25 +608,31 @@ mod tests {
         std::env::set_current_dir(&root).expect("run from the workspace root");
         let mut game = Game::empty(Args::parse_from(["ll-game", "--mute"]));
         game.show_menu();
-        let RunState::Menu(m) = &game.run else { panic!("a bare launch stands on the menu") };
-        assert!(!m.corners && m.cursor == 0, "the map opens on the chapter group, at its first arrow");
+        let RunState::Menu(menu_state) = &game.run else { panic!("a bare launch stands on the menu") };
+        assert!(
+            !menu_state.corners && menu_state.cursor == 0,
+            "the map opens on the chapter group, at its first arrow"
+        );
         let chapters = game.map_standing().len();
         assert!(chapters >= 1, "the first chapter always stands");
         for _ in 0..chapters * 2 + 1 {
             game.menu_cursor(true);
-            let RunState::Menu(m) = &game.run else { panic!("still the menu") };
-            assert!(!m.corners && m.cursor < chapters, "the chapter group wraps inside itself, never past what stands");
+            let RunState::Menu(menu_state) = &game.run else { panic!("still the menu") };
+            assert!(
+                !menu_state.corners && menu_state.cursor < chapters,
+                "the chapter group wraps inside itself, never past what stands"
+            );
         }
         // Up/down switches to the corner group; the cursor re-stands
         // inside it and the walk cycles every word.
         game.menu_mode();
-        let RunState::Menu(m) = &game.run else { panic!("still the menu") };
-        assert!(m.corners, "up/down puts the keys on the corner group");
-        assert!(m.cursor < menu::CORNERS.len(), "the cursor re-stands inside the new group");
-        for j in 1..=menu::CORNERS.len() {
+        let RunState::Menu(menu_state) = &game.run else { panic!("still the menu") };
+        assert!(menu_state.corners, "up/down puts the keys on the corner group");
+        assert!(menu_state.cursor < menu::CORNERS.len(), "the cursor re-stands inside the new group");
+        for steps in 1..=menu::CORNERS.len() {
             game.menu_cursor(true);
-            if let RunState::Menu(m) = &game.run {
-                assert_eq!(m.cursor, j % menu::CORNERS.len(), "the corner walk cycles every word");
+            if let RunState::Menu(menu_state) = &game.run {
+                assert_eq!(menu_state.cursor, steps % menu::CORNERS.len(), "the corner walk cycles every word");
             }
         }
         // The form's own corner word opens its screen, and the group
@@ -631,31 +641,34 @@ mod tests {
             game.menu_cursor(true); // wyjscie → restart → autorzy → opcje
         }
         game.menu_confirm();
-        let RunState::Menu(m) = &game.run else { panic!("a screen stands over the map") };
-        assert_eq!(m.screen, Some(menu::Screen::Opcje), "the corner's word opens the screen it answers with");
-        assert!(!m.corners && m.cursor == 0, "the screen puts the keys on its rows, at the first");
+        let RunState::Menu(menu_state) = &game.run else { panic!("a screen stands over the map") };
+        assert_eq!(menu_state.screen, Some(menu::Screen::Opcje), "the corner's word opens the screen it answers with");
+        assert!(!menu_state.corners && menu_state.cursor == 0, "the screen puts the keys on its rows, at the first");
         let rows = menu::OPTION_ITEMS.len() + menu::SCREEN_BUTTONS;
-        for k in 1..=rows {
+        for steps in 1..=rows {
             game.menu_cursor(true);
-            if let RunState::Menu(m) = &game.run {
-                assert_eq!(m.cursor, k % rows, "the row walk steps through every row and wraps");
-                assert_eq!(m.screen, Some(menu::Screen::Opcje), "walking the rows never closes the screen");
+            if let RunState::Menu(menu_state) = &game.run {
+                assert_eq!(menu_state.cursor, steps % rows, "the row walk steps through every row and wraps");
+                assert_eq!(menu_state.screen, Some(menu::Screen::Opcje), "walking the rows never closes the screen");
             }
         }
         // The switch works over an open screen too: corners out, rows
         // back — the cursor re-stands inside each group, never past it.
         game.menu_mode();
-        if let RunState::Menu(m) = &game.run {
-            assert!(m.corners, "the keys can leave the rows for the corners again");
+        if let RunState::Menu(menu_state) = &game.run {
+            assert!(menu_state.corners, "the keys can leave the rows for the corners again");
         }
         game.menu_cursor(true);
-        if let RunState::Menu(m) = &game.run {
-            assert_eq!(m.cursor, 1, "and the corner walk still walks the corners");
+        if let RunState::Menu(menu_state) = &game.run {
+            assert_eq!(menu_state.cursor, 1, "and the corner walk still walks the corners");
         }
         game.menu_mode();
-        let RunState::Menu(m) = &game.run else { panic!("still the menu") };
-        assert!(!m.corners && m.cursor < rows, "back over the screen, the cursor re-stands inside its rows");
-        assert_eq!(m.screen, Some(menu::Screen::Opcje), "the screen stands through all of it");
+        let RunState::Menu(menu_state) = &game.run else { panic!("still the menu") };
+        assert!(
+            !menu_state.corners && menu_state.cursor < rows,
+            "back over the screen, the cursor re-stands inside its rows"
+        );
+        assert_eq!(menu_state.screen, Some(menu::Screen::Opcje), "the screen stands through all of it");
     }
     /// The state-not-cursor law, headless (asked 2026-12-02: "when i
     /// touch cursor in joystick option it change state to oposite, it
@@ -688,8 +701,8 @@ mod tests {
         );
         // Only the ask moves it, and exactly its own row: from the
         // first row, walk to the gamepad row and ask.
-        if let RunState::Menu(m) = &mut game.run {
-            m.cursor = 0;
+        if let RunState::Menu(menu_state) = &mut game.run {
+            menu_state.cursor = 0;
         }
         for _ in 0..3 {
             game.menu_cursor(true); // POZIOM → MUZYKA → EFEKTY → JOYSTICK
@@ -735,7 +748,7 @@ mod tests {
         game.app.launch.unlock_all = true;
         game.show_menu();
         let listed = match &game.run {
-            RunState::Menu(m) => m.entries.len(),
+            RunState::Menu(menu_state) => menu_state.entries.len(),
             _ => panic!("show_menu leaves the map"),
         };
         assert!(
@@ -763,15 +776,15 @@ mod tests {
         game.menu_cursor(true); // to restart…
         game.menu_cursor(true); // …on to autorzy
         game.menu_confirm();
-        if let RunState::Menu(m) = &game.run {
-            assert_eq!(m.screen, Some(menu::Screen::Autorzy), "the corner opens its screen and keeps the map");
+        if let RunState::Menu(menu_state) = &game.run {
+            assert_eq!(menu_state.screen, Some(menu::Screen::Autorzy), "the corner opens its screen and keeps the map");
         } else {
             panic!("a screen stands over the map, not instead of it");
         }
         game.menu_confirm(); // the credits have one row: the way back
         assert!(matches!(game.run, RunState::Menu(_)), "the map stands on after its screen");
-        if let RunState::Menu(m) = &game.run {
-            assert_eq!(m.screen, None, "the back row puts the map back");
+        if let RunState::Menu(menu_state) = &game.run {
+            assert_eq!(menu_state.screen, None, "the back row puts the map back");
         }
     }
     /// The mouse path at the flow edge: the click answers exactly the
@@ -786,8 +799,8 @@ mod tests {
         game.show_menu();
         game.menu_click(); // nowhere held: the map stands
         assert!(matches!(game.run, RunState::Menu(_)), "a click on nothing asks nothing");
-        if let RunState::Menu(m) = &mut game.run {
-            m.held_ask = Some(menu::Ask::Corner(0)); // the pointer stands on wyjscie
+        if let RunState::Menu(menu_state) = &mut game.run {
+            menu_state.held_ask = Some(menu::Ask::Corner(0)); // the pointer stands on wyjscie
         }
         game.menu_click();
         assert!(matches!(game.run, RunState::Ended), "the click answers the held corner as the key would");
