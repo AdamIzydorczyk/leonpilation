@@ -26,51 +26,52 @@ pub(crate) struct Drawn {
 }
 
 /// A `.SEQ` as a strip, one full source canvas per frame.
-pub(crate) fn seq_strip(blob: &seq::SeqBlob<'_>, name: &str, pal: &[[u8; 3]]) -> Result<Drawn, CookError> {
+pub(crate) fn seq_strip(blob: &seq::SeqBlob<'_>, name: &str, palette: &[[u8; 3]]) -> Result<Drawn, CookError> {
     let rendered = blob
         .frames()
         .iter()
-        .map(|f| blob.render(f))
+        .map(|frame| blob.render(frame))
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| CookError::Format { what: name.to_owned(), message: e.to_string() })?;
-    let w: usize = rendered.iter().map(|r| r.width).sum();
-    let h: usize = rendered.iter().map(|r| r.height).max().unwrap_or(0);
-    let mut rgba = vec![0u8; w * h * 4];
+        .map_err(|error| CookError::Format { what: name.to_owned(), message: error.to_string() })?;
+    let strip_width: usize = rendered.iter().map(|picture| picture.width).sum();
+    let strip_height: usize = rendered.iter().map(|picture| picture.height).max().unwrap_or(0);
+    let mut rgba = vec![0u8; strip_width * strip_height * 4];
     let mut frames = Vec::with_capacity(rendered.len());
-    let mut x_off = 0usize;
-    for (r, f) in rendered.iter().zip(blob.frames()) {
-        for y in 0..r.height {
-            for x in 0..r.width {
-                let src = y * r.width + x;
-                if r.mask[src] == 0 {
+    let mut strip_column = 0usize;
+    for (picture, frame) in rendered.iter().zip(blob.frames()) {
+        for row in 0..picture.height {
+            for column in 0..picture.width {
+                let src = row * picture.width + column;
+                if picture.mask[src] == 0 {
                     continue;
                 }
-                let [p, q, s] = pal[r.indices[src] as usize];
-                let dst = (y * w + x_off + x) * 4;
-                rgba[dst..dst + 4].copy_from_slice(&[p, q, s, 255]);
+                let [red, green, blue] = palette[picture.indices[src] as usize];
+                let dst = (row * strip_width + strip_column + column) * 4;
+                rgba[dst..dst + 4].copy_from_slice(&[red, green, blue, 255]);
             }
         }
-        frames.push(one(x_off, 0, r.width, r.height, f.anchor));
-        x_off += r.width;
+        frames.push(one(strip_column, 0, picture.width, picture.height, frame.anchor));
+        strip_column += picture.width;
     }
-    Ok(Drawn { width: w, height: h, rgba, frames })
+    Ok(Drawn { width: strip_width, height: strip_height, rgba, frames })
 }
 
 /// One indexed picture — a decoded `.PCX` or `.PCM` — as a one-frame sheet.
-pub(crate) fn whole(w: usize, h: usize, rgba: Vec<u8>) -> Drawn {
-    Drawn { width: w, height: h, rgba, frames: vec![one(0, 0, w, h, None)] }
+pub(crate) fn whole(width: usize, height: usize, rgba: Vec<u8>) -> Drawn {
+    Drawn { width, height, rgba, frames: vec![one(0, 0, width, height, None)] }
 }
 
 /// One frame box at its place in the packed canvas, carrying the anchor
 /// the record authored (`None` — a whole picture, or a frame that writes
 /// no anchor — is the origin).
-pub(crate) fn one(x: usize, y: usize, w: usize, h: usize, anchor: Option<[i32; 2]>) -> SpriteFrame {
-    let anchor = anchor.map_or(PointI32 { left: 0, top: 0 }, |a| PointI32 { left: a[0], top: a[1] });
+pub(crate) fn one(left: usize, top: usize, width: usize, height: usize, anchor: Option<[i32; 2]>) -> SpriteFrame {
+    let anchor =
+        anchor.map_or(PointI32 { left: 0, top: 0 }, |authored| PointI32 { left: authored[0], top: authored[1] });
     SpriteFrame {
-        left: x as u32,
-        top: y as u32,
-        width: w as u32,
-        height: h as u32,
+        left: left as u32,
+        top: top as u32,
+        width: width as u32,
+        height: height as u32,
         source_anchor: anchor,
         anchor,
         water_line: None,
