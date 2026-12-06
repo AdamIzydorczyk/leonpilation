@@ -94,6 +94,11 @@ pub(crate) struct Balloon {
     /// draw. The balloon's own hit point is its `pos` + (10,10), the
     /// offset the original's pickup code puts on it.
     pub(crate) popped: Option<f32>,
+    /// The words its own `A_DEAD` writes on its rows — RAN.01's is
+    /// `6,100,GEN K_GEN2`, the very word the lion's flight asks for a
+    /// landing — armed as delays from the pop's first row, at the clock
+    /// its art plays at, so each lands on the tick its row draws.
+    pub(crate) pop_signals: Vec<(f32, String)>,
 }
 
 impl Balloon {
@@ -118,6 +123,22 @@ pub(crate) fn balloon_pop_seconds(objects: &[PlacedObject], object_index: usize,
         .iter()
         .find(|anim| anim.state == "A_DEAD")
         .map_or(1.0, |anim| creatures::anim_seconds(anim, fallback))
+}
+
+/// The words a popped balloon's own `A_DEAD` writes, as delays from the
+/// pop: `GEN <command>` rows reach the world on the clock that state's
+/// art plays at (`object_row_start_seconds`), which is the clock its
+/// rows are drawn at — so the word lands on the same tick its row is
+/// on screen. RAN.01's is row 6, `K_GEN2`: the popped balloon is what
+/// lands a riding lion (the RAN.01 census answer 5).
+pub(crate) fn pop_signal_delays(objects: &[PlacedObject], object_index: usize) -> Vec<(f32, String)> {
+    let Some(dead) = objects[object_index].anims.iter().find(|anim| anim.state == "A_DEAD") else {
+        return Vec::new();
+    };
+    dead.signals
+        .iter()
+        .map(|(row, word)| (rows::object_row_start_seconds(dead, *row, rows::TIME_FEED_SCALE), word.clone()))
+        .collect()
 }
 
 /// A question-mark box: the level's `SURPRISE` placement, the picks it
@@ -219,6 +240,7 @@ pub(crate) fn level_balloons(objects: &[PlacedObject]) -> Vec<Balloon> {
             centre: object.pos.left as f32,
             foot_line: object.pos.top as f32,
             popped: None,
+            pop_signals: Vec::new(),
         })
         .collect()
 }
@@ -607,6 +629,43 @@ mod tests {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
         ron::from_str(&text).expect("parse manifest.ron")
+    }
+    /// The cooked RAN.01 bundle — the only one whose balloons' `A_DEAD`
+    /// writes a signal row.
+    fn ran01() -> Manifest {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+        let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+        ron::from_str(&text).expect("parse manifest.ron")
+    }
+    /// The popped balloon's word, at the clock of its own row: RAN.01's
+    /// `A_DEAD` is rows 0..=5 of 200 ms and a sixth of 100, and
+    /// `GEN K_GEN2` stands on row 6 — the delay is where that row
+    /// begins at the ÷4 clock its art plays at, 1200 row-ms ÷ 4. The
+    /// word is the very one his flight asks for a landing (the RAN.01
+    /// census answer 5), and the ZARIA balloons write no word at all.
+    #[test]
+    fn the_popped_balloon_its_word_arrives_at_the_clock_of_its_own_row() {
+        let manifest = ran01();
+        let balloon = manifest
+            .objects
+            .iter()
+            .position(|object| object.kind.eq_ignore_ascii_case("BAL"))
+            .expect("RAN.01 places balloons");
+        let signals = pop_signal_delays(&manifest.objects, balloon);
+        assert_eq!(signals.len(), 1, "one word on one row");
+        assert_eq!(signals[0].1, "K_GEN2", "the landing word itself");
+        assert!((signals[0].0 - 1200.0 / 4000.0).abs() < 1e-3, "row 6 begins at its row clock: {}", signals[0].0);
+        // And it is the CLASS, not the level: ZARIA.01's balloons carry
+        // the same word on the same row — a word only reaches anything
+        // where a chain asks it, and no ZARIA lion has one.
+        let zaria = zaria();
+        let zaria_balloon = zaria
+            .objects
+            .iter()
+            .position(|object| object.kind.eq_ignore_ascii_case("BAL"))
+            .expect("ZARIA.01 places balloons too");
+        let zaria_words = pop_signal_delays(&zaria.objects, zaria_balloon);
+        assert!(zaria_words.iter().any(|(_, word)| word == "K_GEN2"), "the class script, both levels");
     }
     /// The cooked level, read the way the game reads it: a crown's
     /// contract is its own record, not this engine's invention, so the

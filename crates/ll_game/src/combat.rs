@@ -11,7 +11,9 @@ use ll_cook::manifest::{PlacedObject, StateTimeline};
 
 use crate::assets::LevelAssets;
 use crate::creatures::{Creature, LionBlow, Phase};
-use crate::entities::{Balloon, Crown, SurpriseBox, balloon_pop_seconds, box_pop_seconds, crown_twist_seconds};
+use crate::entities::{
+    Balloon, Crown, SurpriseBox, balloon_pop_seconds, box_pop_seconds, crown_twist_seconds, pop_signal_delays,
+};
 use crate::items::{Inventory, ItemKind};
 use crate::level_build::world_size;
 use crate::lion::{self, Blow, ENERGY_AT_START, Facing, FightSpec, FightVariant, LION_CONTACT_DAMAGE, Lion, PHYS_DT};
@@ -485,6 +487,16 @@ pub(crate) struct FightState<'a> {
     pub(crate) death_ticks: i64,
     pub(crate) sound: &'a sound::Sound,
     pub(crate) level: &'a LevelAssets,
+    /// The balloon ride this level's lion states author, read whole at
+    /// load, and the balloon his own record placed: the turned crown
+    /// asks ONE signal — `K_GEN1` — of whoever's record listens, and
+    /// the RAN.01 lion's does (his census answer 6). A lion that
+    /// listens to nothing has no chain, and these fields are `None`.
+    pub(crate) ride: Option<&'a lion::BalloonRide>,
+    pub(crate) mount: Option<usize>,
+    /// The level's `sufity=` lines as `(left, right, top)` — the ride's
+    /// roof is the level's own (RAN.01 census answer 5).
+    pub(crate) roof: &'a [(f32, f32, f32)],
 }
 
 // The lion's authored attack states, branch for branch, at the row
@@ -802,6 +814,22 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
     for balloon in balloons {
         if let Some(left) = &mut balloon.popped {
             *left = (*left - PHYS_DT).max(0.0);
+            // The word its own pop writes on its row — RAN.01's
+            // `A_DEAD` ends `6,100,GEN K_GEN2`, the very word his
+            // flight asks for a landing — arrives at the clock of that
+            // row, the same clock its art plays at: one signal, raised,
+            // and every record that listens answers it.
+            let mut asked: Vec<String> = Vec::new();
+            for (due, word) in balloon.pop_signals.iter_mut() {
+                *due -= PHYS_DT;
+                if *due <= 0.0 {
+                    asked.push(word.clone());
+                }
+            }
+            balloon.pop_signals.retain(|(due, _)| *due > 0.0);
+            for word in asked {
+                lion.balloon_signal(&word);
+            }
             if *left <= 0.0 && !hidden.contains(&balloon.src_index) {
                 // The pop has played out: the placement is gone, the
                 // way a picked-up fruit's is.
@@ -810,8 +838,16 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
             continue;
         }
         // Full, and the balloon is left hanging: the original does not
-        // pop it, and it is there to be popped later.
-        if lion.energy() >= ENERGY_AT_START {
+        // pop it, and it is there to be popped later. CITED OVERRIDE
+        // (the RAN.01 census answer 5, 2026-12-06): while the balloon
+        // ride carries him, the meet pops it whatever his energy. The
+        // class script answers the meet signal with `A_DEAD` ungated;
+        // the chain ends ONLY at a popped balloon's own word; and a
+        // ride that cannot end is unplayable — the energy gate is the
+        // PR-536 heal law, and playability outranks the literal
+        // reading of it. The heal still answers wherever it can.
+        let riding = lion.riding();
+        if !riding && lion.energy() >= ENERGY_AT_START {
             continue;
         }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
@@ -821,10 +857,11 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         if !boxes_hit(picture, lion_box) {
             continue;
         }
-        if !lion.heal(props.balloon_energy) {
+        if !lion.heal(props.balloon_energy) && !riding {
             continue;
         }
         balloon.popped = Some(balloon_pop_seconds(objects, balloon.src_index, props.fallback_state_seconds));
+        balloon.pop_signals = pop_signal_delays(objects, balloon.src_index);
         // Row 14 is `balon.wav`. The class here is `BAL` and its art is
         // `balonik.ani` — `balonik`, "little balloon" — and the row is the
         // level's own word for the same thing: this is the one act a balloon
@@ -949,19 +986,34 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
     // (see `Crown` for why that is a checkpoint here) — and since those
     // rows lead nowhere else, the marked crown goes on turning.
     for crown in crowns {
-        // A crown he has reached is finished with: `A_TWIST` writes no
-        // gate and no transition of its own, so it IS the state the
-        // placement is in now — its rows cycle for as long as the level
-        // runs — and the spot it marked is marked. Nothing puts it back
-        // and nothing re-arms it.
-        if crown.turned {
-            continue;
-        }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
         let Some(crown_box) = object_picture_box(&level.manifest, &objects[crown.src_index]) else {
             continue;
         };
-        if !boxes_hit(crown_box, lion_box) {
+        let met = boxes_hit(crown_box, lion_box);
+        // The meet signal rings WHILE the boxes meet — it is no edge —
+        // and it rings of every record that listens. The crown's own
+        // answered it below with `A_TWIST`; the RAN.01 lion answers it
+        // from his ground states with `A_MA_KORONE`, puts the turned
+        // crown on, and from inside that state the balloon chain opens
+        // (his census answer 6). A lion who reached the crown in the
+        // air, where no state of his answers it, is not refused: the
+        // ask stands while the meet stands, and the chain opens the
+        // first tick a ground state can answer — walking away from a
+        // turned crown he touched mid-hop is not a lost ride. ZARIA's
+        // lions listen to nothing: no chain, no call.
+        if met
+            && let (Some(ride), Some(mount)) = (state.ride, state.mount)
+            && let Some(mount_box) = object_picture_box(&level.manifest, &objects[mount])
+        {
+            lion.call_balloon(ride, mount_box, state.roof);
+        }
+        // A crown he has turned is finished with: `A_TWIST` writes no
+        // gate and no transition of its own, so it IS the state the
+        // placement is in now — its rows cycle for as long as the level
+        // runs — and the spot it marked is marked. Nothing puts it back
+        // and nothing re-arms it.
+        if crown.turned || !met {
             continue;
         }
         crown.turned = true;

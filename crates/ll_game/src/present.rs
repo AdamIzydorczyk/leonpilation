@@ -1042,6 +1042,19 @@ impl Game {
                 let tempo = if held { Tempo::LegacyHold } else { Tempo::Cycle(self.world.departure_seconds) };
                 timeline.map(|timeline| (timeline, tempo))
             }
+            // The balloon ride: the state the chain puts at this point
+            // draws, at the clock that state itself carries
+            // (`Lion::ride_playback`) — the walk art at the gait clock,
+            // the one-shot states once across their own rows, the steers
+            // looping their rows while the key holds. No word is asked
+            // here: RAN spells all of these `uj*`, and the state that
+            // runs IS the picture.
+            Action::BalloonWear
+            | Action::BalloonToBalloon
+            | Action::BalloonBoard
+            | Action::BalloonFly
+            | Action::BalloonLand
+            | Action::BalloonSetDown => lion.ride_playback(),
             Action::DiveOut => {
                 self.world.exit_timeline.as_ref().map(|timeline| (timeline, Tempo::Cycle(self.world.exit_seconds)))
             }
@@ -1644,6 +1657,16 @@ pub(crate) fn lion_sheet_name(action: Action, rope: bool, held: Option<ItemKind>
         Action::FightDown => "fight_dn",
         Action::FightUp if packa => "fight2_up",
         Action::FightUp => "fight_up",
+        // A ride state names its OWN art word in its own record — RAN
+        // spells them `uj01`, `uj11`, `uj02a` — so there is no second
+        // name to ask here: the word the running state carries is what
+        // `lion_sheet` falls back to (`Lion::running_sheet`).
+        Action::BalloonWear
+        | Action::BalloonToBalloon
+        | Action::BalloonBoard
+        | Action::BalloonFly
+        | Action::BalloonLand
+        | Action::BalloonSetDown => "",
     }
 }
 
@@ -1674,7 +1697,13 @@ pub(crate) fn lion_sheet<'a>(
         return Some(sheet);
     }
     let name = lion_sheet_name(lion.action(), lion.climbing_rope(), held);
-    find(name).or_else(|| find("walk"))
+    // Before the old `walk` reach: the sheet the state RUNNING names. The
+    // load already said which of his records is the walk and which the
+    // stand (RAN.01: both spell themselves `uj09`), the ride states carry
+    // their own words every tick, and a level that answers the `seq=`
+    // words of this engine — every accepted one — never gets here, which
+    // its goldens keep proven unchanged.
+    find(name).or_else(|| lion.running_sheet().and_then(find)).or_else(|| find("walk"))
 }
 
 /// The lion's body as the world meets it: the frame his state draws,

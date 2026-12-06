@@ -46,6 +46,7 @@ use crate::level_build::world_size;
 use crate::mechanics::{start_pry, water_this_tick};
 use crate::playback::Animator;
 use crate::playback::offered_climb_pace;
+use crate::rows::{self, Tempo};
 use crate::state::Game;
 use crate::terrain::Terrain;
 use crate::thrown::Thrown;
@@ -451,6 +452,30 @@ pub enum Action {
     /// way out, its own length (`A_DEAD(32)=AC_BREAK_NEXT`). Nothing of
     /// the platformer runs while it plays. See `start_departure`.
     Departure,
+    /// The balloon ride his own states author, read whole by
+    /// `load_balloon_ride` and run by `step_ride` (the RAN.01 census
+    /// answers 5 and 6). `[A_MA_KORONE]`: he wears the crown that was
+    /// turned — the meet signal answered by HIS record, which is what
+    /// opens the chain — and the state answers its side words for the
+    /// walk to his balloon.
+    BalloonWear,
+    /// `[A_GO_TO_BALON_L/R]` (`G=400,0`, `T=90,90`): the walk to the
+    /// balloon his own descriptor placed, toward the side it stands on.
+    BalloonToBalloon,
+    /// `[A_GO_BALON1 →] A_GO_BALON` (`uj11` rows 46→1, `LOCK`): the
+    /// arrival's one-row hitch and the inflation, his records' length.
+    BalloonBoard,
+    /// `[A_FLY_WUL]` (`G=0,0`, `T=90,90`): the ride itself, steered by
+    /// the four control keys through `A_UP_WUL`/`A_DOWN_WUL`/
+    /// `A_LEFT_WUL`/`A_RIGHT_WUL` (`F=1000` thrust, per-axis caps),
+    /// under the roof the level's own `sufity=` line draws.
+    BalloonFly,
+    /// `[A_START_LAD1]` (`G=0,200`): the descent the landing word asks
+    /// for — `K_GEN2`, raised by a popped balloon's own `A_DEAD` row 6.
+    BalloonLand,
+    /// `[A_LADOW]` (`uj11` 1→46, ending `unlock,ldir`): set down, and
+    /// the stand he called the balloon from.
+    BalloonSetDown,
 }
 
 pub struct Lion {
@@ -743,6 +768,46 @@ pub struct Lion {
     /// the stand-up rather than out of the pose: his art has him sitting,
     /// and the only art that stands him back up is that state's.
     walkman_end_rows: i64,
+    /// The balloon ride that is running, if one is: which phase of the
+    /// chain (the RAN.01 census answers 5 and 6). Only `call_balloon`
+    /// raises it — the turned crown's meet signal, asked of HIS record —
+    /// and only setting down ends it.
+    ride: Option<Ride>,
+    /// The chain as the load read it, taken in when the ride is called
+    /// and dropped when it ends: what runs is the records, with their
+    /// own `F`/`T`/`G`, not numbers invented here.
+    ride_records: Option<BalloonRide>,
+    /// The balloon his own record placed — the picture box of that
+    /// placement, carried with the chain: the walk reaches it, and once
+    /// he has boarded it is his art and not the world's picture.
+    ride_mount: Option<(f32, f32, f32, f32)>,
+    /// The roof the level's `sufity=` lines draw — `(left, right, top)`
+    /// — asked only while the ride runs: the ride's top edge stops at
+    /// them as the world's own walls stop its sides (the RAN.01 census
+    /// answer 5).
+    ride_roof: Vec<(f32, f32, f32)>,
+    /// A balloon he reached and boarded is spent: the record places it
+    /// once, and the chain opens once.
+    ride_used: bool,
+    /// The first tick of `Boarding`, for the caller to take once: it is
+    /// the word to take his balloon out of the world's picture
+    /// (`reached_his_balloon`).
+    ride_boarded: bool,
+    /// The sheet words the load resolved for his ground poses — the
+    /// `uj09` RAN spells where ZARIA spells `walk` and `idle`. The body
+    /// and the picture ask the state that runs for its sheet when the
+    /// `seq=` words answer nothing (`running_sheet`); a resolved level
+    /// carries `None` here and is asked nothing new.
+    walk_sheet: Option<String>,
+    idle_sheet: Option<String>,
+    /// `K_GEN2` asked and still standing — raised at a popped balloon's
+    /// own `A_DEAD` row 6, spent when the state that sets him down
+    /// begins, as `A_START_LAD1(1)=K_GEN2` re-asking it says.
+    landing_asked: bool,
+    /// The key steering the ride right now, or none: whichever state of
+    /// the flight the key opens is the one that draws the picture and
+    /// lends its caps.
+    ride_steer: Option<RideSteer>,
     /// The game's properties this body runs by: the values resolved
     /// for the level that made it (`World::load`), handed to
     /// `Lion::new` there. The module's constants stay what they
@@ -872,8 +937,8 @@ pub(crate) fn load_balloon_ride(anims: &[StateTimeline]) -> Option<BalloonRide> 
         let (Some(steer_up), Some(steer_down), Some(steer_left), Some(steer_right)) = (
             answered(anims, fly, "K_UP"),
             answered(anims, fly, "K_DOWN"),
-            answered(anims, fly, "K_FWD"),
             answered(anims, fly, "K_BKWD"),
+            answered(anims, fly, "K_FWD"),
         ) else {
             continue;
         };
@@ -898,6 +963,91 @@ pub(crate) fn load_balloon_ride(anims: &[StateTimeline]) -> Option<BalloonRide> 
         }
     }
     None
+}
+
+/// Which steer state the flight's OWN transitions open for a word, and
+/// which direction that state pushes: the flight's key map is the only
+/// source, so the pair the records wrote — `|K_ANY`-style rows are not
+/// ride keys and answer nothing here — is what runs, not a notion of
+/// which word means which direction.
+impl BalloonRide {
+    fn steer_for_word(&self, word: &str) -> Option<(RideSteer, &StateTimeline)> {
+        let target = self.fly.transitions.iter().find(|(_, _, cond)| cond == word).map(|(target, ..)| target)?;
+        for (which, state) in [
+            (RideSteer::Up, &self.steer_up),
+            (RideSteer::Down, &self.steer_down),
+            (RideSteer::Left, &self.steer_left),
+            (RideSteer::Right, &self.steer_right),
+        ] {
+            if state.state == *target {
+                return Some((which, state));
+            }
+        }
+        None
+    }
+}
+
+/// Which way the held key is steering the ride right now: the state
+/// the flight's record names for that key is drawn, and its `F`/`T`
+/// numbers run — `K_UP` opens `[A_UP_WUL]` and nothing else does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RideSteer {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+/// The ride's phases, one per state of the chain, each counted in the
+/// caller's ticks exactly as every other authored one-shot here is
+/// (`docs/engine-conventions.md`'s feed-scale law keeps every row
+/// count the caller's). `Walking` ends at the balloon's column and
+/// `Landing` at the ground his landing word asked for; nothing else
+/// leaves the ride.
+#[derive(Clone, Copy, Debug)]
+enum Ride {
+    /// `[A_MA_KORONE]`: he puts on the crown that was turned. Its rows
+    /// are its whole length; the side word (`K_GEN1`/`K_GEN2` — which
+    /// side of him the balloon stands on) is raised the moment they end.
+    Wearing { left: i64, toward_left: bool },
+    /// `[A_GO_TO_BALON_L/R]` (`G=400,0` toward the balloon, `T=90`):
+    /// walked at the state's own force and cap, toward the side decided
+    /// when the chain was called. The records name no way out of the
+    /// walk but arrival at the balloon's column — and this engine adds
+    /// none; losing the ground ends it, because his script holds no air
+    /// form of the walk.
+    Walking { toward_left: bool },
+    /// The boarding chain, index into `board_from_left`/`_right`:
+    /// the arrival hitch and the inflation, each for its own rows.
+    /// A balloon he stepped into is spent — the record placed it once.
+    Boarding { from_left: bool, index: usize, left: i64 },
+    /// `[A_FLY_WUL]` (`G=0,0`, `T=90,90`) and whatever key-steered
+    /// state is running, each with its own `F` and caps; the roof is
+    /// the level's own `sufity=` line. Left by the landing word alone.
+    Flying,
+    /// `[A_START_LAD1]` (`G=0,200`): down at the state's own force
+    /// under its own cap, until the ground answers — its `(1)=K_GEN2`
+    /// row re-asks the landing word, so the ask must still stand.
+    Landing,
+    /// `[A_LADOW]`, `unlock,ldir`: its rows, then the stand.
+    GettingOff { left: i64 },
+}
+
+impl Ride {
+    /// The state a phase IS to everything outside the lion: its own
+    /// name, one per state of the chain, because the states are what
+    /// the body and the picture ask about (`present::lion_playback`
+    /// feeds the rows, `Lion::running_sheet` the art word).
+    fn action(self) -> Action {
+        match self {
+            Ride::Wearing { .. } => Action::BalloonWear,
+            Ride::Walking { .. } => Action::BalloonToBalloon,
+            Ride::Boarding { .. } => Action::BalloonBoard,
+            Ride::Flying => Action::BalloonFly,
+            Ride::Landing => Action::BalloonLand,
+            Ride::GettingOff { .. } => Action::BalloonSetDown,
+        }
+    }
 }
 
 /// Which of the lion's authored attack poses a fight runs as.
@@ -1660,6 +1810,160 @@ impl Lion {
         true
     }
 
+    /// The turned crown asking HIS record: `call_balloon` opens the ride
+    /// the level's lion states author (the RAN.01 census answer 5/6), and
+    /// takes the kit the load read whole — a level whose lion writes no
+    /// such chain has no kit, and no ride is invented. The ask comes from
+    /// `combat::answer_the_crowns`: the same meet signal, asked of
+    /// whoever's record listens. The chain may be called standing on the
+    /// ground and never in the middle of another state — its first link
+    /// is the STAND answering `K_GEN1`, so every state that is not the
+    /// stand refuses it, exactly as `start_walkman` refuses; unlike the
+    /// radio it does not ask him to be still, because the crown is
+    /// reached mid-walk and the records raise it there.
+    pub fn call_balloon(
+        &mut self,
+        kit: &BalloonRide,
+        mount_box: (f32, f32, f32, f32),
+        roof: &[(f32, f32, f32)],
+    ) -> bool {
+        if self.ride.is_some()
+            || self.ride_used
+            || self.death_ticks > 0
+            || self.departure_ticks > 0
+            || self.departed
+            || self.dive_ticks > 0
+            || self.diving_out()
+            || self.chisel_ticks > 0
+            || self.hit_ticks > 0
+            || self.fight_phase != 0
+            || self.pry_ticks > 0
+            || self.throwing()
+            || self.climbing
+            || self.wind_tool.is_some()
+            || self.walkman.is_some()
+            || !self.grounded()
+        {
+            return false;
+        }
+        let toward_left = (mount_box.0 + mount_box.2) * 0.5 < self.centre;
+        self.ride_records = Some(kit.clone());
+        self.ride_mount = Some(mount_box);
+        self.ride_roof = roof.to_vec();
+        self.landing_asked = false;
+        self.ride_steer = None;
+        self.ride_boarded = false;
+        self.ride = Some(Ride::Wearing { left: rows::row_clock_ticks(&kit.wear).max(1), toward_left });
+        // Standing still when the state opens, as every `_PR`-less
+        // one-shot here is: the walk's own `G` puts the speed back.
+        self.speed_across = 0.0;
+        log::info!(
+            "the turned crown asks his own record: {} puts it on and calls the balloon {}",
+            kit.wear.state,
+            if toward_left { "on his left" } else { "on his right" }
+        );
+        true
+    }
+
+    /// Whether the balloon ride is what carries him: the meet law of the
+    /// balloons asks this (while riding, a balloon he reaches pops
+    /// whatever his energy — a ride that cannot end is unplayable), and
+    /// so does every reader that must not ask a riding lion to jump.
+    pub fn riding(&self) -> bool {
+        self.ride.is_some()
+    }
+
+    /// The sheet the state RUNNING right now names as its art. The
+    /// `seq=`-word lookup in `present::lion_sheet` answers every level
+    /// this engine has accepted; a level whose lion states spell their
+    /// sheets themselves (RAN.01: `uj09` for the ground poses,
+    /// `uj01`/`uj02a`/`uj11` for the ride) is drawn and boxed by the
+    /// word the state carries — the ride by its chain, which says its
+    /// own state every tick, the ground poses by what the load resolved
+    /// for them. This is the same law the walk itself was read by:
+    /// the records say what they are (`docs/engine-conventions.md`,
+    /// §The lion's rows may name themselves by no word this engine asks
+    /// by, and §A lion's sheet is the word its own state writes).
+    pub(crate) fn running_sheet(&self) -> Option<&str> {
+        if let Some((tl, _)) = self.ride_playback() {
+            return Some(tl.sheet.as_str());
+        }
+        match self.action() {
+            // The air art of a level with no authored jump pose IS the
+            // walk's held frame — the same pairing `lion_playback`
+            // feeds for `Action::Air`.
+            Action::Walk | Action::Air => self.walk_sheet.as_deref(),
+            Action::Idle => self.idle_sheet.as_deref(),
+            _ => None,
+        }
+    }
+
+    /// The words the load resolved with his ground states — carried to
+    /// the body and the picture exactly as their rows were.
+    pub(crate) fn set_ground_picture(&mut self, walk: Option<&str>, idle: Option<&str>) {
+        self.walk_sheet = walk.map(str::to_owned);
+        self.idle_sheet = idle.map(str::to_owned);
+    }
+
+    /// A signal word from an object's own state — the popped balloon's
+    /// `A_DEAD` writes `GEN K_GEN2` at its row 6 on RAN.01. It reaches
+    /// only a chain whose flight names that word as the way to the
+    /// landing, and it LATCHES: the flight asks `(1)=K_GEN2`, the
+    /// landing asks `(1)=K_GEN2` again, and nothing but `[A_LADOW]`
+    /// clears it — the key-map law these conditions have always run by.
+    pub(crate) fn balloon_signal(&mut self, word: &str) {
+        if let Some(records) = &self.ride_records
+            && records.fly.transitions.iter().any(|(target, _, cond)| cond == word && *target == records.land.state)
+        {
+            self.landing_asked = true;
+        }
+    }
+
+    /// Take the word that his balloon is now drawn by HIS art, not the
+    /// placement's still picture: set at the boarding, read once by the
+    /// caller, which takes the placement out of the world.
+    pub(crate) fn take_ride_boarded(&mut self) -> bool {
+        std::mem::take(&mut self.ride_boarded)
+    }
+
+    /// The state the ride is drawing right now, with the clock it draws
+    /// at: the walk art cycles at the gait clock like every `walk` here,
+    /// the one-shot states (the crown, the inflation, the way off) run
+    /// their rows once across the ticks the phase gave them, and the
+    /// steers loop their own rows while their key holds — no art is
+    /// invented, and the sheet each state names is in its record.
+    pub(crate) fn ride_playback(&self) -> Option<(&StateTimeline, Tempo)> {
+        let phase = self.ride?;
+        let records = self.ride_records.as_ref()?;
+        Some(match phase {
+            // One row of the crown going on: its row, held.
+            Ride::Wearing { .. } => (&records.wear, Tempo::LegacyHold),
+            Ride::Walking { toward_left } => {
+                let walk = if toward_left { &records.walk_left } else { &records.walk_right };
+                (walk, Tempo::Cycle(Animator::WALK_CYCLE_SECONDS))
+            }
+            Ride::Boarding { from_left, index, .. } => {
+                let chain = if from_left { &records.board_from_left } else { &records.board_from_right };
+                let board = chain.get(index)?;
+                (board, Tempo::Cycle(rows::row_clock_seconds(board)))
+            }
+            Ride::Flying => match self.ride_steer {
+                Some(which) => {
+                    let steer = match which {
+                        RideSteer::Up => &records.steer_up,
+                        RideSteer::Down => &records.steer_down,
+                        RideSteer::Left => &records.steer_left,
+                        RideSteer::Right => &records.steer_right,
+                    };
+                    (steer, rows::loop_rows(steer))
+                }
+                None => (&records.fly, Tempo::LegacyHold),
+            },
+            Ride::Landing => (&records.land, Tempo::LegacyHold),
+            Ride::GettingOff { .. } => (&records.set_down, Tempo::Cycle(rows::row_clock_seconds(&records.set_down))),
+        })
+    }
+
     /// Whether the WAIT (`[A_BORRING]`) is what is running: the only one
     /// of the three that asks for a sound.
     pub fn walkman_playing(&self) -> bool {
@@ -2255,6 +2559,16 @@ impl Lion {
             departed: false,
             walkman: None,
             walkman_end_rows: 0,
+            ride: None,
+            ride_records: None,
+            ride_mount: None,
+            ride_roof: Vec::new(),
+            ride_used: false,
+            ride_boarded: false,
+            landing_asked: false,
+            ride_steer: None,
+            walk_sheet: None,
+            idle_sheet: None,
             props,
         }
     }
@@ -2331,6 +2645,17 @@ impl Lion {
         // A pose cut short by falling out of the world does not come
         // back with him either — neither does the tool held out.
         self.wind_tool = None;
+        // And neither does a balloon ride: the spawn puts him back on his
+        // feet, and the ride's own fields — its records, the balloon's
+        // picture, the roof, the landing word — belong to the sky he did
+        // not survive. A balloon already boarded stays spent.
+        self.ride = None;
+        self.ride_records = None;
+        self.ride_mount = None;
+        self.ride_roof = Vec::new();
+        self.ride_steer = None;
+        self.ride_boarded = false;
+        self.landing_asked = false;
         self.fight_blows.clear();
         self.fight_cycle = None;
         self.fight_armed = None;
@@ -2396,6 +2721,11 @@ impl Lion {
             Action::Death
         } else if self.departure_ticks > 0 || self.departed {
             Action::Departure
+        } else if let Some(phase) = self.ride {
+            // The ride answers ahead of the hit, the air and the stand:
+            // while it runs its states are his body and his picture, and
+            // the flight's air is not the platformer's `Air` pose.
+            phase.action()
         } else if self.dive_ticks > 0 {
             Action::Dive
         } else if self.diving_out() {
@@ -2520,6 +2850,9 @@ impl Lion {
             return;
         }
         if self.step_walkman(input) {
+            return;
+        }
+        if self.step_ride(input, terrain, world_width) {
             return;
         }
 
@@ -2786,6 +3119,242 @@ impl Lion {
             return true;
         }
         false
+    }
+
+    /// The balloon ride, run as the chain of states the level's lion
+    /// wrote: one phase per state, each with the numbers THAT state's
+    /// record carries (`F`/`T`/`G` in `StateTimeline::physics`) and every
+    /// row count the caller's, as everywhere else
+    /// (docs/engine-conventions.md, the feed-scale law). While the ride
+    /// runs his own ride states ARE the physics and the picture: the hit
+    /// counters tick (a blow still spends his energy — `combat` answers
+    /// that — and the balloon carries him through the pose), the
+    /// platformer's keys reach only the flight, whose steering the
+    /// flight's own transitions decide, and death is the one thing that
+    /// outranks the chain: the deflation runs above this in the step
+    /// order and the respawn drops the ride with everything else.
+    fn step_ride(&mut self, input: &StepInput, terrain: &Terrain, world_width: f32) -> bool {
+        let Some(phase) = self.ride else {
+            return false;
+        };
+        let Some(records) = self.ride_records.take() else {
+            self.ride = None;
+            return false;
+        };
+        // The hit counters tick while the ride runs — i-frames and the
+        // blink keep their clocks — but no hit pose interrupts the
+        // balloon: his own ride states are the only art that carries him.
+        // The blow itself, and what it costs, `combat` answers.
+        self.step_hit();
+        match phase {
+            Ride::Wearing { left, toward_left } => {
+                if left > 1 {
+                    self.ride = Some(Ride::Wearing { left: left - 1, toward_left });
+                } else {
+                    // The wear state's side words — `A_MA_KORONE(1)=
+                    // K_GEN1,K_GEN2`, which side of him the balloon stands
+                    // on — raised by the engine asking which side it is on.
+                    self.ride = Some(Ride::Walking { toward_left });
+                }
+            }
+            Ride::Walking { toward_left } => self.ride_walk(&records, toward_left, terrain, world_width),
+            Ride::Boarding { from_left, index, left } => {
+                self.ride_board(&records, from_left, index, left, world_width);
+            }
+            Ride::Flying => self.ride_fly(&records, input, world_width),
+            Ride::Landing => self.ride_land(&records, terrain, world_width),
+            Ride::GettingOff { left } => {
+                self.speed_across = 0.0;
+                if left > 1 {
+                    self.ride = Some(Ride::GettingOff { left: left - 1 });
+                } else {
+                    // The chain closes on the state that opened it: the
+                    // stand runs him from here, the balloon he stepped
+                    // into was spent at the boarding, and nothing of the
+                    // ride stays on him.
+                    self.ride = None;
+                }
+            }
+        }
+        if self.ride.is_some() {
+            self.ride_records = Some(records);
+        } else {
+            self.ride_mount = None;
+            self.ride_roof.clear();
+            self.ride_steer = None;
+        }
+        true
+    }
+
+    /// `[A_GO_TO_BALON_L/R]`: walked at the state's own `G` — the record
+    /// writes `G=400,0` on BOTH walks, so the direction is which side the
+    /// balloon is on (the `_L`/`_R` pair the wear state answers, and the
+    /// names agree) — capped at its own `T`, and ended standing in the
+    /// balloon's column: that is the walk's only named exit (`K_GEN3`
+    /// asks at the balloon it walked to), and the walk's losing the
+    /// ground un-authorizes the chain, because no air form of it exists.
+    fn ride_walk(&mut self, records: &BalloonRide, toward_left: bool, terrain: &Terrain, world_width: f32) {
+        let walk = if toward_left { &records.walk_left } else { &records.walk_right };
+        let (push, cap) = walk
+            .physics
+            .as_ref()
+            .map_or((0.0, 0.0), |ph| (ph.gravity[0].abs().max(ph.accel[0].abs()), ph.cap[0].max(0.0)));
+        let target = if toward_left { -cap } else { cap };
+        if self.speed_across < target {
+            self.speed_across = (self.speed_across + push * PHYS_DT).min(target);
+        } else if self.speed_across > target {
+            self.speed_across = (self.speed_across - push * PHYS_DT).max(target);
+        }
+        self.facing = if toward_left { Facing::Left } else { Facing::Right };
+        self.step_move(terrain, world_width);
+        if !self.grounded() {
+            log::info!("the walk to his balloon lost the ground: the chain opens again from the stand");
+            self.ride = None;
+            return;
+        }
+        if let Some((left, _, right, _)) = self.ride_mount
+            && self.centre + BODY_HALF >= left
+            && self.centre - BODY_HALF <= right
+        {
+            // Reached. The still picture of his balloon goes with this
+            // word: from the arrival hitch on, the balloon is drawn by
+            // HIS art. A record places its balloon once, so the chain
+            // opens once.
+            self.ride_used = true;
+            self.ride_boarded = true;
+            self.speed_across = 0.0;
+            let chain = if toward_left { &records.board_from_left } else { &records.board_from_right };
+            self.ride = Some(Ride::Boarding {
+                from_left: toward_left,
+                index: 0,
+                left: chain.first().map_or(1, rows::row_clock_ticks).max(1),
+            });
+        }
+    }
+
+    /// The boarding states, one after the other, each for its own rows
+    /// (`A_GO_BALON1`'s one-row arrival hitch is the left walk's only
+    /// difference from the right one — the chain runs it as written),
+    /// and at the last one's end he is in the balloon: the body reaches
+    /// the picture his own record placed there. The inflation writes no
+    /// motion — its `M` rows are not carried, its ART is the balloon
+    /// going up — so the state's end is where he is aboard.
+    fn ride_board(&mut self, records: &BalloonRide, from_left: bool, index: usize, left: i64, world_width: f32) {
+        let chain = if from_left { &records.board_from_left } else { &records.board_from_right };
+        if left > 1 {
+            self.ride = Some(Ride::Boarding { from_left, index, left: left - 1 });
+            return;
+        }
+        if index + 1 < chain.len() {
+            self.ride = Some(Ride::Boarding {
+                from_left,
+                index: index + 1,
+                left: rows::row_clock_ticks(&chain[index + 1]).max(1),
+            });
+            return;
+        }
+        if let Some((left, _top, right, bottom)) = self.ride_mount {
+            self.centre = ((left + right) * 0.5).clamp(BODY_HALF, world_width - BODY_HALF);
+            self.foot_line = bottom;
+        }
+        self.grounding = None;
+        self.speed_across = 0.0;
+        self.speed_down = 0.0;
+        log::info!("the inflation runs out and he is aboard: {}", records.fly.state);
+        self.ride = Some(Ride::Flying);
+    }
+
+    /// `[A_FLY_WUL]` steered: which state the flight's OWN transitions
+    /// open for the held keys is read off the flight's record in its own
+    /// row order, and the state that opens runs with its `F` (the
+    /// records write its magnitude unsigned — `A_UP_WUL F=0,1000` pushes
+    /// UP, the direction is the key that opened it) under its per-axis
+    /// caps (`T=11,90` is what holds the drift while he climbs). The
+    /// flight itself has `G=0,0`: the balloon neither falls nor slows on
+    /// its own; the landing word, latched from the popped balloon's own
+    /// `A_DEAD` row 6, is the only way out of the sky.
+    fn ride_fly(&mut self, records: &BalloonRide, input: &StepInput, world_width: f32) {
+        if self.landing_asked {
+            log::info!("the popped balloon's word lands him: {}", records.land.state);
+            self.ride_steer = None;
+            self.ride = Some(Ride::Landing);
+            return;
+        }
+        let mut asked: Option<(RideSteer, &StateTimeline)> = None;
+        for (_, _, cond) in records.fly.transitions.iter() {
+            let held = match cond.as_str() {
+                "K_UP" => input.up,
+                "K_DOWN" => input.down,
+                "K_FWD" => input.push > 0,
+                "K_BKWD" => input.push < 0,
+                _ => false,
+            };
+            if held {
+                asked = records.steer_for_word(cond);
+                if asked.is_some() {
+                    break;
+                }
+            }
+        }
+        let (which, state) = match asked {
+            Some((which, state)) => {
+                self.ride_steer = Some(which);
+                (Some(which), state)
+            }
+            None => {
+                self.ride_steer = None;
+                (None, &records.fly)
+            }
+        };
+        let (accel, cap, gravity) =
+            state.physics.as_ref().map_or(([0.0; 2], [0.0; 2], [0.0; 2]), |ph| (ph.accel, ph.cap, ph.gravity));
+        let push = accel[0].abs().max(accel[1].abs());
+        let (push_x, push_y) = match which {
+            Some(RideSteer::Up) => (0.0, -push),
+            Some(RideSteer::Down) => (0.0, push),
+            Some(RideSteer::Left) => (-push, 0.0),
+            Some(RideSteer::Right) => (push, 0.0),
+            None => (0.0, 0.0),
+        };
+        let (cap_x, cap_y) = (cap[0].abs(), cap[1].abs());
+        self.speed_across = (-cap_x).max(self.speed_across + (push_x + gravity[0]) * PHYS_DT).min(cap_x);
+        self.speed_down = (-cap_y).max(self.speed_down + (push_y + gravity[1]) * PHYS_DT).min(cap_y);
+        self.centre = (self.centre + self.speed_across * PHYS_DT).clamp(BODY_HALF, world_width - BODY_HALF);
+        self.foot_line += self.speed_down * PHYS_DT;
+        // The roof is the level's own (`ran.suf` = `20,100,28800`, the
+        // RAN.01 census answer 5): the ride's top edge asks the BODY
+        // BAND against the ceiling line, as `wall_ahead` asks the band
+        // against a side wall. The side faces are the world's own; the
+        // interior walls are not asked here — the answer's roof is the
+        // one the level wrote for the air, and the ground below is the
+        // one the landing asks for.
+        for (left, right, top) in self.ride_roof.clone() {
+            if self.centre > left && self.centre < right && self.foot_line - BODY_TOP < top {
+                self.foot_line = top + BODY_TOP;
+                self.speed_down = self.speed_down.max(0.0);
+            }
+        }
+    }
+
+    /// `[A_START_LAD1]`: `G=0,200` under its own cap, and its
+    /// `(1)=K_GEN2` row asks the landing word again — the ask must
+    /// still stand when the ground answers. The word goes at
+    /// `[A_LADOW]`, which ends `unlock,ldir`: he is down and out.
+    fn ride_land(&mut self, records: &BalloonRide, terrain: &Terrain, world_width: f32) {
+        let (push, cap_x, cap_y) = records
+            .land
+            .physics
+            .as_ref()
+            .map_or((0.0, 0.0, 0.0), |ph| (ph.gravity[1].max(0.0), ph.cap[0].max(0.0), ph.cap[1].max(0.0)));
+        self.speed_down = (self.speed_down + push * PHYS_DT).min(cap_y);
+        self.speed_across = (-cap_x).max(self.speed_across).min(cap_x);
+        self.step_move(terrain, world_width);
+        if self.grounded() && self.landing_asked {
+            self.landing_asked = false;
+            self.speed_across = 0.0;
+            log::info!("the ground answers and he steps out: {}", records.set_down.state);
+            self.ride = Some(Ride::GettingOff { left: rows::row_clock_ticks(&records.set_down).max(1) });
+        }
     }
 
     /// Horizontal move, then surface follow or fall.

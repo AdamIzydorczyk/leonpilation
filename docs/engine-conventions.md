@@ -580,6 +580,62 @@ it only when both primary lookups miss, so no level that names its
 walk is re-read, which the ZARIA goldens and recipes prove
 unchanged. (Pinned by `playback::tests::the_walking_pair_the_direction_keys_write_is_that_levels_walk_and_stand`.)
 
+## The balloon ride runs as the chain of states the lion wrote
+
+`lion::step_ride` runs the chain `load_balloon_ride` read (§The lion's
+rows may name themselves by no word this engine asks by): one phase per
+state, and every number that moves him is THAT state's own `F`/`T`/`G`
+— the `physics` the cook carries on each `StateTimeline`
+(`ll_cook` FORMAT 43). Measured from `assets_cooked/ran-01` and pinned
+by `lion::tests::the_ride_runs_the_chain_his_own_states_author`: the
+walk to the balloon is `[A_GO_TO_BALON_L/R]`'s `G=400,0` under `T=90`
+(a held key is not what walks him); the flight is `[A_FLY_WUL]`'s
+`G=0,0` (a balloon holds no fall), steered by the states its OWN
+transitions name — the records write `F` UNSIGNED (`F=1000,0` on both
+`A_LEFT_WUL` and `A_RIGHT_WUL`), so the sign is which state the key
+opens, `[A_LEFT_WUL]` under `K_BKWD`, never a direction this engine
+guesses; the thrust is `|F|` under that state's `T`. Row counts are the
+caller's ticks, `rows::row_clock_ticks`, the same clock as the Walkman
+sit — RAN's inflation is 46 rows of 400 ms and the ride is 18.4 s of
+it; that is the authored state, not a tuned one. The roof is the
+level's own `sufity=` line asked of the body band (the ride's top is
+the one the level wrote for the air; the interior `blokady=` are not
+asked mid-ride). The way out is a popped balloon's word alone, raised
+at the clock of the pop's own row (`entities::pop_signal_delays`), and
+the descent is `[A_START_LAD1]`'s `G=0,200` to the ground.
+
+Two orders sit under it, both stated where they run. **CITED OVERRIDE**
+(the RAN.01 census answer 5): while the ride carries him a balloon he
+reaches pops whatever his energy — the class script answers the meet
+signal with `A_DEAD` ungated, the chain ends only at that pop's word,
+and the PR-536 energy gate would make a ride that cannot end
+unplayable; the heal still answers wherever it can. A blow does not
+interrupt the ride (its counters tick, its cost is paid, no hit pose is
+drawn over the balloon) and death outranks it (the deflation runs
+above `step_ride`, the respawn drops the ride). `ride_used`: a record
+places its balloon once, so one chain per balloon — the walk is not a
+spend, since the level's ground is walkable end to end (measured over
+its `platformy=`: 153 faces, 28.8 kr, no gap wider than a hop).
+
+## A lion's sheet is the word its own state writes
+
+The picture asks the lion by `seq=` word (`present::lion_sheet_name`) —
+every level this engine has accepted answers that ask. A level whose
+lion states spell their art themselves (RAN.01: `uj09` for both ground
+poses, `uj01`/`uj02a`/`uj11` for the ride — measured: no `walk`,
+`idle` or `jump` word in its sheets) is drawn by the word the RUNNING
+state carries: `Lion::running_sheet` answers the ride from its chain,
+which says its own state every tick, and the ground poses from what the
+load resolved for them — the load is the one that said which record IS
+the walk and the stand, so it carries those words to the body
+(`world::World::load` → `Lion::set_ground_picture`). It is the SECOND
+ask, after the `seq=` word and before the old `walk` reach, so no level
+that names its sheets is re-read: the ZARIA goldens and recipes prove
+the picture unchanged. The body box is drawn from the same sheet, so
+the physics box and the picture cannot disagree about what he is
+wearing. (Pinned by
+`lion::tests::the_states_of_the_ride_name_their_own_pictures_and_the_bundle_has_them`.)
+
 ## A name names its role, not its letter
 
 The digit census's law — *names carry no meaning; PLACE and ROLE

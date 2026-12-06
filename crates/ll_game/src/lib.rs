@@ -1045,8 +1045,20 @@ impl Game {
                 death_ticks: self.world.death_ticks,
                 sound: &self.world.sound,
                 level,
+                ride: self.world.balloon_ride.as_ref(),
+                mount: self.world.balloon_mount,
+                roof: &self.world.balloon_roof,
             },
         );
+        // A balloon he stepped into is drawn by HIS art now: the still
+        // picture the level placed goes out of the world at the
+        // boarding, once (`Lion::take_ride_boarded`).
+        if lion.take_ride_boarded()
+            && let Some(mount) = self.world.balloon_mount
+            && !self.world.hidden_objects.contains(&mount)
+        {
+            self.world.hidden_objects.push(mount);
+        }
         // The swing, at the row the state armed item. `Lion::fight_hit_open`
         // is the window the original's one law of damage opens
         // (`ATC_ON`…`ATC_OFF`), so its first tick IS the blow landing,

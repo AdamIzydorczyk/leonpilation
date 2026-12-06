@@ -1035,39 +1035,63 @@ fn ride_state(name: &str, answers: &[(&str, &str)]) -> StateTimeline {
 /// census answer 5): `A_STAY → A_MA_KORONE → A_GO_TO_BALON_L/R →
 /// [A_GO_BALON1 →] A_GO_BALON → A_FLY_WUL → A_START_LAD1 → A_LADOW
 /// → A_STAY`, the flight answering the four control keys and the
-/// landing word. The read accepts it whole — including the asymmetric
+/// landing word.
+fn ran_chain_states() -> Vec<StateTimeline> {
+    vec![
+        ride_state("A_STAY", &[("A_WALK_FWD", "K_FWD"), ("A_MA_KORONE", "K_GEN1")]),
+        ride_state("A_WALK_FWD", &[("A_STAY", "!K_FWD")]),
+        ride_state("A_MA_KORONE", &[("A_GO_TO_BALON_L", "K_GEN1"), ("A_GO_TO_BALON_R", "K_GEN2")]),
+        ride_state("A_GO_TO_BALON_L", &[("A_GO_BALON1", "K_GEN3")]),
+        ride_state("A_GO_TO_BALON_R", &[("A_GO_BALON", "K_GEN3")]),
+        ride_state("A_GO_BALON1", &[("A_GO_BALON", "AC_BREAK_NEXT")]),
+        ride_state("A_GO_BALON", &[("A_FLY_WUL", "AC_BREAK_NEXT")]),
+        ride_state(
+            "A_FLY_WUL",
+            &[
+                ("A_DOWN_WUL", "K_DOWN"),
+                ("A_UP_WUL", "K_UP"),
+                ("A_RIGHT_WUL", "K_FWD"),
+                ("A_LEFT_WUL", "K_BKWD"),
+                ("A_START_LAD1", "K_GEN2"),
+            ],
+        ),
+        ride_state("A_UP_WUL", &[("A_FLY_WUL", "!K_UP")]),
+        ride_state("A_DOWN_WUL", &[("A_FLY_WUL", "!K_DOWN")]),
+        ride_state("A_LEFT_WUL", &[("A_FLY_WUL", "!K_BKWD")]),
+        ride_state("A_RIGHT_WUL", &[("A_FLY_WUL", "!K_FWD")]),
+        ride_state("A_START_LAD1", &[("A_LADOW", "K_GEN2")]),
+        ride_state("A_LADOW", &[("A_STAY", "AC_BREAK_NEXT")]),
+    ]
+}
+
+/// The same chain with the `F`/`T`/`G` the real `ran-01` manifest
+/// carries on those states — what the ride runs by is the records'
+/// numbers, so the runtime test carries them verbatim from
+/// `assets_cooked/ran-01/manifest.ron`.
+fn ran_chain_running() -> BalloonRide {
+    let mut states = ran_chain_states();
+    for tl in &mut states {
+        let (accel, cap, gravity) = match tl.state.as_str() {
+            "A_MA_KORONE" => ([600.0, 0.0], [90.0, 90.0], [0.0, 0.0]),
+            "A_GO_TO_BALON_L" | "A_GO_TO_BALON_R" => ([0.0, 0.0], [90.0, 90.0], [400.0, 0.0]),
+            "A_FLY_WUL" | "A_LADOW" => ([0.0, 0.0], [90.0, 90.0], [0.0, 0.0]),
+            "A_UP_WUL" => ([0.0, 1000.0], [11.0, 90.0], [0.0, 0.0]),
+            "A_DOWN_WUL" => ([0.0, 1000.0], [1.0, 90.0], [0.0, 0.0]),
+            "A_LEFT_WUL" | "A_RIGHT_WUL" => ([1000.0, 0.0], [90.0, 1.0], [0.0, 0.0]),
+            "A_START_LAD1" => ([0.0, 0.0], [90.0, 90.0], [0.0, 200.0]),
+            _ => continue,
+        };
+        tl.physics = Some(ll_cook::manifest::ObjectPhysics { accel, cap, gravity });
+    }
+    load_balloon_ride(&states).expect("RAN's chain is read whole")
+}
+
+/// The read accepts the chain whole — including the asymmetric
 /// boarding, the `_L` walk arriving through one more row than the
 /// `_R` one — and refuses it by one broken link.
 #[test]
 fn the_balloon_ride_is_read_from_the_chain_of_his_own_states() {
-    let ran = || {
-        vec![
-            ride_state("A_STAY", &[("A_WALK_FWD", "K_FWD"), ("A_MA_KORONE", "K_GEN1")]),
-            ride_state("A_WALK_FWD", &[("A_STAY", "!K_FWD")]),
-            ride_state("A_MA_KORONE", &[("A_GO_TO_BALON_L", "K_GEN1"), ("A_GO_TO_BALON_R", "K_GEN2")]),
-            ride_state("A_GO_TO_BALON_L", &[("A_GO_BALON1", "K_GEN3")]),
-            ride_state("A_GO_TO_BALON_R", &[("A_GO_BALON", "K_GEN3")]),
-            ride_state("A_GO_BALON1", &[("A_GO_BALON", "AC_BREAK_NEXT")]),
-            ride_state("A_GO_BALON", &[("A_FLY_WUL", "AC_BREAK_NEXT")]),
-            ride_state(
-                "A_FLY_WUL",
-                &[
-                    ("A_DOWN_WUL", "K_DOWN"),
-                    ("A_UP_WUL", "K_UP"),
-                    ("A_RIGHT_WUL", "K_FWD"),
-                    ("A_LEFT_WUL", "K_BKWD"),
-                    ("A_START_LAD1", "K_GEN2"),
-                ],
-            ),
-            ride_state("A_UP_WUL", &[("A_FLY_WUL", "!K_UP")]),
-            ride_state("A_DOWN_WUL", &[("A_FLY_WUL", "!K_DOWN")]),
-            ride_state("A_LEFT_WUL", &[("A_FLY_WUL", "!K_BKWD")]),
-            ride_state("A_RIGHT_WUL", &[("A_FLY_WUL", "!K_FWD")]),
-            ride_state("A_START_LAD1", &[("A_LADOW", "K_GEN2")]),
-            ride_state("A_LADOW", &[("A_STAY", "AC_BREAK_NEXT")]),
-        ]
-    };
-    let ride = load_balloon_ride(&ran()).expect("RAN's chain is read whole");
+    let ride = load_balloon_ride(&ran_chain_states()).expect("RAN's chain is read whole");
     assert_eq!(ride.stand.state, "A_STAY", "the chain closes on the pose that opened it");
     assert_eq!(ride.wear.state, "A_MA_KORONE", "the crown he wears calls the balloon");
     assert_eq!(ride.walk_left.state, "A_GO_TO_BALON_L", "the `_L` answer walks left");
@@ -1093,7 +1117,7 @@ fn the_balloon_ride_is_read_from_the_chain_of_his_own_states() {
     assert!(load_balloon_ride(&zaria).is_none(), "a lion with no balloon chain runs no ride");
     // One broken link is no chain: with the landing's second answer
     // gone, nothing set him down, and the read refuses the whole.
-    let mut broken = ran();
+    let mut broken = ran_chain_states();
     for state in &mut broken {
         if state.state == "A_START_LAD1" {
             state.transitions.clear();
@@ -1124,6 +1148,183 @@ fn only_rans_lion_authors_a_balloon_ride() {
     }
     assert_eq!(with_ride, ["ran-01"], "RAN.01's states are the only closed chain");
     assert_eq!(with_mount, ["ran-01"], "and RAN.01's lion record the only balloon he placed");
+}
+
+/// The pictures the ride draws: every state of the chain read from the
+/// shipped bundle names a sheet THE BUNDLE HAS. RAN spells them
+/// `uj01`/`uj02a`/`uj09`/`uj11` — the words no `seq=` lookup of this
+/// engine asks by, which is what the picture and the body box fall back
+/// to the state's own word for (`present::lion_sheet`,
+/// `Lion::running_sheet`).
+#[test]
+fn the_states_of_the_ride_name_their_own_pictures_and_the_bundle_has_them() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+    let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+    let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+    let kit = load_balloon_ride(&manifest.animations).expect("RAN's chain is read from the shipped bundle");
+    for state in [
+        &kit.stand,
+        &kit.wear,
+        &kit.walk_left,
+        &kit.walk_right,
+        &kit.fly,
+        &kit.steer_up,
+        &kit.steer_down,
+        &kit.steer_left,
+        &kit.steer_right,
+        &kit.land,
+        &kit.set_down,
+    ]
+    .into_iter()
+    .chain(kit.board_from_left.iter().chain(&kit.board_from_right))
+    {
+        assert!(
+            manifest.sheets.iter().any(|sheet| sheet.name == state.sheet),
+            "{} names `{}` and the bundle holds it",
+            state.state,
+            state.sheet
+        );
+    }
+}
+
+/// And run. One ask — a turned crown, in the real game `answer_the_
+/// crowns` — opens the whole chain, and every number that moves him is
+/// the state's own: the walk's `G=400,0 T=90`, the flight's `G=0,0`
+/// (a balloon holds no fall), the climb's `F=0,1000` under `T=11,90`,
+/// the roof at the level's `sufity=` line, the landing word from the
+/// popped balloon's own row 6, and the descent's `G=0,200` to the
+/// ground — ending, as the chain was read, back at the stand.
+#[test]
+fn the_ride_runs_the_chain_his_own_states_author() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(2000, 600)]], 700.0);
+    let mut lion = Lion::new(100.0, 600.0, Tunables::default());
+    for _ in 0..3 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+    }
+    assert!(lion.grounded(), "standing on the level's own ground first");
+    let mount = (500.0, 200.0, 550.0, 250.0);
+    let roof = [(0.0, 2000.0, 100.0)];
+    assert!(lion.call_balloon(&kit, mount, &roof), "the ground pose answers the meet signal");
+    assert!(matches!(lion.action(), Action::BalloonWear), "the records wear state opens the chain");
+    assert!(!lion.call_balloon(&kit, mount, &roof), "one chain at a time");
+    // Walked toward the side the balloon is on, at the state's own
+    // cap — a held direction key is not what walks him, `G` is.
+    for _ in 0..60 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+    }
+    assert!(matches!(lion.action(), Action::BalloonToBalloon), "the walk goes on");
+    assert!(lion.speed_across > 0.0 && lion.speed_across <= 90.0 + 0.01, "his `G`, its `T`: {}", lion.speed_across);
+    assert!(matches!(lion.facing, Facing::Right));
+    // Arrival: standing in the balloon's column ends the walk — its
+    // only named exit — and the still picture of his balloon goes
+    // with the boarding word.
+    let mut boarded = false;
+    for _ in 0..700 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+        if lion.take_ride_boarded() {
+            boarded = true;
+        }
+        if matches!(lion.action(), Action::BalloonBoard) {
+            break;
+        }
+    }
+    assert!(boarded, "the still balloon is taken out of the world at the boarding");
+    // The inflation's rows run out — the hitch first, the 46 rows
+    // the record writes second — and he is in the balloon: the body
+    // reaches the picture his own record placed there.
+    for _ in 0..300 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+        if matches!(lion.action(), Action::BalloonFly) {
+            break;
+        }
+    }
+    assert!(matches!(lion.action(), Action::BalloonFly), "the boarding chain ends at the one flight");
+    assert!((lion.foot_line - 250.0).abs() < 0.01, "aboard at the mount: {}", lion.foot_line);
+    // `A_FLY_WUL G=0,0`: no key, no fall, no drift.
+    for _ in 0..120 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+    }
+    assert!((lion.foot_line - 250.0).abs() < 0.01, "the ride holds what the record says it holds");
+    // Up held: `A_UP_WUL` — the flight's OWN pairing, not the
+    // engine's — and the roof the level wrote is what stops him,
+    // asked of the body band.
+    let up = StepInput { up: true, ..StepInput::default() };
+    for _ in 0..240 {
+        lion.step(&up, &ground, 2000.0);
+    }
+    assert!((lion.foot_line - 156.0).abs() < 0.01, "the `sufity=` line at y=100 is his top: {}", lion.foot_line);
+    // And the two horizontal steerings: the record writes `F=1000,0`
+    // with NO sign, so which way he goes is decided by which state the
+    // flight's OWN transitions name — `[A_LEFT_WUL]` under `K_BKWD`,
+    // `[A_RIGHT_WUL]` under `K_FWD` — and the `T=90,1` that state
+    // writes is the only speed the ride has sideways.
+    let left = StepInput { dir: -1, push: -1, ..StepInput::default() };
+    let before = lion.centre;
+    for _ in 0..60 {
+        lion.step(&left, &ground, 2000.0);
+    }
+    assert!(lion.speed_across < 0.0 && lion.speed_across >= -90.0, "K_BKWD is `[A_LEFT_WUL]`: {}", lion.speed_across);
+    assert!(lion.centre < before, "and it walks him back: {} then {}", before, lion.centre);
+    let leftmost = lion.centre;
+    let right = StepInput { dir: 1, push: 1, ..StepInput::default() };
+    for _ in 0..120 {
+        lion.step(&right, &ground, 2000.0);
+    }
+    assert!(lion.speed_across > 0.0 && lion.speed_across <= 90.0, "K_FWD is `[A_RIGHT_WUL]`: {}", lion.speed_across);
+    assert!(lion.centre > leftmost, "and it walks him forward: {} then {}", leftmost, lion.centre);
+    // The way out is the popped balloon's word alone. A word the
+    // flight names nothing for answers nothing; the word its
+    // `K_GEN2` row names latches and lands him.
+    lion.balloon_signal("K_GEN9");
+    lion.step(&StepInput::default(), &ground, 2000.0);
+    assert!(matches!(lion.action(), Action::BalloonFly), "a word the chain asks nothing for changes nothing");
+    lion.balloon_signal("K_GEN2");
+    lion.step(&StepInput::default(), &ground, 2000.0);
+    assert!(matches!(lion.action(), Action::BalloonLand), "the word latches — `(1)=K_GEN2` re-asks it");
+    let mut fell = 0;
+    while !matches!(lion.action(), Action::BalloonSetDown) && fell < 2000 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+        fell += 1;
+    }
+    assert!(matches!(lion.action(), Action::BalloonSetDown), "his `G=0,200` to the ground, then `[A_LADOW]`");
+    assert!((lion.foot_line - 600.0).abs() < 0.01, "and the ground answers: {}", lion.foot_line);
+    for _ in 0..60 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+    }
+    assert!(!lion.riding(), "the chain ends at the stand that opened it");
+    assert!(matches!(lion.action(), Action::Idle));
+    assert!(!lion.call_balloon(&kit, mount, &roof), "a record places its balloon once");
+}
+
+/// The walk has no air form: losing the ground un-authorizes the
+/// chain, and because he never reached the balloon it is not spent.
+#[test]
+fn a_walk_to_the_balloon_that_loses_the_ground_gives_the_chain_back() {
+    let kit = ran_chain_running();
+    let ground = Terrain::from_polylines(&[vec![pt(0, 600), pt(300, 600)], vec![pt(0, 650), pt(2000, 650)]], 700.0);
+    let mut lion = Lion::new(100.0, 600.0, Tunables::default());
+    for _ in 0..3 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+    }
+    let mount = (900.0, 200.0, 950.0, 250.0);
+    let roof = [(0.0, 2000.0, 100.0)];
+    assert!(lion.call_balloon(&kit, mount, &roof));
+    for _ in 0..400 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+        if !lion.riding() {
+            break;
+        }
+    }
+    assert!(!lion.riding(), "the walk walked off the shelf and the chain ended with it");
+    assert!(!lion.ride_used, "he never reached it: his balloon still waits");
+    let mut settled = 0;
+    while !lion.grounded() && settled < 300 {
+        lion.step(&StepInput::default(), &ground, 2000.0);
+        settled += 1;
+    }
+    assert!(lion.grounded(), "the lower shelf catches him");
+    assert!(lion.call_balloon(&kit, mount, &roof), "the stand answers the ask again");
 }
 
 fn walk() -> StateTimeline {

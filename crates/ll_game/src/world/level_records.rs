@@ -138,6 +138,16 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
             balloon.pos.top
         );
     }
+    // And the roof his ride answers to: the level's `sufity=` lines
+    // themselves (RAN.01: `20,100,28800`), the same records the air
+    // span was read from at Step 3. Read whenever the level wrote them;
+    // only a riding lion is ever asked against them.
+    world.balloon_roof = level
+        .manifest
+        .ceilings
+        .iter()
+        .map(|roof| (roof.left as f32, roof.left.saturating_add(roof.width) as f32, roof.top as f32))
+        .collect();
 }
 
 /// The tools the level gives its own key: the place for the pickaxe, from

@@ -110,6 +110,12 @@ pub(crate) struct World {
     /// the_mount_he_owns`). `None` for every lion whose record placed
     /// nothing — which is every lion but RAN's.
     pub(crate) balloon_mount: Option<usize>,
+    /// The roof the ride answers to: the level's own `sufity=` lines as
+    /// `(left, right, top)` — RAN.01's single `20,100,28800` (the
+    /// RAN.01 census answer 5, "the ride's roof is the level's own").
+    /// Asked only while a ride flies, against the body band, the way
+    /// `wall_ahead` asks a side wall.
+    pub(crate) balloon_roof: Vec<(f32, f32, f32)>,
     /// How long he has stood still doing nothing, and the length of one
     /// pass of `[A_DRAP]`'s own rows — the wait `AC_TIME` ends. The level
     /// states the number — `[A_DRAP]`'s row list, whose sum
@@ -396,6 +402,7 @@ impl World {
             walkman_song: None,
             balloon_ride: None,
             balloon_mount: None,
+            balloon_roof: Vec::new(),
             standing_for: 0.0,
             standing_cycle: 0.0,
             pry_timeline: None,
@@ -591,6 +598,17 @@ impl World {
             world_width,
             world_height,
             wd.tunables,
+        );
+
+        // The words the resolved ground states spell for their own art.
+        // The picture and the body box ask the RUNNING state for its sheet
+        // when the `seq=` words answer nothing — RAN spells both ground
+        // poses `uj09` — and the load is the one that said which state
+        // runs. A level whose words resolve is answered by its own name
+        // and nothing changes for it.
+        lion.set_ground_picture(
+            wd.walk_timeline.as_ref().map(|tl| tl.sheet.as_str()),
+            wd.idle_timeline.as_ref().map(|tl| tl.sheet.as_str()),
         );
 
         wd.level = Some(level);

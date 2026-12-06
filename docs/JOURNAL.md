@@ -10,6 +10,62 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — the ride runs: his states, their numbers, his balloon
+
+The other half of RAN.01 answer 5 — the chain read at load is one
+thing, a ride is another. DECIDED: the ride runs as a phase machine on
+the lion (`lion::Ride`), one phase per state of the chain, and every
+number that moves him is that state's own `physics` — nothing of the
+platformer's gait reaches the balloon. Measured and pinned
+(`lion::tests::the_ride_runs_the_chain_his_own_states_author`) against
+the `F`/`T`/`G` the shipped bundle carries: the walk to his balloon is
+`[A_GO_TO_BALON_L/R]`'s `G=400,0` capped at its `T=90`, so a held key
+is not what walks him; arrival is standing in the balloon's own column
+— the walk's only named exit; the boarding runs the record's chain
+(the `_L` walk's one-row `A_GO_BALON1` hitch first, the 46-row
+inflation second) and at its end the body reaches the picture his
+record placed, while his own art starts drawing that balloon; the
+flight is `[A_FLY_WUL]`'s `G=0,0` — no fall, no drift — steered by the
+states ITS transitions name, and since the records write `F` unsigned
+(`F=1000,0` on `A_LEFT_WUL` and `A_RIGHT_WUL` alike) the sign is the
+key: `K_BKWD` opens `[A_LEFT_WUL]`, never a direction this engine
+guesses (the first scenario run said so — a `K_BKWD` that carried him
+right — and the pairing is pinned now). The roof is the level's own
+`sufity=` line (`ran.suf` = `20,100,28800`) asked of the body band.
+The way out is one popped balloon's word at the clock of its own row
+(`A_DEAD` row 6, `GEN K_GEN2` → 0.3 s at the art's ÷4 clock), and the
+descent is `[A_START_LAD1]`'s `G=0,200` until the ground answers; the
+chain closes on the stand that opened it. Row counts are
+`row_clock_ticks` like every other authored one-shot here — RAN's
+inflation is 18.4 s of rows, which is what his record writes.
+
+CITED OVERRIDE, the second of this level (answer 5, 2026-12-06): while
+the ride carries him, a balloon he reaches pops whatever his energy.
+The class script answers the meet signal with `A_DEAD` ungated and the
+chain ends ONLY at that pop's word; the PR-536 energy gate would make
+a ride that cannot end unplayable, and playability outranks the
+literal reading. The heal still answers wherever it can (the run
+heals 60→92 at (13330,300)). A blow neither interrupts the ride nor
+is ignored by it — the counters tick, the cost is paid, no hit pose is
+drawn over the balloon — and death outranks the chain. `ride_used`:
+the record placed its balloon once; a walk that loses the ground gives
+the chain back, since his script holds no air form of the walk.
+
+And the picture for a level that spells no `seq=` word this engine
+asks by: RAN's sheets are `uj09`/`uj01`/`uj02a`/`uj11`, so a riding
+lion had no picture at all since the walk was read from his own rows.
+The ask now falls back to the sheet the RUNNING state names —
+`Lion::running_sheet`, the ride from its chain, the ground poses from
+the pair the load already resolved (`set_ground_picture`) — after the
+`seq=` word and before the old `walk` reach, so the accepted levels
+are never re-read (goldens unchanged). Law:
+[engine conventions](engine-conventions.md), §The balloon ride runs as
+the chain of states the lion wrote and §A lion's sheet is the word its
+own state writes. Proved in a bounded run, not in a window: the whole
+chain from a turned crown at (14520,300) to the ground beside the
+balloon at (13330,300) under `--script "w0.3,j,i1,a0.5,w0.2,i20,a16"`;
+the feel of floating through bird country is the human's half.
+
 ## 2026-12-06 — the balloon ride is read whole, as one chain of signals
 
 The RAN.01 census answer 5 drew the ride from `LEW.MOV` and said
