@@ -211,11 +211,11 @@ fn the_stone_gesture_is_planted_and_runs_its_own_length() {
     assert!(!lion.start_pry(0), "a gesture with no rows is not a gesture");
     assert!(lion.start_pry(20));
     assert!(matches!(lion.action(), Action::Pry), "the stone pose, not the walk");
-    let x = lion.centre;
+    let planted = lion.centre;
     for _ in 0..10 {
         lion.step(&stand(1), &ground, 2000.0);
     }
-    assert_eq!(lion.centre, x, "the feet stay planted at the stone");
+    assert_eq!(lion.centre, planted, "the feet stay planted at the stone");
     assert_eq!(lion.pry_done(), 10, "and the gesture counts the rows it played");
     for _ in 0..10 {
         lion.step(&stand(0), &ground, 2000.0);
@@ -259,7 +259,7 @@ fn the_walkman_sits_him_down_holds_until_asked_and_stands_him_up() {
     }
     assert!(matches!(lion.action(), Action::Boring), "its rows are a loop with no end written");
     assert_eq!(lion.walkman_elapsed(), 50, "and the caller asks its row at a tick of that count");
-    let x = lion.centre;
+    let planted = lion.centre;
     lion.step(&walking, &ground, 2000.0);
     assert!(matches!(lion.action(), Action::BoringEnd), "a key stands him up: the pose he was in does not");
     for _ in 0..2 {
@@ -271,7 +271,7 @@ fn the_walkman_sits_him_down_holds_until_asked_and_stands_him_up() {
         lion.step(&walking, &ground, 2000.0);
     }
     assert!(!matches!(lion.action(), Action::Walkman | Action::Boring | Action::BoringEnd));
-    assert!(lion.centre > x, "and then he goes: the wait did not keep him parked");
+    assert!(lion.centre > planted, "and then he goes: the wait did not keep him parked");
 }
 
 /// The tool key at nothing is not nothing: the level's script answers
@@ -305,12 +305,15 @@ fn the_tool_key_at_nothing_holds_the_tool_out_until_the_key_is_let_go() {
 
     // Planted work, like the gesture it stands in for: the state's
     // record names no arrow key and no jump among its exits at all.
-    let x = lion.centre;
+    let planted = lion.centre;
     let walking = StepInput { dir: 1, push: 1, use_held: true, ..StepInput::default() };
     for _ in 0..20 {
         lion.step(&walking, &ground, 2000.0);
     }
-    assert!(lion.wind_tool().is_some() && lion.centre == x, "the feet stay planted, however hard the arrow is held");
+    assert!(
+        lion.wind_tool().is_some() && lion.centre == planted,
+        "the feet stay planted, however hard the arrow is held"
+    );
     let jumping = StepInput { jump_pressed: true, jump_held: true, use_held: true, ..StepInput::default() };
     lion.step(&jumping, &ground, 2000.0);
     assert!(lion.grounded() && lion.wind_tool().is_some(), "and no jump comes out of a state that names none");
@@ -728,8 +731,8 @@ use ll_cook::manifest::Manifest;
 use ll_cook::manifest::PointI32;
 use std::path::Path;
 
-fn pt(x: i32, y: i32) -> PointI32 {
-    PointI32 { left: x, top: y }
+fn pt(across: i32, line: i32) -> PointI32 {
+    PointI32 { left: across, top: line }
 }
 
 fn flat_terrain() -> Terrain {
@@ -778,14 +781,14 @@ fn full_jump_reaches_the_designed_apex() {
     let mut lion = Lion::new(500.0, 680.0, Tunables::default());
     let terrain = flat_terrain();
     settle(&mut lion, &terrain);
-    let start_y = lion.foot_line;
-    let mut apex = start_y;
-    for i in 0..230 {
+    let start_foot_line = lion.foot_line;
+    let mut apex = start_foot_line;
+    for tick in 0..230 {
         let input = StepInput {
             dir: 0,
 
             push: 0,
-            jump_pressed: i == 0,
+            jump_pressed: tick == 0,
             jump_held: true,
             up: false,
             down: false,
@@ -797,7 +800,7 @@ fn full_jump_reaches_the_designed_apex() {
         lion.step(&input, &terrain, 2240.0);
         apex = apex.min(lion.foot_line);
     }
-    let height = start_y - apex;
+    let height = start_foot_line - apex;
     // Design target 113 px of arc — the window the two levels' own
     // geometry leaves. It must stay ≥ ~111 so ZARIA.01's first hop,
     // (700,640) → (823,551), still clears the rock's edge (measured:
@@ -815,16 +818,16 @@ fn tap_hop_is_about_a_quarter_of_the_full_jump() {
     let mut lion = Lion::new(500.0, 680.0, Tunables::default());
     let terrain = flat_terrain();
     settle(&mut lion, &terrain);
-    let start_y = lion.foot_line;
+    let start_foot_line = lion.foot_line;
 
-    let mut apex = start_y;
-    for i in 0..140 {
+    let mut apex = start_foot_line;
+    for tick in 0..140 {
         let input = StepInput {
             dir: 0,
 
             push: 0,
-            jump_pressed: i == 0,
-            jump_held: i == 0, // released immediately: tap hop
+            jump_pressed: tick == 0,
+            jump_held: tick == 0, // released immediately: tap hop
             up: false,
             down: false,
             equip_pressed: false,
@@ -835,7 +838,7 @@ fn tap_hop_is_about_a_quarter_of_the_full_jump() {
         lion.step(&input, &terrain, 2240.0);
         apex = apex.min(lion.foot_line);
     }
-    let height = start_y - apex;
+    let height = start_foot_line - apex;
     assert!((18.0..34.0).contains(&height), "tap hop was {height} px");
 }
 
@@ -848,19 +851,20 @@ fn coyote_time_graces_the_ledge_escape_for_12_ticks() {
         // last grounded step, then press exactly `grace_ticks` after
         // the last ground refresh — measuring against the same stamp
         // the physics uses.
-        let mut last_g: Option<i64> = None;
+        let mut last_ground: Option<i64> = None;
         let mut press_at: Option<i64> = None;
         let mut apex = 680.0f32;
-        for i in 0..300 {
+        for tick in 0..300 {
             if lion.grounding.is_some() {
-                last_g = Some(i as i64);
+                last_ground = Some(tick as i64);
             }
-            let press =
-                lion.grounding.is_none() && last_g.is_some_and(|g| i as i64 - g == grace_ticks) && press_at.is_none();
+            let press = lion.grounding.is_none()
+                && last_ground.is_some_and(|ground| tick as i64 - ground == grace_ticks)
+                && press_at.is_none();
             if press {
-                press_at = Some(i as i64);
+                press_at = Some(tick as i64);
             }
-            let held = press_at.is_some_and(|p| i as i64 <= p + 40);
+            let held = press_at.is_some_and(|press| tick as i64 <= press + 40);
             let input = StepInput {
                 dir: 1,
                 push: 1,
@@ -892,8 +896,8 @@ fn buffered_press_fires_on_landing() {
     let mut lion = Lion::new(500.0, 500.0, Tunables::default()); // falling from a height
 
     let mut pressed = false;
-    let mut landed_y = 0.0;
-    let mut min_y_after_landing = f32::MAX;
+    let mut landed_foot_line = 0.0;
+    let mut lowest_after_landing = f32::MAX;
     for _ in 0..400 {
         // Press a few ticks before contact: the buffer must survive
         // the remaining fall and fire on the landing tick.
@@ -912,15 +916,15 @@ fn buffered_press_fires_on_landing() {
         };
         lion.step(&input, &terrain, 2240.0);
         pressed |= press;
-        if landed_y == 0.0 && lion.grounded() {
-            landed_y = lion.foot_line;
-        } else if landed_y > 0.0 {
-            min_y_after_landing = min_y_after_landing.min(lion.foot_line);
+        if landed_foot_line == 0.0 && lion.grounded() {
+            landed_foot_line = lion.foot_line;
+        } else if landed_foot_line > 0.0 {
+            lowest_after_landing = lowest_after_landing.min(lion.foot_line);
         }
     }
     assert!(pressed, "the press should have fired near contact");
-    assert!(landed_y > 0.0, "the lion should have landed");
-    let rise = landed_y - min_y_after_landing;
+    assert!(landed_foot_line > 0.0, "the lion should have landed");
+    let rise = landed_foot_line - lowest_after_landing;
     // Held through the buffer window → full jump, not the cut hop.
     assert!(rise > 60.0, "buffered press must jump after landing (rose {rise})");
 }
@@ -938,18 +942,18 @@ fn falling_below_the_world_is_death() {
 
 #[test]
 fn walk_timeline_uses_source_frame_order() {
-    let mut a = Animator::new();
-    a.set_timeline(&walk(), Tempo::Cycle(0.4));
-    assert_eq!(a.advance(0.0), 9);
-    assert_eq!(a.advance(0.1), 10);
-    assert_eq!(a.advance(0.1), 11);
-    assert_eq!(a.advance(0.2), 9); // exactly one cycle later: wraps
+    let mut animator = Animator::new();
+    animator.set_timeline(&walk(), Tempo::Cycle(0.4));
+    assert_eq!(animator.advance(0.0), 9);
+    assert_eq!(animator.advance(0.1), 10);
+    assert_eq!(animator.advance(0.1), 11);
+    assert_eq!(animator.advance(0.2), 9); // exactly one cycle later: wraps
 }
 
 #[test]
 fn legacy_tempos_use_source_durations() {
     // 0.1s, 0.1s, 0.3s per entry (units are milliseconds).
-    let tl = StateTimeline {
+    let timeline = StateTimeline {
         state: "A_TEST".into(),
         sheet: "x".into(),
         timeline: vec![(4, 100), (5, 100), (6, 300)],
@@ -967,29 +971,29 @@ fn legacy_tempos_use_source_durations() {
         time: None,
         pull: Vec::new(),
     };
-    let mut a = Animator::new();
-    a.set_timeline(&tl, Tempo::LegacyHold);
-    assert_eq!(a.advance(0.05), 4); // t=0.05, entry 1 [0, 0.1)
-    assert_eq!(a.advance(0.05), 5); // t=0.10, entry 2 [0.1, 0.2)
-    assert_eq!(a.advance(0.10), 6); // t=0.20, entry 3 [0.2, 0.5)
-    assert_eq!(a.advance(5.0), 6); // holds the last entry, never replays
+    let mut hold_animator = Animator::new();
+    hold_animator.set_timeline(&timeline, Tempo::LegacyHold);
+    assert_eq!(hold_animator.advance(0.05), 4); // t=0.05, entry 1 [0, 0.1)
+    assert_eq!(hold_animator.advance(0.05), 5); // t=0.10, entry 2 [0.1, 0.2)
+    assert_eq!(hold_animator.advance(0.10), 6); // t=0.20, entry 3 [0.2, 0.5)
+    assert_eq!(hold_animator.advance(5.0), 6); // holds the last entry, never replays
 
-    let mut b = Animator::new();
-    b.set_timeline(&tl, Tempo::LegacyLoop);
-    b.advance(0.5); // completes the cycle exactly → wraps to the start
-    assert_eq!(b.advance(0.01), 4);
+    let mut loop_animator = Animator::new();
+    loop_animator.set_timeline(&timeline, Tempo::LegacyLoop);
+    loop_animator.advance(0.5); // completes the cycle exactly → wraps to the start
+    assert_eq!(loop_animator.advance(0.01), 4);
 }
 
 #[test]
 fn playback_is_frame_rate_independent() {
     let clock_at = |dt: f32| {
-        let mut a = Animator::new();
-        a.set_timeline(&walk(), Tempo::Cycle(0.8));
+        let mut animator = Animator::new();
+        animator.set_timeline(&walk(), Tempo::Cycle(0.8));
         let steps = (1.2 / dt).round() as usize;
         for _ in 0..steps {
-            a.advance(dt);
+            animator.advance(dt);
         }
-        a.clock()
+        animator.clock()
     };
     let (slow, fast) = (clock_at(1.0 / 30.0), clock_at(1.0 / 120.0));
     let raw = (slow - fast).abs();
@@ -1111,7 +1115,7 @@ fn a_jump_off_a_rung_works_with_the_climb_key_held() {
             lion.step(&grip, &terrain, 2240.0);
         }
         assert!(lion.climbing, "the grip is what a climb key does");
-        let held_y = lion.foot_line;
+        let held_foot_line = lion.foot_line;
         // The press, with the climb key still down (the reported case)
         // and with it released (the case that worked before).
         let press = StepInput { jump_pressed: true, jump_held: true, up: climb_key_held, ..grip };
@@ -1131,11 +1135,11 @@ fn a_jump_off_a_rung_works_with_the_climb_key_held() {
             lion.step(&grip, &terrain, 2240.0);
         }
         assert!(
-            !lion.climbing && lion.foot_line < held_y - 10.0,
+            !lion.climbing && lion.foot_line < held_foot_line - 10.0,
             "a hop off a rung is a hop, not a shiver on the same rung: \
              y={} from {} climbing={}",
             lion.foot_line,
-            held_y,
+            held_foot_line,
             lion.climbing
         );
         assert!(launched.abs() > JUMP_VELOCITY * 0.5, "the hop is a jump off the rung, not a climb: vy={launched}");
@@ -1201,7 +1205,7 @@ fn the_top_of_a_climb_ends_with_a_climb_out_onto_the_platform() {
 /// same platform as whoever keeps pushing Up.
 #[test]
 fn the_climb_out_hops_to_the_floor_the_level_hung_the_climb_to() {
-    let t = Tunables::default();
+    let props = Tunables::default();
     let terrain = Terrain::from_polylines(
         &[
             vec![pt(-100, 680), pt(5000, 680)],
@@ -1212,7 +1216,7 @@ fn the_climb_out_hops_to_the_floor_the_level_hung_the_climb_to() {
         700.0,
     );
     let up = StepInput { up: true, ..StepInput::default() };
-    let mut lion = Lion::new(210.0, 520.0, t);
+    let mut lion = Lion::new(210.0, 520.0, props);
     let mut thrown = None;
     for _ in 0..150 {
         lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
@@ -1227,7 +1231,7 @@ fn the_climb_out_hops_to_the_floor_the_level_hung_the_climb_to() {
         thrown.abs() > plain,
         "the hop is sized by the level's floor, not by a fixed clearance: {thrown} where the clearance alone gives {plain}"
     );
-    assert!(thrown.abs() <= t.jump_velocity, "a mount is never above his own jump: {thrown}");
+    assert!(thrown.abs() <= props.jump_velocity, "a mount is never above his own jump: {thrown}");
     assert!(lion.grounded(), "he ends on that floor, not back on the rung");
     assert!((lion.foot_line - 490.0).abs() < 1.0, "y={}", lion.foot_line);
 
@@ -1235,7 +1239,7 @@ fn the_climb_out_hops_to_the_floor_the_level_hung_the_climb_to() {
     // the top (a grip taken one px above it, held for a tick with Down
     // so Up never asks the hop); one step with a direction is the
     // other half of the same rule.
-    let mut lion = Lion::new(210.0, 506.0, t);
+    let mut lion = Lion::new(210.0, 506.0, props);
     let hold = StepInput { down: true, ..StepInput::default() };
     lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
     lion.step(&hold, &terrain, 2240.0);
@@ -1258,7 +1262,7 @@ fn the_climb_out_hops_to_the_floor_the_level_hung_the_climb_to() {
 /// a way to reach a ledge the level never hung it to.
 #[test]
 fn a_floor_beyond_the_climbs_reach_is_not_what_the_climb_out_seeks() {
-    let t = Tunables::default();
+    let props = Tunables::default();
     let terrain = Terrain::from_polylines(
         &[
             vec![pt(-100, 680), pt(5000, 680)],
@@ -1268,7 +1272,7 @@ fn a_floor_beyond_the_climbs_reach_is_not_what_the_climb_out_seeks() {
         700.0,
     );
     let up = StepInput { up: true, ..StepInput::default() };
-    let mut lion = Lion::new(210.0, 520.0, t);
+    let mut lion = Lion::new(210.0, 520.0, props);
     let cap = (2.0 * GRAVITY_RISE * CLIMB_MOUNT_CLEAR).sqrt();
     for _ in 0..200 {
         lion.set_climb(Some(ladder_zone()), CLIMB_PACE);
@@ -1456,12 +1460,12 @@ fn the_authored_lake_crossing_steps_off_the_lake_edge_ledge() {
     settle(&mut lion, &terrain);
     assert!(lion.grounded());
     assert!(lion.foot_line < 650.0, "should be standing on the ledge, y={}", lion.foot_line);
-    for i in 0..160 {
+    for tick in 0..160 {
         let jump = StepInput {
             dir: 1,
 
             push: 1,
-            jump_pressed: i == 35,
+            jump_pressed: tick == 35,
             jump_held: true,
             up: false,
             down: false,
@@ -1497,12 +1501,12 @@ fn one_leap_can_skip_the_mid_lake_stone_into_the_water_but_not_reach_the_next_on
     let mut lion = Lion::new(1040.0, 600.0, Tunables::default());
     settle(&mut lion, &terrain);
     assert!(lion.grounded());
-    for i in 0..170 {
+    for tick in 0..170 {
         let jump = StepInput {
             dir: 1,
 
             push: 1, // full steering all the way = the maximum leap
-            jump_pressed: i == 12,
+            jump_pressed: tick == 12,
             jump_held: true,
             up: false,
             down: false,
@@ -1549,8 +1553,8 @@ fn the_authored_climb_route_hops_shore_to_the_rock_terrace() {
     let mut lion = Lion::new(700.0, 640.0, Tunables::default());
     settle(&mut lion, &terrain);
     assert!(lion.grounded());
-    for i in 0..140 {
-        lion.step(&script.input_at(i), &terrain, 2240.0);
+    for tick in 0..140 {
+        lion.step(&script.input_at(tick), &terrain, 2240.0);
     }
     assert!(lion.grounded(), "never reached the terrace at x={}, y={}", lion.centre, lion.foot_line);
     assert!((lion.foot_line - 552.0).abs() < 3.0, "not on the terrace: y={}", lion.foot_line);
@@ -1580,11 +1584,11 @@ fn the_lion_lands_on_a_palm_crown_and_stands_there() {
     // CUTS it — the variable-height mechanic), steering right for
     // only its first 10 ticks: the ramp keeps drift ~25 px and
     // momentum coasts the arc onto the crown's left half.
-    for i in 0..60 {
+    for tick in 0..60 {
         let step = StepInput {
-            dir: if i < 20 { 1 } else { 0 },
-            push: if i < 20 { 1 } else { 0 },
-            jump_pressed: i == 0,
+            dir: if tick < 20 { 1 } else { 0 },
+            push: if tick < 20 { 1 } else { 0 },
+            jump_pressed: tick == 0,
             jump_held: true,
             up: false,
             down: false,
@@ -2104,19 +2108,19 @@ fn a_jump_or_a_step_back_answers_out_of_the_swing() {
         lion.step(&right, &terrain, 2240.0);
     }
     assert_eq!(lion.facing, Facing::Right, "walking right faces right");
-    let x0 = lion.centre;
+    let planted_at = lion.centre;
     assert!(lion.start_fight(&spec), "the attack plants him");
     for _ in 0..6 {
         lion.step(&still, &terrain, 2240.0);
     }
-    assert!(lion.fighting() && lion.centre == x0, "and holds him there");
+    assert!(lion.fighting() && lion.centre == planted_at, "and holds him there");
     let back = StepInput { dir: -1, push: -1, ..still };
     lion.step(&back, &terrain, 2240.0);
     assert!(!lion.fighting(), "the step back answers out of the pose");
     for _ in 0..10 {
         lion.step(&back, &terrain, 2240.0);
     }
-    assert!(lion.centre < x0, "and he walks back the way he faced the swing");
+    assert!(lion.centre < planted_at, "and he walks back the way he faced the swing");
 }
 
 #[test]
@@ -2362,8 +2366,8 @@ fn every_pull_at_the_rock_is_heard() {
     // asks at the same place in itself — exact, not approximate,
     // because the arming is one piece of arithmetic per pass.
     assert_eq!(at[0], zone.chop_ticks, "asked at the blow of the first pull");
-    let gaps: Vec<i64> = at.windows(2).map(|w| w[1] - w[0]).collect();
-    assert!(gaps.iter().all(|g| *g == zone.pass_ticks), "one sound per pass of its rows, at its blow: {gaps:?}");
+    let gaps: Vec<i64> = at.windows(2).map(|pair| pair[1] - pair[0]).collect();
+    assert!(gaps.iter().all(|gap| *gap == zone.pass_ticks), "one sound per pass of its rows, at its blow: {gaps:?}");
 }
 
 #[test]
@@ -2395,10 +2399,10 @@ fn the_pickaxe_climb_goes_on_while_the_rhino_takes_its_bite() {
         lion.set_chisel(Some(zone));
         lion.step(&still, &ground, 2240.0);
     }
-    let (y0, energy0) = (lion.foot_line, lion.energy());
-    assert!(lion.chiselling() && y0 < 620.0, "and he is up the rock");
+    let (started_foot_line, energy_before) = (lion.foot_line, lion.energy());
+    assert!(lion.chiselling() && started_foot_line < 620.0, "and he is up the rock");
     assert!(lion.hit_from(1790.0, 10.0, 24), "the rhino's bite lands");
-    assert_eq!(lion.energy(), energy0 - 10.0, "the number moves as the original's line says");
+    assert_eq!(lion.energy(), energy_before - 10.0, "the number moves as the original's line says");
     assert!(lion.chiselling() && !lion.hurting(), "the climb does not stop");
     // …and there is NO blink at the rock: his climb pose is the only
     // thing on screen and the player asked for that pose and nothing
@@ -2433,7 +2437,7 @@ fn the_pickaxe_climb_goes_on_while_the_rhino_takes_its_bite() {
         lion.set_chisel(Some(zone));
         lion.step(&still, &ground, 2240.0);
     }
-    assert!(lion.foot_line < y0, "still climbing: y={} was {}", lion.foot_line, y0);
+    assert!(lion.foot_line < started_foot_line, "still climbing: y={} was {}", lion.foot_line, started_foot_line);
 }
 
 /// The same answer in the water. A bite there can only ever come
@@ -2683,7 +2687,7 @@ fn the_throw_gesture_runs_the_rows_its_record_writes() {
     let terrain = flat_terrain();
     let mut lion = Lion::new(400.0, 640.0, Tunables::default());
     settle(&mut lion, &terrain);
-    let (x0, y0) = (lion.centre, lion.foot_line);
+    let (planted_centre, planted_foot_line) = (lion.centre, lion.foot_line);
 
     assert!(lion.start_throw(72, 71), "on the ground, asked once, it starts");
     assert_eq!(lion.action(), Action::Throw);
@@ -2697,7 +2701,7 @@ fn the_throw_gesture_runs_the_rows_its_record_writes() {
     assert_eq!(steps, 72, "the rows the record writes are the rows it runs");
     assert!(!lion.throwing());
     assert_eq!(lion.action(), Action::Idle, "then his arm is back");
-    assert_eq!((lion.centre, lion.foot_line), (x0, y0), "he throws standing still");
+    assert_eq!((lion.centre, lion.foot_line), (planted_centre, planted_foot_line), "he throws standing still");
     lion.step(&StepInput::default(), &terrain, 2240.0);
     assert_eq!(lion.throw_done(), 0, "a finished gesture keeps no count");
 
@@ -2785,8 +2789,8 @@ fn his_ground_states_raise_themselves_on_a_press_and_his_air_ones_do_not() {
     // air poses write no self-raiser at all and end at row 9 into
     // the jump (`A_JUMP(9)=AC_BREAK_NEXT`), so their attacks end
     // at themselves.
-    let m = zaria();
-    let kit = load_fight(&m.animations).expect("the level's lion writes fight states");
+    let manifest = zaria();
+    let kit = load_fight(&manifest.animations).expect("the level's lion writes fight states");
     for (kind, variant) in [
         (ItemKind::Machete, FightVariant::Ground),
         (ItemKind::Machete, FightVariant::Down),
@@ -2842,22 +2846,23 @@ fn zaria() -> Manifest {
 /// one row of its own: `WAIT !K_DOWN`.
 #[test]
 fn a_held_look_gesture_holds_its_look_instead_of_cycling_it() {
-    let m = zaria();
+    let manifest = zaria();
     for (state, art, what, wait_at, hold_frame) in
         [("A_LOOKUP", "look_up", "looking up", None, 5), ("A_LOOKDOWN", "look_dn", "crouching", Some(4), 4)]
     {
-        let tl = look_timeline(&m.animations, state, art, wait_at).expect("the level writes the gesture");
+        let timeline = look_timeline(&manifest.animations, state, art, wait_at).expect("the level writes the gesture");
         // The frame a held key rests on is the look itself — the
         // crouch cut at its `WAIT` row, the glance already ending
         // on its glance.
         assert_eq!(
-            tl.timeline.last().map(|(f, _)| *f),
+            timeline.timeline.last().map(|(frame_index, _)| *frame_index),
             Some(hold_frame),
             "{what} must HOLD the look, not cycle through the sheet"
         );
         // One way in, at the state-feed clock, no slower than the
         // walk's cycle.
-        let settle: f32 = tl.timeline.iter().map(|(_, ms)| *ms as f32).sum::<f32>() / 1_000.0 / rows::TIME_FEED_SCALE;
+        let settle: f32 =
+            timeline.timeline.iter().map(|(_, row_ms)| *row_ms as f32).sum::<f32>() / 1_000.0 / rows::TIME_FEED_SCALE;
         assert!(
             settle <= playback::Animator::WALK_CYCLE_SECONDS,
             "{what} settles in {settle} s — the walk the player was just \
@@ -2866,14 +2871,14 @@ fn a_held_look_gesture_holds_its_look_instead_of_cycling_it() {
         );
         // And once in, nothing comes back: two seconds of a held
         // key shows the way-in rows exactly once, then the hold.
-        let mut an = playback::Animator::new();
-        an.set_timeline(&tl, rows::look_tempo(&tl));
-        let rows: Vec<usize> = (0..240).map(|_| an.advance_entry(1.0 / 120.0)).collect();
-        let last = tl.timeline.len() - 1;
-        let first_hold = rows.iter().position(|r| *r == last).expect("the way in reaches its hold");
+        let mut animator = playback::Animator::new();
+        animator.set_timeline(&timeline, rows::look_tempo(&timeline));
+        let rows: Vec<usize> = (0..240).map(|_| animator.advance_entry(1.0 / 120.0)).collect();
+        let last = timeline.timeline.len() - 1;
+        let first_hold = rows.iter().position(|row| *row == last).expect("the way in reaches its hold");
         assert_eq!(rows[0], 0, "{what} starts at the top of the way in");
         assert!(
-            rows[first_hold..].iter().all(|r| *r == last),
+            rows[first_hold..].iter().all(|row| *row == last),
             "{what} cycled back out of its hold after {first_hold} ticks: \
                  {:?}..{:?}",
             &rows[first_hold..first_hold + 6],
@@ -2897,12 +2902,12 @@ fn a_held_look_gesture_holds_its_look_instead_of_cycling_it() {
 /// number, never his control (`gadgets::ROPE_BOUNCE`).
 #[test]
 fn a_machines_throw_leaves_his_air_his_own() {
-    let t = Tunables::default();
+    let props = Tunables::default();
     let ground = flat_terrain();
     let walk = StepInput { dir: -1, push: -1, ..StepInput::default() };
 
     // His own jump, from the flat ground up.
-    let mut jumped = Lion::new(700.0, 300.0, t);
+    let mut jumped = Lion::new(700.0, 300.0, props);
     let mut air_ticks = 0;
     let mut jump_vx: f32 = 0.0;
     for _ in 0..200 {
@@ -2915,8 +2920,8 @@ fn a_machines_throw_leaves_his_air_his_own() {
 
     // The machine's throw: `Lion::bounce`, which is every machine's way
     // of letting a body go, the roped spring's `rope_throw` among them.
-    let mut thrown = Lion::new(700.0, 300.0, t);
-    thrown.bounce(t.rope_bounce);
+    let mut thrown = Lion::new(700.0, 300.0, props);
+    thrown.bounce(props.rope_bounce);
     let mut thrown_ticks = 0;
     let mut thrown_vx: f32 = 0.0;
     for _ in 0..200 {
@@ -2929,9 +2934,9 @@ fn a_machines_throw_leaves_his_air_his_own() {
 
     assert!(air_ticks > 20 && thrown_ticks > 20, "both are air: {air_ticks} and {thrown_ticks} ticks");
     assert!(
-        jump_vx >= t.air_intent * 0.9 && thrown_vx >= t.air_intent * 0.9,
+        jump_vx >= props.air_intent * 0.9 && thrown_vx >= props.air_intent * 0.9,
         "a held key answers at the level's air speed ({:.0} px/s) in his own jump ({jump_vx:.0}) and in a machine's throw ({thrown_vx:.0}) alike",
-        t.air_intent
+        props.air_intent
     );
     assert!(thrown_vx - jump_vx < 1.0, "the two airs are the same air: {jump_vx:.0} px/s against {thrown_vx:.0}");
 }
