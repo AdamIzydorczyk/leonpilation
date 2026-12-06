@@ -11,7 +11,7 @@ crates/ll_cook/examples/leaves.rs	37	29	2
 crates/ll_cook/examples/mod_titles.rs	41	27	7
 crates/ll_cook/examples/render_mod.rs	64	29	2
 crates/ll_cook/src/bake_laws.rs	65	7	2
-crates/ll_cook/src/cli.rs	366	63	22
+crates/ll_cook/src/cli.rs	373	70	22
 crates/ll_cook/src/cook.rs	155	33	13
 crates/ll_cook/src/extract.rs	545	62	18
 crates/ll_cook/src/lib.rs	25	0	0

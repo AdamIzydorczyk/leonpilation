@@ -134,8 +134,8 @@ pub fn run() -> i32 {
     };
     match result {
         Ok(()) => 0,
-        Err(e) => {
-            eprintln!("error: {e:#}");
+        Err(cause) => {
+            eprintln!("error: {cause:#}");
             1
         }
     }
@@ -148,7 +148,7 @@ fn read(file: &PathBuf) -> Result<Vec<u8>> {
 fn cook_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path, level: &str, laws: &Path) -> Result<()> {
     let laws = crate::bake_laws::BakeLaws::load(laws)?;
     let summary = pipeline::run(&pipeline::CookOptions { data, originals, reference, out, level, laws: &laws })
-        .map_err(|e| anyhow::anyhow!("{e:#}"))?;
+        .map_err(|cause| anyhow::anyhow!("{cause:#}"))?;
     println!(
         "cooked {} (layers={} sheets={} screens_art={} unclaimed={} screens={} animations={} objects={} polylines={} regions={} \
          walls={} sounds={})",
@@ -172,7 +172,7 @@ fn cook_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path, level: 
 /// tunes and films that belong to no level (`screens.rs`).
 fn screens_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path) -> Result<()> {
     let summary = screens::run(&screens::ScreensOptions { data, originals, reference, out })
-        .map_err(|e| anyhow::anyhow!("{e:#}"))?;
+        .map_err(|cause| anyhow::anyhow!("{cause:#}"))?;
     println!(
         "cooked {} (sheets={} screens={} tunes={} films={} authored={})",
         summary.dir.display(),
@@ -188,18 +188,18 @@ fn screens_cmd(data: &Path, originals: &Path, reference: &Path, out: &Path) -> R
 fn extract_cmd(container: &Path, out: &Path, slices: &[String]) -> Result<()> {
     if !slices.is_empty() {
         let specs: Vec<crate::extract::SliceSpec> =
-            slices.iter().map(|s| crate::extract::parse_slice_spec(s)).collect::<Result<_>>()?;
-        let m = crate::extract::extract_slices(container, out, &specs)?;
+            slices.iter().map(|spec_text| crate::extract::parse_slice_spec(spec_text)).collect::<Result<_>>()?;
+        let manifest = crate::extract::extract_slices(container, out, &specs)?;
         let name = crate::extract::container_name(container);
-        let source = m
+        let source = manifest
             .sources
             .iter()
-            .find(|s| s.container == name)
+            .find(|spec_text| spec_text.container == name)
             .ok_or_else(|| anyhow::anyhow!("no source for {name} in the fixture manifest"))?;
-        let n = specs.len();
+        let count = specs.len();
         println!(
-            "sliced {n} record{} from {} ({} bytes, sha256 {}) under {}; they are named in {}",
-            if n == 1 { "" } else { "s" },
+            "sliced {count} record{} from {} ({} bytes, sha256 {}) under {}; they are named in {}",
+            if count == 1 { "" } else { "s" },
             source.container,
             source.size,
             source.sha256,
@@ -208,13 +208,13 @@ fn extract_cmd(container: &Path, out: &Path, slices: &[String]) -> Result<()> {
         );
         return Ok(());
     }
-    let m = crate::extract::extract(container, out)?;
+    let manifest = crate::extract::extract(container, out)?;
     println!(
         "extracted {} records from {} ({} bytes, sha256 {}) to {}",
-        m.records.len(),
-        m.container,
-        m.size,
-        m.sha256,
+        manifest.records.len(),
+        manifest.container,
+        manifest.size,
+        manifest.sha256,
         out.display(),
     );
     Ok(())
@@ -222,145 +222,152 @@ fn extract_cmd(container: &Path, out: &Path, slices: &[String]) -> Result<()> {
 
 fn cat(file: PathBuf, block: String, record: String) -> Result<()> {
     let bytes = read(&file)?;
-    let c = llrs::Container::parse(&bytes).context("parsing container")?;
-    let slot = cook::find_record(&c, &block, &record).map_err(|e| anyhow::anyhow!("{e}"))?;
-    let payload = cook::payload(&c, &slot).map_err(|e| anyhow::anyhow!("{e}"))?;
+    let parsed = llrs::Container::parse(&bytes).context("parsing container")?;
+    let slot = cook::find_record(&parsed, &block, &record).map_err(|cause| anyhow::anyhow!("{cause}"))?;
+    let payload = cook::payload(&parsed, &slot).map_err(|cause| anyhow::anyhow!("{cause}"))?;
     let text = std::str::from_utf8(payload).context("payload is not valid UTF-8 text")?;
     print!("{text}");
     Ok(())
 }
 
 fn hexkey(key: &[u8; 14]) -> String {
-    let mut s = String::from("<binary ");
-    for b in key {
-        s.push_str(&format!("{b:02x}"));
+    let mut out = String::from("<binary ");
+    for byte in key {
+        out.push_str(&format!("{byte:02x}"));
     }
-    s.push('>');
-    s
+    out.push('>');
+    out
 }
 
 fn dump(file: PathBuf, block: Option<String>, record: Option<String>) -> Result<()> {
     let bytes = read(&file)?;
-    let c = llrs::Container::parse(&bytes).context("parsing container")?;
-    println!("# {} llrs v1 cap={} actual={} data@{:#x}", file.display(), c.capacity(), c.actual(), c.data_start());
-    for s in c.slots() {
+    let parsed = llrs::Container::parse(&bytes).context("parsing container")?;
+    println!(
+        "# {} llrs v1 cap={} actual={} data@{:#x}",
+        file.display(),
+        parsed.capacity(),
+        parsed.actual(),
+        parsed.data_start()
+    );
+    for slot in parsed.slots() {
         println!(
             "  id={} off={:#x} size={:#x} {}",
-            s.id,
-            s.data_off,
-            s.size,
-            s.name.clone().unwrap_or_else(|| hexkey(&s.key))
+            slot.id,
+            slot.data_off,
+            slot.size,
+            slot.name.clone().unwrap_or_else(|| hexkey(&slot.key))
         );
     }
     if let Some(name) = block {
-        let slot = match c.find(&name) {
-            Some(s) => s.clone(),
+        let slot = match parsed.find(&name) {
+            Some(slot) => slot.clone(),
             None => {
                 // Nested leaf tables (LEW.ZAR, …) live one level deeper.
                 let mut found = None;
-                for top in c.slots().iter().filter(|s| s.id == 2) {
-                    if let Some(rec) = c.block_find(top, &name)? {
-                        found = Some(rec);
+                for top in parsed.slots().iter().filter(|slot| slot.id == 2) {
+                    if let Some(entry) = parsed.block_find(top, &name)? {
+                        found = Some(entry);
                         break;
                     }
                 }
                 found.with_context(|| format!("block {name} not found"))?
             }
         };
-        for rec in c.block(&slot)? {
-            if rec.id == 0 {
+        for entry in parsed.block(&slot)? {
+            if entry.id == 0 {
                 continue;
             }
             println!(
                 "  block {name}: id={} off={:#x} size={:#x} {}",
-                rec.id,
-                rec.data_off,
-                rec.size,
-                rec.name.clone().unwrap_or_else(|| hexkey(&rec.key))
+                entry.id,
+                entry.data_off,
+                entry.size,
+                entry.name.clone().unwrap_or_else(|| hexkey(&entry.key))
             );
             // Leaf tables nest one level deeper (GRABOBJ -> KIJ…);
             // list those children too so `dump` can probe a class.
-            if rec.id == 2 {
-                for inner in c.block(&rec)? {
-                    if inner.id == 0 {
+            if entry.id == 2 {
+                for child in parsed.block(&entry)? {
+                    if child.id == 0 {
                         continue;
                     }
                     println!(
                         "    {} {}: id={} off={:#x} size={:#x} {}",
                         name,
-                        rec.name.clone().unwrap_or_else(|| hexkey(&rec.key)),
-                        inner.id,
-                        inner.data_off,
-                        inner.size,
-                        inner.name.clone().unwrap_or_else(|| hexkey(&inner.key))
+                        entry.name.clone().unwrap_or_else(|| hexkey(&entry.key)),
+                        child.id,
+                        child.data_off,
+                        child.size,
+                        child.name.clone().unwrap_or_else(|| hexkey(&child.key))
                     );
                 }
             }
         }
-        if let Some(rec_name) = record {
-            let rec =
-                c.block_find(&slot, &rec_name)?.with_context(|| format!("record {rec_name} not in block {name}"))?;
-            summarize(&c, &rec, &rec_name)?;
+        if let Some(record_name) = record {
+            let entry = parsed
+                .block_find(&slot, &record_name)?
+                .with_context(|| format!("record {record_name} not in block {name}"))?;
+            summarize(&parsed, &entry, &record_name)?;
         }
     }
     Ok(())
 }
 
-fn summarize(c: &llrs::Container, rec: &llrs::Slot, name: &str) -> Result<()> {
-    let payload = c.payload(rec)?;
-    let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+fn summarize(parsed: &llrs::Container, slot: &llrs::Slot, record_name: &str) -> Result<()> {
+    let payload = parsed.payload(slot)?;
+    let ext = record_name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
     match ext.as_str() {
         "pcx" => {
-            let img = pcx::PcxImage::decode(payload).context("decoding pcx")?;
-            println!("  pcx: {}x{}, palette tail present", img.width, img.height);
+            let image = pcx::PcxImage::decode(payload).context("decoding pcx")?;
+            println!("  pcx: {}x{}, palette tail present", image.width, image.height);
         }
         "pcm" => {
             let layer = pcm::PcmLayer::decode(payload).context("decoding pcm")?;
-            let painted = layer.painted.iter().filter(|&&p| p != 0).count();
+            let painted = layer.painted.iter().filter(|&&cell| cell != 0).count();
             println!("  pcm: {}x{} tile_h={} painted_px={}", layer.width, layer.height, layer.tile_height, painted);
         }
         "seq" => {
             let blob = seq::SeqBlob::parse(payload).context("decoding seq")?;
             println!("  seq: {} frames", blob.frames().len());
-            for (i, f) in blob.frames().iter().enumerate() {
+            for (index, frame) in blob.frames().iter().enumerate() {
                 println!(
-                    "    frame {i}: {}x{} (declared rows {}) anchor={:?} codec={:?} chunks={} margins={}",
-                    f.width,
-                    f.shape_rows.max(0),
-                    f.shape_rows,
-                    f.anchor,
-                    f.codec,
-                    f.chunks.len(),
-                    f.left_margins.is_some(),
+                    "    frame {index}: {}x{} (declared rows {}) anchor={:?} codec={:?} chunks={} margins={}",
+                    frame.width,
+                    frame.shape_rows.max(0),
+                    frame.shape_rows,
+                    frame.anchor,
+                    frame.codec,
+                    frame.chunks.len(),
+                    frame.left_margins.is_some(),
                 );
             }
         }
         "pal" => {
-            let p = pal::parse(payload).context("decoding pal")?;
-            println!("  pal: 256 colors, scaled_from_6bit={}", p.scaled_from_6bit);
+            let palette = pal::parse(payload).context("decoding pal")?;
+            println!("  pal: 256 colors, scaled_from_6bit={}", palette.scaled_from_6bit);
         }
         "plt" => {
-            let d = plt::parse(std::str::from_utf8(payload)?).context("decoding plt")?;
-            println!("  plt: {} polylines", d.polylines.len());
+            let polyline_table = plt::parse(std::str::from_utf8(payload)?).context("decoding plt")?;
+            println!("  plt: {} polylines", polyline_table.polylines.len());
         }
         "mov" => {
-            let m = mov::parse(std::str::from_utf8(payload)?).context("decoding mov")?;
+            let movement = mov::parse(std::str::from_utf8(payload)?).context("decoding mov")?;
             println!(
                 "  mov: {} declared states, {} blocks, {} ignored lines",
-                m.declared.len(),
-                m.states.len(),
-                m.ignored.len()
+                movement.declared.len(),
+                movement.states.len(),
+                movement.ignored.len()
             );
         }
         "des" => {
             let text = std::str::from_utf8(payload)?;
-            if let Ok(d) = des::LevelDes::parse(text) {
-                println!("  des: level descriptor, {} keys", d.entries.len());
-            } else if let Ok(p) = des::parse_placement(text) {
-                println!("  des: placement file, {} entries", p.entries.len());
+            if let Ok(descriptor) = des::LevelDes::parse(text) {
+                println!("  des: level descriptor, {} keys", descriptor.entries.len());
+            } else if let Ok(placements) = des::parse_placement(text) {
+                println!("  des: placement file, {} entries", placements.entries.len());
             }
         }
-        _ => println!("  record {name}: {} bytes (no decoder for this type)", payload.len()),
+        _ => println!("  record {record_name}: {} bytes (no decoder for this type)", payload.len()),
     }
     Ok(())
 }
