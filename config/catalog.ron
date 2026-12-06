@@ -26,5 +26,17 @@ Catalog(
     levels: [
         Level(slug: "zaria-01"),
         Level(slug: "zaria-02"),
+        // RAN.01 is listed third because that is where its own records
+        // put it: the order law `levels::tests::the_catalogs_order_is_the_authored_order`
+        // holds — a level whose stem is not ZARIA's is not one of that
+        // world's levels, so this entry contradicts no reading that test
+        // holds, and a gap would only say a level is not registered.
+        // What is NOT claimed here is its stage number: the header of
+        // docs/roadmap/v0.3-0.9.md still owes `RAN.01` (with `KARA.07`
+        // and `MKARA.07`) to the JUNCTION reading, so the entry carries
+        // no number and the map shows it as the third chapter the run
+        // can reach, not as "stage 3" (the RAN.01 census answer 1,
+        // 2026-12-06).
+        Level(slug: "ran-01"),
     ],
 )

@@ -59,7 +59,7 @@ crates/ll_game/src/creatures.rs	1944	109	16
 crates/ll_game/src/creatures/tests.rs	2643	98	16
 crates/ll_game/src/entities.rs	934	63	6
 crates/ll_game/src/films.rs	204	18	3
-crates/ll_game/src/flow.rs	979	52	12
+crates/ll_game/src/flow.rs	998	52	12
 crates/ll_game/src/follow.rs	445	27	5
 crates/ll_game/src/gadgets.rs	2276	42	15
 crates/ll_game/src/gadgets/tests/probes.rs	926	106	23
@@ -89,7 +89,7 @@ crates/ll_game/src/powerups.rs	789	61	6
 crates/ll_game/src/present.rs	2644	133	34
 crates/ll_game/src/rope_art.rs	256	46	14
 crates/ll_game/src/rows.rs	262	11	5
-crates/ll_game/src/screens.rs	1809	91	19
+crates/ll_game/src/screens.rs	1819	91	19
 crates/ll_game/src/sound.rs	1729	50	14
 crates/ll_game/src/state.rs	446	17	7
 crates/ll_game/src/terrain.rs	493	31	13
@@ -102,8 +102,8 @@ crates/ll_game/src/world.rs	648	98	6
 crates/ll_game/tests/animals_off.rs	83	17	4
 crates/ll_game/tests/boot_sound.rs	38	24	3
 crates/ll_game/tests/common/mod.rs	220	28	7
-crates/ll_game/tests/level_seam.rs	110	52	3
-crates/ll_game/tests/opening_flow.rs	506	59	10
+crates/ll_game/tests/level_seam.rs	112	52	3
+crates/ll_game/tests/opening_flow.rs	529	59	10
 crates/ll_render/src/camera.rs	70	8	1
 crates/ll_render/src/error.rs	25	0	0
 crates/ll_render/src/lib.rs	20	0	0

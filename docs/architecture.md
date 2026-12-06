@@ -736,10 +736,12 @@ boundary: `a_measured_run_never_frames` and
 `a_bounded_frames_run_still_exits` hold the law itself;
 `a_framed_launch_holds_the_title_before_the_level` and
 `a_launch_without_boot_screens_opens_on_the_menu` pin the chain's front;
-`the_second_level_opens_on_its_own_card` pins that each chapter frames
-itself with its OWN cooked card — the two shipped cards are different
-bytes, and the line that stands a card names the level it was drawn
-for;
+`the_last_listed_level_opens_on_its_own_card` pins that each chapter frames
+itself with its OWN cooked card — every card the catalog's chapters carry
+is a different byte pattern, and the line that stands a card names the
+level it was drawn for; the test stands on the LAST listed chapter, the
+same rule the flow test's menu edge uses, so a new chapter is covered the
+day its entry is written (2026-12-06, RAN.01's listing);
 `the_last_life_brings_up_the_main_menu` pins death's hand-back; and
 `framing_never_moves_the_measured_world` pins the law behind the whole
 design — *a film borrows the window, not the world*: the same steps end

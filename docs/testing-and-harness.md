@@ -645,10 +645,12 @@ only heard when the cook itself could not run at all.
 
 A level is its data + one entry in `config/catalog.ron` + its
 `scripts/recipes/<slug>.sh` — no `ll_game` changes (pinned by
-`crates/ll_game/tests/level_seam.rs`, which cooks RAN.01, adds one
+`crates/ll_game/tests/level_seam.rs`, which cooks ENA.03, adds one
 catalog line, and runs the real binary from the staged tree — since
 2026-12-03 its first subject ZARIA.02 is accepted and listed, and the
-law needs a level the catalog has not listed). A recipe is
+law needs a level the catalog has not listed; the stand-in has moved
+twice, RAN.01 from 2026-12-03 and ENA.03 since RAN.01's own acceptance
+on 2026-12-06, exactly as that test's header says it must). A recipe is
 plain data:
 
 ```sh

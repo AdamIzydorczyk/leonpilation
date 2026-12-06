@@ -145,29 +145,52 @@ fn framing_never_moves_the_measured_world() {
     assert!(down < first_world, "the world waits for the card: {framed:?}");
 }
 
-/// The second level opens on its OWN card. Both cards are 320×200
-/// and the log spells both `title/title.png`, so the proof has two
-/// halves: the two cooked files are different bytes (without that,
-/// "its own card" would mean nothing), and the line that raises the
-/// card names the level it was drawn for — ZARIA.02 for a launch of
-/// ZARIA.02, from that bundle's own manifest. The framed-launch shape
-/// (`--films-always` with a measurement tail) keeps the run bounded.
+/// A listed chapter opens on its OWN card — and the test stands on the
+/// LAST entry the shipped catalog carries, whatever that is today, the
+/// same rule `flow::tests::a_finished_level_with_no_next_returns_to_the_menu`
+/// states: ZARIA.02 from its acceptance (2026-12-03), RAN.01 since its
+/// own (2026-12-06), and the next chapter the day it is listed. Every
+/// listed card is read first: the cooked files must be different bytes
+/// (without that, "its own card" would mean nothing), and the line that
+/// raises the card names the level it was drawn for — that chapter, from
+/// that bundle's own manifest. The framed-launch shape (`--films-always`
+/// with a measurement tail) keeps the run bounded.
 /// The card's BEAT is set to 0.2 s here by the same `--config` door the
 /// death-out test below uses: this test asks WHICH card stands, not how
 /// long a card holds, and a held beat is 4 s of wall clock it is not
 /// asking about (§Windowed test conventions, what a scenario costs).
 #[test]
-fn the_second_level_opens_on_its_own_card() {
+fn the_last_listed_level_opens_on_its_own_card() {
     if !has_display() {
         eprintln!("skip: no display for the windowed harness");
         return;
     }
     let root = repo_root();
-    let one =
-        std::fs::read(root.join("assets_cooked/zaria-01/title/title.png")).expect("the first level's card is cooked");
-    let two =
-        std::fs::read(root.join("assets_cooked/zaria-02/title/title.png")).expect("the second level's card is cooked");
-    assert_ne!(one, two, "each bundle carries its own card: the launch cannot show the first level's by accident");
+    // The catalog is read as the game reads it, resolved from the
+    // workspace root: the test asks about the chapters the GAME lists,
+    // not about a list copied into this file.
+    let text = std::fs::read_to_string(root.join("config/catalog.ron")).expect("the shipped catalog is carried here");
+    let mut catalog: ll_game::levels::Catalog = ron::from_str(&text).expect("it parses");
+    catalog.resolve(&root).expect("every entry resolves from its slug and its bundle");
+    assert!(catalog.levels.len() >= 2, "the card question needs a chapter after the first");
+    let cards: Vec<(String, Vec<u8>)> = catalog
+        .levels
+        .iter()
+        .map(|level| {
+            let card = std::fs::read(root.join(&level.path).join("title/title.png"))
+                .unwrap_or_else(|_| panic!("{}: its card is cooked", level.slug));
+            (level.slug.clone(), card)
+        })
+        .collect();
+    for (at, (slug, card)) in cards.iter().enumerate() {
+        for (other, theirs) in &cards[at + 1..] {
+            assert_ne!(
+                card, theirs,
+                "each bundle carries its own card: the launch cannot show another level's by accident ({slug} and {other})"
+            );
+        }
+    }
+    let last = catalog.levels.last().expect("the shipped catalog lists a last chapter");
     let cfg_dir = std::env::temp_dir().join("leo-own-card");
     std::fs::create_dir_all(&cfg_dir).expect("a temp config dir");
     let card = cfg_dir.join("short-card.ron");
@@ -176,7 +199,7 @@ fn the_second_level_opens_on_its_own_card() {
         "--mute",
         "--films-always",
         "--level",
-        "zaria-02",
+        last.slug.as_str(),
         "--config",
         card.to_str().unwrap(),
         "--steps",
@@ -186,9 +209,9 @@ fn the_second_level_opens_on_its_own_card() {
     ]);
     assert!(out.status.success(), "the framed run must exit clean");
     let log = game_log(&out);
-    assert!(log_contains(&log, "loaded level ZARIA.02"), "the launch opened ZARIA.02: {log:?}");
+    assert!(log_contains(&log, &format!("loaded level {}", last.name)), "the launch opened {}: {log:?}", last.name);
     let stands = line_index(&log, "the level's title card stands:").expect("the framing launch raises the title card");
-    assert!(log[stands].contains("ZARIA.02"), "the card that stands is the second level's own: {}", log[stands]);
+    assert!(log[stands].contains(&last.name), "the card that stands is that chapter's own: {}", log[stands]);
     assert!(
         line_index(&log, "the level's title card has been read").is_some(),
         "the card comes down on its beat, and the level follows: {log:?}"

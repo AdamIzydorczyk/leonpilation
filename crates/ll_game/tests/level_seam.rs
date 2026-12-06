@@ -1,18 +1,20 @@
 //! The seam for adding a new level (docs/archive/REFACTOR-PLAN.md P6). The Exit
 //! bar: "adding a level = data + one registry entry + its accept recipe; no
 //! changes to ll_game internals." This test IS that sentence, run: it cooks
-//! RAN.01 (its data), writes a CATALOG COPY with one entry added (the one
+//! ENA.03 (its data), writes a CATALOG COPY with one entry added (the one
 //! catalog entry), and runs the real game binary from that staged tree — the
-//! game answers `--level ran-01` with the level, having never heard of it. No
-//! engine code changed for it. RAN.01 stands in for any not-yet-accepted
-//! level — and deliberately NOT for the next one the game carries: by the
-//! authored `.NN` reading that is ENA.03, while RAN.01 has no confirmed
-//! stage (docs/roadmap/v0.3-0.9.md: its table groups work; the flow is the
+//! game answers `--level ena-03` with the level, having never heard of it. No
+//! engine code changed for it. The stand-in is the NEXT level the records
+//! carry and no entry claims — and deliberately not one the game already
+//! lists: by the authored `.NN` reading the next such level is ENA.03
+//! (docs/roadmap/v0.3-0.9.md: its table groups work; the flow is the
 //! authored order). A level the
 //! records carry and no catalog entry claims is exactly what this seam
-//! proves, and ZARIA.02 — this seam's first
-//! subject — joined the shipped catalog on its acceptance (2026-12-03); the
-//! menu lists only what has been accepted, and RAN.01's animals wait their
+//! proves, and what it has stood on twice: ZARIA.02 — this seam's first
+//! subject — joined the shipped catalog on its acceptance (2026-12-03), and
+//! RAN.01, its second, on its own (2026-12-06); by this header's own rule
+//! the stand-in moved on with it, to ENA.03, the level v0.4 opens on. The
+//! menu lists only what has been accepted, and ENA.03's animals wait their
 //! own version.
 
 mod common;
@@ -41,21 +43,21 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
         originals: &common::carried("data/original"),
         reference: &common::reference_root(),
         out: &bundles,
-        level: "RAN.01",
+        level: "ENA.03",
         laws: &laws,
     })
-    .expect("RAN.01 cooks like any level");
+    .expect("ENA.03 cooks like any level");
     // The one catalog entry: the shipped catalog, one slug added — an
     // entry IS its slug now (2026-12-06), so the line names nothing
     // else, and the path and name arrive from the bundle's own
     // manifest. The copied catalog still lists the shipped levels, and
     // the engine asks every listed bundle to answer for its name at
-    // load — so the staged tree carries those two manifests with it
+    // load — so the staged tree carries those manifests with it
     // (their bundles were never cooked here; nothing loads them, only
-    // the load's own refusal of a silent entry). RAN.01 is the only
+    // the load's own refusal of a silent entry). ENA.03 is the only
     // level cooked, and the only entry added: that is the seam.
     let shipped = std::fs::read_to_string(root.join("config/catalog.ron")).expect("the shipped catalog");
-    let listed = shipped.replace("    ],\n)", "        Level(slug: \"ran-01\"),\n    ],\n)");
+    let listed = shipped.replace("    ],\n)", "        Level(slug: \"ena-03\"),\n    ],\n)");
     assert!(listed != shipped, "the entry was added");
     for slug in shipped_slugs(&shipped) {
         let dir = bundles.join(&slug);
@@ -70,10 +72,10 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
     // windowless rest shot: loading the level and framing it IS the
     // question here, and a windowed run would only add the flakiness
     // the flow harness fights, not one more fact.
-    let png = staged.join("ran-01.png");
+    let png = staged.join("ena-03.png");
     let out = Command::new(env!("CARGO_BIN_EXE_ll_game"))
         .current_dir(&staged)
-        .args(["--mute", "--seed", "0", "--level", "ran-01", "--shot"])
+        .args(["--mute", "--seed", "0", "--level", "ena-03", "--shot"])
         .arg(&png)
         .env("RUST_LOG", "info")
         .output()
@@ -88,8 +90,8 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
         .collect();
     assert!(out.status.success(), "the new level loads and frames: {log:?}");
     assert!(
-        log.iter().any(|line| line.starts_with("loaded level RAN.01")),
-        "the game never heard of ran-01, and the one entry carried it anyway: {log:?}"
+        log.iter().any(|line| line.starts_with("loaded level ENA.03")),
+        "the game never heard of ena-03, and the one entry carried it anyway: {log:?}"
     );
     assert!(png.is_file(), "and it drew the level it loaded");
     let _ = std::fs::remove_dir_all(&staged);

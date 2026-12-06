@@ -1778,24 +1778,34 @@ mod tests {
         let others = (1..paint.arrows.len()).filter(|&arrow_index| drawn(&closed, arrow_index)).count();
         assert_eq!(others, 0, "a run that has finished nothing stands no other arrow");
         // A finished chapter stands the arrow AFTER it — and no further
-        // than the game lists. (This expected 0 further while only
-        // ZARIA.01 was registered; `6fcd232` listed the second zaria,
-        // so from 2026-12-03 the won prefix stands its arrow too — the
-        // same two-level shape `menu::entries::the_map_stands_the_
-        // reached_chapters_and_the_word_stands_all` pins. The way is
-        // still a prefix: a chapter only the records carry stands no
-        // arrow without the word.)
-        game.progress.win("zaria-01", Some(3), Some(0));
-        let won_a_run = map_arrows(&game, &paint);
+        // than the run has won its way. (This expected 0 further while only
+        // ZARIA.01 was registered; `6fcd232` listed the second zaria, so
+        // from 2026-12-03 the won prefix stands its arrow too — the
+        // same shape `menu::entries::the_map_stands_the_
+        // reached_chapters_and_the_word_stands_all` pins.) RAN.01's entry
+        // of 2026-12-06 is what shows the prefix's far edge: a chapter the
+        // game LISTS and the run has not won its way to stands no arrow,
+        // and the third arrow stands on the second win, which is exactly
+        // what the chain reaches.
         let listed = match &game.run {
             RunState::Menu(frame) => frame.entries.len(),
             _ => panic!("asking the map keeps the map"),
         };
-        assert!(listed >= 2, "the game lists a second chapter now; this case is its prefix");
-        assert_eq!(
-            (1..paint.arrows.len()).filter(|&arrow_index| drawn(&won_a_run, arrow_index)).count(),
-            listed.min(paint.arrows.len()) - 1,
-            "the way is a prefix over what the game lists: no arrow for a chapter it has none of"
+        assert!(listed >= 3, "the game lists a third chapter now; this case is where the prefix stops");
+        game.progress.win("zaria-01", Some(3), Some(0));
+        let won_a_run = map_arrows(&game, &paint);
+        assert!(drawn(&won_a_run, 1), "one finished chapter stands the arrow after it");
+        assert!(
+            !drawn(&won_a_run, 2),
+            "and a listed chapter the run has not reached stands none — the way is a prefix, not the list"
+        );
+        let standing = (0..paint.arrows.len()).filter(|&arrow_index| drawn(&won_a_run, arrow_index)).count();
+        assert_eq!(standing, 2, "no arrow for a chapter beyond the reached prefix, listed or not");
+        game.progress.win("zaria-02", Some(3), Some(0));
+        let won_two_runs = map_arrows(&game, &paint);
+        assert!(
+            drawn(&won_two_runs, 2),
+            "the second win stands the third chapter's arrow — the chapter the chain reaches"
         );
         // The word is what shows the whole map.
         game.app.launch.unlock_all = true;
