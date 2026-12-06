@@ -102,16 +102,16 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
     let mut after_props = false;
     for line in text.lines() {
         let line = line.trim();
-        if line.is_empty() || line.bytes().all(|c| c.is_ascii_digit()) {
+        if line.is_empty() || line.bytes().all(|byte| byte.is_ascii_digit()) {
             continue; // blank or the leading count line
         }
         let fields: Vec<&str> = line.split(',').map(str::trim).collect();
         // Property lines belong to the placement above them.
-        if let Some((k, v)) = line.split_once('=')
-            && is_ident(k)
+        if let Some((key, value)) = line.split_once('=')
+            && is_ident(key)
             && let Some(last) = out.last_mut()
         {
-            last.props.push((k.trim().to_lowercase(), v.trim().to_owned()));
+            last.props.push((key.trim().to_lowercase(), value.trim().to_owned()));
             after_props = true;
             continue;
         }
@@ -121,7 +121,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
         // movement data, not part of the polyline — only the first
         // group is kept.
         if let Some(rest) = line.split_whitespace().nth(1)
-            && line.bytes().next().is_some_and(|b| b.is_ascii_digit())
+            && line.bytes().next().is_some_and(|byte| byte.is_ascii_digit())
             && rest.contains(';')
             && points_ok(rest)
             && let Some(last) = out.last_mut()
@@ -131,14 +131,16 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
             continue;
         }
         // Parameter/rect lines are not placements.
-        if line.contains('=') || fields.first().is_some_and(|f| f.as_bytes().first().is_some_and(u8::is_ascii_digit)) {
+        if line.contains('=')
+            || fields.first().is_some_and(|field| field.as_bytes().first().is_some_and(u8::is_ascii_digit))
+        {
             continue;
         }
         match fields.as_slice() {
             // <KIND>,<art>.seq,x,y — a static picture or a group member
             // (PICT planes, GRABOBJ tools…): art given directly, no script.
-            [kind, art, x, y] if art.ends_with(".seq") => {
-                if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
+            [kind, art, across_field, line_field] if art.ends_with(".seq") => {
+                if let (Ok(left), Ok(top)) = (across_field.parse(), line_field.parse()) {
                     // A `.SEQ` image authored inside a patrol actor's own
                     // record belongs to that actor: its two numbers are an
                     // OFFSET from it, not a world position. ZARIA.01 writes
@@ -149,17 +151,19 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                     // 1700 px away. An image that merely follows some other
                     // object's property line, that object not being a
                     // bounded walker, keeps its own authored position.
-                    let (px, py, attached_to) = match (after_props, out.last()) {
-                        (true, Some(p)) if is_patrol_actor(p) => (p.left + x, p.top + y, Some((p.left, p.top))),
-                        _ => (x, y, None),
+                    let (left, top, attached_to) = match (after_props, out.last()) {
+                        (true, Some(previous)) if is_patrol_actor(previous) => {
+                            (previous.left + left, previous.top + top, Some((previous.left, previous.top)))
+                        }
+                        _ => (left, top, None),
                     };
                     after_props = false;
                     out.push(Placement {
                         kind: (*kind).to_owned(),
                         seq_stem: Some(art[..art.len() - 4].to_lowercase()),
                         mov: None,
-                        left: px,
-                        top: py,
+                        left,
+                        top,
                         props: Vec::new(),
                         group: None,
                         params: Vec::new(),
@@ -170,17 +174,17 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
             }
             // <TOKEN>,x,y,<stem>.grp — group header; expanded by the
             // cooker. Any token may head one.
-            [kind, x, y, grp] if grp.ends_with(".grp") => {
-                if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
+            [kind, across_field, line_field, group_name] if group_name.ends_with(".grp") => {
+                if let (Ok(left), Ok(top)) = (across_field.parse(), line_field.parse()) {
                     after_props = false;
                     out.push(Placement {
                         kind: (*kind).to_owned(),
                         seq_stem: None,
                         mov: None,
-                        left: x,
-                        top: y,
+                        left,
+                        top,
                         props: Vec::new(),
-                        group: Some(grp.to_lowercase()),
+                        group: Some(group_name.to_lowercase()),
                         params: Vec::new(),
                         from_group: None,
                         attached_to: None,
@@ -188,12 +192,12 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                 }
             }
             // TYPE,art.ani|dummy,script.mov,x,y[,extra...]
-            [kind, _art, script, xs, ys, rest @ ..] if script.len() > 4 => {
+            [kind, _art, script, across_field, line_field, rest @ ..] if script.len() > 4 => {
                 // Coordinates first, whatever follows them is kept as
                 // written (KADMAR.07 writes `640,640  -37,-7 -1 100 0`:
                 // the y field carries the first parameter after a space).
-                let coord = |s: &str| s.split_whitespace().next().and_then(|t| t.parse().ok());
-                if let (Some(x), Some(y)) = (coord(xs), coord(ys)) {
+                let coord = |text: &str| text.split_whitespace().next().and_then(|number| number.parse().ok());
+                if let (Some(left), Some(top)) = (coord(across_field), coord(line_field)) {
                     // The same ownership law one step further: an object
                     // line written at (0,0) INSIDE a bounded walker's own
                     // property block is not an object at the world corner
@@ -208,23 +212,28 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                     // 0,0 POCISK children", PR-544/OI-134); its two
                     // numbers are an offset from the animal, and here that
                     // offset is nothing: the animal carries it.
-                    let (px, py, attached_to) = match (after_props, x, y, out.last()) {
-                        (true, 0, 0, Some(p)) if is_patrol_actor(p) => (p.left, p.top, Some((p.left, p.top))),
-                        _ => (x, y, None),
+                    let (left, top, attached_to) = match (after_props, left, top, out.last()) {
+                        (true, 0, 0, Some(previous)) if is_patrol_actor(previous) => {
+                            (previous.left, previous.top, Some((previous.left, previous.top)))
+                        }
+                        _ => (left, top, None),
                     };
-                    let mut after_y = ys.split_whitespace();
-                    after_y.next(); // the coordinate itself
-                    let params = after_y
-                        .chain(rest.iter().flat_map(|f| f.split(|c: char| c == ',' || c.is_whitespace())))
-                        .filter_map(|t| t.trim().parse().ok())
+                    let mut after_line = line_field.split_whitespace();
+                    after_line.next(); // the coordinate itself
+                    let params = after_line
+                        .chain(
+                            rest.iter()
+                                .flat_map(|field| field.split(|letter: char| letter == ',' || letter.is_whitespace())),
+                        )
+                        .filter_map(|part| part.trim().parse().ok())
                         .collect();
                     after_props = false;
                     out.push(Placement {
                         kind: (*kind).to_owned(),
                         seq_stem: None,
                         mov: Some(script.to_lowercase()),
-                        left: px,
-                        top: py,
+                        left,
+                        top,
                         props: Vec::new(),
                         group: None,
                         params,
@@ -242,8 +251,8 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
 /// A bounded patrol actor: the entry carries the authored `bounds=` or
 /// `scope=` of the enemy-placement grammar. This is what makes an image
 /// below it the actor's own — see `Placement::attached_to`.
-fn is_patrol_actor(p: &Placement) -> bool {
-    p.props.iter().any(|(k, _)| k == "bounds" || k == "scope")
+fn is_patrol_actor(placement: &Placement) -> bool {
+    placement.props.iter().any(|(key, _)| key == "bounds" || key == "scope")
 }
 
 /// One authored region line: `<TOKEN>,x1,y1;x2,y2`, an axis-aligned box
@@ -270,42 +279,42 @@ pub fn parse_regions(text: &str) -> Vec<Region> {
         let Some((kind, rest)) = line.split_once(',') else {
             continue;
         };
-        if !is_ident(kind) || !kind.as_bytes().first().is_some_and(|b| b.is_ascii_alphabetic()) {
+        if !is_ident(kind) || !kind.as_bytes().first().is_some_and(|byte| byte.is_ascii_alphabetic()) {
             continue; // placements, polylines, parameter and count lines
         }
-        let mut pts = rest.split(';');
-        let (Some(a), Some(b), None) = (pts.next(), pts.next(), pts.next()) else {
+        let mut points = rest.split(';');
+        let (Some(first_point), Some(second_point), None) = (points.next(), points.next(), points.next()) else {
             continue; // not exactly two points
         };
-        let (Some((x1, y1)), Some((x2, y2))) = (split_point(a), split_point(b)) else {
+        let (Some((left, top)), Some((right, bottom))) = (split_point(first_point), split_point(second_point)) else {
             continue;
         };
-        out.push(Region { kind: kind.to_owned(), rect: [x1, y1, x2, y2] });
+        out.push(Region { kind: kind.to_owned(), rect: [left, top, right, bottom] });
     }
     out
 }
 
-fn is_ident(s: &str) -> bool {
-    !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+fn is_ident(text: &str) -> bool {
+    !text.is_empty() && text.chars().all(|letter| letter.is_ascii_alphanumeric() || letter == '_')
 }
 
-/// True if `s` is two or more `x,y` integer points joined by `;`.
+/// True if `text` is two or more `x,y` integer points joined by `;`.
 /// The authored records end the polyline with a trailing `;` as often
 /// as not — `ANIPL2.DES` writes every plant's grow-shape that way,
 /// `2 0,0;45,-1;105,30;` (found 2026-12-03, when ZARIA.02's JBRANCH
 /// polylines read as no collision at all) — so one trailing empty
 /// field is the line's own terminator, not a broken point.
-fn points_ok(s: &str) -> bool {
-    let body = s.strip_suffix(';').unwrap_or(s);
-    let mut pts = body.split(';');
-    let first_ok = pts.next().is_some_and(|p| split_point(p).is_some());
-    first_ok && pts.all(|p| split_point(p).is_some()) && body.contains(';')
+fn points_ok(text: &str) -> bool {
+    let body = text.strip_suffix(';').unwrap_or(text);
+    let mut points = body.split(';');
+    let first_ok = points.next().is_some_and(|point| split_point(point).is_some());
+    first_ok && points.all(|point| split_point(point).is_some()) && body.contains(';')
 }
 
-/// One `x,y` integer point, if `p` is exactly that.
-fn split_point(p: &str) -> Option<(i32, i32)> {
-    let (x, y) = p.split_once(',')?;
-    Some((x.parse().ok()?, y.parse().ok()?))
+/// One `x,y` integer point, if `text` is exactly that.
+fn split_point(text: &str) -> Option<(i32, i32)> {
+    let (across, line) = text.split_once(',')?;
+    Some((across.parse().ok()?, line.parse().ok()?))
 }
 
 #[cfg(test)]
@@ -328,13 +337,13 @@ mod tests {
             XCHG,dummy,xchg.mov,400,500\n\
             xchg=5,2\n\
             TABLICA,inna.seq,70,480\n";
-        let p = parse_placements(src);
-        assert_eq!(p.len(), 4, "{p:?}");
-        let armour = &p[1];
+        let placements = parse_placements(src);
+        assert_eq!(placements.len(), 4, "{placements:?}");
+        let armour = &placements[1];
         assert_eq!(armour.kind, "PICT");
         assert_eq!(armour.attached_to, Some((1700, 600)));
         assert_eq!((armour.left, armour.top), (1720, 629), "parent + authored offset");
-        let sign = p.last().expect("the sign is placed");
+        let sign = placements.last().expect("the sign is placed");
         assert_eq!(sign.kind, "TABLICA");
         assert_eq!(sign.attached_to, None, "its own object is not a walker");
         assert_eq!((sign.left, sign.top), (70, 480), "so its own authored place");
@@ -356,18 +365,18 @@ mod tests {
             \n\
             POCISK,dummy,kokos.mov,70,523\n\
             POCISK,kokos.ani,kokos.mov,85,532\n";
-        let p = parse_placements(src);
-        assert_eq!(p.len(), 4, "{p:?}");
-        let egg = &p[1];
+        let placements = parse_placements(src);
+        assert_eq!(placements.len(), 4, "{placements:?}");
+        let egg = &placements[1];
         assert_eq!(egg.kind, "POCISK");
         assert_eq!(egg.mov.as_deref(), Some("jajo.mov"), "the egg's own script");
         assert_eq!(egg.attached_to, Some((2120, 200)), "the SEP2's, not the world's");
         assert_eq!((egg.left, egg.top), (2120, 200), "carried at the animal that has it");
-        for placed in &p[2..] {
+        for placed in &placements[2..] {
             assert_eq!(placed.attached_to, None, "a fruit the level places is placed");
         }
-        assert_eq!((p[2].left, p[2].top), (70, 523));
-        assert_eq!((p[3].left, p[3].top), (85, 532));
+        assert_eq!((placements[2].left, placements[2].top), (70, 523));
+        assert_eq!((placements[3].left, placements[3].top), (85, 532));
     }
 
     #[test]
@@ -394,7 +403,7 @@ mod tests {
             KATAPULT,kat.ani,kat.mov,300,588\n\
             1 7,45;40,45 -6300,-1350\n\
             ZWODOSPD,992,610,wodospad.grp\n";
-        let p = parse_placements(src);
+        let placements = parse_placements(src);
         type Expected<'a> = (&'a str, Option<&'a str>, Option<&'a str>, i32, i32);
         let want: Vec<Expected> = vec![
             ("KAMIEN", None, Some("kamien1.mov"), 1360, 250),
@@ -408,20 +417,21 @@ mod tests {
             // A group header is a placement too; the cooker expands it.
             ("ZWODOSPD", None, None, 992, 610),
         ];
-        assert_eq!(p.len(), want.len(), "{p:?}");
-        for (got, (k, s, m, x, y)) in p.iter().zip(want) {
-            assert_eq!(got.kind, k);
-            assert_eq!(got.seq_stem.as_deref(), s);
-            assert_eq!(got.mov.as_deref(), m);
-            assert_eq!((got.left, got.top), (x, y));
+        assert_eq!(placements.len(), want.len(), "{placements:?}");
+        for (got, (kind, seq_stem, mov, left, top)) in placements.iter().zip(want) {
+            assert_eq!(got.kind, kind);
+            assert_eq!(got.seq_stem.as_deref(), seq_stem);
+            assert_eq!(got.mov.as_deref(), mov);
+            assert_eq!((got.left, got.top), (left, top));
         }
         // Authored collision polylines ride along as `collide`;
         // single-point movement parameters (`1 33,-3`) do not.
         let collide = |kind: &str| {
-            p.iter()
-                .find(|o| o.kind == kind)
-                .and_then(|o| o.props.iter().find(|(k, _)| k == "collide"))
-                .map(|(_, v)| v.clone())
+            placements
+                .iter()
+                .find(|object| object.kind == kind)
+                .and_then(|object| object.props.iter().find(|(key, _)| key == "collide"))
+                .map(|(_, value)| value.clone())
         };
         assert_eq!(collide("PALMA").as_deref(), Some("18,40;80,40"));
         assert_eq!(collide("KATAPULT").as_deref(), Some("7,45;40,45"));
@@ -432,21 +442,21 @@ mod tests {
         // The group header names the record holding its members, and
         // the parameter after the coordinates of the KAMIEN line is
         // kept verbatim (what it means is the engine's to read).
-        assert_eq!(p.last().unwrap().group.as_deref(), Some("wodospad.grp"));
-        assert_eq!(p[0].params, [1308]);
+        assert_eq!(placements.last().unwrap().group.as_deref(), Some("wodospad.grp"));
+        assert_eq!(placements[0].params, [1308]);
     }
 
     #[test]
     fn parses_region_lines_but_no_other_line() {
         // Lines 18..20 of ZARIA.01's real ANI2.DES, with the placement
         // and parameter lines around them.
-        let r = parse_regions(
+        let regions = parse_regions(
             "35\r\nDRABINKA,drab.ani,drab.mov,180,510\r\n1 33,-3\r\n23,30;53,160\r\n30,50\r\n\
              DRECT,988,645;1340,750\r\nRECT,1820,380;1970,410\r\n\
              KILOF_PL,1760,590;1832,620\r\nGRABG,2113,350,kilof.grp\r\n",
         );
         assert_eq!(
-            r.iter().map(|x| (x.kind.as_str(), x.rect)).collect::<Vec<_>>(),
+            regions.iter().map(|region| (region.kind.as_str(), region.rect)).collect::<Vec<_>>(),
             vec![
                 ("DRECT", [988, 645, 1340, 750]),
                 ("RECT", [1820, 380, 1970, 410]),
@@ -460,39 +470,39 @@ mod tests {
     #[test]
     fn keeps_parameters_written_after_the_coordinates() {
         // KADMAR.07 writes them space-separated on the y field.
-        let p = parse_placements("1\nKPALMA,xxx,kpal.mov,640,640  -37,-7 -1 100 0\n");
-        assert_eq!(p.len(), 1);
-        assert_eq!((p[0].left, p[0].top), (640, 640));
-        assert_eq!(p[0].params, [-37, -7, -1, 100, 0]);
+        let placements = parse_placements("1\nKPALMA,xxx,kpal.mov,640,640  -37,-7 -1 100 0\n");
+        assert_eq!(placements.len(), 1);
+        assert_eq!((placements[0].left, placements[0].top), (640, 640));
+        assert_eq!(placements[0].params, [-37, -7, -1, 100, 0]);
     }
 
     #[test]
     fn parses_grabg_headers_and_group_members() {
-        let p = parse_placements("1\r\nGRABG,190,210,kij.grp\r\n");
-        assert_eq!(p.len(), 1);
-        assert_eq!(p[0].kind, "GRABG");
-        assert_eq!(p[0].group.as_deref(), Some("kij.grp"));
-        assert_eq!((p[0].left, p[0].top), (190, 210));
+        let placements = parse_placements("1\r\nGRABG,190,210,kij.grp\r\n");
+        assert_eq!(placements.len(), 1);
+        assert_eq!(placements[0].kind, "GRABG");
+        assert_eq!(placements[0].group.as_deref(), Some("kij.grp"));
+        assert_eq!((placements[0].left, placements[0].top), (190, 210));
 
         // The .grp body is the same grammar: members are placements at
         // offsets from the header, their props (FKey=) bind to the member.
-        let m = parse_placements(
+        let members = parse_placements(
             "3\r\nGRABOBJ,kijek.seq,0,0\r\nsample=10\r\nFKey=3\r\n\
              GWIAZDKI,dummy,zaria01.mov,20,-10\r\n",
         );
-        assert_eq!(m.len(), 2);
-        assert_eq!(m[0].kind, "GRABOBJ");
-        assert_eq!(m[0].seq_stem.as_deref(), Some("kijek"));
-        assert!(m[0].props.contains(&("sample".to_owned(), "10".to_owned())));
-        assert!(m[0].props.contains(&("fkey".to_owned(), "3".to_owned())));
-        assert_eq!(m[1].kind, "GWIAZDKI");
+        assert_eq!(members.len(), 2);
+        assert_eq!(members[0].kind, "GRABOBJ");
+        assert_eq!(members[0].seq_stem.as_deref(), Some("kijek"));
+        assert!(members[0].props.contains(&("sample".to_owned(), "10".to_owned())));
+        assert!(members[0].props.contains(&("fkey".to_owned(), "3".to_owned())));
+        assert_eq!(members[1].kind, "GWIAZDKI");
     }
 
     #[test]
     fn ignores_an_all_digits_line_only_when_standalone() {
         // The `2` count line was skipped above, but a malformed object
         // line must not become a placement either.
-        let p = parse_placements("3\n12345\n");
-        assert!(p.is_empty());
+        let placements = parse_placements("3\n12345\n");
+        assert!(placements.is_empty());
     }
 }
