@@ -1,0 +1,72 @@
+# The accept recipe for RAN.01 (scripts/accept.sh): the level is accepted
+# through its data and this recipe and its one `config/catalog.ron` entry
+# only — the map's third arrow and the chain from ZARIA.02 stand on those
+# two files (flow::tests::the_win_chain_starts_the_next_listed_level_on_its_own_card).
+# Routes run against the bundle this harness cooks ($COOKED_BUNDLE,
+# substituted by the harness), so what is accepted is a clean cook, not a
+# shipped directory.
+#
+# What these routes are the first to reach, level by level (a mechanic no
+# route of the level reaches is not accepted — docs/testing-and-harness.md
+# §The accept bar):
+#
+#  * the sky and the cliffs as bodies: the load line of every route below
+#    says `creatures alive: 190`, the cloud/bird/volcano/smoke cast of
+#    `chmury.des`, `ptaki.des`, `wulkany.des` and `dymy.des` (the census,
+#    docs/roadmap/v0.3-0.9.md §CENSUS RAN.01, answer 4), and the world is
+#    the records' own 28 800 px, not the back layer's 3 200 (answer 2).
+#  * the crown and the balloon: the ride his own states author (answers 5
+#    and 6) — `ran-01-ride` is the only route in this repository that
+#    flies.
+#  * the end this level writes: RAN.01 states no ending at all — no
+#    `A_CHANGE_LEVEL`, no `A_ODLOT`, no `AC_XCHG_LEVEL`, `regions: []` —
+#    so its end is its edge, the third door of the order the records write
+#    (answer 7). `ran-01-exit` reaches "the level's end has played" in a
+#    bounded run, which is what the answer says proves it.
+#
+# The open route walks from the level's OWN spawn (`pozycja=40,200`, the
+# census header) a short way right — the same shape as ZARIA.01's and
+# ZARIA.02's open routes.
+cook_level="RAN.01"
+needs_bundle=1
+log_routes=(
+    'ran-01-open|--mute --assets $COOKED_BUNDLE --spawn 40,200 --steps 300 --script i1,w2'
+    # The level's one chain, end to end, at the crown and the wall in the
+    # middle of its world (x=14500). A step right and a hop meet the crown
+    # at (14520,300): it TURNS — the law this engine already runs from
+    # ZARIA.02 — and its turn asks the lion's own record, which puts it on
+    # (`A_MA_KORONE`) and calls the balloon he owns, `BAL_RAN` at
+    # (14520,210). The two half-steps are the wear state's side words, the
+    # column the arrival asks for; then TWENTY SECONDS OF NOTHING HELD,
+    # which is the point: the walk to his balloon is `[A_GO_TO_BALON_L/R]`'s
+    # own `G=400,0` capped at its `T=90`, so a held key is not what walks
+    # him (the pin `lion::tests::the_ride_runs_the_chain_his_own_states_author`).
+    # The ride itself is `[A_FLY_WUL]` — `G=0,0`, thrust only from the four
+    # control keys — so the 16 s of held LEFT is what flies him; his balloon
+    # pops on its own `A_DEAD` row's word, that word asks `[A_START_LAD1]`
+    # (`G=0,200`), and `[A_LADOW]` sets him down. Bounded: the script is
+    # 42.4 s of keys = 5088 steps, the cap is 5300. The SEP answers back
+    # inside the route (three 20s) and the lion wears no life doing it.
+    'ran-01-ride|--mute --assets $COOKED_BUNDLE --spawn 14460,339 --steps 5300 --script w0.3,j,i1,a0.5,w0.2,i20,a16,i4'
+    # The exit. The level's ground reaches x=28799 and `ran.blk`'s last
+    # face is x=28880 — the two records the census names (answer 2, answer
+    # 7) — and this route stands on that last ground strip and walks right:
+    # `step_move` clamps his body band to exactly that face and the ending
+    # pass hears the level's own edge end it BEFORE the gap can take a
+    # life (combat::answer_the_levels_edge). The two lines the anchor keeps
+    # are the far-face word and "the level's end has played".
+    'ran-01-exit|--mute --assets $COOKED_BUNDLE --spawn 28400,298 --steps 900 --script w6'
+)
+shot_routes=(
+    # The opening picture itself: the whole 28 800 px level at rest — the
+    # first picture in this repository that shows the world as its own
+    # records' reach (the extent fix, answer 2, is what makes this shot
+    # mean anything).
+    'ran-01-rest|--mute --assets $COOKED_BUNDLE'
+    # The same view with the launch word `--no-creatures` on it: no animal
+    # body and no animal picture in its place (docs/testing-and-harness.md).
+    # With 190 animals in the sky and on the cliffs this is the level where
+    # that word weighs most.
+    'ran-01-animals-off|--mute --assets $COOKED_BUNDLE --no-creatures'
+)
+feel_cmd="cargo run -q -p ll_game -- --level ran-01  # play it; the map's third arrow; the level ends at its own far face"

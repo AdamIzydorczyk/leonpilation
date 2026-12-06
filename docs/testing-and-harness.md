@@ -671,13 +671,21 @@ An accepted level's routes run to its END, not just its opening: the
 exit route above fights the level's last animal, and the run lets go
 of the window on that animal's death-row word (§The end of the level
 in `docs/gameplay-mechanics.md` — the `GEN AC_XCHG_LEVEL` door; a
-measured run frames no film, so it ends at the word). The `...` in
+measured run frames no film, so it ends at the word). Which door the
+route reaches is the level's records' business, never the recipe's: a
+level that states no ending at all is ended by the far face of its own
+world, and `ran-01-exit` (2026-12-06) stands on that level's last
+ground strip and walks onto it, the anchor keeping the far-face word and
+"the level's end has played". The `...` in
 the script is elision for this page only — the shipped file spells
 every step. A mechanic the level's other routes never reach is not
 accepted, so a route is added when one appears: `zaria-02-climb` is
 the climb of the ladder at (180,245) up to the SEP's ledge, added
 2026-12-04 when the climb-out at the top of a climb became a law
-(§The climb in `docs/gameplay-mechanics.md`).
+(§The climb in `docs/gameplay-mechanics.md`), and `ran-01-ride` is the
+crown, the balloon and the landing that same day — the only route in
+this repository that flies (§The balloon ride runs as the chain of
+states the lion wrote in `docs/engine-conventions.md`).
 
 Route arguments carry no quoted spaces — the DSL and the flags fit single
 words. Routes share the golden anchors' mechanism and files
