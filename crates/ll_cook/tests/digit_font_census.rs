@@ -22,16 +22,16 @@ fn the_records_spelling_the_digit_font_are_counted() {
         eprintln!("skip: data/ETAPY is not there, and `data/` is a local copy of the originals");
         return;
     };
-    let c = Container::parse(&bytes).expect("the CD's ETAPY parses");
+    let container = Container::parse(&bytes).expect("the CD's ETAPY parses");
     let mut by_name: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut payloads: BTreeMap<String, Vec<u64>> = BTreeMap::new();
-    for block in c.slots().iter().filter(|s| s.id == 2) {
-        let recs = c.block(block).expect("an index block reads");
-        for r in recs.iter().filter(|r| is_digit_record(r.name.as_deref().unwrap_or_default())) {
-            let name = r.name.clone().unwrap().to_ascii_uppercase();
+    for block in container.slots().iter().filter(|listed| listed.id == 2) {
+        let records = container.block(block).expect("an index block reads");
+        for record in records.iter().filter(|listed| is_digit_record(listed.name.as_deref().unwrap_or_default())) {
+            let name = record.name.clone().unwrap().to_ascii_uppercase();
             let block = block.name.clone().unwrap();
             by_name.entry(name.clone()).or_default().push(block);
-            let payload = c.payload(r).expect("a listed record has its bytes");
+            let payload = container.payload(record).expect("a listed record has its bytes");
             payloads.entry(name).or_default().push(hash(payload));
         }
     }
@@ -75,11 +75,13 @@ fn the_records_spelling_the_digit_font_are_counted() {
 /// The digit family, as `ll_cook::pipeline::digit_kind` reads it: `CYFR*` or
 /// `LIT*`, and no other belt word.
 fn is_digit_record(name: &str) -> bool {
-    let n = name.to_ascii_uppercase();
-    (n.starts_with("CYFR") || n.starts_with("LIT")) && n.ends_with(".SEQ")
+    let word = name.to_ascii_uppercase();
+    (word.starts_with("CYFR") || word.starts_with("LIT")) && word.ends_with(".SEQ")
 }
 
 /// FNV-1a of the payload — enough to say "same bytes" without printing them.
-fn hash(b: &[u8]) -> u64 {
-    b.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, byte| (h ^ u64::from(*byte)).wrapping_mul(0x1000_0000_01b3))
+fn hash(bytes: &[u8]) -> u64 {
+    bytes
+        .iter()
+        .fold(0xcbf2_9ce4_8422_2325u64, |folded, byte| (folded ^ u64::from(*byte)).wrapping_mul(0x1000_0000_01b3))
 }
