@@ -7,27 +7,47 @@
 //! The file is `config/catalog.ron`, an authored file in the authored
 //! tree — never in `assets_cooked/`, which is generated and holds only
 //! what the cook writes (the catalog-box, docs/roadmap/v0.3-0.9.md,
-//! 2026-12-06). The entries' relative paths carry the same spelling the
-//! old baked-in `--assets` default had, so the README's recipes — run
-//! from the workspace root — are unchanged.
+//! 2026-12-06). A level entry IS its slug: `path` and display `name`
+//! are filled at load from the convention and the bundle's own
+//! `manifest.ron` (`Catalog::resolve`), written in the file only as
+//! overrides. The schema is pinned to this crate: the catalog carries
+//! no `format_version` of its own, because nothing outside this crate
+//! reads it (docs/asset-pipeline.md). The entries' relative paths
+//! carry the same spelling the old baked-in `--assets` default had, so
+//! the README's recipes — run from the workspace root — are unchanged.
 
 use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
-/// One level a run can be told to load. The refusal holds at every
+/// One level a run can be told to load. A level entry IS its slug:
+/// `path` is the convention — the bundle under `assets_cooked/`
+/// named by the slug — and the display `name` is what that bundle's
+/// own `manifest.ron` calls the level, and `load` fills both in
+/// (`resolve`). They stay readable fields and stay allowed in the
+/// file only as `#[serde(default)]` overrides, for a staged tree
+/// that puts a bundle off the convention; the shipped catalog writes
+/// slugs and nothing else (the same decision's second half,
+/// docs/roadmap/v0.3-0.9.md, 2026-12-06). The refusal holds at every
 /// level of the file (`serde-deny-unknown-fields`).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Level {
     /// The name `--level` and a future menu pick by: the bundle
-    /// directory's own name, lowercase — the slug is the directory.
+    /// directory's own name, lowercase — the slug is the directory,
+    /// and the entry is the slug.
     pub slug: String,
     /// The level's name as the original wrote it (`ZARIA.01`): what
-    /// `ll-cook --level` takes, and what a menu shows.
+    /// `ll-cook --level` takes, and what a menu shows. Unwritten in
+    /// the file: it is read from the bundle's own `manifest.ron` at
+    /// load, and an entry that writes it is an override.
+    #[serde(default)]
     pub name: String,
     /// The cooked bundle directory, relative to the working directory
-    /// — the same spelling `--assets` takes.
+    /// — the same spelling `--assets` takes. Unwritten in the file:
+    /// it is the `assets_cooked/<slug>` convention at load, and an
+    /// entry that writes it is an override.
+    #[serde(default)]
     pub path: PathBuf,
 }
 
@@ -44,11 +64,44 @@ pub struct Catalog {
 
 impl Catalog {
     /// The shipped catalog: authored, in `config/`, indexing the bundles.
+    /// The entries name slugs; `resolve` fills in the rest.
     pub const FILE: &'static str = "config/catalog.ron";
 
     pub fn load() -> Result<Self, String> {
         let text = std::fs::read_to_string(Self::FILE).map_err(|e| format!("{}: {e}", Self::FILE))?;
-        ron::from_str(&text).map_err(|e| format!("{}: {}", Self::FILE, e))
+        let mut catalog: Self = ron::from_str(&text).map_err(|e| format!("{}: {}", Self::FILE, e))?;
+        catalog.resolve(std::path::Path::new(""))?;
+        Ok(catalog)
+    }
+
+    /// A level entry IS its slug: fill in what a slug-only entry does
+    /// not write. `path` becomes the `assets_cooked/<slug>` convention
+    /// the catalog's header states; `name` becomes the name the
+    /// bundle's OWN `manifest.ron` carries — the cook wrote it there
+    /// from `--level`, so the catalog cannot quietly disagree with the
+    /// bundle it indexes (the box's safety was already shipped as
+    /// `the_shipped_catalog_names_what_exists`; this moves the
+    /// agreement from three hand-typed fields to one). An entry that
+    /// writes a `name` or `path` keeps it — an explicit override is
+    /// for a staged tree that stands off the convention, and it is
+    /// still read by the tests, never trusted silently. A bundle that
+    /// cannot answer for itself is refused here, out loud, at the
+    /// boundary: nothing half-read runs.
+    pub fn resolve(&mut self, root: &std::path::Path) -> Result<(), String> {
+        for level in &mut self.levels {
+            if level.path.as_os_str().is_empty() {
+                level.path = PathBuf::from("assets_cooked").join(&level.slug);
+            }
+            if level.name.is_empty() {
+                let manifest = root.join(&level.path).join("manifest.ron");
+                let text = std::fs::read_to_string(&manifest)
+                    .map_err(|e| format!("{}: {}: {e}", level.slug, manifest.display()))?;
+                let manifest: ll_cook::manifest::Manifest =
+                    ron::from_str(&text).map_err(|e| format!("{}: {}: {}", level.slug, manifest.display(), e))?;
+                level.name = manifest.level.name;
+            }
+        }
+        Ok(())
     }
 
     pub fn find(&self, slug: &str) -> Option<&Level> {
@@ -127,6 +180,10 @@ mod tests {
     use clap::Parser;
 
     fn catalog() -> Catalog {
+        // The override form: name and path written. What a shipped
+        // slug-only entry resolves to is pinned by
+        // `a_level_entry_is_its_slug`; the helpers below (ask-by-slug,
+        // the chain) read a resolved catalog without touching disk.
         ron::from_str(
             r#"Catalog(
                 default: "zaria-01",
@@ -143,18 +200,29 @@ mod tests {
     /// the bundle is where it says — relative to the workspace root the
     /// README runs from — its slug is that bundle directory's own name,
     /// its path follows the `assets_cooked/<slug>` convention the file's
-    /// header states, its `name` is the name the cooked bundle writes
+    /// header states, its name is the name the cooked bundle writes
     /// into its own `manifest.ron` (the cook writes it from `--level`),
-    /// and no slug is listed twice. `slug`, `name` and `path` state the
-    /// same fact three ways, and adding a level is one hand-edited entry
-    /// (AGENTS.md): without this test the wrongness of an entry answers
-    /// as a game bug, not as a data bug.
+    /// and no slug is listed twice. Since 2026-12-06 the shipped
+    /// entries write ONLY slugs (docs/roadmap/v0.3-0.9.md, the same
+    /// decision's second half), so this test first pins that — one
+    /// fact per line, no hand-typed copies to drift — and then
+    /// resolves, so every check below weighs the derived answer, the
+    /// same one the game plays. Without it the wrongness of an entry
+    /// answers as a game bug, not as a data bug.
     #[test]
     fn the_shipped_catalog_names_what_exists() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let text = std::fs::read_to_string(root.join(Catalog::FILE)).expect("the shipped catalog is in the tree");
-        let catalog: Catalog = ron::from_str(&text).expect("it parses");
+        let mut catalog: Catalog = ron::from_str(&text).expect("it parses");
         assert!(!catalog.levels.is_empty(), "the game lists its levels");
+        for level in &catalog.levels {
+            assert!(
+                level.name.is_empty() && level.path.as_os_str().is_empty(),
+                "{}: a shipped entry IS its slug — name and path are derived, never typed",
+                level.slug
+            );
+        }
+        catalog.resolve(&root).expect("every entry resolves from its slug and its bundle");
         let dflt = catalog.find(&catalog.default).expect("the default is one of the listed levels");
         assert!(root.join(&dflt.path).join("manifest.ron").is_file(), "the listed bundle is there");
         let mut listed: Vec<&str> = Vec::new();
@@ -166,8 +234,9 @@ mod tests {
             listed.push(&level.slug);
             // The slug IS the bundle directory's name, and the path is
             // that directory under `assets_cooked/` — the convention the
-            // file's own header states, in these words: "`slug` is this
-            // directory's name, what `--level` picks by".
+            // file's own header states, in these words: "`slug` is the
+            // bundle directory's name under `assets_cooked/`, what the
+            // game's `--level` picks by".
             assert_eq!(
                 level.path.file_name().and_then(|name| name.to_str()),
                 Some(level.slug.as_str()),
@@ -213,7 +282,11 @@ mod tests {
     fn the_catalogs_order_is_the_authored_order() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let text = std::fs::read_to_string(root.join(Catalog::FILE)).expect("the shipped catalog is in the tree");
-        let catalog: Catalog = ron::from_str(&text).expect("it parses");
+        let mut catalog: Catalog = ron::from_str(&text).expect("it parses");
+        // The order reading is a reading of NAMES, and the shipped file
+        // no longer writes them: resolve first, exactly as `load` does,
+        // so the reading weighs the names the game itself sees.
+        catalog.resolve(&root).expect("every entry resolves from its slug and its bundle");
         authored_order(&catalog.levels).expect("the shipped catalog runs in the authored order");
 
         // The same reading, shown to answer: a world split down the
@@ -320,6 +393,39 @@ mod tests {
         let unknown = Args::parse_from(["ll-game", "--level", "zaria-03"]);
         let err = bundle(&unknown, &cat).unwrap_err();
         assert!(err.contains("zaria-03") && err.contains("zaria-01"), "refused, naming what exists: {err}");
+    }
+
+    /// A level entry IS its slug (the same decision's second half,
+    /// docs/roadmap/v0.3-0.9.md, 2026-12-06): an entry that writes
+    /// only a slug resolves to the convention bundle and takes its
+    /// name from that bundle's own `manifest.ron` — and a slug whose
+    /// bundle cannot answer for itself is refused at the boundary,
+    /// naming the slug and the file. The engine learns nothing new
+    /// about the level either way: the derivation is the same
+    /// agreement `the_shipped_catalog_names_what_exists` already
+    /// checked, now stated once instead of hand-typed three ways.
+    #[test]
+    fn a_level_entry_is_its_slug() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut cat: Catalog = ron::from_str(
+            r#"Catalog(
+                default: "zaria-01",
+                levels: [Level(slug: "zaria-01")],
+            )"#,
+        )
+        .expect("a slug-only entry parses");
+        cat.resolve(&root).expect("the entry resolves from its slug and the shipped bundle");
+        let level = cat.find("zaria-01").expect("the entry is there");
+        assert_eq!(level.path, PathBuf::from("assets_cooked/zaria-01"), "the path is the convention");
+        assert_eq!(level.name, "ZARIA.01", "the name is the word the bundle's own manifest carries");
+        let mut broken: Catalog =
+            ron::from_str(r#"Catalog(default: "no-such-level", levels: [Level(slug: "no-such-level")])"#)
+                .expect("one more shape parses");
+        let err = broken.resolve(&root).unwrap_err();
+        assert!(
+            err.contains("no-such-level") && err.contains("manifest.ron"),
+            "a silent bundle is refused by name: {err}"
+        );
     }
 
     /// The chain answers the LEVEL, not the spelling of its path: the

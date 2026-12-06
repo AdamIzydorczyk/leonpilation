@@ -45,13 +45,24 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
         laws: &laws,
     })
     .expect("RAN.01 cooks like any level");
-    // The one catalog entry: the shipped catalog, one line added.
+    // The one catalog entry: the shipped catalog, one slug added — an
+    // entry IS its slug now (2026-12-06), so the line names nothing
+    // else, and the path and name arrive from the bundle's own
+    // manifest. The copied catalog still lists the shipped levels, and
+    // the engine asks every listed bundle to answer for its name at
+    // load — so the staged tree carries those two manifests with it
+    // (their bundles were never cooked here; nothing loads them, only
+    // the load's own refusal of a silent entry). RAN.01 is the only
+    // level cooked, and the only entry added: that is the seam.
     let shipped = std::fs::read_to_string(root.join("config/catalog.ron")).expect("the shipped catalog");
-    let listed = shipped.replace(
-        "    ],\n)",
-        "        Level(slug: \"ran-01\", name: \"RAN.01\", path: \"assets_cooked/ran-01\"),\n    ],\n)",
-    );
+    let listed = shipped.replace("    ],\n)", "        Level(slug: \"ran-01\"),\n    ],\n)");
     assert!(listed != shipped, "the entry was added");
+    for slug in shipped_slugs(&shipped) {
+        let dir = bundles.join(&slug);
+        std::fs::create_dir_all(&dir).expect("a staged directory for a listed level");
+        let from = common::carried(&format!("assets_cooked/{slug}/manifest.ron"));
+        std::fs::copy(&from, dir.join("manifest.ron")).expect("a listed level answers for its name");
+    }
     let stage_config = staged.join("config");
     std::fs::create_dir_all(&stage_config).expect("the staged tree has the authored root");
     std::fs::write(stage_config.join("catalog.ron"), &listed).expect("stage the extended catalog");
@@ -82,4 +93,18 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
     );
     assert!(png.is_file(), "and it drew the level it loaded");
     let _ = std::fs::remove_dir_all(&staged);
+}
+
+/// The slugs a catalog text lists, read off the entry shape itself —
+/// so this test never carries the shipped list as a second copy.
+fn shipped_slugs(catalog: &str) -> Vec<String> {
+    let mut slugs = Vec::new();
+    let mut rest = catalog;
+    while let Some(at) = rest.find("Level(slug: \"") {
+        rest = &rest[at + "Level(slug: \"".len()..];
+        let end = rest.find('"').expect("a quoted slug");
+        slugs.push(rest[..end].to_owned());
+        rest = &rest[end..];
+    }
+    slugs
 }
