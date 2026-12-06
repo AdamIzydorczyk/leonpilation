@@ -39,40 +39,41 @@ fn hd_container(which: &str) -> llrs::Container<'static> {
 
 #[test]
 fn etapy_container_lists_zaria01_stage_block() {
-    let Some(c) = load_container("ETAPY") else { return };
-    assert_eq!(c.actual(), 14);
-    let zaria = c.find("ZARIA.01").expect("ZARIA.01 block");
+    let Some(container) = load_container("ETAPY") else { return };
+    assert_eq!(container.actual(), 14);
+    let zaria = container.find("ZARIA.01").expect("ZARIA.01 block");
     assert_eq!(zaria.id, 2);
     assert_eq!(zaria.size, 0x1450);
-    let recs = c.block(zaria).unwrap();
-    let named: Vec<String> = recs.iter().filter(|r| r.id == 1).filter_map(|r| r.name.clone()).collect();
+    let records = container.block(zaria).unwrap();
+    let named: Vec<String> =
+        records.iter().filter(|record| record.id == 1).filter_map(|record| record.name.clone()).collect();
     assert_eq!(named.len(), 33);
-    assert!(named.iter().any(|n| n == "PLAN1.PCM"));
-    assert!(named.iter().any(|n| n == "PLAN3.PCX"));
+    assert!(named.iter().any(|name| name == "PLAN1.PCM"));
+    assert!(named.iter().any(|name| name == "PLAN3.PCX"));
 }
 
 #[test]
 fn zaria_plan1_pcm_layer_is_the_2240x700_world() {
-    let Some(c) = load_container("ETAPY") else { return };
-    let block = c.find("ZARIA.01").unwrap();
-    let rec = c.block_find(block, "PLAN1.PCM").unwrap().unwrap();
-    let layer = pcm::PcmLayer::decode(c.payload(&rec).unwrap()).unwrap();
+    let Some(container) = load_container("ETAPY") else { return };
+    let block = container.find("ZARIA.01").unwrap();
+    let record = container.block_find(block, "PLAN1.PCM").unwrap().unwrap();
+    let layer = pcm::PcmLayer::decode(container.payload(&record).unwrap()).unwrap();
     assert_eq!(layer.width, 2240);
     assert_eq!(layer.height, 700);
     assert_eq!(layer.tile_height, 16);
-    let painted = layer.painted.iter().filter(|&&p| p != 0).count();
+    let painted = layer.painted.iter().filter(|&&pixel| pixel != 0).count();
     assert!(painted > 100_000, "layer should carry substantial art, got {painted}");
 }
 
 #[test]
 fn zaria_plan3_pcx_backdrop_decodes() {
-    let Some(c) = load_container("ETAPY") else { return };
-    let block = c.find("ZARIA.01").unwrap();
-    let rec = c.block_find(block, "PLAN3.PCX").unwrap().unwrap();
-    let img = pcx::PcxImage::decode(c.payload(&rec).unwrap()).unwrap();
-    assert_eq!(img.width, 960);
-    assert_eq!(img.height, 475);
-    assert_eq!(img.indices.len(), 960 * 475);
+    let Some(container) = load_container("ETAPY") else { return };
+    let block = container.find("ZARIA.01").unwrap();
+    let record = container.block_find(block, "PLAN3.PCX").unwrap().unwrap();
+    let image = pcx::PcxImage::decode(container.payload(&record).unwrap()).unwrap();
+    assert_eq!(image.width, 960);
+    assert_eq!(image.height, 475);
+    assert_eq!(image.indices.len(), 960 * 475);
 }
 
 /// The lion's walk cycle, from a fixture slice of `ANIMACJE` — the
@@ -88,14 +89,14 @@ fn animacje_zaria_lion_walk_frames() {
     let bytes = fixture("animacje/lew-zar/walk.seq");
     let blob = seq::SeqBlob::parse(&bytes).unwrap();
     assert_eq!(blob.frames().len(), 12);
-    let f0 = &blob.frames()[0];
-    assert_eq!(f0.width, 66);
-    assert_eq!(f0.anchor, Some([44, 31])); // anchor = feet, y constant across the cycle
-    for f in blob.frames() {
-        assert_eq!(f.anchor.map(|a| a[1]), Some(31), "walk anchors keep the foot line");
+    let first_frame = &blob.frames()[0];
+    assert_eq!(first_frame.width, 66);
+    assert_eq!(first_frame.anchor, Some([44, 31])); // anchor = feet, y constant across the cycle
+    for frame in blob.frames() {
+        assert_eq!(frame.anchor.map(|anchor| anchor[1]), Some(31), "walk anchors keep the foot line");
     }
-    let raster = blob.render(f0).unwrap();
-    let covered = raster.mask.iter().filter(|&&m| m != 0).count();
+    let raster = blob.render(first_frame).unwrap();
+    let covered = raster.mask.iter().filter(|&&mask_value| mask_value != 0).count();
     assert!(covered > 500, "walk frame 0 rasterizes to {covered} px");
 }
 
@@ -107,12 +108,12 @@ fn lion_idle_seq_uses_the_alternate_row_codec() {
     let bytes = fixture("animacje/lew-zar/i.seq");
     let blob = seq::SeqBlob::parse(&bytes).unwrap();
     assert!(
-        blob.frames().iter().any(|f| f.codec == seq::RowCodec::D9b8),
+        blob.frames().iter().any(|frame| frame.codec == seq::RowCodec::D9b8),
         "player I.SEQ frames must select the D9b8 dialect"
     );
     // Every frame still rasterizes through that dialect.
-    for f in blob.frames() {
-        blob.render(f).unwrap();
+    for frame in blob.frames() {
+        blob.render(frame).unwrap();
     }
 }
 
@@ -133,30 +134,30 @@ fn lion_idle_seq_uses_the_plain_row_dialect() {
     // walk cycle above (whose y stays at 31 for all 12 frames). Two
     // cycles of the same character disagree about this, so no renderer
     // may assume either: the anchor has to come from the record.
-    let feet: Vec<i32> = frames.iter().filter_map(|f| f.anchor.map(|a| a[1])).collect();
+    let feet: Vec<i32> = frames.iter().filter_map(|frame| frame.anchor.map(|anchor| anchor[1])).collect();
     assert_eq!(feet.len(), 9, "every idle frame carries an anchor");
     assert!(feet.iter().collect::<std::collections::HashSet<_>>().len() > 1, "idle feet: {feet:?}");
     assert!(
-        frames.iter().all(|f| f.codec == seq::RowCodec::Dc80),
+        frames.iter().all(|frame| frame.codec == seq::RowCodec::Dc80),
         "IDLE.SEQ is the default dialect: {:?}",
-        frames.iter().map(|f| f.codec).collect::<Vec<_>>()
+        frames.iter().map(|frame| frame.codec).collect::<Vec<_>>()
     );
-    for f in frames {
-        blob.render(f).unwrap();
+    for frame in frames {
+        blob.render(frame).unwrap();
     }
 }
 
 #[test]
 fn every_seq_in_the_lion_leaf_parses_and_consumes_exactly() {
-    let Some(c) = load_container("ANIMACJE") else { return };
-    let zaria = c.find("ZARIA.01").unwrap();
-    let leaf = c.block_find(zaria, "LEW.ZAR").unwrap().unwrap();
-    let leaf_recs = c.block(&leaf).unwrap();
-    assert_eq!(leaf_recs.iter().filter(|r| r.id == 1).count(), 27);
-    for rec in c.block(&leaf).unwrap() {
-        if rec.id == 1 && rec.name.as_deref().is_some_and(|n| n.ends_with(".SEQ")) {
-            let blob =
-                seq::SeqBlob::parse(c.payload(&rec).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", rec.name.unwrap()));
+    let Some(container) = load_container("ANIMACJE") else { return };
+    let zaria = container.find("ZARIA.01").unwrap();
+    let leaf = container.block_find(zaria, "LEW.ZAR").unwrap().unwrap();
+    let leaf_records = container.block(&leaf).unwrap();
+    assert_eq!(leaf_records.iter().filter(|record| record.id == 1).count(), 27);
+    for record in container.block(&leaf).unwrap() {
+        if record.id == 1 && record.name.as_deref().is_some_and(|name| name.ends_with(".SEQ")) {
+            let blob = seq::SeqBlob::parse(container.payload(&record).unwrap())
+                .unwrap_or_else(|error| panic!("{}: {error}", record.name.unwrap()));
             assert!(!blob.frames().is_empty());
         }
     }
@@ -195,9 +196,9 @@ seq=walk
 7,0,WAIT AC_DUP
 s idle 1,300,GEN K_GEN1
 "#;
-    let m = mov::parse(text).unwrap();
-    assert_eq!(m.declared, vec!["A_WALK", "A_TURN"]);
-    let walk = &m.states["A_WALK"];
+    let script = mov::parse(text).unwrap();
+    assert_eq!(script.declared, vec!["A_WALK", "A_TURN"]);
+    let walk = &script.states["A_WALK"];
     assert_eq!(walk.seq.as_deref(), Some("walk"));
     assert_eq!(walk.f, Some([100, 0]));
     assert_eq!(walk.transitions.len(), 2);
@@ -207,7 +208,7 @@ s idle 1,300,GEN K_GEN1
     assert_eq!(walk.frames[0].duration_ms, 300);
     assert_eq!(walk.frames[1].directives, vec!["F 0", "350", "smpauto"]);
     assert_eq!(walk.frames[3].art_stem.as_deref(), Some("idle"));
-    assert!(m.ignored.is_empty());
+    assert!(script.ignored.is_empty());
 }
 
 #[test]
@@ -226,32 +227,32 @@ seq=move
 -2,4
 0,10
 ";
-    let m = mov::parse(text).unwrap();
-    let run = &m.states["A_RUN"];
+    let script = mov::parse(text).unwrap();
+    let run = &script.states["A_RUN"];
     assert_eq!(run.frames.len(), 3);
     assert_eq!(run.frames[0].frame_index_1based, 1);
     assert!(run.frames[0].mirrored);
     assert_eq!(run.frames[2].frame_index_1based, 0); // 0 = draw nothing
     assert!(!run.frames[2].mirrored);
-    assert!(m.ignored.is_empty());
+    assert!(script.ignored.is_empty());
 }
 
 #[test]
 fn level_des_and_placement_files() {
-    let d = des::LevelDes::parse("dir=zaria.01\npozycja=50,640\ntlo=plan3.pcx,plan2.pcm,plan1.pcm\n").unwrap();
-    assert_eq!(d.get("pozycja"), Some("50,640"));
-    assert_eq!(d.get("missing"), None);
+    let descriptor = des::LevelDes::parse("dir=zaria.01\npozycja=50,640\ntlo=plan3.pcx,plan2.pcm,plan1.pcm\n").unwrap();
+    assert_eq!(descriptor.get("pozycja"), Some("50,640"));
+    assert_eq!(descriptor.get("missing"), None);
 
-    let p = des::parse_placement(
+    let placement = des::parse_placement(
         "3\nRYBA,dummy,ryba1.mov,1090,680\ndamage=20\nPICT,plan4.seq,70,480\n\
          POCISK,jajo.ani,jajo.mov,0,0\n",
     )
     .unwrap();
-    assert_eq!(p.entries.len(), 3);
-    assert_eq!(p.entries[0].class, "RYBA");
-    assert_eq!(p.entries[0].props, vec![("damage".into(), "20".into())]);
-    assert_eq!(p.entries[1].left, 70);
-    assert!(p.entries[2].is_child_of_previous);
+    assert_eq!(placement.entries.len(), 3);
+    assert_eq!(placement.entries[0].class, "RYBA");
+    assert_eq!(placement.entries[0].props, vec![("damage".into(), "20".into())]);
+    assert_eq!(placement.entries[1].left, 70);
+    assert!(placement.entries[2].is_child_of_previous);
 }
 
 // --- the level's text records: read from the copy this repository carries ---
@@ -266,23 +267,23 @@ fn descriptor(name: &str) -> des::LevelDes {
 
 #[test]
 fn zaria1_level_descriptor_from_the_carried_record() {
-    let d = descriptor("ZARIA1.DES");
+    let descriptor = descriptor("ZARIA1.DES");
     // The record as authored, CRLF and all: `.gitattributes` keeps git
     // from normalizing these blobs, and a checkout that rewrote them
     // would be cooking different bytes (the same law `extract`'s
     // byte-for-byte write and the manifest's SHA-256s hold).
     let bytes = std::fs::read(carried("data/original/des/ZARIA1.DES")).unwrap();
-    assert!(bytes.windows(2).any(|w| w == b"\r\n"), "the checkout rewrote the record's line endings");
-    assert_eq!(d.get("dir"), Some("zaria.01"));
-    assert_eq!(d.get("pozycja"), Some("50,640"));
-    assert_eq!(d.get("main_back"), Some("2"));
-    assert_eq!(d.get("platformy"), Some("zaria_a.plt"));
-    assert_eq!(d.get("paleta"), Some("zar.pal"));
-    assert_eq!(d.get("belka"), Some("belka.des"), "the interface belt is named");
+    assert!(bytes.windows(2).any(|pair| pair == b"\r\n"), "the checkout rewrote the record's line endings");
+    assert_eq!(descriptor.get("dir"), Some("zaria.01"));
+    assert_eq!(descriptor.get("pozycja"), Some("50,640"));
+    assert_eq!(descriptor.get("main_back"), Some("2"));
+    assert_eq!(descriptor.get("platformy"), Some("zaria_a.plt"));
+    assert_eq!(descriptor.get("paleta"), Some("zar.pal"));
+    assert_eq!(descriptor.get("belka"), Some("belka.des"), "the interface belt is named");
     // The level's own sound wiring, both of it: the track it plays and
     // the event list its sounds are indexed by.
-    assert_eq!(d.get("muzyka"), Some("zaria.mod"), "the level's music");
-    assert_eq!(d.get("sample"), Some("sample.des"), "the level's sound list");
+    assert_eq!(descriptor.get("muzyka"), Some("zaria.mod"), "the level's music");
+    assert_eq!(descriptor.get("sample"), Some("sample.des"), "the level's sound list");
 }
 
 /// What `--reference` is for, as a test: the record this repository
@@ -293,11 +294,11 @@ fn zaria1_level_descriptor_from_the_carried_record() {
 fn the_carried_descriptor_is_the_record_leveldes_holds() {
     let Some(leveldes) = disc_file("LEO/LEVELDES") else { return };
     let bytes = std::fs::read(&leveldes).unwrap();
-    let c = llrs::Container::parse(&bytes).unwrap();
-    let rec = c.find("ZARIA1.DES").unwrap();
+    let container = llrs::Container::parse(&bytes).unwrap();
+    let record = container.find("ZARIA1.DES").unwrap();
     let here = std::fs::read(carried("data/original/des/ZARIA1.DES")).unwrap();
     assert_eq!(
-        c.payload(rec).unwrap(),
+        container.payload(record).unwrap(),
         here.as_slice(),
         "the carried record is not a copy of the original's — it is its bytes"
     );
@@ -310,20 +311,23 @@ fn the_carried_descriptor_is_the_record_leveldes_holds() {
 /// mono, 8-bit unsigned, at a rate the level overrides.
 #[test]
 fn sound_archive_is_269_wavs_all_of_them_mono_pcm() {
-    let Some(c) = load_container("SOUND") else { return };
-    let wavs: Vec<&llrs::Slot> =
-        c.slots().iter().filter(|s| s.id == 1 && s.name.as_deref().is_some_and(|n| n.ends_with(".WAV"))).collect();
+    let Some(container) = load_container("SOUND") else { return };
+    let wavs: Vec<&llrs::Slot> = container
+        .slots()
+        .iter()
+        .filter(|slot| slot.id == 1 && slot.name.as_deref().is_some_and(|name| name.ends_with(".WAV")))
+        .collect();
     assert_eq!(wavs.len(), 269, "the other 22 records are .MOD tracks");
     let mut rates = std::collections::BTreeMap::new();
     let mut widths = std::collections::BTreeMap::new();
     for slot in &wavs {
         let name = slot.name.clone().unwrap_or_default();
-        let w = wav::Wave::parse(c.payload(slot).unwrap()).unwrap_or_else(|e| panic!("{name}: {e}"));
-        assert_eq!(w.format.format, wav::PCM_INT, "{name} is not plain PCM");
-        assert_eq!(w.format.channels, 1, "{name} is not mono");
-        assert!(!w.data.is_empty(), "{name} has no samples");
-        *rates.entry(w.format.rate).or_insert(0) += 1;
-        *widths.entry(w.format.bits).or_insert(0) += 1;
+        let wave = wav::Wave::parse(container.payload(slot).unwrap()).unwrap_or_else(|error| panic!("{name}: {error}"));
+        assert_eq!(wave.format.format, wav::PCM_INT, "{name} is not plain PCM");
+        assert_eq!(wave.format.channels, 1, "{name} is not mono");
+        assert!(!wave.data.is_empty(), "{name} has no samples");
+        *rates.entry(wave.format.rate).or_insert(0) += 1;
+        *widths.entry(wave.format.bits).or_insert(0) += 1;
     }
     assert_eq!(rates[&16_000], 114, "the most common rate");
     assert_eq!(rates[&11_025], 56);
@@ -338,9 +342,9 @@ fn sound_archive_is_269_wavs_all_of_them_mono_pcm() {
     // a kB file). Named here so the parser's clamping stays a known
     // decision about real data, not a quiet one.
     for bad in ["OGIEN1.WAV", "K2KROK1.WAV"] {
-        let w = wav::Wave::parse(c.payload(c.find(bad).unwrap()).unwrap())
-            .unwrap_or_else(|e| panic!("{bad} must still read: {e}"));
-        assert!(!w.data.is_empty(), "{bad} loses its samples to its own trailer");
+        let wave = wav::Wave::parse(container.payload(container.find(bad).unwrap()).unwrap())
+            .unwrap_or_else(|error| panic!("{bad} must still read: {error}"));
+        assert!(!wave.data.is_empty(), "{bad} loses its samples to its own trailer");
     }
     // The one thing about this format a reader gets wrong: 8-bit WAV is
     // UNSIGNED, so silence is 0x80, not 0. Measured over the whole bank:
@@ -349,11 +353,11 @@ fn sound_archive_is_269_wavs_all_of_them_mono_pcm() {
     // one of them.
     let (mut near_80, mut near_00) = (0usize, 0usize);
     for slot in &wavs {
-        let w = wav::Wave::parse(c.payload(slot).unwrap()).unwrap();
-        if w.format.bits != 8 {
+        let wave = wav::Wave::parse(container.payload(slot).unwrap()).unwrap();
+        if wave.format.bits != 8 {
             continue;
         }
-        let mean = w.data.iter().map(|&b| b as usize).sum::<usize>() / w.data.len();
+        let mean = wave.data.iter().map(|&byte| byte as usize).sum::<usize>() / wave.data.len();
         if (mean as i64 - 128).abs() < mean as i64 {
             near_80 += 1;
         } else {
@@ -372,15 +376,15 @@ fn sound_archive_is_269_wavs_all_of_them_mono_pcm() {
 /// engine plays.
 #[test]
 fn zaria01_names_its_own_sound_list_and_every_file_in_it_exists() {
-    let c = hd_container("ETAPY");
-    let zaria = c.find("ZARIA.01").unwrap();
-    let rec = c.block_find(zaria, "SAMPLE.DES").unwrap().unwrap();
-    let text = std::str::from_utf8(c.payload(&rec).unwrap()).unwrap();
+    let container = hd_container("ETAPY");
+    let zaria = container.find("ZARIA.01").unwrap();
+    let record = container.block_find(zaria, "SAMPLE.DES").unwrap().unwrap();
+    let text = std::str::from_utf8(container.payload(&record).unwrap()).unwrap();
     let rows: Vec<Vec<String>> = text
         .lines()
         .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .map(|l| l.split(',').map(str::to_owned).collect())
+        .filter(|line| !line.is_empty())
+        .map(|line| line.split(',').map(str::to_owned).collect())
         .collect();
     assert_eq!(rows.len(), 27);
     assert_eq!(rows[0][0], "miecz.wav", "index 0 is the sword");
@@ -403,10 +407,10 @@ fn zaria01_names_its_own_sound_list_and_every_file_in_it_exists() {
         let slot = sounds
             .find(&row[0].to_uppercase())
             .unwrap_or_else(|| panic!("{} is named by the level and missing from SOUND", row[0]));
-        let w = wav::Wave::parse(sounds.payload(slot).unwrap()).unwrap();
+        let wave = wav::Wave::parse(sounds.payload(slot).unwrap()).unwrap();
         let asked = row[1].parse::<u32>().unwrap();
         assert_eq!(asked, if row[0] == "lewzwody.wav" { 13_400 } else { 16_400 });
-        if w.format.rate == asked {
+        if wave.format.rate == asked {
             as_recorded.push(row[0].clone());
         }
     }
@@ -419,14 +423,14 @@ fn zaria01_names_its_own_sound_list_and_every_file_in_it_exists() {
 
 #[test]
 fn belka_belt_describes_the_original_interface() {
-    let c = hd_container("ETAPY");
-    let zaria = c.find("ZARIA.01").unwrap();
-    let rec = c.block_find(zaria, "BELKA.DES").unwrap().unwrap();
-    let text = std::str::from_utf8(c.payload(&rec).unwrap()).unwrap();
+    let container = hd_container("ETAPY");
+    let zaria = container.find("ZARIA.01").unwrap();
+    let record = container.block_find(zaria, "BELKA.DES").unwrap().unwrap();
+    let text = std::str::from_utf8(container.payload(&record).unwrap()).unwrap();
     let belt = des::parse_hud(text).unwrap();
     assert!(belt.switches.is_empty(), "ZARIA.01's belt lays out, it asks for nothing");
     assert_eq!(belt.items.len(), 5, "face, lives digits, slot, count digits, fruit bowl");
-    let at = |name: &str| belt.items.iter().find(|i| i.name == name).unwrap();
+    let at = |name: &str| belt.items.iter().find(|item| item.name == name).unwrap();
     assert_eq!((at("energia.seq").left, at("energia.seq").top), (3, 158));
     assert_eq!(at("energia.seq").frames_hint, Some(10), "the one count line in the belt");
     assert_eq!((at("cyfryd.seq").left, at("cyfryd.seq").top), (40, 173));
@@ -443,10 +447,10 @@ fn belka_belt_describes_the_original_interface() {
 /// guessed past; the placements keep their law.
 #[test]
 fn a_belt_can_carry_the_authored_switches() {
-    let c = hd_container("ETAPY");
-    let zaria = c.find("ZARIA.02").unwrap();
-    let rec = c.block_find(zaria, "BELKA.DES").unwrap().unwrap();
-    let text = std::str::from_utf8(c.payload(&rec).unwrap()).unwrap();
+    let container = hd_container("ETAPY");
+    let zaria = container.find("ZARIA.02").unwrap();
+    let record = container.block_find(zaria, "BELKA.DES").unwrap().unwrap();
+    let text = std::str::from_utf8(container.payload(&record).unwrap()).unwrap();
     let belt = des::parse_hud(text).unwrap();
     assert_eq!(
         belt.switches,
@@ -454,7 +458,7 @@ fn a_belt_can_carry_the_authored_switches() {
         "the switch the authored belt names, kept as what it is"
     );
     assert_eq!(belt.items.len(), 6, "the same layout plus a crown counter at its own spot");
-    let at = |name: &str| belt.items.iter().find(|i| i.name == name).unwrap();
+    let at = |name: &str| belt.items.iter().find(|item| item.name == name).unwrap();
     assert_eq!((at("energia.seq").left, at("energia.seq").top), (3, 165));
     assert_eq!(at("energia.seq").frames_hint, Some(10));
     assert_eq!((at("crown.seq").left, at("crown.seq").top), (85, 55));
@@ -462,15 +466,15 @@ fn a_belt_can_carry_the_authored_switches() {
 
 #[test]
 fn hd_animacje_holds_the_lion_mov_script() {
-    let c = hd_container("ANIMACJE");
-    let zaria = c.find("ZARIA.01").unwrap();
-    let leaf = c.block_find(zaria, "LEW.ZAR").unwrap().unwrap();
-    let rec = c.block_find(&leaf, "LEW.MOV").unwrap().unwrap();
-    let m = mov::parse(std::str::from_utf8(c.payload(&rec).unwrap()).unwrap()).unwrap();
-    let walk = &m.states["A_WALK"];
+    let container = hd_container("ANIMACJE");
+    let zaria = container.find("ZARIA.01").unwrap();
+    let leaf = container.block_find(zaria, "LEW.ZAR").unwrap().unwrap();
+    let record = container.block_find(&leaf, "LEW.MOV").unwrap().unwrap();
+    let script = mov::parse(std::str::from_utf8(container.payload(&record).unwrap()).unwrap()).unwrap();
+    let walk = &script.states["A_WALK"];
     assert_eq!(walk.seq.as_deref(), Some("walk"));
     assert!(!walk.frames.is_empty());
-    assert!(m.states.contains_key("A_JUMP"));
+    assert!(script.states.contains_key("A_JUMP"));
 }
 
 /// The level's `muzyka=zaria.mod` is a real module, and the sample
@@ -489,11 +493,11 @@ fn hd_animacje_holds_the_lion_mov_script() {
 #[test]
 fn zaria_module_plays_bit_for_bit_like_the_shipped_player() {
     let bytes = fixture("sound/zaria.mod");
-    let m = ll_format::modmusic::Module::parse(&bytes).unwrap();
-    assert_eq!((m.channels, m.positions.len(), m.patterns), (4, 43, 25));
-    assert_eq!(m.samples.iter().filter(|s| !s.data.is_empty()).count(), 18);
+    let module = ll_format::modmusic::Module::parse(&bytes).unwrap();
+    assert_eq!((module.channels, module.positions.len(), module.patterns), (4, 43, 25));
+    assert_eq!(module.samples.iter().filter(|sample| !sample.data.is_empty()).count(), 18);
 
-    let song = ll_format::modmusic::render(&m);
+    let song = ll_format::modmusic::render(&module);
     let out = song.samples;
     assert_eq!(out.len() / 2, 8_016_498, "one pass of the table, to the frame");
     // ZARIA.MOD's table walks its 43 positions and wraps — its 29 `D`
@@ -507,8 +511,8 @@ fn zaria_module_plays_bit_for_bit_like_the_shipped_player() {
     // short of the textbook basis — that is what its numbers were made
     // with, and matching that number is the whole point here).
     let mut hash = 1_469_598_103_934_665_603u64;
-    for w in out.iter().take(175 * 44_100 * 2).map(|s| *s as u16) {
-        hash ^= u64::from(w);
+    for sample_value in out.iter().take(175 * 44_100 * 2).map(|mixed| *mixed as u16) {
+        hash ^= u64::from(sample_value);
         hash = hash.wrapping_mul(0x100_0000_01b3);
     }
     assert_eq!(hash, 0x3217_dd91_8229_6463);
