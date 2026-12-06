@@ -178,8 +178,8 @@ impl Powers {
     /// a fresh one.
     pub fn raise(&mut self, effect: Effect, props: &Tunables) {
         self.on.retain(|(held, _)| *held != effect);
-        if let Some(secs) = effect.duration(props) {
-            self.on.push((effect, (secs / PHYS_DT).round() as i64));
+        if let Some(seconds) = effect.duration(props) {
+            self.on.push((effect, (seconds / PHYS_DT).round() as i64));
         }
     }
 

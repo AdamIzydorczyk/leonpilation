@@ -496,10 +496,10 @@ fn read_screen_words(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, pal
 
 /// The PCX's pixels through its own palette — the menu's palette.
 fn pcx_rgba(img: &pcx::PcxImage) -> Vec<u8> {
-    let pal: Vec<[u8; 3]> = img.palette.chunks(3).map(|colour| [colour[0], colour[1], colour[2]]).collect();
+    let palette: Vec<[u8; 3]> = img.palette.chunks(3).map(|colour| [colour[0], colour[1], colour[2]]).collect();
     let mut rgba = vec![0u8; img.indices.len() * 4];
     for (pixel_index, &palette_index) in img.indices.iter().enumerate() {
-        let [red, green, blue] = pal[palette_index as usize];
+        let [red, green, blue] = palette[palette_index as usize];
         rgba[pixel_index * 4] = red;
         rgba[pixel_index * 4 + 1] = green;
         rgba[pixel_index * 4 + 2] = blue;

@@ -78,7 +78,7 @@ pub struct FollowCam {
     pub view_height: f32,
     focus: f32,
     lead_speed: f32,
-    /// The camera's feel as the run resolved it (`tunables`); the
+    /// The camera's feel as the run resolved it (`elapsed`); the
     /// module's constants are the defaults it was built with.
     tunables: Tunables,
 }
@@ -214,13 +214,13 @@ mod tests {
     fn screen_share_at(view_width: f32, vel: f32) -> f32 {
         let view_height = view_width * 0.5625;
         let mut cam = FollowCam::new(3000.0, 300.0, view_width, view_height, 20000.0, 4000.0, Tunables::default());
-        let (mut x, mut tunables) = (3000.0, 0.0f32);
-        while tunables < 4.0 {
-            x += vel * (1.0 / 60.0);
-            cam.update(1.0 / 60.0, x, 300.0, vel, 0, 20000.0, 4000.0);
-            tunables += 1.0 / 60.0;
+        let (mut lion_centre, mut elapsed) = (3000.0, 0.0f32);
+        while elapsed < 4.0 {
+            lion_centre += vel * (1.0 / 60.0);
+            cam.update(1.0 / 60.0, lion_centre, 300.0, vel, 0, 20000.0, 4000.0);
+            elapsed += 1.0 / 60.0;
         }
-        (x - cam.left) / view_width
+        (lion_centre - cam.left) / view_width
     }
 
     #[test]
@@ -350,22 +350,22 @@ mod tests {
         // stays steady across the edges.
         let dt = 1.0 / 60.0;
         let mut cam = FollowCam::new(1000.0, 300.0, 640.0, 360.0, 5000.0, 2000.0, Tunables::default());
-        let (mut centre, mut tunables) = (1000.0, 0.0f32);
+        let (mut centre, mut elapsed) = (1000.0, 0.0f32);
         let (mut prev_left, mut prev_step, mut shake) = (cam.left, 0.0f32, 0.0f32);
-        while tunables < 4.0 {
-            let carried = ((tunables * 2.0) as i32 % 2) == 0;
+        while elapsed < 4.0 {
+            let carried = ((elapsed * 2.0) as i32 % 2) == 0;
             let speed = if carried { 55.0 } else { 0.0 };
             centre += speed * dt;
             cam.update(dt, centre, 300.0, speed, 0, 5000.0, 2000.0);
             let step = cam.left - prev_left;
             prev_left = cam.left;
-            if tunables > 1.0 {
+            if elapsed > 1.0 {
                 // The first second is the lead coming in — a real camera
                 // settling onto a moving body, not a shake.
                 shake = shake.max((step - prev_step).abs());
             }
             prev_step = step;
-            tunables += dt;
+            elapsed += dt;
         }
         // The bound is a SHARE OF THE FULL LEAD — 1 % of it in one
         // frame — so this says the same thing however far the view leans

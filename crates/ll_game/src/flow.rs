@@ -670,8 +670,8 @@ impl Game {
             return;
         };
         let name = file.rsplit('/').next().unwrap_or(&file).trim_end_matches(".is").to_owned();
-        let secs: f64 = movie.frames.iter().map(|frame| u64::from(frame.hold.max(1)) as f64 / 70.0).sum();
-        log::info!("the film {name} starts: {} presentations over {secs:.1} s of film", movie.frames.len(),);
+        let seconds: f64 = movie.frames.iter().map(|frame| u64::from(frame.hold.max(1)) as f64 / 70.0).sum();
+        log::info!("the film {name} starts: {} presentations over {seconds:.1} s of film", movie.frames.len(),);
         self.world.sound.stop_music();
         if !self.app.args.mute {
             self.world.sound.play_film(&name, &movie.audio, movie.channels);

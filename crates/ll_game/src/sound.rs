@@ -714,12 +714,12 @@ impl Sound {
                 return;
             }
         }
-        let secs = music.data.len() / music.channels;
-        let secs = match usize::try_from(self.rate) {
-            Ok(rate) if rate > 0 => secs / rate,
+        let sample_frames = music.data.len() / music.channels;
+        let seconds = match usize::try_from(self.rate) {
+            Ok(rate) if rate > 0 => sample_frames / rate,
             _ => 0,
         };
-        log::info!("sound: {} plays for {secs} s for {who}, looping at frame {}", music.name, music.loop_at);
+        log::info!("sound: {} plays for {seconds} s for {who}, looping at frame {}", music.name, music.loop_at);
         let mut mixer = mixer.lock().unwrap_or_else(|poison| poison.into_inner());
         mixer.voices.push(Voice {
             name: music.name.clone(),
@@ -763,8 +763,8 @@ impl Sound {
                 data.push(right[index]);
             }
         }
-        let secs = data.len() / channels / self.rate.max(1) as usize;
-        log::info!("sound: the film {name} plays for {secs} s");
+        let seconds = data.len() / channels / self.rate.max(1) as usize;
+        log::info!("sound: the film {name} plays for {seconds} s");
         mixer.lock().unwrap_or_else(|poison| poison.into_inner()).voices.push(Voice {
             name: format!("film:{name}"),
             data: Arc::from(data.into_boxed_slice()),

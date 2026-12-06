@@ -188,19 +188,19 @@ fn decode_png(path: &Path) -> Result<image::RgbaImage> {
 /// can hear it.
 fn read_ropes(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::rope_art::RopeArt> {
     let mut out = BTreeMap::new();
-    for (index, obj) in manifest.objects.iter().enumerate() {
-        if !crate::gadgets::is_rope_spring(&obj.kind) {
+    for (index, object) in manifest.objects.iter().enumerate() {
+        if !crate::gadgets::is_rope_spring(&object.kind) {
             continue;
         }
-        let pixels = sheet_pixels(manifest, dir, obj);
-        if let Some(art) = crate::rope_art::RopeArt::measure(manifest, obj, &pixels) {
+        let pixels = sheet_pixels(manifest, dir, object);
+        if let Some(art) = crate::rope_art::RopeArt::measure(manifest, object, &pixels) {
             out.insert(index, art);
         } else {
             log::warn!(
                 "{} at ({},{}) draws no line this engine can stand on: its own record's line is the surface",
-                obj.kind,
-                obj.pos.left,
-                obj.pos.top
+                object.kind,
+                object.pos.left,
+                object.pos.top
             );
         }
     }
@@ -214,19 +214,19 @@ fn read_ropes(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::rope_ar
 /// fallback holds to.
 fn read_plants(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::plant_art::PlantArt> {
     let mut out = BTreeMap::new();
-    for (index, obj) in manifest.objects.iter().enumerate() {
-        if !crate::gadgets::is_plant(&obj.kind) || obj.collision.len() < 2 {
+    for (index, object) in manifest.objects.iter().enumerate() {
+        if !crate::gadgets::is_plant(&object.kind) || object.collision.len() < 2 {
             continue;
         }
-        let pixels = sheet_pixels(manifest, dir, obj);
-        if let Some(art) = crate::plant_art::PlantArt::measure(manifest, obj, &pixels) {
+        let pixels = sheet_pixels(manifest, dir, object);
+        if let Some(art) = crate::plant_art::PlantArt::measure(manifest, object, &pixels) {
             out.insert(index, art);
         } else {
             log::warn!(
                 "{} at ({},{}) draws no branch this engine can stand on: its own record's line is the surface",
-                obj.kind,
-                obj.pos.left,
-                obj.pos.top
+                object.kind,
+                object.pos.left,
+                object.pos.top
             );
         }
     }
@@ -239,9 +239,9 @@ fn read_plants(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::plant_
 /// shorter set of rows to find a line in and that machine back on its
 /// record's line; the level itself loaded, so nothing else here fails
 /// over it.
-fn sheet_pixels(manifest: &Manifest, dir: &Path, obj: &PlacedObject) -> BTreeMap<String, image::RgbaImage> {
+fn sheet_pixels(manifest: &Manifest, dir: &Path, object: &PlacedObject) -> BTreeMap<String, image::RgbaImage> {
     let mut pixels = BTreeMap::new();
-    for anim in &obj.anims {
+    for anim in &object.anims {
         if pixels.contains_key(&anim.sheet) {
             continue;
         }
@@ -253,7 +253,7 @@ fn sheet_pixels(manifest: &Manifest, dir: &Path, obj: &PlacedObject) -> BTreeMap
                 pixels.insert(sheet.name.clone(), img);
             }
             Err(error) => {
-                log::warn!("reading {}'s picture {} at {} failed: {error}", obj.kind, sheet.name, sheet.png);
+                log::warn!("reading {}'s picture {} at {} failed: {error}", object.kind, sheet.name, sheet.png);
             }
         }
     }
