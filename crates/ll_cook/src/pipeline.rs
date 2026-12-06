@@ -1768,23 +1768,39 @@ fn parse_object_script(ctx: &BakeCtx<'_>, kind_leaf: &str, mov_name: &str) -> Op
             transitions,
             physics: state_physics,
         });
-        // The walking/moving state drives the physics: BY_X control,
-        // or a DANGER flag (authored hostile mover — e.g. the fish,
-        // BY_TIME|DANGER), with the authored F (accel), T (speed cap)
-        // and G (gravity).
-        let danger = mstate.control_flags.iter().any(|frame| frame == "DANGER");
+        // The walking/moving state drives the physics: its own rows
+        // command a gait (`owns_a_movers_gait`), with the authored F
+        // (accel), T (speed cap) and G (gravity).
         if physics.is_none()
-            && (by_x || danger)
-            && let (Some(accel), Some(cap), Some(gravity)) = (mstate.f, mstate.t, mstate.g)
+            && let Some(gait) = state_physics.as_ref().filter(|gait| owns_a_movers_gait(&mstate.control_flags, gait))
         {
-            physics = Some(ObjectPhysics {
-                accel: [accel[0] as f32, accel[1] as f32],
-                cap: [cap[0] as f32, cap[1] as f32],
-                gravity: [gravity[0] as f32, gravity[1] as f32],
-            });
+            physics = Some(*gait);
         }
     }
     (!states.is_empty()).then_some(ObjectScript { leaf, states, physics })
+}
+
+/// What makes the body this script drives a mover: the control word the
+/// record writes (`BY_X`), the authored hostile flag (`DANGER` — the
+/// fish, `BY_TIME|DANGER`), or the gait its own rows command: an
+/// `F`/`T` pair with a number that moves it.
+///
+/// ENGINE LAW (2026-12-06, the RAN.01 census answer 4,
+/// docs/roadmap/v0.3-0.9.md). The record this extends is the one this
+/// file wrote — physics from `BY_X` or `DANGER` only — and the record it
+/// answers is RAN.01's `chmury.des`: 184 placements of kind `ZWIERZ`,
+/// each with `damage=100`, `bounds=40,6550`, `scope=0,0` and `energy=150`
+/// authored, walking `chmura1.mov`'s `[A_RUN] BY_TIME F=-10,0 T=5,5`.
+/// The patrol box, the damage and the energy are an animal's own words;
+/// only the two control words failed to reach them, so every cloud
+/// arrived with no physics and the load said `creatures alive: 0`. A gait
+/// that commands speed IS locomotion, whatever word controls its clock.
+/// The animated-backdrop answer is untouched by this: RAN.01's bats
+/// (`niet1/2*.mov`), smoke, lava and lightning, and the `ANIBACK` cells
+/// of every level, command no `F` and no `T` at all — a loop of pictures,
+/// which stays the decor it is.
+fn owns_a_movers_gait(control_flags: &[String], gait: &ObjectPhysics) -> bool {
+    control_flags.iter().any(|flag| flag == "BY_X" || flag == "DANGER") || (gait.accel[0] != 0.0 || gait.cap[0] != 0.0)
 }
 
 /// Bake the level's authored HUD (`belka=` in the descriptor): parse
@@ -2780,6 +2796,32 @@ mod tests {
                 assert_eq!(from, None, "{level}'s {stem} is its own record's art, digit law or no digit law");
             }
         }
+    }
+
+    /// A gait the state's own rows command IS locomotion. RAN.01's 184
+    /// clouds are `BY_TIME` drifters with authored `bounds=`, `damage=`
+    /// and `energy=` (chmury.des), and the load said `creatures alive: 0`
+    /// because only the `BY_X`/`DANGER` words reached the placement's
+    /// physics (the RAN.01 census answer 4). A loop that commands nothing
+    /// — the bats, the smoke, the `ANIBACK` cells — stays decor.
+    #[test]
+    fn a_gait_the_states_own_rows_command_is_a_mover() {
+        let flags = |words: &[&str]| words.iter().map(|word| (*word).to_owned()).collect::<Vec<String>>();
+        let still = ObjectPhysics { accel: [0.0, 0.0], cap: [0.0, 0.0], gravity: [0.0, 0.0] };
+        let drift = ObjectPhysics { accel: [-10.0, 0.0], cap: [5.0, 5.0], gravity: [0.0, 0.0] };
+        assert!(owns_a_movers_gait(&flags(&["BY_X"]), &still), "the control word answers, as it always did");
+        assert!(
+            owns_a_movers_gait(&flags(&["BY_TIME", "DANGER"]), &still),
+            "the authored hostile flag answers, as it always did"
+        );
+        assert!(
+            owns_a_movers_gait(&flags(&["BY_TIME"]), &drift),
+            "a BY_TIME gait that commands 5 px/s moves the body: RAN's clouds"
+        );
+        assert!(
+            !owns_a_movers_gait(&flags(&["BY_TIME"]), &still),
+            "a loop of pictures that commands no speed is decor: the bats, the smoke, the ANIBACK cells"
+        );
     }
 
     /// The same borrow for an interface ICON, with the first two steps

@@ -147,8 +147,21 @@ The world of ZARIA.01 is 2240×700; spawn is (50, 640).
 ## A creature is a creature exactly when the level authored one
 
 A placed object is a live creature exactly when the level authored it as one: a `bounds=`
-interval **and** a script with a `BY_X` state carrying `F`/`T`/`G`. Everything else is drawn
-statically at its authored spot.
+interval **and** a script that moves it — a `BY_X` state carrying `F`/`T`/`G`, an authored
+`DANGER` flag, or a gait its own rows command (`F`/`T` with a number that moves it, whatever
+word controls the clock). Everything else is drawn statically at its authored spot.
+THE GAIT ARM IS NEW, 2026-12-06 (the RAN.01 census answer 4): the level's 184 clouds are
+kind `ZWIERZ` with `damage=100`, `bounds=40,6550`, `energy=150` and
+`[A_RUN] control=BY_TIME F=-10,0 T=5,5`, and the two control words do not reach a `BY_TIME`
+gait, so every one arrived with no physics and the load said `creatures alive: 0`. A gait that
+commands speed is the record saying its body moves; `ll_cook::pipeline::owns_a_movers_gait`
+is that reading, and it is why the `ANIBACK`, bat, smoke and lava answer stays decor — those
+scripts command no `F` and no `T` at all. Measured over the staged tree the same day, the arm
+changes nothing about the accepted levels (ZARIA.01 stands at 7 creatures and 3 in its water,
+ZARIA.02 at 12, both byte-for-byte the load they had) and gives the not-yet-accepted ones the
+animals their own records wrote — KARA.07's six grasshoppers, TUNGA2.12's four platform birds,
+SADES.06's slug and worm, LONA.05's spring animal: their acceptance weighs them, dated in
+docs/JOURNAL.md.
 
 The one extension is authored **swimmers** (`RYBA`): they carry `F`/`T`/`G` plus a DANGER flag —
 the cook extracts physics from DANGER states too, not only `BY_X` — but no `bounds=`, because the

@@ -1046,6 +1046,36 @@ fn belt_geometry(level: &str) -> std::collections::BTreeMap<String, (u32, u32)> 
         .collect()
 }
 
+/// The level's sky arrives as its own records describe it. RAN.01's
+/// `chmury.des` writes 184 animals — kind `ZWIERZ`, `damage=100`,
+/// `bounds=40,6550`, `scope=0,0`, `energy=150`, walking `chmura1.mov`'s
+/// `[A_RUN] BY_TIME F=-10,0 T=5,5` — and every one of them reached the
+/// bundle with no physics, because only the `BY_X` control word and the
+/// `DANGER` flag drove that field. The patrol box, the damage and the
+/// energy are an animal's own words; what was missing was the gait
+/// (`pipeline::owns_a_movers_gait`, the RAN.01 census answer 4).
+#[test]
+fn the_levels_clouds_arrive_with_their_own_patrol_and_gait() {
+    let Some((manifest, _dir)) = cooked("RAN.01") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let clouds: Vec<_> = manifest.objects.iter().filter(|placed| placed.kind.eq_ignore_ascii_case("ZWIERZ")).collect();
+    assert_eq!(clouds.len(), 184, "chmury.des writes the count line 184 and 184 placements");
+    for cloud in &clouds {
+        assert!(
+            cloud.physics.is_some(),
+            "a body whose own rows command 5 px/s carries that gait: ({},{})",
+            cloud.pos.left,
+            cloud.pos.top
+        );
+        assert!(
+            cloud.bounds.is_some(),
+            "with the patrol box its record authored, which is what the load already asked for"
+        );
+    }
+}
+
 /// `JUNCTION` — the hub between levels, which is not a level — is the
 /// record that writes `belka=none` and `sample=none`: the authored word
 /// for "this level draws no belt" and "this level has no sounds", the

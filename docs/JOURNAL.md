@@ -10,6 +10,59 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — a gait a script commands is what moves its body
+
+RAN.01's census counted 184 animals in one file and the load said
+`creatures alive: 0`. `chmury.des` writes them plainly: kind `ZWIERZ`,
+`damage=100`, `bounds=40,6550`, `scope=0,0`, `energy=150`, walking
+`chmura1.mov`'s `[A_RUN] control=BY_TIME F=-10,0 T=5,5` — a patrol box,
+a cost, an energy and a drift at 5 px/s. What the cook never did was
+carry the drift: object-level physics came only from a state that called
+itself a mover in one of two words — the `BY_X` control word or the
+authored `DANGER` flag (the fish) — and a `BY_TIME` gait writes neither,
+so all 184 arrived with `physics: None`, failed the locomotion test in
+`creatures::is_actor`, and the level stood with no animals at all.
+
+DECIDED: the third word is what the record itself says. A state whose own
+rows command a gait — an `F`/`T` pair with a number that moves it — makes
+its body a mover, whatever word controls its clock
+(`ll_cook::pipeline::owns_a_movers_gait`). That is the same reading that
+already made the ZARIA.02 snake an animal on its strike window instead of
+its legs (docs/engine-conventions.md §A creature is a creature exactly
+when the level authored one): what makes an animal here is what its
+record writes, not which control word heads the state. The decor answer
+is untouched and gets sharper for it — RAN.01's bats (`niet1/2*.mov`),
+smoke, lava and lightning and every level's `ANIBACK` cells command no
+`F` and no `T` at all, so they stay the loops of pictures the census
+read them to be. `is_actor` itself does not move.
+
+MEASURED, ALL THIRTEEN TARGETS RE-COOKED, and the load of every bundle
+run before and after: RAN.01 0 → 184 creatures; the accepted levels
+unchanged — ZARIA.01 7 with 3 waiting in its water, ZARIA.02 12, both
+proven by their goldens and their accept recipes; ENA.03, ENA2,
+KADMAR.07, KADMAR2 and TUNGA.11 unchanged. Five levels that are NOT
+accepted yet gained the animals their own records wrote — KARA.07 11 → 18
+(six grasshoppers, one lift), TUNGA2.12 16 → 21 (four platform birds, one
+vulture), SADES.06 15 → 17 (a slug, a worm), LONA.05 17 → 18 (a spring
+animal). One rule, one reading: those levels' acceptance is where their
+new bodies get weighed, and the counts are on the record here so it is
+weighed against a number and not a memory. The accepted-level manifests
+do change where a fruit's script commands a swing (`POCISK` placements now
+carry their gait); with no `bounds=` nothing there becomes a body, which
+is what the two counts above show.
+
+Pinned by `pipeline::tests::a_gait_the_states_own_rows_command_is_a_mover`
+(the two old words answer as they always did; a commanded 5 px/s answers;
+a loop that commands nothing does not) and
+`cook_e2e::the_levels_clouds_arrive_with_their_own_patrol_and_gait` (all
+184 arrive with their gait and their authored box). Verified at the
+commit: `cargo test -p ll_cook` green;
+`LL_CD=$HOME/Projects/LL_RECOMPILE/LL_CD ./scripts/golden.sh check` —
+every anchor byte-identical; `./scripts/accept.sh check` — both recipes
+and the guardrails green; `cargo clippy -q -p ll_cook --all-targets`
+clean. No `FORMAT_VERSION` move: no field of the manifest changed shape,
+only the value of one field for the bodies whose records command a gait.
+
 ## 2026-12-06 — the belt's icons answer from the game's records, not from a hole
 
 RAN.01's census read its belt and found the cook still answering with a
