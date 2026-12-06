@@ -258,36 +258,42 @@ mod tests {
             self.0
                 .screens
                 .iter()
-                .find(|s| s.name == name)
+                .find(|listed| listed.name == name)
                 .unwrap_or_else(|| panic!("the screens bundle defines {name}"))
         }
-        fn frame(&self, sheet: &str, i: usize) -> &SpriteFrame {
+        fn frame(&self, sheet: &str, frame_index: usize) -> &SpriteFrame {
             self.0
                 .sheets
                 .iter()
-                .find(|s| s.name == sheet)
+                .find(|listed| listed.name == sheet)
                 .unwrap_or_else(|| panic!("the screens bundle carries the sheet {sheet}"))
                 .frames
-                .get(i)
-                .unwrap_or_else(|| panic!("{sheet} carries frame {i}"))
+                .get(frame_index)
+                .unwrap_or_else(|| panic!("{sheet} carries frame {frame_index}"))
         }
         fn ask(&self, screen: &str, kind: &str, file: Option<&str>) -> &ScreenEntry {
             self.screen(screen)
                 .entries
                 .iter()
-                .find(|e| {
-                    e.kind == kind && file.is_none_or(|f| e.file.as_deref().is_some_and(|g| g.eq_ignore_ascii_case(f)))
+                .find(|entry| {
+                    entry.kind == kind
+                        && file.is_none_or(|wanted| {
+                            entry.file.as_deref().is_some_and(|carried| carried.eq_ignore_ascii_case(wanted))
+                        })
                 })
                 .unwrap_or_else(|| {
-                    panic!("{screen}.MNU writes {kind}{}", file.map_or(String::new(), |f| format!(" naming {f}")))
+                    panic!(
+                        "{screen}.MNU writes {kind}{}",
+                        file.map_or(String::new(), |wanted| format!(" naming {wanted}"))
+                    )
                 })
         }
-        fn stands(e: &ScreenEntry, f: &SpriteFrame) -> (i32, i32) {
-            (e.left - f.source_anchor.left, e.top - f.source_anchor.top)
+        fn stands(entry: &ScreenEntry, frame: &SpriteFrame) -> (i32, i32) {
+            (entry.left - frame.source_anchor.left, entry.top - frame.source_anchor.top)
         }
-        fn middle(e: &ScreenEntry, f: &SpriteFrame) -> (i32, i32) {
-            let at = Self::stands(e, f);
-            (at.0 + f.width as i32 / 2, at.1 + f.height as i32 / 2)
+        fn middle(entry: &ScreenEntry, frame: &SpriteFrame) -> (i32, i32) {
+            let at = Self::stands(entry, frame);
+            (at.0 + frame.width as i32 / 2, at.1 + frame.height as i32 / 2)
         }
     }
 
@@ -299,9 +305,13 @@ mod tests {
     /// its tolerance instead of hiding it.
     #[test]
     fn the_option_form_stands_where_its_record_puts_it() {
-        let r = Recorded::load();
-        let (ask, frame, stands, middle) =
-            (|s, k, f| r.ask(s, k, f), |s, i| r.frame(s, i), Recorded::stands, Recorded::middle);
+        let recorded = Recorded::load();
+        let (ask, frame, stands, middle) = (
+            |screen, kind, file_name| recorded.ask(screen, kind, file_name),
+            |screen, frame_index| recorded.frame(screen, frame_index),
+            Recorded::stands,
+            Recorded::middle,
+        );
 
         // The record places the panel at 0,0; its own anchor stands it
         // at (39,4), exactly as the rows' reading says.
@@ -315,21 +325,27 @@ mod tests {
         // column, on the gamepad row (its own word is shorter, so it
         // shares the column's edge, not its middle).
         let trudn = ask("opcje", "_difficulty_select", Some("trudn.seq"));
-        let d = frame("trudn", 0);
+        let difficulty_frame = frame("trudn", 0);
         assert_eq!(
-            middle(trudn, d).0,
+            middle(trudn, difficulty_frame).0,
             OPTION_VALUE_X,
             "the value column is the middle of the word the record stands on it"
         );
-        assert!((middle(trudn, d).1 - OPTION_ROWS[0][1]).abs() <= 1, "and it stands on the difficulty row");
-        let taknie = ask("opcje", "_joystick_select", Some("taknie.seq"));
-        let n = frame("taknie", 0);
-        let col = |e: &ScreenEntry, f: &SpriteFrame| stands(e, f).0..stands(e, f).0 + f.width as i32;
         assert!(
-            col(taknie, n).start >= col(trudn, d).start && col(taknie, n).end <= col(trudn, d).end,
+            (middle(trudn, difficulty_frame).1 - OPTION_ROWS[0][1]).abs() <= 1,
+            "and it stands on the difficulty row"
+        );
+        let taknie = ask("opcje", "_joystick_select", Some("taknie.seq"));
+        let switch_frame = frame("taknie", 0);
+        let col = |entry: &ScreenEntry, sprite: &SpriteFrame| {
+            stands(entry, sprite).0..stands(entry, sprite).0 + sprite.width as i32
+        };
+        assert!(
+            col(taknie, switch_frame).start >= col(trudn, difficulty_frame).start
+                && col(taknie, switch_frame).end <= col(trudn, difficulty_frame).end,
             "the yes/no pair stands inside the same column"
         );
-        assert!((middle(taknie, n).1 - OPTION_ROWS[3][1]).abs() <= 1, "on the gamepad row");
+        assert!((middle(taknie, switch_frame).1 - OPTION_ROWS[3][1]).abs() <= 1, "on the gamepad row");
 
         // The two slider bars: no line states a bar's length — that is
         // the plate's own painting, measured column by column — but
@@ -347,8 +363,8 @@ mod tests {
         // ink sits inside it).
         for (file, spot) in [("plok.seq", SCREEN_OK_ROW), ("anuluj.seq", SCREEN_CANCEL_ROW)] {
             let word = ask("opcje", "button", Some(file));
-            let f = frame(file.rsplit_once('.').unwrap().0, 0);
-            let at = middle(word, f);
+            let plate = frame(file.rsplit_once('.').unwrap().0, 0);
+            let at = middle(word, plate);
             assert!(
                 (at.0 - spot[0]).abs() <= 1 && (at.1 - spot[1]).abs() <= 1,
                 "{file} is centred on {spot:?}, not {at:?}"
@@ -365,33 +381,34 @@ mod tests {
     /// record's place, as its comment claims.
     #[test]
     fn the_map_stands_where_its_record_puts_it() {
-        let r = Recorded::load();
-        for (j, corner) in CORNERS.iter().enumerate() {
-            let word = r.ask("glowne", "button", Some(corner.record()));
+        let recorded = Recorded::load();
+        for (corner_index, corner) in CORNERS.iter().enumerate() {
+            let word = recorded.ask("glowne", "button", Some(corner.record()));
             let stem = corner.record().rsplit_once('.').unwrap().0.to_ascii_lowercase();
-            let at = Recorded::stands(word, r.frame(&stem, 0));
+            let at = Recorded::stands(word, recorded.frame(&stem, 0));
             assert_eq!(
                 at,
-                FALLBACK_WORD_SPOTS[j].into(),
+                FALLBACK_WORD_SPOTS[corner_index].into(),
                 "{}'s fallback place is its record's own place",
                 corner.word()
             );
         }
-        let arrows: Vec<&ScreenEntry> = r.screen("glowne").entries.iter().filter(|e| e.kind == "arrow").collect();
+        let arrows: Vec<&ScreenEntry> =
+            recorded.screen("glowne").entries.iter().filter(|entry| entry.kind == "arrow").collect();
         assert_eq!(arrows.len(), 11, "one arrow per chapter the records carry");
-        for (i, a) in arrows.iter().enumerate() {
-            let stem = format!("level{:02}", i + 1);
+        for (arrow_index, arrow) in arrows.iter().enumerate() {
+            let stem = format!("level{:02}", arrow_index + 1);
             assert!(
-                a.file.as_deref().is_some_and(|f| f.eq_ignore_ascii_case(&format!("{stem}.seq"))),
+                arrow.file.as_deref().is_some_and(|carried| carried.eq_ignore_ascii_case(&format!("{stem}.seq"))),
                 "the {} arrow names {stem}.seq",
-                i + 1
+                arrow_index + 1
             );
-            let at = Recorded::stands(a, r.frame(&stem, 0));
+            let at = Recorded::stands(arrow, recorded.frame(&stem, 0));
             assert!(
                 (0..BACK_W as i32).contains(&at.0) && (0..BACK_H as i32).contains(&at.1),
                 "the {stem} chain stands on the map, at {at:?}"
             );
-            if i == 0 {
+            if arrow_index == 0 {
                 assert_eq!(at, FALLBACK_ARROW_SPOTS[0].into(), "the first fallback spot is the record's own place");
             }
         }
@@ -404,9 +421,9 @@ mod tests {
     #[test]
     fn the_fallback_places_stand_on_the_map() {
         assert_eq!(FALLBACK_ARROW_SPOTS.len(), 12, "the eleven the container carries, plus the scope's twelfth");
-        for [x, y] in FALLBACK_ARROW_SPOTS.iter().chain(FALLBACK_WORD_SPOTS.iter()) {
-            assert!((0..BACK_W as i32).contains(x), "x {x} off the map");
-            assert!((0..BACK_H as i32).contains(y), "y {y} off the map");
+        for [across, line] in FALLBACK_ARROW_SPOTS.iter().chain(FALLBACK_WORD_SPOTS.iter()) {
+            assert!((0..BACK_W as i32).contains(across), "x {across} off the map");
+            assert!((0..BACK_H as i32).contains(line), "y {line} off the map");
         }
     }
 }
