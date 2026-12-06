@@ -10,28 +10,29 @@ fn main() {
     let path = std::env::args().nth(1).expect("usage: leaves <ANIMACJE> <LEVEL>");
     let level = std::env::args().nth(2).expect("level block, e.g. ZARIA.01");
     let bytes = std::fs::read(&path).unwrap();
-    let c = Container::parse(&bytes).unwrap();
-    let top = c.find(&level).expect("level block");
-    for leaf in c.block(top).unwrap().iter().filter(|s| s.id == 2) {
+    let container = Container::parse(&bytes).unwrap();
+    let top = container.find(&level).expect("level block");
+    for leaf in container.block(top).unwrap().iter().filter(|listed| listed.id == 2) {
         let name = leaf.name.clone().unwrap_or_default();
-        let recs = c.block(leaf).unwrap();
+        let recs = container.block(leaf).unwrap();
         let arts: Vec<String> = recs
             .iter()
-            .filter(|r| r.name.as_deref().is_some_and(|n| n.ends_with(".MOV")))
-            .flat_map(|r| {
-                let text = String::from_utf8_lossy(c.payload(r).unwrap()).to_string();
+            .filter(|listed| listed.name.as_deref().is_some_and(|file| file.ends_with(".MOV")))
+            .flat_map(|listed| {
+                let text = String::from_utf8_lossy(container.payload(listed).unwrap()).to_string();
                 let script = mov::parse(&text).unwrap();
                 script
                     .order
                     .iter()
-                    .map(|st| {
-                        let s = &script.states[st];
-                        format!("{st}:{}", s.seq.as_deref().unwrap_or("-"))
+                    .map(|state_name| {
+                        let state = &script.states[state_name];
+                        format!("{state_name}:{}", state.seq.as_deref().unwrap_or("-"))
                     })
                     .collect::<Vec<_>>()
             })
             .collect();
-        let seqs: Vec<String> = recs.iter().filter_map(|r| r.name.clone()).filter(|n| n.ends_with(".SEQ")).collect();
+        let seqs: Vec<String> =
+            recs.iter().filter_map(|listed| listed.name.clone()).filter(|file| file.ends_with(".SEQ")).collect();
         println!("LEAF {name}\n  movs: {}\n  seqs: {}", arts.join(", "), seqs.join(", "));
     }
 }
