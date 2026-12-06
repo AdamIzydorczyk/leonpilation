@@ -88,7 +88,7 @@ fn one_catalog_entry_carries_a_new_level_to_the_game() {
         .collect();
     assert!(out.status.success(), "the new level loads and frames: {log:?}");
     assert!(
-        log.iter().any(|l| l.starts_with("loaded level RAN.01")),
+        log.iter().any(|line| line.starts_with("loaded level RAN.01")),
         "the game never heard of ran-01, and the one entry carried it anyway: {log:?}"
     );
     assert!(png.is_file(), "and it drew the level it loaded");

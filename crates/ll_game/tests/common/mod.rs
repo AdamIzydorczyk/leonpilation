@@ -56,7 +56,7 @@ pub fn carried(rel: &str) -> PathBuf {
 
 /// The original game's tree, named by `$LL_CD` and by nothing else.
 pub fn ll_cd() -> Option<PathBuf> {
-    std::env::var_os("LL_CD").map(PathBuf::from).filter(|p| p.exists())
+    std::env::var_os("LL_CD").map(PathBuf::from).filter(|path| path.exists())
 }
 
 /// The tree a cook run reads as `--data`: this repository's copy of the
@@ -199,7 +199,7 @@ fn lock_windowed() -> WindowedLock {
                 writeln!(claim, "{}", std::process::id()).expect("name this run in the lock");
                 return WindowedLock(path);
             }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            Err(cause) if cause.kind() == std::io::ErrorKind::AlreadyExists => {
                 let holder = std::fs::read_to_string(&path).unwrap_or_default();
                 let holder = match holder.trim().parse::<u32>() {
                     // The PID is alive when its proc entry stands; this
@@ -213,7 +213,7 @@ fn lock_windowed() -> WindowedLock {
                     let _ = std::fs::remove_file(&path); // stale-PID reclaim
                 }
             }
-            Err(e) => panic!("claim the window lock at {}: {e}", path.display()),
+            Err(cause) => panic!("claim the window lock at {}: {cause}", path.display()),
         }
     }
     panic!("another windowed run still holds the lock at {}", path.display());

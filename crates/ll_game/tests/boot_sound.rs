@@ -27,7 +27,7 @@ fn the_boot_movies_carry_their_own_sound() {
             return;
         };
         let movie = is::Stream::parse(&data)
-            .and_then(|s| s.decode())
+            .and_then(|stream| stream.decode())
             .expect("{name} is one of the shipped boot files: it decodes");
         assert_eq!(
             (movie.audio.len(), movie.channels),

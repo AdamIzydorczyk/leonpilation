@@ -170,15 +170,15 @@ fn the_second_level_opens_on_its_own_card() {
     assert_ne!(one, two, "each bundle carries its own card: the launch cannot show the first level's by accident");
     let cfg_dir = std::env::temp_dir().join("leo-own-card");
     std::fs::create_dir_all(&cfg_dir).expect("a temp config dir");
-    let cfg = cfg_dir.join("short-card.ron");
-    std::fs::write(&cfg, "ConfigFile(title_beat: Some(0.2))").expect("write the config");
+    let card = cfg_dir.join("short-card.ron");
+    std::fs::write(&card, "ConfigFile(title_beat: Some(0.2))").expect("write the config");
     let out = run_game(&[
         "--mute",
         "--films-always",
         "--level",
         "zaria-02",
         "--config",
-        cfg.to_str().unwrap(),
+        card.to_str().unwrap(),
         "--steps",
         "100",
         "--script",
@@ -221,10 +221,10 @@ fn a_bare_launch_opens_on_the_menu() {
     let mut args = vec!["--mute"];
     let boot;
     if !repo_root().join("assets_cooked/screens").join("films/logo.is").is_file() {
-        let Some(b) = common::boot_root() else {
+        let Some(boot_root) = common::boot_root() else {
             return;
         };
-        boot = b.to_str().unwrap().to_owned();
+        boot = boot_root.to_str().unwrap().to_owned();
         args.extend(["--data", &boot]);
     }
     let out = run_until_stopped(&args, std::time::Duration::from_secs(3));
@@ -306,8 +306,8 @@ fn the_last_life_brings_up_the_main_menu() {
     }
     let cfg_dir = std::env::temp_dir().join("leo-last-life");
     std::fs::create_dir_all(&cfg_dir).expect("a temp config dir");
-    let cfg = cfg_dir.join("fast-title.ron");
-    std::fs::write(&cfg, "ConfigFile(title_beat: Some(0.0))").expect("write the config");
+    let card = cfg_dir.join("fast-title.ron");
+    std::fs::write(&card, "ConfigFile(title_beat: Some(0.0))").expect("write the config");
     // The deflation belongs to the lion and runs its own length;
     // the harness only waits long enough to see the hand-off.
     let out = run_until_stopped(
@@ -320,7 +320,7 @@ fn the_last_life_brings_up_the_main_menu() {
             "--lives",
             "1",
             "--config",
-            cfg.to_str().unwrap(),
+            card.to_str().unwrap(),
         ],
         std::time::Duration::from_secs(8),
     );
@@ -476,7 +476,7 @@ fn a_standing_lion_sits_when_the_levels_own_rows_run_out() {
         .split("on frame ")
         .nth(1)
         .and_then(|rest| rest.split(':').next())
-        .and_then(|n| n.trim().parse().ok())
+        .and_then(|number| number.trim().parse().ok())
         .expect("the line names the frame it fired on");
     let at_trigger =
         states.iter().find(|(frame, _, _)| *frame == trigger_frame).expect("the engine states what every frame draws");

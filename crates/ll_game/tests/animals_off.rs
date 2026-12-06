@@ -41,7 +41,7 @@ fn sim_pass(extra: &[&str], sim: &str) -> Option<(String, Vec<u8>)> {
 /// position, which is what `creature_states` prints.
 fn animals(log: &str) -> usize {
     log.lines()
-        .find(|l| l.contains("sim done"))
+        .find(|line| line.contains("sim done"))
         .unwrap_or_default()
         .split_whitespace()
         .filter(|word| word.contains('@'))
@@ -55,8 +55,13 @@ fn the_word_takes_the_levels_animals_out_of_the_run() {
     assert!(placed >= 10, "ZARIA.02 places its animals and the headless pass names them: {placed} in the sim line");
 
     let Some((off, _)) = sim_pass(&["--no-creatures"], "0.5") else { return };
-    assert_eq!(animals(&off), 0, "with the word nothing is armed: {:?}", off.lines().find(|l| l.contains("sim done")));
-    let said = off.lines().find(|l| l.contains("animals the level placed are out of this run"));
+    assert_eq!(
+        animals(&off),
+        0,
+        "with the word nothing is armed: {:?}",
+        off.lines().find(|line| line.contains("sim done"))
+    );
+    let said = off.lines().find(|line| line.contains("animals the level placed are out of this run"));
     let counted = said
         .and_then(|line| line.split_whitespace().find_map(|word| word.parse::<usize>().ok()))
         .expect("the run says what it left out");
