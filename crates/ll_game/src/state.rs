@@ -161,7 +161,7 @@ impl OptionValue {
     pub(crate) fn asked(self) -> Self {
         match self {
             Self::Bool(on) => Self::Bool(!on),
-            Self::Level(v) => Self::Level((v + 1) % (menu::SLIDER_STEPS + 1)),
+            Self::Level(step) => Self::Level((step + 1) % (menu::SLIDER_STEPS + 1)),
         }
     }
 
@@ -171,7 +171,7 @@ impl OptionValue {
     pub(crate) fn is_on(self) -> bool {
         match self {
             Self::Bool(on) => on,
-            Self::Level(v) => v > 0,
+            Self::Level(step) => step > 0,
         }
     }
 }
@@ -194,13 +194,13 @@ impl Options {
         match row {
             0 => self.difficulty = matches!(value, OptionValue::Bool(true)),
             1 => {
-                if let OptionValue::Level(v) = value {
-                    self.music = v;
+                if let OptionValue::Level(step) = value {
+                    self.music = step;
                 }
             }
             2 => {
-                if let OptionValue::Level(v) = value {
-                    self.effects = v;
+                if let OptionValue::Level(step) = value {
+                    self.effects = step;
                 }
             }
             3 => self.joystick = matches!(value, OptionValue::Bool(true)),
@@ -364,11 +364,11 @@ impl ValuePaint {
     /// Stands a point on this word, drawn centred on the row's `spot` —
     /// the value column is a row's most obvious ask, so the pointer
     /// reading a screen answers the row its value stands in.
-    pub(crate) fn over(&self, pt: [f32; 2], spot: [i32; 2]) -> bool {
+    pub(crate) fn over(&self, pointer: [f32; 2], spot: [i32; 2]) -> bool {
         [self.off.as_ref(), self.off_em.as_ref(), self.on.as_ref(), self.on_em.as_ref()]
             .into_iter()
             .flatten()
-            .any(|p| crate::screens::inside(crate::screens::word_rect(p, spot), pt))
+            .any(|picture| crate::screens::inside(crate::screens::word_rect(picture, spot), pointer))
     }
 }
 
