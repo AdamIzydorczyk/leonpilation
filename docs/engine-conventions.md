@@ -176,6 +176,25 @@ author no strip, and bound nothing. Measured: the ran-01 bundle is the only mani
 moves (five `bounds: None` → the authored strips), its load says `creatures alive: 184 → 189`;
 the accepted levels carry no group blocks and their loads, goldens and recipes did not move.
 
+THE SKY IS A RECORD TOO, AND AN UNBOXED FLYER BELONGS TO IT (the same census, answer 4,
+2026-12-06). RAN.01's vulture (`SEP_RAN`, `sep_old.mov` at (14800,230)) passes the physics test —
+its `[A_STAY] F=110,0 T=40,10 DANGER` gait is baked — and fails the bounds test like the birds,
+but no group authors it a strip: it is the staged tree's one placement that speaks flight and
+carries no box. `creatures::is_actor` now takes the level's **air**: the span its `sufity=`
+ceilings cover, read once per load by `level_build::the_air_the_level_authors` (the leftmost
+`left` to the rightmost `left + width`, from the records the cook has carried since
+`FORMAT_VERSION` 41). A body belongs to that air exactly as the pond owns a swimmer — the medium
+is its bounds — and only when its OWN script speaks flight: a state named in the script's flight
+word (`A_FLY*`, the same state-name grammar this engine reads for `A_RUN`/`A_ATAK`/`A_DEAD`),
+never the absence of a box and never a kind letter (§A name names its role, not its letter). A
+level that wrote no ceiling wrote no sky-line and the engine invents none: such an unboxed flyer
+keeps no bounds and stays drawn at its post, and a body with its own `bounds=` never asks — the
+record's box answers first. Measured: ran-01's load says `creatures alive: 189 → 190` under the
+debug line `the level's ceilings: 1 records, the air 20..28820`, and a scan of all thirteen
+bundles is the proof nothing else can move — the only other `A_FLY` records are KARA.07's three
+`KSOWA`, which carry their own `bounds=` and were already among its 18, and the `animations:`
+sections' `A_FLY_WUL`/`A_FLY_WUL_H` film animations, which are not placements.
+
 The one extension is authored **swimmers** (`RYBA`): they carry `F`/`T`/`G` plus a DANGER flag —
 the cook extracts physics from DANGER states too, not only `BY_X` — but no `bounds=`, because the
 pond owns them. Their art (a ripple ellipse at every frame's bottom; grow → leap → turn → dive)

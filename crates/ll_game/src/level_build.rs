@@ -60,8 +60,22 @@ pub(crate) enum Owner {
     Plain,
 }
 
-pub(crate) fn owner_of(object: &PlacedObject) -> Owner {
-    if creatures::is_actor(object) {
+/// The air the level authored for itself: the span its `sufity=`
+/// ceiling records cover — the left edge of the leftmost span to the
+/// right edge of the rightmost one. A level that wrote no ceiling
+/// wrote no sky-line, and the engine does not invent one: such a
+/// level's un-boxed flyer keeps no bounds and stays drawn at its post
+/// (the RAN.01 census answer 4, 2026-12-06 — `ran.suf`'s single span
+/// 20..28820 is the air its vulture is placed in). Read once per load,
+/// asked by the actor pass.
+pub(crate) fn the_air_the_level_authors(manifest: &Manifest) -> Option<[i32; 2]> {
+    let left = manifest.ceilings.iter().map(|roof| roof.left).min()?;
+    let right = manifest.ceilings.iter().map(|roof| roof.left.saturating_add(roof.width)).max()?;
+    Some([left, right])
+}
+
+pub(crate) fn owner_of(object: &PlacedObject, air: Option<[i32; 2]>) -> Owner {
+    if creatures::is_actor(object, air) {
         Owner::Actor
     } else if Supply::is_water(object) {
         Owner::Lake
@@ -76,14 +90,15 @@ pub(crate) fn owner_of(object: &PlacedObject) -> Owner {
     }
 }
 
-pub(crate) fn ownership(objects: &[PlacedObject]) -> Vec<Owner> {
-    objects.iter().map(owner_of).collect()
+pub(crate) fn ownership(objects: &[PlacedObject], air: Option<[i32; 2]>) -> Vec<Owner> {
+    objects.iter().map(|object| owner_of(object, air)).collect()
 }
 
 /// The animals, read off the placements at load — the one pass both
 /// the window and the `--shot` view build through, and it answers
 /// from the same table as everything else here.
 pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunables) -> Vec<Creature> {
+    let air = the_air_the_level_authors(&level.manifest);
     level
         .manifest
         .objects
@@ -93,7 +108,7 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], props: Tunab
         .filter_map(|(object_index, object)| {
             let anim_index = object.anims.iter().position(|anim| anim.state == "A_RUN").unwrap_or(0);
             let frame = present::sheet_frame(level, &object.anims[anim_index].sheet, creatures::rest_frame(object))?;
-            Creature::from_placed(object_index, object, (frame.width as i32, frame.height as i32), props)
+            Creature::from_placed(object_index, object, (frame.width as i32, frame.height as i32), props, air)
         })
         .collect()
 }
@@ -465,9 +480,13 @@ mod tests {
             "its standing state IS gated — that is why the machine claimed it"
         );
         assert!(
-            level_gadgets(&manifest.objects, &ownership(&manifest.objects), Tunables::default())
-                .iter()
-                .all(|machine| machine.src_index != crown.src_index),
+            level_gadgets(
+                &manifest.objects,
+                &ownership(&manifest.objects, the_air_the_level_authors(&manifest)),
+                Tunables::default()
+            )
+            .iter()
+            .all(|machine| machine.src_index != crown.src_index),
             "and the machine does not have it"
         );
 
@@ -493,7 +512,11 @@ mod tests {
     #[test]
     fn the_level_s_last_animal_is_never_run_as_a_machine() {
         let manifest = zaria();
-        let machines = level_gadgets(&manifest.objects, &ownership(&manifest.objects), Tunables::default());
+        let machines = level_gadgets(
+            &manifest.objects,
+            &ownership(&manifest.objects, the_air_the_level_authors(&manifest)),
+            Tunables::default(),
+        );
         let armed = |kind: &str| {
             manifest.objects.iter().enumerate().any(|(object_index, object)| {
                 object.kind == kind && machines.iter().any(|machine| machine.src_index == object_index)
@@ -506,7 +529,7 @@ mod tests {
             assert!(!armed(kind), "{kind} answers through its own animal body");
         }
         let sep2 = manifest.objects.iter().find(|object| object.kind == "SEP2").expect("the level's last animal");
-        assert!(creatures::is_actor(sep2), "and it is an animal the level placed");
+        assert!(creatures::is_actor(sep2, None), "and it is an animal the level placed");
         assert_eq!(
             sep2.anims.iter().find(|anim| anim.state == "A_ATAK").map(|anim| anim.timeline.len()),
             Some(12),

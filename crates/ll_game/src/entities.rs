@@ -804,7 +804,7 @@ mod tests {
         // The box as the game builds it now, the crown as `step_crowns`
         // builds it, and the box as this file built it before: the
         // milliseconds as written.
-        let mut box_turns = object_animator(boxed, owner_of(boxed), Tunables::default().fallback_state_seconds)
+        let mut box_turns = object_animator(boxed, owner_of(boxed, None), Tunables::default().fallback_state_seconds)
             .expect("the game's own classification hands a box an animator");
         let box_tl = object_state_timeline(boxed, "A_IDLE").expect("a box writes its turn");
         let mut box_slow = Animator::new();

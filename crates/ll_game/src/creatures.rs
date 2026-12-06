@@ -229,7 +229,24 @@ fn named_reactions(object: &PlacedObject, props: &Tunables) -> Vec<NamedReaction
         .collect()
 }
 
-pub fn is_actor(object: &PlacedObject) -> bool {
+/// Whether a placement is a walking creature (vs a prop or static):
+/// authored bounds plus a script that moves it — or an armed strike
+/// window, which is the still animal (see below). Authored water
+/// life: the fish scripts carry F/T/G and a DANGER flag but no
+/// `bounds=` — the pond owns them. The art (surfacing ripple, leap,
+/// turn, dive — bottom-anchored frames) shows they are spot loops,
+/// not side-swimmers: they hold their position and their loop stages
+/// the leap itself.
+///
+/// The air is the same answer for the sky: `air` is the span the
+/// level's `sufity=` ceilings cover, or `None` when the level wrote no
+/// ceiling (see `level_build::the_air_the_level_authors`). A flying
+/// body with no authored box belongs to that air exactly as the pond
+/// owns a swimmer — the medium is its bounds, and the engine invents
+/// no patrol a record never wrote (the RAN.01 census answer 4,
+/// 2026-12-06: RAN.01's vulture sits at (14800,230) under a
+/// `ran.suf` of 20..28820 and its script says it flies).
+pub fn is_actor(object: &PlacedObject, air: Option<[i32; 2]>) -> bool {
     if object.raw || object.anims.is_empty() {
         return false;
     }
@@ -246,8 +263,21 @@ pub fn is_actor(object: &PlacedObject) -> bool {
     // makes an animal here is the authored play, not the legs: an armed
     // strike window says it, as clearly as locomotion does.
     let strikes = object.anims.iter().any(|anim| anim.state == "A_ATAK" && strike_rows(anim).is_some());
-    // Ground/air actors need authored bounds; swimmers own a default.
-    (moves || strikes) && (object.bounds.is_some() || is_swimmer(object))
+    // Ground/air actors need authored bounds; swimmers own a default,
+    // and a body whose own script speaks flight owns the air its level
+    // spans — both are the medium answering, never an invented patrol.
+    (moves || strikes)
+        && (object.bounds.is_some() || is_swimmer(object) || (air.is_some() && its_script_speaks_flight(object)))
+}
+
+/// True when the body's own script speaks flight: it carries a state
+/// named in the script's flight word (`A_FLY_*`) — the same shared
+/// state-name grammar this engine already reads for running (`A_RUN`),
+/// striking (`A_ATAK`) and dying (`A_DEAD`). A role word, not a kind
+/// letter: which kind token placed it is never asked
+/// (docs/engine-conventions.md §A name names its role, not its letter).
+fn its_script_speaks_flight(object: &PlacedObject) -> bool {
+    object.anims.iter().any(|anim| anim.state.starts_with("A_FLY"))
 }
 
 /// Which of an object's baked states is its locomotion state.
@@ -621,7 +651,9 @@ fn state_reads(
 impl Creature {
     /// Spawn an actor. `rest_frame` is the size of `rest_frame()`'s
     /// sprite frame (from the sheet): its height places the foot, its
-    /// width bounds the body the lion can be stopped by.
+    /// width bounds the body the lion can be stopped by. `air` is the
+    /// span the level's `sufity=` ceilings cover — the medium of a
+    /// flying body whose record authored no box (see `is_actor`).
     // One body built from one reading of one record: the state reads,
     // the bounds, the boxes and the clocks are set out beside each
     // other so no two of them can be read on different clocks — the
@@ -635,17 +667,21 @@ impl Creature {
         object: &PlacedObject,
         rest_frame: (i32, i32),
         props: Tunables,
+        air: Option<[i32; 2]>,
     ) -> Option<Self> {
-        if !is_actor(object) {
+        if !is_actor(object, air) {
             return None;
         }
         let swimmer = is_swimmer(object);
         // Swimmers hold the authored spot; their art aligns at the
         // source anchor at the placed position (see `swimmer_sprite`).
+        // A body whose own script speaks flight, with no box authored,
+        // patrols the air the level itself wrote — the medium, not an
+        // invented patrol.
         let bounds = match object.bounds {
             Some(authored) => authored,
             None if swimmer => [object.pos.left, object.pos.left],
-            None => return None,
+            None => air.filter(|_| its_script_speaks_flight(object))?,
         };
         let phys = object.physics?;
         let run_anim = run_anim_index(object);

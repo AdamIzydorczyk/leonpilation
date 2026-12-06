@@ -1529,9 +1529,14 @@ mod tests {
         let sheet =
             manifest.sheets.iter().find(|sheet| sheet.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(rhino)];
-        let mut creature =
-            Creature::from_placed(object_index, rhino, (rest.width as i32, rest.height as i32), Tunables::default())
-                .expect("the rhinoceros is placed");
+        let mut creature = Creature::from_placed(
+            object_index,
+            rhino,
+            (rest.width as i32, rest.height as i32),
+            Tunables::default(),
+            None,
+        )
+        .expect("the rhinoceros is placed");
 
         // Stand the lion right in front of it: the reach that opens the
         // gesture is the rhino's own, and it is already covering him.
@@ -1579,9 +1584,14 @@ mod tests {
         let sheet =
             manifest.sheets.iter().find(|sheet| sheet.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(rhino)];
-        let mut creature =
-            Creature::from_placed(object_index, rhino, (rest.width as i32, rest.height as i32), Tunables::default())
-                .expect("the rhinoceros is placed");
+        let mut creature = Creature::from_placed(
+            object_index,
+            rhino,
+            (rest.width as i32, rest.height as i32),
+            Tunables::default(),
+            None,
+        )
+        .expect("the rhinoceros is placed");
         for _ in 0..120 {
             creature.step(
                 PHYS_DT,
@@ -1653,9 +1663,14 @@ mod tests {
         let sheet =
             manifest.sheets.iter().find(|sheet| sheet.name == bird.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(bird)];
-        let mut creature =
-            Creature::from_placed(object_index, bird, (rest.width as i32, rest.height as i32), Tunables::default())
-                .expect("the bird is placed");
+        let mut creature = Creature::from_placed(
+            object_index,
+            bird,
+            (rest.width as i32, rest.height as i32),
+            Tunables::default(),
+            None,
+        )
+        .expect("the bird is placed");
         let mut lion = Lion::new(creature.centre + 30.0, creature.foot_line, Tunables::default());
         for _ in 0..300 {
             creature.step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_height);
@@ -1724,9 +1739,14 @@ mod tests {
         let sheet =
             manifest.sheets.iter().find(|sheet| sheet.name == bird.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(bird)];
-        let mut creature =
-            Creature::from_placed(object_index, bird, (rest.width as i32, rest.height as i32), Tunables::default())
-                .expect("the bird is placed");
+        let mut creature = Creature::from_placed(
+            object_index,
+            bird,
+            (rest.width as i32, rest.height as i32),
+            Tunables::default(),
+            None,
+        )
+        .expect("the bird is placed");
         for _ in 0..120 {
             creature.step(
                 PHYS_DT,

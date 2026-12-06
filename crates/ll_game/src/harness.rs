@@ -15,7 +15,9 @@ use crate::creatures;
 use crate::follow::FollowCam;
 use crate::gadgets::ground_line_sprites;
 use crate::inputs::Script;
-use crate::level_build::{Owner, actors, branch_ground, level_walls, ownership, palm_platforms, world_size};
+use crate::level_build::{
+    Owner, actors, branch_ground, level_walls, ownership, palm_platforms, the_air_the_level_authors, world_size,
+};
 use crate::lion::{Lion, PHYS_DT};
 use crate::present::backdrop_tiles;
 use crate::present::{actor_sprite, build_water_tracks, lion_sprite, object_sprite, sheet_frame, swimmer_sprites};
@@ -122,7 +124,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     };
     // The same one build pass the window runs: ownership once, animals
     // through it.
-    let owners = ownership(&level.manifest.objects);
+    let owners = ownership(&level.manifest.objects, the_air_the_level_authors(&level.manifest));
     let mut creatures = actors(&level, &owners, Tunables::default());
     if args.no_creatures {
         log::info!("--no-creatures: {} animals the level placed are out of this run", creatures.len());

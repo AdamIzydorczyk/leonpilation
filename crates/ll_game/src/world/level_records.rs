@@ -29,7 +29,7 @@ use crate::items::{self};
 use crate::kind_of;
 use crate::level_build::{
     actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
-    palm_platforms, split_in_the_water, throw_state_ticks,
+    palm_platforms, split_in_the_water, the_air_the_level_authors, throw_state_ticks,
 };
 use crate::lion::PHYS_DT;
 use crate::mechanics::{Boulder, Supply};
@@ -313,7 +313,7 @@ pub(super) fn read_the_levels_animals(world: &mut World, args: &Args, level: &Le
     // whatever another body of this engine drives is kept away from
     // the generic playback by the one `Owner` table — computed
     // here, once, and asked by name everywhere else.
-    world.object_owners = ownership(&level.manifest.objects);
+    world.object_owners = ownership(&level.manifest.objects, the_air_the_level_authors(&level.manifest));
     world.object_anims = level
         .manifest
         .objects
@@ -421,6 +421,19 @@ pub(super) fn build_the_ground_and_walls(world: &mut World, level: &LevelAssets)
                 .map(|wall| format!("x={} y={}..{}", wall.face, wall.top, wall.bottom))
                 .collect::<Vec<_>>()
                 .join(", ")
+        );
+    }
+    // …and the sky-line of the file its `sufity=` entry names — not a
+    // surface to stand on; the air the actor pass asks of a flyer whose
+    // record authored no box (`level_build::the_air_the_level_authors`).
+    // Named beside the walls so the load says every boundary record the
+    // level carried (the RAN.01 census answer 4).
+    let air = the_air_the_level_authors(&level.manifest);
+    if log::log_enabled!(log::Level::Debug) && !level.manifest.ceilings.is_empty() {
+        log::debug!(
+            "the level's ceilings: {} records, the air {}",
+            level.manifest.ceilings.len(),
+            air.map_or("not one span".to_owned(), |[left, right]| format!("{left}..{right}"))
         );
     }
     terrain.add_walls(&walls);

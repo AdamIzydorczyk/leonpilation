@@ -10,6 +10,43 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — the air a level spans is the patrol of its unboxed flyer
+
+The ceiling record above was carried for a reason: RAN.01's vulture
+(`ptaki.des`: `SEP_RAN,dummy,sep_old.mov,14800,230`) is the level's one
+animal whose record authors no box at all, and the RAN.01 census answer 4
+decided what bounds it: a flying body takes the medium, exactly as the
+pond already owns a swimmer — and the air is what the level's `sufity=`
+spans, never a patrol of the engine's making. DECIDED: the reading is
+one function and one extra test arm. `level_build::the_air_the_level_authors` reads the span once per load (leftmost `left` to rightmost
+`left + width`); `creatures::is_actor(object, air)` accepts an unboxed
+body only when its OWN script speaks flight — a state named in the
+script's flight word `A_FLY*`, the same state-name grammar the engine
+already reads for `A_RUN`/`A_ATAK`/`A_DEAD`, never the absence of a box
+and never a kind letter — and `Creature::from_placed` gives that body
+the air as its patrol. A level that wrote no ceiling wrote no sky-line:
+no air, and its unboxed flyer keeps no bounds and stays drawn at its
+post; a body with its own `bounds=` never asks, the record's box answers
+first.
+
+MEASURED: ran-01's load says `creatures alive: 189 → 190` under the new
+debug line `the level's ceilings: 1 records, the air 20..28820`. A scan
+of all thirteen bundles is the proof no other load can move — the law's
+new branch reads no other placement: KARA.07's three `KSOWA` carry their
+own `bounds=` and were already among its 18 (an earlier plan note said
+"~21"; the records themselves correct that), and the `A_FLY_WUL` /
+`A_FLY_WUL_H` records live in the `animations:` sections as film
+animations, not placements. ZARIA.01 stands at 7 and 3 in its water,
+ZARIA.02 at 12, byte-for-byte the loads they had.
+
+Pinned by `creatures::tests::a_flying_body_without_a_box_belongs_to_the_air_the_level_authors` (the vulture's shape as its records
+write it, and the same placement with its flight state renamed back to `A_TURN` staying
+a prop) and `creatures::tests::the_air_is_the_span_the_levels_ceilings_cover`. Verified at the commit: `cargo test -p ll_game` green;
+`LL_CD=$HOME/Projects/LL_RECOMPILE/LL_CD ./scripts/golden.sh check` —
+every anchor byte-identical; `./scripts/accept.sh check` — recipes and
+guardrails green; clippy clean. The law as shipped is
+docs/engine-conventions.md §THE SKY IS A RECORD TOO.
+
 ## 2026-12-06 — a level's ceiling is a record it carries
 
 `sufity=` names a `.SUF` file and this repository had never read one:
