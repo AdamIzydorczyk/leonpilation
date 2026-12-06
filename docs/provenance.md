@@ -36,6 +36,15 @@ CD's content:
 An input the cook needs from outside this repository is named by
 `$LL_CD`, never by a path into anyone's checkout.
 
+A **gameplay recording** — a video of the 1996 build being played, made
+outside this repository, which no cook reads and which can never become a
+byte anchor — is named by `$LL_FILMS`, and by no path into anyone's
+checkout (introduced 2026-12-07, for the reading of RAN.01's playthrough
+films: docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01). It has no in-repo
+default: it is not an input, it is evidence, and it is the user's
+collection. What this repository keeps is what was measured from it —
+timestamps, counts, and the date each was cross-checked — never the video.
+
 ## Every record the containers carry (measured 2026-12-03)
 
 A container is not a file — the file is the **record inside it**. Asked to

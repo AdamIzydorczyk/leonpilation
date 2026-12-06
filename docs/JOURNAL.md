@@ -10,6 +10,37 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-07 — RAN.01 on film: the plan for reading the playthrough recordings
+
+The user named a tree of video — playthroughs of the 1996 build — and
+asked for a deep-dive reading of the RAN gameplay recordings, then the
+fixes that comes out of it. DECIDED first, how the evidence is named: a
+gameplay recording is not a cook input, so it does not join `$LL_CD`; it
+is named by **`$LL_FILMS`**, by no path, with no in-repo default — the
+collection is the user's and what this repository keeps is what was
+measured from it (docs/provenance.md). Then what the corpus actually is,
+measured with `ffprobe`: **two complete playthroughs of RAN.01** — a
+dedicated 720p60 capture that never reaches the level's end (403.9 s),
+and an 8m52s 480p25 Let's Play episode that DOES end the level and shows
+its film — plus a 5h40m full-playthrough stream as corroboration.
+
+Pass A of the reading ran in the same sitting, and it already asks
+sharper questions than the ones the request implied. The primary's chapter
+card holds ~20 s; the level is played **in the balloon from the first
+gameplay frame to the last**, with no sustained walk anywhere; one event
+near 165–185 s shows the balloon lying horizontal with smoke, the lion
+falling, black frames, and the ride continuing; the HUD carries a magenta
+balloon disc this repository's belt reading has no word for; and the
+second playthrough ends the level **without ever leaving the balloon**,
+plays the level's own film (cloud sea, green biplane, castle, sunset),
+and then KARA.07's card. Nine questions with their windows and their
+measurement methods, the clock calibration that has to come first, and the
+rules about what a video can and cannot settle are in
+docs/roadmap/v0.3-0.9.md §ON FILM, RAN.01 — written there, not here,
+because that is where a reader of this level would look. No behaviour has
+been touched yet; the fixes come out of the reading, one commit each, and
+the plan says what a finding has to become before it counts.
+
 ## 2026-12-07 — RAN.01 is accepted: v0.3's scope is met, and its tag is owed
 
 The hand-off the user left for this session was one sentence of scope:
