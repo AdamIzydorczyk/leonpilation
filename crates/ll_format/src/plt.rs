@@ -30,11 +30,11 @@ pub struct GroundDoc {
 
 pub fn parse(text: &str) -> Result<GroundDoc> {
     let mut doc = GroundDoc::default();
-    let mut lines = text.lines().map(|l| l.trim()).filter(|l| !l.is_empty());
+    let mut lines = text.lines().map(|line| line.trim()).filter(|line| !line.is_empty());
     let header = loop {
-        let l = lines.next().ok_or(FormatError::Text { line: 0, reason: "no count header line".into() })?;
-        if !l.starts_with('#') {
-            break l;
+        let line = lines.next().ok_or(FormatError::Text { line: 0, reason: "no count header line".into() })?;
+        if !line.starts_with('#') {
+            break line;
         }
     };
     let declared: u32 = header
@@ -56,17 +56,17 @@ pub fn parse(text: &str) -> Result<GroundDoc> {
             if pair.is_empty() {
                 continue;
             }
-            let (xs, ys) =
+            let (across_text, line_text) =
                 pair.split_once(',').ok_or(FormatError::Text { line: lineno, reason: format!("bad pair {pair:?}") })?;
-            let x = xs
+            let across = across_text
                 .trim()
                 .parse::<i32>()
-                .map_err(|_| FormatError::Text { line: lineno, reason: format!("bad x {xs:?}") })?;
-            let y = ys
+                .map_err(|_| FormatError::Text { line: lineno, reason: format!("bad x {across_text:?}") })?;
+            let line = line_text
                 .trim()
                 .parse::<i32>()
-                .map_err(|_| FormatError::Text { line: lineno, reason: format!("bad y {ys:?}") })?;
-            points.push([x, y]);
+                .map_err(|_| FormatError::Text { line: lineno, reason: format!("bad y {line_text:?}") })?;
+            points.push([across, line]);
         }
         if points.len() >= 2 {
             if points.len() as u32 - 1 != segments_declared {
@@ -82,40 +82,46 @@ pub fn parse(text: &str) -> Result<GroundDoc> {
 }
 
 /// Interpolated surface y at x across all polylines, restricted to
-/// segments whose y stays within `tol` of `want_y` (ground-following while
-/// walking). Returns the nearest such surface.
-pub fn surface_at(doc: &GroundDoc, x: i32, want_y: i32, tol: i32) -> Option<i32> {
+/// segments whose y stays within `tolerance` of `want_line` (ground-following
+/// while walking). Returns the nearest such surface.
+pub fn surface_at(doc: &GroundDoc, at_across: i32, want_line: i32, tolerance: i32) -> Option<i32> {
     let mut best: Option<i32> = None;
-    for pl in &doc.polylines {
-        for w in pl.points.windows(2) {
-            let [x0, y0] = w[0];
-            let [x1, y1] = w[1];
-            if x1 == x0 || x < x0.min(x1) || x > x0.max(x1) {
+    for polyline in &doc.polylines {
+        for segment in polyline.points.windows(2) {
+            let [from_across, from_line] = segment[0];
+            let [to_across, to_line] = segment[1];
+            if to_across == from_across
+                || at_across < from_across.min(to_across)
+                || at_across > from_across.max(to_across)
+            {
                 continue;
             }
-            let y = y0 + (y1 - y0) * (x - x0) / (x1 - x0);
-            if (y - want_y).abs() <= tol {
-                best = Some(best.map_or(y, |b: i32| b.min(y)));
+            let line = from_line + (to_line - from_line) * (at_across - from_across) / (to_across - from_across);
+            if (line - want_line).abs() <= tolerance {
+                best = Some(best.map_or(line, |held: i32| held.min(line)));
             }
         }
     }
     best
 }
 
-/// First surface strictly at/below `from_y` under column `x` (falling);
+/// First surface strictly at/below `start_line` under column `x` (falling);
 /// returns the highest candidate reached first.
-pub fn first_below(doc: &GroundDoc, x: i32, from_y: i32) -> Option<i32> {
+pub fn first_below(doc: &GroundDoc, at_across: i32, start_line: i32) -> Option<i32> {
     let mut best: Option<i32> = None;
-    for pl in &doc.polylines {
-        for w in pl.points.windows(2) {
-            let [x0, y0] = w[0];
-            let [x1, y1] = w[1];
-            if x1 == x0 || x < x0.min(x1) || x > x0.max(x1) {
+    for polyline in &doc.polylines {
+        for segment in polyline.points.windows(2) {
+            let [from_across, from_line] = segment[0];
+            let [to_across, to_line] = segment[1];
+            if to_across == from_across
+                || at_across < from_across.min(to_across)
+                || at_across > from_across.max(to_across)
+            {
                 continue;
             }
-            let y = y0 + (y1 - y0) * (x - x0) / (x1 - x0);
-            if y >= from_y {
-                best = Some(best.map_or(y, |b: i32| b.min(y)));
+            let line = from_line + (to_line - from_line) * (at_across - from_across) / (to_across - from_across);
+            if line >= start_line {
+                best = Some(best.map_or(line, |held: i32| held.min(line)));
             }
         }
     }

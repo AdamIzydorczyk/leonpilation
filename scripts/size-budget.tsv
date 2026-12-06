@@ -44,7 +44,7 @@ crates/ll_format/src/mov.rs	206	82	24
 crates/ll_format/src/pal.rs	35	14	5
 crates/ll_format/src/pcm.rs	232	119	41
 crates/ll_format/src/pcx.rs	113	81	30
-crates/ll_format/src/plt.rs	123	52	15
+crates/ll_format/src/plt.rs	129	52	15
 crates/ll_format/src/seq.rs	439	92	25
 crates/ll_format/src/wav.rs	248	24	11
 crates/ll_format/tests/common/mod.rs	104	20	5
