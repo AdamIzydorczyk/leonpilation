@@ -41,7 +41,7 @@ pub fn carried(rel: &str) -> PathBuf {
 /// a cook the pipeline answers by its own announced fallbacks, not an
 /// error.
 pub fn ll_cd() -> Option<PathBuf> {
-    std::env::var_os("LL_CD").map(PathBuf::from).filter(|p| p.exists())
+    std::env::var_os("LL_CD").map(PathBuf::from).filter(|path| path.exists())
 }
 
 /// The reference root a `CookOptions` should get: the disc when one is

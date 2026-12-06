@@ -112,7 +112,7 @@ pub(crate) fn bake(
         }
     }
 
-    let pal = pal_rgb(palette);
+    let palette_rgb = pal_rgb(palette);
     let (mut screens_art, mut unclaimed) = (0, 0);
     for item in found {
         // The name a sheet for this record would carry: an `ETAPY`
@@ -132,7 +132,7 @@ pub(crate) fn bake(
         if named.contains(&stem) || named.contains(&sheet_name) {
             continue;
         }
-        match draw(opts, level_dir, &sheet_name, &item, &pal, &claimed_by_screens, manifest)? {
+        match draw(opts, level_dir, &sheet_name, &item, &palette_rgb, &claimed_by_screens, manifest)? {
             Some(true) => screens_art += 1,
             Some(false) => unclaimed += 1,
             None => {}
@@ -183,14 +183,14 @@ fn draw(
     level_dir: &Path,
     sheet_name: &str,
     item: &Found<'_>,
-    pal: &[[u8; 3]],
+    palette_rgb: &[[u8; 3]],
     claimed_by_screens: &BTreeSet<String>,
     manifest: &mut Manifest,
 ) -> Result<Option<bool>, CookError> {
     let ext = item.name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
     let drawn = match ext.as_str() {
         "seq" => match seq::SeqBlob::parse(item.bytes) {
-            Ok(blob) => pictures::seq_strip(&blob, &item.name, pal).map(Some),
+            Ok(blob) => pictures::seq_strip(&blob, &item.name, palette_rgb).map(Some),
             Err(error) => {
                 log::debug!("{}: unplaced {} is not a readable .SEQ ({error})", opts.level, item.name);
                 Ok(None)
@@ -210,7 +210,7 @@ fn draw(
             Ok(layer) => Ok(Some(pictures::whole(
                 layer.width,
                 layer.height,
-                bake_rgba(&layer.indices, Some(&layer.painted), pal),
+                bake_rgba(&layer.indices, Some(&layer.painted), palette_rgb),
             ))),
             Err(error) => {
                 log::debug!("{}: unplaced {} is not a readable .PCM ({error})", opts.level, item.name);

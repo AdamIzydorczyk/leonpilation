@@ -31,7 +31,8 @@ fn fixture_manifests() -> Vec<(std::path::PathBuf, FixtureManifest)> {
             continue;
         }
         let text = std::fs::read_to_string(&path).expect("reading the fixture manifest");
-        let manifest: FixtureManifest = ron::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let manifest: FixtureManifest =
+            ron::from_str(&text).unwrap_or_else(|cause| panic!("{}: {cause}", path.display()));
         assert_eq!(
             manifest.format_version,
             ll_cook::extract::FIXTURES_VERSION,
@@ -52,7 +53,7 @@ fn every_fixture_is_the_record_its_manifest_claims() {
             // no original to compare against.
             for slice in &source.slices {
                 let bytes = std::fs::read(dir.join(&slice.out))
-                    .unwrap_or_else(|e| panic!("{}: {e}", dir.join(&slice.out).display()));
+                    .unwrap_or_else(|cause| panic!("{}: {cause}", dir.join(&slice.out).display()));
                 assert_eq!(bytes.len() as u64, slice.bytes, "{}: length", slice.out);
                 assert_eq!(ll_cook::sha256::hex(&bytes), slice.sha256, "{}: hash", slice.out);
             }

@@ -14,8 +14,8 @@ fn main() {
     let top = container.find(&level).expect("level block");
     for leaf in container.block(top).unwrap().iter().filter(|listed| listed.id == 2) {
         let name = leaf.name.clone().unwrap_or_default();
-        let recs = container.block(leaf).unwrap();
-        let arts: Vec<String> = recs
+        let records = container.block(leaf).unwrap();
+        let arts: Vec<String> = records
             .iter()
             .filter(|listed| listed.name.as_deref().is_some_and(|file| file.ends_with(".MOV")))
             .flat_map(|listed| {
@@ -32,7 +32,7 @@ fn main() {
             })
             .collect();
         let seqs: Vec<String> =
-            recs.iter().filter_map(|listed| listed.name.clone()).filter(|file| file.ends_with(".SEQ")).collect();
+            records.iter().filter_map(|listed| listed.name.clone()).filter(|file| file.ends_with(".SEQ")).collect();
         println!("LEAF {name}\n  movs: {}\n  seqs: {}", arts.join(", "), seqs.join(", "));
     }
 }

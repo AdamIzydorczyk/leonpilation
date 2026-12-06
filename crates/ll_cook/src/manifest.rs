@@ -475,15 +475,17 @@ impl StateTimeline {
 /// `0,4400,GOTO 2`). Resolve draw frames through [`frame_at`].
 pub const NO_ART_FRAME: usize = usize::MAX;
 
-/// The frame to draw for timeline entry `e`: a real frame resolves
+/// The frame to draw for a timeline `entry`: a real frame resolves
 /// itself; an [`NO_ART_FRAME`] row holds the last real entry before it
 /// (the picture on screen), or the next real entry if it precedes all
 /// art. `None` only when the timeline carries no real frame at all —
 /// callers fall back to the state's own `frame`.
-pub fn frame_at(timeline: &[(usize, u32, bool)], e: usize) -> Option<(usize, bool)> {
-    let real = |i: usize| (i < timeline.len() && timeline[i].0 != NO_ART_FRAME).then(|| (timeline[i].0, timeline[i].2));
-    let e = e.min(timeline.len().saturating_sub(1));
-    real(e).or_else(|| (0..e).rev().find_map(real)).or_else(|| (e + 1..timeline.len()).find_map(real))
+pub fn frame_at(timeline: &[(usize, u32, bool)], entry: usize) -> Option<(usize, bool)> {
+    let real = |index: usize| {
+        (index < timeline.len() && timeline[index].0 != NO_ART_FRAME).then(|| (timeline[index].0, timeline[index].2))
+    };
+    let entry = entry.min(timeline.len().saturating_sub(1));
+    real(entry).or_else(|| (0..entry).rev().find_map(real)).or_else(|| (entry + 1..timeline.len()).find_map(real))
 }
 
 /// Static ground polylines in world pixels, y down (cooked from `.PLT`).

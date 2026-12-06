@@ -244,9 +244,9 @@ fn manifest_round_trips_through_ron() {
 #[test]
 fn a_manifest_without_the_gameplay_section_runs_by_the_defaults() {
     let quiet = {
-        let mut m = sample();
-        m.gameplay = Gameplay::default();
-        m
+        let mut quieted = sample();
+        quieted.gameplay = Gameplay::default();
+        quieted
     };
     let text = ron::ser::to_string_pretty(&quiet, ron::ser::PrettyConfig::default()).unwrap();
     text.find("gameplay:").expect("the sample cooks the section");
@@ -256,13 +256,13 @@ fn a_manifest_without_the_gameplay_section_runs_by_the_defaults() {
     let open = start + text[start..].find('(').unwrap();
     let mut depth = 0usize;
     let mut end = None;
-    for (i, c) in text.char_indices().skip(open) {
-        match c {
+    for (offset, ch) in text.char_indices().skip(open) {
+        match ch {
             '(' => depth += 1,
             ')' => {
                 depth -= 1;
                 if depth == 0 {
-                    let mut past = i + 1;
+                    let mut past = offset + 1;
                     if text[past..].starts_with(',') {
                         past += 1;
                     }

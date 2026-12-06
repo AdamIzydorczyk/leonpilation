@@ -396,8 +396,8 @@ fn parse_scroll(text: &str) -> Vec<[u32; 2]> {
 }
 
 fn bake_palette(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) -> Result<pal::Palette, CookError> {
-    let rec = find_record(etapy_hd, level, level_des.get("paleta").unwrap_or(""))?;
-    pal::parse(payload(etapy_hd, &rec)?).map_err(fmt_err("paleta"))
+    let record = find_record(etapy_hd, level, level_des.get("paleta").unwrap_or(""))?;
+    pal::parse(payload(etapy_hd, &record)?).map_err(fmt_err("paleta"))
 }
 
 /// Bake every `tlo=` background in list order; z-order follows the list.
@@ -502,7 +502,7 @@ struct BakeCtx<'a> {
     level_dir: &'a Path,
     anim_cd: &'a Container<'a>,
     anim_hd: &'a Container<'a>,
-    pal: Vec<[u8; 3]>,
+    palette: Vec<[u8; 3]>,
 }
 
 impl<'a> BakeCtx<'a> {
@@ -513,7 +513,7 @@ impl<'a> BakeCtx<'a> {
         anim_hd: &'a Container<'a>,
         palette: &pal::Palette,
     ) -> Self {
-        Self { opts, level_dir, anim_cd, anim_hd, pal: pal_rgb(palette) }
+        Self { opts, level_dir, anim_cd, anim_hd, palette: pal_rgb(palette) }
     }
 }
 
@@ -593,8 +593,8 @@ fn bake_animations(
         let mut pull: Vec<(usize, f32, f32)> = Vec::new();
         let mut armed: Option<usize> = None;
         for frame in &mstate.frames {
-            let Some(idx) = frame.frame_index_1based.checked_sub(1) else { continue };
-            let idx = idx as usize;
+            let Some(frame_index) = frame.frame_index_1based.checked_sub(1) else { continue };
+            let frame_index = frame_index as usize;
             // This row's sheet: found or baked exactly like the state's
             // own, because a state that names art the level does not carry
             // is a data error either way.
@@ -619,7 +619,7 @@ fn bake_animations(
                 Some((index, _)) => sheet_list[index].frames.len(),
                 None => frame_count,
             };
-            if idx >= frame_count {
+            if frame_index >= frame_count {
                 continue;
             }
             let row = timeline.len();
@@ -647,7 +647,7 @@ fn bake_animations(
                     atc.push((from, row));
                 }
             }
-            timeline.push((idx, frame.duration_ms));
+            timeline.push((frame_index, frame.duration_ms));
         }
         // An attack armed but never disarmed stays armed to the state's
         // last row — that is what the script wrote, and the original's
@@ -1849,7 +1849,7 @@ fn bake_hud(
         let said: Vec<String> = belt.switches.iter().map(|(key, value)| format!("{key}={value}")).collect();
         log::info!("{}'s belt carries authored switches: {said:?}", opts.level);
     }
-    let pal = pal_rgb(palette);
+    let palette_rgb = pal_rgb(palette);
     let mut baked = 0;
     for item in &belt.items {
         let stem = item.name.rsplit_once('.').map_or(item.name.as_str(), |(blue, _)| blue);
@@ -1899,7 +1899,7 @@ fn bake_hud(
                     if pane.mask[src] == 0 {
                         continue;
                     }
-                    let [red, green, blue] = pal[pane.indices[src] as usize];
+                    let [red, green, blue] = palette_rgb[pane.indices[src] as usize];
                     let dst = (row * canvas_width + column_offset + column) * 4;
                     rgba[dst..dst + 4].copy_from_slice(&[red, green, blue, 255]);
                 }
@@ -2006,7 +2006,7 @@ fn bake_sheet(
                 if picture.mask[pixel_index] == 0 {
                     continue;
                 }
-                let [red, green, blue] = ctx.pal[picture.indices[pixel_index] as usize];
+                let [red, green, blue] = ctx.palette[picture.indices[pixel_index] as usize];
                 let dst = (row * canvas_width + column_offset + column) * 4;
                 rgba[dst..dst + 4].copy_from_slice(&[red, green, blue, 255]);
             }
@@ -2044,7 +2044,7 @@ fn bake_sheet(
                     if picture.mask[pixel_index] == 0 {
                         continue;
                     }
-                    let [red, green, blue] = ctx.pal[picture.indices[pixel_index] as usize];
+                    let [red, green, blue] = ctx.palette[picture.indices[pixel_index] as usize];
                     if green > 140 && blue > 140 && red < 80 {
                         *tally += 1;
                     }

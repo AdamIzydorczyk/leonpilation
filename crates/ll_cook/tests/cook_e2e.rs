@@ -462,8 +462,8 @@ fn cook_zaria01_end_to_end() {
         assert_eq!(sound.format.channels, 1, "{} is mono", sound.name);
         assert!([8, 16].contains(&sound.format.bits), "{}: {} bit", sound.name, sound.format.bits);
         assert!(sound.frames > 0 && (sound.frames as u64) < 1 << 20, "{}: {} frames", sound.name, sound.frames);
-        let secs = sound.duration_s;
-        assert!((0.01..3.0).contains(&secs), "{}: {secs} s is not a game sound", sound.name);
+        let seconds = sound.duration_s;
+        assert!((0.01..3.0).contains(&seconds), "{}: {seconds} s is not a game sound", sound.name);
         // The bytes are on disk, verbatim, and re-read as the same sound
         // the manifest describes (they are NOT re-encoded).
         let bytes = std::fs::read(dir.join(&sound.file)).unwrap_or_else(|cause| panic!("{}: {cause}", sound.file));
@@ -1124,11 +1124,11 @@ fn the_level_carries_every_picture_its_own_screens_name() {
     let block = hd.find("ZARIA.01").and_then(|slot| hd.block(slot).ok()).expect("the level's block");
     let screens: Vec<String> = block
         .iter()
-        .filter(|rec| {
-            rec.id != 2
-                && rec.name.as_deref().is_some_and(|record_name| record_name.to_ascii_lowercase().ends_with(".mnu"))
+        .filter(|listed| {
+            listed.id != 2
+                && listed.name.as_deref().is_some_and(|record_name| record_name.to_ascii_lowercase().ends_with(".mnu"))
         })
-        .map(|rec| String::from_utf8_lossy(hd.payload(rec).expect("the record's bytes")).into_owned())
+        .map(|listed| String::from_utf8_lossy(hd.payload(listed).expect("the record's bytes")).into_owned())
         .collect();
     assert!(!screens.is_empty(), "the level's own block carries its interface screens");
     let has: std::collections::BTreeSet<&str> = manifest
