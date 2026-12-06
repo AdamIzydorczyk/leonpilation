@@ -46,11 +46,11 @@ const RAW_BOOT_FILMS: [&str; 3] = ["LOGO.IS", "PRAWA.IS", "INTRO_P.IS"];
 pub fn read_screens_manifest(bundle: &Path) -> Option<ll_cook::manifest::Manifest> {
     let file = bundle.join("manifest.ron");
     let text = match std::fs::read_to_string(&file) {
-        Err(e) => {
-            log::debug!("no screens manifest in {}: {e}", bundle.display());
+        Err(cause) => {
+            log::debug!("no screens manifest in {}: {cause}", bundle.display());
             return None;
         }
-        Ok(t) => t,
+        Ok(text) => text,
     };
     match ron::from_str::<ll_cook::manifest::Manifest>(&text) {
         Ok(manifest) if manifest.format_version != ll_cook::manifest::FORMAT_VERSION => {
@@ -63,8 +63,8 @@ pub fn read_screens_manifest(bundle: &Path) -> Option<ll_cook::manifest::Manifes
             None
         }
         Ok(manifest) => Some(manifest),
-        Err(e) => {
-            log::warn!("{} does not parse: {e} — the screens stand without what it lists", file.display());
+        Err(cause) => {
+            log::warn!("{} does not parse: {cause} — the screens stand without what it lists", file.display());
             None
         }
     }
@@ -100,14 +100,14 @@ pub fn chain(bundle: &Path, data: &Path) -> Vec<PathBuf> {
             .iter()
             .filter(|film| film.role == ll_cook::manifest::FILM_BOOT)
             .map(|film| bundle.join(&film.file))
-            .filter(|p| p.is_file())
+            .filter(|path| path.is_file())
             .collect();
         if !queue.is_empty() {
             return queue;
         }
         log::info!("the screens bundle lists no boot films: passing to the raw ones");
     }
-    RAW_BOOT_FILMS.iter().map(|f| data.join(f)).filter(|p| p.is_file()).collect()
+    RAW_BOOT_FILMS.iter().map(|film| data.join(film)).filter(|path| path.is_file()).collect()
 }
 
 /// The one film a screen asks for, by role (`FILM_CREDITS` for the map's
@@ -117,7 +117,7 @@ pub fn chain(bundle: &Path, data: &Path) -> Vec<PathBuf> {
 #[must_use]
 pub fn film_for_role(bundle: &Path, role: &str) -> Option<PathBuf> {
     let manifest = read_screens_manifest(bundle)?;
-    let film = manifest.films.iter().find(|f| f.role == role)?;
+    let film = manifest.films.iter().find(|film| film.role == role)?;
     let path = bundle.join(&film.file);
     path.is_file().then_some(path)
 }
@@ -147,12 +147,14 @@ pub fn read_art(bundle: &Path, data: &Path, catalog_len: usize) -> Art {
 /// pictures_the_records_decode` pins that against both inputs.
 fn read_art_cooked(bundle: &Path, catalog_len: usize) -> Option<Art> {
     let manifest = read_screens_manifest(bundle)?;
-    let find =
-        |name: &str| -> Option<&ll_cook::manifest::SpriteSheet> { manifest.sheets.iter().find(|s| s.name == name) };
+    let find = |name: &str| -> Option<&ll_cook::manifest::SpriteSheet> {
+        manifest.sheets.iter().find(|sheet| sheet.name == name)
+    };
     // The map has one arrow per chapter it HAS, exactly as through the
     // container: every chapter the bundle carries in order from
     // `level01`, and the catalog's count too, whichever is more.
-    let chapters = (1..=MAX_CHAPTER_RECORDS).take_while(|i| find(&format!("level{i:02}")).is_some()).count();
+    let chapters =
+        (1..=MAX_CHAPTER_RECORDS).take_while(|chain_index| find(&format!("level{chain_index:02}")).is_some()).count();
     let image = |name: &str| -> Option<image::RgbaImage> {
         let sheet = find(name)?;
         image::ImageReader::open(bundle.join(&sheet.png))
@@ -177,34 +179,34 @@ fn read_art_cooked(bundle: &Path, catalog_len: usize) -> Option<Art> {
     // `.PCX` with its own. A bundle cooked without the block's palette
     // carries no word sheets at all, and every read below answers
     // `None` — the same stand-without-art as the container path.
-    for (i, c) in CORNERS.iter().enumerate() {
+    for (chain_index, corner) in CORNERS.iter().enumerate() {
         // The sheet's name is the record's stem, lowercased — the cook's
         // spelling (`ll_cook::screens::bake_block`), one rule for both.
-        let stem = c.record().rsplit_once('.').map_or(String::new(), |(s, _)| s.to_ascii_lowercase());
+        let stem = corner.record().rsplit_once('.').map_or(String::new(), |(sheet, _)| sheet.to_ascii_lowercase());
         if let (Some(img), Some(sheet)) = (image(&stem), find(&stem)) {
-            art.words[i] = word_pair_sheets(&img, &sheet.frames);
+            art.words[chain_index] = word_pair_sheets(&img, &sheet.frames);
         }
     }
-    for (i, slot) in art.arrows.iter_mut().enumerate() {
-        let stem = format!("level{:02}", i + 1);
+    for (chain_index, slot) in art.arrows.iter_mut().enumerate() {
+        let stem = format!("level{:02}", chain_index + 1);
         if let (Some(img), Some(sheet)) = (image(&stem), find(&stem)) {
             // Frame 2 is not read: it is a grey repainting of the
             // arrow (the why is ArrowArt's own doc); the press is a move.
             *slot = Some(ArrowArt {
-                pose: compose_frames(&img, &sheet.frames, |k| k == 0),
-                start: compose_frames(&img, &sheet.frames, |k| k == 1),
-                name: compose_frames(&img, &sheet.frames, |k| k == 3),
+                pose: compose_frames(&img, &sheet.frames, |frame_index| frame_index == 0),
+                start: compose_frames(&img, &sheet.frames, |frame_index| frame_index == 1),
+                name: compose_frames(&img, &sheet.frames, |frame_index| frame_index == 3),
             });
         }
     }
     if let (Some(img), Some(sheet)) = (image("opcjebk"), find("opcjebk")) {
-        art.form = compose_frames(&img, &sheet.frames, |k| k == 0);
+        art.form = compose_frames(&img, &sheet.frames, |frame_index| frame_index == 0);
     }
     let pair = |stem: &str| -> ValueArt {
         let (Some(img), Some(sheet)) = (image(stem), find(stem)) else { return ValueArt::default() };
         let one = |plain: usize, emph: usize| WordArt {
-            plain: compose_frames(&img, &sheet.frames, |k| k == plain),
-            emphasis: compose_frames(&img, &sheet.frames, |k| k == emph),
+            plain: compose_frames(&img, &sheet.frames, |frame_index| frame_index == plain),
+            emphasis: compose_frames(&img, &sheet.frames, |frame_index| frame_index == emph),
         };
         let frames = sheet.frames.len();
         ValueArt { off: Some(one(0, 1)), on: if frames >= 4 { Some(one(2, 3)) } else { None } }
@@ -224,7 +226,7 @@ fn read_art_cooked(bundle: &Path, catalog_len: usize) -> Option<Art> {
         art.options = Some((img.into_raw(), sheet.size.width as usize, sheet.size.height as usize));
     }
     if let (Some(img), Some(sheet)) = (image("mouse"), find("mouse")) {
-        art.pointer = compose_frames(&img, &sheet.frames, |k| k == 0);
+        art.pointer = compose_frames(&img, &sheet.frames, |frame_index| frame_index == 0);
     }
     Some(art)
 }
@@ -233,7 +235,10 @@ fn read_art_cooked(bundle: &Path, catalog_len: usize) -> Option<Art> {
 /// rest emphasized — the same pair law as `word_pair`, whichever
 /// carried the frames.
 fn word_pair_sheets(img: &image::RgbaImage, frames: &[ll_cook::manifest::SpriteFrame]) -> WordArt {
-    WordArt { plain: compose_frames(img, frames, |k| k == 0), emphasis: compose_frames(img, frames, |k| k > 0) }
+    WordArt {
+        plain: compose_frames(img, frames, |frame_index| frame_index == 0),
+        emphasis: compose_frames(img, frames, |frame_index| frame_index > 0),
+    }
 }
 
 /// The chosen frames of one sheet, composed into ONE picture. Frames
@@ -253,17 +258,17 @@ fn compose_frames(
     take: impl Fn(usize) -> bool,
 ) -> Option<Composed> {
     let mut placed: Vec<(i32, i32, [u8; 4])> = Vec::new();
-    for (i, f) in frames.iter().enumerate() {
-        if !take(i) {
+    for (frame_index, frame) in frames.iter().enumerate() {
+        if !take(frame_index) {
             continue;
         }
-        for y in 0..f.height {
-            for x in 0..f.width {
-                let p = img.get_pixel(f.left + x, f.top + y);
-                if p[3] == 0 {
+        for row in 0..frame.height {
+            for column in 0..frame.width {
+                let pixel = img.get_pixel(frame.left + column, frame.top + row);
+                if pixel[3] == 0 {
                     continue;
                 }
-                placed.push((x as i32 - f.source_anchor.left, y as i32 - f.source_anchor.top, p.0));
+                placed.push((column as i32 - frame.source_anchor.left, row as i32 - frame.source_anchor.top, pixel.0));
             }
         }
     }
@@ -279,19 +284,19 @@ fn compose_rgba(placed: &[(i32, i32, [u8; 4])]) -> Option<Composed> {
     if placed.is_empty() {
         return None;
     }
-    let min_x = placed.iter().map(|(x, _, _)| *x).min()?;
-    let min_y = placed.iter().map(|(_, y, _)| *y).min()?;
-    let w = (placed.iter().map(|(x, _, _)| *x).max()? - min_x + 1) as usize;
-    let h = (placed.iter().map(|(_, y, _)| *y).max()? - min_y + 1) as usize;
-    let mut rgba = vec![0u8; w * h * 4];
-    for (x, y, [r, g, b, a]) in placed {
-        let p = ((*y - min_y) as usize * w + (*x - min_x) as usize) * 4;
-        rgba[p] = *r;
-        rgba[p + 1] = *g;
-        rgba[p + 2] = *b;
-        rgba[p + 3] = *a;
+    let left_edge = placed.iter().map(|(left, _, _)| *left).min()?;
+    let top_edge = placed.iter().map(|(_, top, _)| *top).min()?;
+    let width = (placed.iter().map(|(left, _, _)| *left).max()? - left_edge + 1) as usize;
+    let height = (placed.iter().map(|(_, top, _)| *top).max()? - top_edge + 1) as usize;
+    let mut rgba = vec![0u8; width * height * 4];
+    for (left, top, [red, green, blue, alpha]) in placed {
+        let pixel = ((*top - top_edge) as usize * width + (*left - left_edge) as usize) * 4;
+        rgba[pixel] = *red;
+        rgba[pixel + 1] = *green;
+        rgba[pixel + 2] = *blue;
+        rgba[pixel + 3] = *alpha;
     }
-    Some(Composed { rgba, width: w, height: h, anchor: [-min_x, -min_y] })
+    Some(Composed { rgba, width, height, anchor: [-left_edge, -top_edge] })
 }
 
 /// Read the map's records from `<data>/ANIMACJE`, decoded at play time
@@ -331,8 +336,8 @@ pub fn read_art_raw(data: &Path, catalog_len: usize) -> Art {
         return art;
     };
     let find = |name: &str| -> Option<Vec<u8>> {
-        let rec = records.iter().find(|r| r.id != 0 && r.name.as_deref() == Some(name))?;
-        container.payload(rec).ok().map(|p| p.to_vec())
+        let rec = records.iter().find(|record| record.id != 0 && record.name.as_deref() == Some(name))?;
+        container.payload(rec).ok().map(|payload| payload.to_vec())
     };
     // The map has one arrow per chapter it HAS: every chapter the
     // container carries in order from LEVEL01, and the catalog's count
@@ -352,7 +357,9 @@ pub fn read_art_raw(data: &Path, catalog_len: usize) -> Art {
 /// and stopping at the first whose record is not (the container runs to
 /// `LEVEL11`; the bound is the scope's ceiling, not the records').
 fn chapter_count(find: &impl Fn(&str) -> Option<Vec<u8>>) -> usize {
-    (1..=MAX_CHAPTER_RECORDS).take_while(|i| find(&format!("LEVEL{i:02}.SEQ")).is_some()).count()
+    (1..=MAX_CHAPTER_RECORDS)
+        .take_while(|chapter_number| find(&format!("LEVEL{chapter_number:02}.SEQ")).is_some())
+        .count()
 }
 
 /// The map's own backdrop, and with it the palette every other picture
@@ -362,16 +369,16 @@ fn read_back(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art) -> Option<V
     let payload = find("BACK.PCX")?;
     let img = pcx::PcxImage::decode(&payload).ok()?;
     art.back = Some((pcx_rgba(&img), img.width, img.height));
-    Some(Vec::from_iter(img.palette.chunks(3).map(|c| [c[0], c[1], c[2]])))
+    Some(Vec::from_iter(img.palette.chunks(3).map(|colour| [colour[0], colour[1], colour[2]])))
 }
 
 /// The corner words, one entry per offered corner, each `None` where no
 /// art was read.
 fn read_words(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, palette: &[[u8; 3]]) {
-    for (i, c) in CORNERS.iter().enumerate() {
-        let Some(payload) = find(c.record()) else { continue };
+    for (corner_index, corner) in CORNERS.iter().enumerate() {
+        let Some(payload) = find(corner.record()) else { continue };
         let Ok(blob) = seq::SeqBlob::parse(&payload) else { continue };
-        art.words[i] = word_pair(&blob, palette);
+        art.words[corner_index] = word_pair(&blob, palette);
     }
 }
 
@@ -383,8 +390,8 @@ fn read_words(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, palette: &
 /// one law `read_words` and `read_screen_words`' words both follow).
 fn word_pair(blob: &seq::SeqBlob, palette: &[[u8; 3]]) -> WordArt {
     WordArt {
-        plain: compose(blob, blob.frames(), |k| k == 0, palette),
-        emphasis: compose(blob, blob.frames(), |k| k > 0, palette),
+        plain: compose(blob, blob.frames(), |frame_index| frame_index == 0, palette),
+        emphasis: compose(blob, blob.frames(), |frame_index| frame_index > 0, palette),
     }
 }
 
@@ -397,10 +404,10 @@ fn word_pair(blob: &seq::SeqBlob, palette: &[[u8; 3]]) -> WordArt {
 /// `the_map_records_are_the_pictures_the_menu_claims` keeps that
 /// reading pinned).
 fn read_arrows(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, palette: &[[u8; 3]]) {
-    for (i, slot) in art.arrows.iter_mut().enumerate() {
-        let Some(payload) = find(&format!("LEVEL{:02}.SEQ", i + 1)) else { continue };
+    for (chain_index, slot) in art.arrows.iter_mut().enumerate() {
+        let Some(payload) = find(&format!("LEVEL{:02}.SEQ", chain_index + 1)) else { continue };
         let Ok(blob) = seq::SeqBlob::parse(&payload) else { continue };
-        let frame = |k: usize| compose(&blob, blob.frames(), |n| n == k, palette);
+        let frame = |frame_index: usize| compose(&blob, blob.frames(), |number| number == frame_index, palette);
         // Frame 2 is not read: it is a grey repainting of the arrow
         // (the why is ArrowArt's own doc); the press is a move.
         *slot = Some(ArrowArt { pose: frame(0), start: frame(1), name: frame(3) });
@@ -412,7 +419,7 @@ fn read_pointer(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, palette:
     if let Some(payload) = find("MOUSE.SEQ")
         && let Ok(blob) = seq::SeqBlob::parse(&payload)
     {
-        art.pointer = compose(&blob, blob.frames(), |k| k == 0, palette);
+        art.pointer = compose(&blob, blob.frames(), |frame_index| frame_index == 0, palette);
     }
 }
 
@@ -434,11 +441,11 @@ fn read_options(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art) {
 fn read_authored_at(root: &Path, art: &mut Art) {
     art.options_labels = (0..OPTION_ITEMS.len())
         .map(|row| {
-            let (_, _, file) = AUTHORED_LABELS.into_iter().find(|(r, _, _)| *r == row)?;
+            let (_, _, file) = AUTHORED_LABELS.into_iter().find(|(label_row, _, _)| *label_row == row)?;
             let path = root.join(file);
             let img = image::ImageReader::open(&path).ok()?.with_guessed_format().ok()?.decode().ok()?.to_rgba8();
-            let (w, h) = (img.width() as usize, img.height() as usize);
-            Some((img.into_raw(), w, h))
+            let (width, height) = (img.width() as usize, img.height() as usize);
+            Some((img.into_raw(), width, height))
         })
         .collect();
     // A tracked file that fails to read is a bug, not a missing record:
@@ -463,14 +470,14 @@ fn read_screen_words(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, pal
     if let Some(payload) = find("OPCJEBK.SEQ")
         && let Ok(blob) = seq::SeqBlob::parse(&payload)
     {
-        art.form = compose(&blob, blob.frames(), |k| k == 0, palette);
+        art.form = compose(&blob, blob.frames(), |frame_index| frame_index == 0, palette);
     }
     let pair = |name: &str| -> ValueArt {
         let Some(payload) = find(name) else { return ValueArt::default() };
         let Ok(blob) = seq::SeqBlob::parse(&payload) else { return ValueArt::default() };
         let one = |plain: usize, emph: usize| WordArt {
-            plain: compose(&blob, blob.frames(), |k| k == plain, palette),
-            emphasis: compose(&blob, blob.frames(), |k| k == emph, palette),
+            plain: compose(&blob, blob.frames(), |frame_index| frame_index == plain, palette),
+            emphasis: compose(&blob, blob.frames(), |frame_index| frame_index == emph, palette),
         };
         let frames = blob.frames().len();
         ValueArt { off: Some(one(0, 1)), on: if frames >= 4 { Some(one(2, 3)) } else { None } }
@@ -489,14 +496,14 @@ fn read_screen_words(find: &impl Fn(&str) -> Option<Vec<u8>>, art: &mut Art, pal
 
 /// The PCX's pixels through its own palette — the menu's palette.
 fn pcx_rgba(img: &pcx::PcxImage) -> Vec<u8> {
-    let pal: Vec<[u8; 3]> = img.palette.chunks(3).map(|c| [c[0], c[1], c[2]]).collect();
+    let pal: Vec<[u8; 3]> = img.palette.chunks(3).map(|colour| [colour[0], colour[1], colour[2]]).collect();
     let mut rgba = vec![0u8; img.indices.len() * 4];
-    for (i, &idx) in img.indices.iter().enumerate() {
-        let [r, g, b] = pal[idx as usize];
-        rgba[i * 4] = r;
-        rgba[i * 4 + 1] = g;
-        rgba[i * 4 + 2] = b;
-        rgba[i * 4 + 3] = 255;
+    for (pixel_index, &palette_index) in img.indices.iter().enumerate() {
+        let [red, green, blue] = pal[palette_index as usize];
+        rgba[pixel_index * 4] = red;
+        rgba[pixel_index * 4 + 1] = green;
+        rgba[pixel_index * 4 + 2] = blue;
+        rgba[pixel_index * 4 + 3] = 255;
     }
     rgba
 }
@@ -515,20 +522,20 @@ fn compose(
     palette: &[[u8; 3]],
 ) -> Option<Composed> {
     let mut placed: Vec<(i32, i32, [u8; 4])> = Vec::new();
-    for (i, f) in frames.iter().enumerate() {
-        if !take(i) {
+    for (frame_index, frame) in frames.iter().enumerate() {
+        if !take(frame_index) {
             continue;
         }
-        let Ok(raster) = blob.render(f) else {
+        let Ok(raster) = blob.render(frame) else {
             continue;
         };
-        let [ax, ay] = f.anchor.unwrap_or([0, 0]);
-        for y in 0..raster.height {
-            for x in 0..raster.width {
-                let p = y * raster.width + x;
-                if raster.mask[p] != 0 {
-                    let [r, g, b] = palette[raster.indices[p] as usize];
-                    placed.push((x as i32 - ax, y as i32 - ay, [r, g, b, 255]));
+        let [ax, ay] = frame.anchor.unwrap_or([0, 0]);
+        for row in 0..raster.height {
+            for column in 0..raster.width {
+                let pixel = row * raster.width + column;
+                if raster.mask[pixel] != 0 {
+                    let [r, g, b] = palette[raster.indices[pixel] as usize];
+                    placed.push((column as i32 - ax, row as i32 - ay, [r, g, b, 255]));
                 }
             }
         }
@@ -568,7 +575,7 @@ mod tests {
             std::fs::write(dir.join(name), b"").expect("a fixture file");
         }
         let names = |paths: &[PathBuf]| -> Vec<String> {
-            paths.iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect()
+            paths.iter().map(|path| path.file_name().unwrap().to_string_lossy().into_owned()).collect()
         };
         assert_eq!(
             names(&chain(&nowhere, &dir)),
@@ -600,9 +607,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("films")).expect("a fixture bundle");
         let manifest = |films: Vec<Film>| {
-            let mut m = ll_cook::manifest::Manifest::new("SCREENS");
-            m.films = films;
-            ron::ser::to_string_pretty(&m, ron::ser::PrettyConfig::default()).expect("a manifest")
+            let mut manifest = ll_cook::manifest::Manifest::new("SCREENS");
+            manifest.films = films;
+            ron::ser::to_string_pretty(&manifest, ron::ser::PrettyConfig::default()).expect("a manifest")
         };
         // The order the fixture writes is NOT the boot order: the
         // chain must follow the manifest, and the credits film must
@@ -617,22 +624,25 @@ mod tests {
             ]),
         )
         .expect("write the manifest");
-        for f in ["intro_p.is", "logo.is", "prawa.is"] {
-            std::fs::write(dir.join("films").join(f), b"").expect("a fixture film");
+        for film_name in ["intro_p.is", "logo.is", "prawa.is"] {
+            std::fs::write(dir.join("films").join(film_name), b"").expect("a fixture film");
         }
         let raw = std::env::temp_dir().join("leo-raw-boot-never-asked");
         let got = chain(&dir, &raw);
         assert_eq!(
-            got.iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect::<Vec<_>>(),
+            got.iter().map(|path| path.file_name().unwrap().to_string_lossy().into_owned()).collect::<Vec<_>>(),
             ["intro_p.is", "logo.is", "prawa.is"],
             "the manifest's order and role decide the chain, and the raw names are not asked"
         );
-        assert!(got.iter().all(|p| p.starts_with(&dir)), "the chain points inside the bundle");
+        assert!(got.iter().all(|path| path.starts_with(&dir)), "the chain points inside the bundle");
         // A listed film the bundle does not carry is passed over; the
         // launch still boots what IS there.
         std::fs::remove_file(dir.join("films/logo.is")).expect("drop one");
         assert_eq!(
-            chain(&dir, &raw).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect::<Vec<_>>(),
+            chain(&dir, &raw)
+                .iter()
+                .map(|path| path.file_name().unwrap().to_string_lossy().into_owned())
+                .collect::<Vec<_>>(),
             ["intro_p.is", "prawa.is"],
             "a film the bundle lost is skipped, as a missing boot screen always was"
         );
@@ -694,9 +704,9 @@ mod tests {
         let art = read_art_raw(path.parent().unwrap(), 3);
         let (_, w, h) = art.back.as_ref().expect("the island map reads");
         assert_eq!((*w, *h), (BACK_W, BACK_H), "the map is its authored size");
-        let at = |c: &Composed| (-c.anchor[0], -c.anchor[1]); // where a frame STANDS
-        for (j, word) in art.words.iter().enumerate() {
-            assert!(word.plain.is_some() && word.emphasis.is_some(), "{} carries its pair", CORNERS[j].word());
+        let at = |composed: &Composed| (-composed.anchor[0], -composed.anchor[1]); // where a frame STANDS
+        for (word_index, word) in art.words.iter().enumerate() {
+            assert!(word.plain.is_some() && word.emphasis.is_some(), "{} carries its pair", CORNERS[word_index].word());
         }
         // The four corners of the picture, in the CORNERS order — the
         // places the original's own anchors name, not this engine's.
@@ -722,14 +732,14 @@ mod tests {
         read_authored_at(&root, &mut art);
         assert_eq!(art.options_labels.len(), OPTION_ITEMS.len(), "one entry per option row");
         for (row, read) in art.options_labels.iter().enumerate() {
-            let want = AUTHORED_LABELS.iter().any(|(r, _, _)| *r == row);
+            let want = AUTHORED_LABELS.iter().any(|(label_row, _, _)| *label_row == row);
             assert_eq!(read.is_some(), want, "row {row} carries an authored label exactly when one is authored for it");
         }
         let Some((rgba, w, h)) = art.options_labels[ENGINE_ROW].as_ref() else {
             panic!("the engine's row has its authored label");
         };
         assert!(*w > *h * 6, "a WORD, wide lettering ({w}x{h})");
-        assert!(rgba.chunks(4).any(|p| p[3] > 200), "and it paints");
+        assert!(rgba.chunks(4).any(|pixel| pixel[3] > 200), "and it paints");
     }
 
     /// The OPCJE screen is the records' own form, not the engine's
@@ -749,8 +759,10 @@ mod tests {
     fn the_option_words_are_the_pairs_the_form_asks_for() {
         let Some(path) = container() else { return };
         let art = read_art_raw(path.parent().unwrap(), 3);
-        let stands = |c: &Composed| (-c.anchor[0], -c.anchor[1]);
-        let middle = |c: &Composed| (stands(c).0 + c.width as i32 / 2, stands(c).1 + c.height as i32 / 2);
+        let stands = |composed: &Composed| (-composed.anchor[0], -composed.anchor[1]);
+        let middle = |composed: &Composed| {
+            (stands(composed).0 + composed.width as i32 / 2, stands(composed).1 + composed.height as i32 / 2)
+        };
 
         // The form: one panel, its own title, labels and tracks.
         let form = art.form.as_ref().expect("the OPCJE form reads");
@@ -764,16 +776,16 @@ mod tests {
         // dots), so every label ends a hand's width before the value
         // column at frame x=158 (screen 197). The fifth row's authored
         // label obeys that same edge.
-        let green = |x: usize, y: usize| -> bool {
-            let p = (y * form.width + x) * 4;
-            let (r, g, b) = (form.rgba[p], form.rgba[p + 1], form.rgba[p + 2]);
-            g > 150 && r < 120 && b < 120
+        let green = |column: usize, row: usize| -> bool {
+            let pixel = (row * form.width + column) * 4;
+            let (red_value, green_value, blue_value) = (form.rgba[pixel], form.rgba[pixel + 1], form.rgba[pixel + 2]);
+            green_value > 150 && red_value < 120 && blue_value < 120
         };
         for band in [48usize..66, 70..86, 89..107, 111..128] {
-            let ink: Vec<usize> = (2..150).filter(|x| band.clone().any(|y| green(*x, y))).collect();
+            let ink: Vec<usize> = (2..150).filter(|column| band.clone().any(|row| green(*column, row))).collect();
             let last = *ink.last().unwrap_or_else(|| panic!("the form spells a label in rows {band:?}"));
             assert!((145..=148).contains(&last), "its label ink ends at frame 146-148, not {last}");
-            let tall = band.clone().filter(|y| green(last, *y)).count();
+            let tall = band.clone().filter(|row| green(last, *row)).count();
             assert!(tall <= 4, "and ends on a colon ({tall}px tall), as the record draws every label");
         }
         assert_eq!(OPTION_LABEL_EDGE[0], 39 + 148, "the edge the screen right-aligns its own label on is the form's");
@@ -803,26 +815,37 @@ mod tests {
         // Which word is which: the difficulty pair's first word is the
         // LONGER one ("trudny" over "łatwy"), the yes/no pair's first
         // the shorter ("nie" under "tak"). The widths are the records'.
-        let d = &art.values.difficulty;
-        let n = &art.values.yes_no;
-        let w = |c: &Option<WordArt>| c.as_ref().unwrap().plain.as_ref().unwrap().width;
-        assert!(w(&d.off) > w(&d.on), "the difficulty pair stands trudny first ({}, {})", w(&d.off), w(&d.on));
-        assert!(w(&n.off) < w(&n.on), "the yes/no pair stands nie first ({}, {})", w(&n.off), w(&n.on));
+        let difficulty = &art.values.difficulty;
+        let yes_no = &art.values.yes_no;
+        let word_width = |composed: &Option<WordArt>| composed.as_ref().unwrap().plain.as_ref().unwrap().width;
+        assert!(
+            word_width(&difficulty.off) > word_width(&difficulty.on),
+            "the difficulty pair stands trudny first ({}, {})",
+            word_width(&difficulty.off),
+            word_width(&difficulty.on)
+        );
+        assert!(
+            word_width(&yes_no.off) < word_width(&yes_no.on),
+            "the yes/no pair stands nie first ({}, {})",
+            word_width(&yes_no.off),
+            word_width(&yes_no.on)
+        );
 
         // Where they stand: the panel's value column, on the rows the
         // screen draws them on. One pair per kind, never per row — the
         // form reuses one column for every answer.
-        let col = |c: &Composed| (-c.anchor[0]) >= 150 && (-c.anchor[0]) + c.width as i32 <= 290;
-        let on_row = |c: &Composed, row: usize| (middle(c).1 - OPTION_ROWS[row][1]).abs() <= 1;
-        for pair in [&d.off, &d.on] {
-            let c = pair.as_ref().unwrap().plain.as_ref().unwrap();
-            assert!(col(c), "the difficulty pair stands in the form's value column");
-            assert!(on_row(c, 0), "on the difficulty row");
+        let col =
+            |composed: &Composed| (-composed.anchor[0]) >= 150 && (-composed.anchor[0]) + composed.width as i32 <= 290;
+        let on_row = |composed: &Composed, row: usize| (middle(composed).1 - OPTION_ROWS[row][1]).abs() <= 1;
+        for pair in [&difficulty.off, &difficulty.on] {
+            let composed = pair.as_ref().unwrap().plain.as_ref().unwrap();
+            assert!(col(composed), "the difficulty pair stands in the form's value column");
+            assert!(on_row(composed, 0), "on the difficulty row");
         }
-        for pair in [&n.off, &n.on] {
-            let c = pair.as_ref().unwrap().plain.as_ref().unwrap();
-            assert!(col(c), "the yes/no pair stands in the same column");
-            assert!(on_row(c, 3), "on the row the record was drawn for");
+        for pair in [&yes_no.off, &yes_no.on] {
+            let composed = pair.as_ref().unwrap().plain.as_ref().unwrap();
+            assert!(col(composed), "the yes/no pair stands in the same column");
+            assert!(on_row(composed, 3), "on the row the record was drawn for");
         }
         assert_eq!(value_pair(0), Some(ValueKind::Difficulty), "the form asks the difficulty pair for its first row");
         assert_eq!(value_pair(3), Some(ValueKind::YesNo), "and the yes/no pair for its fourth");
@@ -836,8 +859,8 @@ mod tests {
         // The two bottom words: their records' own places, which are the
         // places the screen stands them on.
         for (word, spot) in [(&art.ok, SCREEN_OK_ROW), (&art.cancel, SCREEN_CANCEL_ROW)] {
-            let c = word.plain.as_ref().expect("the block carries the screen's bottom words");
-            assert_eq!(middle(c), (spot[0], spot[1]), "{spot:?} is the middle the record stands its word at");
+            let composed = word.plain.as_ref().expect("the block carries the screen's bottom words");
+            assert_eq!(middle(composed), (spot[0], spot[1]), "{spot:?} is the middle the record stands its word at");
         }
 
         // The bars' knob. It is the one record of the block anchored
@@ -846,9 +869,9 @@ mod tests {
         // thing the game stands AT a spot (the filled edge of its
         // bar), not by a corner.
         for which in [&art.slider.plain, &art.slider.emphasis] {
-            let c = which.as_ref().expect("the block carries the bars' knob");
-            assert!(c.anchor[0] > 0 && c.anchor[1] > 0, "the knob is anchored inside itself");
-            let off = (c.anchor[0] * 2 - c.width as i32, c.anchor[1] * 2 - c.height as i32);
+            let composed = which.as_ref().expect("the block carries the bars' knob");
+            assert!(composed.anchor[0] > 0 && composed.anchor[1] > 0, "the knob is anchored inside itself");
+            let off = (composed.anchor[0] * 2 - composed.width as i32, composed.anchor[1] * 2 - composed.height as i32);
             assert!(off.0.abs() <= 3 && off.1.abs() <= 3, "and its anchor is its middle: {off:?} off");
         }
     }
@@ -867,11 +890,15 @@ mod tests {
     fn the_map_carries_every_chapter_chain_and_the_plate() {
         let Some(path) = container() else { return };
         let art = read_art_raw(path.parent().unwrap(), 3);
-        let at = |c: &Composed| (-c.anchor[0], -c.anchor[1]); // where a frame STANDS
+        let at = |composed: &Composed| (-composed.anchor[0], -composed.anchor[1]); // where a frame STANDS
         assert_eq!(art.arrows.len(), 11, "the map has every chapter the records carry");
-        for (i, chain) in art.arrows.iter().enumerate() {
-            let chain = chain.as_ref().unwrap_or_else(|| panic!("chapter {} reads", i + 1));
-            assert!(chain.pose.is_some() && chain.name.is_some(), "chapter {} carries its arrow and name", i + 1);
+        for (chain_index, chain) in art.arrows.iter().enumerate() {
+            let chain = chain.as_ref().unwrap_or_else(|| panic!("chapter {} reads", chain_index + 1));
+            assert!(
+                chain.pose.is_some() && chain.name.is_some(),
+                "chapter {} carries its arrow and name",
+                chain_index + 1
+            );
         }
         // The block carries the screens' plate too.
         let Some((_, ow, oh)) = art.options.as_ref() else { panic!("the OPTIONS.PCX plate reads") };
@@ -879,12 +906,15 @@ mod tests {
         // A whole chapter arrow, a START frame and a
         // WIDE name, all of them on the picture: the first chapter is
         // read through the same call a launch makes.
-        let one = art.arrows.first().and_then(|a| a.as_ref()).expect("the chapter reads");
+        let one = art.arrows.first().and_then(|chain| chain.as_ref()).expect("the chapter reads");
         for part in [&one.pose, &one.start, &one.name] {
-            let c = part.as_ref().expect("a frame of the chapter chain");
-            let (x, y) = at(c);
+            let composed = part.as_ref().expect("a frame of the chapter chain");
+            let (left, top) = at(composed);
             assert!(
-                x >= 0 && y >= 0 && x + c.width as i32 <= BACK_W as i32 && y + c.height as i32 <= BACK_H as i32,
+                left >= 0
+                    && top >= 0
+                    && left + composed.width as i32 <= BACK_W as i32
+                    && top + composed.height as i32 <= BACK_H as i32,
                 "the frame stands on the map"
             );
         }
@@ -900,18 +930,18 @@ mod tests {
         k: usize,
         greys: &[u8],
     ) -> (std::collections::HashSet<(i32, i32)>, usize, usize, std::collections::HashSet<u8>) {
-        let f = &blob.frames()[k];
-        let r = blob.render(f).expect("the frame renders");
-        let a = f.anchor.unwrap_or([0, 0]);
+        let frame = &blob.frames()[k];
+        let rendered = blob.render(frame).expect("the frame renders");
+        let anchor = frame.anchor.unwrap_or([0, 0]);
         let mut pts = std::collections::HashSet::new();
         let mut idx = std::collections::HashSet::new();
         let (mut all, mut grey) = (0usize, 0usize);
-        for y in 0..r.height as i32 {
-            for x in 0..r.width as i32 {
-                let p = (y as usize) * r.width + x as usize;
-                if r.mask[p] != 0 {
-                    pts.insert((x - a[0], y - a[1]));
-                    let ix = r.indices[p];
+        for row in 0..rendered.height as i32 {
+            for column in 0..rendered.width as i32 {
+                let pixel = (row as usize) * rendered.width + column as usize;
+                if rendered.mask[pixel] != 0 {
+                    pts.insert((column - anchor[0], row - anchor[1]));
+                    let ix = rendered.indices[pixel];
                     idx.insert(ix);
                     all += 1;
                     grey += usize::from(greys.contains(&ix));
@@ -935,21 +965,21 @@ mod tests {
     fn the_records_second_pose_is_a_repaint_not_a_move() {
         let Some(path) = container() else { return };
         let bytes = std::fs::read(&path).expect("the container is here");
-        let c = llrs::Container::parse(&bytes).expect("the container parses");
-        let recs = c.block(c.find("MENU").expect("the MENU block")).expect("the block reads");
+        let container = llrs::Container::parse(&bytes).expect("the container parses");
+        let recs = container.block(container.find("MENU").expect("the MENU block")).expect("the block reads");
         let greys = [87u8, 88, 89, 252];
-        for i in 0..11 {
-            let name = format!("LEVEL{:02}.SEQ", i + 1);
+        for frame_number in 0..11 {
+            let name = format!("LEVEL{:02}.SEQ", frame_number + 1);
             let rec = recs
                 .iter()
-                .find(|r| r.name.as_deref() == Some(name.as_str()))
+                .find(|record| record.name.as_deref() == Some(name.as_str()))
                 .unwrap_or_else(|| panic!("{name} is here"));
-            let blob = seq::SeqBlob::parse(c.payload(rec).expect("the payload")).expect("the chain parses");
+            let blob = seq::SeqBlob::parse(container.payload(rec).expect("the payload")).expect("the chain parses");
             let (p0, _a0, _g0, i0) = frame_paint(&blob, 0, &greys);
             let (p2, a2, g2, _i2) = frame_paint(&blob, 2, &greys);
             assert!(i0.is_disjoint(&greys.into()), "{name}: the standing arrow paints no grey");
             assert!(g2 * 10 >= a2 * 9, "{name}: the record's second pose is painted in greys");
-            if i < 4 {
+            if frame_number < 4 {
                 assert_eq!(p0, p2, "{name}: for the first chapters it does not even move — a repain alone");
             }
         }
@@ -964,7 +994,7 @@ mod tests {
         let nowhere = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../no-such-tree");
         let art = read_art(&nowhere, &nowhere, 3);
         assert_eq!(art.back, None, "no container, no map, no error");
-        assert!(art.words.iter().all(|w| *w == WordArt::default()));
+        assert!(art.words.iter().all(|word| *word == WordArt::default()));
         assert_eq!(art.arrows, vec![None; 3], "the layout still counts the levels");
     }
 
