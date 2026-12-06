@@ -126,9 +126,9 @@ impl Effect {
     /// is shorter on the RAN level, which no level says in data
     /// (`docs/roadmap/v0.1.md`: the closest the data comes is the
     /// boxes' own `div=`).
-    pub fn duration(self, t: &Tunables) -> Option<f32> {
+    pub fn duration(self, props: &Tunables) -> Option<f32> {
         match self {
-            Effect::Invisibility | Effect::Invincibility | Effect::InvertedControls => Some(t.effect_seconds),
+            Effect::Invisibility | Effect::Invincibility | Effect::InvertedControls => Some(props.effect_seconds),
             Effect::Health | Effect::ExtraLife => None,
         }
     }
@@ -146,8 +146,8 @@ impl Effect {
 
     /// Parse `--power` so a scenario names the effect it expects
     /// instead of waiting on the draw.
-    pub fn parse(s: &str) -> Result<Effect, String> {
-        match s.trim().to_ascii_lowercase().as_str() {
+    pub fn parse(text: &str) -> Result<Effect, String> {
+        match text.trim().to_ascii_lowercase().as_str() {
             "health" => Ok(Effect::Health),
             "life" => Ok(Effect::ExtraLife),
             "invisibility" | "invisible" => Ok(Effect::Invisibility),
@@ -155,7 +155,7 @@ impl Effect {
             "inverted" | "invert" | "controls" | "inversion" | "control inversion" | "control-inversion" => {
                 Ok(Effect::InvertedControls)
             }
-            _ => Err(format!("this level cannot give {s}")),
+            _ => Err(format!("this level cannot give {text}")),
         }
     }
 }
@@ -176,9 +176,9 @@ impl Powers {
     /// Raise an effect. A second box of the same kind starts that effect
     /// again rather than building it up, which is how the book describes
     /// a fresh one.
-    pub fn raise(&mut self, effect: Effect, t: &Tunables) {
-        self.on.retain(|(e, _)| *e != effect);
-        if let Some(secs) = effect.duration(t) {
+    pub fn raise(&mut self, effect: Effect, props: &Tunables) {
+        self.on.retain(|(held, _)| *held != effect);
+        if let Some(secs) = effect.duration(props) {
             self.on.push((effect, (secs / PHYS_DT).round() as i64));
         }
     }
@@ -190,18 +190,18 @@ impl Powers {
         for (_, left) in self.on.iter_mut() {
             *left -= 1;
         }
-        let gone: Vec<Effect> = self.on.iter().filter(|(_, left)| *left <= 0).map(|(e, _)| *e).collect();
+        let gone: Vec<Effect> = self.on.iter().filter(|(_, left)| *left <= 0).map(|(held, _)| *held).collect();
         self.on.retain(|(_, left)| *left > 0);
         gone
     }
 
     pub fn active(&self, effect: Effect) -> bool {
-        self.on.iter().any(|(e, _)| *e == effect)
+        self.on.iter().any(|(held, _)| *held == effect)
     }
 
     /// Steps left on an effect, for the log that reports it starting.
     pub fn steps_left(&self, effect: Effect) -> i64 {
-        self.on.iter().find(|(e, _)| *e == effect).map_or(0, |(_, left)| *left)
+        self.on.iter().find(|(held, _)| *held == effect).map_or(0, |(_, left)| *left)
     }
 
     /// Whether what an animal does to him reaches him now. Both of the
@@ -253,7 +253,7 @@ impl Draw {
     pub fn new(forced: Option<Effect>, seed: Option<u64>) -> Self {
         Self {
             state: seed.unwrap_or_else(|| {
-                SystemTime::now().duration_since(UNIX_EPOCH).map_or(0x2d65, |d| d.as_nanos() as u64)
+                SystemTime::now().duration_since(UNIX_EPOCH).map_or(0x2d65, |elapsed| elapsed.as_nanos() as u64)
             }),
             forced,
         }
@@ -272,13 +272,13 @@ impl Draw {
             return give(effect).then_some(effect);
         }
         let mut order: Vec<usize> = (0..pool.len()).collect();
-        for i in 1..order.len() {
-            let j = (self.next() as usize) % (i + 1);
-            order.swap(i, j);
+        for index in 1..order.len() {
+            let swap_with = (self.next() as usize) % (index + 1);
+            order.swap(index, swap_with);
         }
-        for i in order {
-            if give(pool[i]) {
-                return Some(pool[i]);
+        for pick in order {
+            if give(pool[pick]) {
+                return Some(pool[pick]);
             }
         }
         None
@@ -319,7 +319,7 @@ pub(crate) const MAX_LIVES: u32 = 9;
 /// book's "this effect is only accessible in KADMAR I". ZARIA.01 places
 /// no such prop, so its boxes change the lion and nothing else.
 pub(crate) fn power_effects(objects: &[PlacedObject]) -> Vec<Effect> {
-    let flights = objects.iter().any(|o| o.kind.eq_ignore_ascii_case("SMIGLO"));
+    let flights = objects.iter().any(|object| object.kind.eq_ignore_ascii_case("SMIGLO"));
     Effect::pool(flights)
 }
 
@@ -327,11 +327,11 @@ pub(crate) fn power_effects(objects: &[PlacedObject]) -> Vec<Effect> {
 /// already meet at full energy — the lion cannot take it now — which is
 /// what sends the draw on to the next effect rather than wasting the
 /// box.
-pub(crate) fn grant(effect: Effect, lion: &mut Lion, powers: &mut Powers, lives: &mut u32, t: &Tunables) -> bool {
+pub(crate) fn grant(effect: Effect, lion: &mut Lion, powers: &mut Powers, lives: &mut u32, props: &Tunables) -> bool {
     match effect {
         // "Health restoration (similarly to a balloon)": the level's own
         // balloon law, the same +32 and the same cap, on the same verb.
-        Effect::Health => lion.heal(t.balloon_energy),
+        Effect::Health => lion.heal(props.balloon_energy),
         // "Additional live": one more of the lives the interface counts,
         // which is what a spent energy takes away again — until the
         // counter is full. At nine it is the balloon's refusal, not a
@@ -349,7 +349,7 @@ pub(crate) fn grant(effect: Effect, lion: &mut Lion, powers: &mut Powers, lives:
         // number of steps his own world moves on (`Effect::duration`
         // says where that number comes from).
         Effect::Invisibility | Effect::Invincibility | Effect::InvertedControls => {
-            powers.raise(effect, t);
+            powers.raise(effect, props);
             true
         }
     }
@@ -371,11 +371,15 @@ pub(crate) fn steer_input(powers: &Powers, input: StepInput) -> StepInput {
 /// (`--under`): what an effect DOES has to be verifiable from one
 /// command like every other scenario here, and a box's draw is not a
 /// reproducible way to be handed one.
-pub(crate) fn start_powers(under: Option<Effect>, t: &Tunables) -> Powers {
+pub(crate) fn start_powers(under: Option<Effect>, props: &Tunables) -> Powers {
     let mut powers = Powers::default();
     if let Some(effect) = under {
-        powers.raise(effect, t);
-        log::info!("the lion starts the level under {} ({:.1} s)", effect.label(), effect.duration(t).unwrap_or(0.0));
+        powers.raise(effect, props);
+        log::info!(
+            "the lion starts the level under {} ({:.1} s)",
+            effect.label(),
+            effect.duration(props).unwrap_or(0.0)
+        );
     }
     powers
 }
@@ -403,17 +407,20 @@ mod tests {
     use std::path::Path;
     #[test]
     fn the_same_seed_draws_the_same_effects() {
-        let mut a = Draw::new(None, Some(7));
-        let mut b = Draw::new(None, Some(7));
+        let mut first_draw = Draw::new(None, Some(7));
+        let mut second_draw = Draw::new(None, Some(7));
         let pool = Effect::pool(false);
-        let mut took_a = Vec::new();
-        let mut took_b = Vec::new();
+        let mut first_taken = Vec::new();
+        let mut second_taken = Vec::new();
         for _ in 0..12 {
-            took_a.push(a.give(&pool, |_| true).unwrap());
-            took_b.push(b.give(&pool, |_| true).unwrap());
+            first_taken.push(first_draw.give(&pool, |_| true).unwrap());
+            second_taken.push(second_draw.give(&pool, |_| true).unwrap());
         }
-        assert_eq!(took_a, took_b, "the order comes from the seed");
-        assert!(took_a.windows(2).any(|w| w[0] != w[1]), "and it is a draw, not one effect every time: {took_a:?}");
+        assert_eq!(first_taken, second_taken, "the order comes from the seed");
+        assert!(
+            first_taken.windows(2).any(|pair| pair[0] != pair[1]),
+            "and it is a draw, not one effect every time: {first_taken:?}"
+        );
     }
 
     #[test]
@@ -422,7 +429,7 @@ mod tests {
         // hanging, the box still finds the effect the lion can take.
         let mut draw = Draw::new(None, Some(11));
         let pool = Effect::pool(false);
-        let got = draw.give(&pool, |e| e == Effect::ExtraLife);
+        let got = draw.give(&pool, |effect| effect == Effect::ExtraLife);
         assert_eq!(got, Some(Effect::ExtraLife), "it does not stop at a no");
         let none = draw.give(&pool, |_| false);
         assert_eq!(none, None, "and a box with nothing to give says so");
@@ -446,7 +453,7 @@ mod tests {
     #[test]
     fn inverted_controls_turn_his_steer_and_leave_him_on_the_same_clock() {
         let mut powers = Powers::default();
-        let keys = |p: &Powers| (p.steer(1), p.steer(-1), p.steer(0));
+        let keys = |powers: &Powers| (powers.steer(1), powers.steer(-1), powers.steer(0));
         assert_eq!(keys(&powers), (1, -1, 0), "as normal, a key says what it says");
         assert_eq!(
             Effect::InvertedControls.duration(&Tunables::default()),
@@ -474,7 +481,7 @@ mod tests {
     #[test]
     fn a_box_offers_only_the_effects_that_level_supports() {
         assert_eq!(
-            Effect::pool(false).iter().map(|e| e.label()).collect::<Vec<_>>(),
+            Effect::pool(false).iter().map(|effect| effect.label()).collect::<Vec<_>>(),
             vec!["health", "an extra life", "invisibility", "the predator's armor", "inverted controls"],
             "ZARIA.01 places no prop, so it offers no flight"
         );
@@ -568,14 +575,14 @@ mod tests {
     /// the same refusal at full energy.
     #[test]
     fn a_question_mark_box_hands_over_an_effect_and_never_a_fruit() {
-        let m = zaria();
+        let manifest = zaria();
         assert_eq!(
-            level_surprises(&m.objects, false).len(),
+            level_surprises(&manifest.objects, false).len(),
             2,
             "the level places its two boxes at (680,450) and (1720,250)"
         );
         assert_eq!(
-            power_effects(&m.objects).iter().map(|e| e.label()).collect::<Vec<_>>(),
+            power_effects(&manifest.objects).iter().map(|effect| effect.label()).collect::<Vec<_>>(),
             vec!["health", "an extra life", "invisibility", "the predator's armor", "inverted controls"],
             "no SMIGLO prop on this level, so no flight"
         );
@@ -714,13 +721,13 @@ mod tests {
     /// record that places the box at (680,450).
     #[test]
     fn the_two_boxes_carry_their_authored_powerup_records() {
-        let m = zaria();
-        let boxes = level_surprises(&m.objects, false);
+        let manifest = zaria();
+        let boxes = level_surprises(&manifest.objects, false);
         assert_eq!(boxes.len(), 2, "ZARIA.01 places two boxes");
         let authored: Vec<(i32, &str, i32, i32)> = boxes
             .iter()
-            .map(|b| {
-                let power = m.objects[b.src_index].power.as_ref().expect("the level wrote its boxes");
+            .map(|placed_box| {
+                let power = manifest.objects[placed_box.src_index].power.as_ref().expect("the level wrote its boxes");
                 (power.sample, power.effects.as_str(), power.count, power.div)
             })
             .collect();
@@ -730,25 +737,25 @@ mod tests {
             "one pick each, no divisor, and the letters the level chose"
         );
         assert_eq!(
-            level_surprises(&m.objects, false).iter().map(|b| b.charges).collect::<Vec<_>>(),
+            level_surprises(&manifest.objects, false).iter().map(|placed_box| placed_box.charges).collect::<Vec<_>>(),
             vec![1, 1],
             "and the game gives a box exactly the picks its record authored"
         );
         // The difficulty word doubles them — `0x3e657: mov ebx,[obj+0xf2];
         // add ebx,ebx` — which is the instruction book's second box.
         assert_eq!(
-            level_surprises(&m.objects, true).iter().map(|b| b.charges).collect::<Vec<_>>(),
+            level_surprises(&manifest.objects, true).iter().map(|placed_box| placed_box.charges).collect::<Vec<_>>(),
             vec![2, 2],
             "the word doubles every box, as the original's reader does"
         );
         // And the pop a pick costs the box is the level's own `time=`
         // word, written on the box's `A_WAIT` state.
-        for b in level_surprises(&m.objects, false) {
+        for placed_box in level_surprises(&manifest.objects, false) {
             assert!(
-                (box_pop_seconds(&m.objects, b.src_index) - 0.35).abs() < 1e-6,
+                (box_pop_seconds(&manifest.objects, placed_box.src_index) - 0.35).abs() < 1e-6,
                 "the box at ({:.0},{:.0}) pops for its own 350 ms",
-                b.centre,
-                b.foot_line
+                placed_box.centre,
+                placed_box.foot_line
             );
         }
     }
@@ -758,14 +765,21 @@ mod tests {
     /// level's roster supports and not off the letters.
     #[test]
     fn the_authored_letters_are_carried_and_not_yet_believed() {
-        let m = zaria();
-        let letters: Vec<&str> = level_surprises(&m.objects, false)
+        let manifest = zaria();
+        let letters: Vec<&str> = level_surprises(&manifest.objects, false)
             .iter()
-            .map(|b| m.objects[b.src_index].power.as_ref().expect("the level wrote its boxes").effects.as_str())
+            .map(|placed_box| {
+                manifest.objects[placed_box.src_index]
+                    .power
+                    .as_ref()
+                    .expect("the level wrote its boxes")
+                    .effects
+                    .as_str()
+            })
             .collect();
         assert_eq!(letters, vec!["CCA", "CAFG"], "what each box may pick, as the level wrote it");
         assert_eq!(
-            power_effects(&m.objects),
+            power_effects(&manifest.objects),
             Effect::pool(false),
             "and the pool a box here draws from is the book's list, which is \
              what this level's roster supports — those six letters are carried \
