@@ -25,7 +25,7 @@ crates/ll_cook/src/screens.rs	339	54	23
 crates/ll_cook/src/sha256.rs	127	36	4
 crates/ll_cook/src/unplaced.rs	239	60	13
 crates/ll_cook/tests/common/mod.rs	100	20	5
-crates/ll_cook/tests/cook_e2e.rs	1144	283	32
+crates/ll_cook/tests/cook_e2e.rs	1203	310	32
 crates/ll_cook/tests/digit_font_census.rs	85	47	6
 crates/ll_cook/tests/fixtures_are_slices.rs	92	42	6
 crates/ll_cook/tests/schema.rs	283	160	6

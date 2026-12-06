@@ -35,12 +35,12 @@ fn zaria() -> Option<&'static ll_cook::manifest::Manifest> {
     static CACHED: OnceLock<Option<ll_cook::manifest::Manifest>> = OnceLock::new();
     CACHED
         .get_or_init(|| {
-            let i = inputs()?;
+            let index = inputs()?;
             let out = std::env::temp_dir().join("leo-cook-test-e2e-manifest");
             ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
-                data: &i.data,
-                originals: &i.originals,
-                reference: &i.reference,
+                data: &index.data,
+                originals: &index.originals,
+                reference: &index.reference,
                 out: &out,
                 level: "ZARIA.01",
                 laws: &bake_laws(),
@@ -59,15 +59,15 @@ fn zaria() -> Option<&'static ll_cook::manifest::Manifest> {
 // setups would hide which count belongs to which pass.
 #[allow(clippy::too_many_lines)]
 fn cook_zaria01_end_to_end() {
-    let Some(i) = inputs() else {
+    let Some(index) = inputs() else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
     let out = std::env::temp_dir().join("leo-cook-test-e2e");
     let summary = ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
-        data: &i.data,
-        originals: &i.originals,
-        reference: &i.reference,
+        data: &index.data,
+        originals: &index.originals,
+        reference: &index.reference,
         out: &out,
         level: "ZARIA.01",
         laws: &bake_laws(),
@@ -81,35 +81,35 @@ fn cook_zaria01_end_to_end() {
 
     let dir = out.join("zaria-01");
     let text = std::fs::read_to_string(dir.join("manifest.ron")).unwrap();
-    let m: ll_cook::manifest::Manifest = ron::from_str(&text).unwrap();
-    assert_eq!(m.level.world_size.width, 2240);
-    assert_eq!(m.level.world_size.height, 700);
-    assert_eq!(m.level.spawn, ll_cook::manifest::PointI32 { left: 50, top: 640 });
+    let manifest: ll_cook::manifest::Manifest = ron::from_str(&text).unwrap();
+    assert_eq!(manifest.level.world_size.width, 2240);
+    assert_eq!(manifest.level.world_size.height, 700);
+    assert_eq!(manifest.level.spawn, ll_cook::manifest::PointI32 { left: 50, top: 640 });
 
     // The interface: ZARIA's `belka.des` belt, baked verbatim —
     // energy head + lives digits bottom-left, the framed item slot
     // bottom-right (bowl panel, count digits, tool icons).
     assert_eq!(summary.hud, 5, "the belt describes five interface parts");
-    for (sheet, x, y) in [
+    for (sheet, left, top) in [
         ("hud_energia", 3, 158),
         ("hud_cyfryd", 40, 173),
         ("hud_tools", 285, 165),
         ("hud_cyfry_m", 289, 168),
         ("hud_ikoko", 285, 165),
     ] {
-        let h = m.hud.iter().find(|h| h.sheet == sheet).expect("belt item cooked");
-        assert_eq!((h.left, h.top), (x, y), "belt position verbatim");
-        let s = m.sheets.iter().find(|s| s.name == sheet).expect("belt art baked");
-        assert!(!s.frames.is_empty());
-        assert!(dir.join(&s.png).exists(), "belt PNG on disk");
+        let item = manifest.hud.iter().find(|item| item.sheet == sheet).expect("belt item cooked");
+        assert_eq!((item.left, item.top), (left, top), "belt position verbatim");
+        let sheet_art = manifest.sheets.iter().find(|candidate| candidate.name == sheet).expect("belt art baked");
+        assert!(!sheet_art.frames.is_empty());
+        assert!(dir.join(&sheet_art.png).exists(), "belt PNG on disk");
     }
-    let face = m.sheets.iter().find(|s| s.name == "hud_energia").unwrap();
+    let face = manifest.sheets.iter().find(|sheet| sheet.name == "hud_energia").unwrap();
     assert_eq!(face.frames.len(), 10, "energy head: one frame per energy state");
-    let digits = m.sheets.iter().find(|s| s.name == "hud_cyfry_m").unwrap();
+    let digits = manifest.sheets.iter().find(|sheet| sheet.name == "hud_cyfry_m").unwrap();
     assert_eq!(digits.frames.len(), 10, "a digit frame per digit");
-    let tools = m.sheets.iter().find(|s| s.name == "hud_tools").unwrap();
+    let tools = manifest.sheets.iter().find(|sheet| sheet.name == "hud_tools").unwrap();
     assert_eq!(tools.frames.len(), 4, "framed icons for the tools");
-    let bowl = m.sheets.iter().find(|s| s.name == "hud_ikoko").unwrap();
+    let bowl = manifest.sheets.iter().find(|sheet| sheet.name == "hud_ikoko").unwrap();
     assert_eq!(bowl.frames.len(), 1, "the slot panel is a single picture");
 
     // GRABG group headers expand into their members — the level's
@@ -121,35 +121,42 @@ fn cook_zaria01_end_to_end() {
     // both — taking the script's leaf painted balloons over the
     // tools, the bug this pins).
     for (kind, x, y, sheet) in [("GRABOBJ", 190, 210, "grabobj_kijek"), ("GRABOBJ", 2113, 350, "grabobj_kilof")] {
-        let o = m
+        let object = manifest
             .objects
             .iter()
-            .find(|o| o.kind == kind && o.pos.left == x && o.pos.top == y)
+            .find(|object| object.kind == kind && object.pos.left == x && object.pos.top == y)
             .expect("group member placed at the authored spot");
-        assert_eq!(o.anims[0].sheet, sheet);
+        assert_eq!(object.anims[0].sheet, sheet);
         // The whole set shares its header, so the game can remove it
         // as one (tool collected → its sparkles go too).
-        let members =
-            m.objects.iter().filter(|o| o.group == Some(ll_cook::manifest::PointI32 { left: x, top: y })).count();
+        let members = manifest
+            .objects
+            .iter()
+            .filter(|object| object.group == Some(ll_cook::manifest::PointI32 { left: x, top: y }))
+            .count();
         assert_eq!(members, 3, "tool + two sparkles per group");
     }
-    let sparkles: Vec<&ll_cook::manifest::PlacedObject> = m.objects.iter().filter(|o| o.kind == "GWIAZDKI").collect();
+    let sparkles: Vec<&ll_cook::manifest::PlacedObject> =
+        manifest.objects.iter().filter(|object| object.kind == "GWIAZDKI").collect();
     assert_eq!(sparkles.len(), 4, "two sparkles per group");
-    assert!(sparkles.iter().all(|o| o.anims[0].sheet == "gwiazdki_zaria"), "class leaf wins over script leaf");
+    assert!(
+        sparkles.iter().all(|object| object.anims[0].sheet == "gwiazdki_zaria"),
+        "class leaf wins over script leaf"
+    );
 
     // Layer PNGs exist and match the geometry in the manifest. The same
     // check on sheets pins the class of bug where two leaves share a
     // stem (LICHA/SEP `move`) and the second bake overwrites the first
     // PNG while both frames still reference it.
-    for layer in &m.layers {
+    for layer in &manifest.layers {
         let img =
             image::ImageReader::open(dir.join(&layer.png)).unwrap().with_guessed_format().unwrap().decode().unwrap();
         assert_eq!((img.width(), img.height()), (layer.size.width, layer.size.height), "{}", layer.name);
     }
     let mut sheet_files = 0;
-    for sheet in &m.sheets {
+    for sheet in &manifest.sheets {
         let img = image::ImageReader::open(dir.join(&sheet.png))
-            .unwrap_or_else(|e| panic!("{}: {}", sheet.png, e))
+            .unwrap_or_else(|cause| panic!("{}: {}", sheet.png, cause))
             .with_guessed_format()
             .unwrap()
             .decode()
@@ -157,17 +164,18 @@ fn cook_zaria01_end_to_end() {
         assert_eq!((img.width(), img.height()), (sheet.size.width, sheet.size.height), "{}", sheet.name);
         sheet_files += 1;
     }
-    let uniq: std::collections::HashSet<&str> = m.sheets.iter().map(|s| s.png.as_str()).collect();
+    let uniq: std::collections::HashSet<&str> = manifest.sheets.iter().map(|sheet| sheet.png.as_str()).collect();
     assert_eq!(uniq.len(), sheet_files, "sheet PNG paths must be unique per sheet");
-    assert!(m.layers.iter().any(|l| l.name == "plan1" && l.size.width == 2240));
+    assert!(manifest.layers.iter().any(|layer| layer.name == "plan1" && layer.size.width == 2240));
 
     // The backdrop's parallax is the level's own: LEVELDES says
     // `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and `speed=39,40;85,66;100,100`,
     // so each plan must carry its percent — including the different
     // vertical one, which is what lets the background drift in all four
     // directions instead of only sideways.
-    let scroll =
-        |name: &str| m.layers.iter().find(|l| l.name == name).unwrap_or_else(|| panic!("{} cooked", name)).scroll;
+    let scroll = |name: &str| {
+        manifest.layers.iter().find(|layer| layer.name == name).unwrap_or_else(|| panic!("{} cooked", name)).scroll
+    };
     assert_eq!(scroll("plan3"), [39, 40], "the far plan crawls");
     assert_eq!(scroll("plan2"), [85, 66], "the mid plan drifts");
     assert_eq!(scroll("plan1"), [100, 100], "the main backdrop is pinned to the world");
@@ -175,13 +183,16 @@ fn cook_zaria01_end_to_end() {
     // The walk sheet carries every frame with its anchor: source x kept,
     // y normalized to the foot line (art is packed to the bottom minus
     // 2px of padding, so foot line = h - 1).
-    let walk = m.sheets.iter().find(|s| s.name == "walk").expect("walk sheet cooked");
+    let walk = manifest.sheets.iter().find(|sheet| sheet.name == "walk").expect("walk sheet cooked");
     assert_eq!(walk.frames.len(), 12);
-    assert!(walk.frames.iter().all(|f| f.anchor.left > 0 && f.anchor.left < f.width as i32));
-    assert!(walk.frames.iter().all(|f| f.anchor.top == f.height as i32 - 1), "anchors must land on the art foot line");
-    let walk_state = m.animations.iter().find(|a| a.state == "A_WALK").expect("A_WALK timeline");
+    assert!(walk.frames.iter().all(|frame| frame.anchor.left > 0 && frame.anchor.left < frame.width as i32));
+    assert!(
+        walk.frames.iter().all(|frame| frame.anchor.top == frame.height as i32 - 1),
+        "anchors must land on the art foot line"
+    );
+    let walk_state = manifest.animations.iter().find(|anim| anim.state == "A_WALK").expect("A_WALK timeline");
     assert!(!walk_state.timeline.is_empty());
-    assert!(walk_state.timeline.iter().all(|(i, _)| *i < walk.frames.len()));
+    assert!(walk_state.timeline.iter().all(|(index, _)| *index < walk.frames.len()));
 
     // Placed objects resolve the DOCUMENT-FIRST art state of the object's
     // script (the rest pose): the spawn worms run A_RUN/`move`, never the
@@ -189,14 +200,14 @@ fn cook_zaria01_end_to_end() {
     // SOURCE anchor (a body mid-point ~31), which puts feet on the
     // terrain — the normalized foot anchor is for physics actors only.
     let worms: Vec<&ll_cook::manifest::PlacedObject> =
-        m.objects.iter().filter(|o| o.kind == "LICHA" && o.pos.top == 650).collect();
-    assert!(worms.iter().any(|o| o.pos.left == 120) && worms.iter().any(|o| o.pos.left == 250));
+        manifest.objects.iter().filter(|object| object.kind == "LICHA" && object.pos.top == 650).collect();
+    assert!(worms.iter().any(|object| object.pos.left == 120) && worms.iter().any(|object| object.pos.left == 250));
     let worm = &worms[0];
     // All art states of the worm script are baked, rest state first:
     // A_RUN/`licha_move` (its walk cycle), plus A_ATAK for combat.
     assert_eq!(worm.anims[0].state, "A_RUN");
     assert_eq!(worm.anims[0].sheet, "licha_move");
-    assert!(worm.anims.iter().any(|a| a.state == "A_ATAK" && a.sheet == "licha_attack"));
+    assert!(worm.anims.iter().any(|anim| anim.state == "A_ATAK" && anim.sheet == "licha_attack"));
     assert!(worm.anims[0].timeline.len() >= 9); // the authored 9-step run cycle
     assert!(worm.anims[0].timeline.iter().all(|(_, _, mirrored)| *mirrored)); // all "-n" lines
     // BY_X walk states are DISTANCE-fed in the original (measured
@@ -205,8 +216,8 @@ fn cook_zaria01_end_to_end() {
     // keeps playback pacing sane at runtime.
     assert!(worm.anims[0].by_x, "A_RUN is authored control=BY_X");
     assert_eq!(worm.anims[0].timeline[0].1, 4); // 4 px per frame, not 4 ms
-    assert!(!worm.anims.iter().any(|a| a.state == "A_ATAK" && a.by_x));
-    assert!(worm.anims.iter().any(|a| a.state == "A_ATAK" && a.timeline[0].1 == 400));
+    assert!(!worm.anims.iter().any(|anim| anim.state == "A_ATAK" && anim.by_x));
+    assert!(worm.anims.iter().any(|anim| anim.state == "A_ATAK" && anim.timeline[0].1 == 400));
     // Authored behaviour data carried verbatim.
     assert_eq!(worm.bounds, Some([100, 180]));
     assert_eq!(worm.scope, vec![20]);
@@ -215,7 +226,8 @@ fn cook_zaria01_end_to_end() {
     assert_eq!(phys.accel[0], 100.0);
     assert_eq!(phys.cap[0], 40.0);
     assert_eq!(phys.gravity[1], 100.0);
-    let move_sheet = m.sheets.iter().find(|s| s.name == "licha_move").expect("LICHA leaf move sheet cooked");
+    let move_sheet =
+        manifest.sheets.iter().find(|sheet| sheet.name == "licha_move").expect("LICHA leaf move sheet cooked");
     let anchor = move_sheet.frames[worm.anims[0].frame as usize].source_anchor;
     // A real per-frame body anchor near its own centre — crucially the
     // LICHA leaf's art, not SEP's (the flat-scan bug).
@@ -223,7 +235,7 @@ fn cook_zaria01_end_to_end() {
         anchor.top > 0 && anchor.top < move_sheet.frames[worm.anims[0].frame as usize].height as i32,
         "bad anchor {anchor:?}"
     );
-    assert!(m.objects.iter().any(|o| o.kind == "PICT" && o.anims[0].timeline.is_empty()));
+    assert!(manifest.objects.iter().any(|object| object.kind == "PICT" && object.anims[0].timeline.is_empty()));
 
     // Whether an object is a BODY at all is authored per state too, and
     // the word has to survive the cook for the game to follow it: the
@@ -233,66 +245,68 @@ fn cook_zaria01_end_to_end() {
     // bite and hurt states (not their `A_DEAD`), the fish writes no
     // such word anywhere.
     let words = |kind: &str| -> Vec<(&str, Option<&str>)> {
-        m.objects
+        manifest
+            .objects
             .iter()
-            .find(|o| o.kind == kind)
+            .find(|object| object.kind == kind)
             .unwrap_or_else(|| panic!("{kind} placed"))
             .anims
             .iter()
-            .map(|a| (a.state.as_str(), a.solid.as_deref()))
+            .map(|anim| (anim.state.as_str(), anim.solid.as_deref()))
             .collect()
     };
     let stone = words("KAMIEN");
     assert_eq!(
-        stone.iter().find(|(s, _)| *s == "A_STAND").expect("the stone's A_STAND").1,
+        stone.iter().find(|(sheet, _)| *sheet == "A_STAND").expect("the stone's A_STAND").1,
         Some("SOLID"),
         "the stone is a body while it is seated"
     );
-    assert!(stone.iter().filter(|(s, _)| *s != "A_STAND").all(|(_, w)| w.is_none()));
+    assert!(stone.iter().filter(|(sheet, _)| *sheet != "A_STAND").all(|(_, words_by_state)| words_by_state.is_none()));
     for kind in ["PAJAK", "NOSOROG", "LICHA"] {
-        let w = words(kind);
-        assert!(w.iter().any(|(s, word)| *s == "A_RUN" && *word == Some("SEMI_SOLID")));
-        assert!(w.iter().any(|(s, word)| *s == "A_DEAD" && word.is_none()), "{kind} A_DEAD");
+        let words_by_state = words(kind);
+        assert!(words_by_state.iter().any(|(sheet, word)| *sheet == "A_RUN" && *word == Some("SEMI_SOLID")));
+        assert!(words_by_state.iter().any(|(sheet, word)| *sheet == "A_DEAD" && word.is_none()), "{kind} A_DEAD");
     }
-    assert!(words("RYBA").iter().all(|(_, w)| w.is_none()), "the fish is never a body");
+    assert!(words("RYBA").iter().all(|(_, words_by_state)| words_by_state.is_none()), "the fish is never a body");
 
     // Gadget machines come through authored, not invented: the ladder
     // (DRABINKA) and ropes (LINA) hold their stowed frame on
     // `WAIT K_GEN1`, transition to A_DROP on contact, and park in
     // A_DOWN (`WAIT K_NEVER`) once extended; the catapult and palms
     // gate their one-shot the same way but carry no transitions.
-    let ladder = m.objects.iter().find(|o| o.kind == "DRABINKA").expect("ladder placed");
+    let ladder = manifest.objects.iter().find(|object| object.kind == "DRABINKA").expect("ladder placed");
     assert_eq!(ladder.pos, ll_cook::manifest::PointI32 { left: 180, top: 510 });
     assert_eq!(ladder.anims[0].state, "A_UP");
     assert_eq!(ladder.anims[0].gate.as_deref(), Some("K_GEN1"));
     assert!(ladder.anims[0].timeline.len() == 1); // stowed frame, duration 0
-    assert!(ladder.anims.iter().any(|a| a.state == "A_DROP"
-        && a.transitions.iter().any(|(t, c)| t == "A_DOWN" && c == "AC_BREAK_NEXT")
-        && a.timeline.len() >= 9)); // the authored unroll frames
-    assert!(ladder.anims.iter().any(|a| a.state == "A_DOWN" && a.gate.as_deref() == Some("K_NEVER")));
-    let cat = m.objects.iter().find(|o| o.kind == "KATAPULT").expect("catapult placed");
+    assert!(ladder.anims.iter().any(|anim| anim.state == "A_DROP"
+        && anim.transitions.iter().any(|(target, condition)| target == "A_DOWN" && condition == "AC_BREAK_NEXT")
+        && anim.timeline.len() >= 9)); // the authored unroll frames
+    assert!(ladder.anims.iter().any(|anim| anim.state == "A_DOWN" && anim.gate.as_deref() == Some("K_NEVER")));
+    let cat = manifest.objects.iter().find(|object| object.kind == "KATAPULT").expect("catapult placed");
     assert_eq!(cat.anims[0].gate.as_deref(), Some("K_GEN1"));
     assert!(cat.anims[0].transitions.is_empty()); // the one-shot re-holds
     assert!(cat.anims[0].timeline.len() >= 10);
-    assert!(m.objects.iter().any(|o| o.kind == "PALMA" && o.anims[0].gate.is_some()));
+    assert!(manifest.objects.iter().any(|object| object.kind == "PALMA" && object.anims[0].gate.is_some()));
     // The authored crown platforms (the `1 x,y;x,y` line under each
     // placement, resolved to world) — the geometry the lion stands
     // on and climbs to, mirrored variants included.
-    let crown = |x: i32, y: i32| -> Vec<(i32, i32)> {
-        m.objects
+    let crown = |across: i32, line: i32| -> Vec<(i32, i32)> {
+        manifest
+            .objects
             .iter()
-            .find(|o| o.kind == "PALMA" && o.pos.left == x && o.pos.top == y)
-            .map(|o| o.collision.iter().map(|p| (p.left, p.top)).collect())
+            .find(|object| object.kind == "PALMA" && object.pos.left == across && object.pos.top == line)
+            .map(|object| object.collision.iter().map(|point| (point.left, point.top)).collect())
             .unwrap_or_default()
     };
     assert_eq!(crown(820, 435), vec![(838, 475), (900, 475)]);
     assert_eq!(crown(965, 335), vec![(885, 380), (947, 380)]);
     assert_eq!(crown(1010, 275), vec![(930, 320), (992, 320)]);
-    let cat_line: Vec<(i32, i32)> = m
+    let cat_line: Vec<(i32, i32)> = manifest
         .objects
         .iter()
-        .find(|o| o.kind == "KATAPULT")
-        .map(|o| o.collision.iter().map(|p| (p.left, p.top)).collect())
+        .find(|object| object.kind == "KATAPULT")
+        .map(|object| object.collision.iter().map(|point| (point.left, point.top)).collect())
         .unwrap_or_default();
     assert_eq!(cat_line, vec![(307, 633), (340, 633)]);
 
@@ -301,13 +315,13 @@ fn cook_zaria01_end_to_end() {
     // the baked surface ring (`water_line`) the game pins to the pond —
     // the ring row sits near the frame bottom on ringed frames; the
     // fish-only mid-loop frames carry no ring (None).
-    let fish = m.objects.iter().find(|o| o.kind == "RYBA").expect("fish placed");
+    let fish = manifest.objects.iter().find(|object| object.kind == "RYBA").expect("fish placed");
     assert!(fish.bounds.is_none()); // the pond owns them, no authored patrol
     let phys = fish.physics.expect("fish physics from the DANGER state");
     assert_eq!(phys.cap[0], 100.0);
     assert_eq!(phys.gravity[1], 0.0);
-    let fish_sheet = m.sheets.iter().find(|s| s.name == fish.anims[0].sheet).expect("fish sheet cooked");
-    let rings: Vec<Option<i32>> = fish_sheet.frames.iter().map(|f| f.water_line).collect();
+    let fish_sheet = manifest.sheets.iter().find(|sheet| sheet.name == fish.anims[0].sheet).expect("fish sheet cooked");
+    let rings: Vec<Option<i32>> = fish_sheet.frames.iter().map(|frame| frame.water_line).collect();
     assert_eq!(rings[0], Some(9), "rest-frame ring");
     assert_eq!(rings[5], Some(85), "leap-apex frame: ring far below the fish");
     assert!(rings[7..15].iter().all(Option::is_none), "mid-loop frames carry no ring");
@@ -319,7 +333,7 @@ fn cook_zaria01_end_to_end() {
     // condition (`A_WPAD(1)=AC_ONAIR,AC_DRECT`), so the box has to
     // survive the cook for the dive to be the level's, not ours.
     assert_eq!(
-        m.regions.iter().map(|r| (r.kind.as_str(), r.rect)).collect::<Vec<_>>(),
+        manifest.regions.iter().map(|region| (region.kind.as_str(), region.rect)).collect::<Vec<_>>(),
         vec![("DRECT", [988, 645, 1340, 750]), ("RECT", [1820, 380, 1970, 410]), ("KILOF_PL", [1760, 590, 1832, 620]),],
         "every region line, verbatim"
     );
@@ -327,11 +341,11 @@ fn cook_zaria01_end_to_end() {
     // the state declares no gravity (`G=0,0`) — the body holds, only
     // the art runs. A_WYJSCIE is the way out, and its commands say
     // where and which way: `pos 1020,692`, `ldir`.
-    let dive = m.animations.iter().find(|a| a.state == "A_WPAD").expect("A_WPAD timeline");
+    let dive = manifest.animations.iter().find(|anim| anim.state == "A_WPAD").expect("A_WPAD timeline");
     assert_eq!(dive.sheet, "wet");
     assert_eq!(dive.timeline.len(), 10);
     assert!(dive.timeline.iter().all(|(_, d)| *d == 200));
-    let out = m.animations.iter().find(|a| a.state == "A_WYJSCIE").expect("A_WYJSCIE timeline");
+    let out = manifest.animations.iter().find(|anim| anim.state == "A_WYJSCIE").expect("A_WYJSCIE timeline");
     assert_eq!(out.sheet, "dry");
     assert_eq!(
         out.commands,
@@ -340,13 +354,17 @@ fn cook_zaria01_end_to_end() {
     );
     // No other lion state writes a command, which is why the engine
     // can treat `pos` as this one state's authored teleport.
-    assert_eq!(m.animations.iter().filter(|a| !a.commands.is_empty()).count(), 1, "only A_WYJSCIE commands the body");
+    assert_eq!(
+        manifest.animations.iter().filter(|anim| !anim.commands.is_empty()).count(),
+        1,
+        "only A_WYJSCIE commands the body"
+    );
     // Motion a row of art commands the body is a different thing again,
     // and the pickaxe climb is the one that needs it: `A_KILOF` draws the
     // `use` sheet and writes `m 9,-40` on two of its rows — an arm's
     // length up the rock per pass. `A_SCIAG` (the rope slide) writes
     // `m 0,1`; nothing else in the level does.
-    let climb = m.animations.iter().find(|a| a.state == "A_KILOF").expect("A_KILOF timeline");
+    let climb = manifest.animations.iter().find(|anim| anim.state == "A_KILOF").expect("A_KILOF timeline");
     assert_eq!(climb.sheet, "use");
     assert_eq!(climb.moves, [(10, 9, -40), (12, 9, -40)], "the authored climb rows");
     assert_eq!(climb.loops, [(11, 2)], "the row its own cycle jumps back to");
@@ -354,12 +372,15 @@ fn cook_zaria01_end_to_end() {
     // fight state the lion owns arms one; the rows between ATC_ON and
     // ATC_OFF are where the machete or the swatter is actually out.
     for state in ["A_FIGHT", "A_FIGHT_DOWN", "A_FIGHT_UP", "A_FG_PACKA", "A_FG_PACKA_DN", "A_FG_PACKA_UP"] {
-        let f = m.animations.iter().find(|a| a.state == state).expect("fight state timeline");
-        assert!(!f.atc.is_empty(), "{state} arms its authored attack window");
-        assert!(f.atc.iter().all(|(a, b)| a <= b && *b < f.timeline.len()), "{state} windows stay inside its own rows");
+        let frame = manifest.animations.iter().find(|anim| anim.state == state).expect("fight state timeline");
+        assert!(!frame.atc.is_empty(), "{state} arms its authored attack window");
+        assert!(
+            frame.atc.iter().all(|(anim, b)| anim <= b && *b < frame.timeline.len()),
+            "{state} windows stay inside its own rows"
+        );
     }
     assert_eq!(
-        m.animations.iter().filter(|a| !a.moves.is_empty()).count(),
+        manifest.animations.iter().filter(|anim| !anim.moves.is_empty()).count(),
         2,
         "A_KILOF and A_SCIAG are the only states that move themselves"
     );
@@ -370,13 +391,15 @@ fn cook_zaria01_end_to_end() {
     // placement indexes into. This is the map the reference project
     // recorded as absent from the shipped data — it is not absent.
     assert_eq!(summary.sounds, 27, "ZARIA.01 names 27 sounds");
-    assert_eq!(m.sounds.len(), 27);
+    assert_eq!(manifest.sounds.len(), 27);
     assert_eq!(
-        m.sounds.iter().map(|s| s.index).collect::<Vec<_>>(),
+        manifest.sounds.iter().map(|sheet| sheet.index).collect::<Vec<_>>(),
         (0..27).collect::<Vec<_>>(),
         "row order IS the index: nothing re-sorts it"
     );
-    let at = |i: u32| m.sounds.iter().find(|s| s.index == i).unwrap_or_else(|| panic!("no sample {i}"));
+    let at = |index: u32| {
+        manifest.sounds.iter().find(|sound| sound.index == index).unwrap_or_else(|| panic!("no sample {index}"))
+    };
     // The indexes the level's OWN placements ask for. Every one of them
     // is a file named for the thing that makes the sound: the two tool
     // groups author it on their member lines (`leaf GRABG → KIJ.GRP`,
@@ -387,10 +410,14 @@ fn cook_zaria01_end_to_end() {
     assert_eq!(at(10).name, "przedm.wav", "the level's word for picking a thing up");
     assert_eq!(at(18).name, "korona.wav", "the crown's sound, by the level's index");
     assert_eq!(at(19).name, "surprise.wav", "the question-mark box's sound");
-    let mut asked: Vec<(String, (i32, i32), u32, &str)> = m
+    let mut asked: Vec<(String, (i32, i32), u32, &str)> = manifest
         .objects
         .iter()
-        .filter_map(|o| o.sound.map(|s| (o.kind.clone(), (o.pos.left, o.pos.top), s, at(s).name.as_str())))
+        .filter_map(|object| {
+            object
+                .sound
+                .map(|sheet| (object.kind.clone(), (object.pos.left, object.pos.top), sheet, at(sheet).name.as_str()))
+        })
         .collect();
     asked.sort();
     assert_eq!(
@@ -420,7 +447,7 @@ fn cook_zaria01_end_to_end() {
         "balon.wav",
         "wodospad.wav",
     ] {
-        assert!(m.sounds.iter().any(|s| s.name == name), "{name} is the level's own");
+        assert!(manifest.sounds.iter().any(|sound| sound.name == name), "{name} is the level's own");
     }
     // The second number on the row is the rate to play AT, and it is not
     // the file's recorded rate — 26 rows ask 16 400 Hz, the lion-in-water
@@ -429,31 +456,31 @@ fn cook_zaria01_end_to_end() {
     assert_eq!(at(25).name, "lewzwody.wav");
     assert_eq!(at(25).play_rate, 13_400, "the one rate the level changes");
     assert_ne!(at(25).format.rate, 13_400, "the file's own rate is not the asked one");
-    for s in &m.sounds {
-        assert_eq!(s.format.channels, 1, "{} is mono", s.name);
-        assert!([8, 16].contains(&s.format.bits), "{}: {} bit", s.name, s.format.bits);
-        assert!(s.frames > 0 && (s.frames as u64) < 1 << 20, "{}: {} frames", s.name, s.frames);
-        let secs = s.duration_s;
-        assert!((0.01..3.0).contains(&secs), "{}: {secs} s is not a game sound", s.name);
+    for sound in &manifest.sounds {
+        assert_eq!(sound.format.channels, 1, "{} is mono", sound.name);
+        assert!([8, 16].contains(&sound.format.bits), "{}: {} bit", sound.name, sound.format.bits);
+        assert!(sound.frames > 0 && (sound.frames as u64) < 1 << 20, "{}: {} frames", sound.name, sound.frames);
+        let secs = sound.duration_s;
+        assert!((0.01..3.0).contains(&secs), "{}: {secs} s is not a game sound", sound.name);
         // The bytes are on disk, verbatim, and re-read as the same sound
         // the manifest describes (they are NOT re-encoded).
-        let bytes = std::fs::read(dir.join(&s.file)).unwrap_or_else(|e| panic!("{}: {e}", s.file));
-        let wave = ll_format::wav::Wave::parse(&bytes).unwrap_or_else(|e| panic!("{}: {e}", s.name));
-        assert_eq!(wave.frames(), s.frames as usize, "{} frame count", s.name);
-        assert_eq!(wave.format.rate, s.format.rate, "{} rate", s.name);
-        assert_eq!(wave.format.bits, s.format.bits, "{} width", s.name);
-        assert!(wave.to_f32_samples().is_some(), "{} decodes for the mixer", s.name);
+        let bytes = std::fs::read(dir.join(&sound.file)).unwrap_or_else(|cause| panic!("{}: {cause}", sound.file));
+        let wave = ll_format::wav::Wave::parse(&bytes).unwrap_or_else(|cause| panic!("{}: {cause}", sound.name));
+        assert_eq!(wave.frames(), sound.frames as usize, "{} frame count", sound.name);
+        assert_eq!(wave.format.rate, sound.format.rate, "{} rate", sound.name);
+        assert_eq!(wave.format.bits, sound.format.bits, "{} width", sound.name);
+        assert!(wave.to_f32_samples().is_some(), "{} decodes for the mixer", sound.name);
     }
     // The music is the track the descriptor names, and its bytes are in
     // the bundle VERBATIM like every sound's — a `.MOD` is a program,
     // and the game's module player (`ll_format::modmusic`) runs it.
-    let music = m.music.as_ref().expect("the level names its own track");
+    let music = manifest.music.as_ref().expect("the level names its own track");
     assert_eq!(music.name, "zaria.mod");
     assert_eq!(music.file, "music/zaria.mod");
     let bytes = std::fs::read(dir.join(&music.file)).expect("the module is baked");
     let parsed = ll_format::modmusic::Module::parse(&bytes).expect("the baked module parses");
     assert_eq!((parsed.channels, parsed.positions.len(), parsed.patterns), (4, 43, 25));
-    assert!(!m.sounds.iter().any(|s| s.name.ends_with(".mod")), "no .MOD is cooked as a sound effect");
+    assert!(!manifest.sounds.iter().any(|sheet| sheet.name.ends_with(".mod")), "no .MOD is cooked as a sound effect");
 }
 
 /// What the level says its sounds are FOR. A script state's header names
@@ -466,12 +493,12 @@ fn cook_zaria01_end_to_end() {
 /// this level's 27 rows could not be heard at all before it was carried.
 #[test]
 fn every_state_that_makes_a_says_which_row_and_when() {
-    let Some(m) = zaria() else {
+    let Some(manifest) = zaria() else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
     let lion = |state: &str| -> Option<(u32, Vec<usize>)> {
-        m.animations.iter().find(|a| a.state == state).and_then(|a| a.sound.clone())
+        manifest.animations.iter().find(|anim| anim.state == state).and_then(|anim| anim.sound.clone())
     };
     for (state, row, asks) in [
         // The lion's own verbs: the machete twice because the state
@@ -493,11 +520,12 @@ fn every_state_that_makes_a_says_which_row_and_when() {
     assert_eq!(lion("A_PRE_JUMP"), Some((1, vec![])), "the crouch names the jump's own sound and writes no row for it");
 
     let placed = |kind: &str, state: &str| -> Option<(u32, Vec<usize>)> {
-        m.objects
+        manifest
+            .objects
             .iter()
-            .find(|o| o.kind == kind)
-            .and_then(|o| o.anims.iter().find(|a| a.state == state))
-            .and_then(|a| a.sound.clone())
+            .find(|object| object.kind == kind)
+            .and_then(|object| object.anims.iter().find(|anim| anim.state == state))
+            .and_then(|anim| anim.sound.clone())
     };
     for (kind, state, row, asks) in [
         // The louse: its bite, and the SAME row for being hit and for
@@ -523,22 +551,29 @@ fn every_state_that_makes_a_says_which_row_and_when() {
     ] {
         assert_eq!(placed(kind, state), Some((row, asks)), "{kind}'s {state} asks for row {row}");
     }
-    let sep = m.objects.iter().find(|o| o.kind == "SEP").expect("the level places a vulture");
+    let sep = manifest.objects.iter().find(|object| object.kind == "SEP").expect("the level places a vulture");
     assert!(
-        sep.anims.iter().filter(|a| a.sound.is_some()).all(|a| a.state == "A_ATAK" || a.state == "A_DOSTAL"),
+        sep.anims
+            .iter()
+            .filter(|anim| anim.sound.is_some())
+            .all(|anim| anim.state == "A_ATAK" || anim.state == "A_DOSTAL"),
         "and the vulture names nothing else: no `sepde`, so it dies silent"
     );
     // The fruit is the one row of this level's list that NO state and no
     // placement points at — where it is heard is this engine's reading.
-    let named: std::collections::BTreeSet<u32> = m
+    let named: std::collections::BTreeSet<u32> = manifest
         .objects
         .iter()
-        .flat_map(|o| {
-            o.sound
-                .into_iter()
-                .chain(o.anims.iter().filter_map(|a| a.sound.as_ref().map(|(n, _)| *n)).collect::<Vec<_>>())
+        .flat_map(|object| {
+            object.sound.into_iter().chain(
+                object
+                    .anims
+                    .iter()
+                    .filter_map(|anim| anim.sound.as_ref().map(|(sample, _)| *sample))
+                    .collect::<Vec<_>>(),
+            )
         })
-        .chain(m.animations.iter().filter_map(|a| a.sound.as_ref().map(|(n, _)| *n)))
+        .chain(manifest.animations.iter().filter_map(|anim| anim.sound.as_ref().map(|(sample, _)| *sample)))
         .collect();
     assert!(!named.contains(&9), "nothing in the level points at `kokos`");
 }
@@ -554,12 +589,15 @@ fn every_state_that_makes_a_says_which_row_and_when() {
 /// `idle`, which has nine.
 #[test]
 fn a_row_can_name_another_sheet_s_art() {
-    let Some(m) = zaria() else {
+    let Some(manifest) = zaria() else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    let state = |name: &str| m.animations.iter().find(|a| a.state == name).unwrap_or_else(|| panic!("{name} timeline"));
-    let mut written: Vec<&str> = m.animations.iter().filter(|a| !a.art.is_empty()).map(|a| a.state.as_str()).collect();
+    let state = |name: &str| {
+        manifest.animations.iter().find(|anim| anim.state == name).unwrap_or_else(|| panic!("{name} timeline"))
+    };
+    let mut written: Vec<&str> =
+        manifest.animations.iter().filter(|anim| !anim.art.is_empty()).map(|anim| anim.state.as_str()).collect();
     written.sort_unstable();
     assert_eq!(written, ["A_FALL_DOWN", "A_TO_BOR"], "these two states and no others");
 
@@ -576,7 +614,7 @@ fn a_row_can_name_another_sheet_s_art() {
         (6..=10).map(|row| (row, "borring".to_string())).collect::<Vec<_>>(),
         "the radio is taken up over the last five rows"
     );
-    let borring = m.sheets.iter().find(|s| s.name == "borring").expect("the radio art");
+    let borring = manifest.sheets.iter().find(|sheet| sheet.name == "borring").expect("the radio art");
     assert_eq!(
         sit.timeline[6..],
         [(0, 400), (1, 400), (2, 400), (3, 400), (4, 400)],
@@ -584,7 +622,7 @@ fn a_row_can_name_another_sheet_s_art() {
     );
     assert!(
         sit.art.iter().all(|(row, _)| *row < sit.timeline.len())
-            && sit.timeline[6..].iter().all(|(f, _)| *f < borring.frames.len()),
+            && sit.timeline[6..].iter().all(|(frame, _)| *frame < borring.frames.len()),
         "every switched row and every switched frame stays inside its own art"
     );
     // And what each row actually DRAWS — the reason the word is carried.
@@ -592,9 +630,9 @@ fn a_row_can_name_another_sheet_s_art() {
     // reading of a row is not a detail: the first six rows are his standing
     // art, and the last five are the radio, each from the sheet its own
     // line names.
-    let drawn = |a: &ll_cook::manifest::StateTimeline| -> Vec<(String, usize)> {
-        (0..a.timeline.len())
-            .map(|row| a.row_art(row).unwrap_or_else(|| panic!("{} row {row} is the state's own art", a.state)))
+    let drawn = |anim: &ll_cook::manifest::StateTimeline| -> Vec<(String, usize)> {
+        (0..anim.timeline.len())
+            .map(|row| anim.row_art(row).unwrap_or_else(|| panic!("{} row {row} is the state's own art", anim.state)))
             .map(|(sheet, frame)| (sheet.to_string(), frame))
             .collect()
     };
@@ -613,23 +651,23 @@ fn a_row_can_name_another_sheet_s_art() {
         vec![(0, "idle".to_string())],
         "the fall OPENS on his standing art (`s idle 1,300,GEN K_GEN1`) and its \
          own rows are `fall_dn` again — which is why the line is read as its \
-         row's, not as 'from here on, always'"
+         row'sheet, not as 'from here on, always'"
     );
     assert_eq!(
         drawn(fall),
         vec![("idle".to_string(), 0), ("fall_dn".to_string(), 6), ("fall_dn".to_string(), 7),],
         "and `row_art` keeps that scope: one row of standing art, then the \
-         sheet the state's own `seq=` names — the art the state exists to draw"
+         sheet the state'sheet own `seq=` names — the art the state exists to draw"
     );
     assert_eq!(sit.row_art(sit.timeline.len()), None, "past the last row is not this state's art at all");
 
-    for a in m.animations.iter().filter(|a| !a.art.is_empty()) {
-        for (row, sheet) in &a.art {
-            assert_ne!(*sheet, a.sheet, "{} row {row} names other art", a.state);
+    for anim in manifest.animations.iter().filter(|anim| !anim.art.is_empty()) {
+        for (row, other_art) in &anim.art {
+            assert_ne!(*other_art, anim.sheet, "{} row {row} names other art", anim.state);
             assert!(
-                m.sheets.iter().any(|s| s.name == *sheet),
-                "{} row {row} names `{sheet}`, which this level does not carry",
-                a.state
+                manifest.sheets.iter().any(|sheet| sheet.name == *other_art),
+                "{} row {row} names `{other_art}`, which this level does not carry",
+                anim.state
             );
         }
     }
@@ -645,15 +683,16 @@ fn a_row_can_name_another_sheet_s_art() {
 /// falling art begins. No object script of this level writes one.
 #[test]
 fn a_row_can_name_another_sheets_art() {
-    let Some(m) = zaria() else {
+    let Some(manifest) = zaria() else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    let mut with_art: Vec<&str> = m.animations.iter().filter(|a| !a.art.is_empty()).map(|a| a.state.as_str()).collect();
+    let mut with_art: Vec<&str> =
+        manifest.animations.iter().filter(|anim| !anim.art.is_empty()).map(|anim| anim.state.as_str()).collect();
     with_art.sort_unstable();
     assert_eq!(with_art, ["A_FALL_DOWN", "A_TO_BOR"], "the level switches art in these two states and nowhere else");
 
-    let sit = m.animations.iter().find(|a| a.state == "A_TO_BOR").expect("A_TO_BOR timeline");
+    let sit = manifest.animations.iter().find(|anim| anim.state == "A_TO_BOR").expect("A_TO_BOR timeline");
     assert_eq!(sit.sheet, "idle", "he sits down on his standing art");
     // Rows 0..5 are plain rows of `idle` (frames 6 down to 1: the sit
     // down); the last five rows each write `s borring 1,400` …
@@ -662,7 +701,7 @@ fn a_row_can_name_another_sheets_art() {
     assert_eq!(sit.art, (6..=10).map(|row| (row, "borring".to_string())).collect::<Vec<_>>());
     assert!(sit.art.iter().all(|(row, _)| *row < sit.timeline.len()), "and they stay inside the state's own rows");
 
-    let fall = m.animations.iter().find(|a| a.state == "A_FALL_DOWN").expect("A_FALL_DOWN timeline");
+    let fall = manifest.animations.iter().find(|anim| anim.state == "A_FALL_DOWN").expect("A_FALL_DOWN timeline");
     assert_eq!(
         fall.art,
         vec![(0, "idle".to_string())],
@@ -672,13 +711,13 @@ fn a_row_can_name_another_sheets_art() {
 
     // The sheet a switch names is a real sheet of this level, and it is
     // NOT the one the state opened with — which is the whole point.
-    for a in m.animations.iter().filter(|a| !a.art.is_empty()) {
-        for (row, sheet) in &a.art {
-            assert_ne!(*sheet, a.sheet, "{} row {row} names other art", a.state);
+    for anim in manifest.animations.iter().filter(|anim| !anim.art.is_empty()) {
+        for (row, other_art) in &anim.art {
+            assert_ne!(*other_art, anim.sheet, "{} row {row} names other art", anim.state);
             assert!(
-                m.sheets.iter().any(|s| s.name == *sheet),
-                "{} row {row} names `{sheet}`, which this level does not carry",
-                a.state
+                manifest.sheets.iter().any(|sheet| sheet.name == *other_art),
+                "{} row {row} names `{other_art}`, which this level does not carry",
+                anim.state
             );
         }
     }
@@ -689,7 +728,7 @@ fn a_row_can_name_another_sheets_art() {
 /// and the game's one end film — carried VERBATIM, in play order.
 #[test]
 fn the_level_carries_its_end_films_verbatim() {
-    let Some(m) = zaria() else {
+    let Some(manifest) = zaria() else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
@@ -702,7 +741,8 @@ fn the_level_carries_its_end_films_verbatim() {
     };
     // A level's OWN named film is its ENDING (the SEP flight), and
     // `KONIEC` the GAME's — never this level's.
-    let roles: Vec<(&str, &str)> = m.films.iter().map(|f| (f.name.as_str(), f.role.as_str())).collect();
+    let roles: Vec<(&str, &str)> =
+        manifest.films.iter().map(|frame| (frame.name.as_str(), frame.role.as_str())).collect();
     assert_eq!(roles, [("zaria1", "level_end"), ("koniec", "game_end")]);
     let dir = std::env::temp_dir().join("leo-cook-test-e2e-manifest").join("zaria-01");
     for (stem, source) in [("zaria1", disc.join("LEO/ZARIA1.IS")), ("koniec", disc.join("LEO/KONIEC.IS"))] {
@@ -719,12 +759,12 @@ fn the_level_carries_its_end_films_verbatim() {
 /// block — so unlike the films, it needs no disc to pin.
 #[test]
 fn the_level_opens_with_its_own_authored_title_card() {
-    let Some(m) = zaria() else {
+    let Some(manifest) = zaria() else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
     let dir = std::env::temp_dir().join("leo-cook-test-e2e-manifest").join("zaria-01");
-    let title = m.title.as_ref().expect("ZARIA.01 carries ZARIA1.PCX: the title card");
+    let title = manifest.title.as_ref().expect("ZARIA.01 carries ZARIA1.PCX: the title card");
     assert_eq!(title.name, "zaria1");
     assert_eq!(title.png, "title/title.png");
     let img = image::open(dir.join(&title.png)).expect("title card PNG cooked").into_rgba8();
@@ -734,7 +774,7 @@ fn the_level_opens_with_its_own_authored_title_card() {
     // index 0 is the game's screen black, the greens are entries 1..22.
     assert_eq!(img.get_pixel(5, 5).0[..3], [0, 0, 0], "the card's background is black");
     assert!(
-        img.pixels().any(|p| p.0[1] > 150 && p.0[0] < 60 && p.0[2] < 60),
+        img.pixels().any(|pixel| pixel.0[1] > 150 && pixel.0[0] < 60 && pixel.0[2] < 60),
         "the level's name shows in the authored greens"
     );
 }
@@ -748,15 +788,15 @@ fn the_level_opens_with_its_own_authored_title_card() {
 /// author's word `deatd`, under the role the game asks it by.
 #[test]
 fn the_bundle_carries_the_tune_a_lost_life_plays() {
-    let Some(m) = zaria() else {
+    let Some(manifest) = zaria() else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    let death = m.death_music.as_ref().expect("the bundle has no tune for a lost life");
+    let death = manifest.death_music.as_ref().expect("the bundle has no tune for a lost life");
     assert_eq!(death.file, "music/death.mod", "carried by its role, not its archive name");
     assert_ne!(
         death.file,
-        m.music.as_ref().expect("ZARIA.01 names zaria.mod").file,
+        manifest.music.as_ref().expect("ZARIA.01 names zaria.mod").file,
         "and it is not the level's own tune"
     );
     let dir = std::env::temp_dir().join("leo-cook-test-e2e-manifest").join("zaria-01");
@@ -780,15 +820,15 @@ fn the_bundle_carries_the_tune_a_lost_life_plays() {
 /// failed about one run in five, in the full suite and in this binary
 /// alone). A test thread's name IS its test path, so it names the tree.
 fn cooked(level: &str) -> Option<(ll_cook::manifest::Manifest, PathBuf)> {
-    let i = inputs()?;
+    let index = inputs()?;
     let slug = level.to_lowercase().replace('.', "-");
     let who = std::thread::current().name().unwrap_or("anon").replace("::", "-");
     let out = std::env::temp_dir().join(format!("leo-cook-test-{slug}-{who}"));
     let _ = std::fs::remove_dir_all(&out);
     ll_cook::pipeline::run(&ll_cook::pipeline::CookOptions {
-        data: &i.data,
-        originals: &i.originals,
-        reference: &i.reference,
+        data: &index.data,
+        originals: &index.originals,
+        reference: &index.reference,
         out: &out,
         level,
         laws: &bake_laws(),
@@ -821,11 +861,13 @@ fn zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout() {
         return;
     };
     for (small, canonical) in [("hud_litt", "hud_cyfryd"), ("hud_litm", "hud_cyfry_m")] {
-        let mine = z2.sheets.iter().find(|s| s.name == small).expect("ZARIA.02's belt names its digits `litt`/`litm`");
-        let reference = z1.sheets.iter().find(|s| s.name == canonical).expect("ZARIA.01 carries the canonical digits");
-        let (a, b) = (dir1.join(&reference.png), dir2.join(&mine.png));
+        let mine =
+            z2.sheets.iter().find(|sheet| sheet.name == small).expect("ZARIA.02's belt names its digits `litt`/`litm`");
+        let reference =
+            z1.sheets.iter().find(|sheet| sheet.name == canonical).expect("ZARIA.01 carries the canonical digits");
+        let (anim, b) = (dir1.join(&reference.png), dir2.join(&mine.png));
         assert_eq!(
-            std::fs::read(&a).expect("the reference sheet is in the bundle"),
+            std::fs::read(&anim).expect("the reference sheet is in the bundle"),
             std::fs::read(&b).expect("the level's digit sheet is in the bundle"),
             "{small} draws {canonical}'s glyphs, not the small strip its own block carries"
         );
@@ -833,8 +875,9 @@ fn zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout() {
     }
     // The level's own layout, untouched: every part stands where its
     // `belka.des` line put it, and the parts only it names are still its own.
-    let at =
-        |m: &ll_cook::manifest::Manifest, sheet: &str| m.hud.iter().find(|h| h.sheet == sheet).map(|h| (h.left, h.top));
+    let at = |manifest: &ll_cook::manifest::Manifest, sheet: &str| {
+        manifest.hud.iter().find(|item| item.sheet == sheet).map(|item| (item.left, item.top))
+    };
     for (sheet, want) in
         [("hud_energia", (3, 165)), ("hud_litt", (40, 175)), ("hud_litm", (291, 169)), ("hud_crown", (85, 55))]
     {
@@ -879,15 +922,15 @@ fn every_belt_draws_the_one_digit_font() {
         skip();
         return;
     };
-    let lives = z1.sheets.iter().find(|s| s.name == "hud_cyfryd").expect("ZARIA.01 carries the lives digits");
-    let fruit = z1.sheets.iter().find(|s| s.name == "hud_cyfry_m").expect("ZARIA.01 carries the fruit digits");
+    let lives = z1.sheets.iter().find(|sheet| sheet.name == "hud_cyfryd").expect("ZARIA.01 carries the lives digits");
+    let fruit = z1.sheets.iter().find(|sheet| sheet.name == "hud_cyfry_m").expect("ZARIA.01 carries the fruit digits");
     for level in ["ZARIA.02", "ENA.03", "KADMAR.07", "RAN.01", "KADMAR2", "TUNGA.11"] {
-        let Some((m, _dir)) = cooked(level) else {
+        let Some((manifest, _dir)) = cooked(level) else {
             skip();
             return;
         };
         let mut digits = 0;
-        for item in &m.hud {
+        for item in &manifest.hud {
             // The cook's own rule, read here from the shipped manifest:
             // the digit FAMILY by name, the COUNTER by the belt half the
             // part stands in (`pipeline::digit_kind`, `BELT_HALF_X`).
@@ -897,8 +940,11 @@ fn every_belt_draws_the_one_digit_font() {
             }
             digits += 1;
             let want = if item.left >= 160 { fruit } else { lives };
-            let mine =
-                m.sheets.iter().find(|s| s.name == item.sheet).expect("the part names a sheet the bundle carries");
+            let mine = manifest
+                .sheets
+                .iter()
+                .find(|sheet| sheet.name == item.sheet)
+                .expect("the part names a sheet the bundle carries");
             assert_eq!(mine.size, want.size, "{level}'s {stem} at x={} is the reference sheet", item.left);
             assert_eq!(mine.frames, want.frames, "and its glyph boxes are the reference's, row for row");
         }
@@ -925,11 +971,11 @@ fn every_belt_draws_the_one_digit_font() {
 /// their block leaves.
 #[test]
 fn a_belt_part_the_level_does_not_carry_is_passed_over() {
-    let Some((m, _dir)) = cooked("RAN.01") else {
+    let Some((manifest, _dir)) = cooked("RAN.01") else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    let mut held: Vec<&str> = m.hud.iter().map(|item| item.sheet.as_str()).collect();
+    let mut held: Vec<&str> = manifest.hud.iter().map(|item| item.sheet.as_str()).collect();
     held.sort_unstable();
     assert_eq!(
         held,
@@ -940,10 +986,14 @@ fn a_belt_part_the_level_does_not_carry_is_passed_over() {
         assert!(!held.contains(&absent), "{absent} is not a digit and no block lends its art: the hole stands");
     }
     assert!(
-        m.hud.iter().all(|item| m.sheets.iter().any(|s| s.name == item.sheet)),
+        manifest.hud.iter().all(|item| manifest.sheets.iter().any(|sheet| sheet.name == item.sheet)),
         "every part of a shipped belt names a sheet the bundle carries"
     );
-    assert!(!m.objects.is_empty(), "and the level it frames is still placed: {} objects", m.objects.len());
+    assert!(
+        !manifest.objects.is_empty(),
+        "and the level it frames is still placed: {} objects",
+        manifest.objects.len()
+    );
 }
 
 /// `JUNCTION` — the hub between levels, which is not a level — is the
@@ -956,13 +1006,13 @@ fn a_belt_part_the_level_does_not_carry_is_passed_over() {
 /// hub's records are carried here, so this pin needs no disc.
 #[test]
 fn the_hub_writes_no_belt_no_sounds_and_cooks_without_them() {
-    let Some((m, _dir)) = cooked("JUNCTION") else {
+    let Some((manifest, _dir)) = cooked("JUNCTION") else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    assert!(m.hud.is_empty(), "a level that says it has no belt gets no belt");
-    assert!(m.sounds.is_empty(), "a level that says it has no sounds gets none");
-    assert_eq!(m.level.name, "JUNCTION", "and the hub cooks under its own authored name");
+    assert!(manifest.hud.is_empty(), "a level that says it has no belt gets no belt");
+    assert!(manifest.sounds.is_empty(), "a level that says it has no sounds gets none");
+    assert_eq!(manifest.level.name, "JUNCTION", "and the hub cooks under its own authored name");
 }
 
 /// The CD also carries animation cells that declare no shape at all: the
@@ -976,18 +1026,18 @@ fn the_hub_writes_no_belt_no_sounds_and_cooks_without_them() {
 /// pinned here too: it decodes, at the size the manifest states.
 #[test]
 fn an_animation_cell_that_declares_no_shape_is_an_art_hole() {
-    let Some((m, dir)) = cooked("SADES.06") else {
+    let Some((manifest, dir)) = cooked("SADES.06") else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    assert!(!m.sheets.is_empty(), "SADES.06 has real art to bake");
+    assert!(!manifest.sheets.is_empty(), "SADES.06 has real art to bake");
     assert!(
-        m.sheets.iter().all(|s| s.size.width > 0 && s.size.height > 0 && !s.frames.is_empty()),
+        manifest.sheets.iter().all(|sheet| sheet.size.width > 0 && sheet.size.height > 0 && !sheet.frames.is_empty()),
         "no canvas of no shape reaches a manifest"
     );
-    for sheet in &m.sheets {
+    for sheet in &manifest.sheets {
         let img = image::open(dir.join(&sheet.png))
-            .unwrap_or_else(|e| panic!("{}: the sheet the manifest names decodes: {e}", sheet.name));
+            .unwrap_or_else(|cause| panic!("{}: the sheet the manifest names decodes: {cause}", sheet.name));
         assert_eq!(
             (img.width(), img.height()),
             (sheet.size.width, sheet.size.height),
@@ -1014,27 +1064,32 @@ fn an_animation_cell_that_declares_no_shape_is_an_art_hole() {
 /// it states.
 #[test]
 fn the_level_carries_the_interface_art_its_own_block_repeats() {
-    let Some((m, dir)) = cooked("ZARIA.01") else {
+    let Some((manifest, dir)) = cooked("ZARIA.01") else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    let screen_named: std::collections::BTreeSet<&str> = m.screens_art.iter().map(|s| s.name.as_str()).collect();
+    let screen_named: std::collections::BTreeSet<&str> =
+        manifest.screens_art.iter().map(|sheet| sheet.name.as_str()).collect();
     for asked in ["pauza", "tak", "nie", "powrot", "next", "prev", "mouse", "back", "anim00", "pomoc00"] {
         assert!(
             screen_named.contains(asked),
             "the level's screens name {asked}, so the bundle carries it under screens_art"
         );
         assert!(
-            m.unclaimed.iter().all(|s| s.name != asked),
+            manifest.unclaimed.iter().all(|sheet| sheet.name != asked),
             "{asked} is claimed by the screens — it stands in screens/, not in unclaimed/"
         );
     }
-    let named: std::collections::BTreeSet<&str> =
-        m.sheets.iter().map(|s| s.name.as_str()).chain(m.layers.iter().map(|l| l.name.as_str())).collect();
-    for sheet in m.screens_art.iter().chain(&m.unclaimed) {
+    let named: std::collections::BTreeSet<&str> = manifest
+        .sheets
+        .iter()
+        .map(|sheet| sheet.name.as_str())
+        .chain(manifest.layers.iter().map(|layer| layer.name.as_str()))
+        .collect();
+    for sheet in manifest.screens_art.iter().chain(&manifest.unclaimed) {
         assert!(!named.contains(sheet.name.as_str()), "{} stands once in the bundle, not twice", sheet.name);
         let img = image::open(dir.join(&sheet.png))
-            .unwrap_or_else(|e| panic!("{}: the sheet the manifest names decodes: {e}", sheet.name));
+            .unwrap_or_else(|cause| panic!("{}: the sheet the manifest names decodes: {cause}", sheet.name));
         assert_eq!(
             (img.width(), img.height()),
             (sheet.size.width, sheet.size.height),
@@ -1058,7 +1113,7 @@ fn the_level_carries_the_interface_art_its_own_block_repeats() {
 /// the pin stands for the shipped level.
 #[test]
 fn the_level_carries_every_picture_its_own_screens_name() {
-    let Some((m, _)) = cooked("ZARIA.01") else {
+    let Some((manifest, _)) = cooked("ZARIA.01") else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
@@ -1067,17 +1122,20 @@ fn the_level_carries_every_picture_its_own_screens_name() {
     let block = hd.find("ZARIA.01").and_then(|slot| hd.block(slot).ok()).expect("the level's block");
     let screens: Vec<String> = block
         .iter()
-        .filter(|rec| rec.id != 2 && rec.name.as_deref().is_some_and(|n| n.to_ascii_lowercase().ends_with(".mnu")))
+        .filter(|rec| {
+            rec.id != 2
+                && rec.name.as_deref().is_some_and(|record_name| record_name.to_ascii_lowercase().ends_with(".mnu"))
+        })
         .map(|rec| String::from_utf8_lossy(hd.payload(rec).expect("the record's bytes")).into_owned())
         .collect();
     assert!(!screens.is_empty(), "the level's own block carries its interface screens");
-    let has: std::collections::BTreeSet<&str> = m
+    let has: std::collections::BTreeSet<&str> = manifest
         .screens_art
         .iter()
-        .map(|s| s.name.as_str())
-        .chain(m.unclaimed.iter().map(|s| s.name.as_str()))
-        .chain(m.sheets.iter().map(|s| s.name.as_str()))
-        .chain(m.layers.iter().map(|l| l.name.as_str()))
+        .map(|sheet| sheet.name.as_str())
+        .chain(manifest.unclaimed.iter().map(|sheet| sheet.name.as_str()))
+        .chain(manifest.sheets.iter().map(|sheet| sheet.name.as_str()))
+        .chain(manifest.layers.iter().map(|layer| layer.name.as_str()))
         .collect();
     let mut asked = 0;
     for screen in &screens {
@@ -1096,7 +1154,7 @@ fn the_level_carries_every_picture_its_own_screens_name() {
                 asked += 1;
                 assert!(has.contains(stem), "the screen {line:?} names {stem}; the bundle carries it");
                 assert!(
-                    m.unclaimed.iter().all(|s| s.name != stem),
+                    manifest.unclaimed.iter().all(|sheet| sheet.name != stem),
                     "the screen {line:?} CLAIMS {stem} — the cook sorts it into screens/, not unclaimed/"
                 );
             }
@@ -1115,13 +1173,13 @@ fn the_level_carries_every_picture_its_own_screens_name() {
 /// it is what the cook does with everything the records hold.
 #[test]
 fn the_screens_the_level_defines_ride_its_manifest() {
-    let Some(m) = zaria() else {
+    let Some(manifest) = zaria() else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;
     };
-    let names: Vec<&str> = m.screens.iter().map(|s| s.name.as_str()).collect();
+    let names: Vec<&str> = manifest.screens.iter().map(|sheet| sheet.name.as_str()).collect();
     assert_eq!(names, ["pomoc1", "pomoc2", "pauza", "domenu"], "the block's own four screens, in its own order");
-    let pauza = m.screens.iter().find(|s| s.name == "pauza").expect("the pause plate is one of them");
+    let pauza = manifest.screens.iter().find(|sheet| sheet.name == "pauza").expect("the pause plate is one of them");
     use ll_cook::manifest::ScreenEntry;
     assert_eq!(
         pauza.entries,
@@ -1138,7 +1196,8 @@ fn the_screens_the_level_defines_ride_its_manifest() {
         ],
         "the pause plate, exactly as PAUZA.MNU writes it"
     );
-    let ask = m.screens.iter().find(|s| s.name == "domenu").expect("the back-to-menu ask is one of them");
-    let plate = ask.entries.iter().find(|e| e.kind == "static").expect("a plate stands behind the ask");
+    let ask =
+        manifest.screens.iter().find(|sheet| sheet.name == "domenu").expect("the back-to-menu ask is one of them");
+    let plate = ask.entries.iter().find(|cause| cause.kind == "static").expect("a plate stands behind the ask");
     assert_eq!(plate.file.as_deref(), Some("powrot.seq"), "and it is the record's own plate");
 }
