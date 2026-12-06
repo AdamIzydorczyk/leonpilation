@@ -533,7 +533,10 @@ and "Pure words only":
   all refused. The exceptions this law's first writing made —
   closure idioms, pixel arithmetic, positional indices — are
   withdrawn the same day: a one-line scope is no reason for a name
-  a reader cannot read.
+  a reader cannot read. Every binding a signature or a pattern
+  writes is one of these names: a parameter on its own line inside a
+  multi-line signature, and each element of a tuple or array
+  pattern — `|(rgba, w, h)|` names three things, not one.
 - **No axis letter with a subscript.** `x1`, `x2`, `y0` are letters
   wearing a digit, not names.
 - **No name ending in an axis letter.** `center_x`, `spawn_y` are

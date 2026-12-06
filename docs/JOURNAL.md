@@ -154,6 +154,24 @@ gadgets/tests 183, `ll_cook` pipeline 166, screens 133, cook_e2e
 127, sound 113, lib 108, mechanics is done, menu/records 95,
 combat 89. The vocabulary above is what those passes are to use.
 
+Fourteen per-file passes have landed since that count (heaviest
+first, one file each): the two creature and gadget test files, the
+cook's pipeline, `screens`, the cook's end-to-end pins, `sound`,
+`lib`, `menu/records`, `combat`, the probe doors, `modmusic`,
+`gadgets`. Each carried its own ratchet row and the same proof.
+
+And the `gadgets` pass found that the census had been reading half
+of a signature: a parameter written on its own line inside a
+multi-line signature (`    x: f32,`) and the second and later
+elements of a tuple pattern (`|(rgba, w, h)|`) are declarations too,
+and the scan that counted the 2754 skipped both. The count under the
+wider reading is 1058 sites in 88 files that the narrower scan had
+missed — most of them in the files already passed, so those files
+get a second, short pass; `entities` 60, `items` 57,
+`level_screens` 49, `level_build` 47, the `ll_format` zaria pins 47
+and the rest follow. §A now says plainly which lines are
+declarations, so the next census has one reading.
+
 ## 2026-12-06 — both catalog boxes run: the authored files leave the generated tree, and an entry is its slug
 
 The user's chosen next work order (asked as the review round closed):
