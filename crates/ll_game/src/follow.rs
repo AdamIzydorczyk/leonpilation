@@ -80,39 +80,48 @@ pub struct FollowCam {
     lead_speed: f32,
     /// The camera's feel as the run resolved it (`tunables`); the
     /// module's constants are the defaults it was built with.
-    t: Tunables,
+    tunables: Tunables,
 }
 
 impl FollowCam {
     /// Hard-cut onto the target (level start, teleports — no whip).
     pub fn new(
-        target_x: f32,
-        target_y: f32,
-        view_w: f32,
-        view_h: f32,
-        world_w: f32,
-        world_h: f32,
-        t: Tunables,
+        target_centre: f32,
+        target_line: f32,
+        view_width: f32,
+        view_height: f32,
+        world_width: f32,
+        world_height: f32,
+        tunables: Tunables,
     ) -> Self {
         let mut cam =
-            Self { left: 0.0, top: 0.0, view_width: view_w, view_height: view_h, focus: target_x, lead_speed: 0.0, t };
-        cam.snap(target_x, target_y, world_w, world_h);
+            Self { left: 0.0, top: 0.0, view_width, view_height, focus: target_centre, lead_speed: 0.0, tunables };
+        cam.snap(target_centre, target_line, world_width, world_height);
         cam
     }
 
-    /// Follow one step. `dt` in seconds, `vel_x` the target's velocity,
+    /// Follow one step. `dt` in seconds, `speed_across` the target's velocity,
     /// `look` the vertical look intent: +1 looking up, -1 looking
     /// down, 0 not looking. The view shifts that way by
     /// `LOOK_VIEW` — and the clamp below is what keeps a look at
     /// the bottom of a level from sliding the view under it.
     #[allow(clippy::too_many_arguments)]
-    pub fn update(&mut self, dt: f32, tx: f32, ty: f32, vel_x: f32, look: i32, world_w: f32, world_h: f32) {
+    pub fn update(
+        &mut self,
+        dt: f32,
+        target_centre: f32,
+        target_line: f32,
+        speed_across: f32,
+        look: i32,
+        world_width: f32,
+        world_height: f32,
+    ) {
         // Deadzone: move the focus only by the overflow beyond the box —
         // a box that is a share of the picture, so a walk costs the same
         // view at every zoom (`DEAD_ZONE_VIEW`).
-        let zone = self.view_width * self.t.dead_zone_view;
-        let to = tx - self.focus;
-        self.focus += (to.abs() - zone).max(0.0) * to.signum();
+        let zone = self.view_width * self.tunables.dead_zone_view;
+        let off_target = target_centre - self.focus;
+        self.focus += (off_target.abs() - zone).max(0.0) * off_target.signum();
 
         // The lead is asked of a FOLLOWED speed, never of this tick's
         // sign — see `LEAD_FULL_V`: a carrying swing's rows pulse the
@@ -120,11 +129,12 @@ impl FollowCam {
         // follows that pulse is the view shaking on the swing. It is a
         // share of the PICTURE, which is what the eye judges and what the
         // zoom must not change (`LEAD_VIEW`).
-        let beta = 1.0 - (-self.t.lead_follow_rate * dt).exp();
-        self.lead_speed += (vel_x - self.lead_speed) * beta;
-        let lead = (self.lead_speed / self.t.lead_full_v).clamp(-1.0, 1.0) * self.view_width * self.t.lead_view;
-        let want_center_x = self.focus + lead;
-        let want_left = want_center_x - self.view_width * 0.5;
+        let beta = 1.0 - (-self.tunables.lead_follow_rate * dt).exp();
+        self.lead_speed += (speed_across - self.lead_speed) * beta;
+        let lead =
+            (self.lead_speed / self.tunables.lead_full_v).clamp(-1.0, 1.0) * self.view_width * self.tunables.lead_view;
+        let want_centre = self.focus + lead;
+        let want_left = want_centre - self.view_width * 0.5;
         // The vertical aim is the target's usual line — feet slightly
         // below center — HELD inside the world first, then shifted by
         // the look. Asked the other way round (base minus look, then
@@ -132,43 +142,43 @@ impl FollowCam {
         // swallowed whole by that clamp and move nothing; asked this
         // way the shift survives wherever the world has room for it,
         // and the last clamp is still the map.
-        let mut want_top = ty - self.view_height * 0.6;
-        clamp_axis(&mut want_top, self.view_height, world_h);
-        want_top -= (look.signum() as f32) * self.view_height * self.t.look_view;
+        let mut want_top = target_line - self.view_height * 0.6;
+        clamp_axis(&mut want_top, self.view_height, world_height);
+        want_top -= (look.signum() as f32) * self.view_height * self.tunables.look_view;
 
         // Exponential smoothing — identical convergence at any frame rate.
-        let alpha = 1.0 - (-self.t.smooth_rate * dt).exp();
+        let alpha = 1.0 - (-self.tunables.smooth_rate * dt).exp();
         self.left += (want_left - self.left) * alpha;
         self.top += (want_top - self.top) * alpha;
-        self.clamp_view(world_w, world_h);
+        self.clamp_view(world_width, world_height);
     }
 
     #[allow(clippy::unused_self)]
-    fn snap(&mut self, tx: f32, ty: f32, world_w: f32, world_h: f32) {
+    fn snap(&mut self, tx: f32, ty: f32, world_width: f32, world_height: f32) {
         self.focus = tx;
         self.lead_speed = 0.0;
         self.left = tx - self.view_width * 0.5;
         self.top = ty - self.view_height * 0.6;
-        self.clamp_view(world_w, world_h);
+        self.clamp_view(world_width, world_height);
     }
 
-    fn clamp_view(&mut self, world_w: f32, world_h: f32) {
-        clamp_axis(&mut self.left, self.view_width, world_w);
-        clamp_axis(&mut self.top, self.view_height, world_h);
+    fn clamp_view(&mut self, world_width: f32, world_height: f32) {
+        clamp_axis(&mut self.left, self.view_width, world_width);
+        clamp_axis(&mut self.top, self.view_height, world_height);
     }
 
-    pub fn set_view_size(&mut self, view_w: f32, view_h: f32, world_w: f32, world_h: f32) {
-        self.view_width = view_w;
-        self.view_height = view_h;
-        self.clamp_view(world_w, world_h);
+    pub fn set_view_size(&mut self, view_width: f32, view_height: f32, world_width: f32, world_height: f32) {
+        self.view_width = view_width;
+        self.view_height = view_height;
+        self.clamp_view(world_width, world_height);
     }
 }
 
-fn clamp_axis(v: &mut f32, view: f32, world: f32) {
+fn clamp_axis(edge: &mut f32, view: f32, world: f32) {
     if world <= view {
-        *v = (world - view) * 0.5;
+        *edge = (world - view) * 0.5;
     } else {
-        *v = v.clamp(0.0, world - view);
+        *edge = edge.clamp(0.0, world - view);
     }
 }
 
@@ -180,15 +190,15 @@ mod tests {
     /// compare the trailing distance (the skill's verification step).
     fn lag_for(dt: f32) -> f32 {
         let mut cam = FollowCam::new(0.0, 0.0, 640.0, 360.0, 5000.0, 2000.0, Tunables::default());
-        let mut x = 0.0;
-        let mut t = 0.0;
-        while t < 2.0 {
-            x += 300.0 * dt;
-            cam.update(dt, x, 0.0, 300.0, 0, 5000.0, 2000.0);
-            t += dt;
+        let mut centre = 0.0;
+        let mut elapsed = 0.0;
+        while elapsed < 2.0 {
+            centre += 300.0 * dt;
+            cam.update(dt, centre, 0.0, 300.0, 0, 5000.0, 2000.0);
+            elapsed += dt;
         }
-        let screen_x = x - cam.left; // where the target sits on screen
-        (screen_x - 640.0 * (0.5 + LEAD_VIEW)).abs() // distance from the lead point
+        let screen_centre = centre - cam.left; // where the target sits on screen
+        (screen_centre - 640.0 * (0.5 + LEAD_VIEW)).abs() // distance from the lead point
     }
 
     #[test]
@@ -201,16 +211,16 @@ mod tests {
 
     /// Where the target stands on screen, as a share of the picture,
     /// after running that way at full speed until the view settles.
-    fn screen_share_at(view_w: f32, vel: f32) -> f32 {
-        let view_h = view_w * 0.5625;
-        let mut cam = FollowCam::new(3000.0, 300.0, view_w, view_h, 20000.0, 4000.0, Tunables::default());
-        let (mut x, mut t) = (3000.0, 0.0f32);
-        while t < 4.0 {
+    fn screen_share_at(view_width: f32, vel: f32) -> f32 {
+        let view_height = view_width * 0.5625;
+        let mut cam = FollowCam::new(3000.0, 300.0, view_width, view_height, 20000.0, 4000.0, Tunables::default());
+        let (mut x, mut tunables) = (3000.0, 0.0f32);
+        while tunables < 4.0 {
             x += vel * (1.0 / 60.0);
             cam.update(1.0 / 60.0, x, 300.0, vel, 0, 20000.0, 4000.0);
-            t += 1.0 / 60.0;
+            tunables += 1.0 / 60.0;
         }
-        (x - cam.left) / view_w
+        (x - cam.left) / view_width
     }
 
     #[test]
@@ -238,9 +248,9 @@ mod tests {
         // lag in TIME — and at a tight zoom those px are a bigger share,
         // which is why this asserts the asymmetry and not an exact
         // position. The lag can thin the room ahead, never reverse it.
-        for view_w in [320.0, 640.0, 1280.0] {
-            let right = screen_share_at(view_w, 100.0);
-            assert!(1.0 - right - right > 0.05, "at a {view_w}-wide view he stands at {right:.3}");
+        for view_width in [320.0, 640.0, 1280.0] {
+            let right = screen_share_at(view_width, 100.0);
+            assert!(1.0 - right - right > 0.05, "at a {view_width}-wide view he stands at {right:.3}");
         }
     }
 
@@ -248,17 +258,24 @@ mod tests {
     /// Returns the biggest one-frame step of the view in px, and the
     /// seconds from the start of the move until he is framed the way that
     /// direction is framed (within 2 % of its settled share).
-    fn run_move(cam: &mut FollowCam, x: &mut f32, view_w: f32, vel: f32, dir: f32, secs: f32) -> (f32, f32) {
+    fn run_move(
+        cam: &mut FollowCam,
+        centre: &mut f32,
+        view_width: f32,
+        speed: f32,
+        direction: f32,
+        secs: f32,
+    ) -> (f32, f32) {
         let dt = 1.0 / 60.0;
-        let want = screen_share_at(view_w, dir * vel);
+        let want = screen_share_at(view_width, direction * speed);
         let (mut peak, mut prev, mut arrive) = (0.0f32, cam.left, secs);
-        for i in 0..(secs / dt) as i64 {
-            *x += dir * vel * dt;
-            cam.update(dt, *x, 300.0, dir * vel, 0, 20000.0, 4000.0);
+        for step_index in 0..(secs / dt) as i64 {
+            *centre += direction * speed * dt;
+            cam.update(dt, *centre, 300.0, direction * speed, 0, 20000.0, 4000.0);
             peak = peak.max((cam.left - prev).abs());
             prev = cam.left;
-            if arrive == secs && ((*x - cam.left) / view_w - want).abs() < 0.02 {
-                arrive = (i + 1) as f32 * dt;
+            if arrive == secs && ((*centre - cam.left) / view_width - want).abs() < 0.02 {
+                arrive = (step_index + 1) as f32 * dt;
             }
         }
         (peak, arrive)
@@ -270,11 +287,12 @@ mod tests {
     /// also a sweep, and the user judges that too (2026-11-30: "now
     /// camera movement seem be to agresive"). Returns the worst one-frame
     /// step of the view, and the two arrival times.
-    fn camera_answer(view_w: f32, vel: f32) -> (f32, f32, f32) {
-        let mut cam = FollowCam::new(3000.0, 300.0, view_w, view_w * 0.5625, 20000.0, 4000.0, Tunables::default());
-        let mut x = 3000.0;
-        let (peak1, arrive1) = run_move(&mut cam, &mut x, view_w, vel, 1.0, 8.0);
-        let (peak2, arrive2) = run_move(&mut cam, &mut x, view_w, vel, -1.0, 8.0);
+    fn camera_answer(view_width: f32, speed: f32) -> (f32, f32, f32) {
+        let mut cam =
+            FollowCam::new(3000.0, 300.0, view_width, view_width * 0.5625, 20000.0, 4000.0, Tunables::default());
+        let mut centre = 3000.0;
+        let (peak1, arrive1) = run_move(&mut cam, &mut centre, view_width, speed, 1.0, 8.0);
+        let (peak2, arrive2) = run_move(&mut cam, &mut centre, view_width, speed, -1.0, 8.0);
         (peak1.max(peak2), arrive1, arrive2)
     }
 
@@ -332,22 +350,22 @@ mod tests {
         // stays steady across the edges.
         let dt = 1.0 / 60.0;
         let mut cam = FollowCam::new(1000.0, 300.0, 640.0, 360.0, 5000.0, 2000.0, Tunables::default());
-        let (mut x, mut t) = (1000.0, 0.0f32);
+        let (mut centre, mut tunables) = (1000.0, 0.0f32);
         let (mut prev_left, mut prev_step, mut shake) = (cam.left, 0.0f32, 0.0f32);
-        while t < 4.0 {
-            let carried = ((t * 2.0) as i32 % 2) == 0;
-            let v = if carried { 55.0 } else { 0.0 };
-            x += v * dt;
-            cam.update(dt, x, 300.0, v, 0, 5000.0, 2000.0);
+        while tunables < 4.0 {
+            let carried = ((tunables * 2.0) as i32 % 2) == 0;
+            let speed = if carried { 55.0 } else { 0.0 };
+            centre += speed * dt;
+            cam.update(dt, centre, 300.0, speed, 0, 5000.0, 2000.0);
             let step = cam.left - prev_left;
             prev_left = cam.left;
-            if t > 1.0 {
+            if tunables > 1.0 {
                 // The first second is the lead coming in — a real camera
                 // settling onto a moving body, not a shake.
                 shake = shake.max((step - prev_step).abs());
             }
             prev_step = step;
-            t += dt;
+            tunables += dt;
         }
         // The bound is a SHARE OF THE FULL LEAD — 1 % of it in one
         // frame — so this says the same thing however far the view leans
