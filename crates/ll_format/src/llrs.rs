@@ -53,11 +53,11 @@ impl Slot {
 fn printable_key(key: &[u8; KEY_LEN]) -> Option<String> {
     // Same rule established on the originals: a non-empty printable run
     // followed only by NUL padding.
-    let end = key.iter().position(|&b| b == 0).unwrap_or(KEY_LEN);
-    if end == 0 || !key[..end].iter().all(|b| b.is_ascii_graphic() || *b == b' ') {
+    let end = key.iter().position(|&byte| byte == 0).unwrap_or(KEY_LEN);
+    if end == 0 || !key[..end].iter().all(|byte| byte.is_ascii_graphic() || *byte == b' ') {
         return None;
     }
-    if key[end..].iter().any(|&b| b != 0) {
+    if key[end..].iter().any(|&byte| byte != 0) {
         return None;
     }
     Some(String::from_utf8_lossy(&key[..end]).into_owned())
@@ -127,7 +127,7 @@ impl<'a> Container<'a> {
 
     /// Case-insensitive lookup of a printable top-level key.
     pub fn find(&self, name: &str) -> Option<&Slot> {
-        self.slots.iter().find(|s| s.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name)))
+        self.slots.iter().find(|listed| listed.name.as_deref().is_some_and(|held| held.eq_ignore_ascii_case(name)))
     }
 
     /// Payload bytes of a slot.
@@ -144,41 +144,44 @@ impl<'a> Container<'a> {
         let payload = self.payload(slot)?;
         let mut cur = Cursor::new(payload);
         let used = cur.u32()?;
-        let mut recs = Vec::new();
+        let mut records = Vec::new();
         while cur.remaining() >= SLOT_SIZE {
-            let rec = Slot::parse(&mut cur)?;
-            if rec.id != 0 {
+            let record = Slot::parse(&mut cur)?;
+            if record.id != 0 {
                 // Offsets are absolute in the container.
-                let end = rec.data_off as usize + rec.size as usize;
+                let end = record.data_off as usize + record.size as usize;
                 if end > self.bytes.len() {
                     return Err(FormatError::OutOfRange {
                         what: "nested record",
-                        at: rec.data_off as usize,
+                        at: record.data_off as usize,
                         value: end as i64,
                     });
                 }
-                recs.push(rec);
+                records.push(record);
             }
         }
-        let used_cnt = recs.iter().filter(|r| r.id != 0).count();
-        if used_cnt != used as usize {
-            log::warn!("llrs block {:?}: header claims {used} used, {used_cnt} found", slot.name);
+        let found = records.iter().filter(|record| record.id != 0).count();
+        if found != used as usize {
+            log::warn!("llrs block {:?}: header claims {used} used, {found} found", slot.name);
         }
-        Ok(recs)
+        Ok(records)
     }
 
     /// Find a printable record inside a nested block.
     pub fn block_find(&self, slot: &Slot, name: &str) -> Result<Option<Slot>> {
-        Ok(self.block(slot)?.into_iter().find(|r| r.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name))))
+        Ok(self
+            .block(slot)?
+            .into_iter()
+            .find(|listed| listed.name.as_deref().is_some_and(|held| held.eq_ignore_ascii_case(name))))
     }
 
     /// The nested index block that carries a printable record, searching
     /// every block in the container. Iteration is the container's own slot
     /// order, so the answer is the same on every run of the same bytes.
     pub fn record_block(&self, name: &str) -> Result<Option<(Slot, Slot)>> {
-        for block in self.slots.iter().filter(|s| s.id == 2) {
-            if let Some(rec) = self.block_find(block, name)? {
-                return Ok(Some((block.clone(), rec)));
+        for block in self.slots.iter().filter(|listed| listed.id == 2) {
+            if let Some(record) = self.block_find(block, name)? {
+                return Ok(Some((block.clone(), record)));
             }
         }
         Ok(None)
