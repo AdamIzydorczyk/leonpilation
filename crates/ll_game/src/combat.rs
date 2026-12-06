@@ -451,7 +451,7 @@ pub(crate) struct FightState<'a> {
     pub(crate) creatures: &'a mut Vec<Creature>,
     /// The properties this run resolved — the question box
     /// grants and the effects it starts read their numbers here.
-    pub(crate) t: &'a Tunables,
+    pub(crate) props: &'a Tunables,
     /// The level's authored attacks, if its lion's records carried
     /// any — the same kit `load_fight` wrote at level load.
     pub(crate) fight: Option<&'a FightKit>,
@@ -773,7 +773,7 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
 /// /// The balloons: his box against the picture the placement draws, the
 /// /// heal, the pop and its state.
 fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
-    let t = state.t;
+    let t = state.props;
     let level = state.level;
     let balloons = &mut *state.balloons;
     let hidden = &mut *state.hidden;
@@ -842,7 +842,7 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
 /// /// The question-mark boxes: their charges, the authored pop, and the
 /// /// effect drawn from what this level can honour.
 fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
-    let t = state.t;
+    let t = state.props;
     let level = state.level;
     let surprises = &mut *state.surprises;
     let hidden = &mut *state.hidden;
@@ -917,7 +917,7 @@ fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
 /// /// The crowns: `K_GEN1` answered with `A_TWIST`, and the marked spot
 /// /// that becomes the checkpoint.
 fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
-    let t = state.t;
+    let t = state.props;
     let level = state.level;
     let crowns = &mut *state.crowns;
     let checkpoint = &mut *state.checkpoint;

@@ -235,7 +235,7 @@ pub struct Gadget {
     held: bool,
     /// The properties this machine runs by — the values resolved for
     /// the level that placed it, from `from_placed`.
-    t: Tunables,
+    props: Tunables,
     /// One-shot playback clock in real seconds.
     clock: f32,
     /// A caught lion: the plant is doing its full cocking gesture;
@@ -315,7 +315,7 @@ impl Gadget {
             state_hold: 0.0,
             asked: None,
             asked_done: false,
-            t,
+            props: t,
         })
     }
 
@@ -382,7 +382,7 @@ impl Gadget {
     /// state's own sound ask can never disagree about what time it is.
     fn row_feed(&self, obj: &PlacedObject) -> f32 {
         if is_climbable(&obj.kind) && obj.anims[self.state].state == "A_DROP" {
-            TIME_FEED_SCALE * self.t.letdown_speedup
+            TIME_FEED_SCALE * self.props.letdown_speedup
         } else {
             TIME_FEED_SCALE
         }
@@ -493,7 +493,7 @@ impl Gadget {
         // The launch moment: the upswing, a beat before the gesture
         // fully settles — full cocking motion first, but the impulse
         // rides the whip instead of waiting for it.
-        if self.pending_fling && self.clock >= total * self.t.fling_moment {
+        if self.pending_fling && self.clock >= total * self.props.fling_moment {
             self.pending_fling = false;
             self.fling_ready = true;
         }

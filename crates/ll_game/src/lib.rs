@@ -1024,7 +1024,7 @@ impl Game {
         step_fight(
             lion,
             &mut FightState {
-                t: &self.world.tunables,
+                props: &self.world.tunables,
                 creatures: &mut self.world.creatures,
                 fight: self.world.fight.as_ref(),
                 active: &mut self.world.active_fight,

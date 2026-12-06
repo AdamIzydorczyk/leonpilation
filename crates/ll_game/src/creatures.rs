@@ -542,7 +542,7 @@ pub struct Creature {
     /// The properties this animal runs by — the values resolved for
     /// the level that placed it, handed down at `from_placed`. The
     /// module's constants are its defaults, as everywhere.
-    t: Tunables,
+    props: Tunables,
 }
 
 /// What one record's three owned states read as: how long each runs,
@@ -754,7 +754,7 @@ impl Creature {
             animator: Animator::new(),
             moved: 0.0,
             entry: 0,
-            t,
+            props: t,
         })
     }
 
@@ -780,7 +780,7 @@ impl Creature {
     /// wide animal still reach what it is blocking.
     pub fn attack_box(&self) -> (f32, f32, f32, f32) {
         let b = self.body_box();
-        let reach = if self.ammo { self.t.melee_reach } else { ATTACK_BOX.0 };
+        let reach = if self.ammo { self.props.melee_reach } else { ATTACK_BOX.0 };
         (b.0 - reach, b.1 - 10.0, b.2 + reach, b.3 + 10.0)
     }
 
@@ -855,7 +855,7 @@ impl Creature {
         self.ammo && stance == LionStance::Standing && !self.reach_covers(lion) && {
             let (hx, hy) = self.throwing_hand();
             let (ax, ay) = lion_aim(lion);
-            (ax - hx).hypot(ay - hy) <= self.t.throw_range && !terrain.line_crosses_ground((hx, hy), (ax, ay))
+            (ax - hx).hypot(ay - hy) <= self.props.throw_range && !terrain.line_crosses_ground((hx, hy), (ax, ay))
         }
     }
 
@@ -1027,7 +1027,7 @@ impl Creature {
         // art and the hold — `phase_seconds`, and `blinking()` reads
         // that too — not the immunity.) The dying body arms it too and
         // takes no more blows on its own count anyway.
-        self.hit_cd = self.t.hit_grace_ticks as f32 * crate::PHYS_DT;
+        self.hit_cd = self.props.hit_grace_ticks as f32 * crate::PHYS_DT;
         true
     }
 
@@ -1087,7 +1087,7 @@ impl Creature {
     /// row the animal's art reaches on. The close stays where the record
     /// wrote it — a pull-back is still touching what it bit.
     fn strike_bounds(&self) -> (f32, f32) {
-        self.strike_at.unwrap_or((self.attack_len * self.t.strike_start, self.attack_len * self.t.strike_end))
+        self.strike_at.unwrap_or((self.attack_len * self.props.strike_start, self.attack_len * self.props.strike_end))
     }
 
     /// Whether this animal's body IS the bite. Its record writes
@@ -1336,7 +1336,7 @@ impl Creature {
     /// that is already dying has no post, and is left to fall away
     /// (`left_the_level`).
     fn return_to_post(&mut self, world_h: f32) {
-        if self.phase == Phase::Alive && self.foot_line > world_h + self.t.pit_respawn_margin {
+        if self.phase == Phase::Alive && self.foot_line > world_h + self.props.pit_respawn_margin {
             self.centre = self.spawn.0;
             self.foot_line = self.spawn.1;
             self.speed_across = 0.0;
@@ -1461,7 +1461,7 @@ impl Creature {
             self.attack_timer -= dt;
             if self.attack_timer <= 0.0 {
                 self.attacking = false;
-                self.cooldown = self.t.attack_cooldown;
+                self.cooldown = self.props.attack_cooldown;
                 // A blow that landed DURING this gesture was paid for when
                 // it landed and left its reaction waiting (`hit_by_lion`,
                 // 2026-12-05). The gesture is done: now the animal plays
