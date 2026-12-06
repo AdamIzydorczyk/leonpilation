@@ -47,9 +47,9 @@ pub const FLING_VELOCITY: f32 = 420.0;
 /// contact window (KATAPULT at x=300, stowed DRABINKA at x=180–232)
 /// around mid-arc, and to LAND the lion beside the ladder — not fly
 /// it past. The player can still steer ±80 around the aim (see
-/// `Lion::launch_vx`). Keep the pair (FLING_VELOCITY, FLING_DRIFT_X)
+/// `Lion::launch_vx`). Keep the pair (FLING_VELOCITY, FLING_DRIFT_ACROSS)
 /// in balance: any retune of one shifts the crossing point.
-pub const FLING_DRIFT_X: f32 = -260.0;
+pub const FLING_DRIFT_ACROSS: f32 = -260.0;
 
 /// Whether a placement is a scripted set piece: a machine the level
 /// wound up, whose REST state — the first one its record carries, the
@@ -1394,7 +1394,7 @@ fn catapult_throw(obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, prop
             && lion.foot_line < b.1 + 60.0
     });
     if still_on {
-        lion.launch(props.fling_velocity, props.fling_drift_x);
+        lion.launch(props.fling_velocity, props.fling_drift_across);
         log::info!("catapult fling at ({:.0},{:.0})", lion.centre, lion.foot_line);
     } else {
         log::debug!("catapult throw cancelled: the lion left the plant");

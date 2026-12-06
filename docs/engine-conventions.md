@@ -420,7 +420,7 @@ asked by the lion's body meeting the hanging art — he stands up to one, or he 
 the platform the level puts under it (2026-12-04; the earlier rule, "only contact inside a launch arc
 (`Lion::launched`)", was read from ZARIA.01's opening and is superseded — the levels that write no
 `KATAPULT` have no arc to ask with). A plant or a sign refuses the body: the can owns those asks. The
-throw's aim (`FLING_VELOCITY`/`FLING_DRIFT_X`) is a balanced tuning pair that lands the lion
+throw's aim (`FLING_VELOCITY`/`FLING_DRIFT_ACROSS`) is a balanced tuning pair that lands the lion
 beside the ladder, never above it; what the fling and the throw mean in play belongs to
 [gameplay mechanics](gameplay-mechanics.md).
 

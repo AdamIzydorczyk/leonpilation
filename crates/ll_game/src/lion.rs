@@ -145,7 +145,7 @@ pub const LION_CONTACT_DAMAGE: f32 = 35.0;
 /// `A_DOSTAL`'s own impulse word, `I -320,-250`: the body thrown away
 /// from what struck it and up. Sign of x is this engine's (away from
 /// the striker); the pair is the script's.
-pub(crate) const HIT_IMPULSE_X: f32 = 320.0;
+pub(crate) const HIT_IMPULSE_ACROSS: f32 = 320.0;
 pub(crate) const HIT_IMPULSE_UP: f32 = 250.0;
 
 /// The shortest window a landed blow arms — on EITHER body, his
@@ -1982,7 +1982,7 @@ impl Lion {
                 Facing::Left => 1.0,
             }
         };
-        self.speed_across = away * self.props.hit_impulse_x;
+        self.speed_across = away * self.props.hit_impulse_across;
         self.speed_down = -self.props.hit_impulse_up;
         self.grounding = None;
         true

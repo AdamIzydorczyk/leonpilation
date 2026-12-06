@@ -2471,7 +2471,7 @@ fn no_body_touches_a_plant_or_a_sign_their_growth_stays_the_pours() {
     let t = Tunables::default();
     let mut lion = Lion::new(1310.0, 570.0, t);
     assert!(!gadget_touches("JBRANCH", (1290.0, 545.0, 1330.0, 585.0), &lion, &no_ground()), "standing in it: nothing");
-    lion.launch(t.fling_velocity, t.fling_drift_x);
+    lion.launch(t.fling_velocity, t.fling_drift_across);
     assert!(
         !gadget_touches("ZTABL", (1290.0, 545.0, 1330.0, 585.0), &lion, &no_ground()),
         "not even a launched arc — the can owns these asks"
@@ -2913,7 +2913,7 @@ fn a_jump_tap_asks_the_rope_and_the_ladder_alike() {
 fn the_catapult_launch_arc_unrolls_the_ladder_too() {
     let mut lion = lion_on_ladder();
     let t = Tunables::default();
-    lion.launch(t.fling_velocity, t.fling_drift_x);
+    lion.launch(t.fling_velocity, t.fling_drift_across);
     assert!(lion.launched, "the fling marks the arc");
     assert!(gadget_touches("DRABINKA", LADDER, &lion, &no_ground()));
 }

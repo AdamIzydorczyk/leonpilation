@@ -134,9 +134,18 @@ byte-identical. Two findings worth the next reader:
 `by_x` stays, and is the only letter-flavoured name left in a
 struct: it is the record's own distance-fed word, cited as `BY_X`
 in docs/gameplay-mechanics.md, so it is data's spelling held on the
-records' side of the boundary, like `pos: (x:, y:)`. Renaming it
-would be a schema decision, not a naming one, and it is recorded
-here rather than taken quietly.
+records' side of the boundary, like `pos: (x:, y:)`.
+
+The two properties that were on that list — `hit_impulse_x` and
+`fling_drift_x` — are asked about and moved (2026-12-06): a shipped
+config key is this repository's own name, not the original game's
+notation, so it takes the law like any other name. They read
+`hit_impulse_across` and `fling_drift_across` now, with the module
+constants they mirror; `config/game.ron` is re-stated from the code
+with the same numbers in the same name-sorted order, and the
+tunables table, its exception rows and the docs' citation move with
+them. A per-level layer or a launcher that names the old key is a
+breaking change and the commit carries the `!`.
 
 Still open, re-measured after those seven: 2754 flagged declaration
 lines across 87 files (the same census command, widened to the
