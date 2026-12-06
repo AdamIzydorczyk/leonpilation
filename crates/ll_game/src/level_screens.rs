@@ -968,8 +968,8 @@ impl Game {
     /// map's 320×200.
     fn pointer_on_canvas(rect: &ll_render::DrawRect, mx: f64, my: f64) -> [f32; 2] {
         [
-            ((mx - f64::from(rect.x)) * BACK_W as f64 / f64::from(rect.width.max(1))) as f32,
-            ((my - f64::from(rect.y)) * BACK_H as f64 / f64::from(rect.height.max(1))) as f32,
+            ((mx - f64::from(rect.left)) * BACK_W as f64 / f64::from(rect.width.max(1))) as f32,
+            ((my - f64::from(rect.top)) * BACK_H as f64 / f64::from(rect.height.max(1))) as f32,
         ]
     }
 

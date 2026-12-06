@@ -75,15 +75,21 @@ pub struct Sprite {
 }
 
 impl Sprite {
-    /// Sprite placed by its anchor: `(x, y)` is where the frame's anchor
-    /// point lands in the world; `anchor` is the raw anchor from the cooked
-    /// sheet. `flip_x` mirrors across the frame width, exactly like the
-    /// original renderer.
-    pub fn anchored(tex: TexId, src: [u32; 4], anchor: [i32; 2], x: f32, y: f32, flip_x: bool) -> Self {
-        let [_, _, w, h] = src;
-        let (ax, ay) = (anchor[0] as f32, anchor[1] as f32);
-        let (dx, dw) = if flip_x { (x + ax, -(w as f32)) } else { (x - ax, w as f32) };
-        Sprite { tex, src, dst: [dx, y - ay, dw, h as f32], mode: SpriteMode::Normal }
+    /// Sprite placed by its anchor: `(left, top)` is where the frame's
+    /// anchor point lands in the world; `anchor` is the raw anchor from
+    /// the cooked sheet. A true `mirror` mirrors across the frame
+    /// width, exactly like the original renderer.
+    pub fn anchored(tex: TexId, src: [u32; 4], anchor: [i32; 2], left: f32, top: f32, mirror: bool) -> Self {
+        let [_, _, frame_width, frame_height] = src;
+        let (anchor_left, anchor_top) = (anchor[0] as f32, anchor[1] as f32);
+        let (draw_left, draw_width) =
+            if mirror { (left + anchor_left, -(frame_width as f32)) } else { (left - anchor_left, frame_width as f32) };
+        Sprite {
+            tex,
+            src,
+            dst: [draw_left, top - anchor_top, draw_width, frame_height as f32],
+            mode: SpriteMode::Normal,
+        }
     }
 
     /// This same sprite drawn with `mode` (see `SpriteMode`).
@@ -121,8 +127,8 @@ pub struct Lens {
 /// black (see [`aspect_fit`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DrawRect {
-    pub x: u32,
-    pub y: u32,
+    pub left: u32,
+    pub top: u32,
     pub width: u32,
     pub height: u32,
 }
@@ -131,19 +137,23 @@ pub struct DrawRect {
 /// in it: the letterbox. A surface of exactly that shape IS the whole
 /// surface, bars and all; any other shape gets the margins, never a
 /// stretched picture.
-pub fn aspect_fit(surface_w: u32, surface_h: u32, width: u32, height: u32) -> DrawRect {
-    let (w, h) = (u64::from(surface_w.max(1)), u64::from(surface_h.max(1)));
-    let (ar_w, ar_h) = (u64::from(width.max(1)), u64::from(height.max(1)));
-    let (dw, dh) = if w * ar_h >= h * ar_w { (h * ar_w / ar_h, h) } else { (w, w * ar_h / ar_w) };
+pub fn aspect_fit(surface_width: u32, surface_height: u32, width: u32, height: u32) -> DrawRect {
+    let (room_width, room_height) = (u64::from(surface_width.max(1)), u64::from(surface_height.max(1)));
+    let (ratio_width, ratio_height) = (u64::from(width.max(1)), u64::from(height.max(1)));
+    let (fit_width, fit_height) = if room_width * ratio_height >= room_height * ratio_width {
+        (room_height * ratio_width / ratio_height, room_height)
+    } else {
+        (room_width, room_width * ratio_height / ratio_width)
+    };
     DrawRect {
-        x: ((w - dw) / 2) as u32,
-        y: ((h - dh) / 2) as u32,
+        left: ((room_width - fit_width) / 2) as u32,
+        top: ((room_height - fit_height) / 2) as u32,
         // Never an empty rectangle: a window that has no size yet
         // (a first frame before its first resize) still gets one
         // pixel to draw into, and the view maths above never divides
         // through a zero.
-        width: dw.max(1) as u32,
-        height: dh.max(1) as u32,
+        width: fit_width.max(1) as u32,
+        height: fit_height.max(1) as u32,
     }
 }
 
@@ -212,8 +222,9 @@ struct LensUniform {
 /// rectangle's px over the view — never the whole surface's, which is
 /// what would stretch the game on a window of another shape.
 fn picture_map(out: &Output<'_>, rect: Option<&DrawRect>) -> (f32, f32, f32, f32) {
-    let (x, y, w, h) = rect.map_or((0, 0, out.width, out.height), |r| (r.x, r.y, r.width, r.height));
-    (x as f32, y as f32, w.max(1) as f32, h.max(1) as f32)
+    let (left, top, width, height) =
+        rect.map_or((0, 0, out.width, out.height), |rect| (rect.left, rect.top, rect.width, rect.height));
+    (left as f32, top as f32, width.max(1) as f32, height.max(1) as f32)
 }
 
 /// Where a [`Lens`]'s mask rectangle stands in a destination: the world
@@ -221,9 +232,12 @@ fn picture_map(out: &Output<'_>, rect: Option<&DrawRect>) -> (f32, f32, f32, f32
 /// kept — the shape of a mirrored figure mirrors with it, because the
 /// mask uv runs backwards along with the rectangle it maps into.
 fn lens_rect_px(camera: &Camera, picture: (f32, f32, f32, f32), dst: [f32; 4]) -> ([f32; 2], [f32; 2]) {
-    let (ox, oy, pw, ph) = picture;
-    let (sx, sy) = (pw / camera.view_width, ph / camera.view_height);
-    ([ox + (dst[0] - camera.left) * sx, oy + (dst[1] - camera.top) * sy], [dst[2] * sx, dst[3] * sy])
+    let (origin_left, origin_top, picture_width, picture_height) = picture;
+    let (scale_across, scale_down) = (picture_width / camera.view_width, picture_height / camera.view_height);
+    (
+        [origin_left + (dst[0] - camera.left) * scale_across, origin_top + (dst[1] - camera.top) * scale_down],
+        [dst[2] * scale_across, dst[3] * scale_down],
+    )
 }
 
 struct TextureEntry {
@@ -281,7 +295,7 @@ impl Renderer {
                 ..Default::default()
             })
             .await
-            .map_err(|e| RenderError::NoAdapter(e.to_string()))?;
+            .map_err(|error| RenderError::NoAdapter(error.to_string()))?;
         log::info!("ll_render adapter: {:?}", adapter.get_info());
         // Request the adapter's best limits: a desktop GPU gives us large
         // textures (the 2240px ZARIA plan layers exceed the downlevel
@@ -688,11 +702,11 @@ impl Renderer {
     /// batch after the lion and paint over him.)
     fn batch_order(sprites: &[Sprite]) -> Vec<usize> {
         let mut first: HashMap<TexId, usize> = HashMap::new();
-        for (i, s) in sprites.iter().enumerate() {
-            first.entry(s.tex).or_insert(i);
+        for (position, sprite) in sprites.iter().enumerate() {
+            first.entry(sprite.tex).or_insert(position);
         }
         let mut order: Vec<usize> = (0..sprites.len()).collect();
-        order.sort_by_key(|&i| (first[&sprites[i].tex], i));
+        order.sort_by_key(|&position| (first[&sprites[position].tex], position));
         order
     }
 
@@ -758,7 +772,7 @@ impl Renderer {
         // samples it by absolute pixel, so the two line up exactly and
         // the bars stay bars.
         let (width, height) = (out.width, out.height);
-        if self.lens_scene.as_ref().is_none_or(|t| t.width != width || t.height != height) {
+        if self.lens_scene.as_ref().is_none_or(|target| target.width != width || target.height != height) {
             self.lens_scene = Some(self.create_render_target("lens-scene", width, height));
         }
         let scene_view = self.lens_scene.as_ref().expect("just made").view.clone();
@@ -822,9 +836,9 @@ impl Renderer {
             });
             pass.set_pipeline(&pipeline);
             pass.set_bind_group(0, &bind_group, &[]);
-            if let Some(r) = rect {
-                pass.set_scissor_rect(r.x, r.y, r.width, r.height);
-                pass.set_viewport(r.x as f32, r.y as f32, r.width as f32, r.height as f32, 0.0, 1.0);
+            if let Some(rect) = rect {
+                pass.set_scissor_rect(rect.left, rect.top, rect.width, rect.height);
+                pass.set_viewport(rect.left as f32, rect.top as f32, rect.width as f32, rect.height as f32, 0.0, 1.0);
             }
             pass.draw(0..3, 0..1);
         }
@@ -834,23 +848,26 @@ impl Renderer {
     fn batched(&self, sprites: &[Sprite]) -> Vec<(TexId, SpriteInstance)> {
         let order = Self::batch_order(sprites);
         let mut batched: Vec<(TexId, SpriteInstance)> = Vec::with_capacity(sprites.len());
-        for &i in &order {
-            let s = &sprites[i];
-            let entry = &self.textures[s.tex.0 as usize];
-            let [sx, sy, sw, sh] = s.src.map(|v| v as f32);
-            let (tw, th) = (entry.width as f32, entry.height as f32);
+        for &position in &order {
+            let sprite = &sprites[position];
+            let entry = &self.textures[sprite.tex.0 as usize];
+            let [source_left, source_top, source_width, source_height] = sprite.src.map(|value| value as f32);
+            let (texture_width, texture_height) = (entry.width as f32, entry.height as f32);
             // A negative dst width mirrors the sprite: the UV interpolation
             // runs backwards with it automatically, no extra swap needed.
-            let [dx, dy, dw, dh] = s.dst;
+            let [draw_left, draw_top, draw_width, draw_height] = sprite.dst;
             batched.push((
-                s.tex,
+                sprite.tex,
                 SpriteInstance {
-                    pos: [dx, dy],
-                    size: [dw, dh],
-                    uv_min: [sx / tw, sy / th],
-                    uv_max: [(sx + sw) / tw, (sy + sh) / th],
+                    pos: [draw_left, draw_top],
+                    size: [draw_width, draw_height],
+                    uv_min: [source_left / texture_width, source_top / texture_height],
+                    uv_max: [
+                        (source_left + source_width) / texture_width,
+                        (source_top + source_height) / texture_height,
+                    ],
                     attrs: [
-                        match s.mode {
+                        match sprite.mode {
                             SpriteMode::Normal => 0.0,
                             SpriteMode::Outline => 1.0,
                         },
@@ -896,9 +913,9 @@ impl Renderer {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            if let Some(r) = rect {
-                pass.set_scissor_rect(r.x, r.y, r.width, r.height);
-                pass.set_viewport(r.x as f32, r.y as f32, r.width as f32, r.height as f32, 0.0, 1.0);
+            if let Some(rect) = rect {
+                pass.set_scissor_rect(rect.left, rect.top, rect.width, rect.height);
+                pass.set_viewport(rect.left as f32, rect.top as f32, rect.width as f32, rect.height as f32, 0.0, 1.0);
             }
             if !instances.is_empty() {
                 let instance_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -960,11 +977,11 @@ impl Renderer {
         let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
         rx.recv()
             .map_err(|_| RenderError::Readback("channel closed".into()))?
-            .map_err(|e| RenderError::Readback(e.to_string()))?;
-        let mapped = staging.get_mapped_range(..).map_err(|e| RenderError::Readback(e.to_string()))?;
+            .map_err(|error| RenderError::Readback(error.to_string()))?;
+        let mapped = staging.get_mapped_range(..).map_err(|error| RenderError::Readback(error.to_string()))?;
         let mut out = Vec::with_capacity((row_bytes * target.height) as usize);
-        for y in 0..target.height {
-            let row = &mapped[(y * stride) as usize..(y * stride + row_bytes) as usize];
+        for row_index in 0..target.height {
+            let row = &mapped[(row_index * stride) as usize..(row_index * stride + row_bytes) as usize];
             out.extend_from_slice(row);
         }
         drop(mapped);
@@ -987,13 +1004,13 @@ mod tests {
             eprintln!("skip: no GPU adapter");
             return;
         };
-        const W: u32 = 64;
-        const H: u32 = 48;
-        let target = renderer.create_render_target("letterbox-test", W, H);
+        const IMAGE_WIDTH: u32 = 64;
+        const IMAGE_HEIGHT: u32 = 48;
+        let target = renderer.create_render_target("letterbox-test", IMAGE_WIDTH, IMAGE_HEIGHT);
         let tex = renderer.upload_rgba("white-px", 1, 1, &[255, 255, 255, 255]);
-        let rect = aspect_fit(W, H, 16, 9);
+        let rect = aspect_fit(IMAGE_WIDTH, IMAGE_HEIGHT, 16, 9);
         assert_eq!((rect.width, rect.height), (64, 36));
-        assert_eq!((rect.x, rect.y), (0, 6));
+        assert_eq!((rect.left, rect.top), (0, 6));
 
         // A camera for the PICTURE, exactly as the game builds one:
         // the view is the rectangle's shape, so a sprite covering the
@@ -1004,45 +1021,48 @@ mod tests {
         renderer.draw_to_view_at(&target.view, target.texture.format(), &camera, &[fill], Some(&rect), CLEAR_OFFSCREEN);
 
         let rgba = renderer.read_rgba(&target).unwrap();
-        let solid = |x: u32, y: u32| {
-            let i = ((y * W + x) as usize) * 4;
-            rgba[i] == 255 && rgba[i + 3] == 255
+        let solid = |column: u32, row: u32| {
+            let pixel_index = ((row * IMAGE_WIDTH + column) as usize) * 4;
+            rgba[pixel_index] == 255 && rgba[pixel_index + 3] == 255
         };
-        assert!(solid(1, rect.y + 1), "inside the rect: the picture");
-        assert!(solid(W / 2, rect.y + rect.height / 2), "the middle of it too");
-        assert!(!solid(W / 2, 1), "above the rect: only the clear colour");
-        assert!(!solid(W / 2, H - 2), "and below it");
+        assert!(solid(1, rect.top + 1), "inside the rect: the picture");
+        assert!(solid(IMAGE_WIDTH / 2, rect.top + rect.height / 2), "the middle of it too");
+        assert!(!solid(IMAGE_WIDTH / 2, 1), "above the rect: only the clear colour");
+        assert!(!solid(IMAGE_WIDTH / 2, IMAGE_HEIGHT - 2), "and below it");
     }
 
     /// The fit itself: the largest centered rectangle of the picture's
     /// shape, never a stretched one.
     #[test]
     fn a_16_9_surface_gets_the_whole_of_it() {
-        let r = aspect_fit(1280, 720, 16, 9);
-        assert_eq!((r.x, r.y, r.width, r.height), (0, 0, 1280, 720));
+        let fit = aspect_fit(1280, 720, 16, 9);
+        assert_eq!((fit.left, fit.top, fit.width, fit.height), (0, 0, 1280, 720));
     }
 
     #[test]
     fn a_taller_window_gets_black_bars_top_and_bottom() {
-        let r = aspect_fit(1000, 1000, 16, 9);
-        assert_eq!((r.width, r.height), (1000, 562));
-        assert_eq!((r.x, r.y), (0, 219));
+        let fit = aspect_fit(1000, 1000, 16, 9);
+        assert_eq!((fit.width, fit.height), (1000, 562));
+        assert_eq!((fit.left, fit.top), (0, 219));
     }
 
     #[test]
     fn a_wider_window_gets_black_bars_left_and_right() {
-        let r = aspect_fit(1920, 900, 16, 9);
-        assert_eq!((r.width, r.height), (1600, 900));
-        assert_eq!((r.x, r.y), (160, 0));
+        let fit = aspect_fit(1920, 900, 16, 9);
+        assert_eq!((fit.width, fit.height), (1600, 900));
+        assert_eq!((fit.left, fit.top), (160, 0));
     }
 
     #[test]
     fn no_surface_shape_stretches_the_picture() {
-        for (w, h) in [(1920, 1080), (1920, 1200), (1366, 768), (800, 600), (640, 480)] {
-            let r = aspect_fit(w, h, 16, 9);
-            assert!(r.width <= w && r.height <= h, "{w}x{h} -> {r:?}");
-            let given = f64::from(r.width) / f64::from(r.height);
-            assert!((given - 16.0 / 9.0).abs() < 0.01, "{w}x{h} -> {r:?}");
+        for (surface_width, surface_height) in [(1920, 1080), (1920, 1200), (1366, 768), (800, 600), (640, 480)] {
+            let fit = aspect_fit(surface_width, surface_height, 16, 9);
+            assert!(
+                fit.width <= surface_width && fit.height <= surface_height,
+                "{surface_width}x{surface_height} -> {fit:?}"
+            );
+            let given = f64::from(fit.width) / f64::from(fit.height);
+            assert!((given - 16.0 / 9.0).abs() < 0.01, "{surface_width}x{surface_height} -> {fit:?}");
         }
     }
 
@@ -1064,9 +1084,9 @@ mod tests {
     #[test]
     fn the_lens_stands_in_the_letterboxed_picture_not_the_surface() {
         let cam = Camera::new(100.0, 50.0, 800.0, 450.0);
-        let r = aspect_fit(1920, 1200, 16, 9);
-        assert_eq!((r.x, r.y, r.width, r.height), (0, 60, 1920, 1080));
-        let (pos, size) = lens_rect_px(&cam, picture_map_of(&r), [500.0, 300.0, 40.0, 60.0]);
+        let fit = aspect_fit(1920, 1200, 16, 9);
+        assert_eq!((fit.left, fit.top, fit.width, fit.height), (0, 60, 1920, 1080));
+        let (pos, size) = lens_rect_px(&cam, picture_map_of(&fit), [500.0, 300.0, 40.0, 60.0]);
         // (500-100)/800 of the picture's width, inside the rect.
         let near = |got: f32, want: f32| (got - want).abs() < 0.001;
         assert!(near(pos[0], 960.0) && near(pos[1], 660.0), "the figure sits inside the bars: {pos:?}");
@@ -1075,8 +1095,8 @@ mod tests {
 
     /// The lens' view of a rectangle, as `lens_pass` builds it from an
     /// `Output` — spelled out here so the test does not need a GPU.
-    fn picture_map_of(r: &DrawRect) -> (f32, f32, f32, f32) {
-        (r.x as f32, r.y as f32, r.width as f32, r.height as f32)
+    fn picture_map_of(rect: &DrawRect) -> (f32, f32, f32, f32) {
+        (rect.left as f32, rect.top as f32, rect.width as f32, rect.height as f32)
     }
 
     /// The whole law of the lens, drawn for real: outside the shape the
@@ -1087,35 +1107,41 @@ mod tests {
     #[test]
     fn the_lens_shows_the_world_through_the_shape_and_bends_it_at_the_edge() {
         let mut renderer = pollster::block_on(Renderer::new()).expect("this test draws on a GPU");
-        let (w, h) = (64u32, 64u32);
+        let (width, height) = (64u32, 64u32);
         // A world that names its own column and row, so a moved sample
         // and its direction are both readable in the pixels.
-        let pattern: Vec<u8> = (0..h).flat_map(|y| (0..w).flat_map(move |x| [x as u8, y as u8, 0, 255])).collect();
-        let pat = renderer.upload_rgba("pattern", w, h, &pattern);
+        let pattern: Vec<u8> =
+            (0..height).flat_map(|row| (0..width).flat_map(move |column| [column as u8, row as u8, 0, 255])).collect();
+        let pat = renderer.upload_rgba("pattern", width, height, &pattern);
         // The figure: a block of pure alpha — colours mean nothing to a
         // lens, and a square keeps this law exact to the pixel.
-        let (mw, mh) = (20u32, 20u32);
-        let block: Vec<u8> = (0..mw * mh).flat_map(|_| [0u8, 0, 0, 255]).collect();
-        let mask = renderer.upload_rgba("block", mw, mh, &block);
+        let (mask_width, mask_height) = (20u32, 20u32);
+        let block: Vec<u8> = (0..mask_width * mask_height).flat_map(|_| [0u8, 0, 0, 255]).collect();
+        let mask = renderer.upload_rgba("block", mask_width, mask_height, &block);
 
-        let cam = Camera::new(0.0, 0.0, w as f32, h as f32);
-        let world = [Sprite::anchored(pat, [0, 0, w, h], [0, 0], 0.0, 0.0, false)];
-        let plain = renderer.create_render_target("plain", w, h);
-        let through = renderer.create_render_target("through", w, h);
+        let cam = Camera::new(0.0, 0.0, width as f32, height as f32);
+        let world = [Sprite::anchored(pat, [0, 0, width, height], [0, 0], 0.0, 0.0, false)];
+        let plain = renderer.create_render_target("plain", width, height);
+        let through = renderer.create_render_target("through", width, height);
         renderer.draw(&plain, &cam, &world);
-        let lens =
-            Lens { mask: Sprite::anchored(mask, [0, 0, mw, mh], [0, 0], 22.0, 22.0, false), strength: 6.0, band: 8.0 };
+        let lens = Lens {
+            mask: Sprite::anchored(mask, [0, 0, mask_width, mask_height], [0, 0], 22.0, 22.0, false),
+            strength: 6.0,
+            band: 8.0,
+        };
         renderer.draw_with_lens(&through, &cam, &world, &lens);
 
         let a = renderer.read_rgba(&plain).expect("the plain world");
         let b = renderer.read_rgba(&through).expect("the world through the lens");
-        let at = |px: &[u8], x: u32, y: u32| (px[((y * w + x) * 4) as usize], px[((y * w + x) * 4 + 1) as usize]);
-        for (x, y) in [(0, 0), (63, 0), (0, 63), (63, 63), (5, 32), (40, 4)] {
-            assert_eq!(at(&a, x, y), at(&b, x, y), "outside the shape at ({x},{y})");
+        let at = |px: &[u8], column: u32, row: u32| {
+            (px[((row * width + column) * 4) as usize], px[((row * width + column) * 4 + 1) as usize])
+        };
+        for (column, row) in [(0, 0), (63, 0), (0, 63), (63, 63), (5, 32), (40, 4)] {
+            assert_eq!(at(&a, column, row), at(&b, column, row), "outside the shape at ({column},{row})");
         }
         assert_eq!(at(&b, 32, 32), (32, 32), "the middle shows the world itself");
         assert_eq!(at(&b, 32, 31), (32, 31), "and keeps showing it, undisturbed");
-        // The block's top edge stands at y=22; one pixel in, the picture
+        // The block's top edge stands at row=22; one pixel in, the picture
         // is the world from six pixels deeper — pulled in along the edge.
         assert_eq!(at(&b, 32, 23), (32, 29), "the edge shows what was deeper in");
     }

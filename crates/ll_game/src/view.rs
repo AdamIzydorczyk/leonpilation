@@ -220,7 +220,7 @@ mod tests {
         }
         // A 1920x1200 panel: the same 640x360 world px, at exactly 3×.
         let r = draw_rect(1920, 1200);
-        assert_eq!((r.width, r.height, r.y), (1920, 1080, 60));
+        assert_eq!((r.width, r.height, r.top), (1920, 1080, 60));
         assert_eq!(r.width, 3 * base_w as u32, "and a whole-number scale");
     }
 
@@ -243,7 +243,7 @@ mod tests {
         assert_eq!(cam_view(true, 2.0, (2240.0, 700.0)), (2240.0, 700.0));
         let r = frame_rect(Some((ww, wh)), 1280, 720);
         assert_eq!((r.width, r.height), (1280, 400), "the level's 3.2:1 shape");
-        assert_eq!((r.x, r.y), (0, 160), "and centered in the frame");
+        assert_eq!((r.left, r.top), (0, 160), "and centered in the frame");
         // The scale is even on both axes — nothing is stretched — and
         // the whole level fits: world px × scale = the rectangle.
         let scale_x = r.width as f64 / f64::from(ww);
@@ -255,10 +255,10 @@ mod tests {
             let picture = draw_rect(w, h);
             let r = frame_rect(Some((ww, wh)), w, h);
             assert!(
-                r.x >= picture.x
-                    && r.y >= picture.y
-                    && r.x + r.width <= picture.x + picture.width
-                    && r.y + r.height <= picture.y + picture.height,
+                r.left >= picture.left
+                    && r.top >= picture.top
+                    && r.left + r.width <= picture.left + picture.width
+                    && r.top + r.height <= picture.top + picture.height,
                 "{w}x{h}: the level's frame leaves the picture: {r:?}"
             );
             let (given, asked) = (r.width as f64 / r.height as f64, f64::from(ww) / f64::from(wh));

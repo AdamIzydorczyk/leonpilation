@@ -33,13 +33,13 @@ impl Renderer {
             .instance
             .request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() })
             .await
-            .map_err(|e| RenderError::NoAdapter(e.to_string()))?;
+            .map_err(|error| RenderError::NoAdapter(error.to_string()))?;
         let caps = surface.get_capabilities(&adapter);
         let formats = caps.formats.clone();
         let format = formats
             .iter()
             .copied()
-            .find(|f| !f.is_srgb())
+            .find(|candidate| !candidate.is_srgb())
             .or_else(|| formats.first().copied())
             .ok_or_else(|| RenderError::SurfaceFormat("surface offers no formats".into()))?;
         let config = SurfaceConfiguration {

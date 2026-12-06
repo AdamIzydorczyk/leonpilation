@@ -22,9 +22,9 @@ impl Camera {
 
     /// Clamp the camera so the visible area stays inside a world of the
     /// given size (when the view is smaller than the world).
-    pub fn clamp_to_world(&mut self, world_w: f32, world_h: f32) {
-        self.left = self.left.clamp(0.0, (world_w - self.view_width).max(0.0));
-        self.top = self.top.clamp(0.0, (world_h - self.view_height).max(0.0));
+    pub fn clamp_to_world(&mut self, world_width: f32, world_height: f32) {
+        self.left = self.left.clamp(0.0, (world_width - self.view_width).max(0.0));
+        self.top = self.top.clamp(0.0, (world_height - self.view_height).max(0.0));
     }
 
     /// Column-major matrix: world → NDC. Y flips (world y-down → clip y-up).
@@ -50,20 +50,20 @@ mod tests {
     #[test]
     fn maps_world_corners_to_clip_corners() {
         let cam = Camera::new(0.0, 0.0, 100.0, 50.0);
-        let m = Mat4::from_cols_array_2d(&cam.uniform().view);
-        let tl = m.project_point3(Vec3::new(0.0, 0.0, 0.0));
-        let br = m.project_point3(Vec3::new(100.0, 50.0, 0.0));
-        assert_eq!(tl, Vec3::new(-1.0, 1.0, 0.0));
-        assert_eq!(br, Vec3::new(1.0, -1.0, 0.0));
+        let matrix = Mat4::from_cols_array_2d(&cam.uniform().view);
+        let top_left = matrix.project_point3(Vec3::new(0.0, 0.0, 0.0));
+        let bottom_right = matrix.project_point3(Vec3::new(100.0, 50.0, 0.0));
+        assert_eq!(top_left, Vec3::new(-1.0, 1.0, 0.0));
+        assert_eq!(bottom_right, Vec3::new(1.0, -1.0, 0.0));
     }
 
     #[test]
     fn world_scrolls_left_moves_world_right_on_screen() {
         let cam = Camera::new(10.0, 0.0, 100.0, 50.0);
-        let m = Mat4::from_cols_array_2d(&cam.uniform().view);
+        let matrix = Mat4::from_cols_array_2d(&cam.uniform().view);
         // x=10 is the new left edge → clip -1.
-        let p = m.project_point3(Vec3::new(10.0, 0.0, 0.0));
-        assert_eq!(p.x, -1.0);
-        assert_eq!(p.y, 1.0);
+        let point = matrix.project_point3(Vec3::new(10.0, 0.0, 0.0));
+        assert_eq!(point.x, -1.0);
+        assert_eq!(point.y, 1.0);
     }
 }
