@@ -4,11 +4,17 @@
 //! cooked bundle into the lion's authored states and their clocks,
 //! the animals, machines and props on the map, the water and its
 //! machinery; `World::boot` is the empty shape before a level is
-//! read. The classification itself is `level_build`'s one pass and
+//! read. The load stays ONE call in this module, answered per family —
+//! the named parts of `world/level_records.rs` and `world/every_level.rs`
+//! — in the order the records are asked, which is the order the load's own
+//! law runs. The classification itself is `level_build`'s one pass and
 //! the record readers this module calls; the window belongs to
 //! `App`, the run across levels to `Game` and `flow`.
 //! (This block was the middle of the binary root, beside `App`,
 //! until 2026-12-01.)
+
+mod every_level;
+mod level_records;
 
 use std::collections::BTreeMap;
 
@@ -16,35 +22,25 @@ use anyhow::Result;
 use ll_cook::manifest::StateTimeline;
 use ll_render::Renderer;
 
-use crate::PRY_PUSH_ROW;
 use crate::assets::{self, LevelAssets};
-use crate::combat::{FightKit, load_fight};
+use crate::combat::FightKit;
 use crate::config::{Args, Launch, spawn_point};
-use crate::creatures::{self, Creature};
-use crate::entities::{
-    Balloon, Crown, SurpriseBox, WindUp, chisel_pass, level_balloons, level_chisel, level_crowns, level_surprises,
-    load_wind_ups,
-};
+use crate::creatures::Creature;
+use crate::entities::{Balloon, Crown, SurpriseBox, WindUp};
 use crate::follow::FollowCam;
 use crate::gadgets::Gadget;
-use crate::items::{self, Inventory, ItemKind, WorldItem};
-use crate::kind_of;
-use crate::level_build::{
-    Owner, actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
-    palm_platforms, split_in_the_water, throw_state_ticks, world_size,
-};
-use crate::lion::{self, Action, ChiselZone, Facing, FightSpec, Lion, PHYS_DT, Water};
+use crate::items::{Inventory, ItemKind, WorldItem};
+use crate::level_build::{Owner, world_size};
+use crate::lion::{self, Action, ChiselZone, Facing, FightSpec, Lion, Water};
 use crate::mechanics::{self, Boulder, Supply, Waterfall};
 use crate::playback::Animator;
-use crate::playback::{find_timeline, look_timeline};
 use crate::powerups::START_LIVES;
 use crate::powerups::start_powers;
 use crate::powerups::{Draw, Powers};
-use crate::present::{build_water_tracks, sheet_frame};
-use crate::rows;
+use crate::present::build_water_tracks;
 use crate::sound;
 use crate::terrain::Terrain;
-use crate::thrown::{THROW_ARM, THROW_ID_BASE, ThrowRecord, Thrown};
+use crate::thrown::{THROW_ID_BASE, ThrowRecord, Thrown};
 use crate::tunables::{self, Tunables};
 use crate::view::cam_view;
 /// One level: everything this engine read out of the level's records —
@@ -465,20 +461,29 @@ impl World {
     /// `a_level_comes_and_goes...` proves the headless half). `audio` is the
     /// launch's mix — the only sound a level load starts, through the bank its
     /// bundle names.
-    // The load of one level, kept as ONE constructor on purpose: a level
+    // The load of one level, kept as ONE call in ONE file on purpose: a level
     // comes and goes in a single call while the window stands
     // (docs/archive/REFACTOR-PLAN.md P3; docs/architecture.md, "Inside
     // ll_game: the module families as they are" — world.rs is the unit
-    // that loads and unloads whole). Splitting the load into pieces would
-    // put half of the level's records outside the one place that says
-    // what a load is.
-    #[allow(clippy::too_many_lines)]
+    // that loads and unloads whole). What it reads is answered per family,
+    // in the order the records are asked, so each family's reading has one
+    // named place and the order of the whole stays visible. (2026-12-06: the
+    // body measured 353 NLOC at CCN 42, and every level's family added to it
+    // — ENA.03's next one would; the split fell the numbers and moved no
+    // line of law. The old sentence, "splitting the load into pieces would
+    // put half of the level's records outside the one place that says what a
+    // load is", still refuses pieces in ANOTHER CRATE — the parts sit in
+    // this module's own child files, `world/level_records.rs` and
+    // `world/every_level.rs`.)
     /// `carry` is what the run brings with it into this level — the lives
     /// its previous chapter left (`menu::carry_for`) and the scepters it
     /// has kept (`menu::kept_for`), or `Carry::default()` when nothing is
     /// brought. `--lives` outranks the lives it carries — a command's
     /// ask for one run is the stronger word.
     pub(crate) fn load(args: &Args, launch: &Launch, renderer: &mut Renderer, carry: Carry) -> Result<Self> {
+        // The run's own shape, the same for every level: the order the
+        // properties resolve in, and the launch's asks for this run.
+        // Nothing here has read a level's records yet.
         let zoom = launch.zoom;
         let audio = &launch.audio;
         let mut wd = World::boot(args);
@@ -503,19 +508,12 @@ impl World {
         }
         let level = assets::load(renderer, args.bundle())?;
         wd.water_tracks = build_water_tracks(&level);
-        // The recorded run law is read at the door, once: a level
-        // that contradicts itself stops the load, nothing half-read
-        // runs (`api-parse-dont-validate`). The energy over-ask is
-        // NOT refused here — `Lion::set_energy` holds its own bounds.
-        let law = &level.manifest.gameplay;
-        if law.climb_pace_min > law.climb_pace_max {
-            anyhow::bail!(
-                "{}: the climb band is empty (min {} above max {})",
-                args.bundle().display(),
-                law.climb_pace_min,
-                law.climb_pace_max
-            );
-        }
+        // The recorded run law is read at the door, once: the one rule the
+        // load refuses whatever the level is
+        // (`every_level::refuse_a_self_contradicting_level_law`). The
+        // energy over-ask is NOT refused here — `Lion::set_energy` holds
+        // its own bounds.
+        every_level::refuse_a_self_contradicting_level_law(args, &level)?;
         // The level's water, at the level's own pace — its word
         // first, the command's for one run (`Args::water_speed`).
         wd.water_speed = args.water_speed.unwrap_or(level.manifest.gameplay.water_speed);
@@ -526,438 +524,32 @@ impl World {
         // see `Args::energy`).
         lion.set_energy(args.energy.unwrap_or(level.manifest.gameplay.energy_at_start));
 
-        wd.walk_timeline = find_timeline(&level.manifest.animations, "A_WALK", "walk").cloned();
-        // A_DRAP is the real idle performance: a long pose/breathing
-        // loop (~15 s of source durations). There is no "A_IDLE" state.
-        wd.idle_timeline = find_timeline(&level.manifest.animations, "A_DRAP", "idle").cloned();
-        wd.jump_timeline = find_timeline(&level.manifest.animations, "A_JUMP", "jump").cloned();
-        wd.ladder_timeline = find_timeline(&level.manifest.animations, "A_WSP", "climb").cloned();
-        wd.rope_timeline = find_timeline(&level.manifest.animations, "A_WSP_LIN", "climb_r").cloned();
-        wd.lookup_timeline = look_timeline(&level.manifest.animations, "A_LOOKUP", "look_up", None);
-        wd.lookdown_timeline = look_timeline(&level.manifest.animations, "A_LOOKDOWN", "look_dn", Some(4));
-        // The Walkman, and the wait it comes out of. `[A_DRAP]` writes
-        // `A_TO_BOR(1)=AC_TIME`: when its own clock runs out and nothing
-        // else has asked him for anything, he sits down with a radio. That
-        // clock IS its row list — 30 rows of standing and breathing, which
-        // the idle art cycles whole — so the wait the level states is one
-        // pass of them, 14.5 s at their own pacing (pinned by
-        // `the_levels_stand_is_a_measured_wait_in_fixed_steps`). `[A_TO_BOR]` and
-        // `[A_BOR_END]` are art and nothing else (`F=0,0 G=0,0` on every
-        // row), so their states run exactly as long as their rows play.
-        wd.walkman_sit = find_timeline(&level.manifest.animations, "A_TO_BOR", "idle").cloned();
-        wd.walkman_play = find_timeline(&level.manifest.animations, "A_BORRING", "borring").cloned();
-        wd.walkman_end = find_timeline(&level.manifest.animations, "A_BOR_END", "borring").cloned();
-        wd.walkman_sit_ticks = wd.walkman_sit.as_ref().map_or(0, rows::row_clock_ticks);
-        wd.walkman_end_ticks = wd.walkman_end.as_ref().map_or(0, rows::row_clock_ticks);
-        wd.standing_cycle = wd.idle_timeline.as_ref().map_or(0.0, rows::row_clock_seconds);
-        // The stone gesture, at the same state-feed scale the climb
-        // poses use (the .MOV rows are written 4× the state's own
-        // clock): the whole gesture, and the row where the art has the
-        // stick bite — frames 0..6 are the lion working at the stone,
-        // frame 7 is the stone gone and the lion going over backwards.
-        wd.pry_timeline = find_timeline(&level.manifest.animations, "A_KAMIEN", "stone").cloned();
-        let (ticks, push) = wd.pry_timeline.as_ref().map_or((0, 0), |tl| {
-            let feed_rows = |d: u32| rows::row_tick(d, rows::TIME_FEED_SCALE);
-            let push: i64 = tl.timeline[..PRY_PUSH_ROW].iter().map(|(_, d)| feed_rows(*d)).sum();
-            (tl.timeline.iter().map(|(_, d)| feed_rows(*d)).sum(), push)
-        });
-        wd.pry_ticks = ticks;
-        wd.pry_push_ticks = push;
-        // The lion's throw: both records his script writes the same ask
-        // in — the standing gesture and its ask on air — and the
-        // `POCISK` body they throw. Read in one place, because the
-        // second is the first's ask taken off the ground.
-        read_throw(&mut wd, &level);
-        // The place for the pickaxe, from the level's own boxes: the
-        // `KILOF_PL` that raises its state and the `RECT` that ends it.
-        // What one pass of the climb is worth is read out of the state's
-        // own rows — the loop it writes and the `m 9,-40` inside it — so
-        // the engine invents neither the reach of a pull nor its pace.
-        wd.chisel_timeline = find_timeline(&level.manifest.animations, "A_KILOF", "use").cloned();
-        let pass = wd.chisel_timeline.as_ref().and_then(|tl| chisel_pass(tl, &wd.tunables));
-        if let (Some(tl), Some(p)) = (wd.chisel_timeline.as_mut(), &pass) {
-            // Keep only the rows the cycle actually runs. The authored
-            // list continues past the `GOTO_REL` (the `GEN K_GEN1/K_GEN2`
-            // rows the exit plays) and opens with the rdir/lock entry
-            // rows; the state re-plays the loop span and nothing else
-            // while it climbs, so that span alone is what the animator
-            // may cycle — playing the whole list made the art walk into
-            // poses it never reaches and stall a full second in them.
-            tl.timeline = tl.timeline[p.from..=p.to].to_vec();
-            tl.moves.retain(|(m, ..)| *m >= p.from && *m <= p.to);
-            for m in &mut tl.moves {
-                m.0 -= p.from;
-            }
-            tl.loops.clear();
-        }
-        wd.chisel_zone = match &pass {
-            Some(p) => level_chisel(&level.manifest.regions).map(|mut z| {
-                z.pass_ticks = p.ticks;
-                z.chop_ticks = p.chop;
-                z.step = p.step;
-                z
-            }),
-            None => None,
-        };
-        wd.chisel_seconds = pass.as_ref().map_or(0.0, |p| p.ticks as f32 * PHYS_DT);
-        if let Some(z) = &wd.chisel_zone {
-            log::info!(
-                "the level's place for the pickaxe: box ({:.0},{:.0};{:.0},{:.0}) up to y={:.0}, \
-                 {} px a pull over {:.2} s, the blow at {:.2} s into each pull",
-                z.x1,
-                z.y1,
-                z.x2,
-                z.y2,
-                z.end_y,
-                z.step.1,
-                wd.chisel_seconds,
-                z.chop_ticks as f32 * PHYS_DT
-            );
-        }
-        // The tool states the level writes for its tool key at nothing,
-        // from the same script: the answer when neither the level's
-        // stone nor its rock is here — and on ZARIA.02 the one pour of
-        // its watering can. All are the level's own states on their own
-        // sheets, so what they cost and look like is read, never
-        // guessed (see `lion::start_wind`).
-        wd.wind_ups = load_wind_ups(&level.manifest.animations);
-        log::info!(
-            "the level's tool wind-ups: {}",
-            if wd.wind_ups.is_empty() {
-                "this level's lion has none — the tool key at nothing stays silent".to_string()
-            } else {
-                wd.wind_ups
-                    .iter()
-                    .map(|(tool, w)| {
-                        if w.runs_out {
-                            format!(
-                                "{} works {} once: {} rows over {:.2} s, ending where its rows do",
-                                tool.label(),
-                                w.state,
-                                w.timeline.timeline.len(),
-                                w.seconds
-                            )
-                        } else {
-                            format!(
-                                "{} holds {} out for {:.2} s with {} rows of {}",
-                                tool.label(),
-                                w.state,
-                                w.seconds,
-                                w.timeline.timeline.len(),
-                                w.timeline.sheet
-                            )
-                        }
-                    })
-                    .collect::<Vec<_>>()
-                    .join("; ")
-            }
-        );
-        // The lion's fight kit, from his own state records: both
-        // weapons, the three poses each, and the windows their rows arm.
-        wd.fight = load_fight(&level.manifest.animations);
-        wd.hit_timeline = find_timeline(&level.manifest.animations, "A_DOSTAL", "hit").cloned();
-        log::info!(
-            "the lion's fight: {}",
-            match &wd.fight {
-                Some(f) => format!(
-                    "{} hand(s), {} attack state(s)",
-                    f.hands.len(),
-                    f.hands.iter().map(|(_, s)| s.iter().filter(|x| x.is_some()).count()).sum::<usize>()
-                ),
-                None => "this level's lion has no attack states".into(),
-            }
-        );
-        // The level's balloons, question-mark boxes and crowns, and the
-        // lives the HUD counts: the original's level-start verb lands
-        // energy 100 and 5 lives (reference PR-550). A life comes back
-        // at the level's start until a crown marks somewhere else.
-        wd.balloons = level_balloons(&level.manifest.objects);
-        // The difficulty word: the level's own law unless the command
-        // asked for one run (`Args::easy`, `manifest.gameplay.easy`).
-        let easy = args.easy.unwrap_or(level.manifest.gameplay.easy);
-        wd.surprises = level_surprises(&level.manifest.objects, easy);
-        if !wd.surprises.is_empty() {
-            let charges: Vec<String> = wd.surprises.iter().map(|b| b.charges.to_string()).collect();
-            log::info!(
-                "the level's question-mark boxes: {} wearing {} {}",
-                wd.surprises.len(),
-                charges.join(","),
-                if easy {
-                    "— the difficulty word has doubled what the level authored"
-                } else {
-                    "— exactly what the level authored"
-                }
-            );
-        }
-        wd.crowns = level_crowns(&level.manifest.objects);
-        wd.checkpoint = spawn_point(args, &level);
+        // ——— What THIS level's records say, one named part per family,
+        // in the order the load asks them — that order IS its law: the
+        // animals are armed before the surface is built and caught after
+        // it, and what the water holds is split only once the machinery
+        // exists. No part names a level; each asks the bundle's manifest,
+        // which is what keeps a new level its data and one catalog entry
+        // (tests/level_seam.rs). The rules that answer the same way at
+        // every level (`every_level::refuse_a_self_contradicting_level_law`,
+        // `every_level::apply_carry`, `every_level::catch_the_buried_bodies`)
+        // are named apart from them.
+
+        level_records::read_the_lions_rows(&mut wd, &level);
+        level_records::read_the_lions_tools(&mut wd, &level);
+        level_records::read_the_lions_fight(&mut wd, &level);
+        level_records::read_the_levels_props(&mut wd, args, &level);
         // What the level's run stands on: the count the interface shows
         // at its start and the chance the run kept — one call, in the
-        // order the words rank (`apply_carry`).
-        apply_carry(&mut wd, args, carry);
-        // The water, from the level's own records: the `DRECT` it places
-        // over its pool, the two lion states that run there, and what the
-        // exit state commands. A level that places no box has no dive.
-        wd.dive_timeline = find_timeline(&level.manifest.animations, "A_WPAD", "wet").cloned();
-        wd.exit_timeline = find_timeline(&level.manifest.animations, "A_WYJSCIE", "dry").cloned();
-        // The ending: the lion's own departure state, at the same ÷4 row
-        // clock its art plays at, so the two of them leave together.
-        wd.departure_timeline = find_timeline(&level.manifest.animations, "A_ODLOT", "end").cloned();
-        wd.departure_ticks =
-            wd.departure_timeline.as_ref().map_or(0, |tl| rows::state_ticks(tl, rows::TIME_FEED_SCALE));
-        wd.departure_seconds = wd.departure_ticks as f32 * PHYS_DT;
-        // What a life costs, in rows: the deflation played once, plus the
-        // looped rows up to the state's OWN exit — `A_DEAD(33)` on a
-        // 31-row state is its tail loop once more (`loops: (30,27)`),
-        // read from the transitions rather than invented. The state's
-        // other exit, `|K_ANY`, is the skip key, not a clock. What a lost
-        // life is HEARD with is a tune of its own (see
-        // `ll_cook::manifest::Manifest::death_music`), so the cut is
-        // stretched to that tune's length when the life is spent —
-        // `stretch_deflation`, and the frame that starts the tune is the
-        // frame that asks for it.
-        wd.death_rows = find_timeline(&level.manifest.animations, "A_DEAD", "death").cloned();
-        wd.death_timeline = wd.death_rows.clone();
-        // The row its own `GOTO_REL` cycles back to: the cut's picture is
-        // played once through the puffing half and then cycles those rows
-        // and only those, however many copies the tune asks for.
-        wd.death_loop = wd.death_rows.as_ref().map_or(0, rows::tail_loop_start);
-        wd.death_ticks = wd.death_timeline.as_ref().map_or(0, |t| {
-            let all: u32 = t.timeline.iter().map(|(_, d)| *d).sum();
-            let exit = t
-                .transitions
-                .iter()
-                .find(|(st, _, cond)| st == &t.state && cond == "AC_TIME")
-                .and_then(|(_, row, _)| row.as_deref()?.parse::<usize>().ok())
-                .unwrap_or(t.timeline.len());
-            let loop_start = rows::tail_loop_start(t);
-            let extra: u32 =
-                t.timeline.iter().skip(loop_start).take(exit.saturating_sub(t.timeline.len())).map(|(_, d)| *d).sum();
-            rows::row_tick(all + extra, rows::TIME_FEED_SCALE)
-        });
-        wd.death_seconds = wd.death_ticks as f32 * PHYS_DT;
-        // What stays on screen when those rows have run out: the last of
-        // them, held. The state ends at `A_DEAD`, which is where the
-        // shipped script stops asking about him; this engine has no
-        // end-of-level to hand him to, so the last picture of the `end`
-        // sheet — the two of them, gone — is what the level is left
-        // showing.
-        wd.departure_end = wd.departure_timeline.as_ref().map(|t| {
-            let mut held = t.clone();
-            held.timeline = t.timeline.last().map_or_else(Vec::new, |last| vec![*last]);
-            held
-        });
-        wd.water_box = level_water(&level.manifest.animations, &level.manifest.regions);
-        if let Some(w) = &wd.water_box {
-            log::info!(
-                "the level's water: box ({},{};{},{}), {} + {} rows, exit {:?}{}",
-                w.x1,
-                w.y1,
-                w.x2,
-                w.y2,
-                w.dive_ticks,
-                w.exit_ticks,
-                w.exit_pos,
-                if w.exit_left { ", turned left" } else { "" }
-            );
-            wd.dive_seconds = w.dive_ticks as f32 * PHYS_DT;
-            wd.exit_seconds = w.exit_ticks as f32 * PHYS_DT;
-        }
-        // Placed objects animate their own baked idle loops in place;
-        // whatever another body of this engine drives is kept away from
-        // the generic playback by the one `Owner` table — computed
-        // here, once, and asked by name everywhere else.
-        wd.object_owners = ownership(&level.manifest.objects);
-        wd.object_anims = level
-            .manifest
-            .objects
-            .iter()
-            .zip(&wd.object_owners)
-            .map(|(o, owner)| object_animator(o, *owner, wd.tunables.fallback_state_seconds))
-            .collect();
-        wd.creatures = actors(&level, &wd.object_owners, wd.tunables);
-        // `--no-creatures`: the animals stay unarmed, so nothing walks, throws
-        // or is drawn, and the count left out is said — such a run has to look
-        // like one, not like a level that never had animals.
-        wd.no_creatures = args.no_creatures;
-        if wd.no_creatures {
-            log::info!("--no-creatures: {} animals the level placed are out of this run", wd.creatures.len());
-            wd.creatures.clear();
-        }
-        // Which of them the level gave something to throw. ZARIA.01 ends
-        // both its bird records with `POCISK,jajo.ani,jajo.mov,0,0` — a
-        // body of the fruit class, in that class's own egg art, standing
-        // at the animal — and an animal whose record wrote no such line
-        // has no ammunition and never throws.
-        wd.ammo = wd
-            .creatures
-            .iter()
-            .filter_map(|c| {
-                let parent = level.manifest.objects[c.src_index].pos;
-                ThrowRecord::carried_by(&level.manifest.objects, "POCISK", parent, &wd.tunables)
-                    .map(|r| (c.src_index, r))
-            })
-            .collect();
-        for c in &mut wd.creatures {
-            if wd.ammo.contains_key(&c.src_index) {
-                c.carries_thrown_body();
-            }
-        }
-        if !wd.ammo.is_empty() {
-            log::info!(
-                "the level's animals carry {} thrown record(s): {}",
-                wd.ammo.len(),
-                wd.ammo
-                    .keys()
-                    .map(|i| format!(
-                        "{} at ({},{})",
-                        kind_of(&level.manifest.objects, *i),
-                        level.manifest.objects[*i].pos.x,
-                        level.manifest.objects[*i].pos.y
-                    ))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            );
-        }
-        wd.gadgets = level_gadgets(&level.manifest.objects, &wd.object_owners, wd.tunables);
-        // `--climbs-down`: the level's ladders and ropes, already let down
-        // to the state their own trigger parks them in. Nothing else is
-        // arranged by hand — the grip window, the pose and the climb are
-        // the level's from the first tick.
-        if args.climbs_down.unwrap_or(level.manifest.gameplay.climbs_down) {
-            let mut let_down = 0;
-            for g in wd.gadgets.iter_mut() {
-                let obj = match level.manifest.objects.get(g.src_index) {
-                    Some(o) => o,
-                    None => continue,
-                };
-                let climbable = obj.kind.eq_ignore_ascii_case("LINA") || obj.kind.eq_ignore_ascii_case("DRABINKA");
-                if climbable && g.park(obj) {
-                    let_down += 1;
-                }
-            }
-            log::info!("--climbs-down: {let_down} ladder/rope let down at start");
-        }
-        // The level's walking surface, built first: the boulders of the
-        // cliff head are placed ON it (their authored position is where
-        // they are dropped from) and it is the route they roll along.
-        let mut ground = level.manifest.ground.polylines.clone();
-        ground.extend(palm_platforms(&level));
-        // …and the branch the level's hill ends on, which its own record
-        // breaks off and regrows (`level_build::branch_ground`).
-        ground.extend(branch_ground(&level));
-        let world_h = level.manifest.level.world_size.h as f32;
-        let mut terrain = Terrain::from_polylines(&ground, world_h);
-        // The level's own walls: the records of the file its `blokady=`
-        // entry names (ZARIA.01: `zar.blk`). The original asks them of
-        // every mover's box on every step, the lion's included, and its
-        // lion answers by walking against the face (`A_ZABLOK(x)=
-        // AC_BLOK`); they are the only walls this engine has.
-        let walls = level_walls(&level);
-        if log::log_enabled!(log::Level::Debug) && !walls.is_empty() {
-            log::debug!(
-                "the level's walls: {} records: {}",
-                walls.len(),
-                walls.iter().map(|w| format!("x={} y={}..{}", w.x, w.top, w.bottom)).collect::<Vec<_>>().join(", ")
-            );
-        }
-        terrain.add_walls(&walls);
-        // The same lines the physics uses, for the test view.
-        wd.ground_lines = ground;
-        // Some levels' animal records place their bodies under their own
-        // ground (see `creatures::catch_in_the_ground`); the level's
-        // surface catches them here, at load, once — before the water
-        // split, the counts, or a single step is taken.
-        for c in &mut wd.creatures {
-            creatures::catch_in_the_ground(c, &terrain);
-        }
-        // The lake and the boulders above it: the level's own
-        // machinery, built from the placements' boxes so the physics
-        // bodies match the art.
-        wd.water = level.manifest.objects.iter().enumerate().find(|(_, o)| Supply::is_water(o)).and_then(|(i, o)| {
-            let (w, h) = sheet_frame(&level, &o.anims[0].sheet, 0).map(|f| (f.w, f.h))?;
-            Supply::from_placed(i, o, (w, h))
-        });
-        wd.boulders = level
-            .manifest
-            .objects
-            .iter()
-            .enumerate()
-            .filter(|(_, o)| Boulder::is_boulder(o))
-            .filter_map(|(i, o)| {
-                // The body a boulder blocks and stands on is the pose it
-                // comes to rest in — the frame its `A_STAND` state draws
-                // once seated — not the tallest pose of its roll.
-                let (w, h) = Boulder::standing_box(o, &level.manifest.sheets)?;
-                Boulder::from_placed(i, o, (w, h), &terrain, world_h)
-            })
-            .collect();
-        if log::log_enabled!(log::Level::Debug) && !wd.boulders.is_empty() {
-            log::debug!(
-                "the stones and the bodies they present: {}",
-                wd.boulders
-                    .iter()
-                    .map(|b| format!("x={:.0} foot={:.0} body {:.0}x{:.0}", b.x, b.foot_y, b.w, b.h))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            );
-        }
-        // The waterfalls: every `ZWODOSPD,…,wodospad.grp` header's
-        // members are one authored set — the column, the flow over its
-        // head, the splash at its foot. They are gathered by the header
-        // that placed them, and their column is where its art is drawn,
-        // so the boulder that lies across it is the one that closes it.
-        wd.falls = level_falls(&level.manifest);
-        // `--dry-falls`: the level as it stands after the three boulders
-        // have been worked and seated. Nothing else is arranged by hand
-        // — the supply is cut by the same first tick that cuts it in
-        // play, and the creatures that wait in that water come out by
-        // the same call.
-        if args.dry_falls.unwrap_or(level.manifest.gameplay.dry_falls) {
-            for f in wd.falls.iter_mut() {
-                f.cut();
-            }
-        }
-        // The creatures the level placed IN its own water are not there
-        // while that water runs: the fish of the head and the spider at
-        // the foot of its falls wait, unseen, until the supply is cut
-        // (`Supply::lives_in_the_water`).
-        if let Some(water) = &wd.water {
-            let (dry, wet) = split_in_the_water(
-                std::mem::take(&mut wd.creatures),
-                |c: &Creature| c.src_index,
-                &level.manifest.objects,
-                water,
-                &wd.falls,
-                &mut wd.hidden_objects,
-            );
-            wd.creatures = dry;
-            wd.waiting_creatures = wet;
-        }
-        // …and the balloons the level placed in that same water wait for
-        // the supply to be cut exactly the same way (the user,
-        // 2026-11-30: "baloon below water should appears after water
-        // dissapears same way like fishes and spider"). One law, one
-        // predicate, one release: see `split_in_the_water`.
-        if let Some(water) = &wd.water {
-            let (dry, wet) = split_in_the_water(
-                std::mem::take(&mut wd.balloons),
-                |b: &Balloon| b.src_index,
-                &level.manifest.objects,
-                water,
-                &wd.falls,
-                &mut wd.hidden_objects,
-            );
-            wd.balloons = dry;
-            wd.waiting_balloons = wet;
-            if !wd.waiting_balloons.is_empty() {
-                log::info!(
-                    "the level's balloons: {} hanging, {} waiting under its water",
-                    wd.balloons.len(),
-                    wd.waiting_balloons.len()
-                );
-            }
-        }
+        // order the words rank (`every_level::apply_carry`).
+        every_level::apply_carry(&mut wd, args, carry);
+        level_records::read_the_lions_water_and_leaving(&mut wd, &level);
+        level_records::read_the_levels_animals(&mut wd, args, &level);
+        level_records::arm_the_levels_machines(&mut wd, args, &level);
+        let terrain = level_records::build_the_ground_and_walls(&mut wd, &level);
+        every_level::catch_the_buried_bodies(&mut wd, &terrain);
+        level_records::build_the_levels_machinery(&mut wd, args, &level, &terrain);
+        level_records::split_what_the_water_holds(&mut wd, &level);
         log::info!(
             "creatures alive: {}, waiting in the water: {}, gadgets armed: {}, lake: {}, waterfalls: {}, boulders on the cliff: {}",
             wd.creatures.len(),
@@ -967,18 +559,7 @@ impl World {
             wd.falls.len(),
             wd.boulders.len()
         );
-        // Collectibles for this level: every one read off the level's
-        // own authored placements — `POCISK` fruit and the expanded
-        // `GRABG` groups' `GRABOBJ` tools — drawn by the object
-        // pipeline with their real sprites until collected. The HUD
-        // needs nothing extra either: its art is the level's cooked
-        // belt sheets (`manifest.hud`).
-        wd.items = items::authored_pickups(&level.manifest);
-        log::info!(
-            "pickables on the map: {} (all authored); interface belt items: {}",
-            wd.items.len(),
-            level.manifest.hud.len()
-        );
+        level_records::read_the_pickables(&mut wd, &level);
         // The level's OWN sounds: the samples it lists, opened on the
         // machine's output device, each played at the rate its own row
         // asked for (`sound`). Done here, with the level, because the
@@ -998,73 +579,6 @@ impl World {
     }
 }
 
-/// The count the interface shows when a level starts, in the order the
-/// words rank. The command's `--lives` first: it exists so the LAST
-/// life and the frame that follows it are a scenario, not an errand
-/// through the level, and it asks for one run (same shape as
-/// `--energy` beside the level's own `energy_at_start`). Then `carry` —
-/// the map's memory of the chapter BEFORE this one, the lives that
-/// ending left (`menu::carry_for`, handed down by `flow`; asked
-/// 2026-12-02: "if i finish zaria 1 with 2 lives zaria 2 starts with 2
-/// lives"). The level's own `start_lives` last, which is what the
-/// first chapter and every chapter whose predecessor was never finished
-/// stand on. The rare middle case is named in the log, so a play reads:
-/// a level that starts below its own count says whose number it wears.
-/// The lion's throw, read from the two records his own script writes
-/// the same ask in. The standing gesture (`A_RZUT`, `seq=throw`) is
-/// eight 300 ms rows at the state-feed scale, and the tick its LAST row
-/// begins at is where the fruit leaves the hand: frames 1..6 of the
-/// `throw` sheet still hold the coconut (the exact 12×13 sprite is in
-/// frames 3, 4 and 5), and the last two draw the arm finished with
-/// nothing in it. His air ask (`A_RZUT_UP`, the `i` sheet) is the same
-/// ask between jumps — its own row list at 200 ms and its own release
-/// row, read off its own art by the same last-row law. A level whose
-/// records carry no `i` sheet has no air throw and says nothing.
-fn read_throw(wd: &mut World, level: &LevelAssets) {
-    wd.throw_timeline = find_timeline(&level.manifest.animations, "A_RZUT", "throw").cloned();
-    let (rows, release) = wd.throw_timeline.as_ref().map_or((0, 0), throw_state_ticks);
-    wd.throw_rows = rows;
-    wd.throw_release_rows = release;
-    wd.air_throw_timeline = find_timeline(&level.manifest.animations, "A_RZUT_UP", "i").cloned();
-    let (air_rows, air_release) = wd.air_throw_timeline.as_ref().map_or((0, 0), throw_state_ticks);
-    wd.air_throw_rows = air_rows;
-    wd.air_throw_release_rows = air_release;
-    // The thrown body is the level's own `POCISK`, the same class as
-    // the fruit hanging on its trees: one script for the whole class,
-    // so the first placement that writes a flight answers for all.
-    wd.throw_record = ThrowRecord::find(&level.manifest.objects, "POCISK", &wd.tunables);
-    if let (Some(tl), Some(r)) = (&wd.throw_timeline, &wd.throw_record) {
-        let o = &level.manifest.objects[r.src_index];
-        log::info!(
-            "the lion's throw: {} rows of the `throw` sheet ({} physics ticks), the fruit let go \
-             {}/{} ticks in, flying the {} record at ({},{}) — its line ({:.0},{:.0}) at his \
-             arm's {:.0} px/s, {:.2}s of smoke when it lands",
-            tl.timeline.len(),
-            rows,
-            release,
-            rows,
-            o.kind,
-            o.pos.x,
-            o.pos.y,
-            r.launch.0,
-            r.launch.1,
-            THROW_ARM,
-            r.smoke_seconds,
-        );
-    }
-    if let (Some(tl), Some(r)) = (&wd.air_throw_timeline, &wd.throw_record) {
-        log::info!(
-            "the lion's throw on air: {} rows of the `i` sheet ({} physics ticks), the fruit let \
-             go {}/{} ticks in, on the same {} flight the ground gesture throws",
-            tl.timeline.len(),
-            air_rows,
-            air_release,
-            air_rows,
-            level.manifest.objects[r.src_index].kind,
-        );
-    }
-}
-
 /// What a level load may inherit from the run that begins it. Two
 /// numbers, both the run's and neither the level's: the lives the
 /// chapter before left at its ending (`menu::carry_for`, asked
@@ -1078,27 +592,4 @@ fn read_throw(wd: &mut World, level: &LevelAssets) {
 pub(crate) struct Carry {
     pub(crate) lives: Option<u32>,
     pub(crate) berlo: u32,
-}
-
-/// The two numbers a run brings into a level, set into its world — the
-/// one place a count enters a world. The lives follow the order the words
-/// rank, which is `lives_at_start`'s to state. The chance the run kept
-/// stands above nothing: no level's records and no launch word name a
-/// starting scepter — a chance is only ever something the lion picks
-/// up — so what the chapter before held at its ending is the whole
-/// answer, and a level begun with nothing carried holds none (asked
-/// 2026-12-05: "bulawa should be passed to next levels").
-fn apply_carry(wd: &mut World, args: &Args, carry: Carry) {
-    wd.lives = lives_at_start(args, wd.tunables.start_lives, carry.lives);
-    wd.berlo = carry.berlo;
-    if carry.berlo > 0 {
-        log::info!("the run carries {} berlo into this level", carry.berlo);
-    }
-}
-
-fn lives_at_start(args: &Args, start_lives: u32, carry: Option<u32>) -> u32 {
-    if let (None, Some(carry)) = (args.lives, carry) {
-        log::info!("the level starts on {carry} lives — what the chapter before left, remembered by the map");
-    }
-    args.lives.or(carry).unwrap_or(start_lives)
 }

@@ -95,7 +95,9 @@ crates/ll_game/src/terrain.rs	423	23	13
 crates/ll_game/src/thrown.rs	1007	85	20
 crates/ll_game/src/tunables.rs	984	90	82
 crates/ll_game/src/view.rs	268	36	18
-crates/ll_game/src/world.rs	1104	353	42
+crates/ll_game/src/world/every_level.rs	65	12	2
+crates/ll_game/src/world/level_records.rs	603	68	8
+crates/ll_game/src/world.rs	595	94	6
 crates/ll_game/tests/animals_off.rs	78	15	4
 crates/ll_game/tests/boot_sound.rs	38	24	3
 crates/ll_game/tests/common/mod.rs	220	28	7
