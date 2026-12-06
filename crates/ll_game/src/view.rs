@@ -44,8 +44,8 @@ const VIEW_REF_H: u32 = 720;
 /// death cut and the films are all drawn into this rectangle; the
 /// window's spare margin is cleared to black and nothing is ever
 /// stretched. A 16:9 window — the default, 1280×720 — gets all of it.
-pub(crate) fn draw_rect(surface_w: u32, surface_h: u32) -> DrawRect {
-    aspect_fit(surface_w, surface_h, VIEW_ASPECT_W, VIEW_ASPECT_H)
+pub(crate) fn draw_rect(surface_width: u32, surface_height: u32) -> DrawRect {
+    aspect_fit(surface_width, surface_height, VIEW_ASPECT_W, VIEW_ASPECT_H)
 }
 
 /// What the picture shows, in world px: the REFERENCE picture's px
@@ -84,10 +84,10 @@ pub(crate) fn cam_view(world_view: bool, zoom: f32, world: (f32, f32)) -> (f32, 
 /// proportion not wtch changed to 16:9"). On a panel wider than the
 /// level that is all there is to it; on a narrower one the level
 /// stops at the surface's edges and the margin takes the rest.
-pub(crate) fn frame_rect(world: Option<(u32, u32)>, surface_w: u32, surface_h: u32) -> DrawRect {
+pub(crate) fn frame_rect(world: Option<(u32, u32)>, surface_width: u32, surface_height: u32) -> DrawRect {
     match world {
-        Some((ww, wh)) => aspect_fit(surface_w, surface_h, ww, wh),
-        None => draw_rect(surface_w, surface_h),
+        Some((world_width, world_height)) => aspect_fit(surface_width, surface_height, world_width, world_height),
+        None => draw_rect(surface_width, surface_height),
     }
 }
 
@@ -98,11 +98,15 @@ pub(crate) fn frame_rect(world: Option<(u32, u32)>, surface_w: u32, surface_h: u
 pub(crate) fn frame_for(
     world: Option<(u32, u32)>,
     zoom: f32,
-    surface_w: u32,
-    surface_h: u32,
+    surface_width: u32,
+    surface_height: u32,
 ) -> (DrawRect, (f32, f32)) {
-    let view = cam_view(world.is_some(), zoom, world.map_or((0.0, 0.0), |(w, h)| (w as f32, h as f32)));
-    (frame_rect(world, surface_w, surface_h), view)
+    let view = cam_view(
+        world.is_some(),
+        zoom,
+        world.map_or((0.0, 0.0), |(world_width, world_height)| (world_width as f32, world_height as f32)),
+    );
+    (frame_rect(world, surface_width, surface_height), view)
 }
 
 /// The level's px as `frame_rect` asks for them — and only when
@@ -111,9 +115,9 @@ pub(crate) fn whole_level(args: &Args, level: Option<&LevelAssets>) -> Option<(u
     if !args.world_view {
         return None;
     }
-    level.map(|l| {
-        let (w, h) = world_size(l);
-        (w as u32, h as u32)
+    level.map(|assets| {
+        let (world_width, world_height) = world_size(assets);
+        (world_width as u32, world_height as u32)
     })
 }
 
@@ -145,8 +149,8 @@ impl Game {
             KeyAction::ZoomOut => {
                 if down {
                     self.app.zoom = match self.app.zoom {
-                        z if z > 4.0 => 4.0,
-                        z if z > 2.0 => 2.0,
+                        current if current > 4.0 => 4.0,
+                        current if current > 2.0 => 2.0,
                         _ => 1.0,
                     };
                     self.set_view();
@@ -155,8 +159,8 @@ impl Game {
             KeyAction::ZoomIn => {
                 if down {
                     self.app.zoom = match self.app.zoom {
-                        z if z < 2.0 => 2.0,
-                        z if z < 4.0 => 4.0,
+                        current if current < 2.0 => 2.0,
+                        current if current < 4.0 => 4.0,
                         _ => 6.0,
                     };
                     self.set_view();
@@ -172,10 +176,10 @@ impl Game {
     /// fullscreening the window cannot move it.
     pub(crate) fn set_view(&mut self) {
         let Some(level) = self.world.level.as_ref() else { return };
-        let (ww, wh) = world_size(level);
-        let (vw, vh) = cam_view(self.app.args.world_view, self.app.zoom, (ww, wh));
+        let (world_width, world_height) = world_size(level);
+        let (view_width, view_height) = cam_view(self.app.args.world_view, self.app.zoom, (world_width, world_height));
         if let Some(cam) = self.world.cam.as_mut() {
-            cam.set_view_size(vw, vh, ww, wh);
+            cam.set_view_size(view_width, view_height, world_width, world_height);
         }
     }
 }
@@ -195,33 +199,42 @@ mod tests {
     #[test]
     fn no_window_size_shows_more_of_the_world() {
         const ZOOM: f32 = 2.0;
-        let (base_w, base_h) = view_size(ZOOM);
-        assert_eq!((base_w, base_h), (640.0, 360.0), "the default frame shows 640x360 world px");
-        assert!((base_w / base_h - 16.0 / 9.0).abs() < 0.01, "and that area is the picture's own 16:9 shape");
-        for (w, h) in [(1280, 720), (1920, 1080), (1920, 1200), (2560, 1440), (1366, 768), (1000, 1000)] {
+        let (base_width, base_height) = view_size(ZOOM);
+        assert_eq!((base_width, base_height), (640.0, 360.0), "the default frame shows 640x360 world px");
+        assert!((base_width / base_height - 16.0 / 9.0).abs() < 0.01, "and that area is the picture's own 16:9 shape");
+        for (window_width, window_height) in
+            [(1280, 720), (1920, 1080), (1920, 1200), (2560, 1440), (1366, 768), (1000, 1000)]
+        {
             // The view does not move — not by a pixel, in any direction.
-            let (vw, vh) = view_size(ZOOM);
-            assert_eq!((vw, vh), (base_w, base_h), "{w}x{h} changed what the player sees");
+            let (view_width, view_height) = view_size(ZOOM);
+            assert_eq!(
+                (view_width, view_height),
+                (base_width, base_height),
+                "{window_width}x{window_height} changed what the player sees"
+            );
             // What DOES follow the window is the picture's pixels and
             // their place: a 16:10 fullscreen gets its 1920x1080 in a
             // 1920x1200 surface, three device px to the world px, and
             // the black margin the surface's shape leaves.
-            let r = draw_rect(w, h);
+            let picture = draw_rect(window_width, window_height);
             assert!(
-                (r.width as f32 / r.height as f32 - 16.0 / 9.0).abs() < 0.01,
-                "{w}x{h} framed a picture of another shape: {r:?}"
+                (picture.width as f32 / picture.height as f32 - 16.0 / 9.0).abs() < 0.01,
+                "{window_width}x{window_height} framed a picture of another shape: {picture:?}"
             );
-            assert!(r.width <= w && r.height <= h, "{w}x{h}: the picture does not fit its window: {r:?}");
-            let scale = r.width as f64 / base_w as f64;
             assert!(
-                scale >= 1.0 - 1e-6 && (r.height as f64 - scale * base_h as f64).abs() <= 1.0,
-                "{w}x{h}: the picture's px do not scale evenly: {r:?}"
+                picture.width <= window_width && picture.height <= window_height,
+                "{window_width}x{window_height}: the picture does not fit its window: {picture:?}"
+            );
+            let scale = picture.width as f64 / base_width as f64;
+            assert!(
+                scale >= 1.0 - 1e-6 && (picture.height as f64 - scale * base_height as f64).abs() <= 1.0,
+                "{window_width}x{window_height}: the picture's px do not scale evenly: {picture:?}"
             );
         }
         // A 1920x1200 panel: the same 640x360 world px, at exactly 3×.
-        let r = draw_rect(1920, 1200);
-        assert_eq!((r.width, r.height, r.top), (1920, 1080, 60));
-        assert_eq!(r.width, 3 * base_w as u32, "and a whole-number scale");
+        let picture = draw_rect(1920, 1200);
+        assert_eq!((picture.width, picture.height, picture.top), (1920, 1080, 60));
+        assert_eq!(picture.width, 3 * base_width as u32, "and a whole-number scale");
     }
 
     /// `--world-view` is the OTHER frame, and an option, never the
@@ -233,7 +246,7 @@ mod tests {
     /// changed to 16:9").
     #[test]
     fn the_whole_level_frame_keeps_the_levels_shape() {
-        let (ww, wh) = (2240u32, 700u32);
+        let (level_width, level_height) = (2240u32, 700u32);
         // Off by default: the picture is the 16:9 one and the camera
         // frames the zoom's share of it.
         assert_eq!(frame_rect(None, 1280, 720), draw_rect(1280, 720));
@@ -241,28 +254,35 @@ mod tests {
         // Asked for: the view IS the level, and the rectangle it is
         // drawn into is the level's own shape.
         assert_eq!(cam_view(true, 2.0, (2240.0, 700.0)), (2240.0, 700.0));
-        let r = frame_rect(Some((ww, wh)), 1280, 720);
-        assert_eq!((r.width, r.height), (1280, 400), "the level's 3.2:1 shape");
-        assert_eq!((r.left, r.top), (0, 160), "and centered in the frame");
+        let framed = frame_rect(Some((level_width, level_height)), 1280, 720);
+        assert_eq!((framed.width, framed.height), (1280, 400), "the level's 3.2:1 shape");
+        assert_eq!((framed.left, framed.top), (0, 160), "and centered in the frame");
         // The scale is even on both axes — nothing is stretched — and
         // the whole level fits: world px × scale = the rectangle.
-        let scale_x = r.width as f64 / f64::from(ww);
-        let scale_y = r.height as f64 / f64::from(wh);
-        assert!((scale_x - scale_y).abs() < 1e-9, "the level is stretched to fit: {scale_x} vs {scale_y}");
+        let width_scale = framed.width as f64 / f64::from(level_width);
+        let height_scale = framed.height as f64 / f64::from(level_height);
+        assert!(
+            (width_scale - height_scale).abs() < 1e-9,
+            "the level is stretched to fit: {width_scale} vs {height_scale}"
+        );
         // And it holds on any surface: the framed level stays inside
         // the picture and keeps its shape.
-        for (w, h) in [(1920, 1080), (1920, 1200), (1000, 1000)] {
-            let picture = draw_rect(w, h);
-            let r = frame_rect(Some((ww, wh)), w, h);
+        for (window_width, window_height) in [(1920, 1080), (1920, 1200), (1000, 1000)] {
+            let picture = draw_rect(window_width, window_height);
+            let framed = frame_rect(Some((level_width, level_height)), window_width, window_height);
             assert!(
-                r.left >= picture.left
-                    && r.top >= picture.top
-                    && r.left + r.width <= picture.left + picture.width
-                    && r.top + r.height <= picture.top + picture.height,
-                "{w}x{h}: the level's frame leaves the picture: {r:?}"
+                framed.left >= picture.left
+                    && framed.top >= picture.top
+                    && framed.left + framed.width <= picture.left + picture.width
+                    && framed.top + framed.height <= picture.top + picture.height,
+                "{window_width}x{window_height}: the level's frame leaves the picture: {framed:?}"
             );
-            let (given, asked) = (r.width as f64 / r.height as f64, f64::from(ww) / f64::from(wh));
-            assert!((given - asked).abs() < 0.01, "{w}x{h}: the level's shape changed: {given} vs {asked}");
+            let (given, asked) =
+                (framed.width as f64 / framed.height as f64, f64::from(level_width) / f64::from(level_height));
+            assert!(
+                (given - asked).abs() < 0.01,
+                "{window_width}x{window_height}: the level's shape changed: {given} vs {asked}"
+            );
         }
     }
 }
