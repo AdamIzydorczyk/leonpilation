@@ -66,8 +66,8 @@ pub const FLING_DRIFT_ACROSS: f32 = -260.0;
 /// machine waiting to start. Claiming such an object as a gadget froze
 /// it on its rest frame, drawn by a machine that never moves, while
 /// its own animal body went on chasing and hitting the lion.
-pub fn is_gadget(obj: &PlacedObject) -> bool {
-    obj.anims.first().is_some_and(|a| a.gate.is_some()) || is_asked_machine(obj)
+pub fn is_gadget(object: &PlacedObject) -> bool {
+    object.anims.first().is_some_and(|anim| anim.gate.is_some()) || is_asked_machine(object)
 }
 
 /// The other shape of a wound machine, which ZARIA.02 writes: the rest
@@ -88,8 +88,8 @@ pub fn is_gadget(obj: &PlacedObject) -> bool {
 /// spring `JROPE`, whose law is written below (`spring_the_rope`, the
 /// user, 2026-12-04: "line on the top should work like trampoline,
 /// throw lion up sync with animation"). Nothing else.
-fn is_asked_machine(obj: &PlacedObject) -> bool {
-    is_plant(&obj.kind) || is_sign(&obj.kind) || is_rope_spring(&obj.kind) || is_branch(&obj.kind)
+fn is_asked_machine(object: &PlacedObject) -> bool {
+    is_plant(&object.kind) || is_sign(&object.kind) || is_rope_spring(&object.kind) || is_branch(&object.kind)
 }
 
 /// THE BRANCH THAT BREAKS OFF: ZARIA.02's bare (`without leafs`) branch at
@@ -125,8 +125,8 @@ pub(crate) fn is_plant(kind: &str) -> bool {
 /// no additional logic" — so its crown is ground and nothing more. The same
 /// reading keeps `plant_throw` from sizing a tree for a throw it never makes:
 /// the chains it writes are chains of throws.
-pub(crate) fn is_spring(obj: &PlacedObject) -> bool {
-    is_plant(&obj.kind) && obj.anims.iter().any(|a| a.state == "A_JUMP")
+pub(crate) fn is_spring(object: &PlacedObject) -> bool {
+    is_plant(&object.kind) && object.anims.iter().any(|anim| anim.state == "A_JUMP")
 }
 
 fn is_sign(kind: &str) -> bool {
@@ -286,8 +286,8 @@ pub struct Gadget {
 }
 
 impl Gadget {
-    pub fn from_placed(src_index: usize, obj: &PlacedObject, t: Tunables) -> Option<Self> {
-        is_gadget(obj).then(|| Self {
+    pub fn from_placed(src_index: usize, object: &PlacedObject, props: Tunables) -> Option<Self> {
+        is_gadget(object).then(|| Self {
             src_index,
             state: 0,
             // The rest state holds — behind a `WAIT` gate, or asked by
@@ -298,12 +298,13 @@ impl Gadget {
             // the lion's body answers, which is no key of the level's and
             // is still the record's own spelling of a waiting machine
             // (`is_branch`).
-            held: obj.anims.first().is_some_and(|a| a.gate.is_some())
-                || (is_asked_machine(obj)
-                    && obj
-                        .anims
-                        .first()
-                        .is_some_and(|a| a.transitions.iter().any(|(_, c)| c.starts_with("K_") || c == "AC_START"))),
+            held: object.anims.first().is_some_and(|anim| anim.gate.is_some())
+                || (is_asked_machine(object)
+                    && object.anims.first().is_some_and(|anim| {
+                        anim.transitions
+                            .iter()
+                            .any(|(_, condition)| condition.starts_with("K_") || condition == "AC_START")
+                    })),
             clock: 0.0,
             pending_fling: false,
             fling_ready: false,
@@ -315,7 +316,7 @@ impl Gadget {
             state_hold: 0.0,
             asked: None,
             asked_done: false,
-            props: t,
+            props,
         })
     }
 
@@ -330,8 +331,8 @@ impl Gadget {
     /// nothing else, because a mechanism the level only reaches after a
     /// long route still has to be verifiable from one command, like every
     /// other part of it. `false` is a machine with no such state.
-    pub fn park(&mut self, obj: &PlacedObject) -> bool {
-        let Some(at) = obj.anims.iter().position(|a| a.gate.as_deref() == Some("K_NEVER")) else {
+    pub fn park(&mut self, object: &PlacedObject) -> bool {
+        let Some(at) = object.anims.iter().position(|anim| anim.gate.as_deref() == Some("K_NEVER")) else {
             return false;
         };
         self.state = at;
@@ -354,14 +355,14 @@ impl Gadget {
     /// on a crown never re-arms the machine — otherwise the lion
     /// would rattle it forever. Every other family answers while
     /// contact lasts (their machines self-lock once started).
-    pub fn contact(&mut self, obj: &PlacedObject, touching: bool) -> bool {
+    pub fn contact(&mut self, object: &PlacedObject, touching: bool) -> bool {
         // Palms sway once per brush, and a plant shakes its leaves once
         // per brush — standing under one, or walking past it slowly, is
         // one contact and one gesture, not one per tick. A branch breaks
         // once per brush for the same reason: its regrowth reaches its rest
         // state under a lion who never moved (`tend_branch`), and a branch
         // that re-asked there would fall on him for ever.
-        let edge_only = obj.kind.eq_ignore_ascii_case("PALMA") || is_plant(&obj.kind) || is_branch(&obj.kind);
+        let edge_only = object.kind.eq_ignore_ascii_case("PALMA") || is_plant(&object.kind) || is_branch(&object.kind);
         let fire = if edge_only { touching && !self.was_touching } else { touching };
         self.was_touching = touching;
         fire
@@ -370,8 +371,8 @@ impl Gadget {
     /// True once a ladder/rope has reached its fully-extended parked
     /// state (the `K_NEVER` gate). That extended art is the climbable
     /// column — its rungs span the current frame's box.
-    pub fn parked(&self, obj: &PlacedObject) -> bool {
-        self.held && obj.anims[self.state].gate.as_deref() == Some("K_NEVER")
+    pub fn parked(&self, object: &PlacedObject) -> bool {
+        self.held && object.anims[self.state].gate.as_deref() == Some("K_NEVER")
     }
 
     /// The row clock this machine plays its CURRENT state at: the
@@ -380,8 +381,8 @@ impl Gadget {
     /// `LETDOWN_SPEEDUP`. Read from the live state instead of stored,
     /// so the frame draw, the hand-off at the end of the rows and the
     /// state's own sound ask can never disagree about what time it is.
-    fn row_feed(&self, obj: &PlacedObject) -> f32 {
-        if is_climbable(&obj.kind) && obj.anims[self.state].state == "A_DROP" {
+    fn row_feed(&self, object: &PlacedObject) -> f32 {
+        if is_climbable(&object.kind) && object.anims[self.state].state == "A_DROP" {
             TIME_FEED_SCALE * self.props.letdown_speedup
         } else {
             TIME_FEED_SCALE
@@ -392,18 +393,18 @@ impl Gadget {
     /// Authored `0,duration` pacing rows hold the current picture
     /// (the playback component resolves them), they are never drawn
     /// as an index.
-    pub fn current_frame(&self, obj: &PlacedObject) -> (usize, bool) {
-        let anim = &obj.anims[self.state];
+    pub fn current_frame(&self, object: &PlacedObject) -> (usize, bool) {
+        let anim = &object.anims[self.state];
         if self.held || anim.timeline.is_empty() {
             return playback::held_frame(anim, 0);
         }
-        let feed = self.row_feed(obj);
+        let feed = self.row_feed(object);
         let mut acc = 0.0;
         let mut entry = anim.timeline.len() - 1;
-        for (i, (_, d, _)) in anim.timeline.iter().enumerate() {
-            acc += row_seconds(*d, feed);
+        for (entry_index, (_, duration, _)) in anim.timeline.iter().enumerate() {
+            acc += row_seconds(*duration, feed);
             if self.clock < acc {
-                entry = i;
+                entry = entry_index;
                 break;
             }
         }
@@ -433,8 +434,8 @@ impl Gadget {
     /// engine runs today is a hand-off to a state the cook had to drop for
     /// want of art (`tend_branch`); the chain's next link is the record's
     /// word, not a new one.
-    pub(crate) fn start_named(&mut self, obj: &PlacedObject, state: &str) -> bool {
-        let Some(next) = obj.anims.iter().position(|a| a.state == state) else {
+    pub(crate) fn start_named(&mut self, object: &PlacedObject, state: &str) -> bool {
+        let Some(next) = object.anims.iter().position(|anim| anim.state == state) else {
             return false;
         };
         self.state = next;
@@ -456,24 +457,24 @@ impl Gadget {
     /// level's own feed; a state this engine re-clocks (`row_feed`) asks
     /// at the same point of ITS rows, so the word rides the picture
     /// however fast that picture runs.
-    fn ask_of_state(&self, obj: &PlacedObject, anim: &ll_cook::manifest::ObjectAnim) -> Option<u32> {
+    fn ask_of_state(&self, object: &PlacedObject, anim: &ll_cook::manifest::ObjectAnim) -> Option<u32> {
         if self.asked_done {
             return None;
         }
         ask_at(Some(anim))
-            .map(|(row, at)| (row, at * (TIME_FEED_SCALE / self.row_feed(obj))))
+            .map(|(row, at)| (row, at * (TIME_FEED_SCALE / self.row_feed(object))))
             .filter(|(_, at)| self.clock >= *at)
             .map(|(row, _)| row)
     }
 
     /// Advance one physics tick: play the one-shot, follow its
     /// authored `AC_BREAK_NEXT` edge, or re-arm when there is none.
-    pub fn step(&mut self, obj: &PlacedObject, dt: f32) {
+    pub fn step(&mut self, object: &PlacedObject, dt: f32) {
         if self.held {
             return;
         }
         self.clock += dt;
-        let anim = &obj.anims[self.state];
+        let anim = &object.anims[self.state];
         // What this machine SOUNDS like is its state's own word: `sample=`
         // names a row of the level's list and `smpauto` on one of the
         // state's rows says WHERE in the state to ask it, on the same row
@@ -485,11 +486,11 @@ impl Gadget {
         // the seventh row of its ten. A machine that names nothing makes
         // nothing: the palms, the rope and the parked crown are that
         // silence (`ask_of_state` is where that is read).
-        if let Some(row) = self.ask_of_state(obj, anim) {
+        if let Some(row) = self.ask_of_state(object, anim) {
             self.asked = Some(row);
             self.asked_done = true;
         }
-        let total = rows::object_span_seconds(anim, self.row_feed(obj)).max(0.05) + self.state_hold;
+        let total = rows::object_span_seconds(anim, self.row_feed(object)).max(0.05) + self.state_hold;
         // The launch moment: the upswing, a beat before the gesture
         // fully settles — full cocking motion first, but the impulse
         // rides the whip instead of waiting for it.
@@ -507,13 +508,16 @@ impl Gadget {
         // home from its leaves' shake on only the second — `[A_SHAKE]
         // A_WAIT(1)=AC_TIME` — and `JBRANCH`, which writes the break
         // edge, is unchanged.
-        if let Some(target) =
-            anim.transitions.iter().find(|(_, c)| c == "AC_BREAK_NEXT" || c == "AC_TIME").map(|(t, _)| t.clone())
-            && let Some(next) = obj.anims.iter().position(|a| a.state == target)
+        if let Some(target) = anim
+            .transitions
+            .iter()
+            .find(|(_, condition)| condition == "AC_BREAK_NEXT" || condition == "AC_TIME")
+            .map(|(to_state, _)| to_state.clone())
+            && let Some(next) = object.anims.iter().position(|anim| anim.state == target)
         {
-            log::debug!("gadget {} state → {target}", obj.kind.to_lowercase());
+            log::debug!("gadget {} state → {target}", object.kind.to_lowercase());
             self.state = next;
-            self.held = obj.anims[next].gate.is_some();
+            self.held = object.anims[next].gate.is_some();
         } else if self.state != 0 {
             // A state whose rows end WITHOUT a hand-off stays: asked
             // again by its own transition lines (`[A_WAIT]`'s
@@ -536,16 +540,17 @@ impl Gadget {
     /// never fires. The catapult CATCHES the lion instead of flinging
     /// it on the spot: the throw arrives when the cocking gesture
     /// ends (see `take_fling`), keeping art and impulse in step.
-    pub fn touch(&mut self, obj: &PlacedObject) -> bool {
+    pub fn touch(&mut self, object: &PlacedObject) -> bool {
         if !self.held {
             return false;
         }
-        let anim = &obj.anims[self.state];
+        let anim = &object.anims[self.state];
         if anim.gate.as_deref() == Some("K_NEVER") {
             return false;
         }
-        if let Some(target) = anim.transitions.iter().find(|(_, c)| c == "K_GEN1").map(|(t, _)| t.clone())
-            && let Some(next) = obj.anims.iter().position(|a| a.state == target)
+        if let Some(target) =
+            anim.transitions.iter().find(|(_, condition)| condition == "K_GEN1").map(|(to_state, _)| to_state.clone())
+            && let Some(next) = object.anims.iter().position(|anim| anim.state == target)
         {
             self.state = next;
             self.held = false;
@@ -554,7 +559,7 @@ impl Gadget {
         }
         self.held = false;
         self.rewind();
-        self.pending_fling = obj.kind.eq_ignore_ascii_case("KATAPULT");
+        self.pending_fling = object.kind.eq_ignore_ascii_case("KATAPULT");
         true
     }
 
@@ -573,8 +578,8 @@ impl Gadget {
     /// plant is not this ask either — it is `A_JUMP`'s, in
     /// `spring_the_jump`; the two answers never share a contact (the
     /// user's own answer at the same report: no shake when jumping on).
-    pub fn shake(&mut self, obj: &PlacedObject) -> bool {
-        self.answer_toward(obj, "A_SHAKE")
+    pub fn shake(&mut self, object: &PlacedObject) -> bool {
+        self.answer_toward(object, "A_SHAKE")
     }
 
     /// THE ASK IS READ BY THE STATE IT ANSWERS, NOT BY THE CONDITION — the
@@ -586,15 +591,19 @@ impl Gadget {
     /// the lion off it (the user, 2026-12-05: "first plant close rihno now
     /// can throw up lion and grown withoud use water can (hard to
     /// reproduce), appears when i jumping on platform above").
-    pub(crate) fn answer_toward(&mut self, obj: &PlacedObject, target: &str) -> bool {
+    pub(crate) fn answer_toward(&mut self, object: &PlacedObject, target: &str) -> bool {
         if !self.held {
             return false;
         }
-        let Some(cond) = obj.anims[self.state].transitions.iter().find(|(t, _)| t == target).map(|(_, c)| c.clone())
+        let Some(cond) = object.anims[self.state]
+            .transitions
+            .iter()
+            .find(|(to_state, _)| to_state == target)
+            .map(|(_, condition)| condition.clone())
         else {
             return false;
         };
-        self.answer(obj, &cond)
+        self.answer(object, &cond)
     }
 
     /// THE STRONGER ASK CUTS THE WEAKER ONE SHORT, AND TAKES THE RECORD'S OWN
@@ -615,9 +624,9 @@ impl Gadget {
     /// the record's, the ask is the record's, and the only thing this engine adds
     /// is that it answers the landing before the leaf-shake has finished. A
     /// machine whose states name no way home answers nothing, exactly as before.
-    pub(crate) fn answer_at_rest(&mut self, obj: &PlacedObject, target: &str) -> bool {
-        for _ in 0..obj.anims.len() {
-            if self.answer_toward(obj, target) {
+    pub(crate) fn answer_at_rest(&mut self, object: &PlacedObject, target: &str) -> bool {
+        for _ in 0..object.anims.len() {
+            if self.answer_toward(object, target) {
                 return true;
             }
             // THE STATE THAT NAMES THE ASK IS ONLY FINISHING ITS ROWS. The
@@ -627,21 +636,27 @@ impl Gadget {
             // asking it (`Gadget::step` ends the rows and sets `held` when they
             // run out). The landing does not wait out that beat: the rows are
             // ended, which is all their ending is, and the ask is made.
-            if obj.anims[self.state].transitions.iter().any(|(t, _)| t == target) {
+            if object.anims[self.state].transitions.iter().any(|(to_state, _)| to_state == target) {
                 self.held = true;
                 continue;
             }
-            let Some((home, _)) = obj.anims[self.state]
+            let Some((home, _)) = object.anims[self.state]
                 .transitions
                 .iter()
-                .find(|(_, c)| c == "AC_BREAK_NEXT" || c == "AC_TIME")
-                .and_then(|(t, c)| obj.anims.iter().position(|a| &a.state == t).map(|i| (i, c.clone())))
+                .find(|(_, condition)| condition == "AC_BREAK_NEXT" || condition == "AC_TIME")
+                .and_then(|(to_state, condition)| {
+                    object
+                        .anims
+                        .iter()
+                        .position(|anim| &anim.state == to_state)
+                        .map(|anim_index| (anim_index, condition.clone()))
+                })
             else {
                 return false;
             };
-            log::debug!("gadget {} state → {}", obj.kind.to_lowercase(), obj.anims[home].state);
+            log::debug!("gadget {} state → {}", object.kind.to_lowercase(), object.anims[home].state);
             self.state = home;
-            self.held = obj.anims[home].gate.is_some();
+            self.held = object.anims[home].gate.is_some();
             self.rewind();
         }
         false
@@ -654,15 +669,15 @@ impl Gadget {
     /// plant answers its `A_JUMP(1)=K_GEN2`, and neither answer reaches
     /// any other state. Unlike `touch`, there is no one-shot fallback:
     /// an ask this machine never wrote is simply not answered.
-    pub fn answer(&mut self, obj: &PlacedObject, cond: &str) -> bool {
+    pub fn answer(&mut self, object: &PlacedObject, cond: &str) -> bool {
         if !self.held {
             return false;
         }
-        let Some(next) = obj.anims[self.state]
+        let Some(next) = object.anims[self.state]
             .transitions
             .iter()
-            .find(|(_, c)| c == cond)
-            .and_then(|(t, _)| obj.anims.iter().position(|a| &a.state == t))
+            .find(|(_, condition)| condition == cond)
+            .and_then(|(to_state, _)| object.anims.iter().position(|anim| &anim.state == to_state))
         else {
             return false;
         };
@@ -798,15 +813,17 @@ pub(crate) const SIGN_BRANCH_PX: f32 = 96.0;
 /// laid the sign. A sign with no plant beside it answers nothing — the
 /// number of no branch is no branch's number.
 fn paired_branch(objects: &[PlacedObject], sign: &PlacedObject) -> Option<usize> {
-    let (sx, sy) = (sign.pos.left as f32, sign.pos.top as f32);
+    let (sign_across, sign_line) = (sign.pos.left as f32, sign.pos.top as f32);
     objects
         .iter()
         .enumerate()
-        .filter(|(_, o)| is_plant(&o.kind))
-        .map(|(i, o)| ((o.pos.left as f32 - sx).hypot(o.pos.top as f32 - sy), i))
-        .filter(|(d, _)| *d <= SIGN_BRANCH_PX)
-        .min_by(|a, b| a.0.total_cmp(&b.0))
-        .map(|(_, i)| i)
+        .filter(|(_, object)| is_plant(&object.kind))
+        .map(|(object_index, object)| {
+            ((object.pos.left as f32 - sign_across).hypot(object.pos.top as f32 - sign_line), object_index)
+        })
+        .filter(|(distance, _)| *distance <= SIGN_BRANCH_PX)
+        .min_by(|nearer, further| nearer.0.total_cmp(&further.0))
+        .map(|(_, object_index)| object_index)
 }
 
 /// Whether a pour from `lion` (feet) reaches the machine: the box
@@ -932,7 +949,7 @@ pub(crate) const ROPE_BOUNCE: f32 = 300.0;
 // pins: `the_ropes_bump_is_vertical_and_its_hold_walks_with_him` and
 // `a_lion_at_rest_bounces_on_the_rope_for_as_long_as_he_stays_on_it`.
 
-/// The authored line's surface under `x`: its height there, and where
+/// The authored line's surface under `across`: its height there, and where
 /// on the line that stands as a fraction of the line's LENGTH — `0.0`
 /// at the first authored point, `1.0` at the last. `None` past either
 /// end, EXCEPT past the last one up to `runs_to`: see
@@ -940,37 +957,42 @@ pub(crate) const ROPE_BOUNCE: f32 = 300.0;
 /// the point the record stopped writing. The walk is the one
 /// `feet_on_polyline` walks, so the surface a spring reads and the
 /// surface the terrain laid are the same line.
-fn line_under(poly: &[PointI32], x: f32, runs_to: f32) -> Option<(f32, f32)> {
-    let total: f32 =
-        poly.windows(2).map(|w| ((w[1].left - w[0].left) as f32).hypot((w[1].top - w[0].top) as f32)).sum();
-    if total <= 0.0 {
+fn line_under(polyline: &[PointI32], across: f32, runs_to: f32) -> Option<(f32, f32)> {
+    let total_length: f32 = polyline
+        .windows(2)
+        .map(|segment| ((segment[1].left - segment[0].left) as f32).hypot((segment[1].top - segment[0].top) as f32))
+        .sum();
+    if total_length <= 0.0 {
         return None;
     }
     let mut along = 0.0;
-    for w in poly.windows(2) {
-        let (x1, y1) = (w[0].left as f32, w[0].top as f32);
-        let (x2, y2) = (w[1].left as f32, w[1].top as f32);
-        if x1 != x2 && x >= x1.min(x2) && x <= x1.max(x2) {
-            let t = (x - x1) / (x2 - x1);
-            return Some((y1 + (y2 - y1) * t, (along + t * (x2 - x1).hypot(y2 - y1)) / total));
+    for segment in polyline.windows(2) {
+        let (from_across, from_line) = (segment[0].left as f32, segment[0].top as f32);
+        let (to_across, to_line) = (segment[1].left as f32, segment[1].top as f32);
+        if from_across != to_across && across >= from_across.min(to_across) && across <= from_across.max(to_across) {
+            let fraction = (across - from_across) / (to_across - from_across);
+            return Some((
+                from_line + (to_line - from_line) * fraction,
+                (along + fraction * (to_across - from_across).hypot(to_line - from_line)) / total_length,
+            ));
         }
-        along += (x2 - x1).hypot(y2 - y1);
+        along += (to_across - from_across).hypot(to_line - from_line);
     }
     // Past the authored end: the SAME line, read on along the direction
     // of its last authored point, to `runs_to`. The fraction keeps the
     // record's scale — `1.0` stays the last point the level wrote, and
     // what runs past it is above 1.0, which is exactly how `spring_stop`
     // names that part (see `SPRING_STOP`).
-    let (prev, last) = (&poly[poly.len() - 2], &poly[poly.len() - 1]);
-    let (x1, y1) = (prev.left as f32, prev.top as f32);
-    let (x2, y2) = (last.left as f32, last.top as f32);
-    let dir = (x2 - x1).signum();
-    if dir == 0.0 || (x - x2) * dir <= 0.0 || (x - runs_to) * dir > 0.0 {
+    let (previous_point, last_point) = (&polyline[polyline.len() - 2], &polyline[polyline.len() - 1]);
+    let (from_across, from_line) = (previous_point.left as f32, previous_point.top as f32);
+    let (to_across, to_line) = (last_point.left as f32, last_point.top as f32);
+    let direction = (to_across - from_across).signum();
+    if direction == 0.0 || (across - to_across) * direction <= 0.0 || (across - runs_to) * direction > 0.0 {
         return None;
     }
-    let t = (x - x1) / (x2 - x1);
-    let seg = (x2 - x1).hypot(y2 - y1);
-    Some((y2 + (y2 - y1) * (t - 1.0), 1.0 + (t - 1.0) * seg / total))
+    let fraction = (across - from_across) / (to_across - from_across);
+    let segment_length = (to_across - from_across).hypot(to_line - from_line);
+    Some((to_line + (to_line - from_line) * (fraction - 1.0), 1.0 + (fraction - 1.0) * segment_length / total_length))
 }
 
 /// How far a spring's line runs, in world x: `runs_to` for
@@ -978,12 +1000,12 @@ fn line_under(poly: &[PointI32], x: f32, runs_to: f32) -> Option<(f32, f32)> {
 /// at it (`1.0`), and past it, along the record's own direction, as far
 /// as the picture draws the bend (`SPRING_STOP` above 1.0 — the law and
 /// the record it overrides are on that constant).
-fn line_runs_to(poly: &[PointI32], stop: f32) -> f32 {
-    let (l, r) = (poly[0].left as f32, poly[poly.len() - 1].left as f32);
-    l + stop * (r - l)
+fn line_runs_to(polyline: &[PointI32], stop: f32) -> f32 {
+    let (left_end, right_end) = (polyline[0].left as f32, polyline[polyline.len() - 1].left as f32);
+    left_end + stop * (right_end - left_end)
 }
 
-/// The surface a roped spring gives at `x` this tick: the line its
+/// The surface a roped spring gives at `across` this tick: the line its
 /// PICTURE is drawing under him, and where that stands on the authored
 /// line as a fraction of it.
 ///
@@ -1019,22 +1041,22 @@ fn line_runs_to(poly: &[PointI32], stop: f32) -> f32 {
 /// sheet the other way round, by column, and refuses if the two
 /// readings diverge or if this engine drifts back onto the array.
 fn rope_surface(
-    g: &Gadget,
-    obj: &PlacedObject,
+    gadget: &Gadget,
+    object: &PlacedObject,
     art: Option<&crate::rope_art::RopeArt>,
-    x: f32,
+    across: f32,
     props: &Tunables,
 ) -> Option<(f32, f32)> {
-    let (authored, at) = line_under(&obj.collision, x, line_runs_to(&obj.collision, props.spring_stop))?;
-    let frame = g.current_frame(obj).0;
-    let drawn = art.and_then(|art| art.surface(g.state_index(), frame, x));
+    let (authored, at) = line_under(&object.collision, across, line_runs_to(&object.collision, props.spring_stop))?;
+    let frame = gadget.current_frame(object).0;
+    let drawn = art.and_then(|art| art.surface(gadget.state_index(), frame, across));
     Some((drawn.unwrap_or(authored), at))
 }
 
-/// Whether `feet_y` stands on a point of this authored polyline —
+/// Whether `feet_line` stands on a point of this authored polyline —
 /// the same one-way surface `Terrain::add_platforms` put down.
-/// Feet on this polyline — his feet are at `x`, `feet_y`, and the surface at
-/// that x is one his body stands ON. `tol` is how far BELOW that surface his
+/// Feet on this polyline — his feet are at `across`, `feet_line`, and the surface at
+/// that x is one his body stands ON. `tolerance` is how far BELOW that surface his
 /// feet may be and still count, and the engine asks with its own standing
 /// question, one step (`lion::STEP_TOL`) — the same band `Terrain::support`
 /// walks a body across and the claim law already uses (`terrain::CLAIM_TOL`).
@@ -1057,14 +1079,14 @@ fn rope_surface(
 ///   plant claims the place it is laid in, still stands).
 const EXACT_PX: f32 = 2.0;
 
-fn feet_on_polyline(poly: &[PointI32], x: f32, feet_y: f32, tol: f32) -> bool {
-    poly.windows(2).any(|w| {
-        let (x1, y1) = (w[0].left as f32, w[0].top as f32);
-        let (x2, y2) = (w[1].left as f32, w[1].top as f32);
-        x1 != x2 && x >= x1.min(x2) && x <= x1.max(x2) && {
-            let t = (x - x1) / (x2 - x1);
-            let surface = y1 + (y2 - y1) * t;
-            feet_y - surface <= tol && surface - feet_y <= EXACT_PX
+fn feet_on_polyline(polyline: &[PointI32], across: f32, feet_line: f32, tolerance: f32) -> bool {
+    polyline.windows(2).any(|segment| {
+        let (from_across, from_line) = (segment[0].left as f32, segment[0].top as f32);
+        let (to_across, to_line) = (segment[1].left as f32, segment[1].top as f32);
+        from_across != to_across && across >= from_across.min(to_across) && across <= from_across.max(to_across) && {
+            let fraction = (across - from_across) / (to_across - from_across);
+            let surface = from_line + (to_line - from_line) * fraction;
+            feet_line - surface <= tolerance && surface - feet_line <= EXACT_PX
         }
     })
 }
@@ -1078,9 +1100,9 @@ fn grown_plants<'a>(
 ) -> Vec<(&'a PlacedObject, Option<&'a crate::plant_art::PlantArt>)> {
     gadgets
         .iter()
-        .filter_map(|g| {
-            let obj = level.manifest.objects.get(g.src_index)?;
-            is_plant(&obj.kind).then(|| (obj, level.plant_pictures.get(&g.src_index)))
+        .filter_map(|gadget| {
+            let object = level.manifest.objects.get(gadget.src_index)?;
+            is_plant(&object.kind).then(|| (object, level.plant_pictures.get(&gadget.src_index)))
         })
         .collect()
 }
@@ -1105,11 +1127,11 @@ pub(crate) fn tick_gadgets(
     let watered: BTreeSet<usize> =
         if pour_ask { the_water_lands_on(gadgets, level, lion, props) } else { BTreeSet::new() };
     let (pictures, throws) = (&level.plant_pictures, &level.plant_throws);
-    for g in gadgets {
-        let Some(obj) = level.manifest.objects.get(g.src_index) else { continue };
-        let was_state = obj.anims[g.state_index()].state.clone();
-        g.step(obj, PHYS_DT);
-        lay_grown_plant(obj, &was_state, g.state_index(), level.plant_pictures.get(&g.src_index), terrain);
+    for gadget in gadgets {
+        let Some(object) = level.manifest.objects.get(gadget.src_index) else { continue };
+        let was_state = object.anims[gadget.state_index()].state.clone();
+        gadget.step(object, PHYS_DT);
+        lay_grown_plant(object, &was_state, gadget.state_index(), level.plant_pictures.get(&gadget.src_index), terrain);
         // What a machine sounds like is written on its own state
         // (`sample=` + `smpauto`), so it ASKS, at the row and on the clock
         // its own art plays at: the ladder's `A_DROP` is `drab.wav` at its
@@ -1118,27 +1140,27 @@ pub(crate) fn tick_gadgets(
         // throw, which is why the fling below no longer plays it. A machine
         // the level said nothing about (palms, rope, the parked crown) is
         // silent, and that is its silence.
-        if let Some(row) = g.just_asked() {
+        if let Some(row) = gadget.just_asked() {
             sound.play_index(row);
         }
         // The throw invokes at the END of the plant's animation —
         // and only while the lion is still on it. If he walked or
         // jumped off meanwhile, the cycle completes into nothing.
-        if g.take_fling() {
-            let_go(g, obj, level, lion, props);
+        if gadget.take_fling() {
+            let_go(gadget, object, level, lion, props);
             continue;
         }
-        if g.winding() {
-            carry(g, obj, level, lion, props);
+        if gadget.winding() {
+            carry(gadget, object, level, lion, props);
             continue;
         }
         if pour_ask {
-            answer_the_pour(g, obj, &level.manifest.objects, &watered);
+            answer_the_pour(gadget, object, &level.manifest.objects, &watered);
         }
-        spring_the_jump(g, obj, pictures.get(&g.src_index), throws.get(&g.src_index), lion, props);
-        spring_the_rope(g, obj, level.rope_pictures.get(&g.src_index), lion, props);
-        answer_a_body(g, obj, level, lion, terrain);
-        tend_branch(g, obj, &was_state, level, lion, terrain, props);
+        spring_the_jump(gadget, object, pictures.get(&gadget.src_index), throws.get(&gadget.src_index), lion, props);
+        spring_the_rope(gadget, object, level.rope_pictures.get(&gadget.src_index), lion, props);
+        answer_a_body(gadget, object, level, lion, terrain);
+        tend_branch(gadget, object, &was_state, level, lion, terrain, props);
     }
 }
 
@@ -1147,22 +1169,22 @@ pub(crate) fn tick_gadgets(
 /// `collision` LINE and no body of its own in the level, so its hold is
 /// that line; the catapult (and every plant that winds) carries him on
 /// its PICTURE box, which is what its art moves under him.
-fn carry(g: &mut Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
-    if is_rope_spring(&obj.kind) {
-        carry_on_rope(g, obj, level.rope_pictures.get(&g.src_index), lion, props);
+fn carry(gadget: &mut Gadget, object: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
+    if is_rope_spring(&object.kind) {
+        carry_on_rope(gadget, object, level.rope_pictures.get(&gadget.src_index), lion, props);
     } else {
-        carry_on_winding(g, obj, level, lion);
+        carry_on_winding(gadget, object, level, lion);
     }
 }
 
 /// …and lets him go at the row its own gesture reaches the end of. Same
 /// family split, same reason: the rope throws from its line's own
 /// recoil, the plant from its art's whip.
-fn let_go(g: &Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
-    if is_rope_spring(&obj.kind) {
-        rope_throw(g, obj, level.rope_pictures.get(&g.src_index), lion, props);
+fn let_go(gadget: &Gadget, object: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
+    if is_rope_spring(&object.kind) {
+        rope_throw(gadget, object, level.rope_pictures.get(&gadget.src_index), lion, props);
     } else {
-        catapult_throw(obj, level, lion, props);
+        catapult_throw(object, level, lion, props);
     }
 }
 
@@ -1180,44 +1202,44 @@ fn let_go(g: &Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, 
 /// (the user, 2026-12-04, answered at the report: no shake when
 /// jumping on).
 fn answer_a_body(
-    g: &mut Gadget,
-    obj: &PlacedObject,
+    gadget: &mut Gadget,
+    object: &PlacedObject,
     level: &LevelAssets,
     lion: &mut Lion,
     terrain: &crate::terrain::Terrain,
 ) {
     // A machine that is not waiting for anything — mid-gesture, or at
     // rest with nothing keyed to its state — asks nothing of a body.
-    if !g.held() {
+    if !gadget.held() {
         return;
     }
-    let (frame, mirrored) = g.current_frame(obj);
-    let Some(b) = gadget_box(level, obj, frame, mirrored) else {
+    let (frame, mirrored) = gadget.current_frame(object);
+    let Some(body) = gadget_box(level, object, frame, mirrored) else {
         return;
     };
-    if is_plant(&obj.kind) {
-        let surface = plant_surface(obj, level.plant_pictures.get(&g.src_index));
-        if shake_a_brush(g, obj, b, &surface, lion) {
+    if is_plant(&object.kind) {
+        let surface = plant_surface(object, level.plant_pictures.get(&gadget.src_index));
+        if shake_a_brush(gadget, object, body, &surface, lion) {
             log::info!(
                 "gadget {} shakes: its `A_SHAKE` answers the touch at ({:.0},{:.0})",
-                obj.kind.to_lowercase(),
+                object.kind.to_lowercase(),
                 lion.centre,
                 lion.foot_line
             );
         }
         return;
     }
-    if is_branch(&obj.kind) {
+    if is_branch(&object.kind) {
         // Its body ask is `tend_branch` — this family's rest state keys its
         // start to `AC_START`, not to the `K_GEN1` that `touch` answers, and
         // its other ask, `AC_OFF`, is a body LEAVING.
         return;
     }
-    if !g.contact(obj, gadget_touches(&obj.kind, b, lion, terrain)) {
+    if !gadget.contact(object, gadget_touches(&object.kind, body, lion, terrain)) {
         return;
     }
-    if g.touch(obj) {
-        log::info!("gadget {} triggered", obj.kind.to_lowercase());
+    if gadget.touch(object) {
+        log::info!("gadget {} triggered", object.kind.to_lowercase());
     }
 }
 
@@ -1265,23 +1287,24 @@ fn answer_a_body(
 /// continues into `A_GROW`, and what is lost is the artless beat between
 /// them. No other family this engine drives hands off to a dropped state.
 fn tend_branch(
-    g: &mut Gadget,
-    obj: &PlacedObject,
+    gadget: &mut Gadget,
+    object: &PlacedObject,
     was_state: &str,
     level: &LevelAssets,
     lion: &Lion,
     terrain: &mut crate::terrain::Terrain,
     props: &Tunables,
 ) {
-    if !is_branch(&obj.kind) {
+    if !is_branch(&object.kind) {
         return;
     }
     // Same box as every other machine's: `gadget_box` of the frame it is
     // drawing and the shared test of `gadget_touches`, so a body that never
     // meets the picture asks nothing however near it stands.
-    let (frame, mirrored) = g.current_frame(obj);
-    let touching = gadget_box(level, obj, frame, mirrored).is_some_and(|b| gadget_touches(&obj.kind, b, lion, terrain));
-    branch_cycle(g, obj, was_state, touching, terrain, props);
+    let (frame, mirrored) = gadget.current_frame(object);
+    let touching = gadget_box(level, object, frame, mirrored)
+        .is_some_and(|body| gadget_touches(&object.kind, body, lion, terrain));
+    branch_cycle(gadget, object, was_state, touching, terrain, props);
 }
 
 /// The cycle itself, asked by a `touching` its caller measured against the
@@ -1289,31 +1312,35 @@ fn tend_branch(
 /// ladder's geometry is split from its ask: the box is the shared law
 /// (`gadget_box`, `gadget_touches`), this record's cycle is the family's.
 pub(crate) fn branch_cycle(
-    g: &mut Gadget,
-    obj: &PlacedObject,
+    gadget: &mut Gadget,
+    object: &PlacedObject,
     was_state: &str,
     touching: bool,
     terrain: &mut crate::terrain::Terrain,
     props: &Tunables,
 ) {
-    let state = obj.anims[g.state_index()].state.clone();
+    let state = object.anims[gadget.state_index()].state.clone();
     if was_state == "A_WAIT" && state == "A_BREAK" {
-        terrain.remove_platforms(std::slice::from_ref(&obj.collision));
-        log::info!("the branch at ({},{}) breaks: its ground falls with it", obj.pos.left, obj.pos.top);
+        terrain.remove_platforms(std::slice::from_ref(&object.collision));
+        log::info!("the branch at ({},{}) breaks: its ground falls with it", object.pos.left, object.pos.top);
     } else if was_state == "A_GROW" && state == "A_IDLE" {
-        terrain.add_platforms(std::slice::from_ref(&obj.collision));
-        log::info!("the branch at ({},{}) hangs again: its record's line is ground", obj.pos.left, obj.pos.top);
+        terrain.add_platforms(std::slice::from_ref(&object.collision));
+        log::info!("the branch at ({},{}) hangs again: its record's line is ground", object.pos.left, object.pos.top);
     }
-    if state == "A_BREAK" && g.held() {
+    if state == "A_BREAK" && gadget.held() {
         // Its rows ended and the hand-off found nothing to step into — the
         // parked state. Follow the record's chain one link further.
-        if g.start_named(obj, "A_GROW") {
-            log::debug!("the branch at ({},{}) regrows: its `A_TO_GROW` carries no art", obj.pos.left, obj.pos.top);
+        if gadget.start_named(object, "A_GROW") {
+            log::debug!(
+                "the branch at ({},{}) regrows: its `A_TO_GROW` carries no art",
+                object.pos.left,
+                object.pos.top
+            );
         }
         return;
     }
-    if g.contact(obj, touching) && state == "A_IDLE" && g.answer(obj, "AC_START") {
-        g.hold_state(props.branch_hold_ticks as f32 * PHYS_DT);
+    if gadget.contact(object, touching) && state == "A_IDLE" && gadget.answer(object, "AC_START") {
+        gadget.hold_state(props.branch_hold_ticks as f32 * PHYS_DT);
         log::info!("gadget branch waits: its `A_WAIT` answers the body's touch");
     } else if state == "A_WAIT" && !touching {
         // `[A_WAIT] A_IDLE(1)=AC_OFF` — keyed on a state whose rows are
@@ -1321,9 +1348,13 @@ pub(crate) fn branch_cycle(
         // ask cannot wait for a `held` state the way `answer` does. The
         // target is still the record's own: read off the line, started by
         // name.
-        let named = obj.anims[g.state_index()].transitions.iter().find(|(_, c)| c == "AC_OFF").map(|(t, _)| t.clone());
+        let named = object.anims[gadget.state_index()]
+            .transitions
+            .iter()
+            .find(|(_, condition)| condition == "AC_OFF")
+            .map(|(to_state, _)| to_state.clone());
         if let Some(named) = named
-            && g.start_named(obj, &named)
+            && gadget.start_named(object, &named)
         {
             log::info!("gadget branch hangs again: its `[A_WAIT] {named}(1)=AC_OFF` answers the body leaving");
         }
@@ -1336,8 +1367,8 @@ pub(crate) fn branch_cycle(
 /// `tick_gadgets` needs a `LevelAssets`, which needs a renderer, and the
 /// level's own picture box does not.
 fn shake_a_brush(
-    g: &mut Gadget,
-    obj: &PlacedObject,
+    gadget: &mut Gadget,
+    object: &PlacedObject,
     picture: (f32, f32, f32, f32),
     surface: &[PointI32],
     lion: &Lion,
@@ -1350,10 +1381,10 @@ fn shake_a_brush(
     // again" (2026-12-05, at the water-can sign's branch). The flight ends at
     // his feet, wherever they find ground (`spring_the_jump` keeps the flag);
     // after that, a brush is a brush.
-    if g.thrown_off {
+    if gadget.thrown_off {
         return false;
     }
-    g.contact(obj, plant_body_asks(picture, surface, lion)) && g.shake(obj)
+    gadget.contact(object, plant_body_asks(picture, surface, lion)) && gadget.shake(object)
 }
 
 /// The body meets a plant's PICTURE (real contact with the art box, as
@@ -1372,26 +1403,26 @@ fn shake_a_brush(
 /// "bouncable branches shoud make posible throw up not only at part on end
 /// of branch close leafs" (2026-12-05). The walk is a stand; only a body the
 /// surface does not hold is brushing it.
-fn plant_body_asks(b: (f32, f32, f32, f32), surface: &[PointI32], lion: &Lion) -> bool {
+fn plant_body_asks(body: (f32, f32, f32, f32), surface: &[PointI32], lion: &Lion) -> bool {
     let on_its_own_ground =
         lion.grounded() && feet_on_polyline(surface, lion.centre, lion.foot_line, crate::lion::STEP_TOL);
     !on_its_own_ground
-        && lion.foot_line > b.1
-        && lion.foot_line - 56.0 < b.3
-        && lion.centre + 20.0 > b.0
-        && lion.centre - 20.0 < b.2
+        && lion.foot_line > body.1
+        && lion.foot_line - 56.0 < body.3
+        && lion.centre + 20.0 > body.0
+        && lion.centre - 20.0 < body.2
 }
 
 /// The catapult lets go: the full cocking gesture first, the impulse
 /// at its upswing (FLING_MOMENT) — and only while the lion is still
 /// on the plant (`still_on`); if he left it mid-gesture the cycle
 /// completes into nothing.
-fn catapult_throw(obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
-    let still_on = gadget_box(level, obj, 0, obj.anims[0].mirrored).is_some_and(|b| {
-        lion.centre + 20.0 > b.0
-            && lion.centre - 20.0 < b.2
-            && lion.foot_line > b.1 - 40.0
-            && lion.foot_line < b.1 + 60.0
+fn catapult_throw(object: &PlacedObject, level: &LevelAssets, lion: &mut Lion, props: &Tunables) {
+    let still_on = gadget_box(level, object, 0, object.anims[0].mirrored).is_some_and(|body| {
+        lion.centre + 20.0 > body.0
+            && lion.centre - 20.0 < body.2
+            && lion.foot_line > body.1 - 40.0
+            && lion.foot_line < body.1 + 60.0
     });
     if still_on {
         lion.launch(props.fling_velocity, props.fling_drift_across);
@@ -1404,18 +1435,18 @@ fn catapult_throw(obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion, prop
 /// While the plant animates, its (moving) top is a temporary one-way
 /// surface: the lion can stand on it — natural idle pose, can walk or
 /// jump off like any ground — and it carries him down through the bend.
-fn carry_on_winding(g: &Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &mut Lion) {
-    let (frame, mirrored) = g.current_frame(obj);
-    let Some(b) = gadget_box(level, obj, frame, mirrored) else {
+fn carry_on_winding(gadget: &Gadget, object: &PlacedObject, level: &LevelAssets, lion: &mut Lion) {
+    let (frame, mirrored) = gadget.current_frame(object);
+    let Some(body) = gadget_box(level, object, frame, mirrored) else {
         return;
     };
     if lion.speed_down >= 0.0
-        && lion.centre + 20.0 > b.0
-        && lion.centre - 20.0 < b.2
-        && lion.foot_line >= b.1 - 6.0
-        && lion.foot_line <= b.1 + 30.0
+        && lion.centre + 20.0 > body.0
+        && lion.centre - 20.0 < body.2
+        && lion.foot_line >= body.1 - 6.0
+        && lion.foot_line <= body.1 + 30.0
     {
-        lion.foot_line = b.1;
+        lion.foot_line = body.1;
         lion.speed_down = 0.0;
         lion.set_temp_ground();
     }
@@ -1435,17 +1466,19 @@ fn carry_on_winding(g: &Gadget, obj: &PlacedObject, level: &LevelAssets, lion: &
 /// wrong one — see [`crate::plant_art`] for the measurements and the three
 /// reports that overrode it.
 fn lay_grown_plant(
-    obj: &PlacedObject,
+    object: &PlacedObject,
     was_state: &str,
     state: usize,
     art: Option<&crate::plant_art::PlantArt>,
     terrain: &mut crate::terrain::Terrain,
 ) {
-    let grown_up =
-        is_plant(&obj.kind) && was_state == "A_GROW" && obj.anims[state].state != "A_GROW" && obj.collision.len() >= 2;
+    let grown_up = is_plant(&object.kind)
+        && was_state == "A_GROW"
+        && object.anims[state].state != "A_GROW"
+        && object.collision.len() >= 2;
     if grown_up {
-        terrain.add_platforms(&[plant_surface(obj, art)]);
-        log::info!("the plant at ({},{}) stands: its grown picture is ground", obj.pos.left, obj.pos.top);
+        terrain.add_platforms(&[plant_surface(object, art)]);
+        log::info!("the plant at ({},{}) stands: its grown picture is ground", object.pos.left, object.pos.top);
     }
 }
 
@@ -1457,8 +1490,8 @@ fn lay_grown_plant(
 /// body stands on it (`spring_the_jump`), and reading whether a body is
 /// merely brushing its leaves (`plant_body_asks`). A picture and a record
 /// that disagree cannot be answered twice with two different answers.
-pub(crate) fn plant_surface(obj: &PlacedObject, art: Option<&crate::plant_art::PlantArt>) -> Vec<PointI32> {
-    art.map(|art| art.surface()).unwrap_or_else(|| obj.collision.clone())
+pub(crate) fn plant_surface(object: &PlacedObject, art: Option<&crate::plant_art::PlantArt>) -> Vec<PointI32> {
+    art.map(|art| art.surface()).unwrap_or_else(|| object.collision.clone())
 }
 
 /// WHICH PART OF A GROWN PLANT THROWS: the run its own throw picture bends
@@ -1491,15 +1524,18 @@ pub(crate) fn plant_throw_span(art: Option<&crate::plant_art::PlantArt>) -> Opti
 fn the_water_lands_on(gadgets: &[Gadget], level: &LevelAssets, lion: &Lion, props: &Tunables) -> BTreeSet<usize> {
     gadgets
         .iter()
-        .filter_map(|g| {
-            let obj = level.manifest.objects.get(g.src_index)?;
-            if !is_cans_machine(&obj.kind) || feet_on_this_plant(lion, obj, level.plant_pictures.get(&g.src_index)) {
+        .filter_map(|gadget| {
+            let object = level.manifest.objects.get(gadget.src_index)?;
+            if !is_cans_machine(&object.kind)
+                || feet_on_this_plant(lion, object, level.plant_pictures.get(&gadget.src_index))
+            {
                 return None;
             }
-            let (frame, mirrored) = g.current_frame(obj);
-            let b = gadget_box(level, obj, frame, mirrored)?;
-            if pour_reaches((lion.centre, lion.foot_line), b, obj.pos.top as f32, props.pour_reach, props.pour_up) {
-                Some(g.src_index)
+            let (frame, mirrored) = gadget.current_frame(object);
+            let body = gadget_box(level, object, frame, mirrored)?;
+            if pour_reaches((lion.centre, lion.foot_line), body, object.pos.top as f32, props.pour_reach, props.pour_up)
+            {
+                Some(gadget.src_index)
             } else {
                 None
             }
@@ -1511,9 +1547,9 @@ fn the_water_lands_on(gadgets: &[Gadget], level: &LevelAssets, lion: &Lion, prop
 /// `ZTABL` is asked only by the water that reached the branch it was laid
 /// beside (`the_water_lands_on`, 2026-12-05). A plant is asked by the water
 /// on itself, sign law or no sign law.
-fn the_pour_asks(obj: &PlacedObject, objects: &[PlacedObject], index: usize, watered: &BTreeSet<usize>) -> bool {
+fn the_pour_asks(object: &PlacedObject, objects: &[PlacedObject], index: usize, watered: &BTreeSet<usize>) -> bool {
     watered.contains(&index)
-        && (!is_sign(&obj.kind) || paired_branch(objects, obj).is_some_and(|branch| watered.contains(&branch)))
+        && (!is_sign(&object.kind) || paired_branch(objects, object).is_some_and(|branch| watered.contains(&branch)))
 }
 
 /// The level's one pour answers the asks it raised itself for:
@@ -1526,8 +1562,8 @@ fn the_pour_asks(obj: &PlacedObject, objects: &[PlacedObject], index: usize, wat
 /// write). The press is the player's word — the ask lands on the tick
 /// the pose starts, the same reading the walk-ends-the-radio and the
 /// blow-ends-the-radio edges use.
-fn answer_the_pour(g: &mut Gadget, obj: &PlacedObject, objects: &[PlacedObject], watered: &BTreeSet<usize>) {
-    if !g.held() {
+fn answer_the_pour(gadget: &mut Gadget, object: &PlacedObject, objects: &[PlacedObject], watered: &BTreeSet<usize>) {
+    if !gadget.held() {
         return;
     }
     // The pour answers the can's own machines — the sign and the
@@ -1537,12 +1573,12 @@ fn answer_the_pour(g: &mut Gadget, obj: &PlacedObject, objects: &[PlacedObject],
     // nothing of the puzzle stands "should do nothing"; and
     // 2026-12-04 taking the ladders out of the can's hand — see
     // `is_cans_machine`).
-    if !is_cans_machine(&obj.kind) || !the_pour_asks(obj, objects, g.src_index, watered) {
+    if !is_cans_machine(&object.kind) || !the_pour_asks(object, objects, gadget.src_index, watered) {
         return;
     }
-    let key = pour_ask(obj, g.state_index());
-    if g.answer(obj, key) {
-        log::info!("gadget {} answered by the level's pour", obj.kind.to_lowercase());
+    let key = pour_ask(object, gadget.state_index());
+    if gadget.answer(object, key) {
+        log::info!("gadget {} answered by the level's pour", object.kind.to_lowercase());
     }
 }
 
@@ -1553,9 +1589,9 @@ fn answer_the_pour(g: &mut Gadget, obj: &PlacedObject, objects: &[PlacedObject],
 /// level's standing key, `K_GEN1`, which is what the ladder's gate
 /// and the sign's morph row carry. Two spellings of the same water,
 /// each read from the record that wrote it.
-fn pour_ask(obj: &PlacedObject, state: usize) -> &str {
-    if is_plant(&obj.kind)
-        && let Some((_, cond)) = obj.anims[state].transitions.iter().find(|(t, _)| t == "A_GROW")
+fn pour_ask(object: &PlacedObject, state: usize) -> &str {
+    if is_plant(&object.kind)
+        && let Some((_, cond)) = object.anims[state].transitions.iter().find(|(to_state, _)| to_state == "A_GROW")
     {
         return cond;
     }
@@ -1636,14 +1672,14 @@ fn pour_ask(obj: &PlacedObject, state: usize) -> &str {
 /// it where his feet find the level's own ground: a fall puts him back at the
 /// first branch, the only one that answers an arrival there.
 fn spring_the_jump(
-    g: &mut Gadget,
-    obj: &PlacedObject,
+    gadget: &mut Gadget,
+    object: &PlacedObject,
     art: Option<&crate::plant_art::PlantArt>,
     plan: Option<&crate::plant_throw::PlantThrow>,
     lion: &mut Lion,
     props: &Tunables,
 ) {
-    if !is_plant(&obj.kind) || obj.collision.len() < 2 {
+    if !is_plant(&object.kind) || object.collision.len() < 2 {
         return;
     }
     // NO THROW IN THE RECORD, NO SPRING IN THE WORLD. A plant whose own rows
@@ -1652,23 +1688,23 @@ fn spring_the_jump(
     // can, and be after grown platform to go higher, no additional logic".
     // `TREE.MOV` is exactly that record — a grow and a rest — and the engine
     // keeps its word: the crown it lays is ground, and nothing else.
-    if !is_spring(obj) {
+    if !is_spring(object) {
         return;
     }
-    let surface = plant_surface(obj, art);
+    let surface = plant_surface(object, art);
     let on_it = lion.grounded() && feet_on_polyline(&surface, lion.centre, lion.foot_line, crate::lion::STEP_TOL);
-    let landing = on_it && g.falling_onto;
-    g.falling_onto = !lion.grounded() && lion.speed_down > 0.0;
+    let landing = on_it && gadget.falling_onto;
+    gadget.falling_onto = !lion.grounded() && lion.speed_down > 0.0;
     // Where the picture bends is where the branch throws. No measured bend:
     // the whole surface, which is what the engine asked before the art was
     // read, and what a plant with no throw frames still asks.
     let throws = plant_throw_span(art).is_none_or(|(from, to)| (from..=to).contains(&lion.centre));
-    let (lift, its_step) = asked_by_this_branch(plan, g.src_index, lion, props);
+    let (lift, its_step) = asked_by_this_branch(plan, gadget.src_index, lion, props);
     // HIS FLIGHT IS OVER WHEN HIS FEET FIND GROUND — anywhere, not only this
     // plant's line. Until then he is the body this branch threw, and nothing
     // he does on the way back down is a brush of its leaves (`answer_a_body`).
     if lion.grounded() {
-        g.thrown_off = false;
+        gadget.thrown_off = false;
     }
     // THE ASK IS HIS BODY HITTING THE SURFACE, NOT HIS FINGER ON THE JUMP
     // KEY (2026-12-05, the user at the branch by the water-can sign: "branch
@@ -1690,10 +1726,10 @@ fn spring_the_jump(
     // this family: the `TREE` by the rhino keys `K_GEN2` to its GROWTH
     // (`[A_TO_GROW] A_GROW(1)=K_GEN2`) while `JBRANCH.MOV` keys it to the
     // throw (`[A_WAIT] A_JUMP(1)=K_GEN2`).
-    if landing && throws && its_step && g.answer_at_rest(obj, "A_JUMP") {
+    if landing && throws && its_step && gadget.answer_at_rest(object, "A_JUMP") {
         lion.bounce(lift);
-        lion.thrown_from = Some(g.src_index);
-        g.thrown_off = true;
+        lion.thrown_from = Some(gadget.src_index);
+        gadget.thrown_off = true;
         log::info!(
             "the grown plant springs: its `A_JUMP` answers the landing on it at ({:.0},{:.0}), \
              the lion let go at {lift:.0} px/s",
@@ -1729,9 +1765,10 @@ fn asked_by_this_branch(
     lion: &Lion,
     props: &Tunables,
 ) -> (f32, bool) {
-    let lift = props.jump_velocity + plan.map_or(props.plant_spring, |p| p.extra_px_per_s);
-    let its_step = plan
-        .is_none_or(|p| p.previous.is_none_or(|from| lion.thrown_from == Some(from) || lion.thrown_from == Some(this)));
+    let lift = props.jump_velocity + plan.map_or(props.plant_spring, |throw| throw.extra_px_per_s);
+    let its_step = plan.is_none_or(|throw| {
+        throw.previous.is_none_or(|from| lion.thrown_from == Some(from) || lion.thrown_from == Some(this))
+    });
     (lift, its_step)
 }
 
@@ -1753,17 +1790,17 @@ pub(crate) fn ends_the_flight(lion: &mut Lion, plants: &[(&PlacedObject, Option<
 /// Are his feet on ANY grown plant's surface — the surface that plant's throw
 /// is asked on, the same line `spring_the_jump` reads.
 pub(crate) fn feet_on_a_plant(lion: &Lion, plants: &[(&PlacedObject, Option<&crate::plant_art::PlantArt>)]) -> bool {
-    plants.iter().any(|(obj, art)| feet_on_this_plant(lion, obj, *art))
+    plants.iter().any(|(object, art)| feet_on_this_plant(lion, object, *art))
 }
 
 /// Are his feet on THIS plant's own surface? Its art lays the line and the
 /// `Terrain` holds him on it, so this is the one question "is he standing
 /// on it" asks — the water law (`the_water_lands_on`) and the chain law
 /// (`ends_the_flight`) both ask it and must get the same answer.
-fn feet_on_this_plant(lion: &Lion, obj: &PlacedObject, art: Option<&crate::plant_art::PlantArt>) -> bool {
-    is_plant(&obj.kind)
-        && obj.collision.len() >= 2
-        && feet_on_polyline(&plant_surface(obj, art), lion.centre, lion.foot_line, crate::lion::STEP_TOL)
+fn feet_on_this_plant(lion: &Lion, object: &PlacedObject, art: Option<&crate::plant_art::PlantArt>) -> bool {
+    is_plant(&object.kind)
+        && object.collision.len() >= 2
+        && feet_on_polyline(&plant_surface(object, art), lion.centre, lion.foot_line, crate::lion::STEP_TOL)
 }
 
 /// WHICH OF ITS THREE DEFLECTIONS A LANDING ASKS (2026-12-04, the user,
@@ -1800,16 +1837,18 @@ fn feet_on_this_plant(lion: &Lion, obj: &PlacedObject, art: Option<&crate::plant
 /// this repository does not carry — the engine asks the record's own
 /// middle gesture, `K_GEN2`: the reading before the art was read, and
 /// what keeps a rope with no sheet answerable at all.
-fn deflection_ask<'a>(obj: &'a PlacedObject, art: Option<&crate::rope_art::RopeArt>, at_x: f32) -> &'a str {
-    let nearest = art.zip(obj.anims.first()).and_then(|(art, rest)| {
+fn deflection_ask<'a>(object: &'a PlacedObject, art: Option<&crate::rope_art::RopeArt>, at_across: f32) -> &'a str {
+    let nearest = art.zip(object.anims.first()).and_then(|(art, rest)| {
         rest.transitions
             .iter()
             .filter(|(_, cond)| cond.starts_with("K_GEN"))
             .filter_map(|(target, cond)| {
-                let state = obj.anims.iter().position(|a| &a.state == target)?;
+                let state = object.anims.iter().position(|anim| &anim.state == target)?;
                 Some((art.bend(state)?, cond.as_str()))
             })
-            .min_by(|(a, _), (b, _)| (a - at_x).abs().total_cmp(&(b - at_x).abs()))
+            .min_by(|(near_bend, _), (far_bend, _)| {
+                (near_bend - at_across).abs().total_cmp(&(far_bend - at_across).abs())
+            })
             .map(|(_, cond)| cond)
     });
     nearest.unwrap_or("K_GEN2")
@@ -1858,38 +1897,38 @@ fn deflection_ask<'a>(obj: &'a PlacedObject, art: Option<&crate::rope_art::RopeA
 /// that set the number is on that constant), not the plant's 1,190 px/s
 /// pair, which turns a 205 px line into a one-time launch.
 fn spring_the_rope(
-    g: &mut Gadget,
-    obj: &PlacedObject,
+    gadget: &mut Gadget,
+    object: &PlacedObject,
     art: Option<&crate::rope_art::RopeArt>,
     lion: &mut Lion,
     props: &Tunables,
 ) {
-    if !is_rope_spring(&obj.kind) {
+    if !is_rope_spring(&object.kind) {
         return;
     }
-    let Some((line_y, at)) = rope_surface(g, obj, art, lion.centre, props) else {
-        g.feet_above_line = false;
+    let Some((surface_line, at)) = rope_surface(gadget, object, art, lion.centre, props) else {
+        gadget.feet_above_line = false;
         return;
     };
-    let crossing = lion.speed_down > 0.0 && g.feet_above_line && lion.foot_line >= line_y;
-    g.feet_above_line = lion.foot_line < line_y;
+    let crossing = lion.speed_down > 0.0 && gadget.feet_above_line && lion.foot_line >= surface_line;
+    gadget.feet_above_line = lion.foot_line < surface_line;
     let in_spring = (props.spring_start..=props.spring_stop).contains(&at);
-    let asked = deflection_ask(obj, art, lion.centre);
-    if !crossing || !in_spring || !g.answer(obj, asked) {
+    let asked = deflection_ask(object, art, lion.centre);
+    if !crossing || !in_spring || !gadget.answer(object, asked) {
         return;
     }
     // The rope takes him: held on the line its own picture draws, the
     // throw coming with its own recoil row.
-    g.catch_lion();
-    lion.foot_line = line_y;
+    gadget.catch_lion();
+    lion.foot_line = surface_line;
     lion.speed_down = 0.0;
     lion.set_temp_ground();
-    g.held_surface = Some(line_y);
+    gadget.held_surface = Some(surface_line);
     log::info!(
         "the rope takes the landing at ({:.0},{:.0}): its `{}` asks, the lion is held on the line its picture draws",
         lion.centre,
         lion.foot_line,
-        obj.anims[g.state_index()].state
+        object.anims[gadget.state_index()].state
     );
 }
 
@@ -1904,7 +1943,7 @@ fn spring_the_rope(
 /// since the last tick — `Gadget::held_surface`, the picture's own step,
 /// never a typed slack. A body rising on his own key (`speed_down < 0.0`) has
 /// left: the hold keeps its bed under him, it does not reel him in.
-fn on_the_line(g: &Gadget, surface: f32, lion: &Lion, slack: f32) -> bool {
+fn on_the_line(gadget: &Gadget, surface: f32, lion: &Lion, slack: f32) -> bool {
     let above = surface - lion.foot_line;
     if above <= slack {
         return true;
@@ -1912,7 +1951,7 @@ fn on_the_line(g: &Gadget, surface: f32, lion: &Lion, slack: f32) -> bool {
     if lion.speed_down < 0.0 {
         return false;
     }
-    let step = g.held_surface.map_or(0.0, |was| (surface - was).abs());
+    let step = gadget.held_surface.map_or(0.0, |was| (surface - was).abs());
     above <= step + slack
 }
 
@@ -1956,22 +1995,22 @@ fn on_the_line(g: &Gadget, surface: f32, lion: &Lion, slack: f32) -> bool {
 /// part the picture bends ends the cycle as `rope_throw` already says —
 /// into nothing, and the fall takes him.
 fn carry_on_rope(
-    g: &mut Gadget,
-    obj: &PlacedObject,
+    gadget: &mut Gadget,
+    object: &PlacedObject,
     art: Option<&crate::rope_art::RopeArt>,
     lion: &mut Lion,
     props: &Tunables,
 ) {
-    let Some((surface, _)) = rope_surface(g, obj, art, lion.centre, props) else {
-        g.held_surface = None;
+    let Some((surface, _)) = rope_surface(gadget, object, art, lion.centre, props) else {
+        gadget.held_surface = None;
         return;
     };
-    if on_the_line(g, surface, lion, 2.0) {
+    if on_the_line(gadget, surface, lion, 2.0) {
         lion.foot_line = surface;
         lion.speed_down = 0.0;
         lion.set_temp_ground();
     }
-    g.held_surface = Some(surface);
+    gadget.held_surface = Some(surface);
 }
 
 /// The rope lets go at the recoil row of its own gesture, and only
@@ -1994,14 +2033,14 @@ fn carry_on_rope(
 /// throw's height, not from taking his air away from him; the keep is
 /// superseded and his air is the level's one air.
 fn rope_throw(
-    g: &Gadget,
-    obj: &PlacedObject,
+    gadget: &Gadget,
+    object: &PlacedObject,
     art: Option<&crate::rope_art::RopeArt>,
     lion: &mut Lion,
     props: &Tunables,
 ) {
-    let still_on =
-        rope_surface(g, obj, art, lion.centre, props).is_some_and(|(surface, _)| on_the_line(g, surface, lion, 8.0));
+    let still_on = rope_surface(gadget, object, art, lion.centre, props)
+        .is_some_and(|(surface, _)| on_the_line(gadget, surface, lion, 8.0));
     if !still_on {
         log::debug!("the rope's throw cancelled: the lion left the line");
         return;
@@ -2012,7 +2051,7 @@ fn rope_throw(
     let height = lift * lift / (2.0 * props.gravity_rise);
     log::info!(
         "the rope throws: its `{}` recoil lets the lion go at ({:.0},{:.0}) at {lift:.0} px/s, {height:.0} px up",
-        obj.anims[g.state_index()].state,
+        object.anims[gadget.state_index()].state,
         lion.centre,
         lion.foot_line
     );
@@ -2035,7 +2074,7 @@ fn rope_throw(
 /// lives beside it in `answer_a_body`, never in `touch`.
 pub(crate) fn gadget_touches(
     kind: &str,
-    b: (f32, f32, f32, f32),
+    body: (f32, f32, f32, f32),
     lion: &Lion,
     terrain: &crate::terrain::Terrain,
 ) -> bool {
@@ -2044,24 +2083,25 @@ pub(crate) fn gadget_touches(
     }
     if kind.eq_ignore_ascii_case("KATAPULT") {
         return lion.speed_down > 0.0
-            && lion.foot_line > b.1 - 8.0
-            && lion.foot_line < b.1 + 24.0
-            && (lion.centre - (b.0 + b.2) / 2.0).abs() < ((b.2 - b.0) / 2.0 - 4.0).max(8.0);
+            && lion.foot_line > body.1 - 8.0
+            && lion.foot_line < body.1 + 24.0
+            && (lion.centre - (body.0 + body.2) / 2.0).abs() < ((body.2 - body.0) / 2.0 - 4.0).max(8.0);
     }
     if kind.eq_ignore_ascii_case("PALMA") {
         // Palms are platforms: their sway starts on REAL contact
         // only — body inside the art box, no halo — and
         // `Gadget::contact` fires exactly one sway cycle per brush.
-        return lion.foot_line > b.1
-            && lion.foot_line - 56.0 < b.3
-            && lion.centre + 20.0 > b.0
-            && lion.centre - 20.0 < b.2;
+        return lion.foot_line > body.1
+            && lion.foot_line - 56.0 < body.3
+            && lion.centre + 20.0 > body.0
+            && lion.centre - 20.0 < body.2;
     }
     // Shared body-vs-box test; `slack_x` widens the horizontal span
     // (ladders/ropes are thin props — their trigger zone reaches
     // ~25 px beyond the art box so a gentle aimed hop taps them).
-    let in_y = lion.foot_line > b.1 - 58.0 && lion.foot_line - 56.0 < b.3;
-    let x_overlap = |slack_x: f32| lion.centre + 20.0 + slack_x > b.0 && lion.centre - 20.0 - slack_x < b.2;
+    let within_line = lion.foot_line > body.1 - 58.0 && lion.foot_line - 56.0 < body.3;
+    let overlap_across =
+        |slack_across: f32| lion.centre + 20.0 + slack_across > body.0 && lion.centre - 20.0 - slack_across < body.2;
     // `DRABINKA` ladders ask the same test as the ropes: the lion's body
     // meets the hanging art, on foot or from a jump below it. That was
     // once narrowed to "only a catapult-launched arc" from ZARIA.01's
@@ -2080,10 +2120,10 @@ pub(crate) fn gadget_touches(
     // drawn column reaches 599. A body that never meets the art still
     // asks nothing: the geometry below is the whole rule, plus the
     // level's own say on the one case of [`ladder_asks_from_below`].
-    if kind.eq_ignore_ascii_case("DRABINKA") && !ladder_asks_from_below(b, lion, terrain) {
+    if kind.eq_ignore_ascii_case("DRABINKA") && !ladder_asks_from_below(body, lion, terrain) {
         return false;
     }
-    in_y && x_overlap(25.0)
+    within_line && overlap_across(25.0)
 }
 
 /// WHO MAY ASK A LADDER FROM BELOW — and THE LADDER HAS TO BE HIS TO
@@ -2116,8 +2156,8 @@ pub(crate) fn gadget_touches(
 /// touched it, so it is a route from wherever it is met (ZARIA.01's
 /// rope at (525,525) is asked at the foot of an arc, not from a
 /// platform).
-fn ladder_asks_from_below(b: (f32, f32, f32, f32), lion: &Lion, terrain: &crate::terrain::Terrain) -> bool {
-    lion.foot_line <= b.3 || stands_on_the_platform_it_hangs_over(b, lion, terrain)
+fn ladder_asks_from_below(body: (f32, f32, f32, f32), lion: &Lion, terrain: &crate::terrain::Terrain) -> bool {
+    lion.foot_line <= body.3 || stands_on_the_platform_it_hangs_over(body, lion, terrain)
 }
 
 /// WHETHER THE GROUND THIS BODY STANDS ON IS THE PLATFORM THE LADDER HANGS
@@ -2138,13 +2178,13 @@ fn ladder_asks_from_below(b: (f32, f32, f32, f32), lion: &Lion, terrain: &crate:
 /// of_ground`'s band gave every body under the ladder, narrowed to the body
 /// the route belongs to.
 fn stands_on_the_platform_it_hangs_over(
-    b: (f32, f32, f32, f32),
+    body: (f32, f32, f32, f32),
     lion: &Lion,
     terrain: &crate::terrain::Terrain,
 ) -> bool {
     terrain
-        .surface_below(lion.centre, lion.foot_line - 1.0, b.3 + crate::lion::JUMP_APEX_PX)
-        .is_some_and(|(_, y)| y - b.3 <= crate::lion::JUMP_APEX_PX)
+        .surface_below(lion.centre, lion.foot_line - 1.0, body.3 + crate::lion::JUMP_APEX_PX)
+        .is_some_and(|(_, surface_line)| surface_line - body.3 <= crate::lion::JUMP_APEX_PX)
 }
 
 /// The ground drawn as SOLID lines: the rectangles to draw, in world
@@ -2156,19 +2196,24 @@ fn stands_on_the_platform_it_hangs_over(
 /// rectangle each.
 pub(crate) fn ground_line_rects(polylines: &[Vec<ll_cook::manifest::PointI32>]) -> Vec<[f32; 4]> {
     let mut out = Vec::new();
-    for poly in polylines {
-        for w in poly.windows(2) {
-            let (x1, y1) = (w[0].left as f32, w[0].top as f32);
-            let (x2, y2) = (w[1].left as f32, w[1].top as f32);
-            let (dx, dy) = (x2 - x1, y2 - y1);
-            if dx == 0.0 || dy == 0.0 {
-                out.push([x1.min(x2), y1.min(y2), dx.abs().max(1.0), dy.abs().max(1.0)]);
+    for polyline in polylines {
+        for segment in polyline.windows(2) {
+            let (from_across, from_line) = (segment[0].left as f32, segment[0].top as f32);
+            let (to_across, to_line) = (segment[1].left as f32, segment[1].top as f32);
+            let (run_across, run_down) = (to_across - from_across, to_line - from_line);
+            if run_across == 0.0 || run_down == 0.0 {
+                out.push([
+                    from_across.min(to_across),
+                    from_line.min(to_line),
+                    run_across.abs().max(1.0),
+                    run_down.abs().max(1.0),
+                ]);
                 continue;
             }
-            let steps = dx.abs().max(dy.abs()) as u32;
-            for s in 0..=steps {
-                let t = s as f32 / steps as f32;
-                out.push([x1 + dx * t, y1 + dy * t, 1.0, 1.0]);
+            let step_count = run_across.abs().max(run_down.abs()) as u32;
+            for step_number in 0..=step_count {
+                let fraction = step_number as f32 / step_count as f32;
+                out.push([from_across + run_across * fraction, from_line + run_down * fraction, 1.0, 1.0]);
             }
         }
     }
@@ -2187,12 +2232,12 @@ pub(crate) fn ground_line_sprites(polylines: &[Vec<ll_cook::manifest::PointI32>]
 /// the renderer uses, so a mirrored prop's physics sits on its art.
 pub(crate) fn gadget_box(
     level: &LevelAssets,
-    obj: &ll_cook::manifest::PlacedObject,
-    frame_idx: usize,
+    object: &ll_cook::manifest::PlacedObject,
+    frame_index: usize,
     mirrored: bool,
 ) -> Option<(f32, f32, f32, f32)> {
-    let f = sheet_frame(level, &obj.anims[0].sheet, frame_idx)?;
-    Some(frame_box(obj.pos, f, mirrored))
+    let frame = sheet_frame(level, &object.anims[0].sheet, frame_index)?;
+    Some(frame_box(object.pos, frame, mirrored))
 }
 
 /// The climbable the lion can grip right now, if any: a ladder/rope
@@ -2201,30 +2246,30 @@ pub(crate) fn gadget_box(
 /// makes their crowns plain one-way platforms, jumped onto.) Feeds
 /// `Lion::set_climb` each tick.
 pub(crate) fn climb_zone(gadgets: &[Gadget], level: &LevelAssets, lion: &Lion) -> Option<ClimbZone> {
-    gadgets.iter().find_map(|g| {
-        let obj = level.manifest.objects.get(g.src_index)?;
-        if !is_climbable(&obj.kind) {
+    gadgets.iter().find_map(|gadget| {
+        let object = level.manifest.objects.get(gadget.src_index)?;
+        if !is_climbable(&object.kind) {
             return None; // palms, plants, props: no rung column
         }
-        let rope = obj.kind.eq_ignore_ascii_case("LINA");
-        if !g.parked(obj) {
+        let rope = object.kind.eq_ignore_ascii_case("LINA");
+        if !gadget.parked(object) {
             return None; // still stowed or mid-unroll
         }
-        let (frame, mirrored) = g.current_frame(obj);
-        let (l, t, r, b) = gadget_box(level, obj, frame, mirrored)?;
-        let z = ClimbZone { left: l, right: r, top: t, bottom: b, rope };
-        in_reach(lion, &z).then_some(z)
+        let (frame, mirrored) = gadget.current_frame(object);
+        let (left, top, right, bottom) = gadget_box(level, object, frame, mirrored)?;
+        let zone = ClimbZone { left, right, top, bottom, rope };
+        in_reach(lion, &zone).then_some(zone)
     })
 }
 
 /// Offer window for every climbable — deliberately identical to the
 /// grip window inside `Lion::step` (the lesson of the ladder parity
 /// bug: a narrower offer silently eats grips).
-pub(crate) fn in_reach(lion: &Lion, z: &ClimbZone) -> bool {
-    lion.centre > z.left - 18.0
-        && lion.centre < z.right + 18.0
-        && lion.foot_line > z.top - 6.0
-        && lion.foot_line - 56.0 < z.bottom + 6.0
+pub(crate) fn in_reach(lion: &Lion, zone: &ClimbZone) -> bool {
+    lion.centre > zone.left - 18.0
+        && lion.centre < zone.right + 18.0
+        && lion.foot_line > zone.top - 6.0
+        && lion.foot_line - 56.0 < zone.bottom + 6.0
 }
 
 #[cfg(test)]
