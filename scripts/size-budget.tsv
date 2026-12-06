@@ -6,7 +6,7 @@
 # The tree row: no blob in HEAD exceeds field 2, bytes (git ls-tree -rl HEAD).
 *	-	100	-
 tree	41943040	-	-
-crates/ll_cook/examples/art_switches.rs	59	45	8
+crates/ll_cook/examples/art_switches.rs	63	49	8
 crates/ll_cook/examples/leaves.rs	38	30	2
 crates/ll_cook/examples/mod_titles.rs	41	27	7
 crates/ll_cook/examples/render_mod.rs	64	29	2
@@ -25,7 +25,7 @@ crates/ll_cook/src/screens.rs	354	60	23
 crates/ll_cook/src/sha256.rs	141	45	4
 crates/ll_cook/src/unplaced.rs	241	61	13
 crates/ll_cook/tests/common/mod.rs	100	20	5
-crates/ll_cook/tests/cook_e2e.rs	1203	310	32
+crates/ll_cook/tests/cook_e2e.rs	1205	312	32
 crates/ll_cook/tests/digit_font_census.rs	87	47	6
 crates/ll_cook/tests/fixtures_are_slices.rs	92	42	6
 crates/ll_cook/tests/schema.rs	283	160	6

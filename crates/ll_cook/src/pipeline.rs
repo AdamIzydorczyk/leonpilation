@@ -155,7 +155,7 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
         polylines: doc
             .polylines
             .iter()
-            .map(|path| path.points.iter().map(|&[x, y]| PointI32 { left: x, top: y }).collect())
+            .map(|path| path.points.iter().map(|&[left, top]| PointI32 { left, top }).collect())
             .collect(),
     };
     summary.polylines = manifest.ground.polylines.len();
@@ -1795,13 +1795,13 @@ fn digit_art<'c>(tree: &'c Container<'_>, level: &str, name: &str) -> Option<(&'
 /// said out loud and passed over.
 fn belt_art<'a>(
     stem: &str,
-    x: i32,
+    left: i32,
     etapy_cd: &'a Container<'_>,
     etapy_hd: &'a Container<'_>,
     level: &str,
 ) -> Option<(&'a Container<'a>, Slot, Option<String>)> {
     let own = format!("{stem}.seq");
-    if let Some(kind) = digit_kind(stem, x) {
+    if let Some(kind) = digit_kind(stem, left) {
         for tree in [etapy_cd, etapy_hd] {
             if let Some((tree, record, from)) = digit_art(tree, level, INTERFACE_DIGITS[kind]) {
                 return Some((tree, record, Some(from)));
@@ -2050,7 +2050,7 @@ fn bake_sheet(
                     }
                 }
             }
-            counts.iter().any(|&c| c >= 6).then(|| {
+            counts.iter().any(|&count| count >= 6).then(|| {
                 let base = (0..picture.height).rev().find(|&row| counts[row] >= 3).unwrap_or(0);
                 let mut top = base;
                 while top > 0 && counts[top - 1] >= 1 {
@@ -2467,8 +2467,8 @@ mod tests {
 
     #[test]
     fn an_animal_s_own_rows_say_which_rows_repeat() {
-        let word = |rows: usize, at: usize, w: &str| -> Vec<Vec<String>> {
-            (1..=rows).map(|row_number| if row_number == at { vec![w.into()] } else { Vec::new() }).collect()
+        let word = |rows: usize, at: usize, written: &str| -> Vec<Vec<String>> {
+            (1..=rows).map(|row_number| if row_number == at { vec![written.into()] } else { Vec::new() }).collect()
         };
         // `[A_DEAD]` of `SEP.MOV`: fourteen rows over a twelve-frame
         // sheet — the first frame held for two rows and frame 8 for two

@@ -120,11 +120,13 @@ fn cook_zaria01_end_to_end() {
     // zaria01.mov lives under leaf SURPRISE (the same script drives
     // both — taking the script's leaf painted balloons over the
     // tools, the bug this pins).
-    for (kind, x, y, sheet) in [("GRABOBJ", 190, 210, "grabobj_kijek"), ("GRABOBJ", 2113, 350, "grabobj_kilof")] {
+    for (kind, placed_left, placed_top, sheet) in
+        [("GRABOBJ", 190, 210, "grabobj_kijek"), ("GRABOBJ", 2113, 350, "grabobj_kilof")]
+    {
         let object = manifest
             .objects
             .iter()
-            .find(|object| object.kind == kind && object.pos.left == x && object.pos.top == y)
+            .find(|object| object.kind == kind && object.pos.left == placed_left && object.pos.top == placed_top)
             .expect("group member placed at the authored spot");
         assert_eq!(object.anims[0].sheet, sheet);
         // The whole set shares its header, so the game can remove it
@@ -132,7 +134,7 @@ fn cook_zaria01_end_to_end() {
         let members = manifest
             .objects
             .iter()
-            .filter(|object| object.group == Some(ll_cook::manifest::PointI32 { left: x, top: y }))
+            .filter(|object| object.group == Some(ll_cook::manifest::PointI32 { left: placed_left, top: placed_top }))
             .count();
         assert_eq!(members, 3, "tool + two sparkles per group");
     }
@@ -344,7 +346,7 @@ fn cook_zaria01_end_to_end() {
     let dive = manifest.animations.iter().find(|anim| anim.state == "A_WPAD").expect("A_WPAD timeline");
     assert_eq!(dive.sheet, "wet");
     assert_eq!(dive.timeline.len(), 10);
-    assert!(dive.timeline.iter().all(|(_, d)| *d == 200));
+    assert!(dive.timeline.iter().all(|(_, hold)| *hold == 200));
     let out = manifest.animations.iter().find(|anim| anim.state == "A_WYJSCIE").expect("A_WYJSCIE timeline");
     assert_eq!(out.sheet, "dry");
     assert_eq!(
@@ -375,7 +377,7 @@ fn cook_zaria01_end_to_end() {
         let frame = manifest.animations.iter().find(|anim| anim.state == state).expect("fight state timeline");
         assert!(!frame.atc.is_empty(), "{state} arms its authored attack window");
         assert!(
-            frame.atc.iter().all(|(anim, b)| anim <= b && *b < frame.timeline.len()),
+            frame.atc.iter().all(|(open_row, close_row)| open_row <= close_row && *close_row < frame.timeline.len()),
             "{state} windows stay inside its own rows"
         );
     }
@@ -865,10 +867,10 @@ fn zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout() {
             z2.sheets.iter().find(|sheet| sheet.name == small).expect("ZARIA.02's belt names its digits `litt`/`litm`");
         let reference =
             z1.sheets.iter().find(|sheet| sheet.name == canonical).expect("ZARIA.01 carries the canonical digits");
-        let (anim, b) = (dir1.join(&reference.png), dir2.join(&mine.png));
+        let (reference_png, mine_png) = (dir1.join(&reference.png), dir2.join(&mine.png));
         assert_eq!(
-            std::fs::read(&anim).expect("the reference sheet is in the bundle"),
-            std::fs::read(&b).expect("the level's digit sheet is in the bundle"),
+            std::fs::read(&reference_png).expect("the reference sheet is in the bundle"),
+            std::fs::read(&mine_png).expect("the level's digit sheet is in the bundle"),
             "{small} draws {canonical}'s glyphs, not the small strip its own block carries"
         );
         assert_eq!(mine.frames, reference.frames, "and the glyph boxes are the reference's, row for row");
