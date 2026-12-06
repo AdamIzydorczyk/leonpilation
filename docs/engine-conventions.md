@@ -558,6 +558,28 @@ stops and what the exit reads (`a_scripted_scenario_ends_on_one_exact_step`). Th
 
 The check: one `--shot` command run unloaded, pinned to one core, and under 16 busy-loops hammering the machine (and nice-19) yields the same sha256 in all three; before the law, idle, water and the plants animated at the frame rate of the machine and the files differed. The scenario that was a coin-flip — `--spawn "300,650" --steps 1100 --script "w6"`, the pit west of spawn: fall, respawn, walk — is every run / one file at BOTH boundaries now (`ef398bac…` ×4 at 1100, `b66bfb6a…` ×4 at 720) where it hashed 3 ways before. This is the check that makes every other `--shot` comparison in the docs worth trusting; the commands are recipes in [testing and harness](testing-and-harness.md).
 
+## The lion's rows may name themselves by no word this engine asks by
+
+The load asks the lion's script by state word first and sheet word
+second (`playback::find_timeline`) — that order is the law every
+accepted level stands on. RAN.01 answers neither for its ground
+poses: its lion script calls them `A_STAY`, `A_WALK_FWD` and
+`A_WALK_BKWD` on a sheet it calls `uj09` (measured 2026-12-06 over
+all thirteen bundles — it is the only record that reaches here). A
+level whose lion rows are unknown is not a level whose lion has no
+walk: the rows themselves say what they are, in the shape of the
+key map. One pose answers `K_FWD` and `K_BKWD` with two states,
+each of those answers its own release (`!K_FWD`, `!K_BKWD`) back to
+that pose, and none of the three answers `K_UP` or `K_DOWN` — and
+that last clause is not decoration: RAN's AIR pair (`A_FLY_WUL` and
+its steers) answers the two direction keys in exactly the same
+shape and IS a ride, not a walk, and the ride is read from its own
+chain (the RAN.01 census answer 5, `docs/roadmap/v0.3-0.9.md`).
+`playback::walked_and_standing` holds that reading; the load reaches
+it only when both primary lookups miss, so no level that names its
+walk is re-read, which the ZARIA goldens and recipes prove
+unchanged. (Pinned by `playback::tests::the_walking_pair_the_direction_keys_write_is_that_levels_walk_and_stand`.)
+
 ## A name names its role, not its letter
 
 The digit census's law — *names carry no meaning; PLACE and ROLE

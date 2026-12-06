@@ -247,6 +247,54 @@ pub(crate) fn find_timeline<'a>(anims: &'a [StateTimeline], state: &str, sheet: 
     anims.iter().find(|listed| listed.state == state).or_else(|| anims.iter().find(|listed| listed.sheet == sheet))
 }
 
+/// The walk and the stand of a level whose lion script names them by
+/// neither word this engine asks by — the reading RAN.01 forces
+/// (measured over the thirteen bundles 2026-12-06: `uj09` rows, states
+/// named `A_STAY`/`A_WALK_FWD`/`A_WALK_BKWD`; every other record answers
+/// the primary names or has no walk at all). The records still say what
+/// they are, in the shape of the key map: one pose answers `K_FWD` and
+/// `K_BKWD` with two states, each of those answers its own release
+/// (`!K_FWD`, `!K_BKWD`) back to that pose, and none of the three
+/// answers `K_UP` or `K_DOWN` — that exclusion is not decoration, it is
+/// RAN's own: its AIR pair (`A_FLY_WUL` and its steers) answers the two
+/// direction keys in exactly this shape and is a ride, not a walk, and
+/// the ride is read from its own chain (the RAN.01 census answer 5).
+pub(crate) fn walked_and_standing(anims: &[StateTimeline]) -> Option<(&StateTimeline, &StateTimeline)> {
+    fn answers<'a>(state: &'a StateTimeline, word: &str) -> Option<&'a str> {
+        state
+            .transitions
+            .iter()
+            .find(|(_, _, condition)| condition.as_str() == word)
+            .map(|(target, ..)| target.as_str())
+    }
+    let named = |name: &str| anims.iter().find(|listed| listed.state == name);
+    let steers_up_or_down = |state: &StateTimeline| {
+        state.transitions.iter().any(|(_, _, condition)| {
+            condition.split(',').any(|word| matches!(word.trim(), "K_UP" | "K_DOWN" | "!K_UP" | "!K_DOWN"))
+        })
+    };
+    for stand in anims {
+        let (Some(forward), Some(backward)) = (answers(stand, "K_FWD"), answers(stand, "K_BKWD")) else {
+            continue;
+        };
+        if forward == backward {
+            continue;
+        }
+        let (Some(forward), Some(backward)) = (named(forward), named(backward)) else { continue };
+        if [stand, forward, backward].iter().any(|state| steers_up_or_down(state)) {
+            continue;
+        }
+        // Both walks answer their release back to the same pose: that
+        // pose IS the stand the pair was walked from.
+        if answers(forward, "!K_FWD") == Some(stand.state.as_str())
+            && answers(backward, "!K_BKWD") == Some(stand.state.as_str())
+        {
+            return Some((forward, stand));
+        }
+    }
+    None
+}
+
 /// The pace a climb may go at, read off the art that draws it: the pull
 /// one cycle of the pose shows, over the clock those very rows run at.
 ///
@@ -440,6 +488,64 @@ mod tests {
         animator.set_timeline(&rows, Tempo::LegacyLoop);
         assert_eq!(animator.advance(0.05), rows.timeline[0].0, "the first row, as before");
         assert_eq!(animator.advance(0.4), rows.timeline[1].0, "and the next row, as before");
+    }
+
+    /// THE PAIR THE KEYS WRITE IS THE WALK. RAN.01's lion names his
+    /// ground poses `A_STAY`, `A_WALK_FWD` and `A_WALK_BKWD` on a sheet
+    /// called `uj09` — neither word this engine asks by — but the records
+    /// still say what they are, in the shape of the key map: the stand
+    /// answers `K_FWD`/`K_BKWD` with two states, each of those answers
+    /// its release (`!K_FWD`, `!K_BKWD`) back to the stand, and none of
+    /// the three answers the up key — RAN's AIR pair (`A_FLY_WUL` and
+    /// its steers) answers `K_FWD`/`K_BKWD` in exactly the same shape
+    /// and is caught by this reading too, so the reading refuses any
+    /// triple whose states answer `K_UP`/`K_DOWN`: a state steered up
+    /// and down is a ride, and the ride is read from its own chain
+    /// (the RAN.01 census answer 5, 2026-12-06). Measured over all
+    /// thirteen bundles: RAN.01 is the only record that reaches here.
+    #[test]
+    fn the_walking_pair_the_direction_keys_write_is_that_levels_walk_and_stand() {
+        let pose = |name: &str, transitions: &[(&str, &str)]| {
+            let mut tl = attack_rows(12, &[], &[]);
+            tl.state = name.to_string();
+            tl.sheet = "uj09".to_string();
+            tl.transitions = transitions
+                .iter()
+                .map(|(target, condition)| (target.to_string(), Some("1".to_string()), condition.to_string()))
+                .collect();
+            tl
+        };
+        // In the order RAN's script writes them, the air pair first.
+        let anims = [
+            pose(
+                "A_FLY_WUL",
+                &[("A_DOWN_WUL", "K_DOWN"), ("A_UP_WUL", "K_UP"), ("A_RIGHT_WUL", "K_FWD"), ("A_LEFT_WUL", "K_BKWD")],
+            ),
+            pose(
+                "A_LEFT_WUL",
+                &[("A_FLY_WUL", "!K_BKWD"), ("A_UP_WUL", "K_UP"), ("A_RIGHT_WUL", "K_FWD"), ("A_START_LAD1", "K_GEN2")],
+            ),
+            pose(
+                "A_RIGHT_WUL",
+                &[("A_FLY_WUL", "!K_FWD"), ("A_UP_WUL", "K_UP"), ("A_LEFT_WUL", "K_BKWD"), ("A_START_LAD1", "K_GEN2")],
+            ),
+            pose("A_STAY", &[("A_WALK_BKWD", "K_BKWD"), ("A_WALK_FWD", "K_FWD"), ("A_MA_KORONE", "K_GEN1")]),
+            pose("A_WALK_BKWD", &[("A_WALK_FWD", "K_FWD"), ("A_STAY", "!K_BKWD"), ("A_MA_KORONE", "K_GEN1")]),
+            pose("A_WALK_FWD", &[("A_WALK_BKWD", "K_BKWD"), ("A_STAY", "!K_FWD"), ("A_MA_KORONE", "K_GEN1")]),
+        ];
+        let (walk, stand) = walked_and_standing(&anims).expect("the pair the keys write answers the reading");
+        assert_eq!((walk.state.as_str(), walk.sheet.as_str()), ("A_WALK_FWD", "uj09"), "the forward gait is the walk");
+        assert_eq!(stand.state, "A_STAY", "and the pose both releases answer is the stand");
+        // A level whose records answer the primary words (or own a walk
+        // that turns instead of reversing, ZARIA's `A_WALK(1)=K_BKWD →
+        // A_TURN`) is not re-read: its stand answers the up key with a
+        // look, and no release answers a second walk back to it.
+        let zaria = vec![
+            pose("A_DRAP", &[("A_TURN", "K_BKWD"), ("A_WALK", "K_FWD"), ("A_LOOKUP", "K_UP")]),
+            pose("A_TURN", &[("A_DRAP", "AC_BREAK_NEXT"), ("A_DRAP", "AC_BREAK_PREV")]),
+            pose("A_WALK", &[("A_TURN", "K_BKWD"), ("A_JUMP", "K_JUMP")]),
+        ];
+        assert!(walked_and_standing(&zaria).is_none(), "a walk that turns answers this reading with nothing");
     }
 
     /// A cut that ends in the middle of its own music reads as a picture

@@ -33,7 +33,7 @@ use crate::level_build::{
 };
 use crate::lion::PHYS_DT;
 use crate::mechanics::{Boulder, Supply};
-use crate::playback::{find_timeline, look_timeline};
+use crate::playback::{find_timeline, look_timeline, walked_and_standing};
 use crate::present::sheet_frame;
 use crate::rows;
 use crate::terrain::Terrain;
@@ -47,6 +47,28 @@ pub(super) fn read_the_lions_rows(world: &mut World, level: &LevelAssets) {
     // A_DRAP is the real idle performance: a long pose/breathing
     // loop (~15 s of source durations). There is no "A_IDLE" state.
     world.idle_timeline = find_timeline(&level.manifest.animations, "A_DRAP", "idle").cloned();
+    // RAN.01 names neither: its lion script spells its ground poses
+    // `A_STAY`/`A_WALK_FWD`/`A_WALK_BKWD` on a sheet it calls `uj09`.
+    // The records say what they are in the shape of the key map — the
+    // pair the direction keys write, each answering its release back to
+    // one pose that answers no up key — and that pair IS this level's
+    // walk and stand (the RAN.01 census answer 5; `walked_and_standing`
+    // holds the law and its air-pair exclusion, and measured, RAN.01 is
+    // the only record that reaches here).
+    if world.walk_timeline.is_none()
+        && world.idle_timeline.is_none()
+        && let Some((walk, stand)) = walked_and_standing(&level.manifest.animations)
+    {
+        log::info!(
+            "the level's lion names no walk this engine asks by: the pair his states write is read — \
+             {} walks, {} stands, on the `{}` sheet",
+            walk.state,
+            stand.state,
+            walk.sheet
+        );
+        world.walk_timeline = Some(walk.clone());
+        world.idle_timeline = Some(stand.clone());
+    }
     world.jump_timeline = find_timeline(&level.manifest.animations, "A_JUMP", "jump").cloned();
     world.ladder_timeline = find_timeline(&level.manifest.animations, "A_WSP", "climb").cloned();
     world.rope_timeline = find_timeline(&level.manifest.animations, "A_WSP_LIN", "climb_r").cloned();

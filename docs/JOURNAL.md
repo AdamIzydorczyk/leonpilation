@@ -10,6 +10,35 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — a walk is the pair the direction keys write
+
+The RAN.01 load note (`playback::a_timeline_with_no_rows_holds_at_-
+no_picture_instead_of_reaching_for_one`, measured 2026-12-06) said
+outright that the engine could not find that lion's walk: the load
+asks his script by state word (`A_WALK`) and sheet word (`walk`),
+and RAN spells them `A_STAY`/`A_WALK_FWD`/`A_WALK_BKWD` on `uj09`.
+DECIDED (census answer 5's first landing): the records that answer
+neither word still say what they are, in the shape of the key map —
+one pose answers `K_FWD`/`K_BKWD` with two states, each answers its
+release back to it, and none of the three answers `K_UP`/`K_DOWN`.
+The up/down clause is the read that keeps RAN's AIR pair — which
+answers the direction keys in exactly that shape — out of the walk
+and with the ride chain that follows it. MEASURED over all thirteen
+bundles: RAN.01 is the only record that reaches the reading; the
+load prints its read line for ran-01 and for nothing else, junction,
+KADMAR2 and SADES.06 (the only other bundles with neither primary
+name) answer it with nothing, and every accepted level keeps its
+own law because the reading runs only when both lookups miss.
+
+Pinned by `playback::tests::the_walking_pair_the_direction_keys_-
+write_is_that_levels_walk_and_stand` (the RAN pair found, the air
+pair refused, the turning walk answered with nothing). Verified at
+the commit: `cargo test -p ll_game` green; `LL_CD=$HOME/Projects/
+LL_RECOMPILE/LL_CD ./scripts/golden.sh check` — every anchor
+byte-identical; `./scripts/accept.sh check` green; clippy clean.
+The law is docs/engine-conventions.md §The lion's rows may name
+themselves by no word this engine asks by.
+
 ## 2026-12-06 — a lion state carries the `F`/`T`/`G` its header commands
 
 The balloon ride arrives with the next entries, and the RAN.01 census
