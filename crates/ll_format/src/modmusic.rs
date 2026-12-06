@@ -33,8 +33,8 @@ use crate::error::{FormatError, Result};
 
 /// The directory and table are big-endian, unlike every other shipped
 /// container this crate reads.
-fn be_u16(b: &[u8]) -> u16 {
-    u16::from_be_bytes([b[0], b[1]])
+fn be_u16(bytes: &[u8]) -> u16 {
+    u16::from_be_bytes([bytes[0], bytes[1]])
 }
 
 /// Offsets inside the fixed 1 084-byte header.
@@ -106,7 +106,7 @@ impl<'a> Module<'a> {
         }
         let id: [u8; 4] = bytes[FORMAT_TAG..FORMAT_TAG + 4].try_into().unwrap();
         let tag = std::str::from_utf8(&id).unwrap_or("");
-        let Some((_, channels)) = CHANNEL_TAG.iter().find(|(t, _)| *t == tag).copied() else {
+        let Some((_, channels)) = CHANNEL_TAG.iter().find(|(tag_entry, _)| *tag_entry == tag).copied() else {
             return Err(FormatError::Malformed {
                 what: "mod channels",
                 at: FORMAT_TAG,
@@ -139,8 +139,8 @@ impl<'a> Module<'a> {
         // order; the file may stop before the declared lengths do.
         let mut at = HEADER + pattern_bytes;
         let mut samples = Vec::with_capacity(31);
-        for i in 0..31 {
-            let rec = &bytes[SMP_START + i * SMP_REC..SMP_START + (i + 1) * SMP_REC];
+        for sample_number in 0..31 {
+            let rec = &bytes[SMP_START + sample_number * SMP_REC..SMP_START + (sample_number + 1) * SMP_REC];
             let declared = usize::from(be_u16(&rec[22..24])) * WORD;
             // The next sample sits at the declared distance, not the one
             // that exists: a file that stops early has only what fits for
@@ -175,7 +175,7 @@ impl<'a> Module<'a> {
             title: String::from_utf8_lossy(&bytes[..20]).trim_end_matches('\0').to_owned(),
             id,
             channels,
-            positions: table[..song_len].iter().map(|&p| u16::from(p)).collect(),
+            positions: table[..song_len].iter().map(|&position_number| u16::from(position_number)).collect(),
             patterns,
             patterns_at: &bytes[HEADER..HEADER + pattern_bytes],
             samples,
@@ -185,12 +185,12 @@ impl<'a> Module<'a> {
     /// The four bytes at (pattern, row, channel) as a note.
     pub fn note(&self, pattern: usize, row: usize, channel: usize) -> Note {
         let at = pattern * self.channels * 256 + (row * self.channels + channel) * 4;
-        let e = &self.patterns_at[at..at + 4];
+        let note_bytes = &self.patterns_at[at..at + 4];
         Note {
-            period: (u16::from(e[0] & 0x0F) << 8) | u16::from(e[1]),
-            instrument: (e[0] & 0xF0) | (e[2] >> 4),
-            effect: e[2] & 0x0F,
-            param: e[3],
+            period: (u16::from(note_bytes[0] & 0x0F) << 8) | u16::from(note_bytes[1]),
+            instrument: (note_bytes[0] & 0xF0) | (note_bytes[2] >> 4),
+            effect: note_bytes[2] & 0x0F,
+            param: note_bytes[3],
         }
     }
 }
@@ -266,14 +266,14 @@ fn period_inc(period: i32) -> u32 {
 
 /// The note index a table period spells (`-1` between table steps).
 fn note_index(period: i32) -> i32 {
-    for oct in 0..5 {
-        for (s, &base) in PTUNE[0].iter().enumerate() {
-            let p = base >> oct;
-            if period > p {
+    for octave_number in 0..5 {
+        for (semitone_number, &base) in PTUNE[0].iter().enumerate() {
+            let period_at = base >> octave_number;
+            if period > period_at {
                 continue;
             }
-            if period == p {
-                return oct * 12 + i32::try_from(s).unwrap();
+            if period == period_at {
+                return octave_number * 12 + i32::try_from(semitone_number).unwrap();
             }
             return -1;
         }
@@ -281,13 +281,13 @@ fn note_index(period: i32) -> i32 {
     -1
 }
 
-fn note_period(index: i32, fine: u8) -> i32 {
-    if !(0..60).contains(&index) {
+fn note_period(note_number: i32, fine: u8) -> i32 {
+    if !(0..60).contains(&note_number) {
         return 0;
     }
-    let o = usize::try_from(index / 12).unwrap();
-    let s = usize::try_from(index % 12).unwrap();
-    (PTUNE[usize::from(fine & 15)][s] >> o).max(32)
+    let octave_number = usize::try_from(note_number / 12).unwrap();
+    let semitone_number = usize::try_from(note_number % 12).unwrap();
+    (PTUNE[usize::from(fine & 15)][semitone_number] >> octave_number).max(32)
 }
 
 /// One instrument slot's runtime state.
@@ -350,14 +350,14 @@ impl Voice {
     }
 
     /// The finetune in force: the channel's own override first.
-    fn fine_of(&self, m: &Module<'_>) -> u8 {
-        self.fine.unwrap_or(if self.sample > 0 { m.samples[usize::from(self.sample) - 1].fine } else { 0 })
+    fn fine_of(&self, module: &Module<'_>) -> u8 {
+        self.fine.unwrap_or(if self.sample > 0 { module.samples[usize::from(self.sample) - 1].fine } else { 0 })
     }
 }
 
 /// The song position and the voices: everything a pass needs.
-struct Player<'m> {
-    module: &'m Module<'m>,
+struct Player<'module> {
+    module: &'module Module<'module>,
     order: usize,
     row: usize,
     tick: usize,
@@ -383,10 +383,10 @@ struct Player<'m> {
 
 const MAX_VOL: i32 = 64;
 
-impl<'m> Player<'m> {
-    fn new(m: &'m Module<'m>) -> Self {
+impl<'module> Player<'module> {
+    fn new(module: &'module Module<'module>) -> Self {
         Self {
-            module: m,
+            module,
             order: 0,
             row: 0,
             tick: 0,
@@ -395,7 +395,7 @@ impl<'m> Player<'m> {
             jump: None,
             break_row: None,
             row_repeat: 0,
-            voices: (0..m.channels).map(|_| Voice::new()).collect(),
+            voices: (0..module.channels).map(|_| Voice::new()).collect(),
             entered: std::collections::HashMap::from([((0, 0), 0)]),
             loop_frame: 0,
             frames_seen: 0,
@@ -410,19 +410,19 @@ impl<'m> Player<'m> {
     /// Start (or restart) a voice on a sample at a period. An
     /// instrument's authored volume of 0 plays full: that is what the
     /// shipped directories mean, not what the manual says.
-    fn kick(&mut self, c: usize, period: i32, instrument: u8) {
+    fn kick(&mut self, channel: usize, period: i32, instrument: u8) {
         let carried = self.has_instrument(instrument);
-        let v = &mut self.voices[c];
+        let voice = &mut self.voices[channel];
         if carried {
-            v.sample = instrument;
+            voice.sample = instrument;
             let authored = i32::from(self.module.samples[usize::from(instrument) - 1].volume);
-            v.volume = u8::try_from(if authored == 0 { MAX_VOL } else { authored }).unwrap_or(64);
+            voice.volume = u8::try_from(if authored == 0 { MAX_VOL } else { authored }).unwrap_or(64);
         }
-        v.period = period;
-        v.pos = 0;
-        v.inc = period_inc(period);
-        v.active = true;
-        v.cut = false;
+        voice.period = period;
+        voice.pos = 0;
+        voice.inc = period_inc(period);
+        voice.active = true;
+        voice.cut = false;
     }
 
     /// A named instrument the module actually carries.
@@ -430,12 +430,12 @@ impl<'m> Player<'m> {
         instrument > 0 && usize::from(instrument) <= self.module.samples.len()
     }
 
-    fn volume_slide(&mut self, c: usize, param: u8) {
+    fn volume_slide(&mut self, channel: usize, param: u8) {
         let (up, down) = (param >> 4, param & 0x0F);
-        let v = &mut self.voices[c];
+        let voice = &mut self.voices[channel];
         // Both nibbles set: FastTracker's rule, up wins.
         let delta = if up != 0 { i32::from(up) } else { -i32::from(down) };
-        v.volume = (i32::from(v.volume) + delta).clamp(0, MAX_VOL) as u8;
+        voice.volume = (i32::from(voice.volume) + delta).clamp(0, MAX_VOL) as u8;
     }
 
     /// One 50 Hz tick. Row-one effects fire at tick 0, the rest every
@@ -444,77 +444,78 @@ impl<'m> Player<'m> {
         if self.done {
             return;
         }
-        let pat = self.pattern();
-        for c in 0..self.module.channels {
-            let n = self.module.note(pat, self.row, c);
+        let pattern_number = self.pattern();
+        for channel_number in 0..self.module.channels {
+            let note = self.module.note(pattern_number, self.row, channel_number);
             // Parameter memory. A fully blank cell is "no effect" — an
             // arpeggio does NOT continue through it.
-            let memorized = n.effect <= 0x0A || n.effect == 0x0C || n.effect == 0x0E;
-            let mut q = n.param;
-            if memorized && q != 0 {
-                self.voices[c].memory[usize::from(n.effect)] = q;
+            let memorized = note.effect <= 0x0A || note.effect == 0x0C || note.effect == 0x0E;
+            let mut argument = note.param;
+            if memorized && argument != 0 {
+                self.voices[channel_number].memory[usize::from(note.effect)] = argument;
             }
-            if n.effect != 0 && q == 0 && memorized {
-                q = self.voices[c].memory[usize::from(n.effect)];
+            if note.effect != 0 && argument == 0 && memorized {
+                argument = self.voices[channel_number].memory[usize::from(note.effect)];
             }
 
             if self.tick == 0 {
-                self.row_one(c, n.period, n.instrument, n.effect, q);
+                self.row_one(channel_number, note.period, note.instrument, note.effect, argument);
             }
 
             // A delayed ED note fires on its own tick.
-            let pending = self.voices[c].delay;
-            if let Some((at, period, ins)) = pending
+            let pending = self.voices[channel_number].delay;
+            if let Some((at, period, instrument)) = pending
                 && usize::from(at) == self.tick
             {
-                self.voices[c].delay = None;
-                self.kick(c, period, ins);
-                if self.voices[c].offset9 != 0 {
-                    self.voices[c].pos = u32::from(self.voices[c].offset9) << 24;
+                self.voices[channel_number].delay = None;
+                self.kick(channel_number, period, instrument);
+                if self.voices[channel_number].offset9 != 0 {
+                    self.voices[channel_number].pos = u32::from(self.voices[channel_number].offset9) << 24;
                 }
             }
 
-            let (e, qq) = (self.voices[c].effect, self.voices[c].param);
-            match e {
-                0x00 => self.arpeggio(c, qq),
+            let (held_effect, effect_argument) =
+                (self.voices[channel_number].effect, self.voices[channel_number].param);
+            match held_effect {
+                0x00 => self.arpeggio(channel_number, effect_argument),
                 0x01..=0x03 => {
                     if self.tick != 0 {
-                        self.slide_porta(c, e, u32::from(qq));
+                        self.slide_porta(channel_number, held_effect, u32::from(effect_argument));
                     }
                 }
                 0x04 | 0x06 => {
-                    self.vibrato(c);
-                    if e == 0x06 && self.tick != 0 {
-                        self.volume_slide(c, qq);
+                    self.vibrato(channel_number);
+                    if held_effect == 0x06 && self.tick != 0 {
+                        self.volume_slide(channel_number, effect_argument);
                     }
                 }
                 0x05 => {
                     if self.tick != 0 {
-                        let speed = u32::from(self.voices[c].porta_speed);
-                        self.slide_porta(c, 3, speed);
-                        self.volume_slide(c, qq);
+                        let speed = u32::from(self.voices[channel_number].porta_speed);
+                        self.slide_porta(channel_number, 3, speed);
+                        self.volume_slide(channel_number, effect_argument);
                     }
                 }
                 0x09 => {}
                 0x0A => {
                     if self.tick != 0 {
-                        self.volume_slide(c, qq);
+                        self.volume_slide(channel_number, effect_argument);
                     }
                 }
                 0x0C => {}
-                0x0E => match qq >> 4 {
+                0x0E => match effect_argument >> 4 {
                     0x09 => {
-                        let every = usize::from(qq & 0x0F);
+                        let every = usize::from(effect_argument & 0x0F);
                         if every > 0
                             && self.tick != 0
                             && self.tick.is_multiple_of(every)
-                            && self.voices[c].period != 0
-                            && self.voices[c].active
+                            && self.voices[channel_number].period != 0
+                            && self.voices[channel_number].active
                         {
-                            self.voices[c].pos = 0;
+                            self.voices[channel_number].pos = 0;
                         }
                     }
-                    0x0C if self.tick == usize::from(qq & 0x0F) => self.voices[c].cut = true,
+                    0x0C if self.tick == usize::from(effect_argument & 0x0F) => self.voices[channel_number].cut = true,
                     _ => {} // 1,2,5,6,A,B,D,E all fired at tick 0
                 },
                 _ => {}
@@ -530,45 +531,46 @@ impl<'m> Player<'m> {
     // verbatim, the player bit-for-bit"). A match statement per effect
     // would let one arm drift from the row that plays it.
     #[allow(clippy::too_many_lines)]
-    fn row_one(&mut self, c: usize, period: u16, instrument: u8, effect: u8, q: u8) {
+    fn row_one(&mut self, channel: usize, period: u16, instrument: u8, effect: u8, argument: u8) {
         let period = i32::from(period);
-        self.voices[c].effect = effect;
-        self.voices[c].param = q;
+        self.voices[channel].effect = effect;
+        self.voices[channel].param = argument;
         if self.has_instrument(instrument) {
-            self.voices[c].sample = instrument;
+            self.voices[channel].sample = instrument;
             if period == 0 {
                 // An instrument change alone only re-tunes the NEXT note.
                 let authored = i32::from(self.module.samples[usize::from(instrument) - 1].volume);
-                self.voices[c].volume = u8::try_from(if authored == 0 { MAX_VOL } else { authored }).unwrap_or(64);
+                self.voices[channel].volume =
+                    u8::try_from(if authored == 0 { MAX_VOL } else { authored }).unwrap_or(64);
             }
         }
         if effect == 0x04 {
-            if q >> 4 != 0 {
-                self.voices[c].vib_depth = q >> 4;
+            if argument >> 4 != 0 {
+                self.voices[channel].vib_depth = argument >> 4;
             }
-            if q & 0x0F != 0 {
-                self.voices[c].vib_speed = q & 0x0F;
+            if argument & 0x0F != 0 {
+                self.voices[channel].vib_speed = argument & 0x0F;
             }
         }
-        if effect == 0x03 && q != 0 {
-            self.voices[c].porta_speed = q;
+        if effect == 0x03 && argument != 0 {
+            self.voices[channel].porta_speed = argument;
         }
-        if effect == 0x09 && q != 0 {
-            self.voices[c].offset9 = q;
+        if effect == 0x09 && argument != 0 {
+            self.voices[channel].offset9 = argument;
         }
         // B and D are remembered for the END of the row, not for now.
         if effect == 0x0B {
-            self.jump = Some(usize::from(q));
+            self.jump = Some(usize::from(argument));
         }
         if effect == 0x0D {
-            let at = usize::from(q >> 4) * 10 + usize::from(q & 0x0F); // DECIMAL digits
+            let at = usize::from(argument >> 4) * 10 + usize::from(argument & 0x0F); // DECIMAL digits
             self.break_row = Some(at.min(0x7F));
         }
-        if effect == 0x0F && q != 0 {
-            if q < 0x20 {
-                self.speed = q;
+        if effect == 0x0F && argument != 0 {
+            if argument < 0x20 {
+                self.speed = argument;
             } else {
-                self.tempo = q.max(32);
+                self.tempo = argument.max(32);
             }
         }
 
@@ -576,81 +578,81 @@ impl<'m> Player<'m> {
         // delayed one kicks the voice now; 1/2 kick at the OLD period.
         if period > 0 {
             let index = note_index(period);
-            let tuned = if index >= 0 { note_period(index, self.voices[c].fine_of(self.module)) } else { period };
+            let tuned = if index >= 0 { note_period(index, self.voices[channel].fine_of(self.module)) } else { period };
             if effect == 3 || effect == 5 {
-                self.voices[c].target = tuned;
-                self.voices[c].porta = 3;
-            } else if effect == 0x0E && q >> 4 == 0x0D {
+                self.voices[channel].target = tuned;
+                self.voices[channel].porta = 3;
+            } else if effect == 0x0E && argument >> 4 == 0x0D {
                 let ins = if instrument > 0 { instrument } else { 0 };
-                self.voices[c].delay = Some((q & 0x0F, tuned, ins));
+                self.voices[channel].delay = Some((argument & 0x0F, tuned, ins));
             } else if effect == 1 || effect == 2 {
-                let old = if self.voices[c].period != 0 { self.voices[c].period } else { tuned };
-                self.kick(c, old, instrument);
-                self.voices[c].target = tuned;
-                self.voices[c].porta = effect;
+                let old = if self.voices[channel].period != 0 { self.voices[channel].period } else { tuned };
+                self.kick(channel, old, instrument);
+                self.voices[channel].target = tuned;
+                self.voices[channel].porta = effect;
             } else {
-                self.kick(c, tuned, instrument);
-                self.voices[c].porta = 0;
+                self.kick(channel, tuned, instrument);
+                self.voices[channel].porta = 0;
                 if effect == 4 || effect == 6 {
-                    self.voices[c].vib_phase = 0;
+                    self.voices[channel].vib_phase = 0;
                 }
             }
         }
 
         // The once-a-row E commands.
         if effect == 0x0E {
-            match q >> 4 {
+            match argument >> 4 {
                 0x01 => {
-                    let v = &mut self.voices[c];
-                    if v.period != 0 {
-                        v.period = (v.period - i32::from(q & 0x0F)).max(32);
-                        v.inc = period_inc(v.period);
+                    let voice = &mut self.voices[channel];
+                    if voice.period != 0 {
+                        voice.period = (voice.period - i32::from(argument & 0x0F)).max(32);
+                        voice.inc = period_inc(voice.period);
                     }
                 }
                 0x02 => {
-                    let v = &mut self.voices[c];
-                    if v.period != 0 {
-                        v.period += i32::from(q & 0x0F);
-                        v.inc = period_inc(v.period);
+                    let voice = &mut self.voices[channel];
+                    if voice.period != 0 {
+                        voice.period += i32::from(argument & 0x0F);
+                        voice.inc = period_inc(voice.period);
                     }
                 }
-                0x05 => self.voices[c].fine = Some(q & 0x0F),
+                0x05 => self.voices[channel].fine = Some(argument & 0x0F),
                 0x06 => {
                     // Pattern loop at row 0: jump back x positions. No
                     // shipped song uses it; kept for the format's sake.
-                    if self.row == 0 && q & 0x0F != 0 {
-                        self.order = self.order.saturating_sub(usize::from(q & 0x0F));
+                    if self.row == 0 && argument & 0x0F != 0 {
+                        self.order = self.order.saturating_sub(usize::from(argument & 0x0F));
                     }
                 }
                 0x0A => {
-                    let v = &mut self.voices[c];
-                    v.volume = (i32::from(v.volume) + i32::from(q & 0x0F)).clamp(0, MAX_VOL) as u8;
+                    let voice = &mut self.voices[channel];
+                    voice.volume = (i32::from(voice.volume) + i32::from(argument & 0x0F)).clamp(0, MAX_VOL) as u8;
                 }
                 0x0B => {
-                    let v = &mut self.voices[c];
-                    v.volume = (i32::from(v.volume) - i32::from(q & 0x0F)).clamp(0, MAX_VOL) as u8;
+                    let voice = &mut self.voices[channel];
+                    voice.volume = (i32::from(voice.volume) - i32::from(argument & 0x0F)).clamp(0, MAX_VOL) as u8;
                 }
                 // EE: the Amiga infinite-row loop. The row re-arms at
                 // every tick 0 it runs, so it holds until an EE0 or the
                 // row itself changes — exactly how the original's own
                 // player treats it.
-                0x0E if q & 0x0F != 0 => self.row_repeat = usize::from(q & 0x0F),
+                0x0E if argument & 0x0F != 0 => self.row_repeat = usize::from(argument & 0x0F),
                 _ => {}
             }
         }
         if effect == 0x0C {
-            self.voices[c].volume = q.min(64);
+            self.voices[channel].volume = argument.min(64);
         }
-        if effect == 0x09 && self.voices[c].offset9 != 0 {
-            self.voices[c].pos = u32::from(self.voices[c].offset9) << 24;
+        if effect == 0x09 && self.voices[channel].offset9 != 0 {
+            self.voices[channel].pos = u32::from(self.voices[channel].offset9) << 24;
         }
     }
 
-    fn arpeggio(&mut self, c: usize, param: u8) {
+    fn arpeggio(&mut self, channel: usize, param: u8) {
         if param == 0 {
-            let v = &mut self.voices[c];
-            if v.period != 0 {
-                v.inc = period_inc(v.period); // back to the base pitch
+            let voice = &mut self.voices[channel];
+            if voice.period != 0 {
+                voice.inc = period_inc(voice.period); // back to the base pitch
             }
             return;
         }
@@ -659,35 +661,36 @@ impl<'m> Player<'m> {
             2 => usize::from(param & 0x0F),
             _ => 0,
         };
-        let fine = self.voices[c].fine_of(self.module);
-        let v = &mut self.voices[c];
-        if v.period != 0 && v.sample != 0 {
-            let index = note_index(v.period);
+        let fine = self.voices[channel].fine_of(self.module);
+        let voice = &mut self.voices[channel];
+        if voice.period != 0 && voice.sample != 0 {
+            let index = note_index(voice.period);
             if index >= 0 {
                 let shift = i32::try_from(semi).unwrap();
-                v.inc = period_inc(note_period(index + shift, fine));
+                voice.inc = period_inc(note_period(index + shift, fine));
             }
         }
     }
 
-    fn slide_porta(&mut self, c: usize, effect: u8, step: u32) {
-        let v = &mut self.voices[c];
-        if v.porta == 0 || v.target == 0 || step == 0 {
+    fn slide_porta(&mut self, channel: usize, effect: u8, step: u32) {
+        let voice = &mut self.voices[channel];
+        if voice.porta == 0 || voice.target == 0 || step == 0 {
             return;
         }
         let step = i32::try_from(step).unwrap();
-        let going_up = effect == 1 || (effect == 3 && v.period > v.target);
-        v.period = if going_up { (v.period - step).max(v.target) } else { (v.period + step).min(v.target) };
-        v.inc = period_inc(v.period);
+        let going_up = effect == 1 || (effect == 3 && voice.period > voice.target);
+        voice.period =
+            if going_up { (voice.period - step).max(voice.target) } else { (voice.period + step).min(voice.target) };
+        voice.inc = period_inc(voice.period);
     }
 
-    fn vibrato(&mut self, c: usize) {
-        let v = &mut self.voices[c];
-        v.vib_phase = (v.vib_phase + i32::from(v.vib_speed)) & 63;
-        if v.period != 0 {
-            let depth = i32::from(v.vib_depth);
-            let offset = SIN64[usize::try_from(v.vib_phase).unwrap()] * depth / 128;
-            v.inc = period_inc(v.period + offset);
+    fn vibrato(&mut self, channel: usize) {
+        let voice = &mut self.voices[channel];
+        voice.vib_phase = (voice.vib_phase + i32::from(voice.vib_speed)) & 63;
+        if voice.period != 0 {
+            let depth = i32::from(voice.vib_depth);
+            let offset = SIN64[usize::try_from(voice.vib_phase).unwrap()] * depth / 128;
+            voice.inc = period_inc(voice.period + offset);
         }
     }
 
@@ -710,7 +713,7 @@ impl<'m> Player<'m> {
             return;
         }
         self.order = match self.jump.take() {
-            Some(o) => o,
+            Some(order_number) => order_number,
             None => self.order + 1,
         };
         self.row = self.break_row.take().unwrap_or(0);
@@ -739,60 +742,61 @@ impl<'m> Player<'m> {
         for _ in 0..frames {
             let mut left = 0i32;
             let mut right = 0i32;
-            for c in 0..self.module.channels {
-                let sidx = usize::from(self.voices[c].sample);
-                let v = &mut self.voices[c];
-                if !v.active || v.cut || v.period == 0 || sidx == 0 || v.inc == 0 {
+            for channel_number in 0..self.module.channels {
+                let sample_number = usize::from(self.voices[channel_number].sample);
+                let voice = &mut self.voices[channel_number];
+                if !voice.active || voice.cut || voice.period == 0 || sample_number == 0 || voice.inc == 0 {
                     continue;
                 }
-                let s = &self.module.samples[sidx - 1];
-                if s.data.is_empty() {
+                let sample = &self.module.samples[sample_number - 1];
+                if sample.data.is_empty() {
                     continue;
                 }
-                let mut pos = v.pos;
+                let mut pos = voice.pos;
                 let mut index = usize::try_from(pos >> 16).unwrap();
-                let looping = s.loop_len > 0;
+                let looping = sample.loop_len > 0;
                 if looping {
-                    let end = s.loop_start + s.loop_len;
+                    let end = sample.loop_start + sample.loop_len;
                     if index >= end {
-                        let span = u32::try_from(s.loop_len).unwrap();
+                        let span = u32::try_from(sample.loop_len).unwrap();
                         if pos < span << 16 {
-                            v.active = false; // an offset landed past the loop
+                            voice.active = false; // an offset landed past the loop
                             continue;
                         }
                         pos -= span << 16;
-                        v.pos = pos;
+                        voice.pos = pos;
                         index = usize::try_from(pos >> 16).unwrap();
                         if index >= end {
                             continue;
                         }
                     }
-                } else if index >= s.data.len() {
-                    v.active = false;
+                } else if index >= sample.data.len() {
+                    voice.active = false;
                     continue;
                 }
                 let mut next = index + 1;
-                if looping && next >= s.loop_start + s.loop_len {
-                    next = s.loop_start; // interpolate ACROSS the loop edge
+                if looping && next >= sample.loop_start + sample.loop_len {
+                    next = sample.loop_start; // interpolate ACROSS the loop edge
                 }
-                if next >= s.data.len() {
+                if next >= sample.data.len() {
                     next = index;
                 }
-                let a = i32::from(s.data[index] as i8) * 256;
-                let b = i32::from(s.data[next] as i8) * 256;
+                let current_byte = i32::from(sample.data[index] as i8) * 256;
+                let next_byte = i32::from(sample.data[next] as i8) * 256;
                 let fraction = i64::from(pos & 0xFFFF);
                 // Shift, not divide: the engine's mixer floors toward
                 // minus infinity, and `/` would not.
-                let scaled = (i64::from(b - a) * fraction) >> 16;
-                let sample = a + i32::try_from(scaled).unwrap();
-                let gain = u32::from(v.volume) * 64; // voice × global, 0..4096
-                let voice = sample * i32::try_from(gain).unwrap() / 4096;
+                let scaled = (i64::from(next_byte - current_byte) * fraction) >> 16;
+                let sample_value = current_byte + i32::try_from(scaled).unwrap();
+                let gain = u32::from(voice.volume) * 64; // voice × global, 0..4096
+                let voice_level = sample_value * i32::try_from(gain).unwrap() / 4096;
                 // Amiga four-voice panning, L,R,R,L with a quarter of
                 // cross-feed. Beyond four channels the pattern repeats.
-                let (l, r) = if matches!(c % 4, 1 | 2) { (0, voice) } else { (voice, 0) };
-                left += l - l / 4 + r / 4;
-                right += r - r / 4 + l / 4;
-                v.pos += v.inc;
+                let (left_step, right_step) =
+                    if matches!(channel_number % 4, 1 | 2) { (0, voice_level) } else { (voice_level, 0) };
+                left += left_step - left_step / 4 + right_step / 4;
+                right += right_step - right_step / 4 + left_step / 4;
+                voice.pos += voice.inc;
             }
             // Master at half: four full-volume voices sum past the sample
             // width, and this is the head-room that keeps them clean.
@@ -803,8 +807,8 @@ impl<'m> Player<'m> {
     }
 }
 
-fn clamp16(v: i32) -> i16 {
-    i16::try_from(v).unwrap_or(if v > 0 { i16::MAX } else { i16::MIN })
+fn clamp16(value: i32) -> i16 {
+    i16::try_from(value).unwrap_or(if value > 0 { i16::MAX } else { i16::MIN })
 }
 
 /// The most a single render will ever produce. A song that holds a row
@@ -834,26 +838,26 @@ pub struct Rendered {
 /// returns is still true: the original would have gone on exactly as
 /// long.
 #[must_use]
-pub fn render(m: &Module<'_>) -> Rendered {
-    let mut p = Player::new(m);
+pub fn render(module: &Module<'_>) -> Rendered {
+    let mut player = Player::new(module);
     let mut out = Vec::new();
     let mut carry = 0u64; // frames since the last tick, 16.16
     loop {
-        p.tick();
+        player.tick();
         // One tick is 110 250/tempo audio frames; the fraction carries,
         // so a tempo like 140 (787.5 frames) neither drifts nor jitters.
-        let per_tick = (110_250u64 << 16) / u64::from(p.tempo.max(32));
+        let per_tick = (110_250u64 << 16) / u64::from(player.tempo.max(32));
         let frames = usize::try_from((per_tick - carry).div_ceil(65_536)).unwrap();
-        p.mix_into(&mut out, frames);
+        player.mix_into(&mut out, frames);
         carry += u64::try_from(frames).unwrap() * 65_536 - per_tick;
         // The pass ends AFTER the last tick's frames are mixed: the row
         // that closed the song was still sounding during them.
-        if p.done || out.len() / 2 >= MAX_RENDER_FRAMES {
+        if player.done || out.len() / 2 >= MAX_RENDER_FRAMES {
             break;
         }
     }
     out.truncate(MAX_RENDER_FRAMES * 2);
-    Rendered { samples: out, loop_frame: p.loop_frame }
+    Rendered { samples: out, loop_frame: player.loop_frame }
 }
 
 #[cfg(test)]
@@ -864,40 +868,46 @@ mod tests {
     /// channels, `samples` of `sample_len` bytes each. The table says
     /// the song is two positions long and its padding names slot
     /// `npat - 1` — which is what makes the pattern area that size.
-    fn module(channels: usize, npat: usize, samples: &[&[u8]], tag: &str) -> Vec<u8> {
-        let mut b = vec![0u8; HEADER + npat * channels * 256 + samples.iter().map(|s| s.len()).sum::<usize>()];
-        b[..20].copy_from_slice(b"tiny test\0\0\0\0\0\0\0\0\0\0\0");
-        for (i, s) in samples.iter().enumerate() {
-            let rec = SMP_START + i * SMP_REC;
-            let words = u16::try_from(s.len() / WORD).unwrap().to_be_bytes();
-            b[rec + 22..rec + 24].copy_from_slice(&words);
-            b[rec + 25] = 64;
-            b[rec + 28..rec + 30].copy_from_slice(&words); // loop the whole thing
-            let off = HEADER + npat * channels * 256 + samples[..i].iter().map(|s| s.len()).sum::<usize>();
-            b[off..off + s.len()].copy_from_slice(s);
+    fn module(channels: usize, pattern_count: usize, samples: &[&[u8]], tag: &str) -> Vec<u8> {
+        let mut bytes =
+            vec![
+                0u8;
+                HEADER + pattern_count * channels * 256 + samples.iter().map(|sample| sample.len()).sum::<usize>()
+            ];
+        bytes[..20].copy_from_slice(b"tiny test\0\0\0\0\0\0\0\0\0\0\0");
+        for (sample_number, sample) in samples.iter().enumerate() {
+            let rec = SMP_START + sample_number * SMP_REC;
+            let words = u16::try_from(sample.len() / WORD).unwrap().to_be_bytes();
+            bytes[rec + 22..rec + 24].copy_from_slice(&words);
+            bytes[rec + 25] = 64;
+            bytes[rec + 28..rec + 30].copy_from_slice(&words); // loop the whole thing
+            let off = HEADER
+                + pattern_count * channels * 256
+                + samples[..sample_number].iter().map(|sample| sample.len()).sum::<usize>();
+            bytes[off..off + sample.len()].copy_from_slice(sample);
         }
-        b[SONG_LEN] = 2;
-        b[PATTERN_TABLE] = 0;
-        b[PATTERN_TABLE + 1] = u8::try_from((npat - 1).min(1)).unwrap();
-        b[PATTERN_TABLE + 2] = u8::try_from(npat - 1).unwrap();
-        b[FORMAT_TAG..FORMAT_TAG + 4].copy_from_slice(tag.as_bytes());
-        b
+        bytes[SONG_LEN] = 2;
+        bytes[PATTERN_TABLE] = 0;
+        bytes[PATTERN_TABLE + 1] = u8::try_from((pattern_count - 1).min(1)).unwrap();
+        bytes[PATTERN_TABLE + 2] = u8::try_from(pattern_count - 1).unwrap();
+        bytes[FORMAT_TAG..FORMAT_TAG + 4].copy_from_slice(tag.as_bytes());
+        bytes
     }
 
     #[test]
     fn the_header_is_read_as_the_repacks_write_it() {
         let smp: &[u8] = &[0u8; 40];
         let bytes = module(4, 3, &[smp], "M.K.");
-        let m = Module::parse(&bytes).unwrap();
-        assert_eq!(m.title, "tiny test");
-        assert_eq!(m.channels, 4);
-        assert_eq!(m.positions, vec![0, 1], "only the song's own positions");
-        assert_eq!(m.patterns, 3, "but the table's padding still names every slot below it");
-        assert_eq!(m.samples.len(), 31);
-        assert_eq!(m.samples[0].data.len(), 40);
-        assert_eq!(m.samples[0].loop_start, 0);
-        assert_eq!(m.samples[0].loop_len, 40, "a loop that fits is kept");
-        assert_eq!(m.samples[1].data.len(), 0, "and one the file does not hold is empty");
+        let module = Module::parse(&bytes).unwrap();
+        assert_eq!(module.title, "tiny test");
+        assert_eq!(module.channels, 4);
+        assert_eq!(module.positions, vec![0, 1], "only the song's own positions");
+        assert_eq!(module.patterns, 3, "but the table's padding still names every slot below it");
+        assert_eq!(module.samples.len(), 31);
+        assert_eq!(module.samples[0].data.len(), 40);
+        assert_eq!(module.samples[0].loop_start, 0);
+        assert_eq!(module.samples[0].loop_len, 40, "a loop that fits is kept");
+        assert_eq!(module.samples[1].data.len(), 0, "and one the file does not hold is empty");
     }
 
     #[test]
@@ -906,11 +916,11 @@ mod tests {
         let mut bytes = module(4, 1, &[&[7u8; 12]], "M!K!");
         let rec = SMP_START; // the directory said 20 bytes
         bytes[rec + 22..rec + 24].copy_from_slice(&10u16.to_be_bytes());
-        let m = Module::parse(&bytes).unwrap();
-        assert_eq!(m.samples[0].declared, 20);
-        assert_eq!(m.samples[0].data.len(), 12, "min(declared, what the file holds)");
+        let module = Module::parse(&bytes).unwrap();
+        assert_eq!(module.samples[0].declared, 20);
+        assert_eq!(module.samples[0].data.len(), 12, "min(declared, what the file holds)");
         // The declared loop ran to 20; it is clamped to the 12 real bytes.
-        assert_eq!(m.samples[0].loop_len, 12);
+        assert_eq!(module.samples[0].loop_len, 12);
     }
 
     #[test]
@@ -918,8 +928,8 @@ mod tests {
         let mut bytes = module(4, 1, &[&[7u8; 12]], "M.K.");
         let rec = SMP_START;
         bytes[rec + 26..rec + 28].copy_from_slice(&20u16.to_be_bytes()); // start past the end
-        let m = Module::parse(&bytes).unwrap();
-        assert_eq!((m.samples[0].loop_start, m.samples[0].loop_len), (0, 0));
+        let module = Module::parse(&bytes).unwrap();
+        assert_eq!((module.samples[0].loop_start, module.samples[0].loop_len), (0, 0));
     }
 
     #[test]
@@ -931,9 +941,9 @@ mod tests {
         bytes[HEADER + at + 1] = 0xC0;
         bytes[HEADER + at + 2] = 0x9A; // instrument low nibble | effect
         bytes[HEADER + at + 3] = 0x34;
-        let m = Module::parse(&bytes).unwrap();
-        assert_eq!(m.note(0, 2, 1), Note { period: 0x1C0, instrument: 9, effect: 0xA, param: 0x34 });
-        assert_eq!(m.note(0, 0, 0), Note { period: 0, instrument: 0, effect: 0, param: 0 });
+        let module = Module::parse(&bytes).unwrap();
+        assert_eq!(module.note(0, 2, 1), Note { period: 0x1C0, instrument: 9, effect: 0xA, param: 0x34 });
+        assert_eq!(module.note(0, 0, 0), Note { period: 0, instrument: 0, effect: 0, param: 0 });
     }
 
     #[test]
@@ -966,37 +976,37 @@ mod tests {
     /// patterns (cells in row order, short patterns padded to 64 rows),
     /// samples with their loop lengths, default volume 64.
     fn played(positions: &[u8], patterns: &[&[[u8; 4]]], samples: &[(&[u8], usize)]) -> Vec<u8> {
-        let npat = patterns.len();
-        let body: usize = samples.iter().map(|(s, _)| s.len()).sum();
-        let mut b = vec![0u8; HEADER + npat * 4 * 256 + body];
-        b[SONG_LEN] = u8::try_from(positions.len()).unwrap();
-        for (i, p) in positions.iter().enumerate() {
-            b[PATTERN_TABLE + i] = *p;
+        let pattern_count = patterns.len();
+        let body: usize = samples.iter().map(|(sample, _)| sample.len()).sum();
+        let mut bytes = vec![0u8; HEADER + pattern_count * 4 * 256 + body];
+        bytes[SONG_LEN] = u8::try_from(positions.len()).unwrap();
+        for (list_index, position) in positions.iter().enumerate() {
+            bytes[PATTERN_TABLE + list_index] = *position;
         }
-        b[FORMAT_TAG..FORMAT_TAG + 4].copy_from_slice(b"M.K.");
-        for (i, pat) in patterns.iter().enumerate() {
-            let at = HEADER + i * 4 * 256;
-            for (k, c) in pat.iter().enumerate() {
-                b[at + k * 4..at + k * 4 + 4].copy_from_slice(c);
+        bytes[FORMAT_TAG..FORMAT_TAG + 4].copy_from_slice(b"M.K.");
+        for (list_index, pattern) in patterns.iter().enumerate() {
+            let at = HEADER + list_index * 4 * 256;
+            for (cell_number, cell) in pattern.iter().enumerate() {
+                bytes[at + cell_number * 4..at + cell_number * 4 + 4].copy_from_slice(cell);
             }
         }
-        let mut off = HEADER + npat * 4 * 256;
-        for (i, (s, loop_len)) in samples.iter().enumerate() {
-            let rec = SMP_START + i * SMP_REC;
-            let words = u16::try_from(s.len() / WORD).unwrap().to_be_bytes();
-            b[rec + 22..rec + 24].copy_from_slice(&words);
-            b[rec + 25] = 64;
-            b[rec + 28..rec + 30].copy_from_slice(&u16::try_from(loop_len / WORD).unwrap().to_be_bytes());
-            b[off..off + s.len()].copy_from_slice(s);
-            off += s.len();
+        let mut off = HEADER + pattern_count * 4 * 256;
+        for (list_index, (sample, loop_len)) in samples.iter().enumerate() {
+            let rec = SMP_START + list_index * SMP_REC;
+            let words = u16::try_from(sample.len() / WORD).unwrap().to_be_bytes();
+            bytes[rec + 22..rec + 24].copy_from_slice(&words);
+            bytes[rec + 25] = 64;
+            bytes[rec + 28..rec + 30].copy_from_slice(&u16::try_from(loop_len / WORD).unwrap().to_be_bytes());
+            bytes[off..off + sample.len()].copy_from_slice(sample);
+            off += sample.len();
         }
-        b
+        bytes
     }
 
     /// A 100-byte ramp that goes loud-quiet-loud: any rendering of it
     /// is plainly non-silent.
     fn ramp() -> Vec<u8> {
-        (0..100u32).map(|k| (k as i32 * 5 - 128) as u8).collect()
+        (0..100u32).map(|step| (step as i32 * 5 - 128) as u8).collect()
     }
 
     /// Silence for a whole 64-row pattern of one channel's worth of cells.
@@ -1004,11 +1014,11 @@ mod tests {
         vec![REST; 64 * 4]
     }
 
-    /// A row index whose cell on channel 0 is `c`, rest empty.
-    fn pattern_with(row: usize, c: [u8; 4]) -> Vec<[u8; 4]> {
-        let mut p = empty_pattern();
-        p[row * 4] = c;
-        p
+    /// A row index whose cell on channel 0 is `cell`, rest empty.
+    fn pattern_with(row: usize, cell: [u8; 4]) -> Vec<[u8; 4]> {
+        let mut pattern = empty_pattern();
+        pattern[row * 4] = cell;
+        pattern
     }
 
     const fn frames_of(rows: usize, speed: usize, frames_per_tick: usize) -> usize {
@@ -1021,10 +1031,10 @@ mod tests {
         // exactly. The pass ends where the song is over — one render
         // per pass, no more.
         let bytes = played(&[0, 1], &[&empty_pattern(), &empty_pattern()], &[]);
-        let m = Module::parse(&bytes).unwrap();
-        let out = render(&m).samples;
+        let module = Module::parse(&bytes).unwrap();
+        let out = render(&module).samples;
         assert_eq!(out.len() / 2, frames_of(128, 6, 882));
-        assert!(out.iter().all(|s| *s == 0), "an empty song is silent, not noise");
+        assert!(out.iter().all(|frame| *frame == 0), "an empty song is silent, not noise");
     }
 
     #[test]
@@ -1032,8 +1042,8 @@ mod tests {
         // F-FA at row 0: tempo 250, exactly 441 frames a tick.
         let pat = pattern_with(0, cell(0, 0, 0x0F, 0xFA));
         let bytes = played(&[0], &[&pat], &[]);
-        let m = Module::parse(&bytes).unwrap();
-        let out = render(&m).samples;
+        let module = Module::parse(&bytes).unwrap();
+        let out = render(&module).samples;
         assert_eq!(out.len() / 2, frames_of(64, 6, 441));
     }
 
@@ -1059,13 +1069,13 @@ mod tests {
         let bytes = played(&[0], &[&song], &[(&ramp(), 100)]);
         let out = render(&Module::parse(&bytes).unwrap()).samples;
         let tail = &out[out.len() - 4_000..];
-        assert!(tail.iter().any(|s| *s != 0), "the loop keeps the note alive to the end");
+        assert!(tail.iter().any(|frame| *frame != 0), "the loop keeps the note alive to the end");
 
         let bytes = played(&[0], &[&song], &[(&ramp(), 0)]);
         let out = render(&Module::parse(&bytes).unwrap()).samples;
-        assert!(out[..882].iter().any(|s| *s != 0), "it sounded while the sample lasted");
+        assert!(out[..882].iter().any(|frame| *frame != 0), "it sounded while the sample lasted");
         let tail = &out[out.len() - 4_000..];
-        assert!(tail.iter().all(|s| *s == 0), "and an unlooped sample does not come back");
+        assert!(tail.iter().all(|frame| *frame == 0), "and an unlooped sample does not come back");
     }
 
     #[test]
@@ -1076,8 +1086,8 @@ mod tests {
         let mut second = empty_pattern();
         second[0] = cell(0, 0, 0x0B, 0x00);
         let bytes = played(&[0, 1], &[&empty_pattern(), &second], &[]);
-        let m = Module::parse(&bytes).unwrap();
-        let song = render(&m);
+        let module = Module::parse(&bytes).unwrap();
+        let song = render(&module);
         assert_eq!(song.samples.len() / 2, frames_of(65, 6, 882));
         assert_eq!(song.loop_frame, 0, "the loop is the whole pass");
     }
@@ -1092,8 +1102,8 @@ mod tests {
         let mut second = empty_pattern();
         second[2 * 4] = cell(0, 0, 0x0B, 0x01);
         let bytes = played(&[0, 1], &[&empty_pattern(), &second], &[]);
-        let m = Module::parse(&bytes).unwrap();
-        let song = render(&m);
+        let module = Module::parse(&bytes).unwrap();
+        let song = render(&module);
         assert_eq!(song.samples.len() / 2, frames_of(67, 6, 882));
         // The state the return lands in was first reached just after the
         // transition tick of position 0's last row, and its frames belong
