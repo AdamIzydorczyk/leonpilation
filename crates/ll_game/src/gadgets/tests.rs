@@ -157,29 +157,29 @@ fn plant() -> PlacedObject {
 /// `A_NUMBER` (no transitions at all) holds for the level.
 #[test]
 fn a_plant_waits_behind_its_keyed_ask_and_answers_only_that() {
-    let obj = plant();
-    assert!(is_gadget(&obj), "no gate, but `[A_IDLE] A_GROW(1)=K_GEN1` is the same waiting");
-    let mut deco = obj.clone();
+    let object = plant();
+    assert!(is_gadget(&object), "no gate, but `[A_IDLE] A_GROW(1)=K_GEN1` is the same waiting");
+    let mut deco = object.clone();
     deco.kind = "PICT".into();
     assert!(!is_gadget(&deco), "the shape alone does not claim families this engine has not written");
 
-    let mut gadget = Gadget::from_placed(0, &obj, Tunables::default()).expect("the plant is built");
+    let mut gadget = Gadget::from_placed(0, &object, Tunables::default()).expect("the plant is built");
     assert!(gadget.held(), "its rest frame holds behind the keyed start");
-    assert!(!gadget.answer(&obj, "K_GEN2"), "nothing it never wrote is answered");
-    assert!(gadget.answer(&obj, "K_GEN1"), "the pour answers `[A_IDLE] A_GROW(1)=K_GEN1`");
+    assert!(!gadget.answer(&object, "K_GEN2"), "nothing it never wrote is answered");
+    assert!(gadget.answer(&object, "K_GEN1"), "the pour answers `[A_IDLE] A_GROW(1)=K_GEN1`");
     assert_eq!(gadget.state_index(), 1, "its `A_GROW` rows are what play");
     assert!(!gadget.held());
 
-    let grow = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
-    gadget.step(&obj, grow * 2.0);
+    let grow = rows::object_span_seconds(&object.anims[1], TIME_FEED_SCALE);
+    gadget.step(&object, grow * 2.0);
     assert_eq!(gadget.state_index(), 2, "`A_GROW` → `A_WAIT` on its `AC_BREAK_NEXT` row");
-    let wait = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
-    gadget.step(&obj, wait * 2.0);
+    let wait = rows::object_span_seconds(&object.anims[2], TIME_FEED_SCALE);
+    gadget.step(&object, wait * 2.0);
     assert!(gadget.held(), "a grown plant whose rows end without a hand-off STAYS grown");
-    assert_eq!(gadget.current_frame(&obj).0, 5, "the grown frame");
+    assert_eq!(gadget.current_frame(&object).0, 5, "the grown frame");
     assert_eq!(gadget.state_index(), 2, "not rewound to the seedling: the rest frame is not a start line");
 
-    assert!(gadget.answer(&obj, "K_GEN2"), "`[A_WAIT] A_JUMP(1)=K_GEN2` answers the jump off it");
+    assert!(gadget.answer(&object, "K_GEN2"), "`[A_WAIT] A_JUMP(1)=K_GEN2` answers the jump off it");
     assert_eq!(gadget.state_index(), 3);
 }
 
@@ -193,39 +193,39 @@ fn a_plant_waits_behind_its_keyed_ask_and_answers_only_that() {
 /// catapolt mechanism on begining of zaria 1, but throwing higher".)
 #[test]
 fn the_grown_branch_throws_the_lion_that_lands_on_it() {
-    let obj = plant();
+    let object = plant();
     let props = Tunables::default();
-    let mut gadget = Gadget::from_placed(0, &obj, props).expect("the plant is built");
-    assert!(gadget.answer(&obj, "K_GEN1"), "the pour grows it");
-    let grow = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
-    gadget.step(&obj, grow * 2.0);
+    let mut gadget = Gadget::from_placed(0, &object, props).expect("the plant is built");
+    assert!(gadget.answer(&object, "K_GEN1"), "the pour grows it");
+    let grow = rows::object_span_seconds(&object.anims[1], TIME_FEED_SCALE);
+    gadget.step(&object, grow * 2.0);
     assert_eq!(gadget.state_index(), 2, "`A_GROW` → `A_WAIT` on its own hand-off");
-    let wait = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
-    gadget.step(&obj, wait * 2.0);
+    let wait = rows::object_span_seconds(&object.anims[2], TIME_FEED_SCALE);
+    gadget.step(&object, wait * 2.0);
     assert!(gadget.held(), "the grown branch holds `A_WAIT`, asking again");
 
     // A step onto its own laid line asks nothing: no fall, no throw.
     let mut walked = Lion::new(1400.0, 598.0, props);
     walked.set_temp_ground();
-    spring_the_jump(&mut gadget, &obj, None, None, &mut walked, &props);
+    spring_the_jump(&mut gadget, &object, None, None, &mut walked, &props);
     assert_eq!(gadget.state_index(), 2, "a step onto the branch is not the ask");
     assert!(walked.speed_down >= 0.0, "and it throws nobody");
 
     // The landing: fall on him the tick before, feet on the line now.
     let mut falling = Lion::new(1400.0, 560.0, props);
     falling.speed_down = 300.0;
-    spring_the_jump(&mut gadget, &obj, None, None, &mut falling, &props);
+    spring_the_jump(&mut gadget, &object, None, None, &mut falling, &props);
     let mut landed = Lion::new(1400.0, 598.0, props);
     landed.set_temp_ground();
-    spring_the_jump(&mut gadget, &obj, None, None, &mut landed, &props);
+    spring_the_jump(&mut gadget, &object, None, None, &mut landed, &props);
     assert_eq!(gadget.state_index(), 3, "the landing asks `[A_WAIT] A_JUMP(1)=K_GEN2`");
     let lift = props.jump_velocity + props.plant_spring;
     assert_eq!(landed.speed_down, -lift, "and the branch lets go upward at {lift} px/s");
     assert!(lift > props.fling_velocity, "higher than the cat, as asked: {lift} against {}", props.fling_velocity);
-    let rows = rows::object_span_seconds(&obj.anims[3], TIME_FEED_SCALE);
-    gadget.step(&obj, rows * 2.0);
+    let rows = rows::object_span_seconds(&object.anims[3], TIME_FEED_SCALE);
+    gadget.step(&object, rows * 2.0);
     assert_eq!(gadget.state_index(), 2, "`A_JUMP` → `A_WAIT` on its own hand-off: a trampoline re-arms");
-    gadget.step(&obj, wait * 2.0);
+    gadget.step(&object, wait * 2.0);
     assert!(gadget.held(), "and holds the grown frame again for the next ask");
 
     // THE PRESS IS NOT THE ASK (2026-12-05, at the branch by the water-can
@@ -239,11 +239,11 @@ fn the_grown_branch_throws_the_lion_that_lands_on_it() {
     // contact memory that made that ask possible, `Gadget::stood_on`.
     let mut stood = Lion::new(1400.0, 598.0, props);
     stood.set_temp_ground();
-    spring_the_jump(&mut gadget, &obj, None, None, &mut stood, &props);
+    spring_the_jump(&mut gadget, &object, None, None, &mut stood, &props);
     assert!(stood.speed_down >= 0.0, "standing on it asks nothing");
     let mut leaping = Lion::new(1400.0, 590.0, props);
     leaping.speed_down = -props.jump_velocity;
-    spring_the_jump(&mut gadget, &obj, None, None, &mut leaping, &props);
+    spring_the_jump(&mut gadget, &object, None, None, &mut leaping, &props);
     assert_eq!(
         leaping.speed_down, -props.jump_velocity,
         "the jump off it is HIS jump — {lift} px/s is the landing's, not his"
@@ -267,54 +267,54 @@ fn the_grown_branch_throws_the_lion_that_lands_on_it() {
 /// the trampoline answers the next landing.
 #[test]
 fn a_body_touch_asks_a_grown_plants_shake_and_never_its_growth() {
-    let obj = plant();
-    let mut gadget = Gadget::from_placed(0, &obj, Tunables::default()).expect("the plant is built");
-    assert!(!gadget.shake(&obj), "the seedling wrote no `A_SHAKE` line: the touch asks nothing of it");
+    let object = plant();
+    let mut gadget = Gadget::from_placed(0, &object, Tunables::default()).expect("the plant is built");
+    assert!(!gadget.shake(&object), "the seedling wrote no `A_SHAKE` line: the touch asks nothing of it");
     assert_eq!(gadget.state_index(), 0, "and the touch started no growth either — that ask stays the can's");
 
-    assert!(gadget.answer(&obj, "K_GEN1"), "the pour grows it");
-    let grow = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
-    gadget.step(&obj, grow * 2.0);
-    let wait = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
-    gadget.step(&obj, wait * 2.0);
+    assert!(gadget.answer(&object, "K_GEN1"), "the pour grows it");
+    let grow = rows::object_span_seconds(&object.anims[1], TIME_FEED_SCALE);
+    gadget.step(&object, grow * 2.0);
+    let wait = rows::object_span_seconds(&object.anims[2], TIME_FEED_SCALE);
+    gadget.step(&object, wait * 2.0);
     assert!(gadget.held(), "the grown branch holds `A_WAIT`");
 
-    assert!(gadget.shake(&obj), "the brush answers `[A_WAIT] A_SHAKE(1)=K_GEN1`");
+    assert!(gadget.shake(&object), "the brush answers `[A_WAIT] A_SHAKE(1)=K_GEN1`");
     assert_eq!(gadget.state_index(), 4, "the leaf rows — not the `A_JUMP` bend, not another growth");
-    let shake = rows::object_span_seconds(&obj.anims[4], TIME_FEED_SCALE);
-    gadget.step(&obj, shake * 2.0);
+    let shake = rows::object_span_seconds(&object.anims[4], TIME_FEED_SCALE);
+    gadget.step(&object, shake * 2.0);
     assert_eq!(gadget.state_index(), 2, "`[A_SHAKE] A_WAIT=AC_BREAK_NEXT` comes home on its own edge");
-    gadget.step(&obj, wait * 2.0);
+    gadget.step(&object, wait * 2.0);
     assert!(gadget.held(), "and the branch waits for the next ask");
-    assert!(gadget.shake(&obj), "the same line answers again — one gesture per brush");
+    assert!(gadget.shake(&object), "the same line answers again — one gesture per brush");
 }
 
 #[test]
 fn the_rhinos_tree_answers_the_touch_its_own_ac_start_line_names() {
-    let obj = tree();
-    let mut gadget = Gadget::from_placed(0, &obj, Tunables::default()).expect("the tree is built");
-    assert!(!gadget.shake(&obj), "the stump wrote no `A_SHAKE` line");
-    assert!(gadget.answer(&obj, "K_GEN2"), "the can's water for THIS plant is spelled `K_GEN2`");
-    let grow = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
-    gadget.step(&obj, grow * 2.0);
-    let wait = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
-    gadget.step(&obj, wait * 2.0);
+    let object = tree();
+    let mut gadget = Gadget::from_placed(0, &object, Tunables::default()).expect("the tree is built");
+    assert!(!gadget.shake(&object), "the stump wrote no `A_SHAKE` line");
+    assert!(gadget.answer(&object, "K_GEN2"), "the can's water for THIS plant is spelled `K_GEN2`");
+    let grow = rows::object_span_seconds(&object.anims[1], TIME_FEED_SCALE);
+    gadget.step(&object, grow * 2.0);
+    let wait = rows::object_span_seconds(&object.anims[2], TIME_FEED_SCALE);
+    gadget.step(&object, wait * 2.0);
     assert!(gadget.held(), "the grown tree holds `A_WAIT`");
 
     assert!(
-        gadget.shake(&obj),
+        gadget.shake(&object),
         "its `[A_WAIT] A_SHAKE(1)=AC_START` line is answered by the touch — the target names the ask, and the engine asks by no key the record did not write"
     );
     assert_eq!(gadget.state_index(), 3, "the leaf rows");
-    let shake = rows::object_span_seconds(&obj.anims[3], TIME_FEED_SCALE);
-    gadget.step(&obj, shake * 2.0);
+    let shake = rows::object_span_seconds(&object.anims[3], TIME_FEED_SCALE);
+    gadget.step(&object, shake * 2.0);
     assert_eq!(
         gadget.state_index(),
         2,
         "`[A_SHAKE] A_WAIT(1)=AC_TIME` — the state's own clock running out is a hand-off this engine follows"
     );
-    gadget.step(&obj, wait * 2.0);
-    assert!(gadget.shake(&obj), "and it waits, and answers, again");
+    gadget.step(&object, wait * 2.0);
+    assert!(gadget.shake(&object), "and it waits, and answers, again");
 }
 
 /// WHERE the brush counts: off the plant's own laid shape. The user's
@@ -325,7 +325,7 @@ fn the_rhinos_tree_answers_the_touch_its_own_ac_start_line_names() {
 /// never a brush of the leaves.
 #[test]
 fn a_plant_is_brushed_off_its_line_never_while_standing_on_it() {
-    let obj = plant();
+    let object = plant();
     let props = Tunables::default();
     // The grown picture, as its frame box draws it around the plant's
     // root at (1308,575) — a box the test only needs to be real-sized.
@@ -334,22 +334,22 @@ fn a_plant_is_brushed_off_its_line_never_while_standing_on_it() {
     let mut on_it = Lion::new(1353.0, 574.0, props);
     on_it.set_temp_ground();
     assert!(
-        !plant_body_asks(art, &obj.collision, &on_it),
+        !plant_body_asks(art, &object.collision, &on_it),
         "standing on the laid line is the trampoline's ground, not a brush"
     );
 
     let mut brushing = Lion::new(1353.0, 610.0, props);
     brushing.speed_down = 200.0;
     assert!(
-        plant_body_asks(art, &obj.collision, &brushing),
+        plant_body_asks(art, &object.collision, &brushing),
         "a body in the picture, off its own line, brushes the leaves"
     );
 
     let mut under = Lion::new(1353.0, 700.0, props);
     under.set_temp_ground();
-    assert!(!plant_body_asks(art, &obj.collision, &under), "a walk beneath the picture asks nothing");
+    assert!(!plant_body_asks(art, &object.collision, &under), "a walk beneath the picture asks nothing");
     assert!(
-        !plant_body_asks(art, &obj.collision, &Lion::new(1500.0, 574.0, props)),
+        !plant_body_asks(art, &object.collision, &Lion::new(1500.0, 574.0, props)),
         "nor does a body wide of the picture"
     );
 }
@@ -359,12 +359,12 @@ fn a_plant_is_brushed_off_its_line_never_while_standing_on_it() {
 /// move once, not every tick the body overlaps the art.
 #[test]
 fn one_brush_of_a_plant_is_exactly_one_shake() {
-    let obj = plant();
-    let mut gadget = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
-    assert!(gadget.contact(&obj, true), "entering contact fires");
-    assert!(!gadget.contact(&obj, true), "staying in contact never re-arms the leaves");
-    assert!(!gadget.contact(&obj, false));
-    assert!(gadget.contact(&obj, true), "a new brush fires again");
+    let object = plant();
+    let mut gadget = Gadget::from_placed(0, &object, Tunables::default()).unwrap();
+    assert!(gadget.contact(&object, true), "entering contact fires");
+    assert!(!gadget.contact(&object, true), "staying in contact never re-arms the leaves");
+    assert!(!gadget.contact(&object, false));
+    assert!(gadget.contact(&object, true), "a new brush fires again");
 }
 
 /// ZARIA.02's rope at (490,230), as its record reads: no `WAIT`
@@ -400,14 +400,14 @@ fn rope() -> PlacedObject {
 /// with his feet above the line (which asks nothing at any x), then
 /// the crossing. `bend_middle` is where this fixture's picture
 /// bends; x=500 and x=620 are its ties, where nothing bends.
-fn crosses_the_line(obj: &PlacedObject, across: f32, props: &Tunables) -> (Gadget, Lion) {
-    let mut gadget = Gadget::from_placed(0, obj, *props).expect("the rope is built");
+fn crosses_the_line(object: &PlacedObject, across: f32, props: &Tunables) -> (Gadget, Lion) {
+    let mut gadget = Gadget::from_placed(0, object, *props).expect("the rope is built");
     let mut lion = Lion::new(across, 210.0, *props);
     lion.speed_down = 400.0;
-    spring_the_rope(&mut gadget, obj, None, &mut lion, props);
+    spring_the_rope(&mut gadget, object, None, &mut lion, props);
     assert_eq!(gadget.state_index(), 0, "a body ABOVE the line is never the ask");
     lion.foot_line = 236.0;
-    spring_the_rope(&mut gadget, obj, None, &mut lion, props);
+    spring_the_rope(&mut gadget, object, None, &mut lion, props);
     (gadget, lion)
 }
 
@@ -420,21 +420,21 @@ fn crosses_the_line(obj: &PlacedObject, across: f32, props: &Tunables) -> (Gadge
 /// it. Then the gesture re-arms on its own `AC_BREAK_NEXT`.
 #[test]
 fn the_rope_throws_the_lion_that_falls_on_the_middle_of_its_line() {
-    let obj = rope();
-    assert!(is_gadget(&obj), "the keyed `[A_IDLE] A_JUMP2(1)=K_GEN2` is the same winding-up");
+    let object = rope();
+    assert!(is_gadget(&object), "the keyed `[A_IDLE] A_JUMP2(1)=K_GEN2` is the same winding-up");
     let props = Tunables::default();
     assert!(
-        Gadget::from_placed(0, &obj, props).is_some_and(|gadget| gadget.held()),
+        Gadget::from_placed(0, &object, props).is_some_and(|gadget| gadget.held()),
         "its rest frame holds behind the keyed starts"
     );
 
     // The ask is a body CROSSING the line with fall on him: above
     // the line nothing was asked, and the crossing reaches `A_JUMP2`.
-    let across = bend_middle(&obj, &props);
-    let (mut gadget, mut lion) = crosses_the_line(&obj, across, &props);
+    let across = bend_middle(&object, &props);
+    let (mut gadget, mut lion) = crosses_the_line(&object, across, &props);
     assert_eq!(gadget.state_index(), 2, "the crossing asks `[A_IDLE] A_JUMP2(1)=K_GEN2`");
     assert!(gadget.winding(), "and the rope takes him: the throw waits for its own art");
-    let surface_line = line_under(&obj.collision, across, line_runs_to(&obj.collision, props.spring_stop))
+    let surface_line = line_under(&object.collision, across, line_runs_to(&object.collision, props.spring_stop))
         .expect("the line is under him")
         .0;
     assert!(
@@ -444,19 +444,19 @@ fn the_rope_throws_the_lion_that_falls_on_the_middle_of_its_line() {
 
     // The rows play: through the bend nothing throws, and the
     // release lands on the record's own recoil row (row 5 of six).
-    let sag: f32 = obj.anims[2].timeline[..4].iter().map(|(_, delay, _)| row_seconds(*delay, TIME_FEED_SCALE)).sum();
+    let sag: f32 = object.anims[2].timeline[..4].iter().map(|(_, delay, _)| row_seconds(*delay, TIME_FEED_SCALE)).sum();
     let recoil = row_seconds(200, TIME_FEED_SCALE);
-    let cycle = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
+    let cycle = rows::object_span_seconds(&object.anims[2], TIME_FEED_SCALE);
     let mut thrown_at = None;
     let mut clock = 0.0;
     while clock < cycle + PHYS_DT {
-        gadget.step(&obj, PHYS_DT);
+        gadget.step(&object, PHYS_DT);
         clock += PHYS_DT;
         if clock < sag {
             assert!(!gadget.take_fling(), "no throw while the line is still bending under him");
         }
         if gadget.take_fling() && thrown_at.is_none() {
-            rope_throw(&gadget, &obj, None, &mut lion, &props);
+            rope_throw(&gadget, &object, None, &mut lion, &props);
             thrown_at = Some(clock);
         }
     }
@@ -470,7 +470,7 @@ fn the_rope_throws_the_lion_that_falls_on_the_middle_of_its_line() {
 
     // The gesture ends back at the rest, so a rope that has thrown
     // is waiting for the next body — a trampoline re-arms.
-    gadget.step(&obj, cycle * 2.0);
+    gadget.step(&object, cycle * 2.0);
     assert_eq!(gadget.state_index(), 0, "`A_JUMP2` → `A_IDLE` on its own `AC_BREAK_NEXT` row");
     assert!(gadget.held(), "and holds its rest frame for the next ask");
 }
@@ -478,13 +478,13 @@ fn the_rope_throws_the_lion_that_falls_on_the_middle_of_its_line() {
 /// The rope mid-throw: the fixture crossed, was taken, and was run
 /// through its own gesture to the impulse — the lion leaves it at
 /// his feet on the line, going up at the rope's bump.
-fn rope_mid_throw(obj: &PlacedObject, props: &Tunables) -> (Gadget, Lion) {
-    let (mut gadget, mut lion) = crosses_the_line(obj, bend_middle(obj, props), props);
-    let cycle = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
+fn rope_mid_throw(object: &PlacedObject, props: &Tunables) -> (Gadget, Lion) {
+    let (mut gadget, mut lion) = crosses_the_line(object, bend_middle(object, props), props);
+    let cycle = rows::object_span_seconds(&object.anims[2], TIME_FEED_SCALE);
     for _ in 0..(cycle / PHYS_DT) as u32 + 2 {
-        gadget.step(obj, PHYS_DT);
+        gadget.step(object, PHYS_DT);
         if gadget.take_fling() {
-            rope_throw(&gadget, obj, None, &mut lion, props);
+            rope_throw(&gadget, object, None, &mut lion, props);
             break;
         }
     }
@@ -507,16 +507,16 @@ fn floor_under_rope() -> Vec<PointI32> {
 /// what `spring_start`..`spring_stop` covers of it. This is derived,
 /// never typed: `the_ropes_spring_span_is_what_its_art_draws` below
 /// is what ties it to the picture.
-fn bouncable(obj: &PlacedObject, props: &Tunables) -> std::ops::RangeInclusive<f32> {
-    let (left_edge, right_edge) = (obj.collision[0].left as f32, obj.collision[1].left as f32);
+fn bouncable(object: &PlacedObject, props: &Tunables) -> std::ops::RangeInclusive<f32> {
+    let (left_edge, right_edge) = (object.collision[0].left as f32, object.collision[1].left as f32);
     (left_edge + props.spring_start * (right_edge - left_edge))
         ..=(left_edge + props.spring_stop * (right_edge - left_edge))
 }
 
 /// The middle of that part of the line — where a run on the rope
 /// starts, and what the fixtures cross it at.
-fn bend_middle(obj: &PlacedObject, props: &Tunables) -> f32 {
-    let bounce = bouncable(obj, props);
+fn bend_middle(object: &PlacedObject, props: &Tunables) -> f32 {
+    let bounce = bouncable(object, props);
     (bounce.start() + bounce.end()) * 0.5
 }
 
@@ -528,19 +528,19 @@ fn step_together(
     input: &StepInput,
     terrain: &Terrain,
     gadget: &mut Gadget,
-    obj: &PlacedObject,
+    object: &PlacedObject,
     art: Option<&crate::rope_art::RopeArt>,
     props: &Tunables,
 ) -> bool {
     lion.step(input, terrain, 2240.0);
     let was = gadget.winding();
-    gadget.step(obj, PHYS_DT);
+    gadget.step(object, PHYS_DT);
     if gadget.take_fling() {
-        rope_throw(gadget, obj, art, lion, props);
+        rope_throw(gadget, object, art, lion, props);
     } else if gadget.winding() {
-        carry_on_rope(gadget, obj, art, lion, props);
+        carry_on_rope(gadget, object, art, lion, props);
     } else {
-        spring_the_rope(gadget, obj, art, lion, props);
+        spring_the_rope(gadget, object, art, lion, props);
     }
     gadget.winding() && !was
 }
@@ -560,19 +560,19 @@ struct RopeRun {
 }
 
 fn run_on_rope(
-    obj: &PlacedObject,
+    object: &PlacedObject,
     art: Option<&crate::rope_art::RopeArt>,
     props: &Tunables,
     input: &StepInput,
 ) -> RopeRun {
-    let (mut gadget, mut lion) = rope_mid_throw(obj, props);
+    let (mut gadget, mut lion) = rope_mid_throw(object, props);
     let terrain = Terrain::from_polylines(&[floor_under_rope()], 600.0);
-    let surface_line = line_under(&obj.collision, lion.centre, line_runs_to(&obj.collision, props.spring_stop))
+    let surface_line = line_under(&object.collision, lion.centre, line_runs_to(&object.collision, props.spring_stop))
         .expect("the line is under him")
         .0;
     let mut run = RopeRun { caught: vec![lion.centre], apex: 0.0, floor: None };
     for _ in 0..(12.0 / PHYS_DT) as u32 {
-        if step_together(&mut lion, input, &terrain, &mut gadget, obj, art, props) {
+        if step_together(&mut lion, input, &terrain, &mut gadget, object, art, props) {
             run.caught.push(lion.centre);
         }
         run.apex = run.apex.max(surface_line - lion.foot_line);
@@ -603,19 +603,19 @@ fn run_on_rope(
 /// (`rope_throw`'s own word) and the fall takes him.
 #[test]
 fn the_ropes_bump_is_vertical_and_its_hold_walks_with_him() {
-    let obj = rope();
+    let object = rope();
     let props = Tunables::default();
-    let (mut gadget, mut lion) = crosses_the_line(&obj, bend_middle(&obj, &props), &props);
+    let (mut gadget, mut lion) = crosses_the_line(&object, bend_middle(&object, &props), &props);
     assert!(gadget.winding(), "the bend takes a body with a key on him the same as a still one");
     let caught_at = lion.centre;
 
     let terrain = Terrain::from_polylines(&[floor_under_rope()], 600.0);
     let walk = StepInput { dir: -1, push: -1, ..StepInput::default() };
-    let cycle = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
+    let cycle = rows::object_span_seconds(&object.anims[2], TIME_FEED_SCALE);
     let mut thrown = None;
     let mut walked: f32 = 0.0;
     for _ in 0..(cycle / PHYS_DT) as u32 + 2 {
-        step_together(&mut lion, &walk, &terrain, &mut gadget, &obj, None, &props);
+        step_together(&mut lion, &walk, &terrain, &mut gadget, &object, None, &props);
         walked = walked.max(caught_at - lion.centre);
         if lion.speed_down < 0.0 {
             thrown = Some((lion.centre, lion.speed_across));
@@ -649,12 +649,12 @@ fn the_ropes_bump_is_vertical_and_its_hold_walks_with_him() {
 /// is that half.
 #[test]
 fn a_running_lion_bounces_along_the_bend_and_its_tie_lets_him_go() {
-    let obj = rope();
+    let object = rope();
     let props = Tunables::default();
     let walk = StepInput { dir: -1, push: -1, ..StepInput::default() };
-    let run = run_on_rope(&obj, None, &props, &walk);
+    let run = run_on_rope(&object, None, &props, &walk);
     let first = *run.caught.first().expect("the bend takes a falling body");
-    let (_, at) = line_under(&obj.collision, first, line_runs_to(&obj.collision, props.spring_stop))
+    let (_, at) = line_under(&object.collision, first, line_runs_to(&object.collision, props.spring_stop))
         .expect("the rope's line runs under its own taking");
     assert!(
         (props.spring_start..=props.spring_stop).contains(&at),
@@ -674,9 +674,9 @@ fn a_running_lion_bounces_along_the_bend_and_its_tie_lets_him_go() {
 /// costs nothing when he asks nothing: standing, he is never dropped.
 #[test]
 fn a_lion_at_rest_bounces_on_the_rope_for_as_long_as_he_stays_on_it() {
-    let obj = rope();
+    let object = rope();
     let props = Tunables::default();
-    let run = run_on_rope(&obj, None, &props, &StepInput::default());
+    let run = run_on_rope(&object, None, &props, &StepInput::default());
     assert!(
         run.caught.len() >= 10,
         "standing on the bend he was taken {} times in twelve seconds — the rope should never let him go",
@@ -690,9 +690,9 @@ fn a_lion_at_rest_bounces_on_the_rope_for_as_long_as_he_stays_on_it() {
 /// is a launch: the player leaves the line instead of staying on it.
 #[test]
 fn the_ropes_bump_stays_under_his_own_jump() {
-    let obj = rope();
+    let object = rope();
     let props = Tunables::default();
-    let run = run_on_rope(&obj, None, &props, &StepInput::default());
+    let run = run_on_rope(&object, None, &props, &StepInput::default());
     assert!(run.apex > 5.0, "a bump, not a stand: {:.0} px up", run.apex);
     let jump_high = props.jump_velocity * props.jump_velocity / (2.0 * props.gravity_rise);
     assert!(
@@ -712,17 +712,17 @@ fn the_ropes_bump_stays_under_his_own_jump() {
 /// same line, the same fixture.
 #[test]
 fn the_ropes_line_asks_nothing_where_its_picture_is_tied() {
-    let obj = rope();
+    let object = rope();
     let props = Tunables::default();
-    let cycle = rows::object_span_seconds(&obj.anims[2], TIME_FEED_SCALE);
-    let bend = bouncable(&obj, &props);
+    let cycle = rows::object_span_seconds(&object.anims[2], TIME_FEED_SCALE);
+    let bend = bouncable(&object, &props);
     for across in [500.0, *bend.start() - 3.0] {
-        let (mut gadget, mut lion) = crosses_the_line(&obj, across, &props);
+        let (mut gadget, mut lion) = crosses_the_line(&object, across, &props);
         for _ in 0..(cycle / PHYS_DT) as u32 + 4 {
-            gadget.step(&obj, PHYS_DT);
-            spring_the_rope(&mut gadget, &obj, None, &mut lion, &props);
+            gadget.step(&object, PHYS_DT);
+            spring_the_rope(&mut gadget, &object, None, &mut lion, &props);
             if gadget.take_fling() {
-                rope_throw(&gadget, &obj, None, &mut lion, &props);
+                rope_throw(&gadget, &object, None, &mut lion, &props);
             }
         }
         assert_eq!(gadget.state_index(), 0, "the fall at x={across} never asked its `A_JUMP2`");
@@ -731,7 +731,7 @@ fn the_ropes_line_asks_nothing_where_its_picture_is_tied() {
     }
     // And the bend of the same line does ask it: the ties are a part
     // of the line, not a different rule.
-    let (gadget, _) = crosses_the_line(&obj, bend_middle(&obj, &props), &props);
+    let (gadget, _) = crosses_the_line(&object, bend_middle(&object, &props), &props);
     assert_eq!(gadget.state_index(), 2, "the bend of the same line asks");
 }
 
@@ -789,10 +789,10 @@ fn zaria02_rope(level: &ll_cook::manifest::Manifest) -> &PlacedObject {
 /// `PlantArt::measure` reading them is what `assets::read_plants` does at
 /// load. `None` says the load's `warn`: this plant draws no surface this
 /// engine can stand on, and its record's line is its ground.
-fn plant_picture(level: &ll_cook::manifest::Manifest, obj: &PlacedObject) -> Option<crate::plant_art::PlantArt> {
+fn plant_picture(level: &ll_cook::manifest::Manifest, object: &PlacedObject) -> Option<crate::plant_art::PlantArt> {
     let direction = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
     let mut pixels = std::collections::BTreeMap::new();
-    for anim in &obj.anims {
+    for anim in &object.anims {
         if pixels.contains_key(&anim.sheet) {
             continue;
         }
@@ -805,7 +805,7 @@ fn plant_picture(level: &ll_cook::manifest::Manifest, obj: &PlacedObject) -> Opt
             );
         }
     }
-    crate::plant_art::PlantArt::measure(level, obj, &pixels)
+    crate::plant_art::PlantArt::measure(level, object, &pixels)
 }
 
 /// ZARIA.02's three `JBRANCH` plants and the surfaces read from their own
@@ -855,17 +855,17 @@ fn a_grown_plants_surface_is_the_branch_its_picture_draws() {
     let level = zaria02();
     let authored = zaria02_terrain(&level);
     let props = Tunables::default();
-    for (_i, obj, art) in zaria02_plants(&level) {
-        let surface = plant_surface(obj, Some(&art));
+    for (_i, object, art) in zaria02_plants(&level) {
+        let surface = plant_surface(object, Some(&art));
         assert_ne!(
-            surface, obj.collision,
+            surface, object.collision,
             "the plant at ({},{}) still lays the line its record wrote",
-            obj.pos.left, obj.pos.top
+            object.pos.left, object.pos.top
         );
         let (from, to) = (surface.first().unwrap().left as f32, surface.last().unwrap().left as f32);
         // Every vertex of the surface is within the reach of the plant's own
         // art: it never reaches past the picture on either side.
-        let (art_from, art_to) = (obj.pos.left as f32 - 200.0, obj.pos.left as f32 + 200.0);
+        let (art_from, art_to) = (object.pos.left as f32 - 200.0, object.pos.left as f32 + 200.0);
         assert!(from >= art_from && to <= art_to, "the surface runs {from}..{to}, outside the art's reach");
         // Where the branch meets the level's ground, the two must be one
         // surface: the joint is at the level's line's END, and the record's
@@ -877,8 +877,8 @@ fn a_grown_plants_surface_is_the_branch_its_picture_draws() {
             assert!(
                 (level_y - west.top as f32).abs() <= props.step_tol,
                 "the branch at ({},{}) starts {} px from the level's ground under its west end — no foot crosses that",
-                obj.pos.left,
-                obj.pos.top,
+                object.pos.left,
+                object.pos.top,
                 (level_y - west.top as f32).abs()
             );
         }
@@ -1070,7 +1070,7 @@ fn branch_hill(terrain: &Terrain, across: f32) -> bool {
 /// Runs the engine's own order for a branch: `Gadget::step`, then the
 /// cycle-driver with the body's answer the caller measured.
 fn run_branch(
-    obj: &PlacedObject,
+    object: &PlacedObject,
     gadget: &mut Gadget,
     terrain: &mut Terrain,
     props: &Tunables,
@@ -1078,9 +1078,9 @@ fn run_branch(
     touching: bool,
 ) {
     for _ in 0..ticks {
-        let was = obj.anims[gadget.state_index()].state.clone();
-        gadget.step(obj, PHYS_DT);
-        branch_cycle(gadget, obj, &was, touching, terrain, props);
+        let was = object.anims[gadget.state_index()].state.clone();
+        gadget.step(object, PHYS_DT);
+        branch_cycle(gadget, object, &was, touching, terrain, props);
     }
 }
 
@@ -1100,22 +1100,22 @@ fn run_branch(
 #[test]
 fn touched_branch_breaks_off_and_grows_back_taking_its_ground_with_it() {
     let level = zaria02();
-    let obj = zaria02_branch(&level);
+    let object = zaria02_branch(&level);
     let props = Tunables::default();
-    assert!(is_gadget(obj), "the rest state's `A_WAIT(1)=AC_START` is a wound machine");
+    assert!(is_gadget(object), "the rest state's `A_WAIT(1)=AC_START` is a wound machine");
     assert_eq!(
-        obj.collision,
+        object.collision,
         vec![PointI32 { left: 1532, top: 269 }, PointI32 { left: 1612, top: 269 }],
         "the ground is the line the record wrote, continued east from the hill's (1538,268)",
     );
     assert!(
-        obj.anims.iter().all(|anim| anim.state != "A_TO_GROW"),
+        object.anims.iter().all(|anim| anim.state != "A_TO_GROW"),
         "the bundle carries no art for that state — the law's premise"
     );
 
     let mut terrain = zaria02_terrain(&level);
-    terrain.add_platforms(std::slice::from_ref(&obj.collision));
-    let mut gadget = Gadget::from_placed(0, obj, props).expect("the branch is built");
+    terrain.add_platforms(std::slice::from_ref(&object.collision));
+    let mut gadget = Gadget::from_placed(0, object, props).expect("the branch is built");
     assert!(gadget.held(), "`[A_IDLE] A_WAIT(1)=AC_START` — the rest state waits for a body");
 
     // Solid, as asked: standing on it, its line is the ground his feet meet.
@@ -1124,11 +1124,11 @@ fn touched_branch_breaks_off_and_grows_back_taking_its_ground_with_it() {
     // segment, and the one that holds the lion there.
     assert!(branch_hill(&terrain, 1_536.0), "the level's hill line, not the branch, is the ground there");
 
-    run_branch(obj, &mut gadget, &mut terrain, &props, 1, true);
-    assert_eq!(obj.anims[gadget.state_index()].state, "A_WAIT", "the body's touch answers `AC_START`");
-    run_branch(obj, &mut gadget, &mut terrain, &props, 60, true);
+    run_branch(object, &mut gadget, &mut terrain, &props, 1, true);
+    assert_eq!(object.anims[gadget.state_index()].state, "A_WAIT", "the body's touch answers `AC_START`");
+    run_branch(object, &mut gadget, &mut terrain, &props, 60, true);
     assert_eq!(
-        obj.anims[gadget.state_index()].state,
+        object.anims[gadget.state_index()].state,
         "A_WAIT",
         "a touched branch holds: `time=10,30` asked for a while"
     );
@@ -1143,15 +1143,15 @@ fn touched_branch_breaks_off_and_grows_back_taking_its_ground_with_it() {
     // he may walk its length, stop, and aim the jump off its far end
     // (`gadgets::BRANCH_HOLD_TICKS`); the state's own one row of 100 adds six
     // more ticks (floored at `step`'s 0.05 s), so the break comes near 306.
-    run_branch(obj, &mut gadget, &mut terrain, &props, 200, true);
+    run_branch(object, &mut gadget, &mut terrain, &props, 200, true);
     assert_eq!(
-        obj.anims[gadget.state_index()].state,
+        object.anims[gadget.state_index()].state,
         "A_WAIT",
         "it holds past the crossing of it: the while is the named property, not the branch's width"
     );
-    run_branch(obj, &mut gadget, &mut terrain, &props, 60, true);
+    run_branch(object, &mut gadget, &mut terrain, &props, 60, true);
     assert_eq!(
-        obj.anims[gadget.state_index()].state,
+        object.anims[gadget.state_index()].state,
         "A_BREAK",
         "its `AC_TIME` break comes after the while of being touched"
     );
@@ -1160,14 +1160,14 @@ fn touched_branch_breaks_off_and_grows_back_taking_its_ground_with_it() {
 
     // `A_BREAK`'s six rows of 200 end `AC_BREAK_NEXT` → a state that is not
     // in the bundle. The chain's next link is the record's own.
-    run_branch(obj, &mut gadget, &mut terrain, &props, 40, true);
+    run_branch(object, &mut gadget, &mut terrain, &props, 40, true);
     assert_eq!(
-        obj.anims[gadget.state_index()].state,
+        object.anims[gadget.state_index()].state,
         "A_GROW",
         "the dropped `A_TO_GROW` continues into the state its own line named"
     );
-    run_branch(obj, &mut gadget, &mut terrain, &props, 60, true);
-    assert_eq!(obj.anims[gadget.state_index()].state, "A_IDLE", "`[A_GROW] A_IDLE(1)=AC_BREAK_NEXT` brings it back");
+    run_branch(object, &mut gadget, &mut terrain, &props, 60, true);
+    assert_eq!(object.anims[gadget.state_index()].state, "A_IDLE", "`[A_GROW] A_IDLE(1)=AC_BREAK_NEXT` brings it back");
     assert_eq!(
         terrain.surface_below(1_580.0, 200.0, 320.0).map(|(_, line)| line),
         Some(269.0),
@@ -1175,9 +1175,9 @@ fn touched_branch_breaks_off_and_grows_back_taking_its_ground_with_it() {
     );
     // …and it does not break again under a body that never moved: one stand,
     // one fall, `Gadget::contact`'s edge.
-    run_branch(obj, &mut gadget, &mut terrain, &props, 200, true);
+    run_branch(object, &mut gadget, &mut terrain, &props, 200, true);
     assert_eq!(
-        obj.anims[gadget.state_index()].state,
+        object.anims[gadget.state_index()].state,
         "A_IDLE",
         "the regrown branch waits for a body that left and came back"
     );
@@ -1196,12 +1196,12 @@ fn touched_branch_breaks_off_and_grows_back_taking_its_ground_with_it() {
 #[test]
 fn the_bare_branch_holds_long_enough_to_walk_off_and_jump_to_the_berlo() {
     let level = zaria02();
-    let obj = zaria02_branch(&level);
+    let object = zaria02_branch(&level);
     let props = Tunables::default();
     let world_width = level.level.world_size.width as f32;
     let mut terrain = zaria02_terrain(&level);
-    terrain.add_platforms(std::slice::from_ref(&obj.collision));
-    let mut gadget = Gadget::from_placed(0, obj, props).expect("the branch is built");
+    terrain.add_platforms(std::slice::from_ref(&object.collision));
+    let mut gadget = Gadget::from_placed(0, object, props).expect("the branch is built");
 
     let mut lion = Lion::new(1_536.0, 266.0, props);
     for _ in 0..30 {
@@ -1217,14 +1217,14 @@ fn the_bare_branch_holds_long_enough_to_walk_off_and_jump_to_the_berlo() {
             break;
         }
         lion.step(&StepInput { dir: 1, push: 1, ..StepInput::default() }, &terrain, world_width);
-        let was = obj.anims[gadget.state_index()].state.clone();
-        gadget.step(obj, PHYS_DT);
-        branch_cycle(&mut gadget, obj, &was, touched(&lion), &mut terrain, &props);
+        let was = object.anims[gadget.state_index()].state.clone();
+        gadget.step(object, PHYS_DT);
+        branch_cycle(&mut gadget, object, &was, touched(&lion), &mut terrain, &props);
     }
     assert!(lion.centre >= 1_606.0, "walking east he reached only x={:.0} — the far end stands at 1612", lion.centre);
     assert!(lion.grounded(), "walking its length he lost his feet at ({:.0},{:.0})", lion.centre, lion.foot_line);
     assert_eq!(
-        obj.anims[gadget.state_index()].state,
+        object.anims[gadget.state_index()].state,
         "A_WAIT",
         "walking the branch's whole length already broke it — the hold must outlast the crossing of it"
     );
@@ -1232,11 +1232,11 @@ fn the_bare_branch_holds_long_enough_to_walk_off_and_jump_to_the_berlo() {
     // He stops on it and aims.
     for _ in 0..30 {
         lion.step(&StepInput::default(), &terrain, world_width);
-        let was = obj.anims[gadget.state_index()].state.clone();
-        gadget.step(obj, PHYS_DT);
-        branch_cycle(&mut gadget, obj, &was, touched(&lion), &mut terrain, &props);
+        let was = object.anims[gadget.state_index()].state.clone();
+        gadget.step(object, PHYS_DT);
+        branch_cycle(&mut gadget, object, &was, touched(&lion), &mut terrain, &props);
     }
-    assert_eq!(obj.anims[gadget.state_index()].state, "A_WAIT", "standing at its far end, still holding");
+    assert_eq!(object.anims[gadget.state_index()].state, "A_WAIT", "standing at its far end, still holding");
     assert_eq!(
         terrain.surface_below(1_606.0, 200.0, 320.0).map(|(_, line)| line),
         Some(269.0),
@@ -1253,9 +1253,9 @@ fn the_bare_branch_holds_long_enough_to_walk_off_and_jump_to_the_berlo() {
             ..StepInput::default()
         };
         lion.step(&input, &terrain, world_width);
-        let was = obj.anims[gadget.state_index()].state.clone();
-        gadget.step(obj, PHYS_DT);
-        branch_cycle(&mut gadget, obj, &was, touched(&lion), &mut terrain, &props);
+        let was = object.anims[gadget.state_index()].state.clone();
+        gadget.step(object, PHYS_DT);
+        branch_cycle(&mut gadget, object, &was, touched(&lion), &mut terrain, &props);
         if step_index > 30 && lion.grounded() {
             break;
         }
@@ -1292,23 +1292,23 @@ fn berlo_branch(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::Poi
 #[test]
 fn a_body_leaving_a_waiting_branch_asks_it_to_hang_again() {
     let level = zaria02();
-    let obj = zaria02_branch(&level);
+    let object = zaria02_branch(&level);
     let props = Tunables::default();
     let mut terrain = zaria02_terrain(&level);
-    terrain.add_platforms(std::slice::from_ref(&obj.collision));
-    let mut gadget = Gadget::from_placed(0, obj, props).expect("the branch is built");
-    run_branch(obj, &mut gadget, &mut terrain, &props, 1, true);
-    assert_eq!(obj.anims[gadget.state_index()].state, "A_WAIT");
-    run_branch(obj, &mut gadget, &mut terrain, &props, 20, false);
-    assert_eq!(obj.anims[gadget.state_index()].state, "A_IDLE", "its `A_IDLE` answers `AC_OFF`");
+    terrain.add_platforms(std::slice::from_ref(&object.collision));
+    let mut gadget = Gadget::from_placed(0, object, props).expect("the branch is built");
+    run_branch(object, &mut gadget, &mut terrain, &props, 1, true);
+    assert_eq!(object.anims[gadget.state_index()].state, "A_WAIT");
+    run_branch(object, &mut gadget, &mut terrain, &props, 20, false);
+    assert_eq!(object.anims[gadget.state_index()].state, "A_IDLE", "its `A_IDLE` answers `AC_OFF`");
     assert_eq!(
         terrain.surface_below(1_580.0, 200.0, 320.0).map(|(_, line)| line),
         Some(269.0),
         "the ground never went"
     );
     // And it is armed again: the next stand is a new ask.
-    run_branch(obj, &mut gadget, &mut terrain, &props, 1, true);
-    assert_eq!(obj.anims[gadget.state_index()].state, "A_WAIT", "the edge re-arms");
+    run_branch(object, &mut gadget, &mut terrain, &props, 1, true);
+    assert_eq!(object.anims[gadget.state_index()].state, "A_WAIT", "the edge re-arms");
 }
 
 /// Every surface the level wrote — the rope's ties, the platform under
@@ -1332,7 +1332,7 @@ fn zaria02_terrain(level: &ll_cook::manifest::Manifest) -> Terrain {
 /// script in `script`, step the rope with him, and report where he
 /// ends and every x the rope took him.
 fn chain_run(
-    obj: &PlacedObject,
+    object: &PlacedObject,
     level: &ll_cook::manifest::Manifest,
     art: Option<&crate::rope_art::RopeArt>,
     props: &Tunables,
@@ -1340,13 +1340,13 @@ fn chain_run(
 ) -> (Vec<f32>, f32, f32, bool) {
     let terrain = zaria02_terrain(level);
     let middle = {
-        let (left_edge, right_edge) = (obj.collision[0].left as f32, obj.collision[1].left as f32);
+        let (left_edge, right_edge) = (object.collision[0].left as f32, object.collision[1].left as f32);
         left_edge + (props.spring_start + props.spring_stop) * 0.5 * (right_edge - left_edge)
     };
     // He starts in the air above the middle of the bend, as the user
     // described it — standing before the rope, jumping onto its
     // middle — and falls the last metres himself.
-    let mut gadget = Gadget::from_placed(0, obj, *props).expect("the rope is built");
+    let mut gadget = Gadget::from_placed(0, object, *props).expect("the rope is built");
     let mut lion = Lion::new(middle, 150.0, *props);
     let mut caught = Vec::new();
     for &(seconds, dir, jump_now) in script {
@@ -1358,7 +1358,7 @@ fn chain_run(
                 jump_held: jump_now,
                 ..StepInput::default()
             };
-            if step_together(&mut lion, &input, &terrain, &mut gadget, obj, art, props) {
+            if step_together(&mut lion, &input, &terrain, &mut gadget, object, art, props) {
                 caught.push(lion.centre);
             }
         }
@@ -1391,12 +1391,12 @@ fn chain_run(
 #[test]
 fn the_ropes_bend_carries_him_across_to_the_ground_its_branch_stands_on() {
     let level = zaria02();
-    let obj = zaria02_rope(&level);
+    let object = zaria02_rope(&level);
     let props = Tunables::default();
     let sheets = zaria02_sheets(&level);
     let art = zaria02_rope_art(&level, &sheets);
     let (caught, across, line, grounded) = chain_run(
-        obj,
+        object,
         &level,
         Some(&art),
         &props,
@@ -1416,7 +1416,7 @@ fn the_ropes_bend_carries_him_across_to_the_ground_its_branch_stands_on() {
         took.join(", ")
     );
     let (from, to) =
-        (line_runs_to(&obj.collision, props.spring_start), line_runs_to(&obj.collision, props.spring_stop));
+        (line_runs_to(&object.collision, props.spring_start), line_runs_to(&object.collision, props.spring_stop));
     let span = from..=to;
     for taking in &caught {
         assert!(
@@ -1605,13 +1605,13 @@ fn walking_the_free_arm_of_a_grown_branch_and_pressing_is_thrown() {
     let props = Tunables::default();
     let world_width = level.level.world_size.width as f32;
     let plants = zaria02_plants(&level);
-    let (index, obj, art) =
+    let (index, object, art) =
         plants.iter().find(|(_, object, _)| object.pos.left == 1308 && object.pos.top == 575).expect("its first plant");
     let mut terrain = zaria02_terrain(&level);
     terrain.add_platforms(&[art.surface()]);
-    let mut gadget = Gadget::from_placed(*index, obj, props).expect("the plant is built");
-    assert!(gadget.answer(obj, "K_GEN1"), "the water answers `[A_IDLE] A_GROW(1)=K_GEN1`");
-    grow_and_stand(&mut gadget, obj, &mut terrain);
+    let mut gadget = Gadget::from_placed(*index, object, props).expect("the plant is built");
+    assert!(gadget.answer(object, "K_GEN1"), "the water answers `[A_IDLE] A_GROW(1)=K_GEN1`");
+    grow_and_stand(&mut gadget, object, &mut terrain);
 
     for (across, thrown) in [(1_250.0, true), (1_300.0, false)] {
         let surface = art.surface();
@@ -1652,15 +1652,15 @@ fn walking_the_free_arm_of_a_grown_branch_and_pressing_is_thrown() {
             for index in 0..(1.5 / PHYS_DT) as u32 {
                 let input = StepInput { jump_pressed: index == 0, jump_held: index < 12, ..StepInput::default() };
                 lion.step(&input, &terrain, world_width);
-                let was = obj.anims[gadget.state_index()].state.clone();
-                gadget.step(obj, PHYS_DT);
-                lay_grown_plant(obj, &was, gadget.state_index(), Some(art), &mut terrain);
-                spring_the_jump(&mut gadget, obj, Some(art), None, &mut lion, &props);
+                let was = object.anims[gadget.state_index()].state.clone();
+                gadget.step(object, PHYS_DT);
+                lay_grown_plant(object, &was, gadget.state_index(), Some(art), &mut terrain);
+                spring_the_jump(&mut gadget, object, Some(art), None, &mut lion, &props);
                 worst = worst.min(lion.speed_down);
                 if index < (0.3 / PHYS_DT) as u32 {
                     press_let_go = press_let_go.min(lion.speed_down);
                     assert_eq!(
-                        obj.anims[gadget.state_index()].state,
+                        object.anims[gadget.state_index()].state,
                         "A_WAIT",
                         "the branch left its rest state while he stood on it and pressed, at x={across}"
                     );
@@ -1967,14 +1967,14 @@ fn chain_fall(
     let arts: Vec<crate::plant_art::PlantArt> = plants.iter().map(|(_, _, art)| art.clone()).collect();
     let bodies: Vec<&PlacedObject> = plants.iter().map(|(_, object, _)| *object).collect();
     let mut gadgets: Vec<Gadget> = Vec::new();
-    for (gi, (index, obj, _)) in plants.iter().enumerate() {
-        let mut gadget = Gadget::from_placed(*index, obj, *props).expect("the plant is built");
-        assert!(gadget.answer(obj, "K_GEN1"), "the water answers `[A_IDLE] A_GROW(1)=K_GEN1`");
+    for (gi, (index, object, _)) in plants.iter().enumerate() {
+        let mut gadget = Gadget::from_placed(*index, object, *props).expect("the plant is built");
+        assert!(gadget.answer(object, "K_GEN1"), "the water answers `[A_IDLE] A_GROW(1)=K_GEN1`");
         for _ in 0..(30.0 / PHYS_DT) as u32 {
-            let was = obj.anims[gadget.state_index()].state.clone();
-            gadget.step(obj, PHYS_DT);
-            lay_grown_plant(obj, &was, gadget.state_index(), Some(&arts[gi]), &mut terrain);
-            if obj.anims[gadget.state_index()].state == "A_WAIT" && gadget.held() {
+            let was = object.anims[gadget.state_index()].state.clone();
+            gadget.step(object, PHYS_DT);
+            lay_grown_plant(object, &was, gadget.state_index(), Some(&arts[gi]), &mut terrain);
+            if object.anims[gadget.state_index()].state == "A_WAIT" && gadget.held() {
                 break;
             }
         }
@@ -1995,13 +1995,13 @@ fn chain_fall(
                 StepInput { dir, push: dir, jump_pressed: jump && index == 0, jump_held: jump, ..StepInput::default() };
             lion.step(&input, &terrain, world_width);
             ends_the_flight(&mut lion, &in_play);
-            for (gi, obj) in bodies.iter().enumerate() {
-                let was = obj.anims[gadgets[gi].state_index()].state.clone();
-                gadgets[gi].step(obj, PHYS_DT);
-                lay_grown_plant(obj, &was, gadgets[gi].state_index(), Some(&arts[gi]), &mut terrain);
+            for (gi, object) in bodies.iter().enumerate() {
+                let was = object.anims[gadgets[gi].state_index()].state.clone();
+                gadgets[gi].step(object, PHYS_DT);
+                lay_grown_plant(object, &was, gadgets[gi].state_index(), Some(&arts[gi]), &mut terrain);
                 let index = gadgets[gi].src_index;
-                spring_the_jump(&mut gadgets[gi], obj, Some(&arts[gi]), plans.get(&index), &mut lion, props);
-                if obj.anims[gadgets[gi].state_index()].state == "A_JUMP" && was != "A_JUMP" {
+                spring_the_jump(&mut gadgets[gi], object, Some(&arts[gi]), plans.get(&index), &mut lion, props);
+                if object.anims[gadgets[gi].state_index()].state == "A_JUMP" && was != "A_JUMP" {
                     threw.push(plants[gi].0);
                 }
             }
@@ -2012,18 +2012,18 @@ fn chain_fall(
 }
 
 /// The index the level itself numbers a placed object by.
-fn index_of(plants: &[&PlacedObject], obj: &PlacedObject) -> usize {
-    plants.iter().position(|polyline| std::ptr::eq(*polyline, obj)).expect("the same object")
+fn index_of(plants: &[&PlacedObject], object: &PlacedObject) -> usize {
+    plants.iter().position(|polyline| std::ptr::eq(*polyline, object)).expect("the same object")
 }
 
 /// The water's ask, its rows, and the shape it stands with: play the
 /// machine to rest and lay what it grew into the level's ground.
-fn grow_and_stand(gadget: &mut Gadget, obj: &PlacedObject, terrain: &mut Terrain) {
+fn grow_and_stand(gadget: &mut Gadget, object: &PlacedObject, terrain: &mut Terrain) {
     for _ in 0..(30.0 / PHYS_DT) as u32 {
-        let was = obj.anims[gadget.state_index()].state.clone();
-        gadget.step(obj, PHYS_DT);
-        lay_grown_plant(obj, &was, gadget.state_index(), None, terrain);
-        if obj.anims[gadget.state_index()].state == "A_WAIT" && gadget.held() {
+        let was = object.anims[gadget.state_index()].state.clone();
+        gadget.step(object, PHYS_DT);
+        lay_grown_plant(object, &was, gadget.state_index(), None, terrain);
+        if object.anims[gadget.state_index()].state == "A_WAIT" && gadget.held() {
             return;
         }
     }
@@ -2034,7 +2034,7 @@ fn grow_and_stand(gadget: &mut Gadget, obj: &PlacedObject, terrain: &mut Terrain
 fn press_and_let_go(
     lion: &mut Lion,
     gadget: &mut Gadget,
-    obj: &PlacedObject,
+    object: &PlacedObject,
     terrain: &mut Terrain,
     props: &Tunables,
     world_width: f32,
@@ -2043,10 +2043,10 @@ fn press_and_let_go(
     for index in 0..(1.5 / PHYS_DT) as u32 {
         let input = StepInput { jump_pressed: index == 0, jump_held: index < 12, ..StepInput::default() };
         lion.step(&input, terrain, world_width);
-        let was = obj.anims[gadget.state_index()].state.clone();
-        gadget.step(obj, PHYS_DT);
-        lay_grown_plant(obj, &was, gadget.state_index(), None, terrain);
-        spring_the_jump(gadget, obj, None, None, lion, props);
+        let was = object.anims[gadget.state_index()].state.clone();
+        gadget.step(object, PHYS_DT);
+        lay_grown_plant(object, &was, gadget.state_index(), None, terrain);
+        spring_the_jump(gadget, object, None, None, lion, props);
         let_go = let_go.min(lion.speed_down);
     }
     -let_go
@@ -2098,9 +2098,9 @@ fn the_ropes_spring_span_is_what_its_art_draws() {
     // knot: it is the line tied to the level's ground, whose polyline
     // ends at x=495. The first knot clear of that tie is the
     // boundary of what bends.
-    let obj = rope();
+    let object = rope();
     let props = Tunables::default();
-    let (left_edge, right_edge) = (obj.collision[0].left as f32, obj.collision[1].left as f32);
+    let (left_edge, right_edge) = (object.collision[0].left as f32, object.collision[1].left as f32);
     let first_knot =
         world.iter().find(|(start, _)| *start > left_edge + 20.0 && *start < right_edge).copied().unwrap_or_else(
             || {
@@ -2141,14 +2141,15 @@ fn the_ropes_spring_span_is_what_its_art_draws() {
 /// Which state of a rope a key of its rest state leads to — the record
 /// writes the key on the rest state's side of the hand-back, so a
 /// state never names the key that asks for it.
-fn rope_state_for_key(obj: &PlacedObject, key: &str) -> usize {
-    let target = obj.anims[0]
+fn rope_state_for_key(object: &PlacedObject, key: &str) -> usize {
+    let target = object.anims[0]
         .transitions
         .iter()
         .find(|(_, written_key)| written_key == key)
         .map(|(props, _)| props.clone())
         .unwrap_or_else(|| panic!("the record writes no key {key}"));
-    obj.anims
+    object
+        .anims
         .iter()
         .position(|anim| anim.state == target)
         .unwrap_or_else(|| panic!("the key {key} leads to `{target}`, which this record does not draw"))
@@ -2169,19 +2170,19 @@ fn rope_state_for_key(obj: &PlacedObject, key: &str) -> usize {
 #[test]
 fn the_ropes_surface_is_the_line_its_picture_draws() {
     let level = zaria02();
-    let obj = zaria02_rope(&level);
+    let object = zaria02_rope(&level);
     let sheets = zaria02_sheets(&level);
     let art = zaria02_rope_art(&level, &sheets);
     let props = Tunables::default();
 
     // The picture's own numbers first: what its rest row and its deepest
     // row are, against the line the record wrote.
-    let (record_line, rest_line, bed_line) = the_pictures_line_hangs_below_the_records(obj, &art);
+    let (record_line, rest_line, bed_line) = the_pictures_line_hangs_below_the_records(object, &art);
 
     // The bed gives further still: the deepest row of the format that
     // answers there hangs below the rest line. That row, not a typed
     // sag, is how far a body may be carried down.
-    let asked_state = rope_state_for_key(obj, deflection_ask(obj, Some(&art), 711.0));
+    let asked_state = rope_state_for_key(object, deflection_ask(object, Some(&art), 711.0));
     let bed_frame = (0..8usize)
         .max_by_key(|frame| art.row(asked_state, *frame).map_or(0.0, |row| row.at(711.0).unwrap_or(0.0)) as i32)
         .unwrap();
@@ -2190,7 +2191,7 @@ fn the_ropes_surface_is_the_line_its_picture_draws() {
     assert!(
         (deepest_row - bed_line).abs() <= 0.01,
         "the format `{}` answering x=711 draws its deepest row at y={deepest_row:.0}; the bed read there was line={bed_line:.0}",
-        obj.anims[asked_state].state
+        object.anims[asked_state].state
     );
 
     // And the engine stands a body on THAT line and carries him along
@@ -2199,12 +2200,12 @@ fn the_ropes_surface_is_the_line_its_picture_draws() {
     // the picture's rest line can catch him — and where he is caught,
     // and how far he is carried, is that surface, not the record's.
     let mut lion = Lion::new(711.0, rest_line - 3.0, props);
-    let mut gadget = Gadget::from_placed(0, obj, props).expect("the rope is built");
-    spring_the_rope(&mut gadget, obj, Some(&art), &mut lion, &props);
+    let mut gadget = Gadget::from_placed(0, object, props).expect("the rope is built");
+    spring_the_rope(&mut gadget, object, Some(&art), &mut lion, &props);
     assert!(!gadget.winding(), "a body above the line with no fall on him is never the ask");
     lion.speed_down = 60.0;
     lion.foot_line += 6.0; // six rows of fall, and his feet are through the picture's line
-    spring_the_rope(&mut gadget, obj, Some(&art), &mut lion, &props);
+    spring_the_rope(&mut gadget, object, Some(&art), &mut lion, &props);
     assert!(
         gadget.winding(),
         "a body at y={:.0}, above the picture's rest line (y={rest_line:.0}), was not caught by it — the surface is not the picture's",
@@ -2217,9 +2218,9 @@ fn the_ropes_surface_is_the_line_its_picture_draws() {
     );
     let mut deepest = lion.foot_line;
     for _ in 0..40 {
-        carry_on_rope(&mut gadget, obj, Some(&art), &mut lion, &props);
+        carry_on_rope(&mut gadget, object, Some(&art), &mut lion, &props);
         deepest = deepest.max(lion.foot_line);
-        gadget.step(obj, PHYS_DT);
+        gadget.step(object, PHYS_DT);
     }
     assert!(
         (deepest - bed_line).abs() <= 2.0,
@@ -2233,14 +2234,14 @@ fn the_ropes_surface_is_the_line_its_picture_draws() {
 /// row any of its deflections draws there — all y, at across=711. These are
 /// the numbers `the_ropes_surface_is_the_line_its_picture_draws` then
 /// asks the engine to stand a body on.
-fn the_pictures_line_hangs_below_the_records(obj: &PlacedObject, art: &crate::rope_art::RopeArt) -> (f32, f32, f32) {
+fn the_pictures_line_hangs_below_the_records(object: &PlacedObject, art: &crate::rope_art::RopeArt) -> (f32, f32, f32) {
     let rest = art.row(0, 0).expect("the rope's rest pose is the row its states bend from");
     // Every x the bend answers hangs under the authored line, by the
     // picture's own margin (never less than the 8 px the picture's
     // line-width noise is worth: MIN_BEND).
     let mut lowest = 0.0f32;
     for across in (624..=798).step_by(6) {
-        let (authored, _) = line_under(&obj.collision, across as f32, f32::INFINITY).expect("inside the line");
+        let (authored, _) = line_under(&object.collision, across as f32, f32::INFINITY).expect("inside the line");
         let drawn = rest.at(across as f32).expect("inside the bend");
         assert!(
             drawn > authored + crate::rope_art::MIN_BEND,
@@ -2248,9 +2249,9 @@ fn the_pictures_line_hangs_below_the_records(obj: &PlacedObject, art: &crate::ro
         );
         lowest = lowest.max(drawn - authored);
     }
-    let record_line = line_under(&obj.collision, 711.0, f32::INFINITY).unwrap().0;
+    let record_line = line_under(&object.collision, 711.0, f32::INFINITY).unwrap().0;
     let rest_line = rest.at(711.0).unwrap();
-    let bed_line = (0..obj.anims.len())
+    let bed_line = (0..object.anims.len())
         .flat_map(|state| (0..8usize).map(move |frame| (state, frame)))
         .filter_map(|(state, frame)| art.row(state, frame).and_then(|row| row.at(711.0)))
         .fold(rest_line, f32::max);
@@ -2309,14 +2310,14 @@ fn tree() -> PlacedObject {
 #[test]
 fn the_ropes_three_deflections_answer_three_places() {
     let level = zaria02();
-    let obj = zaria02_rope(&level);
+    let object = zaria02_rope(&level);
     let sheets = zaria02_sheets(&level);
     let art = zaria02_rope_art(&level, &sheets);
 
     // The three states of this level's rope, found by their keys, not
     // by index: index 1 of `anims` is `A_DEAD` here.
 
-    let asked_by = |key: &str| (rope_state_for_key(obj, key), key.to_string());
+    let asked_by = |key: &str| (rope_state_for_key(object, key), key.to_string());
     let left = asked_by("K_GEN3");
     let middle = asked_by("K_GEN2");
     let right = asked_by("K_GEN1");
@@ -2327,46 +2328,46 @@ fn the_ropes_three_deflections_answer_three_places() {
     // its sheet's deepest row bends at `bend(...)`, and that x is what
     // asks for it.
     for (across, state) in [(640.0f32, left.0), (712.0, middle.0), (770.0, right.0)] {
-        let asked = deflection_ask(obj, Some(&art), across);
+        let asked = deflection_ask(object, Some(&art), across);
         assert_eq!(
             Some(asked),
             Some(
-                obj.anims[0]
+                object.anims[0]
                     .transitions
                     .iter()
-                    .find(|(props, _)| *props == obj.anims[state].state)
+                    .find(|(props, _)| *props == object.anims[state].state)
                     .map(|(_, written_key)| written_key.as_str())
                     .unwrap()
             ),
             "at x={across} the engine asks {asked} — the format whose bend stands there draws state {state} (`{}`), bend {:?}",
-            obj.anims[state].state,
+            object.anims[state].state,
             art.bend(state)
         );
     }
-    assert_ne!(deflection_ask(obj, Some(&art), 640.0), deflection_ask(obj, Some(&art), 770.0));
-    assert_ne!(deflection_ask(obj, Some(&art), 712.0), deflection_ask(obj, Some(&art), 770.0));
+    assert_ne!(deflection_ask(object, Some(&art), 640.0), deflection_ask(object, Some(&art), 770.0));
+    assert_ne!(deflection_ask(object, Some(&art), 712.0), deflection_ask(object, Some(&art), 770.0));
 
     // The choice cannot move a cycle: the three rows are one timeline
     // and all three hands.
-    let timeline = |index: usize| obj.anims[index].timeline.clone();
+    let timeline = |index: usize| object.anims[index].timeline.clone();
     assert_eq!(timeline(left.0), timeline(middle.0));
     assert_eq!(timeline(middle.0), timeline(right.0));
     for index in [left.0, middle.0, right.0] {
         assert_eq!(
-            obj.anims[index].transitions.len(),
+            object.anims[index].transitions.len(),
             1,
             "state {} hands back more than one way",
-            obj.anims[index].state
+            object.anims[index].state
         );
         assert_eq!(
-            obj.anims[index].transitions[0].0, "A_IDLE",
+            object.anims[index].transitions[0].0, "A_IDLE",
             "state {} does not hand back to the rest state",
-            obj.anims[index].state
+            object.anims[index].state
         );
     }
 
     // No art, no choice: the one key the level's second state answers.
-    assert_eq!(deflection_ask(obj, None, 712.0), "K_GEN2");
+    assert_eq!(deflection_ask(object, None, 712.0), "K_GEN2");
 }
 
 /// ZARIA.02's third water-raised machine, in the rhino's ground: the
@@ -2377,21 +2378,21 @@ fn the_ropes_three_deflections_answer_three_places() {
 /// growing of tree_tree").
 #[test]
 fn the_tree_answers_the_pour_by_its_own_key_and_its_trunk_becomes_ground() {
-    let obj = tree();
-    assert!(is_gadget(&obj), "`[A_TO_GROW] A_GROW(1)=K_GEN2` is the same waiting");
-    assert_eq!(pour_ask(&obj, 0), "K_GEN2", "the key is read off the record that wrote it");
-    let mut gadget = Gadget::from_placed(0, &obj, Tunables::default()).expect("the tree is built");
+    let object = tree();
+    assert!(is_gadget(&object), "`[A_TO_GROW] A_GROW(1)=K_GEN2` is the same waiting");
+    assert_eq!(pour_ask(&object, 0), "K_GEN2", "the key is read off the record that wrote it");
+    let mut gadget = Gadget::from_placed(0, &object, Tunables::default()).expect("the tree is built");
     assert!(gadget.held(), "its rest frame holds behind the keyed start");
-    assert!(!gadget.answer(&obj, "K_GEN1"), "it never wrote that key: no `K_GEN1` answer");
-    assert!(gadget.answer(&obj, "K_GEN2"), "the pour asks it by its own `K_GEN2`");
+    assert!(!gadget.answer(&object, "K_GEN1"), "it never wrote that key: no `K_GEN1` answer");
+    assert!(gadget.answer(&object, "K_GEN2"), "the pour asks it by its own `K_GEN2`");
     assert_eq!(gadget.state_index(), 1, "its `A_GROW` rows are what play");
-    let grow = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
-    gadget.step(&obj, grow * 2.0);
+    let grow = rows::object_span_seconds(&object.anims[1], TIME_FEED_SCALE);
+    gadget.step(&object, grow * 2.0);
     assert_eq!(gadget.state_index(), 2, "`A_GROW` → `A_WAIT`: the grown tree stands grown");
 
     let mut ground = crate::terrain::Terrain::from_polylines(&[], 800.0);
     assert!(ground.surface_below(780.0, 600.0, 700.0).is_none(), "before it grows nothing is there");
-    lay_grown_plant(&obj, "A_GROW", 2, None, &mut ground);
+    lay_grown_plant(&object, "A_GROW", 2, None, &mut ground);
     assert!(ground.surface_below(780.0, 600.0, 700.0).is_some(), "the authored `0,0;60,0` line is ground");
 }
 
@@ -2504,23 +2505,23 @@ fn a_signs_number_answers_with_the_branch_it_stands_beside() {
 /// the lower branch came from.
 #[test]
 fn a_plant_the_lion_stands_on_is_never_one_the_water_lands_on() {
-    let obj = plant();
+    let object = plant();
     let props = Tunables::default();
-    let line = plant_surface(&obj, None);
+    let line = plant_surface(&object, None);
     assert!(line.len() >= 2, "its authored line is the surface he stands on");
     let standing = Lion::new(1330.0, 574.5, props);
     assert!(
-        feet_on_this_plant(&standing, &obj, None),
+        feet_on_this_plant(&standing, &object, None),
         "his feet are on its line at x=1330: this plant is the ground he is on, not a plant he is watering"
     );
     let above = Lion::new(1330.0, 534.5, props);
     assert!(
-        !feet_on_this_plant(&above, &obj, None),
+        !feet_on_this_plant(&above, &object, None),
         "40 px up the same x is a pour, not a stand: 40 px is past one step ({})",
         crate::lion::STEP_TOL
     );
     let short = Lion::new(1200.0, 574.5, props);
-    assert!(!feet_on_this_plant(&short, &obj, None), "and the line ends where its record ends");
+    assert!(!feet_on_this_plant(&short, &object, None), "and the line ends where its record ends");
 }
 
 /// The exact-geometry reading — 2 px — the pins ask a fixture's line with.
@@ -2578,44 +2579,44 @@ fn the_can_answers_only_its_own_machines_and_no_other_placement() {
 
 #[test]
 fn a_palm_answers_one_brush_with_exactly_one_sway() {
-    let obj = palm();
-    let mut gadget = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
-    assert!(gadget.contact(&obj, true), "entering contact fires");
-    assert!(!gadget.contact(&obj, true), "staying in contact never re-arms it");
-    assert!(!gadget.contact(&obj, false));
-    assert!(gadget.contact(&obj, true), "a new brush fires again");
+    let object = palm();
+    let mut gadget = Gadget::from_placed(0, &object, Tunables::default()).unwrap();
+    assert!(gadget.contact(&object, true), "entering contact fires");
+    assert!(!gadget.contact(&object, true), "staying in contact never re-arms it");
+    assert!(!gadget.contact(&object, false));
+    assert!(gadget.contact(&object, true), "a new brush fires again");
 }
 
 #[test]
 fn every_other_machine_answers_while_contact_lasts() {
-    let obj = ladder();
-    let mut gadget = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
-    assert!(gadget.contact(&obj, true));
-    assert!(gadget.contact(&obj, true), "level semantics, not edges");
+    let object = ladder();
+    let mut gadget = Gadget::from_placed(0, &object, Tunables::default()).unwrap();
+    assert!(gadget.contact(&object, true));
+    assert!(gadget.contact(&object, true), "level semantics, not edges");
 }
 
 #[test]
 fn ladder_holds_until_touch_then_unrolls_and_parks_extended() {
-    let obj = ladder();
-    let mut gadget = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
+    let object = ladder();
+    let mut gadget = Gadget::from_placed(0, &object, Tunables::default()).unwrap();
     assert!(gadget.held());
-    assert_eq!(gadget.current_frame(&obj).0, 0, "stowed frame while gated");
+    assert_eq!(gadget.current_frame(&object).0, 0, "stowed frame while gated");
 
-    assert!(gadget.touch(&obj), "the ladder starts unrolling on contact");
+    assert!(gadget.touch(&object), "the ladder starts unrolling on contact");
     assert!(!gadget.held(), "A_UP -> A_DROP on K_GEN1");
 
     // Unroll plays at the row-clock scale (9 x 400 units / 4).
-    let total = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
-    gadget.step(&obj, total * 0.5);
-    assert!(gadget.current_frame(&obj).0 > 0, "mid-unroll frames advance");
-    gadget.step(&obj, total);
+    let total = rows::object_span_seconds(&object.anims[1], TIME_FEED_SCALE);
+    gadget.step(&object, total * 0.5);
+    assert!(gadget.current_frame(&object).0 > 0, "mid-unroll frames advance");
+    gadget.step(&object, total);
     assert!(gadget.held(), "A_DOWN gate (K_NEVER) parks it");
-    assert_eq!(gadget.current_frame(&obj).0, 10, "holds the fully extended frame");
+    assert_eq!(gadget.current_frame(&object).0, 10, "holds the fully extended frame");
     // Parked forever: touching does nothing.
     for _ in 0..3 {
-        assert!(!gadget.touch(&obj), "K_NEVER parks forever");
+        assert!(!gadget.touch(&object), "K_NEVER parks forever");
     }
-    assert_eq!(gadget.current_frame(&obj).0, 10);
+    assert_eq!(gadget.current_frame(&object).0, 10);
 }
 
 /// The ladder's drop is not a thing this engine could name its way to:
@@ -2626,15 +2627,15 @@ fn ladder_holds_until_touch_then_unrolls_and_parks_extended() {
 #[test]
 fn the_ladder_is_heard_where_its_own_drop_asks_it() {
     const DT: f32 = 1.0 / 120.0;
-    let mut obj = ladder();
-    obj.anims[1].sound = Some((6, vec![1]));
-    let mut gadget = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
-    assert!(gadget.touch(&obj), "the ladder starts unrolling on contact");
+    let mut object = ladder();
+    object.anims[1].sound = Some((6, vec![1]));
+    let mut gadget = Gadget::from_placed(0, &object, Tunables::default()).unwrap();
+    assert!(gadget.touch(&object), "the ladder starts unrolling on contact");
     assert_eq!(gadget.state_index(), 1, "its `A_DROP` rows are what play");
     assert_eq!(gadget.just_asked(), None, "nothing is asked before its row comes");
     let mut asked = Vec::new();
     for tick in 0..200_u32 {
-        gadget.step(&obj, DT);
+        gadget.step(&object, DT);
         if let Some(row) = gadget.just_asked() {
             asked.push((tick, row));
         }
@@ -2667,17 +2668,17 @@ fn the_ladder_is_heard_where_its_own_drop_asks_it() {
 #[test]
 fn the_let_down_parks_on_the_records_last_row_at_the_engines_feed() {
     const DT: f32 = 1.0 / 120.0;
-    let obj = ladder();
+    let object = ladder();
     let props = Tunables::default();
-    let record = rows::object_span_seconds(&obj.anims[1], TIME_FEED_SCALE);
-    let mut gadget = Gadget::from_placed(0, &obj, props).unwrap();
-    assert!(gadget.touch(&obj), "the ask starts the let-down");
+    let record = rows::object_span_seconds(&object.anims[1], TIME_FEED_SCALE);
+    let mut gadget = Gadget::from_placed(0, &object, props).unwrap();
+    assert!(gadget.touch(&object), "the ask starts the let-down");
     let mut drawn = Vec::new();
     let mut parked_at = None;
     for tick in 0..(record / DT) as u32 + 20 {
-        gadget.step(&obj, DT);
-        drawn.push(gadget.current_frame(&obj).0);
-        if gadget.parked(&obj) {
+        gadget.step(&object, DT);
+        drawn.push(gadget.current_frame(&object).0);
+        if gadget.parked(&object) {
             parked_at = Some(f64::from(tick) * f64::from(DT));
             break;
         }
@@ -2688,11 +2689,11 @@ fn the_let_down_parks_on_the_records_last_row_at_the_engines_feed() {
         (want - f64::from(DT)..=want + f64::from(DT)).contains(&at),
         "parked at {at:.3} s against the record's {want:.3} s"
     );
-    let rows = obj.anims[1].timeline.len();
+    let rows = object.anims[1].timeline.len();
     for frame in 1..=rows {
         assert!(drawn.contains(&frame), "row {frame} of the let-down was skipped: its picture is not the record's");
     }
-    assert_eq!(gadget.current_frame(&obj).0, rows + 1, "and it holds the fully extended frame it always held");
+    assert_eq!(gadget.current_frame(&object).0, rows + 1, "and it holds the fully extended frame it always held");
 }
 
 /// The plant asks its own row too — and this is the level replacing an
@@ -2703,15 +2704,15 @@ fn the_let_down_parks_on_the_records_last_row_at_the_engines_feed() {
 #[test]
 fn the_catapult_asks_its_own_row_on_the_whip_not_at_the_impulse() {
     const DT: f32 = 1.0 / 120.0;
-    let mut obj = catapult();
-    obj.anims[0].sound = Some((3, vec![6]));
-    let mut gadget = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
-    assert!(gadget.touch(&obj), "the plant starts its gesture");
-    let total = f64::from(rows::object_span_seconds(&obj.anims[0], TIME_FEED_SCALE));
+    let mut object = catapult();
+    object.anims[0].sound = Some((3, vec![6]));
+    let mut gadget = Gadget::from_placed(0, &object, Tunables::default()).unwrap();
+    assert!(gadget.touch(&object), "the plant starts its gesture");
+    let total = f64::from(rows::object_span_seconds(&object.anims[0], TIME_FEED_SCALE));
     let mut asked = None;
     let mut flung_at = None;
     for tick in 0..200_u32 {
-        gadget.step(&obj, DT);
+        gadget.step(&object, DT);
         if let Some(row) = gadget.just_asked() {
             assert!(asked.is_none(), "one cycle, one ask");
             asked = Some((tick, row));
@@ -2739,23 +2740,23 @@ fn the_catapult_asks_its_own_row_on_the_whip_not_at_the_impulse() {
 
 #[test]
 fn catapult_cocks_full_gesture_and_throws_at_its_end() {
-    let obj = catapult();
-    let mut gadget = Gadget::from_placed(0, &obj, Tunables::default()).unwrap();
+    let object = catapult();
+    let mut gadget = Gadget::from_placed(0, &object, Tunables::default()).unwrap();
     assert!(gadget.held());
-    assert!(gadget.touch(&obj), "the cat fires on contact…");
+    assert!(gadget.touch(&object), "the cat fires on contact…");
     assert!(gadget.winding(), "…but cocks first: no impulse yet");
     assert!(!gadget.take_fling());
-    let total = rows::object_span_seconds(&obj.anims[0], TIME_FEED_SCALE);
-    gadget.step(&obj, total * 0.7);
+    let total = rows::object_span_seconds(&object.anims[0], TIME_FEED_SCALE);
+    gadget.step(&object, total * 0.7);
     assert!(gadget.winding(), "still through the bend: hold");
     assert!(!gadget.take_fling(), "no launch during the bend");
-    gadget.step(&obj, total * 0.15);
+    gadget.step(&object, total * 0.15);
     assert!(gadget.take_fling(), "the impulse rides the upswing, before the settle");
     assert!(!gadget.take_fling(), "once only");
-    gadget.step(&obj, total);
+    gadget.step(&object, total);
     assert!(gadget.held(), "no transitions: the one-shot re-arms at rest");
-    assert_eq!(gadget.current_frame(&obj).0, 0);
-    assert!(gadget.touch(&obj), "and fires again — it is a trampoline");
+    assert_eq!(gadget.current_frame(&object).0, 0);
+    assert!(gadget.touch(&object), "and fires again — it is a trampoline");
 }
 
 /// A sky with no level in it: nothing under anything. The family tests
