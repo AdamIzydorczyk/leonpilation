@@ -110,11 +110,11 @@ impl<'a> Wave<'a> {
         }
         let mut fmt: Option<AudioFormat> = None;
         let mut data: Option<&'a [u8]> = None;
-        let mut p = 12usize;
-        while p + 8 <= bytes.len() {
-            let id: [u8; 4] = bytes[p..p + 4].try_into().expect("four bytes");
-            let len = u32::from_le_bytes([bytes[p + 4], bytes[p + 5], bytes[p + 6], bytes[p + 7]]) as usize;
-            let body_start = p + 8;
+        let mut pos = 12usize;
+        while pos + 8 <= bytes.len() {
+            let id: [u8; 4] = bytes[pos..pos + 4].try_into().expect("four bytes");
+            let len = u32::from_le_bytes([bytes[pos + 4], bytes[pos + 5], bytes[pos + 6], bytes[pos + 7]]) as usize;
+            let body_start = pos + 8;
             // Saturating and clamped, see the module doc: the two files
             // with a GB-sized `LIST` length must not cost the caller
             // their samples (nor wrap on a 32-bit target).
@@ -127,7 +127,7 @@ impl<'a> Wave<'a> {
             }
             // An odd-length chunk carries a pad byte that is not part of
             // its body.
-            p = body_end + (len & 1);
+            pos = body_end + (len & 1);
         }
         let format = fmt.ok_or(FormatError::Malformed { what: "wave", at: 12, reason: "no fmt chunk".into() })?;
         let data = data.ok_or(FormatError::Malformed { what: "wave", at: 12, reason: "no data chunk".into() })?;
@@ -160,13 +160,13 @@ impl<'a> Wave<'a> {
             return None;
         }
         match self.format.bits {
-            8 => Some(self.data.iter().map(|&b| (i16::from(b) - 128) as f32 / 128.0).collect()),
+            8 => Some(self.data.iter().map(|&byte| (i16::from(byte) - 128) as f32 / 128.0).collect()),
             16 => Some(
                 self.data
                     .as_chunks::<2>()
                     .0
                     .iter()
-                    .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
+                    .map(|pair| i16::from_le_bytes([pair[0], pair[1]]) as f32 / 32768.0)
                     .collect(),
             ),
             _ => None,
@@ -188,7 +188,14 @@ impl<'a> Wave<'a> {
         if self.format.sample_kind() != SampleKind::Int || self.format.bits != 16 {
             return None;
         }
-        Some(self.data.as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32_768.0).collect())
+        Some(
+            self.data
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|pair| i16::from_le_bytes([pair[0], pair[1]]) as f32 / 32_768.0)
+                .collect(),
+        )
     }
 }
 
@@ -203,8 +210,8 @@ pub fn encode(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
     let data_len = samples.len() * 2;
     let block_align = (channels * 2) as u16;
     let mut out = Vec::with_capacity(44 + data_len);
-    let put32 = |out: &mut Vec<u8>, v: u32| out.extend_from_slice(&v.to_le_bytes());
-    let put16 = |out: &mut Vec<u8>, v: u16| out.extend_from_slice(&v.to_le_bytes());
+    let put32 = |out: &mut Vec<u8>, value: u32| out.extend_from_slice(&value.to_le_bytes());
+    let put16 = |out: &mut Vec<u8>, value: u16| out.extend_from_slice(&value.to_le_bytes());
     out.extend_from_slice(b"RIFF");
     put32(&mut out, 36 + data_len as u32);
     out.extend_from_slice(b"WAVEfmt ");
@@ -217,8 +224,8 @@ pub fn encode(rate: u32, channels: u16, samples: &[i16]) -> Vec<u8> {
     put16(&mut out, 16);
     out.extend_from_slice(b"data");
     put32(&mut out, data_len as u32);
-    for s in samples {
-        out.extend_from_slice(&s.to_le_bytes());
+    for sample in samples {
+        out.extend_from_slice(&sample.to_le_bytes());
     }
     out
 }
@@ -227,8 +234,9 @@ fn parse_fmt(body: &[u8], at: usize) -> Result<AudioFormat> {
     if body.len() < 16 {
         return Err(FormatError::Malformed { what: "wave fmt", at, reason: format!("{} bytes, need 16", body.len()) });
     }
-    let u16at = |o: usize| u16::from_le_bytes([body[o], body[o + 1]]);
-    let u32at = |o: usize| u32::from_le_bytes([body[o], body[o + 1], body[o + 2], body[o + 3]]);
+    let u16at = |offset: usize| u16::from_le_bytes([body[offset], body[offset + 1]]);
+    let u32at =
+        |offset: usize| u32::from_le_bytes([body[offset], body[offset + 1], body[offset + 2], body[offset + 3]]);
     Ok(AudioFormat {
         format: u16at(0),
         channels: u16at(2),
