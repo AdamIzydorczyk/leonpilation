@@ -207,9 +207,9 @@ struct SpriteInstance {
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct LensUniform {
     src: [f32; 4],
-    mask_pos: [f32; 2],
-    mask_size: [f32; 2],
-    tex_size: [f32; 2],
+    mask_left_top: [f32; 2],
+    mask_width_height: [f32; 2],
+    texture_size: [f32; 2],
     strength: f32,
     band: f32,
     _pad: [f32; 4],
@@ -231,7 +231,7 @@ fn picture_map(out: &Output<'_>, rect: Option<&DrawRect>) -> (f32, f32, f32, f32
 /// rectangle in its pixels, seen through `camera`. Signed widths are
 /// kept — the shape of a mirrored figure mirrors with it, because the
 /// mask uv runs backwards along with the rectangle it maps into.
-fn lens_rect_px(camera: &Camera, picture: (f32, f32, f32, f32), dst: [f32; 4]) -> ([f32; 2], [f32; 2]) {
+fn lens_rect_pixels(camera: &Camera, picture: (f32, f32, f32, f32), dst: [f32; 4]) -> ([f32; 2], [f32; 2]) {
     let (origin_left, origin_top, picture_width, picture_height) = picture;
     let (scale_across, scale_down) = (picture_width / camera.view_width, picture_height / camera.view_height);
     (
@@ -792,16 +792,21 @@ impl Renderer {
         clear: wgpu::Color,
     ) {
         let picture = picture_map(out, rect);
-        let (mask_pos, mask_size) = lens_rect_px(camera, picture, lens.mask.dst);
+        let (mask_left_top, mask_width_height) = lens_rect_pixels(camera, picture, lens.mask.dst);
         let entry = &self.textures[lens.mask.tex.0 as usize];
-        let [sx, sy, sw, sh] = lens.mask.src;
+        let [source_left, source_top, source_width, source_height] = lens.mask.src;
         // The knobs are world px; the picture speaks its own px.
         let zoom = picture.2 / camera.view_width;
         let uniform = LensUniform {
-            src: [sx as f32, sy as f32, (sx + sw) as f32, (sy + sh) as f32],
-            mask_pos,
-            mask_size,
-            tex_size: [entry.width as f32, entry.height as f32],
+            src: [
+                source_left as f32,
+                source_top as f32,
+                (source_left + source_width) as f32,
+                (source_top + source_height) as f32,
+            ],
+            mask_left_top,
+            mask_width_height,
+            texture_size: [entry.width as f32, entry.height as f32],
             strength: lens.strength * zoom,
             band: lens.band * zoom,
             _pad: [0.0; 4],
@@ -1015,9 +1020,10 @@ mod tests {
         // A camera for the PICTURE, exactly as the game builds one:
         // the view is the rectangle's shape, so a sprite covering the
         // view must fill the rectangle and stop dead at its edges.
-        let (vw, vh) = (rect.width as f32, rect.height as f32);
-        let camera = Camera::new(0.0, 0.0, vw, vh);
-        let fill = Sprite { tex, src: [0, 0, 1, 1], dst: [0.0, 0.0, vw, vh], mode: SpriteMode::Normal };
+        let (view_width, view_height) = (rect.width as f32, rect.height as f32);
+        let camera = Camera::new(0.0, 0.0, view_width, view_height);
+        let fill =
+            Sprite { tex, src: [0, 0, 1, 1], dst: [0.0, 0.0, view_width, view_height], mode: SpriteMode::Normal };
         renderer.draw_to_view_at(&target.view, target.texture.format(), &camera, &[fill], Some(&rect), CLEAR_OFFSCREEN);
 
         let rgba = renderer.read_rgba(&target).unwrap();
@@ -1072,9 +1078,10 @@ mod tests {
     #[test]
     fn the_lens_rect_follows_the_camera_and_the_mirror() {
         let camera = Camera::new(100.0, 50.0, 640.0, 360.0);
-        let (pos, size) = lens_rect_px(&camera, (0.0, 0.0, 1280.0, 720.0), [120.0, 60.0, -30.0, 50.0]);
-        assert_eq!(pos, [40.0, 20.0], "world (120,60) is target (40,20) at 2×");
-        assert_eq!(size, [-60.0, 100.0], "the mirror is kept");
+        let (figure_place, figure_size) =
+            lens_rect_pixels(&camera, (0.0, 0.0, 1280.0, 720.0), [120.0, 60.0, -30.0, 50.0]);
+        assert_eq!(figure_place, [40.0, 20.0], "world (120,60) is target (40,20) at 2×");
+        assert_eq!(figure_size, [-60.0, 100.0], "the mirror is kept");
     }
 
     /// A letterboxed window moves the lens with the PICTURE, not with
@@ -1086,11 +1093,17 @@ mod tests {
         let camera = Camera::new(100.0, 50.0, 800.0, 450.0);
         let fit = aspect_fit(1920, 1200, 16, 9);
         assert_eq!((fit.left, fit.top, fit.width, fit.height), (0, 60, 1920, 1080));
-        let (pos, size) = lens_rect_px(&camera, picture_map_of(&fit), [500.0, 300.0, 40.0, 60.0]);
+        let (figure_place, figure_size) = lens_rect_pixels(&camera, picture_map_of(&fit), [500.0, 300.0, 40.0, 60.0]);
         // (500-100)/800 of the picture's width, inside the rect.
         let near = |got: f32, want: f32| (got - want).abs() < 0.001;
-        assert!(near(pos[0], 960.0) && near(pos[1], 660.0), "the figure sits inside the bars: {pos:?}");
-        assert!(near(size[0], 96.0) && near(size[1], 144.0), "at the picture's scale (2.4×): {size:?}");
+        assert!(
+            near(figure_place[0], 960.0) && near(figure_place[1], 660.0),
+            "the figure sits inside the bars: {figure_place:?}"
+        );
+        assert!(
+            near(figure_size[0], 96.0) && near(figure_size[1], 144.0),
+            "at the picture's scale (2.4×): {figure_size:?}"
+        );
     }
 
     /// The lens' view of a rectangle, as `lens_pass` builds it from an

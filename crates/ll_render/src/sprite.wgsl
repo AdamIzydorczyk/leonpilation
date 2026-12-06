@@ -16,7 +16,7 @@ var sprite_sampler: sampler;
 
 struct VertexInput {
     @location(0) corner: vec2<f32>,
-    @location(1) pos: vec2<f32>,
+    @location(1) place: vec2<f32>,
     @location(2) size: vec2<f32>,
     @location(3) uv_min: vec2<f32>,
     @location(4) uv_max: vec2<f32>,
@@ -38,7 +38,7 @@ struct VertexOutput {
 @vertex
 fn vs_main(in: VertexInput) -> VertexOutput {
     var out: VertexOutput;
-    let world = in.pos + in.corner * in.size;
+    let world = in.place + in.corner * in.size;
     out.clip_pos = camera.view * vec4<f32>(world, 0.0, 1.0);
     out.uv = vec2<f32>(
         mix(in.uv_min.x, in.uv_max.x, in.corner.x),
@@ -56,13 +56,14 @@ fn vs_main(in: VertexInput) -> VertexOutput {
 /// edge there.
 fn neighbour_alpha(
     uv: vec2<f32>,
-    off: vec2<f32>,
-    lo: vec2<f32>,
-    hi: vec2<f32>,
+    shift: vec2<f32>,
+    near: vec2<f32>,
+    far: vec2<f32>,
 ) -> f32 {
-    let at = uv + off;
-    let inside = step(lo.x, at.x) * step(at.x, hi.x) * step(lo.y, at.y) * step(at.y, hi.y);
-    return inside * textureSample(sprite_tex, sprite_sampler, clamp(at, lo, hi)).a;
+    let asked = uv + shift;
+    let inside =
+        step(near.x, asked.x) * step(asked.x, far.x) * step(near.y, asked.y) * step(asked.y, far.y);
+    return inside * textureSample(sprite_tex, sprite_sampler, clamp(asked, near, far)).a;
 }
 
 @fragment
@@ -73,13 +74,14 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     // colours. Written branch-free — textureSample wants uniform control
     // flow — and a normal sprite multiplies its alpha by exactly 1.0, so
     // nothing else in the game changes at all.
-    let t = vec2<f32>(1.0) / vec2<f32>(textureDimensions(sprite_tex));
-    let l = neighbour_alpha(in.uv, vec2<f32>(-t.x, 0.0), in.src_min, in.src_max);
-    let r = neighbour_alpha(in.uv, vec2<f32>(t.x, 0.0), in.src_min, in.src_max);
-    let u = neighbour_alpha(in.uv, vec2<f32>(0.0, -t.y), in.src_min, in.src_max);
-    let d = neighbour_alpha(in.uv, vec2<f32>(0.0, t.y), in.src_min, in.src_max);
+    let texel = vec2<f32>(1.0) / vec2<f32>(textureDimensions(sprite_tex));
+    let edge_left = neighbour_alpha(in.uv, vec2<f32>(-texel.x, 0.0), in.src_min, in.src_max);
+    let edge_right = neighbour_alpha(in.uv, vec2<f32>(texel.x, 0.0), in.src_min, in.src_max);
+    let edge_up = neighbour_alpha(in.uv, vec2<f32>(0.0, -texel.y), in.src_min, in.src_max);
+    let edge_down = neighbour_alpha(in.uv, vec2<f32>(0.0, texel.y), in.src_min, in.src_max);
     let solid = step(0.5, col.a);
-    let ringed = solid * step(0.5, l) * step(0.5, r) * step(0.5, u) * step(0.5, d);
+    let ringed =
+        solid * step(0.5, edge_left) * step(0.5, edge_right) * step(0.5, edge_up) * step(0.5, edge_down);
     let keep = mix(1.0, solid * (1.0 - ringed), step(0.5, in.attrs.x));
     return vec4<f32>(col.rgb, col.a * keep);
 }
