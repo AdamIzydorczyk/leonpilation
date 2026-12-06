@@ -497,6 +497,13 @@ pub(crate) struct FightState<'a> {
     /// The level's `sufity=` lines as `(left, right, top)` — the ride's
     /// roof is the level's own (RAN.01 census answer 5).
     pub(crate) roof: &'a [(f32, f32, f32)],
+    /// Whether this level's own records state an ending — read at load
+    /// with the level's other leaving records
+    /// (`level_build::states_its_own_end`).
+    /// The far face of the world answers only behind a `false`: the order
+    /// a level's end is asked in is its states, then its regions, then
+    /// its edge (the RAN.01 census answer 7, docs/roadmap/v0.3-0.9.md).
+    pub(crate) states_its_own_end: bool,
 }
 
 // The lion's authored attack states, branch for branch, at the row
@@ -1049,6 +1056,7 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
     let departure_ticks = state.departure_ticks;
     let hidden = &mut *state.hidden;
     let level_change_asked = &mut *state.level_change_asked;
+    let states_its_own_end = state.states_its_own_end;
     let objects = &level.manifest.objects;
     // The level's ending. An animal whose own death state is a hold is
     // never taken out (see `Creature::death_holds`: its `A_DEAD` waits
@@ -1075,8 +1083,8 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
     // and the player is meant to see it drop out of the picture rather
     // than have it blink out in mid-air (`Creature::dying_finished`,
     // `Creature::left_the_level`).
-    let wh = world_size(level).1;
-    for creature in creatures.iter().filter(|creature| creature.left_the_level(wh)) {
+    let (world_width, world_height) = world_size(level);
+    for creature in creatures.iter().filter(|creature| creature.left_the_level(world_height)) {
         log::info!(
             "the {} is out of the level at ({:.0},{:.0}): the map's bottom edge took it",
             kind_of(objects, creature.src_index),
@@ -1094,7 +1102,7 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
     }
     let gone: Vec<usize> = creatures
         .iter()
-        .filter(|creature| creature.dying_finished() || creature.left_the_level(wh))
+        .filter(|creature| creature.dying_finished() || creature.left_the_level(world_height))
         .map(|creature| creature.src_index)
         .collect();
     // The other ending, said by the animal's own record: a death whose
@@ -1110,7 +1118,7 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
     // walk answer this as they answer a departure: one ending state, two
     // ways a level can say it has one.
     if let Some(creature) = creatures.iter().find(|creature| {
-        creature.death_asks_level_change() && (creature.dying_finished() || creature.left_the_level(wh))
+        creature.death_asks_level_change() && (creature.dying_finished() || creature.left_the_level(world_height))
     }) {
         if !*level_change_asked {
             log::info!(
@@ -1120,10 +1128,44 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
         }
         *level_change_asked = true;
     }
+    // The last door in the order an end is asked in — the level's edge.
+    // The clause and the whole reason it answers only here are in
+    // `answer_the_levels_edge`.
+    answer_the_levels_edge(lion, world_width, states_its_own_end, level_change_asked);
     if !gone.is_empty() {
-        creatures.retain(|creature| !creature.dying_finished() && !creature.left_the_level(wh));
+        creatures.retain(|creature| !creature.dying_finished() && !creature.left_the_level(world_height));
         hidden.extend(gone);
     }
+}
+
+/// The last door in the order an end is asked in: a level's end is what
+/// its STATES, then its REGIONS, then its EDGE write (docs/roadmap/
+/// v0.3-0.9.md, the RAN.01 census answer 7, which states this law with
+/// its why). RAN.01 states neither kind of ending — no `A_CHANGE_LEVEL`
+/// in its state table, no `A_ODLOT`, no `AC_XCHG_LEVEL` in any
+/// placement, and `regions: []`, measured state by state on 2026-12-06 —
+/// but it DOES state where its world ends: `ran.blk`'s last face at
+/// x=28880 and its own rectangle, which the cook carries as the bundle's
+/// `world_size`. So reaching that face IS this level's word that it is
+/// over: the same door the animal's word raises, no new state, no
+/// per-level branch, and the level's own `level_end` film asked by the
+/// flow that already runs. `states_its_own_end` was read at load from
+/// those records, which is what keeps ZARIA.01 and ZARIA.02 ending
+/// exactly as their acceptance pinned them; and a lion already carried
+/// off by an ending state is not asked to end his level a second time.
+fn answer_the_levels_edge(lion: &Lion, world_width: f32, states_its_own_end: bool, level_change_asked: &mut bool) {
+    if *level_change_asked || states_its_own_end || lion.departing() || lion.departed() {
+        return;
+    }
+    if !lion.reached_the_levels_far_face(world_width) {
+        return;
+    }
+    log::info!(
+        "the lion stands at the level's far face at ({:.0},{:.0}): its own edge ends it",
+        lion.centre,
+        lion.foot_line
+    );
+    *level_change_asked = true;
 }
 
 /// What an animal's blow does when its reach covers him: it lands, or
@@ -1858,5 +1900,101 @@ mod tests {
             "120 steps of walking at a bird never carried him through it: he stopped at {}",
             walking.centre
         );
+    }
+    /// The bundle, held for a physics question with no picture in it:
+    /// the manifest and empty texture maps. The ending pass reads the
+    /// records — `world_size` and nothing else — so the test can ask it
+    /// with no renderer and no window.
+    fn records_only(slug: &str) -> LevelAssets {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked").join(slug);
+        let text = std::fs::read_to_string(dir.join("manifest.ron"))
+            .unwrap_or_else(|_| panic!("cooked {slug} manifest (test needs it)"));
+        let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        LevelAssets {
+            manifest,
+            layers: Default::default(),
+            sheets: Default::default(),
+            screens_art: Default::default(),
+            unclaimed: Default::default(),
+            rope_pictures: Default::default(),
+            plant_pictures: Default::default(),
+            plant_throws: Default::default(),
+        }
+    }
+
+    /// Stand a lion at `across` in that level and ask the ending pass —
+    /// with no animal, no balloon and no ending state anywhere near him,
+    /// which is exactly the question: does the level end at its face?
+    /// Answers with the door and the width the level's own records state.
+    fn asked_at_the_face(level: &LevelAssets, across: f32) -> (bool, f32) {
+        let mut lion = Lion::new(across, 298.0, Tunables::default());
+        let mut asked = false;
+        let mut creatures: Vec<Creature> = Vec::new();
+        let mut balloons = Vec::new();
+        let mut surprises = Vec::new();
+        let mut draw = Draw::new(None, Some(0));
+        let mut powers = Powers::default();
+        let mut crowns = Vec::new();
+        let mut inventory = Inventory::default();
+        let mut object_anims = Vec::new();
+        let mut hidden = Vec::new();
+        let mut left_behind = Vec::new();
+        let mut crown_parts = 0;
+        let mut lives = 5;
+        let mut checkpoint = (0.0, 0.0);
+        let quiet = sound::Sound::default();
+        let mut state = FightState {
+            props: &Tunables::default(),
+            creatures: &mut creatures,
+            fight: None,
+            active: &mut None,
+            balloons: &mut balloons,
+            surprises: &mut surprises,
+            draw: &mut draw,
+            powers: &mut powers,
+            crowns: &mut crowns,
+            inventory: &mut inventory,
+            object_anims: &mut object_anims,
+            hidden: &mut hidden,
+            left_behind: &mut left_behind,
+            level_change_asked: &mut asked,
+            crown_parts: &mut crown_parts,
+            lives: &mut lives,
+            checkpoint: &mut checkpoint,
+            departure_ticks: 0,
+            death_ticks: 0,
+            sound: &quiet,
+            level,
+            ride: None,
+            mount: None,
+            roof: &[],
+            states_its_own_end: crate::level_build::states_its_own_end(&level.manifest),
+        };
+        answer_the_levels_endings(&mut lion, &mut state);
+        (asked, world_size(level).0)
+    }
+
+    /// The second half of the order, at the engine's own door: a level
+    /// that states NO end of its own is ended by the far face of its own
+    /// world (docs/roadmap/v0.3-0.9.md, the RAN.01 census answer 7). The
+    /// door is `answer_the_levels_endings` — the one place that asks
+    /// whether a level is over — asked with the real bundles and a lion
+    /// standing where `step_move` clamps a body that walked into the
+    /// level's last wall: flush at its face. Three answers: at RAN.01's
+    /// face the level IS ended; one pixel short of it nothing is; and at
+    /// ZARIA.01's face nothing is either — its records state an end, and
+    /// that end outranks its edge.
+    #[test]
+    fn the_far_face_ends_only_the_level_whose_records_state_no_end() {
+        let ran = records_only("ran-01");
+        let (flush_at_rans_face, ran_width) = asked_at_the_face(&ran, 28880.0 - lion::BODY_HALF);
+        assert_eq!(ran_width, 28880.0, "RAN.01's world ends where its own `blokady=` states it");
+        assert!(flush_at_rans_face, "standing flush at that face, the level's own edge ends it");
+        let (a_step_short, _) = asked_at_the_face(&ran, 28880.0 - lion::BODY_HALF - 1.0);
+        assert!(!a_step_short, "one pixel short of the face is not at it, and nothing is ended");
+        let zaria = records_only("zaria-01");
+        let (at_zarias_face, zaria_width) = asked_at_the_face(&zaria, 2240.0 - lion::BODY_HALF);
+        assert_eq!(zaria_width, 2240.0, "ZARIA.01's world ends where its own records state it");
+        assert!(!at_zarias_face, "ZARIA.01 states its end in its lion's `A_ODLOT` rows, so its edge ends nothing");
     }
 }

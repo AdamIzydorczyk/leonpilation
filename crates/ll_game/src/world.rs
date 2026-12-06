@@ -336,6 +336,18 @@ pub(crate) struct World {
     /// lion (`lib::Game::sync_run_state`): one ending state, two ways
     /// the level can say it has one.
     pub(crate) level_change_asked: bool,
+    /// Whether this level's own records state an ending — the lion's
+    /// departure rows (`A_ODLOT`, `seq=end`) or a placed object whose
+    /// state writes the level's word to change the level
+    /// (`level_build::states_its_own_end`, read with the level's other
+    /// leaving records). Read once at load, because
+    /// the order an end is asked in puts the records first: a level's
+    /// states, then its regions, then its edge (the RAN.01 census
+    /// answer 7, 2026-12-06). Only behind a `false` does the far face
+    /// of the world answer at all — which is why ZARIA.01 and ZARIA.02
+    /// end exactly as their acceptance pinned and RAN.01, which writes
+    /// neither, ends at its own face.
+    pub(crate) states_its_own_end: bool,
     /// The crown pieces this run has recovered, counted by the levels'
     /// own word: a `GEN AC_SHOW_CROWN` written on the rows of a dying
     /// animal asks for one (`Creature::words_of_the_running_state`;
@@ -469,6 +481,7 @@ impl World {
             hidden_objects: Vec::new(),
             left_behind: Vec::new(),
             level_change_asked: false,
+            states_its_own_end: false,
             crown_parts: 0,
             berlo: 0,
             tunables: Tunables::default(),

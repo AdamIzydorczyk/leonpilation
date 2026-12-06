@@ -1755,6 +1755,17 @@ impl Lion {
         self.departed
     }
 
+    /// Whether his body band reaches the far face of the world the
+    /// level itself states — `blokady=`'s last face and the level's own
+    /// rectangle, which the cook carries as the bundle's `world_size`
+    /// (docs/roadmap/v0.3-0.9.md, the RAN.01 census answer 7).
+    /// `step_move` clamps the band to exactly this face — the world's
+    /// own, or a wall standing on it — so reaching it is one
+    /// comparison, never a margin this engine invents.
+    pub(crate) fn reached_the_levels_far_face(&self, world_width: f32) -> bool {
+        self.centre + BODY_HALF >= world_width
+    }
+
     // ---- the Walkman ---------------------------------------------------
     //
     // His script has a standing state (`A_DRAP`, `seq=idle`) and it says

@@ -10,6 +10,38 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — an end, in the order the records write it (RAN.01 answer 7)
+
+RAN.01 names no ending: no `A_CHANGE_LEVEL`, no `A_ODLOT`, no
+`AC_XCHG_LEVEL` on any placement, and `regions: []` — measured state by
+state. What it DOES name is where its world ends: `ran.blk`'s last face
+at x=28880, its ground to x=28799, the rectangle carried as the
+bundle's `world_size` since Step 1. DECIDED (the census answer, and the
+law now in gameplay-mechanics §The end of the level): **a level's end is
+what its states, then its regions, then its edge write** — one order, not
+a per-level branch. So the ending pass gained one last door,
+`combat::answer_the_levels_edge`, and it answers only behind a
+`states_its_own_end` of `false` — a bool read once at load by
+`level_build::states_its_own_end`, which looks for exactly the two
+shapes a record states an end in: the lion's departure rows
+(`A_ODLOT`/`seq=end`) and a placement whose state writes
+`AC_XCHG_LEVEL`. Reaching the face is then one comparison, because
+`step_move` already clamps the body band to exactly that face; the door
+it raises is the one ZARIA.02's crocodile raises, and the flow's
+`level_end` film — `ran` in that bundle — plays through the chain that
+already runs. `flow.rs` is untouched. Measured, bounded and silent:
+`--no-creatures --assets assets_cooked/ran-01 --spawn 28500,298 --steps
+900 --script w5` prints "the lion stands at the level's far face at
+(28848,810): its own edge ends it" and then "the level's end has played"
+— the edge answers BEFORE the pit can take a life. Pinned three ways:
+`level_build::tests::which_levels_state_an_end_of_their_own_is_what_their_records_write`
+(ZARIA.01 yes, ZARIA.02 yes, RAN.01 no — and its last wall face IS its
+world width) and
+`combat::tests::the_far_face_ends_only_the_level_whose_records_state_no_end`
+(flush at RAN.01's face ends it, one pixel short ends nothing, and
+ZARIA.01's face ends nothing either). ZARIA.01 and ZARIA.02 unchanged,
+goldens and both accept recipes byte-identical through it.
+
 ## 2026-12-06 — the ride runs: his states, their numbers, his balloon
 
 The other half of RAN.01 answer 5 — the chain read at load is one

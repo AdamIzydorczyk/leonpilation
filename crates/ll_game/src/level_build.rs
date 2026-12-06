@@ -60,6 +60,28 @@ pub(crate) enum Owner {
     Plain,
 }
 
+/// Whether this level's own records state an ending. The order an end
+/// is asked in is stated once, in the RAN.01 census answer 7
+/// (docs/roadmap/v0.3-0.9.md): a level's end is what its STATES, then
+/// its REGIONS, then its EDGE write — so before the far face can answer,
+/// the engine asks whether the records asked first. They do in two
+/// shapes, both read off the records, never off a level name: the
+/// lion's departure state (`A_ODLOT`, `seq=end` — ZARIA.01 carries it),
+/// and a placed object whose state writes the level's own word to
+/// change the level (`GEN AC_XCHG_LEVEL` — ZARIA.02's crocodile
+/// carries it). Measured over the bundles as accepted, dated
+/// 2026-12-06: RAN.01 carries neither, and its `regions:` list is
+/// empty, which is exactly the level the far face answers for. Read
+/// once per load: a physics tick has no business re-deriving a fact
+/// about the records.
+pub(crate) fn states_its_own_end(manifest: &Manifest) -> bool {
+    find_timeline(&manifest.animations, "A_ODLOT", "end").is_some()
+        || manifest
+            .objects
+            .iter()
+            .any(|object| object.anims.iter().any(|anim| anim.signals.iter().any(|(_, word)| word == "AC_XCHG_LEVEL")))
+}
+
 /// The air the level authored for itself: the span its `sufity=`
 /// ceiling records cover — the left edge of the leftmost span to the
 /// right edge of the rightmost one. A level that wrote no ceiling
@@ -602,6 +624,46 @@ mod tests {
         let mut bare = branch;
         bare.collision = Vec::new();
         assert!(branch_lines(std::slice::from_ref(&bare)).is_empty(), "no line, no ground");
+    }
+
+    /// THE ORDER AN END IS ASKED IN, read off the records: a level's end
+    /// is what its STATES, then its REGIONS, then its EDGE write
+    /// (docs/roadmap/v0.3-0.9.md, the RAN.01 census answer 7). This is
+    /// the first half of that sentence — the states' half — measured over
+    /// the bundles as they are accepted, dated 2026-12-06. ZARIA.01 ends
+    /// through its lion's `A_ODLOT` (`seq=end`, the vulture taking him);
+    /// ZARIA.02 through the word its crocodile's death rows write, `GEN
+    /// AC_XCHG_LEVEL`. RAN.01 writes NEITHER — no ending state, no
+    /// `AC_XCHG_LEVEL` in any placement — and names no region, which is
+    /// exactly the level its own far face answers for. Nothing here names
+    /// a level: the answer comes from the records.
+    #[test]
+    fn which_levels_state_an_end_of_their_own_is_what_their_records_write() {
+        assert!(states_its_own_end(&zaria()), "ZARIA.01 states its end through its lion's departure rows");
+        let zaria_02 = {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
+            let text =
+                std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
+            ron::from_str::<Manifest>(&text).expect("parse manifest.ron")
+        };
+        assert!(states_its_own_end(&zaria_02), "ZARIA.02 states its end through its crocodile's death rows");
+
+        let ran = {
+            let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/ran-01");
+            let text =
+                std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked RAN.01 manifest (test needs it)");
+            ron::from_str::<Manifest>(&text).expect("parse manifest.ron")
+        };
+        assert!(
+            !states_its_own_end(&ran),
+            "RAN.01 states no end at all: no ending state and no word to change the level"
+        );
+        assert!(ran.regions.is_empty(), "…and no region asks one either, so its edge is what ends it");
+        assert_eq!(
+            ran.walls.iter().map(|blockade| blockade.left).max(),
+            Some(ran.level.world_size.width as i32),
+            "and the face the level ends at IS its world's width — the edge and the wall are one record"
+        );
     }
 
     #[test]

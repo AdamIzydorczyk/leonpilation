@@ -1048,6 +1048,7 @@ impl Game {
                 ride: self.world.balloon_ride.as_ref(),
                 mount: self.world.balloon_mount,
                 roof: &self.world.balloon_roof,
+                states_its_own_end: self.world.states_its_own_end,
             },
         );
         // A balloon he stepped into is drawn by HIS art now: the still

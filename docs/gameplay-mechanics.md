@@ -732,6 +732,16 @@ answers a departing lion — end film asked, then the chain — with no `A_ODLOT
 window at the word — that is the accept route's end line, `scripts/recipes/zaria-02.sh`. The vulture half of this section is untouched: ZARIA.01 still ends by its `K_NEVER` hold and its `seq=end`
 flight, and the two ways are just that — two ways, each read from the records that name them.
 
+THE ORDER IS ONE SENTENCE: A LEVEL'S END IS WHAT ITS STATES, THEN ITS REGIONS, THEN ITS EDGE WRITE (2026-12-06, RAN.01). RAN.01 names no ending state and no `AC_XCHG_LEVEL` anywhere in its block, and
+its `regions:` list is empty (measured state by state; `level_build::states_its_own_end` reads exactly those two shapes, and `which_levels_state_an_end_of_their_own_is_what_their_records_write` holds the
+answer over the shipped bundles). What its records DO state is where its world ends: `ran.blk`'s last face at x=28880 and the level's own rectangle, which the cook carries as the bundle's `world_size` (the
+extent became its geometry the same day, Step 1). So reaching that face — the body band meets the width the level itself states, and `step_move` clamps a walking lion to exactly that face — IS this
+level's word that it is over. It raises the SAME door the animal's word raises (`World::level_change_asked`), asks the level's own `level_end` film (`films: [(name: "ran", role: "level_end")]`, the role
+ZARIA.01's `zaria1.is` carries), and adds no new state and no per-level branch: `answer_the_levels_endings` stays the one place that asks whether a level is over, and its edge clause answers only behind a
+`states_its_own_end` of `false`, read once at load. That gate is what keeps the accepted levels ending as their acceptance pinned them; `the_far_face_ends_only_the_level_whose_records_state_no_end` asks the
+three answers on the real bundles — RAN.01's face ends it, one pixel short of that face ends nothing, and ZARIA.01's face ends nothing either, because its lion's `A_ODLOT` rows state its end. The order is
+not decoration: where a level names an end, its edge never gets to answer twice.
+
 ## The climb — pace measured off the art, and the palms it is not
 
 A PARKED ladder or rope (its `K_NEVER` gate) offers its extended art box as a `ClimbZone` — the same ±18 px offer window as the trigger slack. WHO MAY ASK A STOWED LADDER IS THE SAME TEST AS A ROPE:

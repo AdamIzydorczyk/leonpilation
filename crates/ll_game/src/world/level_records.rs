@@ -29,7 +29,8 @@ use crate::items::{self};
 use crate::kind_of;
 use crate::level_build::{
     actors, branch_ground, level_falls, level_gadgets, level_walls, level_water, object_animator, ownership,
-    palm_platforms, split_in_the_water, the_air_the_level_authors, the_mount_he_owns, throw_state_ticks,
+    palm_platforms, split_in_the_water, states_its_own_end, the_air_the_level_authors, the_mount_he_owns,
+    throw_state_ticks,
 };
 use crate::lion::{PHYS_DT, load_balloon_ride};
 use crate::mechanics::{Boulder, Supply};
@@ -291,8 +292,10 @@ pub(super) fn read_the_levels_props(world: &mut World, args: &Args, level: &Leve
     world.checkpoint = spawn_point(args, level);
 }
 
-/// The water the level placed and the endings its lion's script writes:
-/// the dive and its exit, the departure and the cut of a lost life.
+/// The water the level placed and the endings its records write: the
+/// dive and its exit, the departure and the cut of a lost life, and
+/// whether the level states an ending at all — the question the
+/// level's own edge answers only behind a `false`.
 pub(super) fn read_the_lions_water_and_leaving(world: &mut World, level: &LevelAssets) {
     // The water, from the level's own records: the `DRECT` it places
     // over its pool, the two lion states that run there, and what the
@@ -302,6 +305,13 @@ pub(super) fn read_the_lions_water_and_leaving(world: &mut World, level: &LevelA
     // The ending: the lion's own departure state, at the same ÷4 row
     // clock its art plays at, so the two of them leave together.
     world.departure_timeline = find_timeline(&level.manifest.animations, "A_ODLOT", "end").cloned();
+    // …and whether the level states an ending AT ALL, which is the first
+    // half of the order an end is asked in: its states, then its
+    // regions, then its edge (docs/roadmap/v0.3-0.9.md, the RAN.01
+    // census answer 7, 2026-12-06). Read once here, because it is a fact
+    // about the records; only a level that writes NEITHER is ended by
+    // the far face of its own world (`combat::answer_the_levels_edge`).
+    world.states_its_own_end = states_its_own_end(&level.manifest);
     world.departure_ticks =
         world.departure_timeline.as_ref().map_or(0, |tl| rows::state_ticks(tl, rows::TIME_FEED_SCALE));
     world.departure_seconds = world.departure_ticks as f32 * PHYS_DT;
