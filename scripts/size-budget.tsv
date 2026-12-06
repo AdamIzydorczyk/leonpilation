@@ -66,7 +66,7 @@ crates/ll_game/src/gadgets/tests.rs	3069	86	11
 crates/ll_game/src/harness.rs	354	140	29
 crates/ll_game/src/inputs.rs	355	69	23
 crates/ll_game/src/items.rs	832	45	9
-crates/ll_game/src/keymap.rs	586	65	59
+crates/ll_game/src/keymap.rs	587	65	59
 crates/ll_game/src/level_build.rs	587	35	9
 crates/ll_game/src/level_screens.rs	1755	51	16
 crates/ll_game/src/levels.rs	506	46	9

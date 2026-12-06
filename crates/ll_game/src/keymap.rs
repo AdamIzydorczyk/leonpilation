@@ -253,7 +253,7 @@ impl KeyMap {
     /// window decides what the intent does.
     #[must_use]
     pub fn pad_action(pad: Pad) -> Option<KeyAction> {
-        PAD_BINDINGS.iter().find(|(p, _)| *p == pad).map(|(_, a)| *a)
+        PAD_BINDINGS.iter().find(|(bound_pad, _)| *bound_pad == pad).map(|(_, action)| *action)
     }
 
     /// Replace the keys of the actions named in `overrides` WHOLE:
@@ -305,9 +305,10 @@ pub fn parse_binding_map(entries: &BTreeMap<String, Vec<String>>) -> Result<BTre
             return Err(format!("{} has no keys listed", action.config_name()));
         }
         let mut parsed = Vec::with_capacity(keys.len());
-        for k in keys {
-            parsed
-                .push(parse_key_name(k).ok_or_else(|| format!("unknown key name '{k}' for {}", action.config_name()))?);
+        for key in keys {
+            parsed.push(
+                parse_key_name(key).ok_or_else(|| format!("unknown key name '{key}' for {}", action.config_name()))?,
+            );
         }
         out.insert(action, parsed);
     }
@@ -317,7 +318,7 @@ pub fn parse_binding_map(entries: &BTreeMap<String, Vec<String>>) -> Result<BTre
 fn parse_action_name(name: &str) -> Option<KeyAction> {
     // The config names ARE `KeyAction::config_name` — matched through
     // the table, so a variant can never be added without a name.
-    ALL_ACTIONS.into_iter().find(|a| a.config_name() == name)
+    ALL_ACTIONS.into_iter().find(|action| action.config_name() == name)
 }
 
 /// Every action, for the config vocabulary and its tests.
@@ -351,9 +352,9 @@ fn key_name(code: KeyCode) -> String {
 /// `NumpadAdd`, `Tab`, `Escape`) — the names every key log line this
 /// engine prints already shows — matched case-insensitively.
 fn parse_key_name(name: &str) -> Option<KeyCode> {
-    let n = name.to_ascii_uppercase();
-    let n = n.as_str();
-    Some(match n {
+    let asked = name.to_ascii_uppercase();
+    let asked = asked.as_str();
+    Some(match asked {
         "KEYA" => KeyCode::KeyA,
         "KEYB" => KeyCode::KeyB,
         "KEYC" => KeyCode::KeyC,
@@ -536,7 +537,7 @@ mod tests {
     fn binding_map(entries: &[(&str, &[&str])]) -> BTreeMap<String, Vec<String>> {
         entries
             .iter()
-            .map(|(action, keys)| (action.to_string(), keys.iter().map(|k| k.to_string()).collect()))
+            .map(|(action, keys)| (action.to_string(), keys.iter().map(|key| key.to_string()).collect()))
             .collect()
     }
 
