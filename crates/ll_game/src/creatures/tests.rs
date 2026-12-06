@@ -1498,13 +1498,13 @@ fn a_struck_animal_stands_until_its_own_reaction_is_done() {
     let obj = worm();
     let mut animal = Creature::from_placed(0, &obj, FRAME, Tunables::default()).unwrap();
     let terrain = flat();
-    let (x0, y0) = (animal.centre, animal.foot_line);
-    let far = (x0 + 400.0, y0);
+    let (start_centre, start_line) = (animal.centre, animal.foot_line);
+    let far = (start_centre + 400.0, start_line);
     animal.hit_by_lion(1, 5.0, LionBlow::Blade);
     assert_eq!(animal.phase(), Phase::Hit);
     for _ in 0..30 {
         animal.step(PHYS_DT, &terrain, far, LionStance::Standing, 700.0);
-        assert_eq!(animal.centre, x0, "the animal holds through its `A_DOSTAL`");
+        assert_eq!(animal.centre, start_centre, "the animal holds through its `A_DOSTAL`");
     }
     assert_eq!(animal.phase(), Phase::Hit, "0.25 s of steps: still reeling");
     // 6 × 200 ms at the ÷4 row clock is 0.3 s: past that the animal
@@ -1513,7 +1513,7 @@ fn a_struck_animal_stands_until_its_own_reaction_is_done() {
         animal.step(PHYS_DT, &terrain, far, LionStance::Standing, 700.0);
     }
     assert_eq!(animal.phase(), Phase::Alive, "its rows are done: the worm walks again");
-    assert!(animal.centre < x0, "back on its patrol, x={}", animal.centre);
+    assert!(animal.centre < start_centre, "back on its patrol, x={}", animal.centre);
 }
 
 /// The body the lion is stopped by: the creature's own drawn frame,
@@ -1522,13 +1522,13 @@ fn a_struck_animal_stands_until_its_own_reaction_is_done() {
 #[test]
 fn an_animal_has_a_body_that_stands_on_its_foot_line() {
     let animal = Creature::from_placed(0, &worm(), FRAME, Tunables::default()).unwrap();
-    let (x1, y1, x2, y2) = animal.body_box();
-    assert_eq!(y2, animal.foot_line, "the box stands on the foot line");
-    assert!(y1 < y2, "and rises to the top of its art");
-    assert!(x1 < animal.centre && x2 > animal.centre, "and the foot is inside it");
-    assert!(x2 - x1 < FRAME.0 as f32, "narrower than the picture: legs are not shoulders");
-    let (a1, _b1, a2, b2) = animal.attack_box();
-    assert!(a1 < x1 && a2 > x2 && b2 > y2, "its blow reaches past its body");
+    let (left, top, right, bottom) = animal.body_box();
+    assert_eq!(bottom, animal.foot_line, "the box stands on the foot line");
+    assert!(top < bottom, "and rises to the top of its art");
+    assert!(left < animal.centre && right > animal.centre, "and the foot is inside it");
+    assert!(right - left < FRAME.0 as f32, "narrower than the picture: legs are not shoulders");
+    let (attack_left, _attack_top, attack_right, attack_bottom) = animal.attack_box();
+    assert!(attack_left < left && attack_right > right && attack_bottom > bottom, "its blow reaches past its body");
 }
 
 /// The level's last vulture (`SEP2`) does not die the way the others
@@ -1614,7 +1614,7 @@ fn zaria02() -> Manifest {
 fn zaria_02_places_twelve_animals_and_every_one_keeps_its_own_shape() {
     let manifest = zaria02();
     let counts = [("CROCODIL", 1), ("SEP", 1), ("LICHA", 2), ("SNAKE", 2), ("PAJAK", 1), ("PARROT", 4), ("NOSOROG", 1)];
-    let total: usize = counts.iter().map(|(_, n)| n).sum();
+    let total: usize = counts.iter().map(|(_, want)| want).sum();
     assert_eq!(total, 12, "the census names twelve");
     let world_height = manifest.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
@@ -2305,7 +2305,7 @@ fn what_stands_on_the_level_is_a_body_and_what_swims_through_him_is_not() {
     }
     for object in manifest.objects.iter().filter(|object| creatures::is_swimmer(object)) {
         let (frame_index, swimmer) =
-            manifest.objects.iter().enumerate().find(|(_, p)| p.kind == object.kind).expect("placed");
+            manifest.objects.iter().enumerate().find(|(_, placed)| placed.kind == object.kind).expect("placed");
         let run = swimmer.anims.iter().position(|anim| anim.state == "A_RUN").expect("the fish swims");
         let sheet =
             manifest.sheets.iter().find(|sheet| sheet.name == swimmer.anims[run].sheet).expect("its art is baked");
@@ -2422,7 +2422,7 @@ fn the_two_rhinos_of_the_two_levels_are_driven_by_one_law() {
         raw(&first),
         raw(&second)
     );
-    let (anim, b) = (built_animal(&first, "NOSOROG"), built_animal(&second, "NOSOROG"));
+    let (first_rhino, second_rhino) = (built_animal(&first, "NOSOROG"), built_animal(&second, "NOSOROG"));
     let strike = |manifest: &Manifest| {
         let object =
             manifest.objects.iter().find(|object| object.kind == "NOSOROG").expect("the level places its rhinoceros");
@@ -2431,15 +2431,23 @@ fn the_two_rhinos_of_the_two_levels_are_driven_by_one_law() {
                 [object.anims.iter().position(|anim| anim.state == "A_ATAK").expect("the rhino has its attack state")],
         )
     };
-    assert_eq!(anim.scope, b.scope, "one rhino notices as far as the other: {:?} vs {:?}", anim.scope, b.scope);
-    assert_eq!((anim.cap, anim.accel), (b.cap, b.accel), "and moves by the same numbers its record gave it");
-    assert_eq!(anim.attack_len, b.attack_len, "and its gesture is as long as the other's");
+    assert_eq!(
+        first_rhino.scope, second_rhino.scope,
+        "one rhino notices as far as the other: {:?} vs {:?}",
+        first_rhino.scope, second_rhino.scope
+    );
+    assert_eq!(
+        (first_rhino.cap, first_rhino.accel),
+        (second_rhino.cap, second_rhino.accel),
+        "and moves by the same numbers its record gave it"
+    );
+    assert_eq!(first_rhino.attack_len, second_rhino.attack_len, "and its gesture is as long as the other's");
     assert_eq!(strike(&first), strike(&second), "armed on the same part of the same rows");
     // The moment of the ask, at the same body-to-body geometry on both
     // levels — the point of the report. Both see a lion a hundred px to
     // the side and a hundred px above (the strip's edge, a ledge), and
     // neither sees one past the box.
-    for (manifest, animal) in [(&first, &anim), (&second, &b)] {
+    for (manifest, animal) in [(&first, &first_rhino), (&second, &second_rhino)] {
         let terrain = Terrain::from_polylines(&manifest.ground.polylines, manifest.level.world_size.height as f32);
         for (dx, dy, want) in [(100.0, 0.0, true), (100.0, 100.0, true), (-100.0, -100.0, true), (200.0, 0.0, false)] {
             let at = (animal.centre + dx, animal.foot_line + dy);
