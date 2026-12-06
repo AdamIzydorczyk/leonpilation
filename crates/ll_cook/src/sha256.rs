@@ -7,7 +7,8 @@
 
 /// The 32-byte digest of `data`.
 pub fn digest(data: &[u8]) -> [u8; 32] {
-    const K: [u32; 64] = [
+    // The round constants of FIPS 180-4, named by what they are.
+    const ROUND_CONSTANTS: [u32; 64] = [
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98,
         0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
         0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8,
@@ -17,7 +18,7 @@ pub fn digest(data: &[u8]) -> [u8; 32] {
         0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
         0xc67178f2,
     ];
-    let mut h: [u32; 8] =
+    let mut state: [u32; 8] =
         [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
 
     // Padding: the message, a 1 bit, zeros, then the 64-bit big-endian
@@ -25,68 +26,81 @@ pub fn digest(data: &[u8]) -> [u8; 32] {
     let bit_len = (data.len() as u64).wrapping_mul(8);
     let mut block = [0u8; 64];
     let full = data.len() / 64;
-    for i in 0..full {
-        block.copy_from_slice(&data[i * 64..i * 64 + 64]);
-        compress(&mut h, &block, &K);
+    for block_index in 0..full {
+        block.copy_from_slice(&data[block_index * 64..block_index * 64 + 64]);
+        compress(&mut state, &block, &ROUND_CONSTANTS);
     }
     let tail: &[u8] = &data[full * 64..];
     block[..tail.len()].copy_from_slice(tail);
     block[tail.len()..].fill(0);
     block[tail.len()] = 0x80;
     if tail.len() >= 56 {
-        compress(&mut h, &block, &K);
+        compress(&mut state, &block, &ROUND_CONSTANTS);
         block = [0u8; 64];
     }
     block[56..].copy_from_slice(&bit_len.to_be_bytes());
-    compress(&mut h, &block, &K);
+    compress(&mut state, &block, &ROUND_CONSTANTS);
 
     let mut out = [0u8; 32];
-    for (i, w) in h.iter().enumerate() {
-        out[i * 4..i * 4 + 4].copy_from_slice(&w.to_be_bytes());
+    for (index, word) in state.iter().enumerate() {
+        out[index * 4..index * 4 + 4].copy_from_slice(&word.to_be_bytes());
     }
     out
 }
 
 /// Lowercase hex, the form `docs/provenance.md` and `MANIFEST.ron` carry.
 pub fn hex(data: &[u8]) -> String {
-    digest(data).iter().map(|b| format!("{b:02x}")).collect()
+    digest(data).iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn compress(h: &mut [u32; 8], block: &[u8; 64], k: &[u32; 64]) {
-    let mut w = [0u32; 64];
-    for i in 0..16 {
-        w[i] = u32::from_be_bytes(block[i * 4..i * 4 + 4].try_into().unwrap());
+/// The compression of FIPS 180-4, in the spec's own shape: `schedule` is
+/// its W, `small_sigma_*` its σ0/σ1, `big_sigma_*` its Σ0/Σ1, `choice`
+/// and `majority` its Ch and Maj, `temp_*` its T1/T2, and the eight
+/// working words it names a…h are `word_0..word_7` in the state's order.
+fn compress(state: &mut [u32; 8], block: &[u8; 64], round_constants: &[u32; 64]) {
+    let mut schedule = [0u32; 64];
+    for index in 0..16 {
+        schedule[index] = u32::from_be_bytes(block[index * 4..index * 4 + 4].try_into().unwrap());
     }
-    for i in 16..64 {
-        let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-        let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-        w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+    for index in 16..64 {
+        let small_sigma_0 =
+            schedule[index - 15].rotate_right(7) ^ schedule[index - 15].rotate_right(18) ^ (schedule[index - 15] >> 3);
+        let small_sigma_1 =
+            schedule[index - 2].rotate_right(17) ^ schedule[index - 2].rotate_right(19) ^ (schedule[index - 2] >> 10);
+        schedule[index] = schedule[index - 16]
+            .wrapping_add(small_sigma_0)
+            .wrapping_add(schedule[index - 7])
+            .wrapping_add(small_sigma_1);
     }
-    let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = *h;
-    for i in 0..64 {
-        let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-        let ch = (e & f) ^ ((!e) & g);
-        let t1 = hh.wrapping_add(s1).wrapping_add(ch).wrapping_add(k[i]).wrapping_add(w[i]);
-        let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-        let maj = (a & b) ^ (a & c) ^ (b & c);
-        let t2 = s0.wrapping_add(maj);
-        hh = g;
-        g = f;
-        f = e;
-        e = d.wrapping_add(t1);
-        d = c;
-        c = b;
-        b = a;
-        a = t1.wrapping_add(t2);
+    let [mut word_0, mut word_1, mut word_2, mut word_3, mut word_4, mut word_5, mut word_6, mut word_7] = *state;
+    for round in 0..64 {
+        let big_sigma_1 = word_4.rotate_right(6) ^ word_4.rotate_right(11) ^ word_4.rotate_right(25);
+        let choice = (word_4 & word_5) ^ ((!word_4) & word_6);
+        let temp_1 = word_7
+            .wrapping_add(big_sigma_1)
+            .wrapping_add(choice)
+            .wrapping_add(round_constants[round])
+            .wrapping_add(schedule[round]);
+        let big_sigma_0 = word_0.rotate_right(2) ^ word_0.rotate_right(13) ^ word_0.rotate_right(22);
+        let majority = (word_0 & word_1) ^ (word_0 & word_2) ^ (word_1 & word_2);
+        let temp_2 = big_sigma_0.wrapping_add(majority);
+        word_7 = word_6;
+        word_6 = word_5;
+        word_5 = word_4;
+        word_4 = word_3.wrapping_add(temp_1);
+        word_3 = word_2;
+        word_2 = word_1;
+        word_1 = word_0;
+        word_0 = temp_1.wrapping_add(temp_2);
     }
-    h[0] = h[0].wrapping_add(a);
-    h[1] = h[1].wrapping_add(b);
-    h[2] = h[2].wrapping_add(c);
-    h[3] = h[3].wrapping_add(d);
-    h[4] = h[4].wrapping_add(e);
-    h[5] = h[5].wrapping_add(f);
-    h[6] = h[6].wrapping_add(g);
-    h[7] = h[7].wrapping_add(hh);
+    state[0] = state[0].wrapping_add(word_0);
+    state[1] = state[1].wrapping_add(word_1);
+    state[2] = state[2].wrapping_add(word_2);
+    state[3] = state[3].wrapping_add(word_3);
+    state[4] = state[4].wrapping_add(word_4);
+    state[5] = state[5].wrapping_add(word_5);
+    state[6] = state[6].wrapping_add(word_6);
+    state[7] = state[7].wrapping_add(word_7);
 }
 
 #[cfg(test)]
@@ -112,7 +126,7 @@ mod tests {
     /// pinned.
     #[test]
     fn the_padding_paths_match_at_every_block_boundary() {
-        let at = |n: usize| hex(&vec![b'a'; n]);
+        let at = |length: usize| hex(&vec![b'a'; length]);
         assert_eq!(at(55), "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318");
         assert_eq!(at(56), "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a");
         assert_eq!(at(57), "f13b2d724659eb3bf47f2dd6af1accc87b81f09f59f2b75e5c0bed6589dfe8c6");
@@ -120,8 +134,8 @@ mod tests {
         // Distinct at every length across both paths: a padding bug
         // cannot hide by making two lengths agree.
         let mut seen = std::collections::HashSet::new();
-        for n in [54usize, 55, 56, 57, 62, 63, 64, 65, 66, 119, 120, 127, 128, 129] {
-            assert!(seen.insert(at(n)), "digest collision at {n} bytes");
+        for length in [54usize, 55, 56, 57, 62, 63, 64, 65, 66, 119, 120, 127, 128, 129] {
+            assert!(seen.insert(at(length)), "digest collision at {length} bytes");
         }
     }
 }
