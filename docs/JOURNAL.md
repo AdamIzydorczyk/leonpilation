@@ -10,6 +10,34 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — a lion state carries the `F`/`T`/`G` its header commands
+
+The balloon ride arrives with the next entries, and the RAN.01 census
+answer 5 said of it in advance: no gait is invented — `A_UP_WUL F=0,1000
+T=11,90`, `A_LEFT_WUL F=1000,0`, `A_FLY_WUL T=90,90 G=0,0` are ordinary
+states with `F`/`T`/`G`, and the ride is the state pipeline. The lion's
+timelines did not carry those words: the bake kept rows, hand-offs,
+windows and commands, and the hero's physics stayed the engine's tuned
+numbers for every state it runs — a fair reading while every state it
+ran was one the engine had already tuned. DECIDED: the state's own
+`F`/`T`/`G` are carried into `StateTimeline::physics`, the same
+`ObjectPhysics` an object script writes, verbatim, for every lion state
+whose header writes them (`FORMAT_VERSION` 42 -> 43). Carried, not
+applied: no state this engine already runs changes one pixel, which the
+goldens prove; what reads them is the ride, dated with the entry that
+lands it.
+
+Pinned by `cook_e2e::the_lions_own_record_places_his_balloon` (the ride
+states' words verbatim) and `tests/schema.rs` (a physics literal in the
+round-trip guard). MEASURED, all thirteen + screens re-cooked: the
+manifests gain only the `format_version` line and `physics:` entries on
+lion-state timelines (37 on ZARIA.01, 26 of them the record's own zeros);
+no PNG changed; loads unchanged (RAN.01 190, ZARIA.01 7, ZARIA.02 12).
+Verified at the commit: `cargo test -p ll_cook -p ll_game` green;
+`LL_CD=$HOME/Projects/LL_RECOMPILE/LL_CD ./scripts/golden.sh check` —
+every anchor byte-identical; `./scripts/accept.sh check` green; clippy
+clean.
+
 ## 2026-12-06 — the lion's own record places his balloon
 
 `lew=`'s fourth field names a placement record and this repository had

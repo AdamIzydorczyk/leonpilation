@@ -137,7 +137,14 @@ use serde::{Deserialize, Serialize};
 /// is the balloon his chain walks to, and a backdrop's still balloon
 /// answers the same shape and is not his. An addition:
 /// `#[serde(default)]`, so only the marked placements carry the word.
-pub const FORMAT_VERSION: u32 = 42;
+/// 43: `physics` on a lion state timeline — the `F`/`T`/`G` the state's
+/// own header commands, carried like an object script's (the RAN.01
+/// census answer 5, 2026-12-06: the balloon ride runs by `A_UP_WUL
+/// F=0,1000 T=11,90` and `A_FLY_WUL T=90,90 G=0,0` — "no gait is
+/// invented, `A_*_WUL` are ordinary states with `F`/`T`/`G`"). The
+/// lion's states the engine already runs keep their tuned numbers;
+/// the word is carried, read by the ride.
+pub const FORMAT_VERSION: u32 = 43;
 
 /// How a level runs the engine's generic machines — the law a level authors
 /// about ITSELF (docs/archive/REFACTOR-PLAN.md P4). Until now these were engine
@@ -342,6 +349,15 @@ pub struct SpriteSheet {
 }
 
 /// Playback of one animation state: frames of a shared sheet with durations.
+/// The physics the state's OWN script commands — the same `F`/`T`/`G`
+/// words an object script writes — when the state writes them. The
+/// lion's physics stay this engine's tuned numbers for the states it
+/// already runs; the word is carried so the states it does not run yet
+/// are in the bundle when they arrive: RAN.01's balloon ride is steered
+/// by `A_UP_WUL F=0,1000 T=11,90` and `A_FLY_WUL T=90,90 G=0,0`, and
+/// the RAN.01 census answer 5 is explicit that no gait is invented —
+/// `A_*_WUL` are ordinary states with `F`/`T`/`G`. (`FORMAT_VERSION`
+/// 43; the RAN.01 census, 2026-12-06.)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StateTimeline {
     /// Legacy state name, e.g. "A_WALK" (engine maps inputs to these).
@@ -481,6 +497,15 @@ pub struct StateTimeline {
     /// which the game reads from the row list (`rows::row_clock_seconds`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time: Option<u32>,
+    /// The `F`/`T`/`G` this state's header commands, carried like an
+    /// object script's (`ObjectPhysics`: accel, cap, gravity — the same
+    /// words, the same order). The lion's states this engine already
+    /// runs keep their tuned numbers; this word is carried for the ones
+    /// it runs by their records — RAN.01's ride: `A_UP_WUL F=0,1000
+    /// T=11,90`, `A_FLY_WUL T=90,90 G=0,0` (the RAN.01 census answer
+    /// 5: no gait is invented). `FORMAT_VERSION` 43, 2026-12-06.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub physics: Option<ObjectPhysics>,
 }
 
 impl StateTimeline {

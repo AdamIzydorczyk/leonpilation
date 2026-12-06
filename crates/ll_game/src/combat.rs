@@ -1411,6 +1411,7 @@ mod tests {
             // The `time=` word is the box's own open-for; these fixtures are
             // about the body. (The schema fixture pins it below.)
             time: None,
+            physics: None,
         }
     }
     /// The same rows with the one hand-off their record writes when they

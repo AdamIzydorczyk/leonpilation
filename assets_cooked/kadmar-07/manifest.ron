@@ -1,5 +1,5 @@
 (
-    format_version: 42,
+    format_version: 43,
     level: (
         name: "KADMAR.07",
         world_size: (
@@ -30616,6 +30616,11 @@
             sound: Some((3, [
                 36,
             ])),
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (60.0, 15.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_BOR_END",
@@ -30632,6 +30637,11 @@
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
                 ("A_FALL_DOWN", Some("1"), "AC_ONAIR"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (60.0, 15.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_DEAD",
@@ -30738,6 +30748,11 @@
                 ("A_DEAD", Some("97"), "|K_ANY"),
             ],
             time: Some(220),
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (100.0, 100.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_DOSTAL",
@@ -30756,6 +30771,11 @@
             transitions: [
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (3.0, 1.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_DRAP",
@@ -30880,6 +30900,11 @@
                 ("A_DRAP", Some("x"), "!K_GEN3"),
                 ("A_DRAP", Some("7"), "K_GEN3,AC_SPOKUJ"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (60.0, 15.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_FALL_DOWN",
@@ -30899,6 +30924,11 @@
                 ("A_DRAP", Some("1"), "|K_GEN1,AC_BREAK_NEXT"),
                 ("A_FALL_DOWN", Some("3"), "!AC_ONAIR"),
             ],
+            physics: Some((
+                accel: (120.0, -20.0),
+                cap: (30.0, 1.0),
+                gravity: (0.0, 55.0),
+            )),
         ),
         (
             state: "A_FIGHT",
@@ -30937,6 +30967,11 @@
             sound: Some((0, [
                 3,
             ])),
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (20.0, 10.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_FIGHT_DOWN",
@@ -30974,6 +31009,11 @@
             sound: Some((0, [
                 3,
             ])),
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (20.0, 10.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_FIGHT_UP",
@@ -30997,6 +31037,11 @@
             atc: [
                 (4, 7),
             ],
+            physics: Some((
+                accel: (120.0, 0.0),
+                cap: (38.0, 1.0),
+                gravity: (0.0, 55.0),
+            )),
         ),
         (
             state: "A_FIGHT_W",
@@ -31035,6 +31080,11 @@
             sound: Some((0, [
                 3,
             ])),
+            physics: Some((
+                accel: (85.0, 0.0),
+                cap: (20.0, 10.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_FLY",
@@ -31055,6 +31105,11 @@
                 ("A_FALL_DOWN", Some("1"), "AC_TIME"),
             ],
             time: Some(120),
+            physics: Some((
+                accel: (50.0, 50.0),
+                cap: (10.0, 10.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_JUMP",
@@ -31085,6 +31140,11 @@
             sound: Some((4, [
                 0,
             ])),
+            physics: Some((
+                accel: (150.0, 0.0),
+                cap: (38.0, 1.0),
+                gravity: (0.0, 55.0),
+            )),
         ),
         (
             state: "A_JUMP_DOWN",
@@ -31096,6 +31156,11 @@
                 ("A_FALL_DOWN", Some("1"), "AC_BREAK_NEXT"),
             ],
             sound: Some((4, [])),
+            physics: Some((
+                accel: (120.0, 0.0),
+                cap: (30.0, 10.0),
+                gravity: (0.0, 50.0),
+            )),
         ),
         (
             state: "A_JUMP_S",
@@ -31124,6 +31189,11 @@
             sound: Some((4, [
                 0,
             ])),
+            physics: Some((
+                accel: (150.0, 0.0),
+                cap: (38.0, 1.0),
+                gravity: (0.0, 55.0),
+            )),
         ),
         (
             state: "A_LISC",
@@ -31143,6 +31213,11 @@
                 ("A_LISC_DRAP", Some("1"), "AC_BREAK_NEXT"),
                 ("A_LISC_END", Some("1"), "!AC_RECT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (10.0, 1.0),
+                gravity: (0.0, 100.0),
+            )),
         ),
         (
             state: "A_LISC_DRAP",
@@ -31181,6 +31256,11 @@
                 ("A_LISC_WSP", Some("1"), "K_UP"),
                 ("A_LISC_DRAP", Some("x"), "K_GEN2"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (10.0, 1.0),
+                gravity: (0.0, 100.0),
+            )),
         ),
         (
             state: "A_LISC_END",
@@ -31196,6 +31276,11 @@
                 ("A_LISC_END", Some("1"), "AC_RECT"),
                 ("A_FALL_DOWN", Some("2"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (30.0, 1.0),
+                gravity: (0.0, 55.0),
+            )),
         ),
         (
             state: "A_LISC_FALL",
@@ -31212,6 +31297,11 @@
                 ("A_LISC_END", Some("1"), "!AC_RECT"),
                 ("A_LISC_FALL", Some("1"), "K_GEN2"),
             ],
+            physics: Some((
+                accel: (100.0, 0.0),
+                cap: (30.0, 8.0),
+                gravity: (0.0, 55.0),
+            )),
         ),
         (
             state: "A_LISC_WSP",
@@ -31232,6 +31322,11 @@
                 ("A_LISC_END", Some("1"), "AC_ENEMY_ATC"),
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (10.0, 1.0),
+                gravity: (0.0, 50.0),
+            )),
         ),
         (
             state: "A_LOOKDOWN",
@@ -31252,6 +31347,11 @@
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
                 ("A_FALL_DOWN", Some("1"), "AC_ONAIR"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (30.0, 10.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_LOOKUP",
@@ -31271,6 +31371,11 @@
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
                 ("A_FALL_DOWN", Some("1"), "AC_ONAIR"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (30.0, 10.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_PALMA",
@@ -31368,6 +31473,11 @@
                 ("A_DOSTAL", Some("1"), "AC_ENEMY_ATC"),
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (100.0, 20.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_PATYK",
@@ -31400,6 +31510,11 @@
                 ("A_DOSTAL", Some("1"), "AC_ENEMY_ATC"),
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (20.0, 20.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_PATYK_PR",
@@ -31422,6 +31537,11 @@
                 ("A_DOSTAL", Some("1"), "AC_ENEMY_ATC"),
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (20.0, 20.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_PUSH",
@@ -31453,6 +31573,11 @@
                 ("A_DOSTAL", Some("1"), "AC_ENEMY_ATC"),
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (20.0, 20.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_PUSH_PR",
@@ -31468,6 +31593,11 @@
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
                 ("A_DRAP", Some("1"), "AC_BREAK_PREV"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (20.0, 20.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_RZUT_S",
@@ -31491,6 +31621,11 @@
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
                 ("A_RZUT_S_UP", Some("1"), "K_JUMP,K_GEN1"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (10.0, 10.0),
+                gravity: (0.0, 130.0),
+            )),
         ),
         (
             state: "A_RZUT_S_UP",
@@ -31511,6 +31646,11 @@
                 ("A_DOSTAL", Some("1"), "AC_ENEMY_ATC"),
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (10.0, 10.0),
+                gravity: (0.0, 130.0),
+            )),
         ),
         (
             state: "A_RZUT_W",
@@ -31534,6 +31674,11 @@
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
                 ("A_RZUT_W_UP", Some("1"), "K_JUMP,K_GEN1"),
             ],
+            physics: Some((
+                accel: (10.0, 0.0),
+                cap: (20.0, 5.0),
+                gravity: (40.0, 350.0),
+            )),
         ),
         (
             state: "A_RZUT_W_UP",
@@ -31556,6 +31701,11 @@
                 ("A_WALK", Some("1"), "AC_BREAK_NEXT,K_FWD"),
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (40.0, 0.0),
+                cap: (20.0, 1.0),
+                gravity: (40.0, 55.0),
+            )),
         ),
         (
             state: "A_SKORUPA",
@@ -31567,6 +31717,11 @@
                 ("A_DOSTAL", Some("1"), "AC_ENEMY_ATC"),
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (20.0, 20.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_TURN",
@@ -31588,6 +31743,11 @@
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
                 ("A_DRAP", Some("1"), "AC_BREAK_PREV"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (30.0, 5.0),
+                gravity: (30.0, 350.0),
+            )),
         ),
         (
             state: "A_TURN_BACK",
@@ -31611,6 +31771,11 @@
                 ("A_TURN_BACK", Some("x"), "!AC_DRAB"),
                 ("A_TURN_BACK", Some("5"), "K_GEN1"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (30.0, 5.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
         (
             state: "A_UJ23",
@@ -31668,6 +31833,11 @@
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
                 ("A_FALL_DOWN", Some("1"), "AC_ONAIR,K_GEN1"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (20.0, 20.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_WALK",
@@ -31701,6 +31871,11 @@
                 ("A_DRAP", Some("1"), "AC_TIME"),
             ],
             time: Some(100),
+            physics: Some((
+                accel: (85.0, 0.0),
+                cap: (20.0, 5.0),
+                gravity: (40.0, 350.0),
+            )),
         ),
         (
             state: "A_WSP_BRODA",
@@ -31784,6 +31959,11 @@
             transitions: [
                 ("A_DRAP", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (0.0, 0.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_ZABLOK",
@@ -31807,6 +31987,11 @@
                 ("A_FALL_DOWN", Some("1"), "AC_ONAIR"),
                 ("A_WALK", Some("x"), "|K_ANY"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (30.0, 5.0),
+                gravity: (0.0, 350.0),
+            )),
         ),
     ],
     objects: [

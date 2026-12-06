@@ -1,5 +1,5 @@
 (
-    format_version: 42,
+    format_version: 43,
     level: (
         name: "SCREENS",
         world_size: (

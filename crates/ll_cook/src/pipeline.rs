@@ -777,6 +777,18 @@ fn bake_animations(
                 // reads as "ask it at the first row".
                 sound: mstate.sample.map(|sample| (sample, asked)),
                 time: mstate.time,
+                // The `F`/`T`/`G` the state's header commands, carried
+                // like an object script's — the ride runs by them and
+                // the RAN.01 census answer 5 forbids inventing a gait
+                // the record already wrote (`FORMAT_VERSION` 43).
+                physics: match (mstate.f, mstate.t, mstate.g) {
+                    (Some(accel), Some(cap), Some(gravity)) => Some(ObjectPhysics {
+                        accel: [accel[0] as f32, accel[1] as f32],
+                        cap: [cap[0] as f32, cap[1] as f32],
+                        gravity: [gravity[0] as f32, gravity[1] as f32],
+                    }),
+                    _ => None,
+                },
             });
         }
     }

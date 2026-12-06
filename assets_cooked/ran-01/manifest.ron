@@ -1,5 +1,5 @@
 (
-    format_version: 42,
+    format_version: 43,
     level: (
         name: "RAN.01",
         world_size: (
@@ -12113,6 +12113,11 @@
                 ("A_BORING1", Some("1"), "K_GEN1"),
                 ("A_BORING2", Some("1"), "K_GEN2"),
             ],
+            physics: Some((
+                accel: (50.0, 20.0),
+                cap: (10.0, 10.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_BORING1",
@@ -12134,6 +12139,11 @@
                 ("A_BOR_1", Some("1"), "AC_BREAK_NEXT"),
                 ("A_FLY_WUL", Some("1"), "|K_ANY"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (10.0, 10.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_BORING2",
@@ -12192,6 +12202,11 @@
                 ("A_UP_WUL", Some("1"), "K_UP"),
                 ("A_FLY_WUL", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (10.0, 10.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_BOR_1",
@@ -12211,6 +12226,11 @@
             transitions: [
                 ("A_BOR_HUS", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (10.0, 10.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_BOR_END",
@@ -12234,6 +12254,11 @@
             transitions: [
                 ("A_FLY_WUL", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (10.0, 10.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_BOR_HUS",
@@ -12259,6 +12284,11 @@
             transitions: [
                 ("A_BOR_END", Some("1"), "|K_ANY"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (10.0, 10.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_DEAD",
@@ -12333,6 +12363,11 @@
                 ("A_DEAD", Some("x"), "K_GEN1"),
                 ("A_DEAD", Some("66"), "|K_ANY"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (100.0, 100.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_DEAD1",
@@ -12393,6 +12428,11 @@
                 ("A_DEAD1", Some("x"), "K_GEN1"),
                 ("A_DEAD1", Some("50"), "|K_ANY"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (100.0, 100.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_DOWN_PTAKI1",
@@ -12423,6 +12463,11 @@
                 ("A_FLY_WUL", Some("1"), "K_GEN1"),
                 ("A_STAY", Some("1"), "K_GEN3"),
             ],
+            physics: Some((
+                accel: (0.0, 1000.0),
+                cap: (90.0, 90.0),
+                gravity: (400.0, 0.0),
+            )),
         ),
         (
             state: "A_DOWN_WUL",
@@ -12455,6 +12500,11 @@
                 ("A_START_LAD2", Some("1"), "K_GEN3"),
                 ("A_FLY_PTAKI1", Some("1"), "K_GEN4"),
             ],
+            physics: Some((
+                accel: (0.0, 1000.0),
+                cap: (1.0, 90.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_FLY_PTAKI1",
@@ -12469,6 +12519,11 @@
                 ("A_FLY_WUL", Some("1"), "K_GEN1"),
                 ("A_STAY", Some("1"), "K_GEN3"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (400.0, 0.0),
+            )),
         ),
         (
             state: "A_FLY_WUL",
@@ -12486,6 +12541,11 @@
                 ("A_START_LAD2", Some("1"), "K_GEN3"),
                 ("A_FLY_PTAKI1", Some("1"), "K_GEN4"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_FLY_WUL_H",
@@ -12504,6 +12564,11 @@
             transitions: [
                 ("A_FLY_WUL_H1", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (200.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (1000.0, 0.0),
+            )),
         ),
         (
             state: "A_FLY_WUL_H1",
@@ -12515,6 +12580,11 @@
                 ("A_FLY_WUL_H2", Some("1"), "AC_TIME"),
             ],
             time: Some(50),
+            physics: Some((
+                accel: (200.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (1000.0, 0.0),
+            )),
         ),
         (
             state: "A_FLY_WUL_H2",
@@ -12526,6 +12596,11 @@
             transitions: [
                 ("A_FLY_WUL", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (200.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (1000.0, 0.0),
+            )),
         ),
         (
             state: "A_GO_BALON",
@@ -12581,6 +12656,11 @@
             transitions: [
                 ("A_FLY_WUL", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_GO_BALON1",
@@ -12591,6 +12671,11 @@
             transitions: [
                 ("A_GO_BALON", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (400.0, 0.0),
+            )),
         ),
         (
             state: "A_GO_TO_BALON_L",
@@ -12612,6 +12697,11 @@
             transitions: [
                 ("A_GO_BALON1", Some("1"), "K_GEN3"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (400.0, 0.0),
+            )),
         ),
         (
             state: "A_GO_TO_BALON_R",
@@ -12633,6 +12723,11 @@
             transitions: [
                 ("A_GO_BALON", Some("1"), "K_GEN3"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (400.0, 0.0),
+            )),
         ),
         (
             state: "A_LADOW",
@@ -12688,6 +12783,11 @@
             transitions: [
                 ("A_STAY", Some("1"), "AC_BREAK_NEXT"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_LEFT_WUL",
@@ -12704,6 +12804,11 @@
                 ("A_START_LAD2", Some("1"), "K_GEN3"),
                 ("A_FLY_PTAKI1", Some("1"), "K_GEN4"),
             ],
+            physics: Some((
+                accel: (1000.0, 0.0),
+                cap: (90.0, 1.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_MA_KORONE",
@@ -12715,6 +12820,11 @@
                 ("A_GO_TO_BALON_L", Some("1"), "K_GEN1"),
                 ("A_GO_TO_BALON_R", Some("1"), "K_GEN2"),
             ],
+            physics: Some((
+                accel: (600.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_RIGHT_WUL",
@@ -12731,6 +12841,11 @@
                 ("A_START_LAD2", Some("1"), "K_GEN3"),
                 ("A_FLY_PTAKI1", Some("1"), "K_GEN4"),
             ],
+            physics: Some((
+                accel: (1000.0, 0.0),
+                cap: (90.0, 1.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_START_LAD1",
@@ -12741,6 +12856,11 @@
             transitions: [
                 ("A_LADOW", Some("1"), "K_GEN2"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (0.0, 200.0),
+            )),
         ),
         (
             state: "A_START_LAD2",
@@ -12751,6 +12871,11 @@
             transitions: [
                 ("A_LADOW", Some("1"), "K_GEN2"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (0.0, -200.0),
+            )),
         ),
         (
             state: "A_STAY",
@@ -12763,6 +12888,11 @@
                 ("A_WALK_FWD", Some("1"), "K_FWD"),
                 ("A_MA_KORONE", Some("1"), "K_GEN1"),
             ],
+            physics: Some((
+                accel: (600.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_UP_PTAKI1",
@@ -12788,6 +12918,11 @@
                 ("A_FLY_WUL", Some("1"), "K_GEN1"),
                 ("A_STAY", Some("1"), "K_GEN3"),
             ],
+            physics: Some((
+                accel: (0.0, 1000.0),
+                cap: (90.0, 90.0),
+                gravity: (400.0, 0.0),
+            )),
         ),
         (
             state: "A_UP_WUL",
@@ -12815,6 +12950,11 @@
                 ("A_START_LAD2", Some("1"), "K_GEN3"),
                 ("A_FLY_PTAKI1", Some("1"), "K_GEN4"),
             ],
+            physics: Some((
+                accel: (0.0, 1000.0),
+                cap: (11.0, 90.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_WALK_BKWD",
@@ -12838,6 +12978,11 @@
                 ("A_STAY", Some("1"), "!K_BKWD"),
                 ("A_MA_KORONE", Some("1"), "K_GEN1"),
             ],
+            physics: Some((
+                accel: (400.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_WALK_FWD",
@@ -12861,6 +13006,11 @@
                 ("A_STAY", Some("1"), "!K_FWD"),
                 ("A_MA_KORONE", Some("1"), "K_GEN1"),
             ],
+            physics: Some((
+                accel: (400.0, 0.0),
+                cap: (90.0, 90.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
     ],
     objects: [

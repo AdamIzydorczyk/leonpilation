@@ -406,6 +406,7 @@ pub(crate) fn object_state_timeline(object: &PlacedObject, state: &str) -> Optio
         // playing those rows carries that with them.
         sound: authored.sound.clone(),
         time: authored.time,
+        physics: None,
         pull: Vec::new(),
     })
 }
@@ -542,6 +543,7 @@ mod tests {
             // The `time=` word is the box's own open-for; these fixtures are
             // about the body. (The schema fixture pins it below.)
             time: None,
+            physics: None,
         }
     }
     /// A climb goes at the pace its own art pulls at, and this level's

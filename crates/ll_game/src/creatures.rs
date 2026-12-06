@@ -1826,6 +1826,7 @@ pub(crate) fn timeline_of(anim: &ObjectAnim) -> StateTimeline {
         // asked from: which of them is heard is the caller's business.
         sound: anim.sound.clone(),
         time: anim.time,
+        physics: None,
         pull: Vec::new(),
     }
 }

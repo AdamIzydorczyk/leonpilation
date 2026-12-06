@@ -70,6 +70,11 @@ fn sample() -> Manifest {
             // the level's boxes writes 350, and the game reads it as the
             // box's open-for.
             time: Some(350),
+            // …and the `F`/`T`/`G` a state's header commands — carried
+            // like an object's. A lion state of a not-yet-accepted level
+            // writes them and its ride will run by them; the field is
+            // here so the round trip cannot drop it.
+            physics: Some(ObjectPhysics { accel: [0.0, 1000.0], cap: [11.0, 90.0], gravity: [0.0, 0.0] }),
             pull: vec![(1, 100.0, 0.0)],
         }],
         objects: vec![PlacedObject {

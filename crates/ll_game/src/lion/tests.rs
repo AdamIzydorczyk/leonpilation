@@ -969,6 +969,7 @@ fn legacy_tempos_use_source_durations() {
         // The `time=` word is the box's own open-for; these fixtures are
         // about the body. (The schema fixture pins it below.)
         time: None,
+        physics: None,
         pull: Vec::new(),
     };
     let mut hold_animator = Animator::new();
@@ -1022,6 +1023,7 @@ fn walk() -> StateTimeline {
         // The `time=` word is the box's own open-for; these fixtures are
         // about the body. (The schema fixture pins it below.)
         time: None,
+        physics: None,
         pull: Vec::new(),
     }
 }

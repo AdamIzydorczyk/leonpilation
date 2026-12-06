@@ -254,6 +254,7 @@ pub(crate) fn object_animator(object: &PlacedObject, owner: Owner, fallback: f32
         atc: Vec::new(),
         sound: anim.sound.clone(),
         time: anim.time,
+        physics: None,
         pull: Vec::new(),
     };
     let tempo =

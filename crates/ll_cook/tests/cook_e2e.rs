@@ -1152,6 +1152,18 @@ fn the_lions_own_record_places_his_balloon() {
     assert_eq!((mount.pos.left, mount.pos.top), (14520, 210), "lewran.des verbatim");
     assert_eq!(mount.plane, Some(2), "it rides the plane the level gives its own balloons");
     assert!(!mount.anims.is_empty(), "and it is baked like any other placement — `balon.mov` is a still balloon");
+    // …and the ride's OWN states carry the `F`/`T`/`G` their headers
+    // command: the ride will run by the record, not by an invented gait
+    // (`FORMAT_VERSION` 43, the RAN.01 census answer 5).
+    let ride = |state: &str| manifest.animations.iter().find(|tl| tl.state == state).expect("the ride state is baked");
+    let up = ride("A_UP_WUL");
+    assert_eq!(
+        up.physics.map(|p| (p.accel, p.cap)),
+        Some(([0.0, 1000.0], [11.0, 90.0])),
+        "`F=0,1000 T=11,90` verbatim"
+    );
+    let fly = ride("A_FLY_WUL");
+    assert_eq!(fly.physics.map(|p| (p.cap, p.gravity)), Some(([90.0, 90.0], [0.0, 0.0])), "`T=90,90 G=0,0` verbatim");
     let Some((zaria, _dir)) = cooked("ZARIA.01") else {
         eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
         return;

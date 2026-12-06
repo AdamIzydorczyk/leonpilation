@@ -1,5 +1,5 @@
 (
-    format_version: 42,
+    format_version: 43,
     level: (
         name: "JUNCTION",
         world_size: (
@@ -2010,6 +2010,11 @@
                 ("A_TUNGA1", Some("1"), "K_FWD"),
                 ("A_TUNGA2", Some("1"), "K_BKWD"),
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (0.0, 0.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_TUNGA1",
@@ -2061,6 +2066,11 @@
             commands: [
                 "WAIT K_NEVER",
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (0.0, 0.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
         (
             state: "A_TUNGA2",
@@ -2152,6 +2162,11 @@
             commands: [
                 "WAIT K_NEVER",
             ],
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (0.0, 0.0),
+                gravity: (0.0, 0.0),
+            )),
         ),
     ],
     objects: [],
