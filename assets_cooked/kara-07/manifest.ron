@@ -15362,6 +15362,161 @@
             ],
         ),
         (
+            name: "kbomba_0001",
+            png: "sheets/kbomba_0001.png",
+            size: (
+                w: 12,
+                h: 18,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 12,
+                    h: 18,
+                    anchor: (
+                        x: 5,
+                        y: 17,
+                    ),
+                    source_anchor: (
+                        x: 5,
+                        y: 16,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "kbomba_0004",
+            png: "sheets/kbomba_0004.png",
+            size: (
+                w: 542,
+                h: 97,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 30,
+                    h: 31,
+                    anchor: (
+                        x: 14,
+                        y: 30,
+                    ),
+                    source_anchor: (
+                        x: 14,
+                        y: 15,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 30,
+                    y: 0,
+                    w: 18,
+                    h: 18,
+                    anchor: (
+                        x: 7,
+                        y: 17,
+                    ),
+                    source_anchor: (
+                        x: 7,
+                        y: 8,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 48,
+                    y: 0,
+                    w: 50,
+                    h: 41,
+                    anchor: (
+                        x: 20,
+                        y: 40,
+                    ),
+                    source_anchor: (
+                        x: 20,
+                        y: 25,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 98,
+                    y: 0,
+                    w: 90,
+                    h: 75,
+                    anchor: (
+                        x: 45,
+                        y: 74,
+                    ),
+                    source_anchor: (
+                        x: 45,
+                        y: 45,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 188,
+                    y: 0,
+                    w: 112,
+                    h: 97,
+                    anchor: (
+                        x: 51,
+                        y: 96,
+                    ),
+                    source_anchor: (
+                        x: 51,
+                        y: 56,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 300,
+                    y: 0,
+                    w: 72,
+                    h: 66,
+                    anchor: (
+                        x: 31,
+                        y: 65,
+                    ),
+                    source_anchor: (
+                        x: 31,
+                        y: 36,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 372,
+                    y: 0,
+                    w: 86,
+                    h: 72,
+                    anchor: (
+                        x: 39,
+                        y: 71,
+                    ),
+                    source_anchor: (
+                        x: 39,
+                        y: 41,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 458,
+                    y: 0,
+                    w: 84,
+                    h: 76,
+                    anchor: (
+                        x: 37,
+                        y: 75,
+                    ),
+                    source_anchor: (
+                        x: 37,
+                        y: 43,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
             name: "hud_energia",
             png: "hud/energia.png",
             size: (
@@ -29601,6 +29756,114 @@
             damage: None,
             energy: None,
             physics: None,
+            group: None,
+            attached_to: None,
+            plane: Some(2),
+            params: [],
+        ),
+        (
+            kind: "KBOMBA",
+            pos: (
+                x: 29,
+                y: 34,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "A_WAIT",
+                    sheet: "kbomba_0001",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 5200, false),
+                    ],
+                    atc: [],
+                    loops: [],
+                    by_x: false,
+                    solid: None,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
+                    gate: None,
+                    transitions: [
+                        ("A_BURN", "AC_BREAK_NEXT"),
+                    ],
+                    launch: [],
+                ),
+                (
+                    state: "A_DEAD",
+                    sheet: "kbomba_0004",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 100, false),
+                        (1, 100, false),
+                        (2, 100, false),
+                        (3, 100, false),
+                        (4, 100, false),
+                        (5, 100, false),
+                        (6, 100, false),
+                        (7, 100, false),
+                    ],
+                    atc: [
+                        (0, 7),
+                    ],
+                    contact: Some(4),
+                    loops: [],
+                    sound: Some((16, [
+                        0,
+                    ])),
+                    by_x: false,
+                    solid: None,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
+                    gate: None,
+                    transitions: [],
+                    launch: [],
+                ),
+                (
+                    state: "A_BURN",
+                    sheet: "kbomba_0001",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 100, false),
+                        (0, 100, false),
+                    ],
+                    atc: [],
+                    loops: [],
+                    sound: Some((14, [
+                        0,
+                    ])),
+                    by_x: false,
+                    solid: None,
+                    physics: Some((
+                        accel: (0.0, 0.0),
+                        cap: (0.0, 0.0),
+                        gravity: (0.0, 0.0),
+                    )),
+                    gate: None,
+                    transitions: [
+                        ("A_DEAD", "AC_TIME"),
+                    ],
+                    launch: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: Some(70),
+            energy: None,
+            physics: Some((
+                accel: (0.0, 0.0),
+                cap: (0.0, 0.0),
+                gravity: (0.0, 0.0),
+            )),
             group: None,
             attached_to: None,
             plane: Some(2),

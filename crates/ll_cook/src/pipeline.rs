@@ -1240,6 +1240,43 @@ fn bake_objects(
         placements.extend(objects::parse_placements(&text).into_iter().map(|placed| (plane, placed)));
     }
 
+    // THE LION'S OWN PLACEMENTS. `lew=`'s fourth field names the lion's
+    // own descriptor, and it is a placement record (the RAN.01 census,
+    // answer 5): RAN's `lewran.des` — carried in the level's own
+    // `LEW.RAN` leaf table — is `BAL_RAN,dummy,balon.mov,14520,210`, the
+    // balloon his chain walks to and rides. Its lines join the bundle
+    // like any other placement. A line whose position is (0,0) is a class
+    // of his equipment, not a thing at the world origin — ZARIA's
+    // `POCISK,kokos.ani,kokos.mov,0,0` says what his throw IS — the same
+    // empty-slot reading the (0,0) pass below already gives an unclaimed
+    // bird-record line. A block that carries no such record answers, it
+    // is not a hole: that lion carries nothing extra and every state of
+    // his comes from the third field's `.MOV` — so this speaks at
+    // `debug`, and the clean-cook law stands untouched (the census's
+    // honest counts keep the thirteen-target loop at its three film
+    // warns). The mount rides the plane the level gives a balloon of its
+    // own, or its own kind if the level placed one: it IS one of them.
+    let lion_fields: Vec<&str> = level_des.get("lew").unwrap_or("").split(',').map(str::trim).collect();
+    let own_record = lion_fields.get(3).copied().filter(|name| !name.is_empty() && !name.eq_ignore_ascii_case("none"));
+    if let Some(name) = own_record
+        && let Ok(record) = find_record(ctx.anim_hd, ctx.opts.level, name)
+    {
+        let text = decode_text(payload(ctx.anim_hd, &record)?);
+        for placed in objects::parse_placements(&text) {
+            if placed.left == 0 && placed.top == 0 {
+                continue; // a class of his equipment, not a world object
+            }
+            let plane = placements
+                .iter()
+                .find(|(_, other)| other.kind.eq_ignore_ascii_case(&placed.kind))
+                .or_else(|| placements.iter().find(|(_, other)| other.kind.eq_ignore_ascii_case("BAL")))
+                .map_or(0, |(plane, _)| *plane);
+            placements.push((plane, placed));
+        }
+    } else if let Some(name) = own_record {
+        log::debug!("the lion's own record {name} is not carried: that lion carries nothing extra");
+    }
+
     // Group expansion: `<TOKEN>,x,y,stem.grp` headers place the members
     // written in the `.grp` record (ANIMACJE, leaf table TOKEN) at
     // offsets from the header — how the original places its pickables

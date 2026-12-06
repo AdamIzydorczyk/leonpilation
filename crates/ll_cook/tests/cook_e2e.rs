@@ -1132,6 +1132,35 @@ fn the_levels_ceiling_records_arrive_in_the_bundle() {
     assert!(zaria.ceilings.is_empty(), "ZARIA.01 names none.des, and none.des is the record 0");
 }
 
+/// The fourth `lew=` field is the lion's own placement record (the RAN.01
+/// census, answer 5): `lewran.des`, carried by the level's own `LEW.RAN`
+/// leaf table, is `BAL_RAN,dummy,balon.mov,14520,210` — the balloon that
+/// hangs there until he calls it, and his chain walks to it. ZARIA's
+/// fourth fields carry only class definitions — `POCISK,kokos.ani,
+/// kokos.mov,0,0` says what his throw IS — and those stay out of the
+/// world, the same empty-slot reading the (0,0) law already gives a bird
+/// record's unclaimed line.
+#[test]
+fn the_lions_own_record_places_his_balloon() {
+    let Some((manifest, _dir)) = cooked("RAN.01") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let mount =
+        manifest.objects.iter().find(|object| object.kind == "BAL_RAN").expect("the lion's own balloon is placed");
+    assert_eq!((mount.pos.left, mount.pos.top), (14520, 210), "lewran.des verbatim");
+    assert_eq!(mount.plane, Some(2), "it rides the plane the level gives its own balloons");
+    assert!(!mount.anims.is_empty(), "and it is baked like any other placement — `balon.mov` is a still balloon");
+    let Some((zaria, _dir)) = cooked("ZARIA.01") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    assert!(
+        !zaria.objects.iter().any(|object| object.pos.left == 0 && object.pos.top == 0),
+        "ZARIA's lion record places nothing: its lines are his equipment's classes, not world objects"
+    );
+}
+
 /// `JUNCTION` — the hub between levels, which is not a level — is the
 /// record that writes `belka=none` and `sample=none`: the authored word
 /// for "this level draws no belt" and "this level has no sounds", the

@@ -10,6 +10,48 @@ produced live in the topic docs (`docs/rendering-and-camera.md`,
 one sentence of its outcome and points to the law as shipped, never
 restates it.
 
+## 2026-12-06 — the lion's own record places his balloon
+
+`lew=`'s fourth field names a placement record and this repository had
+never read it. Measured first over all thirteen blocks: RAN.01's
+`lewran.des` — carried in the level's own `LEW.RAN` leaf table in
+ANIMACJE, not the ETAPY block — is one line, `BAL_RAN,dummy,balon.mov,
+14520,210`, the balloon his chain walks to and rides (the RAN.01 census
+answer 5); ZARIA's two carry `POCISK,kokos.ani,kokos.mov,0,0` — the
+class of his throw, no world position — and LONA's, KADMAR's and KARA's
+same shape defines his snowball, sign and shuriken/bomb classes.
+DECIDED (census answer 5): the field is read as the placement record it
+is, and its lines join the bundle like any other placement — with one
+reading held at the record's own shape: a line at (0,0) is a class, not
+a thing at the world origin, the same empty-slot law the (0,0) pass
+already gives an unclaimed bird-record line. A block carrying no such
+record ANSWERS rather than holes — that lion carries nothing extra and
+every state of him comes from the third field's `.MOV` — so it speaks
+at `debug`, and the census's honest counts stand: the thirteen-target
+loop still says its three film warns. The mount rides the plane the
+level gives a balloon of its own; it IS one of them.
+
+MEASURED, ALL THIRTEEN RE-COOKED: eleven bundles byte-identical;
+ran-01 gains the one `BAL_RAN` placement and its art moves from
+unclaimed to a claimed sheet (same bytes, `bal_ran_uj11a`), 394 → 395
+objects; kara-07 gains KARA's `KBOMBA,dummy,bomba.mov,29,34` with its
+authored `damage=70 frame=9` carried as properties — a staged bundle
+unaccepted, and its acceptance will weigh that placement, said here
+rather than quietly carried. The loads move nowhere: RAN.01 still says
+`creatures alive: 190`, ZARIA.01 7 and 3 in its water, ZARIA.02 12 —
+a still balloon is a picture until the engine learns the ride, dated
+with the engine change that runs it.
+
+Pinned by `cook_e2e::the_lions_own_record_places_his_balloon` (the
+mount verbatim at (14520,210), plane 2, baked like any placement; and
+ZARIA.01 placing nothing at the origin). Verified at the commit:
+`cargo test -p ll_cook` green;
+`LL_CD=$HOME/Projects/LL_RECOMPILE/LL_CD ./scripts/golden.sh check` —
+every anchor byte-identical;
+`./scripts/accept.sh check` — recipes and guardrails green; clippy
+clean. The law as shipped is docs/asset-pipeline.md §Level descriptor
+reference, `lew=` row.
+
 ## 2026-12-06 — the air a level spans is the patrol of its unboxed flyer
 
 The ceiling record above was carried for a reason: RAN.01's vulture

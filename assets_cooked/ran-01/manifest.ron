@@ -11492,6 +11492,31 @@
             ],
         ),
         (
+            name: "bal_ran_uj11a",
+            png: "sheets/bal_ran_uj11a.png",
+            size: (
+                w: 62,
+                h: 206,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 62,
+                    h: 206,
+                    anchor: (
+                        x: 13,
+                        y: 205,
+                    ),
+                    source_anchor: (
+                        x: 13,
+                        y: 102,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
             name: "hud_gotowe",
             png: "hud/gotowe.png",
             size: (
@@ -43048,6 +43073,43 @@
             plane: Some(2),
             params: [],
         ),
+        (
+            kind: "BAL_RAN",
+            pos: (
+                x: 14520,
+                y: 210,
+            ),
+            raw: false,
+            collision: [],
+            anims: [
+                (
+                    state: "A_RUN",
+                    sheet: "bal_ran_uj11a",
+                    frame: 0,
+                    mirrored: false,
+                    timeline: [
+                        (0, 2000, false),
+                    ],
+                    atc: [],
+                    loops: [],
+                    by_x: false,
+                    solid: None,
+                    physics: None,
+                    gate: None,
+                    transitions: [],
+                    launch: [],
+                ),
+            ],
+            bounds: None,
+            scope: [],
+            damage: None,
+            energy: None,
+            physics: None,
+            group: None,
+            attached_to: None,
+            plane: Some(2),
+            params: [],
+        ),
     ],
     ground: (
         polylines: [
@@ -45128,31 +45190,6 @@
                     source_anchor: (
                         x: 37,
                         y: 43,
-                    ),
-                    water_line: None,
-                ),
-            ],
-        ),
-        (
-            name: "bal_ran_uj11a",
-            png: "unclaimed/bal_ran_uj11a.png",
-            size: (
-                w: 62,
-                h: 206,
-            ),
-            frames: [
-                (
-                    x: 0,
-                    y: 0,
-                    w: 62,
-                    h: 206,
-                    anchor: (
-                        x: 13,
-                        y: 102,
-                    ),
-                    source_anchor: (
-                        x: 13,
-                        y: 102,
                     ),
                     water_line: None,
                 ),
