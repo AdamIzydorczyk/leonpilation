@@ -16,18 +16,18 @@ fn main() {
     let path = std::env::args().nth(1).expect("usage: art_switches <ANIMACJE> <LEVEL>");
     let level = std::env::args().nth(2).expect("level block, e.g. ZARIA.01");
     let bytes = std::fs::read(&path).unwrap();
-    let c = Container::parse(&bytes).unwrap();
-    let top = c.find(&level).expect("level block");
+    let container = Container::parse(&bytes).unwrap();
+    let top = container.find(&level).expect("level block");
     let (mut scripts, mut rows) = (0, 0);
-    for leaf in c.block(top).unwrap().iter().filter(|s| s.id == 2) {
+    for leaf in container.block(top).unwrap().iter().filter(|listed| listed.id == 2) {
         let leaf_name = leaf.name.clone().unwrap_or_default();
-        for rec in c.block(leaf).unwrap().iter() {
-            let name = rec.name.clone().unwrap_or_default();
+        for listed_record in container.block(leaf).unwrap().iter() {
+            let name = listed_record.name.clone().unwrap_or_default();
             if !name.to_ascii_lowercase().ends_with(".mov") {
                 continue;
             }
             scripts += 1;
-            let text = String::from_utf8_lossy(c.payload(rec).unwrap()).to_string();
+            let text = String::from_utf8_lossy(container.payload(listed_record).unwrap()).to_string();
             let Ok(script) = mov::parse(&text) else {
                 println!("{leaf_name}/{name}: not a script this parser reads");
                 continue;
@@ -35,19 +35,23 @@ fn main() {
             let here = script
                 .order
                 .iter()
-                .flat_map(|state| script.states[state].frames.iter().map(move |f| (state, f)))
-                .filter(|(_, f)| f.art_stem.is_some());
+                .flat_map(|state| script.states[state].frames.iter().map(move |frame_line| (state, frame_line)))
+                .filter(|(_, frame_line)| frame_line.art_stem.is_some());
             let mut printed = 0;
-            for (state, f) in here {
+            for (state, frame_line) in here {
                 rows += 1;
                 printed += 1;
-                let tail = if f.directives.is_empty() { String::new() } else { format!(",{}", f.directives.join(",")) };
+                let directive_tail = if frame_line.directives.is_empty() {
+                    String::new()
+                } else {
+                    format!(",{}", frame_line.directives.join(","))
+                };
                 println!(
-                    "{leaf_name}/{name} [{}] s {} {},{}{tail}",
+                    "{leaf_name}/{name} [{}] s {} {},{}{directive_tail}",
                     script.states[state].name,
-                    f.art_stem.clone().unwrap_or_default(),
-                    f.frame_index_1based,
-                    f.duration_ms,
+                    frame_line.art_stem.clone().unwrap_or_default(),
+                    frame_line.frame_index_1based,
+                    frame_line.duration_ms,
                 );
             }
             if printed == 0 {

@@ -21,10 +21,10 @@ fn main() {
     let record = args.next().expect("record name, e.g. DEATD.MOD");
     let out = args.next().unwrap_or_else(|| "/tmp/opencode/tune.wav".to_string());
     let bytes = std::fs::read(&path).unwrap();
-    let c = Container::parse(&bytes).unwrap();
-    let slot = c.find(&record).unwrap_or_else(|| panic!("{record} is not in {}", path));
-    let raw = c.payload(slot).unwrap();
-    let module = modmusic::Module::parse(raw).unwrap_or_else(|e| panic!("{record}: {e}"));
+    let container = Container::parse(&bytes).unwrap();
+    let slot = container.find(&record).unwrap_or_else(|| panic!("{record} is not in {}", path));
+    let raw = container.payload(slot).unwrap();
+    let module = modmusic::Module::parse(raw).unwrap_or_else(|cause| panic!("{record}: {cause}"));
     let song = modmusic::render(&module);
     let frames = song.samples.len() / 2;
     println!(
@@ -38,8 +38,8 @@ fn main() {
         song.loop_frame
     );
     let mut wav = wav_header(frames, modmusic::RATE);
-    for s in &song.samples {
-        wav.extend_from_slice(&s.to_le_bytes());
+    for sample in &song.samples {
+        wav.extend_from_slice(&sample.to_le_bytes());
     }
     std::fs::write(&out, wav).unwrap();
     println!("wrote {out}");
