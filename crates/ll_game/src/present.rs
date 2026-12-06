@@ -72,11 +72,11 @@ const SCREEN_H: f32 = 200.0;
 /// foot anchor belongs to the lion's physics only, not to placements.
 pub(crate) fn object_sprite(
     level: &LevelAssets,
-    obj: &PlacedObject,
-    frame_idx: usize,
+    object: &PlacedObject,
+    frame_index: usize,
     mirrored: bool,
 ) -> Option<Sprite> {
-    object_state_sprite(level, obj, 0, frame_idx, mirrored)
+    object_state_sprite(level, object, 0, frame_index, mirrored)
 }
 
 /// An object that rides one of the level's parallax planes, drawn where
@@ -88,24 +88,24 @@ pub(crate) fn object_sprite(
 /// background snake, the web) is ever reached here.
 pub(crate) fn plane_object_sprite(
     level: &LevelAssets,
-    obj: &PlacedObject,
+    object: &PlacedObject,
     anim: &mut Option<Animator>,
     dt: f32,
     shift: (f32, f32),
 ) -> Option<Sprite> {
     let (frame, mirrored) = match anim.as_mut() {
         Some(animator) => {
-            let rows = obj.anims.first()?;
+            let rows = object.anims.first()?;
             let entry = animator.advance_entry(dt).min(rows.timeline.len().saturating_sub(1));
             let (frame, _, mirror_flag) = rows.timeline.get(entry).or(rows.timeline.first())?;
             (*frame, *mirror_flag)
         }
-        None => (obj.anims.first().map_or(0, |anim_entry| anim_entry.frame as usize), false),
+        None => (object.anims.first().map_or(0, |anim_entry| anim_entry.frame as usize), false),
     };
-    let mut spr = object_sprite(level, obj, frame, mirrored)?;
-    spr.dst[0] += shift.0;
-    spr.dst[1] += shift.1;
-    Some(spr)
+    let mut sprite = object_sprite(level, object, frame, mirrored)?;
+    sprite.dst[0] += shift.0;
+    sprite.dst[1] += shift.1;
+    Some(sprite)
 }
 
 /// Splits the column's scroll into the pieces to draw: `(first source
@@ -136,8 +136,8 @@ pub(crate) fn column_pieces(frame_height: u32, pattern_px: u32, scroll: f32) -> 
 /// again — inside the column's own box, which is what makes it read as
 /// falling water rather than a picture that drifts off the head of the
 /// fall and jumps back (`Waterfall::column_scroll`).
-pub(crate) fn column_sprites(level: &LevelAssets, obj: &PlacedObject, scroll: f32) -> Vec<Sprite> {
-    let Some(anim) = obj.anims.first() else { return Vec::new() };
+pub(crate) fn column_sprites(level: &LevelAssets, object: &PlacedObject, scroll: f32) -> Vec<Sprite> {
+    let Some(anim) = object.anims.first() else { return Vec::new() };
     let Some(sheet) = level.manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet) else {
         return Vec::new();
     };
@@ -145,8 +145,10 @@ pub(crate) fn column_sprites(level: &LevelAssets, obj: &PlacedObject, scroll: f3
     let Some(frame) = sheet.frames.first() else { return Vec::new() };
     // Where the placement puts the strip: its authored position minus the
     // frame's source anchor, exactly as every other placed object draws.
-    let (left, top) =
-        (obj.pos.left as f32 - frame.source_anchor.left as f32, obj.pos.top as f32 - frame.source_anchor.top as f32);
+    let (left, top) = (
+        object.pos.left as f32 - frame.source_anchor.left as f32,
+        object.pos.top as f32 - frame.source_anchor.top as f32,
+    );
     column_pieces(frame.height, mechanics::COLUMN_PATTERN_PX, scroll)
         .into_iter()
         .map(|(row, rows, offset_down)| Sprite {
@@ -163,12 +165,12 @@ pub(crate) fn column_sprites(level: &LevelAssets, obj: &PlacedObject, scroll: f3
 /// in, and those states have different sheets.
 pub(crate) fn object_state_sprite(
     level: &LevelAssets,
-    obj: &PlacedObject,
-    anim_idx: usize,
-    frame_idx: usize,
+    object: &PlacedObject,
+    anim_index: usize,
+    frame_index: usize,
     mirrored: bool,
 ) -> Option<Sprite> {
-    picture_at(level, obj, anim_idx, frame_idx, mirrored, (obj.pos.left as f32, obj.pos.top as f32))
+    picture_at(level, object, anim_index, frame_index, mirrored, (object.pos.left as f32, object.pos.top as f32))
 }
 
 /// The same picture `object_state_sprite` draws, at a place this engine
@@ -177,16 +179,15 @@ pub(crate) fn object_state_sprite(
 /// is the point: the art stays the level's even where the place is not.
 pub(crate) fn picture_at(
     level: &LevelAssets,
-    obj: &PlacedObject,
-    anim_idx: usize,
-    frame_idx: usize,
+    object: &PlacedObject,
+    anim_index: usize,
+    frame_index: usize,
     mirrored: bool,
     at: (f32, f32),
 ) -> Option<Sprite> {
-    let sheet = level.manifest.sheets.iter().find(|sheet| sheet.name == obj.anims[anim_idx].sheet)?;
+    let sheet = level.manifest.sheets.iter().find(|sheet| sheet.name == object.anims[anim_index].sheet)?;
     let tex = level.sheets.get(&sheet.name)?;
-    let idx = frame_idx.min(sheet.frames.len().checked_sub(1)?);
-    let frame = sheet.frames.get(idx)?;
+    let frame = sheet.frames.get(frame_index.min(sheet.frames.len().checked_sub(1)?))?;
     Some(Sprite::anchored(
         *tex,
         [frame.left, frame.top, frame.width, frame.height],
@@ -215,13 +216,13 @@ pub(crate) fn picture_at(
 /// the coordinates its line names, which say where it was DROPPED
 /// and not where it was standing when the blow landed.
 pub(crate) fn fallen_picture_place(
-    pic: &PlacedObject,
+    picture: &PlacedObject,
     at_centre: f32,
     foot_line: f32,
     facing: Facing,
 ) -> Option<(f32, f32, bool)> {
-    let parent = pic.attached_to?;
-    let offset = (pic.pos.left - parent.left) as f32;
+    let parent = picture.attached_to?;
+    let offset = (picture.pos.left - parent.left) as f32;
     // Facing left draws the authored art as written and the offset
     // with it; facing right mirrors both, which keeps the authored
     // +20 and matches what was drawn there all along.
@@ -238,13 +239,13 @@ pub(crate) fn fallen_picture_place(
 /// orientation (`fallen_picture_place`).
 pub(crate) fn fallen_picture_sprite(
     level: &LevelAssets,
-    pic: &PlacedObject,
+    picture: &PlacedObject,
     at_centre: f32,
     foot_line: f32,
     facing: Facing,
 ) -> Option<Sprite> {
-    let (left, top, flipped) = fallen_picture_place(pic, at_centre, foot_line, facing)?;
-    let sheet = pic.anims.first()?.sheet.as_str();
+    let (left, top, flipped) = fallen_picture_place(picture, at_centre, foot_line, facing)?;
+    let sheet = picture.anims.first()?.sheet.as_str();
     let frame = sheet_frame(level, sheet, 0)?;
     Some(Sprite::anchored(
         *level.sheets.get(sheet)?,
@@ -274,12 +275,12 @@ pub(crate) fn left_behind_at(left_behind: &[(usize, f32, f32, Facing)], index: u
 /// the coordinates it names.
 pub(crate) fn left_behind_sprite(
     level: &LevelAssets,
-    pic: &PlacedObject,
+    picture: &PlacedObject,
     index: usize,
     left_behind: &[(usize, f32, f32, Facing)],
 ) -> Option<Sprite> {
-    let (at_x, foot_y, facing) = left_behind_at(left_behind, index)?;
-    fallen_picture_sprite(level, pic, at_x, foot_y, facing)
+    let (at_across, at_line, facing) = left_behind_at(left_behind, index)?;
+    fallen_picture_sprite(level, picture, at_across, at_line, facing)
 }
 
 /// A placement that one of this engine's own bodies has moved onto one
@@ -293,16 +294,16 @@ pub(crate) fn left_behind_sprite(
 /// player saw was the balloon, shaking.
 pub(crate) fn shown_state_sprite(
     level: &LevelAssets,
-    obj: &PlacedObject,
+    object: &PlacedObject,
     anim: &mut Option<Animator>,
     dt: f32,
     state: usize,
 ) -> Option<Sprite> {
-    let rows = obj.anims.get(state)?;
+    let rows = object.anims.get(state)?;
     let entry = anim.as_mut().map_or(0, |animator| animator.advance_entry(dt));
     let entry = entry.min(rows.timeline.len().saturating_sub(1));
     let (frame, _, mirrored) = *rows.timeline.get(entry).or(rows.timeline.first())?;
-    object_state_sprite(level, obj, state, frame, mirrored)
+    object_state_sprite(level, object, state, frame, mirrored)
 }
 
 /// Render of a living creature: same art as a placement, but anchored
@@ -312,12 +313,12 @@ pub(crate) fn shown_state_sprite(
 pub(crate) fn actor_sprite(
     level: &LevelAssets,
     sheet_name: &str,
-    frame_idx: usize,
+    frame_index: usize,
     mirrored: bool,
     centre: f32,
     foot_line: f32,
 ) -> Option<Sprite> {
-    let frame = sheet_frame(level, sheet_name, frame_idx)?;
+    let frame = sheet_frame(level, sheet_name, frame_index)?;
     Some(Sprite::anchored(
         *level.sheets.get(sheet_name)?,
         [frame.left, frame.top, frame.width, frame.height],
@@ -331,15 +332,15 @@ pub(crate) fn actor_sprite(
 /// One water-line track per sheet any swimmer object draws from.
 pub(crate) fn build_water_tracks(level: &LevelAssets) -> BTreeMap<String, Vec<i32>> {
     let mut tracks = BTreeMap::new();
-    for obj in &level.manifest.objects {
-        if !creatures::is_swimmer(obj) {
+    for object in &level.manifest.objects {
+        if !creatures::is_swimmer(object) {
             continue;
         }
-        for anim in &obj.anims {
+        for anim in &object.anims {
             if tracks.contains_key(&anim.sheet) {
                 continue;
             }
-            if let Some(sheet) = level.manifest.sheets.iter().find(|sh| sh.name == anim.sheet) {
+            if let Some(sheet) = level.manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet) {
                 tracks.insert(sheet.name.clone(), water_track(&sheet.frames));
             }
         }
@@ -476,20 +477,20 @@ pub(crate) fn swimmer_sprites(
     level: &LevelAssets,
     ring: i32,
     sheet_name: &str,
-    frame_idx: usize,
+    frame_index: usize,
     mirrored: bool,
     centre: f32,
     water_line: f32,
     stretch: f32,
 ) -> Vec<Sprite> {
-    let Some(f) = sheet_frame(level, sheet_name, frame_idx) else {
+    let Some(frame) = sheet_frame(level, sheet_name, frame_index) else {
         return Vec::new();
     };
     let Some(tex) = level.sheets.get(sheet_name) else {
         return Vec::new();
     };
     let tex = *tex;
-    swimmer_parts(f, ring, centre, water_line, stretch)
+    swimmer_parts(frame, ring, centre, water_line, stretch)
         .into_iter()
         .map(|part| Sprite::anchored(tex, part.src, part.anchor, part.centre, part.foot_line, mirrored))
         .collect()
@@ -498,10 +499,10 @@ pub(crate) fn swimmer_sprites(
 pub(crate) fn sheet_frame<'a>(
     level: &'a LevelAssets,
     sheet_name: &str,
-    frame_idx: usize,
+    frame_index: usize,
 ) -> Option<&'a ll_cook::manifest::SpriteFrame> {
     let sheet = level.manifest.sheets.iter().find(|sheet| sheet.name == sheet_name)?;
-    sheet.frames.get(frame_idx.min(sheet.frames.len() - 1))
+    sheet.frames.get(frame_index.min(sheet.frames.len() - 1))
 }
 
 /// The interface, exactly as authored. The level's `belka.des`
@@ -550,7 +551,7 @@ pub(crate) struct HudReading {
 pub(crate) fn hud_sprites(
     inventory: &Inventory,
     level: &LevelAssets,
-    cam: &FollowCam,
+    camera: &FollowCam,
     read: &HudReading,
     hud_scale: f32,
 ) -> Vec<Sprite> {
@@ -566,14 +567,14 @@ pub(crate) fn hud_sprites(
     // Art px -> world px for the CURRENT view; positions are kept
     // at their authored distance from the bottom edge and the near
     // side (the view may show less than the full 200 rows).
-    let share = cam.view_width / SCREEN_W * hud_scale;
+    let share = camera.view_width / SCREEN_W * hud_scale;
     let place = |authored_left: i32, authored_top: i32| -> (f32, f32) {
         let screen_left = if (authored_left as f32) < SCREEN_W / 2.0 {
-            cam.left + authored_left as f32 * share
+            camera.left + authored_left as f32 * share
         } else {
-            cam.left + cam.view_width - (SCREEN_W - authored_left as f32) * share
+            camera.left + camera.view_width - (SCREEN_W - authored_left as f32) * share
         };
-        (screen_left, cam.top + cam.view_height - (SCREEN_H - authored_top as f32) * share)
+        (screen_left, camera.top + camera.view_height - (SCREEN_H - authored_top as f32) * share)
     };
     let frame_sprite =
         |sheet: &str, frame_index: usize, offset: f32, authored_left: i32, authored_top: i32| -> Option<Sprite> {
@@ -595,11 +596,11 @@ pub(crate) fn hud_sprites(
         let mut offset = 0.0;
         for glyph in label.chars() {
             let digit = usize::from(glyph as u8 - b'0');
-            if let Some(spr) = frame_sprite(sheet, digit, offset, authored_left, authored_top) {
+            if let Some(sprite) = frame_sprite(sheet, digit, offset, authored_left, authored_top) {
                 if let Some(frame) = sheet_frame(level, sheet, digit) {
                     offset += frame.width as f32 * share;
                 }
-                row.push(spr);
+                row.push(sprite);
             }
         }
         row
@@ -703,14 +704,14 @@ pub(crate) fn hud_sprites(
         let frame = &sheet.frames[if blink { parts.saturating_sub(1) } else { parts }];
         // The middle of what the player sees, at the canvas' own scale —
         // see the block above for why this is not `place(part.left, part.top)`.
-        let vs = cam.view_width / SCREEN_W;
-        let (drawn_width, drawn_height) = (frame.width as f32 * vs, frame.height as f32 * vs);
+        let view_scale = camera.view_width / SCREEN_W;
+        let (drawn_width, drawn_height) = (frame.width as f32 * view_scale, frame.height as f32 * view_scale);
         out.push(Sprite {
             tex,
             src: [frame.left, frame.top, frame.width, frame.height],
             dst: [
-                cam.left + (cam.view_width - drawn_width) / 2.0,
-                cam.top + (cam.view_height - drawn_height) / 2.0,
+                camera.left + (camera.view_width - drawn_width) / 2.0,
+                camera.top + (camera.view_height - drawn_height) / 2.0,
                 drawn_width,
                 drawn_height,
             ],
@@ -864,10 +865,10 @@ pub(crate) fn death_screen_sprites(
     else {
         return out;
     };
-    let Some(&(frame_idx, _)) = rows.get(row).or(rows.last()) else {
+    let Some(&(frame_index, _)) = rows.get(row).or(rows.last()) else {
         return out;
     };
-    let Some(frame) = sheet.frames.get(frame_idx.min(sheet.frames.len() - 1)) else {
+    let Some(frame) = sheet.frames.get(frame_index.min(sheet.frames.len() - 1)) else {
         return out;
     };
     let dst = death_cut_placement(frame, sheet, elapsed, view_width, view_height, tunables);
@@ -916,14 +917,13 @@ pub(crate) fn death_cut_placement(
 pub(crate) fn lion_sprite(
     level: &LevelAssets,
     lion: &Lion,
-    frame_idx: usize,
+    frame_index: usize,
     held: Option<ItemKind>,
     mode: SpriteMode,
 ) -> Option<Sprite> {
     let sheet = lion_sheet(level, lion, held)?;
     let tex = level.sheets.get(&sheet.name)?;
-    let idx = frame_idx.min(sheet.frames.len() - 1);
-    let frame = sheet.frames.get(idx)?;
+    let frame = sheet.frames.get(frame_index.min(sheet.frames.len() - 1))?;
     Some(
         Sprite::anchored(
             *tex,
@@ -1126,7 +1126,7 @@ impl Game {
         if let Some((tl, tempo)) = timeline {
             lion.animator().set_timeline(&tl, tempo);
         }
-        let frame_idx = lion.animator().advance(anim_dt);
+        let frame_index = lion.animator().advance(anim_dt);
         // The log names the PICTURE, every frame, not every 60th: the
         // frame a transition lands on is the interesting one, and
         // 60-frame sampling walked past the sit's first picture and
@@ -1134,7 +1134,7 @@ impl Game {
         // `a_standing_lion_sits_when_the_levels_own_rows_run_out`).
         {
             log::debug!(
-                "frame {}: lion x={:.1} y={:.1} vy={:.0} action={:?} frame={frame_idx}",
+                "frame {}: lion x={:.1} y={:.1} vy={:.0} action={:?} frame={frame_index}",
                 self.frame_count,
                 lion.centre,
                 lion.foot_line,
@@ -1142,7 +1142,7 @@ impl Game {
                 picture_action
             );
         }
-        frame_idx
+        frame_index
     }
 
     /// The whole picture for this frame, back to front, and the camera
@@ -1151,7 +1151,7 @@ impl Game {
     pub(crate) fn build_frame(
         &mut self,
         action: Action,
-        frame_idx: usize,
+        frame_index: usize,
         sim_dt: f32,
     ) -> Option<(Camera, Vec<Sprite>, Option<Lens>)> {
         let mut sprites: Vec<Sprite> = Vec::new();
@@ -1165,21 +1165,21 @@ impl Game {
         self.backdrop_sprites(&mut sprites, sim_dt);
         self.placement_sprites(&mut sprites, blink_off, sim_dt);
         self.air_and_ground_sprites(&mut sprites);
-        let (armor_lens, death_cut) = self.figure_and_interface(&mut sprites, action, frame_idx, blink_off);
-        let Some(cam) = &self.world.cam else {
+        let (armor_lens, death_cut) = self.figure_and_interface(&mut sprites, action, frame_index, blink_off);
+        let Some(camera) = &self.world.cam else {
             return None;
         };
-        let camera = if death_cut {
-            Camera::new(0.0, 0.0, cam.view_width, cam.view_height)
+        let view = if death_cut {
+            Camera::new(0.0, 0.0, camera.view_width, camera.view_height)
         } else {
-            Camera::new(cam.left, cam.top, cam.view_width, cam.view_height)
+            Camera::new(camera.left, camera.top, camera.view_width, camera.view_height)
         };
-        Some((camera, sprites, armor_lens))
+        Some((view, sprites, armor_lens))
     }
 
     /// The painted planes, and the level's animals that RIDE one.
     pub(crate) fn backdrop_sprites(&mut self, sprites: &mut Vec<Sprite>, sim_dt: f32) {
-        let (Some(level), Some(cam)) = (&self.world.level, &self.world.cam) else {
+        let (Some(level), Some(camera)) = (&self.world.level, &self.world.cam) else {
             return;
         };
         let (_, world_height) = world_size(level);
@@ -1187,7 +1187,7 @@ impl Game {
             for (position, layer) in level.manifest.layers.iter().enumerate() {
                 let Some(tex) = level.layers.get(&layer.name) else { continue };
                 let (layer_width, layer_height) = (layer.size.width, layer.size.height);
-                for [left, top] in backdrop_tiles(layer, cam, world_height) {
+                for [left, top] in backdrop_tiles(layer, camera, world_height) {
                     sprites.push(Sprite {
                         tex: *tex,
                         src: [0, 0, layer_width, layer_height],
@@ -1202,15 +1202,15 @@ impl Game {
                 // `ANI3.DES` places, draw with the mid plan and drift
                 // at its 85/66 pace, not pinned to the world where they
                 // read as props floating in the air (`plane_shift`).
-                let shift = plane_shift(layer, cam);
+                let shift = plane_shift(layer, camera);
                 if layer.scroll != [100, 100] {
-                    for (i, obj) in level.manifest.objects.iter().enumerate() {
-                        if obj.plane != Some(position) || obj.raw || self.world.hidden_objects.contains(&i) {
+                    for (index, object) in level.manifest.objects.iter().enumerate() {
+                        if object.plane != Some(position) || object.raw || self.world.hidden_objects.contains(&index) {
                             continue;
                         }
-                        let anim = &mut self.world.object_anims[i];
-                        if let Some(spr) = plane_object_sprite(level, obj, anim, sim_dt, shift) {
-                            sprites.push(spr);
+                        let anim = &mut self.world.object_anims[index];
+                        if let Some(sprite) = plane_object_sprite(level, object, anim, sim_dt, shift) {
+                            sprites.push(sprite);
                         }
                     }
                 }
@@ -1240,26 +1240,26 @@ impl Game {
             if self.world.hidden_objects.contains(&object_index) {
                 continue; // a collected authored object (fruit) is gone
             }
-            let obj = &level.manifest.objects[object_index];
+            let object = &level.manifest.objects[object_index];
             // A picture the level authored inside an animal's own record
             // (the rhino's armour, `PICT,panc.seq` under `NOSOROG`) is
             // not a thing standing at the coordinates it names, and it is
             // not a coat worn by the body: it is what that animal leaves
             // at the place it is defeated, and it is drawn there and
             // nowhere else. See `attached_pictures`.
-            if obj.attached_to.is_some() {
-                if let Some(spr) = left_behind_sprite(level, obj, object_index, &self.world.left_behind) {
-                    sprites.push(spr);
+            if object.attached_to.is_some() {
+                if let Some(sprite) = left_behind_sprite(level, object, object_index, &self.world.left_behind) {
+                    sprites.push(sprite);
                 }
                 continue;
             }
-            if !self.app.show_bg && is_decor(obj) {
+            if !self.app.show_bg && is_decor(object) {
                 continue; // the test view: painted scenery out, as the layers are
             }
             // An object the level puts on one of its parallax planes
             // belongs with that plan and is drawn with it, above —
             // never pinned to the world at its raw coordinates.
-            if rides_a_plane(&level.manifest.layers, obj).is_some() {
+            if rides_a_plane(&level.manifest.layers, object).is_some() {
                 continue;
             }
             // A waterfall whose head a boulder has taken stops being
@@ -1274,7 +1274,7 @@ impl Game {
             // start again at the top, which is water falling. The crest
             // over its head and the splash at its foot play their rows.
             if let Some(fall) = self.world.falls.iter().find(|fall| fall.flowing() && fall.is_column(object_index)) {
-                sprites.extend(column_sprites(level, obj, fall.column_scroll()));
+                sprites.extend(column_sprites(level, object, fall.column_scroll()));
                 continue;
             }
             let anim = &mut self.world.object_anims[object_index];
@@ -1285,35 +1285,35 @@ impl Game {
             // So the box stands there holding still for the level's own
             // 350 ms — not wobbling its idle on, and not gone.
             if self.world.surprises.iter().any(|surprise| surprise.src_index == object_index && surprise.popping()) {
-                if let Some(spr) = shown_state_sprite(level, obj, anim, 0.0, 0) {
-                    sprites.push(spr);
+                if let Some(sprite) = shown_state_sprite(level, object, anim, 0.0, 0) {
+                    sprites.push(sprite);
                 }
                 continue;
             }
             if let Some(gadget) = self.world.gadgets.iter().find(|gadget| gadget.src_index == object_index) {
-                let (frame, mirrored) = gadget.current_frame(obj);
+                let (frame, mirrored) = gadget.current_frame(object);
                 let state = gadget.state_index();
-                if let Some(spr) = object_state_sprite(level, obj, state, frame, mirrored) {
-                    sprites.push(spr);
+                if let Some(sprite) = object_state_sprite(level, object, state, frame, mirrored) {
+                    sprites.push(sprite);
                 }
                 continue;
             }
             // The lake draws its live state — the running strip and
             // the still pool are different sheets of the same box.
             if let Some(water) = self.world.water.as_mut().filter(|water| water.src_index == object_index) {
-                let (frame, mirrored) = water.step_frame(obj, sim_dt);
-                if let Some(spr) = object_state_sprite(level, obj, water.state_index(), frame, mirrored) {
-                    sprites.push(spr);
+                let (frame, mirrored) = water.step_frame(object, sim_dt);
+                if let Some(sprite) = object_state_sprite(level, object, water.state_index(), frame, mirrored) {
+                    sprites.push(sprite);
                 }
                 continue;
             }
             // …and the boulders draw at their bodies, rolling.
             if let Some(boulder) = self.world.boulders.iter().find(|boulder| boulder.src_index == object_index) {
-                let (frame, mirrored) = boulder.current_frame(obj);
-                if let Some(spr) =
-                    actor_sprite(level, boulder.sheet(obj), frame, mirrored, boulder.centre, boulder.foot_line)
+                let (frame, mirrored) = boulder.current_frame(object);
+                if let Some(sprite) =
+                    actor_sprite(level, boulder.sheet(object), frame, mirrored, boulder.centre, boulder.foot_line)
                 {
-                    sprites.push(spr);
+                    sprites.push(sprite);
                 }
                 continue;
             }
@@ -1330,17 +1330,17 @@ impl Game {
                 .crowns
                 .iter()
                 .find(|crown| crown.src_index == object_index)
-                .map(|crown| crown.showing(obj))
+                .map(|crown| crown.showing(object))
                 .or_else(|| {
                     self.world
                         .balloons
                         .iter()
                         .find(|balloon| balloon.src_index == object_index)
-                        .map(|balloon| balloon.showing(obj))
+                        .map(|balloon| balloon.showing(object))
                 });
             if let Some(state) = shown {
-                if let Some(spr) = shown_state_sprite(level, obj, anim, sim_dt, state) {
-                    sprites.push(spr);
+                if let Some(sprite) = shown_state_sprite(level, object, anim, sim_dt, state) {
+                    sprites.push(sprite);
                 }
                 continue;
             }
@@ -1364,9 +1364,9 @@ impl Game {
                     if blink_off && animal.blinking() {
                         continue; // the animal's own answer to a blow that landed
                     }
-                    let (anim_index, frame, mirrored) = animal.current_frame(obj);
-                    if creatures::is_swimmer(obj) {
-                        let sheet = &obj.anims[anim_index].sheet;
+                    let (anim_index, frame, mirrored) = animal.current_frame(object);
+                    if creatures::is_swimmer(object) {
+                        let sheet = &object.anims[anim_index].sheet;
                         let ring =
                             self.world.water_tracks.get(sheet).and_then(|track| track.get(frame)).copied().unwrap_or(0);
                         sprites.extend(swimmer_sprites(
@@ -1381,15 +1381,15 @@ impl Game {
                         ));
                         continue;
                     }
-                    if let Some(spr) = actor_sprite(
+                    if let Some(sprite) = actor_sprite(
                         level,
-                        &obj.anims[anim_index].sheet,
+                        &object.anims[anim_index].sheet,
                         frame,
                         mirrored,
                         animal.centre,
                         animal.foot_line,
                     ) {
-                        sprites.push(spr);
+                        sprites.push(sprite);
                     }
                     continue;
                 }
@@ -1400,15 +1400,15 @@ impl Game {
             }
             let (frame, mirrored) = match anim.as_mut() {
                 Some(animator) => {
-                    let anim = obj.anims.first().unwrap();
+                    let anim = object.anims.first().unwrap();
                     let entry = animator.advance_entry(sim_dt).min(anim.timeline.len() - 1);
                     let (_, _, mirror_flag) = anim.timeline[entry];
                     (anim.timeline[entry].0, mirror_flag)
                 }
-                None => (obj.anims.first().map_or(0, |anim_entry| anim_entry.frame as usize), false),
+                None => (object.anims.first().map_or(0, |anim_entry| anim_entry.frame as usize), false),
             };
-            if let Some(spr) = object_sprite(level, obj, frame, mirrored) {
-                sprites.push(spr);
+            if let Some(sprite) = object_sprite(level, object, frame, mirrored) {
+                sprites.push(sprite);
             }
         }
     }
@@ -1424,11 +1424,11 @@ impl Game {
         // where it stopped. Drawn after the level and its animals so a
         // body that crosses them is never hidden by them.
         for thrown in &self.world.thrown {
-            let obj = &level.manifest.objects[thrown.src_index()];
-            let (anim, frame, mirrored) = thrown.frame_to_draw(obj);
+            let object = &level.manifest.objects[thrown.src_index()];
+            let (anim, frame, mirrored) = thrown.frame_to_draw(object);
             let (centre, foot_line) = thrown.pos();
-            if let Some(spr) = actor_sprite(level, &obj.anims[anim].sheet, frame, mirrored, centre, foot_line) {
-                sprites.push(spr);
+            if let Some(sprite) = actor_sprite(level, &object.anims[anim].sheet, frame, mirrored, centre, foot_line) {
+                sprites.push(sprite);
             }
         }
 
@@ -1449,10 +1449,10 @@ impl Game {
         &mut self,
         sprites: &mut Vec<Sprite>,
         action: Action,
-        frame_idx: usize,
+        frame_index: usize,
         blink_off: bool,
     ) -> (Option<Lens>, bool) {
-        let (Some(level), Some(lion), Some(cam)) = (&self.world.level, &mut self.world.lion, &self.world.cam) else {
+        let (Some(level), Some(lion), Some(camera)) = (&self.world.level, &mut self.world.lion, &self.world.cam) else {
             return (None, false);
         };
         // The figure himself — unless the armor is worn. Then he is not
@@ -1465,13 +1465,13 @@ impl Game {
         // not.
         let mut armor_lens = None;
         if !(blink_off && lion.blinking())
-            && let Some(spr) =
-                lion_sprite(level, lion, frame_idx, self.world.inventory.selected(), self.world.powers.lion_mode())
+            && let Some(sprite) =
+                lion_sprite(level, lion, frame_index, self.world.inventory.selected(), self.world.powers.lion_mode())
         {
             if self.world.powers.active(Effect::Invincibility) {
-                armor_lens = Some(Lens { mask: spr, strength: ARMOR_BEND_PX, band: ARMOR_BAND_PX });
+                armor_lens = Some(Lens { mask: sprite, strength: ARMOR_BEND_PX, band: ARMOR_BAND_PX });
             } else {
-                sprites.push(spr);
+                sprites.push(sprite);
             }
         }
 
@@ -1486,7 +1486,7 @@ impl Game {
                 crown_parts: self.world.crown_parts,
                 phys_steps: self.phys_steps,
             };
-            sprites.extend(hud_sprites(&self.world.inventory, level, cam, &read, self.app.launch.hud_scale));
+            sprites.extend(hud_sprites(&self.world.inventory, level, camera, &read, self.app.launch.hud_scale));
         }
 
         // THE PICTURE OF A SPENT LIFE — as the original game shows it
@@ -1518,8 +1518,8 @@ impl Game {
                 rows,
                 row,
                 elapsed,
-                cam.view_width,
-                cam.view_height,
+                camera.view_width,
+                camera.view_height,
                 &self.world.tunables,
             );
         }
@@ -1549,23 +1549,23 @@ impl Game {
 ///   at the top of the frame at ground level, and no band of repeated
 ///   jungle ever appears
 ///   (`reference/video/zax37/ZARIA.01.mkv`, the high-branch shots).
-pub(crate) fn backdrop_tiles(layer: &BakedLayer, cam: &FollowCam, world_height: f32) -> Vec<[f32; 2]> {
+pub(crate) fn backdrop_tiles(layer: &BakedLayer, camera: &FollowCam, world_height: f32) -> Vec<[f32; 2]> {
     let layer_width = layer.size.width as f32;
-    let (left, top) = backdrop_anchor(layer, cam, world_height);
-    let first = ((cam.left - left) / layer_width).floor() as i64;
-    let last = ((cam.left + cam.view_width - left) / layer_width).floor() as i64;
+    let (left, top) = backdrop_anchor(layer, camera, world_height);
+    let first = ((camera.left - left) / layer_width).floor() as i64;
+    let last = ((camera.left + camera.view_width - left) / layer_width).floor() as i64;
     (first..=last).map(|tile_index| [left + tile_index as f32 * layer_width, top]).collect()
 }
 
 /// A layer's own top-left for this camera: the camera position scaled
 /// by `1.0 - authored speed` on each axis, with the never-uncovers-the-
 /// top rule on the vertical one.
-pub(crate) fn backdrop_anchor(layer: &BakedLayer, cam: &FollowCam, world_height: f32) -> (f32, f32) {
+pub(crate) fn backdrop_anchor(layer: &BakedLayer, camera: &FollowCam, world_height: f32) -> (f32, f32) {
     let [authored_across, authored_down] = layer.scroll;
     let (fraction_across, fraction_down) = (authored_across as f32 / 100.0, authored_down as f32 / 100.0);
     (
-        cam.left * (1.0 - fraction_across),
-        (world_height - layer.size.height as f32 + cam.top * (1.0 - fraction_down)).min(cam.top),
+        camera.left * (1.0 - fraction_across),
+        (world_height - layer.size.height as f32 + camera.top * (1.0 - fraction_down)).min(camera.top),
     )
 }
 
@@ -1584,9 +1584,9 @@ pub(crate) fn backdrop_anchor(layer: &BakedLayer, cam: &FollowCam, world_height:
 /// drawn plans get (`backdrop_anchor`): that keeps a short plan from
 /// uncovering the sky and is this engine's choice; the object's
 /// coordinates belong to the level's world, not to the plan image.
-pub(crate) fn plane_shift(layer: &BakedLayer, cam: &FollowCam) -> (f32, f32) {
+pub(crate) fn plane_shift(layer: &BakedLayer, camera: &FollowCam) -> (f32, f32) {
     let (fraction_across, fraction_down) = (layer.scroll[0] as f32 / 100.0, layer.scroll[1] as f32 / 100.0);
-    (cam.left * (1.0 - fraction_across), cam.top * (1.0 - fraction_down))
+    (camera.left * (1.0 - fraction_across), camera.top * (1.0 - fraction_down))
 }
 
 /// The sheet the lion's current state draws from. Every name here is
@@ -1836,12 +1836,12 @@ mod tests {
     fn the_rhino_s_picture_is_left_where_its_own_death_art_lays_it() {
         let manifest = zaria();
         let rhino = manifest.objects.iter().find(|object| object.kind == "NOSOROG").expect("ZARIA.01 places a rhino");
-        let (pic_i, pic) = attached_pictures(&manifest, rhino).next().expect("and its own picture");
+        let (picture_index, picture) = attached_pictures(&manifest, rhino).next().expect("and its own picture");
         assert_eq!(rhino.bounds, Some([1680, 1950]), "and the animal it belongs to walks a 270 px beat");
 
         // While it walks the draw path holds nothing, so the picture is
         // not in the frame at all.
-        assert_eq!(left_behind_at(&[], pic_i), None);
+        assert_eq!(left_behind_at(&[], picture_index), None);
 
         // Beaten at the far end of that beat, lying where ITS FEET
         // stood, facing left: the picture lands as the last frame that
@@ -1849,12 +1849,16 @@ mod tests {
         // height the line names.
         let (beaten_at, feet) = (1_930.0, 660.0);
         assert_eq!(
-            left_behind_at(&[(pic_i, beaten_at, feet, Facing::Left)], pic_i),
+            left_behind_at(&[(picture_index, beaten_at, feet, Facing::Left)], picture_index),
             Some((beaten_at, feet, Facing::Left)),
             "the picture is found by the animal that carried it"
         );
-        assert_eq!(left_behind_at(&[(pic_i + 1, beaten_at, feet, Facing::Left)], pic_i), None, "and by no other");
-        let (left, top, flipped) = fallen_picture_place(pic, beaten_at, feet, Facing::Left).expect("its own sheet");
+        assert_eq!(
+            left_behind_at(&[(picture_index + 1, beaten_at, feet, Facing::Left)], picture_index),
+            None,
+            "and by no other"
+        );
+        let (left, top, flipped) = fallen_picture_place(picture, beaten_at, feet, Facing::Left).expect("its own sheet");
         assert_eq!(
             left,
             beaten_at - 20.0,
@@ -1863,8 +1867,8 @@ mod tests {
         );
         assert!(!flipped, "and unmirrored, exactly as those frames draw it");
         assert_eq!(top, feet, "bottom at the feet the body fell at, on any ground");
-        assert_ne!(left, pic.pos.left as f32, "not at the coordinates its line names — that post is 230 px away");
-        let (left, _, flipped) = fallen_picture_place(pic, beaten_at, feet, Facing::Right).expect("the other face");
+        assert_ne!(left, picture.pos.left as f32, "not at the coordinates its line names — that post is 230 px away");
+        let (left, _, flipped) = fallen_picture_place(picture, beaten_at, feet, Facing::Right).expect("the other face");
         assert_eq!(left, beaten_at + 20.0, "right-facing mirrors the whole of it");
         assert!(flipped, "and draws the armour mirrored, as the death frames do");
     }
@@ -1958,8 +1962,8 @@ mod tests {
     fn the_fish_leap_is_stretched_and_the_frames_at_the_surface_are_not() {
         let manifest = zaria();
         let mut sheets = 0;
-        for obj in manifest.objects.iter().filter(|object| creatures::is_swimmer(object)) {
-            for anim in &obj.anims {
+        for object in manifest.objects.iter().filter(|object| creatures::is_swimmer(object)) {
+            for anim in &object.anims {
                 let Some(sheet) = manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet) else {
                     continue;
                 };
@@ -2045,8 +2049,8 @@ mod tests {
         // on the water in every one of its frames.
         let manifest = zaria();
         let mut ringed = 0;
-        for obj in manifest.objects.iter().filter(|object| creatures::is_swimmer(object)) {
-            for anim in &obj.anims {
+        for object in manifest.objects.iter().filter(|object| creatures::is_swimmer(object)) {
+            for anim in &object.anims {
                 let Some(sheet) = manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet) else {
                     continue;
                 };
@@ -2154,19 +2158,19 @@ mod tests {
             (2240.0, 0.0),   // top-right corner
             (1120.0, 350.0), // mid-air centre
         ] {
-            let cam = FollowCam::new(tx, ty, 640.0, 360.0, world_width, world_height, Tunables::default());
+            let camera = FollowCam::new(tx, ty, 640.0, 360.0, world_width, world_height, Tunables::default());
             for layer in &plans {
-                let tiles = backdrop_tiles(layer, &cam, world_height);
+                let tiles = backdrop_tiles(layer, &camera, world_height);
                 assert!(!tiles.is_empty(), "no tiles drawn for {}", layer.name);
                 let left = tiles.iter().map(|tile| tile[0]).fold(f32::MAX, f32::min);
                 let right = tiles.iter().map(|tile| tile[0] + layer.size.width as f32).fold(0.0, f32::max);
                 let top = tiles.iter().map(|tile| tile[1]).fold(f32::MAX, f32::min);
                 assert!(
-                    left <= cam.left + 0.01 && right >= cam.left + cam.view_width - 0.01,
+                    left <= camera.left + 0.01 && right >= camera.left + camera.view_width - 0.01,
                     "{} must span the view sideways",
                     layer.name
                 );
-                assert!(top <= cam.top + 0.01, "{} must not uncover the top", layer.name);
+                assert!(top <= camera.top + 0.01, "{} must not uncover the top", layer.name);
             }
         }
     }
@@ -2254,15 +2258,15 @@ mod tests {
     /// expects a part somewhere ELSE — the won crown stands in the
     /// middle — says what the record's place was by this, and names the
     /// ask that overrode it.
-    fn belt_place(cam: &FollowCam, hud_scale: f32) -> impl Fn(i32, i32) -> (f32, f32) {
-        let share = cam.view_width / SCREEN_W * hud_scale;
+    fn belt_place(camera: &FollowCam, hud_scale: f32) -> impl Fn(i32, i32) -> (f32, f32) {
+        let share = camera.view_width / SCREEN_W * hud_scale;
         move |authored_left: i32, authored_top: i32| {
             let screen_left = if (authored_left as f32) < SCREEN_W / 2.0 {
-                cam.left + authored_left as f32 * share
+                camera.left + authored_left as f32 * share
             } else {
-                cam.left + cam.view_width - (SCREEN_W - authored_left as f32) * share
+                camera.left + camera.view_width - (SCREEN_W - authored_left as f32) * share
             };
-            (screen_left, cam.top + cam.view_height - (SCREEN_H - authored_top as f32) * share)
+            (screen_left, camera.top + camera.view_height - (SCREEN_H - authored_top as f32) * share)
         }
     }
     /// The belt law as a list (P0 characterization for the present
@@ -2280,18 +2284,18 @@ mod tests {
             eprintln!("skip: no GPU adapter for the belt art");
             return;
         };
-        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
-        let scale = cam.view_width / 320.0 * 0.5;
+        let camera = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
+        let scale = camera.view_width / 320.0 * 0.5;
         let inv = Inventory::starting();
         let sprites = hud_sprites(
             &inv,
             &level,
-            &cam,
+            &camera,
             &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
         assert!(!sprites.is_empty(), "the belt draws from the real bundle");
-        let right = |sprite: &Sprite| sprite.dst[0] >= cam.left + cam.view_width / 2.0;
+        let right = |sprite: &Sprite| sprite.dst[0] >= camera.left + camera.view_width / 2.0;
         let flags: Vec<bool> = sprites.iter().map(right).collect();
         let cut = flags.iter().position(|held| *held).expect("the held tool draws in the right corner");
         assert!(
@@ -2319,7 +2323,7 @@ mod tests {
         let drained = hud_sprites(
             &inv,
             &level,
-            &cam,
+            &camera,
             &HudReading { energy: 0.0, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
@@ -2332,7 +2336,7 @@ mod tests {
         let twelve = hud_sprites(
             &inv,
             &level,
-            &cam,
+            &camera,
             &HudReading { energy: ENERGY_AT_START, lives: 12, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
@@ -2357,7 +2361,7 @@ mod tests {
         let with_fruit = hud_sprites(
             &fruit,
             &level,
-            &cam,
+            &camera,
             &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
@@ -2386,7 +2390,7 @@ mod tests {
             eprintln!("skip: no GPU adapter for the belt art");
             return;
         };
-        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
+        let camera = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
         let placed = |name: &str| level.manifest.hud.iter().find(|part| part.sheet == name);
         let lives_sheet = placed("hud_litt").expect("this belt names its lives digits `litt`");
         assert!(placed("hud_cyfryd").is_none(), "this bundle carries no `cyfryd` at all");
@@ -2394,29 +2398,36 @@ mod tests {
         let sprites = hud_sprites(
             &inv,
             &level,
-            &cam,
+            &camera,
             &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
         let head = placed("hud_energia").expect("this belt names its head");
-        let share = cam.view_width / 320.0 * config::DEFAULT_HUD_SCALE;
+        let share = camera.view_width / 320.0 * config::DEFAULT_HUD_SCALE;
         let at = |authored_left: i32, authored_top: i32| {
             let screen_left = if (authored_left as f32) < 160.0 {
-                cam.left + authored_left as f32 * share
+                camera.left + authored_left as f32 * share
             } else {
-                cam.left + cam.view_width - (320.0 - authored_left as f32) * share
+                camera.left + camera.view_width - (320.0 - authored_left as f32) * share
             };
-            (screen_left, cam.top + cam.view_height - (200.0 - authored_top as f32) * share)
+            (screen_left, camera.top + camera.view_height - (200.0 - authored_top as f32) * share)
         };
-        let (_, ly) = at(lives_sheet.left, lives_sheet.top);
-        let lives: Vec<&Sprite> = sprites.iter().filter(|sp| (sp.dst[1] - ly).abs() < 0.01).collect();
+        let (_, lives_line) = at(lives_sheet.left, lives_sheet.top);
+        let lives: Vec<&Sprite> = sprites.iter().filter(|sprite| (sprite.dst[1] - lives_line).abs() < 0.01).collect();
         assert_eq!(lives.len(), 1, "five lives is one digit of this level's own `litt` strip");
         assert_eq!(lives[0].dst[0], at(lives_sheet.left, lives_sheet.top).0, "at the authored place");
-        let strip = level.manifest.sheets.iter().find(|sh| sh.name == "hud_litt").expect("the strip is cooked");
-        let d5 = &strip.frames[5];
-        assert_eq!(lives[0].src, [d5.left, d5.top, d5.width, d5.height], "the digit is the fifth frame of the strip");
-        let (_, ey) = at(head.left, head.top);
-        assert!(sprites.iter().any(|sp| (sp.dst[1] - ey).abs() < 0.01), "the head draws at this belt's own y");
+        let strip = level.manifest.sheets.iter().find(|sheet| sheet.name == "hud_litt").expect("the strip is cooked");
+        let digit_five = &strip.frames[5];
+        assert_eq!(
+            lives[0].src,
+            [digit_five.left, digit_five.top, digit_five.width, digit_five.height],
+            "the digit is the fifth frame of the strip"
+        );
+        let (_, head_line) = at(head.left, head.top);
+        assert!(
+            sprites.iter().any(|sprite| (sprite.dst[1] - head_line).abs() < 0.01),
+            "the head draws at this belt's own y"
+        );
         let mut fruit = Inventory::starting();
         fruit.add(ItemKind::Coconut);
         for _ in 0..8 {
@@ -2429,14 +2440,14 @@ mod tests {
         let with_fruit = hud_sprites(
             &fruit,
             &level,
-            &cam,
+            &camera,
             &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
         let count = placed("hud_litm").expect("this belt names its fruit digits `litm`");
         let (_, cy) = at(count.left, count.top);
         assert_eq!(
-            with_fruit.iter().filter(|sp| (sp.dst[1] - cy).abs() < 0.01).count(),
+            with_fruit.iter().filter(|sprite| (sprite.dst[1] - cy).abs() < 0.01).count(),
             2,
             "the count is the zero-padded pair over the bowl, as on zaria-01"
         );
@@ -2462,12 +2473,12 @@ mod tests {
             eprintln!("skip: no GPU adapter for the belt art");
             return;
         };
-        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
+        let camera = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
         let placed = |name: &str| level.manifest.hud.iter().find(|drawn_height| drawn_height.sheet == name);
-        let at = belt_place(&cam, config::DEFAULT_HUD_SCALE);
+        let at = belt_place(&camera, config::DEFAULT_HUD_SCALE);
         let inv = Inventory::starting();
         let crown =
-            level.manifest.sheets.iter().find(|sh| sh.name == "hud_crown").expect("this belt lays its crown out");
+            level.manifest.sheets.iter().find(|sheet| sheet.name == "hud_crown").expect("this belt lays its crown out");
         let (bare, part) = (&crown.frames[0], &crown.frames[1]);
         let (bare_src, part_src) =
             ([bare.left, bare.top, bare.width, bare.height], [part.left, part.top, part.width, part.height]);
@@ -2475,7 +2486,7 @@ mod tests {
             hud_sprites(
                 &inv,
                 &level,
-                &cam,
+                &camera,
                 &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: parts, phys_steps: steps },
                 config::DEFAULT_HUD_SCALE,
             )
@@ -2483,26 +2494,29 @@ mod tests {
         // NOTHING WON, NOTHING DRAWN: with no level word spent the crown
         // is not part of the belt at all.
         let none = reads(0, 0);
-        assert!(none.iter().all(|sp| sp.src != bare_src), "no part won: the crown draws under no name and at no place");
+        assert!(
+            none.iter().all(|sprite| sprite.src != bare_src),
+            "no part won: the crown draws under no name and at no place"
+        );
         // ONE PART WON — the crown appears WITH that part set in it: the
         // second frame of `crown.seq` is the crown with a jewel, the
         // first is the crown with nothing in it, and the first is what no
         // code draws on its own.
         let won = reads(1, 0);
-        let drawn: Vec<&Sprite> = won.iter().filter(|sp| sp.src == part_src).collect();
+        let drawn: Vec<&Sprite> = won.iter().filter(|sprite| sprite.src == part_src).collect();
         assert_eq!(drawn.len(), 1, "the crown draws exactly once, with its first part");
         // AND IT STANDS IN THE MIDDLE OF THE SCREEN: the centre of the
         // view, at the size the art holds in the 320x200 canvas the
         // records write in — not at the belt's share of it.
-        let vs = cam.view_width / SCREEN_W;
-        let (drawn_width, drawn_height) = (part.width as f32 * vs, part.height as f32 * vs);
+        let view_scale = camera.view_width / SCREEN_W;
+        let (drawn_width, drawn_height) = (part.width as f32 * view_scale, part.height as f32 * view_scale);
         let (drawn_left, drawn_top) = (drawn[0].dst[0], drawn[0].dst[1]);
         assert!(
-            (drawn_left - (cam.left + (cam.view_width - drawn_width) / 2.0)).abs() < 0.01
-                && (drawn_top - (cam.top + (cam.view_height - drawn_height) / 2.0)).abs() < 0.01,
+            (drawn_left - (camera.left + (camera.view_width - drawn_width) / 2.0)).abs() < 0.01
+                && (drawn_top - (camera.top + (camera.view_height - drawn_height) / 2.0)).abs() < 0.01,
             "the crown's centre is the view's centre: drawn at ({drawn_left},{drawn_top}) size {drawn_width}x{drawn_height} in a {}x{} view",
-            cam.view_width,
-            cam.view_height
+            camera.view_width,
+            camera.view_height
         );
         let belt = placed("hud_crown").expect("this belt lays its crown out");
         let (bx, by) = at(belt.left, belt.top);
@@ -2515,10 +2529,10 @@ mod tests {
         // pictures the art holds, alternating, never both at once.
         // ("restored crown part should blinking", same hour.)
         let flashed = reads(1, CROWN_BLINK_TICKS);
-        let now: Vec<&Sprite> = flashed.iter().filter(|sp| sp.src == bare_src).collect();
+        let now: Vec<&Sprite> = flashed.iter().filter(|sprite| sprite.src == bare_src).collect();
         assert_eq!(now.len(), 1, "half a cycle on: the crown draws without the part");
         assert_eq!(now[0].dst, drawn[0].dst, "in the same place, the same size");
-        assert!(flashed.iter().all(|sp| sp.src != part_src), "never both frames at once");
+        assert!(flashed.iter().all(|sprite| sprite.src != part_src), "never both frames at once");
     }
 
     /// The launch's `hud_scale` IS the belt's share of the screen:
@@ -2531,19 +2545,19 @@ mod tests {
             eprintln!("skip: no GPU adapter for the belt art");
             return;
         };
-        let cam = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
+        let camera = FollowCam::new(1150.0, 600.0, 640.0, 360.0, 2240.0, 700.0, Tunables::default());
         let inv = Inventory::starting();
         let base = hud_sprites(
             &inv,
             &level,
-            &cam,
+            &camera,
             &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE,
         );
         let big = hud_sprites(
             &inv,
             &level,
-            &cam,
+            &camera,
             &HudReading { energy: ENERGY_AT_START, lives: 5, crown_parts: 0, phys_steps: 0 },
             config::DEFAULT_HUD_SCALE * 2.0,
         );
@@ -2583,7 +2597,7 @@ mod tests {
             .iter()
             .find(|object| object.kind == "PALMA" && !object.anims.is_empty())
             .expect("the level plants palms");
-        let spr = object_sprite(&level, palm, 0, false).expect("the palm's art is in the bundle");
+        let sprite = object_sprite(&level, palm, 0, false).expect("the palm's art is in the bundle");
         let sheet = level
             .manifest
             .sheets
@@ -2592,7 +2606,7 @@ mod tests {
             .expect("the state names its sheet");
         let rest = sheet.frames.first().expect("the sheet has a first frame");
         assert_eq!(
-            spr.src,
+            sprite.src,
             [rest.left, rest.top, rest.width, rest.height],
             "the rest picture comes from the placement's own state sheet"
         );

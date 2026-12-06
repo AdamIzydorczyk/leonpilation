@@ -30,7 +30,7 @@ crates/ll_cook/tests/digit_font_census.rs	87	47	6
 crates/ll_cook/tests/fixtures_are_slices.rs	92	42	6
 crates/ll_cook/tests/schema.rs	283	160	6
 crates/ll_cook/tests/screens_e2e.rs	196	70	7
-crates/ll_cook/tests/vendored_records.rs	93	34	7
+crates/ll_cook/tests/vendored_records.rs	94	34	7
 crates/ll_format/src/blk.rs	139	26	9
 crates/ll_format/src/byte.rs	82	10	2
 crates/ll_format/src/des.rs	213	57	19
@@ -85,7 +85,7 @@ crates/ll_game/src/plant_art.rs	284	44	15
 crates/ll_game/src/plant_throw.rs	379	45	18
 crates/ll_game/src/playback.rs	620	29	9
 crates/ll_game/src/powerups.rs	789	61	6
-crates/ll_game/src/present.rs	2600	133	33
+crates/ll_game/src/present.rs	2614	133	33
 crates/ll_game/src/rope_art.rs	256	46	14
 crates/ll_game/src/rows.rs	262	11	5
 crates/ll_game/src/screens.rs	1809	91	19

@@ -77,34 +77,34 @@ pub struct Script {
 }
 
 impl Script {
-    pub fn parse(dsl: &str) -> Result<Self, String> {
+    pub fn parse(text: &str) -> Result<Self, String> {
         let mut segments = Vec::new();
-        for tok in dsl.split(',') {
-            let tok = tok.trim();
-            if tok.is_empty() {
+        for token in text.split(',') {
+            let token = token.trim();
+            if token.is_empty() {
                 continue;
             }
-            let (cmd, rest) = tok.split_at(1);
-            if !matches!(cmd, "w" | "a" | "W" | "A" | "i" | "j" | "u" | "d" | "e" | "x" | "t") {
-                return Err(format!("unknown action '{cmd}' in '{tok}'"));
+            let (verb, rest) = token.split_at(1);
+            if !matches!(verb, "w" | "a" | "W" | "A" | "i" | "j" | "u" | "d" | "e" | "x" | "t") {
+                return Err(format!("unknown action '{verb}' in '{token}'"));
             }
-            let secs: f32 = if rest.trim().is_empty() {
-                match cmd {
+            let seconds: f32 = if rest.trim().is_empty() {
+                match verb {
                     "j" => 0.4,
                     "e" | "x" | "t" => 0.2,
                     _ => 1.0,
                 }
             } else {
                 match rest.trim().parse() {
-                    Ok(v) => v,
-                    Err(_) => return Err(format!("bad duration in '{tok}'")),
+                    Ok(seconds) => seconds,
+                    Err(_) => return Err(format!("bad duration in '{token}'")),
                 }
             };
-            if !(0.01..=60.0).contains(&secs) {
-                return Err(format!("duration out of range in '{tok}'"));
+            if !(0.01..=60.0).contains(&seconds) {
+                return Err(format!("duration out of range in '{token}'"));
             }
-            let ticks = (f64::from(secs) / f64::from(PHYS_DT)).round().max(1.0) as u64;
-            let (key, jump, up, down, equip, use_tool, throw) = match cmd {
+            let ticks = (f64::from(seconds) / f64::from(PHYS_DT)).round().max(1.0) as u64;
+            let (key, jump, up, down, equip, use_tool, throw) = match verb {
                 "w" => (WALK_R, false, false, false, false, false, false),
                 "a" => (WALK_L, false, false, false, false, false, false),
                 // Capital verbs: the key is HELD, but no walking comes
@@ -141,47 +141,47 @@ impl Script {
         // and a scenario that cannot say it cannot test what happens
         // (2026-11-30, the user: "when lion catch ladder/rope i cant
         // jump when is pressed up or down button").
-        for i in 1..segments.len() {
-            if segments[i].jump {
-                if segments[i].dir == 0 {
-                    segments[i].dir = segments[i - 1].dir;
+        for index in 1..segments.len() {
+            if segments[index].jump {
+                if segments[index].dir == 0 {
+                    segments[index].dir = segments[index - 1].dir;
                 }
-                let (up, down) = (segments[i - 1].up, segments[i - 1].down);
-                segments[i].up |= up;
-                segments[i].down |= down;
+                let (up, down) = (segments[index - 1].up, segments[index - 1].down);
+                segments[index].up |= up;
+                segments[index].down |= down;
             }
         }
         if segments.is_empty() {
             return Err("empty script".into());
         }
-        let total_ticks = segments.iter().map(|s| s.ticks).sum();
+        let total_ticks = segments.iter().map(|segment| segment.ticks).sum();
         Ok(Self { segments, total_ticks })
     }
 
     /// The synthesized intent for one physics tick; idle once the
     /// scenario has finished.
     pub fn input_at(&self, tick: u64) -> StepInput {
-        let mut t = tick;
-        for seg in &self.segments {
-            if t < seg.ticks {
+        let mut within = tick;
+        for segment in &self.segments {
+            if within < segment.ticks {
                 return StepInput {
-                    dir: seg.dir,
-                    push: seg.push,
-                    jump_pressed: seg.jump && t == 0,
-                    jump_held: seg.jump && t < seg.hold_ticks,
-                    up: seg.up,
-                    down: seg.down,
-                    equip_pressed: seg.equip && t == 0,
+                    dir: segment.dir,
+                    push: segment.push,
+                    jump_pressed: segment.jump && within == 0,
+                    jump_held: segment.jump && within < segment.hold_ticks,
+                    up: segment.up,
+                    down: segment.down,
+                    equip_pressed: segment.equip && within == 0,
                     // A `x` step is a hand ON the key for its whole
                     // length: one press edge at its start, the key
                     // held after — which is what an attack chain
                     // reads to keep going (see `StepInput::use_held`).
-                    use_pressed: seg.use_tool && t == 0,
-                    use_held: seg.use_tool,
-                    throw_pressed: seg.throw && t == 0,
+                    use_pressed: segment.use_tool && within == 0,
+                    use_held: segment.use_tool,
+                    throw_pressed: segment.throw && within == 0,
                 };
             }
-            t -= seg.ticks;
+            within -= segment.ticks;
         }
         StepInput::default()
     }
