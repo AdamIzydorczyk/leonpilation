@@ -85,7 +85,7 @@ impl Progress {
     /// and puts the game back at its first launch (the user asked,
     /// 2026-12-02: "clickin restart back game to first lauch state").
     pub fn start(&mut self, slug: &str) {
-        if !self.started.iter().any(|s| s == slug) {
+        if !self.started.iter().any(|record| record == slug) {
             self.started.push(slug.to_owned());
         }
     }
@@ -102,7 +102,7 @@ impl Progress {
     /// count, carry nothing between chapters, and write no numbers, so a
     /// run's saved numbers stand untouched under it.
     pub fn win(&mut self, slug: &str, lives: Option<u32>, berlo: Option<u32>) {
-        if !self.won.iter().any(|s| s == slug) {
+        if !self.won.iter().any(|record| record == slug) {
             self.won.push(slug.to_owned());
         }
         if let Some(lives) = lives {
@@ -139,11 +139,11 @@ impl Progress {
     /// default, `--save` points it elsewhere, and the repository
     /// carries neither.
     pub fn write_to(&self, path: &Path) -> Result<(), String> {
-        if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        if let Some(dir) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+            std::fs::create_dir_all(dir).map_err(|cause| format!("{}: {cause}", dir.display()))?;
         }
-        let text = ron::to_string(self).map_err(|e| format!("{}: {e}", path.display()))?;
-        std::fs::write(path, text).map_err(|e| format!("{}: {e}", path.display()))
+        let text = ron::to_string(self).map_err(|cause| format!("{}: {cause}", path.display()))?;
+        std::fs::write(path, text).map_err(|cause| format!("{}: {cause}", path.display()))
     }
 
     /// Read the map's memory back. No file, a file this engine cannot
@@ -153,8 +153,8 @@ impl Progress {
     pub fn read_from(path: &Path) -> Progress {
         let text = match std::fs::read_to_string(path) {
             Ok(text) => text,
-            Err(e) => {
-                log::info!("no map memory in {}: the run stands at its beginning ({e})", path.display());
+            Err(cause) => {
+                log::info!("no map memory in {}: the run stands at its beginning ({cause})", path.display());
                 return Progress::default();
             }
         };
@@ -167,8 +167,8 @@ impl Progress {
                 );
                 progress
             }
-            Err(e) => {
-                log::warn!("{} is not a map memory this engine can read: starting fresh ({e})", path.display());
+            Err(cause) => {
+                log::warn!("{} is not a map memory this engine can read: starting fresh ({cause})", path.display());
                 Progress::default()
             }
         }
@@ -182,7 +182,7 @@ impl Progress {
 /// else. One answer serves both halves of the map now: the arrows that
 /// STAND (`stands`) and the answers they give (`answer`).
 pub fn unlocked(slugs: &[String], won: &[String]) -> usize {
-    let first_unfinished = slugs.iter().take_while(|s| won.iter().any(|w| w == *s)).count();
+    let first_unfinished = slugs.iter().take_while(|listed| won.iter().any(|record| record == *listed)).count();
     (first_unfinished + 1).min(slugs.len())
 }
 
@@ -206,7 +206,7 @@ pub fn carry_for(slugs: &[String], progress: &Progress, slug: &str, unlock_all: 
     if unlock_all {
         return None;
     }
-    let at = slugs.iter().position(|s| s == slug)?;
+    let at = slugs.iter().position(|listed| listed == slug)?;
     if at == 0 {
         return None;
     }
@@ -228,7 +228,7 @@ pub fn kept_for(slugs: &[String], progress: &Progress, slug: &str, unlock_all: b
     if unlock_all {
         return 0;
     }
-    let Some(at) = slugs.iter().position(|s| s == slug) else {
+    let Some(at) = slugs.iter().position(|listed| listed == slug) else {
         return 0;
     };
     if at == 0 {
@@ -258,7 +258,7 @@ pub fn stands(chapters: usize, slugs: &[String], progress: &Progress, unlock_all
     (0..reached).collect()
 }
 
-/// What a confirmed ask of chapter `i` answers to.
+/// What a confirmed ask of one listed chapter answers to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Answer {
     /// Start it — the catalog entry at this index.
@@ -275,11 +275,11 @@ pub enum Answer {
 }
 
 /// The answer of a confirmed ask, chapter by chapter.
-pub fn answer(i: usize, slugs: &[String], progress: &Progress, unlock_all: bool) -> Answer {
-    if i >= slugs.len() {
+pub fn answer(at: usize, slugs: &[String], progress: &Progress, unlock_all: bool) -> Answer {
+    if at >= slugs.len() {
         return Answer::Unbuilt;
     }
-    if unlock_all || unlocked(slugs, &progress.won) > i { Answer::Play(i) } else { Answer::Locked }
+    if unlock_all || unlocked(slugs, &progress.won) > at { Answer::Play(at) } else { Answer::Locked }
 }
 
 /// The chapter the invitation word rides while the run has begun NO
@@ -294,7 +294,7 @@ pub fn invitation(slugs: &[String], progress: &Progress, unlock_all: bool) -> Op
     if unlock_all || progress.ever_started() || slugs.is_empty() {
         return None;
     }
-    Some(slugs.iter().position(|s| !progress.started.iter().any(|p| p == s)).unwrap_or(0))
+    Some(slugs.iter().position(|listed| !progress.started.iter().any(|record| record == listed)).unwrap_or(0))
 }
 
 /// A corner of the map. The map shows every corner its records carry;
@@ -400,8 +400,8 @@ mod tests {
         Answer, CORNERS, Corner, Screen, answer, carry_for, invitation, kept_for, move_cursor, stands, unlocked,
     };
 
-    fn slugs(n: usize) -> Vec<String> {
-        (0..n).map(|i| format!("lvl-{i}")).collect()
+    fn slugs(count: usize) -> Vec<String> {
+        (0..count).map(|index| format!("lvl-{index}")).collect()
     }
 
     /// The cursor stays on the list at any count and wraps at both
@@ -428,23 +428,23 @@ mod tests {
     #[test]
     fn finishing_a_level_unlocks_the_next_arrow() {
         let three = slugs(3);
-        let p = super::Progress::default();
-        assert_eq!(unlocked(&three, &p.won), 1, "the first level always stands");
-        let mut p = super::Progress::default();
-        p.start("lvl-0");
-        p.win("lvl-0", Some(3), Some(0));
-        assert_eq!(unlocked(&three, &p.won), 2, "the win opens the next");
-        let mut p = p.clone();
-        p.win("lvl-1", Some(3), Some(0));
-        assert_eq!(unlocked(&three, &p.won), 3, "and the next");
-        p.win("lvl-2", Some(3), Some(0));
-        assert_eq!(unlocked(&three, &p.won), 3, "never past what is listed");
+        let progress = super::Progress::default();
+        assert_eq!(unlocked(&three, &progress.won), 1, "the first level always stands");
+        let mut progress = super::Progress::default();
+        progress.start("lvl-0");
+        progress.win("lvl-0", Some(3), Some(0));
+        assert_eq!(unlocked(&three, &progress.won), 2, "the win opens the next");
+        let mut progress = progress.clone();
+        progress.win("lvl-1", Some(3), Some(0));
+        assert_eq!(unlocked(&three, &progress.won), 3, "and the next");
+        progress.win("lvl-2", Some(3), Some(0));
+        assert_eq!(unlocked(&three, &progress.won), 3, "never past what is listed");
         // Started-but-not-won does NOT open the next: the ending, not
         // the visit, is what unlocks.
-        let mut p = super::Progress::default();
-        p.start("lvl-0");
-        p.start("lvl-1"); // via a restart through a win-less chain
-        assert_eq!(unlocked(&three, &p.won), 1, "the ending, not the visit, is what unlocks");
+        let mut progress = super::Progress::default();
+        progress.start("lvl-0");
+        progress.start("lvl-1"); // via a restart through a win-less chain
+        assert_eq!(unlocked(&three, &progress.won), 1, "the ending, not the visit, is what unlocks");
     }
 
     /// THE MAP STANDS THE RUN'S WAY (asked 2026-12-02: "all arrows
@@ -461,9 +461,9 @@ mod tests {
     #[test]
     fn the_map_stands_the_reached_chapters_and_the_word_stands_all() {
         let two = slugs(2);
-        let p = super::Progress::default();
+        let progress = super::Progress::default();
         assert_eq!(
-            stands(11, &two, &p, false),
+            stands(11, &two, &progress, false),
             [0],
             "a fresh run stands one arrow: the first chapter, always reachable"
         );
@@ -474,14 +474,14 @@ mod tests {
         both.win("lvl-1", Some(2), Some(0));
         assert_eq!(stands(11, &two, &both, false), [0, 1], "never past what the game lists");
         assert_eq!(
-            stands(11, &two, &p, true),
+            stands(11, &two, &progress, true),
             (0..11).collect::<Vec<usize>>(),
             "the unlock-all word stands every chapter the map carries"
         );
-        assert_eq!(stands(0, &two, &p, true), Vec::<usize>::new(), "a map that carries no chapters stands none");
-        assert_eq!(answer(0, &two, &p, false), Answer::Play(0), "the first chapter answers");
-        assert_eq!(answer(1, &two, &p, false), Answer::Locked, "the second waits for the first to end");
-        assert_eq!(answer(2, &two, &p, false), Answer::Unbuilt, "the third is not compiled yet");
+        assert_eq!(stands(0, &two, &progress, true), Vec::<usize>::new(), "a map that carries no chapters stands none");
+        assert_eq!(answer(0, &two, &progress, false), Answer::Play(0), "the first chapter answers");
+        assert_eq!(answer(1, &two, &progress, false), Answer::Locked, "the second waits for the first to end");
+        assert_eq!(answer(2, &two, &progress, false), Answer::Unbuilt, "the third is not compiled yet");
         // A win opens the way, chapter by chapter — the ending, not the
         // visit (the law `finishing_a_level_unlocks_the_next_arrow` keeps).
         let mut won = super::Progress::default();
@@ -489,17 +489,17 @@ mod tests {
         assert_eq!(answer(1, &two, &won, false), Answer::Play(1), "the win opens the next");
         // The launch's temporary word: every listed chapter answers for
         // this run, and an unbuilt chapter still does not.
-        assert_eq!(answer(1, &two, &p, true), Answer::Play(1), "unlock-all opens the listed ones");
-        assert_eq!(answer(2, &two, &p, true), Answer::Unbuilt, "it compiles nothing");
+        assert_eq!(answer(1, &two, &progress, true), Answer::Play(1), "unlock-all opens the listed ones");
+        assert_eq!(answer(2, &two, &progress, true), Answer::Unbuilt, "it compiles nothing");
         // The invitation word, unchanged in law: the one arrow of a run
         // that has played nothing, and no word once it has.
-        assert_eq!(invitation(&two, &p, false), Some(0), "the word rides the first un-started chapter");
+        assert_eq!(invitation(&two, &progress, false), Some(0), "the word rides the first un-started chapter");
         let mut begun = super::Progress::default();
         begun.start("lvl-0");
         assert_eq!(invitation(&two, &begun, false), None, "a run that has played shows no word");
-        assert_eq!(invitation(&[], &p, false), None, "no level to invite to, no word");
+        assert_eq!(invitation(&[], &progress, false), None, "no level to invite to, no word");
         assert_eq!(
-            invitation(&two, &p, true),
+            invitation(&two, &progress, true),
             None,
             "the unlock-all word silences the invitation: a run told it may play anywhere asks nothing"
         );
@@ -512,9 +512,9 @@ mod tests {
     #[test]
     fn the_map_shows_every_corner_it_has() {
         assert_eq!(CORNERS, [Corner::Wyjscie, Corner::Restart, Corner::Autorzy, Corner::Opcje]);
-        for c in CORNERS {
-            assert!(!c.record().is_empty() && c.record().ends_with(".SEQ"));
-            assert!(!c.word().is_empty());
+        for corner in CORNERS {
+            assert!(!corner.record().is_empty() && corner.record().ends_with(".SEQ"));
+            assert!(!corner.word().is_empty());
         }
     }
 
@@ -538,7 +538,7 @@ mod tests {
             super::super::OPTION_ITEMS,
             ["POZIOM TRUDNOSCI", "MUZYKA", "EFEKTY DZWIEKOWE", "JOYSTICK", "WSZYSTKIE POZIOMY"]
         );
-        assert_eq!(CORNERS.iter().filter(|c| c.screen().is_some()).count(), 2);
+        assert_eq!(CORNERS.iter().filter(|corner| corner.screen().is_some()).count(), 2);
     }
 
     /// The corner `RESTART` answers by setting the run's memory down:
@@ -551,11 +551,11 @@ mod tests {
     #[test]
     fn a_restart_brings_the_first_launch_back() {
         let two = slugs(2);
-        let mut p = super::Progress::default();
-        p.start("lvl-0");
-        p.win("lvl-0", Some(3), Some(0));
-        assert!(p.ever_started(), "a played run shows no invitation word");
-        assert_eq!(invitation(&two, &p, false), None, "its chapters stand named, the word gone");
+        let mut progress = super::Progress::default();
+        progress.start("lvl-0");
+        progress.win("lvl-0", Some(3), Some(0));
+        assert!(progress.ever_started(), "a played run shows no invitation word");
+        assert_eq!(invitation(&two, &progress, false), None, "its chapters stand named, the word gone");
         // The corner's whole answer: the run's memory set down again.
         let fresh = super::Progress::default();
         assert!(!fresh.ever_started(), "back at the beginning, nothing is begun");
@@ -572,18 +572,26 @@ mod tests {
     #[test]
     fn the_lives_an_ending_left_start_the_next_chapter() {
         let three = slugs(3);
-        let mut p = super::Progress::default();
-        assert_eq!(carry_for(&three, &p, "lvl-1", false), None, "an unfinished predecessor carries nothing");
-        p.win("lvl-0", Some(2), Some(0));
-        assert_eq!(carry_for(&three, &p, "lvl-1", false), Some(2), "zaria 2 starts with the 2 lives zaria 1 ended on");
-        assert_eq!(carry_for(&three, &p, "lvl-0", false), None, "the first chapter has no chapter before it");
-        assert_eq!(carry_for(&three, &p, "lvl-2", false), None, "and a level two steps on carries nothing yet");
-        assert_eq!(carry_for(&three, &p, "lvl-9", false), None, "a bundle the list does not carry carries nothing");
+        let mut progress = super::Progress::default();
+        assert_eq!(carry_for(&three, &progress, "lvl-1", false), None, "an unfinished predecessor carries nothing");
+        progress.win("lvl-0", Some(2), Some(0));
+        assert_eq!(
+            carry_for(&three, &progress, "lvl-1", false),
+            Some(2),
+            "zaria 2 starts with the 2 lives zaria 1 ended on"
+        );
+        assert_eq!(carry_for(&three, &progress, "lvl-0", false), None, "the first chapter has no chapter before it");
+        assert_eq!(carry_for(&three, &progress, "lvl-2", false), None, "and a level two steps on carries nothing yet");
+        assert_eq!(
+            carry_for(&three, &progress, "lvl-9", false),
+            None,
+            "a bundle the list does not carry carries nothing"
+        );
         // The number a chapter left is what its most recent ending
         // left: a run that plays the chapter again and ends on 4 lives
         // starts the next one on 4.
-        p.win("lvl-0", Some(4), Some(0));
-        assert_eq!(carry_for(&three, &p, "lvl-1", false), Some(4), "the ending, latest, is what carries");
+        progress.win("lvl-0", Some(4), Some(0));
+        assert_eq!(carry_for(&three, &progress, "lvl-1", false), Some(4), "the ending, latest, is what carries");
     }
 
     /// THE SCEPTERS CARRY THE SAME WAY (asked 2026-12-05: "bulawa
@@ -597,20 +605,24 @@ mod tests {
     #[test]
     fn the_scepters_an_ending_left_start_the_next_chapter() {
         let three = slugs(3);
-        let mut p = super::Progress::default();
-        assert_eq!(kept_for(&three, &p, "lvl-1", false), 0, "an unfinished predecessor hands on nothing");
-        p.win("lvl-0", Some(3), Some(1));
-        assert_eq!(kept_for(&three, &p, "lvl-1", false), 1, "zaria 2 begins holding the berlo zaria 1 ended with");
-        assert_eq!(kept_for(&three, &p, "lvl-0", false), 0, "the first chapter has no chapter before it");
-        assert_eq!(kept_for(&three, &p, "lvl-9", false), 0, "a bundle the list does not carry holds none");
+        let mut progress = super::Progress::default();
+        assert_eq!(kept_for(&three, &progress, "lvl-1", false), 0, "an unfinished predecessor hands on nothing");
+        progress.win("lvl-0", Some(3), Some(1));
+        assert_eq!(
+            kept_for(&three, &progress, "lvl-1", false),
+            1,
+            "zaria 2 begins holding the berlo zaria 1 ended with"
+        );
+        assert_eq!(kept_for(&three, &progress, "lvl-0", false), 0, "the first chapter has no chapter before it");
+        assert_eq!(kept_for(&three, &progress, "lvl-9", false), 0, "a bundle the list does not carry holds none");
         // What a chapter left is what its most recent ending held: a run
         // that plays it again and finishes holding two carries two.
-        p.win("lvl-0", Some(5), Some(2));
-        assert_eq!(kept_for(&three, &p, "lvl-1", false), 2, "the ending, latest, is what hands it on");
+        progress.win("lvl-0", Some(5), Some(2));
+        assert_eq!(kept_for(&three, &progress, "lvl-1", false), 2, "the ending, latest, is what hands it on");
         // And the two numbers answer independently: an ending on no lives
         // with a scepter held still hands the scepter on.
-        p.win("lvl-1", Some(0), Some(2));
-        assert_eq!(kept_for(&three, &p, "lvl-2", false), 2, "the chance outlives the lives that ran out");
+        progress.win("lvl-1", Some(0), Some(2));
+        assert_eq!(kept_for(&three, &progress, "lvl-2", false), 2, "the chance outlives the lives that ran out");
     }
 
     /// THE UNLOCK-ALL WORD STARTS EVERY CHAPTER AT THE SHIPPED NUMBER
@@ -626,24 +638,28 @@ mod tests {
     #[test]
     fn the_unlock_all_word_carries_no_lives_and_keeps_the_saved_ones() {
         let three = slugs(3);
-        let mut p = super::Progress::default();
-        p.win("lvl-0", Some(2), Some(1));
-        assert_eq!(carry_for(&three, &p, "lvl-1", true), None, "the word's runs start at the shipped count");
-        assert_eq!(kept_for(&three, &p, "lvl-1", true), 0, "and they carry no chance between chapters");
+        let mut progress = super::Progress::default();
+        progress.win("lvl-0", Some(2), Some(1));
+        assert_eq!(carry_for(&three, &progress, "lvl-1", true), None, "the word's runs start at the shipped count");
+        assert_eq!(kept_for(&three, &progress, "lvl-1", true), 0, "and they carry no chance between chapters");
         // An ending seen under the word records the ending — the way to
         // the next chapter still opens — but writes no number.
-        p.win("lvl-1", None, None);
-        assert!(p.wins().contains(&"lvl-1".to_string()), "the ending itself still counts");
-        assert_eq!(p.left_at("lvl-1"), None, "and it left no number");
-        assert_eq!(p.kept_at("lvl-1"), None, "nor any chance held");
-        assert_eq!(carry_for(&three, &p, "lvl-2", false), None, "so the next chapter starts at the shipped count");
-        assert_eq!(kept_for(&three, &p, "lvl-2", false), 0, "and holds none");
+        progress.win("lvl-1", None, None);
+        assert!(progress.wins().contains(&"lvl-1".to_string()), "the ending itself still counts");
+        assert_eq!(progress.left_at("lvl-1"), None, "and it left no number");
+        assert_eq!(progress.kept_at("lvl-1"), None, "nor any chance held");
         assert_eq!(
-            carry_for(&three, &p, "lvl-1", false),
+            carry_for(&three, &progress, "lvl-2", false),
+            None,
+            "so the next chapter starts at the shipped count"
+        );
+        assert_eq!(kept_for(&three, &progress, "lvl-2", false), 0, "and holds none");
+        assert_eq!(
+            carry_for(&three, &progress, "lvl-1", false),
             Some(2),
             "the number saved before the word stands again, unreset"
         );
-        assert_eq!(kept_for(&three, &p, "lvl-1", false), 1, "and so does the scepter");
+        assert_eq!(kept_for(&three, &progress, "lvl-1", false), 1, "and so does the scepter");
     }
 
     /// THE MAP'S MEMORY IS WRITTEN DOWN AND COMES BACK (asked
@@ -659,10 +675,10 @@ mod tests {
         let path = dir.join("progress.ron");
         let _ = std::fs::remove_file(&path);
         let three = slugs(3);
-        let mut p = super::Progress::default();
-        p.start("lvl-0");
-        p.win("lvl-0", Some(2), Some(1));
-        p.write_to(&path).expect("the memory writes, making its directory");
+        let mut progress = super::Progress::default();
+        progress.start("lvl-0");
+        progress.win("lvl-0", Some(2), Some(1));
+        progress.write_to(&path).expect("the memory writes, making its directory");
         let back = super::Progress::read_from(&path);
         assert_eq!(back.wins(), &["lvl-0".to_string()], "the finished chapters come back");
         assert_eq!(back.left_at("lvl-0"), Some(2), "and the lives their endings left");
