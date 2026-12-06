@@ -168,15 +168,15 @@ impl App {
         // that is exactly the picture's shape, so normally no margin
         // is ever drawn (`config::DEFAULT_WINDOW`). A window of
         // another shape is how the letterbox is checked.
-        let (win_w, win_h) = launch.window.unwrap_or(config::DEFAULT_WINDOW);
+        let (window_width, window_height) = launch.window.unwrap_or(config::DEFAULT_WINDOW);
         let window = std::sync::Arc::new(
             event_loop
                 .create_window(
                     WindowAttributes::default()
                         .with_title("Lew Leon — ZARIA.01 (WIP)")
-                        .with_inner_size(winit::dpi::PhysicalSize::new(win_w, win_h)),
+                        .with_inner_size(winit::dpi::PhysicalSize::new(window_width, window_height)),
                 )
-                .map_err(|e| anyhow::anyhow!("window: {e}"))?,
+                .map_err(|cause| anyhow::anyhow!("window: {cause}"))?,
         );
         let mut renderer = pollster::block_on(Renderer::new())?;
         let mut surface = pollster::block_on(renderer.bind_window(window.clone()))?;
@@ -333,7 +333,7 @@ impl Game {
                 log::info!("the game hears the gamepads");
                 self.pads = Some(gil);
             }
-            Err(e) => log::info!("no gamepad: {e}"),
+            Err(cause) => log::info!("no gamepad: {cause}"),
         }
     }
 
@@ -355,8 +355,8 @@ impl Game {
         }
         for event in batch {
             match event {
-                gilrs::EventType::ButtonPressed(b, _) => self.pad_ask(pad_button(b), true, event_loop),
-                gilrs::EventType::ButtonReleased(b, _) => self.pad_ask(pad_button(b), false, event_loop),
+                gilrs::EventType::ButtonPressed(button, _) => self.pad_ask(pad_button(button), true, event_loop),
+                gilrs::EventType::ButtonReleased(button, _) => self.pad_ask(pad_button(button), false, event_loop),
                 // A held button's repeat is not a press — the same law
                 // the keyboard's auto-repeat carries — and was already
                 // let out of the batch.
@@ -381,7 +381,7 @@ impl Game {
     /// asks nothing again.
     fn pad_stick(&mut self, part: Option<Pad>, held: bool, event_loop: &ActiveEventLoop) {
         let Some(pad) = part else { return };
-        if pad_held_bit(pad).is_none_or(|k| self.pad_held[k] == held) {
+        if pad_held_bit(pad).is_none_or(|bit| self.pad_held[bit] == held) {
             return;
         }
         self.pad_ask(Some(pad), held, event_loop);
@@ -392,9 +392,9 @@ impl Game {
     /// so the ear can be shut mid-walk without the walk running on.
     fn pad_ask(&mut self, part: Option<Pad>, down: bool, event_loop: &ActiveEventLoop) {
         let Some(pad) = part else { return };
-        let was = pad_held_bit(pad).is_some_and(|k| self.pad_held[k]);
-        if let Some(k) = pad_held_bit(pad) {
-            self.pad_held[k] = down;
+        let was = pad_held_bit(pad).is_some_and(|bit| self.pad_held[bit]);
+        if let Some(bit) = pad_held_bit(pad) {
+            self.pad_held[bit] = down;
         }
         let Some(action) = KeyMap::pad_action(pad) else { return };
         if self.joystick_on {
@@ -434,8 +434,8 @@ impl Game {
         // take it down (see the chain below).
         let end_film_unseen = matches!(
             &self.run,
-            RunState::LevelEnd { asked: true, film: Some(f) }
-                if f.held_secs() < self.app.launch.ending_beat
+            RunState::LevelEnd { asked: true, film: Some(film) }
+                if film.held_secs() < self.app.launch.ending_beat
         );
         match self.run {
             // A boot screen is an authored cut like every other: it
@@ -762,7 +762,7 @@ impl Game {
             // run those are no longer real seconds
             // (`MEASUREMENT_STEPS_PER_FRAME`), which is what the
             // README's scenario notes are budgeted in.
-            if self.world.lion.as_ref().is_some_and(|l| l.deflating()) {
+            if self.world.lion.as_ref().is_some_and(|lion| lion.deflating()) {
                 if let (Some(level), Some(lion), Some(terrain)) =
                     (&self.world.level, &mut self.world.lion, &mut self.world.terrain)
                 {
@@ -779,7 +779,7 @@ impl Game {
             // sweeps the lion's box along the step he takes, so the ask
             // is the model meeting the picture, not the model arriving
             // beside it (`WorldItem::collect`).
-            let lion_from = self.world.lion.as_ref().map_or((0.0, 0.0), |l| (l.centre, l.foot_line));
+            let lion_from = self.world.lion.as_ref().map_or((0.0, 0.0), |lion| (lion.centre, lion.foot_line));
             self.step_lion(&input);
             self.step_bodies(lion_from);
             self.step_verbs(&input);
@@ -864,8 +864,8 @@ impl Game {
         // and only the level's last animal closes it.
         if !lion.departing() && !lion.departed() {
             let stance = lion_stance(lion);
-            for c in &mut self.world.creatures {
-                c.step(PHYS_DT, terrain, lion_pos, stance, wh);
+            for creature in &mut self.world.creatures {
+                creature.step(PHYS_DT, terrain, lion_pos, stance, wh);
             }
             // …and the animals that carry one let go of it at the
             // row their own reach opens on. An egg is the level's
@@ -884,7 +884,7 @@ impl Game {
         // …and what is in the air meets them: a thrown body is a
         // body of the level's own `POCISK` class, flying its
         // record's launch, reaching with the window its rows arm.
-        let hit_len = self.world.fight.as_ref().map_or(1, |f| f.hit_len).max(1);
+        let hit_len = self.world.fight.as_ref().map_or(1, |fight| fight.hit_len).max(1);
         step_throws(
             &mut self.world.thrown,
             &mut self.world.creatures,
@@ -916,21 +916,21 @@ impl Game {
                 } else {
                     self.world.inventory.add(it.kind)
                 };
-                if let Some(i) = it.src_index {
-                    self.world.hidden_objects.push(i);
+                if let Some(object_index) = it.src_index {
+                    self.world.hidden_objects.push(object_index);
                     // What the pickup sounds like is the level's
                     // answer for that object (`pickup_sound`):
                     // the tools name a row on their own member
                     // lines, the fruit names none and takes the
                     // level's sample for the art it is drawn with.
-                    match pickup_sound(it.kind, level.manifest.objects[i].sound) {
-                        Pickup::Authored(n) => self.world.sound.play_index(n),
+                    match pickup_sound(it.kind, level.manifest.objects[object_index].sound) {
+                        Pickup::Authored(sample) => self.world.sound.play_index(sample),
                         Pickup::Named(name) => self.world.sound.play(name),
                         Pickup::Silent => {}
                     }
                     // An authored group is ONE set: picking up
                     // the tool takes its GWIAZDKI sparkles too.
-                    self.world.hidden_objects.extend(items::group_siblings(&level.manifest.objects, i));
+                    self.world.hidden_objects.extend(items::group_siblings(&level.manifest.objects, object_index));
                 }
                 if it.kind == items::ItemKind::Berlo {
                     log::info!(
@@ -969,7 +969,7 @@ impl Game {
             &level.manifest,
             wh,
             &self.world.tunables,
-        ) && self.world.water.as_ref().is_some_and(|w| !w.flowing())
+        ) && self.world.water.as_ref().is_some_and(|water| !water.flowing())
         {
             lake_answers_what_it_held(
                 &mut self.world.creatures,
@@ -1006,8 +1006,8 @@ impl Game {
             .world
             .falls
             .iter()
-            .filter(|f| f.flowing())
-            .map(|f| f.water_distance(lion.centre, lion.foot_line))
+            .filter(|water| water.flowing())
+            .map(|water| water.water_distance(lion.centre, lion.foot_line))
             .min_by(f32::total_cmp);
         match nearest {
             Some(px) => self.world.sound.stand("wodospad.wav", sound::carry(px, &self.world.tunables)),
@@ -1129,7 +1129,7 @@ impl Game {
             } else {
                 log::debug!(
                     "the deflation is over: {} rows in {:.1} s",
-                    self.world.death_timeline.as_ref().map_or(0, |t| t.timeline.len()),
+                    self.world.death_timeline.as_ref().map_or(0, |timeline| timeline.timeline.len()),
                     self.world.death_seconds
                 );
                 self.world.sound.stop_death_music();
@@ -1155,7 +1155,7 @@ impl Game {
         // ONE read, before anything here may change a state: the sit
         // trigger starts `A_TO_BOR` and the radio answers the sit, but
         // neither may decide which picture THIS frame draws.
-        let action = self.world.lion.as_ref().map(|l| l.action()).unwrap_or(Action::Idle);
+        let action = self.world.lion.as_ref().map(|lion| lion.action()).unwrap_or(Action::Idle);
         self.tick_sit_trigger(sim_dt);
         self.tick_radio();
         self.restart_fresh_pose(action);
@@ -1226,11 +1226,11 @@ impl Game {
         // animation loops by its own rows (`12,0` back to its fourth),
         // so song and picture run the same loop until the player asks.
         if !lion.walkman_playing() {
-            if let Some(n) = self.world.walkman_song.take() {
+            if let Some(song_index) = self.world.walkman_song.take() {
                 // The radio is put away: its song goes with it, and the
                 // tune comes back up — that is the level's `VOL_MUSIC`
                 // walk, and it only comes back if the player has it on.
-                if let Some(name) = self.world.sound.name_of(n) {
+                if let Some(name) = self.world.sound.name_of(song_index) {
                     self.world.sound.stand_off(name);
                 }
                 if self.music_on {
@@ -1243,23 +1243,23 @@ impl Game {
         } else {
             if !self.world.walkman_asked && self.world.walkman_ask.is_none() {
                 self.world.walkman_ask = self.world.walkman_play.as_ref().and_then(|tl| {
-                    let (n, rows) = tl.sound.clone()?;
-                    Some((n, rows::row_start_clock_ticks(tl, *rows.first()?)))
+                    let (song_index, rows) = tl.sound.clone()?;
+                    Some((song_index, rows::row_start_clock_ticks(tl, *rows.first()?)))
                 });
             }
-            if let Some((n, at)) = self.world.walkman_ask
+            if let Some((song_index, at)) = self.world.walkman_ask
                 && lion.walkman_elapsed() >= at
             {
                 self.world.walkman_ask = None;
                 self.world.walkman_asked = true;
-                self.world.walkman_song = Some(n);
+                self.world.walkman_song = Some(song_index);
                 self.world.sound.stop_music();
-                self.world.sound.stand_index(n, 1.0);
+                self.world.sound.stand_index(song_index, 1.0);
                 log::debug!("sound: the radio stands, looping, and the level's tune is off");
             }
-            if let Some(n) = self.world.walkman_song {
+            if let Some(song_index) = self.world.walkman_song {
                 // Standing law: ask it every tick, hear one voice.
-                self.world.sound.stand_index(n, 1.0);
+                self.world.sound.stand_index(song_index, 1.0);
             }
         }
     }
@@ -1276,15 +1276,15 @@ impl Game {
         let Some(level) = &self.world.level else {
             return;
         };
-        for c in &mut self.world.creatures {
-            if let Some(obj) = level.manifest.objects.get(c.src_index) {
-                c.advance_playback(obj, sim_dt);
+        for creature in &mut self.world.creatures {
+            if let Some(obj) = level.manifest.objects.get(creature.src_index) {
+                creature.advance_playback(obj, sim_dt);
             }
         }
     }
 
     fn follow_camera(&mut self, sim_dt: f32, action: Action) {
-        let (Some(level), Some(lion), Some(cam)) = (&self.world.level, &self.world.lion, &mut self.world.cam) else {
+        let (Some(level), Some(lion), Some(camera)) = (&self.world.level, &self.world.lion, &mut self.world.cam) else {
             return;
         };
         let (ww, wh) = world_size(level);
@@ -1299,7 +1299,7 @@ impl Game {
             Action::LookDown => -1,
             _ => 0,
         };
-        cam.update(sim_dt, lion.centre, lion.foot_line, lion.speed_across, look, ww, wh);
+        camera.update(sim_dt, lion.centre, lion.foot_line, lion.speed_across, look, ww, wh);
     }
 
     /// Hand the picture to the window. `false` = no surface to draw on,
@@ -1350,8 +1350,8 @@ impl Game {
         {
             let whole_window = self.app.launch.window.is_some();
             let (pw, ph) = if whole_window {
-                let s = self.app.window.as_ref().unwrap().inner_size();
-                (s.width.max(1), s.height.max(1))
+                let size = self.app.window.as_ref().unwrap().inner_size();
+                (size.width.max(1), size.height.max(1))
             } else {
                 (camera.view_width.max(1.0) as u32, camera.view_height.max(1.0) as u32)
             };
@@ -1374,7 +1374,7 @@ impl Game {
                     let _ = image::save_buffer(&path, &rgba, pw, ph, image::ColorType::Rgba8);
                     log::info!("wrote {}/{}", path.display(), pw);
                 }
-                Err(e) => log::warn!("end-shot failed: {e}"),
+                Err(cause) => log::warn!("end-shot failed: {cause}"),
             }
         }
 
@@ -1423,7 +1423,7 @@ impl Game {
         // Either door: the lion departed, or the beaten animal's death
         // wrote the level's own word to change the level.
         let exchanged = self.world.level_change_asked;
-        if !self.world.lion.as_ref().is_some_and(|l| l.departed()) && !exchanged {
+        if !self.world.lion.as_ref().is_some_and(|lion| lion.departed()) && !exchanged {
             return;
         }
         // `sync_run_state` runs at the top of every frame AND right
@@ -1459,8 +1459,11 @@ impl Game {
     /// old code could not reach a deflation under a cut or a
     /// departure before the end; one state per run says so.
     fn sync_run_state(&mut self) {
-        let (deflating, departing) =
-            self.world.lion.as_ref().map_or((false, false), |l| (l.deflating(), l.departing() || l.departed()));
+        let (deflating, departing) = self
+            .world
+            .lion
+            .as_ref()
+            .map_or((false, false), |lion| (lion.deflating(), lion.departing() || lion.departed()));
         match self.run {
             RunState::Playing if deflating => self.run = RunState::Deflating,
             RunState::Deflating if !deflating => {
@@ -1635,7 +1638,7 @@ enum Pickup {
 
 fn pickup_sound(kind: ItemKind, authored: Option<u32>) -> Pickup {
     match authored {
-        Some(n) => Pickup::Authored(n),
+        Some(sample) => Pickup::Authored(sample),
         None if matches!(kind, ItemKind::Coconut) => Pickup::Named("kokos.wav"),
         None => Pickup::Silent,
     }
@@ -1661,26 +1664,35 @@ fn step_animal_throws(
     objects: &[PlacedObject],
     t: Tunables,
 ) {
-    for c in creatures.iter_mut() {
-        if !c.throw_due() {
+    for creature in creatures.iter_mut() {
+        if !creature.throw_due() {
             continue;
         }
-        let Some(record) = ammo.get(&c.src_index) else {
+        let Some(record) = ammo.get(&creature.src_index) else {
             continue;
         };
-        let (hx, hy) = c.throwing_hand();
+        let (hx, hy) = creature.throwing_hand();
         let id = *next_id;
         *next_id += 1;
-        thrown.push(Thrown::aimed_at(record, (hx, hy), c.facing, c.throw_aim(), id, c.src_index, c.attack_damage(), t));
-        let (ax, ay) = c.throw_aim();
+        thrown.push(Thrown::aimed_at(
+            record,
+            (hx, hy),
+            creature.facing,
+            creature.throw_aim(),
+            id,
+            creature.src_index,
+            creature.attack_damage(),
+            t,
+        ));
+        let (ax, ay) = creature.throw_aim();
         log::info!(
             "the {} at ({:.0},{:.0}) throws what its own record carries: a {} leaves it at \
              ({hx:.0},{hy:.0}), aimed at ({ax:.0},{ay:.0}), {:.0} off the lion",
-            kind_of(objects, c.src_index),
-            c.centre,
-            c.foot_line,
+            kind_of(objects, creature.src_index),
+            creature.centre,
+            creature.foot_line,
             kind_of(objects, record.src_index),
-            c.attack_damage(),
+            creature.attack_damage(),
         );
     }
 }
@@ -1713,17 +1725,17 @@ fn step_machinery(
     }
     let mut new_ground = Vec::new();
     let mut new_faces = Vec::new();
-    for b in boulders.iter_mut() {
-        let Some(obj) = manifest.objects.get(b.src_index) else { continue };
-        if b.step(obj, PHYS_DT, terrain, world_h, t) {
-            if let Some(top) = b.platform() {
+    for boulder in boulders.iter_mut() {
+        let Some(obj) = manifest.objects.get(boulder.src_index) else { continue };
+        if boulder.step(obj, PHYS_DT, terrain, world_h, t) {
+            if let Some(top) = boulder.platform() {
                 new_ground.push(top);
             }
             // The same `SOLID` word that makes its top ground makes its
             // sides a wall: a stone that has come to rest is part of the
             // rock, and the next one along is IN FRONT of him, not under
             // his feet.
-            if let Some(faces) = b.side_walls(obj) {
+            if let Some(faces) = boulder.side_walls(obj) {
                 new_faces.extend(faces);
             }
         }
@@ -1736,18 +1748,18 @@ fn step_machinery(
         log::info!("the seated stones are part of the rock now: {} faces added", new_faces.len());
     }
     let mut changed = false;
-    for f in falls.iter_mut() {
-        f.step(PHYS_DT, column_speed);
-        if f.flowing() && boulders.iter().any(|b| f.plugged_by(b)) {
-            changed |= f.cut();
+    for fall in falls.iter_mut() {
+        fall.step(PHYS_DT, column_speed);
+        if fall.flowing() && boulders.iter().any(|boulder| fall.plugged_by(boulder)) {
+            changed |= fall.cut();
         }
     }
     if !falls.is_empty()
-        && falls.iter().all(|f| !f.flowing())
-        && let Some(w) = water.as_mut()
-        && let Some(obj) = manifest.objects.get(w.src_index)
+        && falls.iter().all(|fall| !fall.flowing())
+        && let Some(water) = water.as_mut()
+        && let Some(obj) = manifest.objects.get(water.src_index)
     {
-        w.cut(obj);
+        water.cut(obj);
         changed = true;
     }
     changed
@@ -1774,13 +1786,13 @@ fn lake_answers_what_it_held(
     if waiting.is_empty() && waiting_balloons.is_empty() {
         return;
     }
-    let let_go: Vec<usize> = waiting.iter().map(|c| c.src_index).collect();
+    let let_go: Vec<usize> = waiting.iter().map(|creature| creature.src_index).collect();
     creatures.append(waiting);
-    creatures.sort_by_key(|c| c.src_index);
-    let free: Vec<usize> = waiting_balloons.iter().map(|b| b.src_index).collect();
+    creatures.sort_by_key(|creature| creature.src_index);
+    let free: Vec<usize> = waiting_balloons.iter().map(|balloon| balloon.src_index).collect();
     balloons.append(waiting_balloons);
-    balloons.sort_by_key(|b| b.src_index);
-    hidden.retain(|i| !let_go.contains(i) && !free.contains(i));
+    balloons.sort_by_key(|balloon| balloon.src_index);
+    hidden.retain(|object_index| !let_go.contains(object_index) && !free.contains(object_index));
     log::info!("the water is gone: {} creatures and {} balloons come out of it", let_go.len(), free.len());
 }
 
@@ -1790,23 +1802,30 @@ fn lake_answers_what_it_held(
 /// what is on screen.
 fn frame_box(
     pos: ll_cook::manifest::PointI32,
-    f: &ll_cook::manifest::SpriteFrame,
+    frame: &ll_cook::manifest::SpriteFrame,
     mirrored: bool,
 ) -> (f32, f32, f32, f32) {
-    let (x, y) = (pos.left as f32, pos.top as f32);
-    let (ax, ay) = (f.source_anchor.left as f32, f.source_anchor.top as f32);
+    let (left, top) = (pos.left as f32, pos.top as f32);
+    let (ax, ay) = (frame.source_anchor.left as f32, frame.source_anchor.top as f32);
     // Mirroring follows `Sprite::anchored`: a flipped frame draws at
     // `pos + anchor - width .. pos + anchor`. Ignoring it leaves a
     // mirrored prop's physics ~one frame-width off its art.
-    let l = if mirrored { x + ax - f.width as f32 } else { x - ax };
-    (l, y - ay, l + f.width as f32, y - ay + f.height as f32)
+    let left_edge = if mirrored { left + ax - frame.width as f32 } else { left - ax };
+    (left_edge, top - ay, left_edge + frame.width as f32, top - ay + frame.height as f32)
 }
 
 /// One-line debug view of every live creature (kind @ x, foot y).
 fn creature_states(creatures: &[Creature], objects: &[ll_cook::manifest::PlacedObject]) -> String {
     creatures
         .iter()
-        .map(|c| format!("{}@({:.0},{:.0})", objects[c.src_index].kind.to_lowercase(), c.centre, c.foot_line))
+        .map(|creature| {
+            format!(
+                "{}@({:.0},{:.0})",
+                objects[creature.src_index].kind.to_lowercase(),
+                creature.centre,
+                creature.foot_line
+            )
+        })
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -1814,12 +1833,12 @@ fn creature_states(creatures: &[Creature], objects: &[ll_cook::manifest::PlacedO
 /// The plane a placement rides, when the level really put it on one:
 /// `None` for the world, and for any plane that moves with the world.
 fn rides_a_plane(layers: &[BakedLayer], obj: &PlacedObject) -> Option<usize> {
-    let z = obj.plane?;
-    layers.get(z).filter(|l| l.scroll != [100, 100]).map(|_| z)
+    let plane_index = obj.plane?;
+    layers.get(plane_index).filter(|layer| layer.scroll != [100, 100]).map(|_| plane_index)
 }
 /// What a placement is called, for the log.
 fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
-    objects.get(src_index).map_or_else(|| "creature".to_string(), |o| o.kind.to_lowercase())
+    objects.get(src_index).map_or_else(|| "creature".to_string(), |object| object.kind.to_lowercase())
 }
 
 /// What an animal leaves behind when it is ended on the spot: the
@@ -1829,18 +1848,18 @@ fn kind_of(objects: &[PlacedObject], src_index: usize) -> String {
 fn animal_left_behind(
     manifest: &Manifest,
     objects: &[PlacedObject],
-    c: &Creature,
+    creature: &Creature,
     left_behind: &mut Vec<(usize, f32, f32, Facing)>,
 ) {
-    for (i, _) in attached_pictures(manifest, &objects[c.src_index]) {
-        if !left_behind.iter().any(|(j, ..)| *j == i) {
-            left_behind.push((i, c.centre, c.foot_line, c.facing));
+    for (picture_index, _) in attached_pictures(manifest, &objects[creature.src_index]) {
+        if !left_behind.iter().any(|(other_index, ..)| *other_index == picture_index) {
+            left_behind.push((picture_index, creature.centre, creature.foot_line, creature.facing));
             log::info!(
                 "the {} leaves its picture at ({:.0},{:.0}), facing {:?}",
-                kind_of(objects, c.src_index),
-                c.centre,
-                c.foot_line,
-                c.facing
+                kind_of(objects, creature.src_index),
+                creature.centre,
+                creature.foot_line,
+                creature.facing
             );
         }
     }
@@ -1852,10 +1871,10 @@ fn animal_left_behind(
 /// authored is that the state arms a hit, and that it is in front of
 /// the one who made it.
 fn lion_strike_box(body: (f32, f32, f32, f32), facing: Facing) -> (f32, f32, f32, f32) {
-    let w = creatures::ATTACK_BOX.0;
+    let reach = creatures::ATTACK_BOX.0;
     match facing {
-        Facing::Right => (body.0, body.1 - 10.0, body.2 + w, body.3 + 10.0),
-        Facing::Left => (body.0 - w, body.1 - 10.0, body.2, body.3 + 10.0),
+        Facing::Right => (body.0, body.1 - 10.0, body.2 + reach, body.3 + 10.0),
+        Facing::Left => (body.0 - reach, body.1 - 10.0, body.2, body.3 + 10.0),
     }
 }
 
@@ -1888,13 +1907,15 @@ pub(crate) fn attached_pictures<'a>(
 /// `items::WorldItem::at`) — so the picture runs from `pos` back by
 /// that anchor. It is the box the player SEES, which is why it is also
 /// the box a thing he reaches answers to.
-pub(crate) fn object_picture_box(manifest: &Manifest, obj: &PlacedObject) -> Option<(f32, f32, f32, f32)> {
-    let anim = obj.anims.first()?;
-    let sheet = manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
-    let f = sheet.frames.get(anim.frame as usize)?;
-    let (left, top) =
-        (obj.pos.left as f32 - f.source_anchor.left as f32, obj.pos.top as f32 - f.source_anchor.top as f32);
-    Some((left, top, left + f.width as f32, top + f.height as f32))
+pub(crate) fn object_picture_box(manifest: &Manifest, object: &PlacedObject) -> Option<(f32, f32, f32, f32)> {
+    let anim = object.anims.first()?;
+    let sheet = manifest.sheets.iter().find(|sheet| sheet.name == anim.sheet)?;
+    let frame = sheet.frames.get(anim.frame as usize)?;
+    let (left, top) = (
+        object.pos.left as f32 - frame.source_anchor.left as f32,
+        object.pos.top as f32 - frame.source_anchor.top as f32,
+    );
+    Some((left, top, left + frame.width as f32, top + frame.height as f32))
 }
 
 /// One physics tick of the one-shot keys: each is read AND cleared here,
@@ -1916,8 +1937,8 @@ impl ApplicationHandler for Game {
         if self.app.window.is_some() {
             return; // wayland re-entry
         }
-        if let Err(e) = self.init(event_loop) {
-            eprintln!("error: {e:#}");
+        if let Err(cause) = self.init(event_loop) {
+            eprintln!("error: {cause:#}");
             event_loop.exit();
             return;
         }
@@ -1991,9 +2012,9 @@ const PAD_DEAD: f32 = 0.25;
 
 /// The library's button names, in this engine's words — the pad map is
 /// `keymap`'s law, and nothing downstream of here knows what `South` is.
-fn pad_button(b: gilrs::ev::Button) -> Option<Pad> {
+fn pad_button(button: gilrs::ev::Button) -> Option<Pad> {
     use gilrs::ev::Button;
-    Some(match b {
+    Some(match button {
         Button::DPadLeft => Pad::Left,
         Button::DPadRight => Pad::Right,
         Button::DPadUp => Pad::Up,
@@ -2037,13 +2058,13 @@ pub fn run() -> std::process::ExitCode {
     // follows that identity, so a run is not thrown out of the order
     // by the spelling of a path.
     if args.assets.is_none() {
-        match levels::Catalog::load().and_then(|c| levels::bundle(&args, &c)) {
+        match levels::Catalog::load().and_then(|catalog| levels::bundle(&args, &catalog)) {
             Ok(level) => {
                 args.assets = Some(level.path);
                 args.slug = level.slug;
             }
-            Err(e) => {
-                eprintln!("error: {e}");
+            Err(cause) => {
+                eprintln!("error: {cause}");
                 return std::process::ExitCode::FAILURE;
             }
         }
@@ -2054,7 +2075,8 @@ pub fn run() -> std::process::ExitCode {
         // ./assets_cooked/zaria-01` keeps the chain its proper
         // spelling always had; a tree with no catalog to read answers
         // as it always did — the level loads and the chain has no next.
-        args.slug = levels::Catalog::load().ok().and_then(|c| levels::slug_of(&c, &bundle).map(str::to_owned));
+        args.slug =
+            levels::Catalog::load().ok().and_then(|catalog| levels::slug_of(&catalog, &bundle).map(str::to_owned));
     }
     if let Some(path) = &args.shot
         && args.frames.is_none()
@@ -2062,8 +2084,8 @@ pub fn run() -> std::process::ExitCode {
     {
         match run_shot(&args, path) {
             Ok(()) => return std::process::ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("error: {e:#}");
+            Err(cause) => {
+                eprintln!("error: {cause:#}");
                 return std::process::ExitCode::FAILURE;
             }
         }
@@ -2079,8 +2101,8 @@ pub fn run() -> std::process::ExitCode {
     event_loop.set_control_flow(ControlFlow::Wait);
     match event_loop.run_app(&mut game) {
         Ok(()) => std::process::ExitCode::SUCCESS,
-        Err(e) => {
-            eprintln!("error: {e}");
+        Err(cause) => {
+            eprintln!("error: {cause}");
             std::process::ExitCode::FAILURE
         }
     }
@@ -2148,15 +2170,15 @@ mod tests {
     /// the climb read them.
     #[test]
     fn the_shipped_level_records_its_run_law_at_the_shipped_numbers() {
-        let m = zaria();
-        assert_eq!(m.gameplay, ll_cook::manifest::Gameplay::default());
+        let manifest = zaria();
+        assert_eq!(manifest.gameplay, ll_cook::manifest::Gameplay::default());
         assert_eq!(
-            m.gameplay.water_speed,
+            manifest.gameplay.water_speed,
             mechanics::COLUMN_SPEED_PX_PER_S,
             "the recorded water default IS the engine's shipped pattern"
         );
-        assert_eq!(m.level.death_line, 1200, "700-tall world + the level's 500 below");
-        let band = m.gameplay.climb_pace_min..=m.gameplay.climb_pace_max;
+        assert_eq!(manifest.level.death_line, 1200, "700-tall world + the level's 500 below");
+        let band = manifest.gameplay.climb_pace_min..=manifest.gameplay.climb_pace_max;
         assert!(band.contains(&31.0) && band.contains(&58.8), "the level's ladder and rope climbs are still climbs");
     }
 
@@ -2170,17 +2192,17 @@ mod tests {
     #[test]
     fn seating_a_stone_puts_its_faces_in_the_lion_s_way() {
         use lion::{BODY_HALF, BODY_TOP};
-        let m = zaria();
-        let world_h = m.level.world_size.height as f32;
-        let mut terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
-        let mut boulders: Vec<Boulder> = m
+        let manifest = zaria();
+        let world_height = manifest.level.world_size.height as f32;
+        let mut terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+        let mut boulders: Vec<Boulder> = manifest
             .objects
             .iter()
             .enumerate()
-            .filter(|(_, o)| Boulder::is_boulder(o))
-            .filter_map(|(i, o)| {
-                let (w, h) = Boulder::standing_box(o, &m.sheets)?;
-                Boulder::from_placed(i, o, (w, h), &terrain, world_h)
+            .filter(|(_, object)| Boulder::is_boulder(object))
+            .filter_map(|(object_index, object)| {
+                let (width, height) = Boulder::standing_box(object, &manifest.sheets)?;
+                Boulder::from_placed(object_index, object, (width, height), &terrain, world_height)
             })
             .collect();
         assert_eq!(boulders.len(), 3, "ZARIA.01 places three stones");
@@ -2188,7 +2210,7 @@ mod tests {
         // Walking into a WAITING stone is not stopped: `A_STOP` and `A_GO`
         // carry no SOLID word, so in the original neither is a body.
         let first = &boulders[0];
-        assert!(first.side_walls(&m.objects[first.src_index]).is_none(), "a held stone presents no faces");
+        assert!(first.side_walls(&manifest.objects[first.src_index]).is_none(), "a held stone presents no faces");
         assert_eq!(
             terrain.wall_ahead(
                 first.centre - 80.0,
@@ -2201,9 +2223,9 @@ mod tests {
             "and nothing in the level stops him there yet"
         );
 
-        for b in boulders.iter_mut() {
-            let obj = &m.objects[b.src_index];
-            assert!(b.release(obj), "every stone names the switch its station answers");
+        for boulder in boulders.iter_mut() {
+            let obj = &manifest.objects[boulder.src_index];
+            assert!(boulder.release(obj), "every stone names the switch its station answers");
         }
         // Worked loose and left to the machinery: the same pass that
         // makes its top ground adds its faces.
@@ -2214,28 +2236,38 @@ mod tests {
                 &mut None,
                 0.0,
                 &mut terrain,
-                &m,
-                world_h,
+                &manifest,
+                world_height,
                 &Tunables::default(),
             );
         }
-        for b in &boulders {
-            let obj = &m.objects[b.src_index];
-            let faces = b.side_walls(obj).unwrap_or_else(|| panic!("the route ends in its notch: x={}", b.centre));
+        for boulder in &boulders {
+            let obj = &manifest.objects[boulder.src_index];
+            let faces =
+                boulder.side_walls(obj).unwrap_or_else(|| panic!("the route ends in its notch: x={}", boulder.centre));
             assert_eq!(faces.len(), 2, "both of its sides");
-            assert!(faces.iter().all(|w| (w.bottom - b.foot_line).abs() < 0.01), "each face runs down to its feet");
+            assert!(
+                faces.iter().all(|width| (width.bottom - boulder.foot_line).abs() < 0.01),
+                "each face runs down to its feet"
+            );
             // Walking at its side, on the ground it stands on, he is
             // stopped AT the face rather than walking through the rock.
             let got = terrain
-                .wall_ahead(b.centre - 80.0, b.centre - 50.0, BODY_HALF, b.foot_line - BODY_TOP, b.foot_line)
+                .wall_ahead(
+                    boulder.centre - 80.0,
+                    boulder.centre - 50.0,
+                    BODY_HALF,
+                    boulder.foot_line - BODY_TOP,
+                    boulder.foot_line,
+                )
                 .expect("the stone in front of him is in his way");
-            let left = b.centre - b.width / 2.0;
+            let left = boulder.centre - boulder.width / 2.0;
             assert!((got - left).abs() < 0.01, "stopped at the face at {left:.0}, not {got:.0}");
             // Standing on its top he is not inside its own band: the face
             // starts AT the top, so he walks across and off the edge.
-            let top = b.foot_line - b.height;
+            let top = boulder.foot_line - boulder.height;
             assert_eq!(
-                terrain.wall_ahead(b.centre - 10.0, b.centre + 10.0, BODY_HALF, top - BODY_TOP, top),
+                terrain.wall_ahead(boulder.centre - 10.0, boulder.centre + 10.0, BODY_HALF, top - BODY_TOP, top),
                 None,
                 "the top of the stone he stands on is not a wall"
             );
@@ -2250,14 +2282,14 @@ mod tests {
     /// level's own placements is what that difference costs to play.
     #[test]
     fn a_balloon_is_popped_by_its_picture_and_not_by_a_point() {
-        let m = zaria();
-        let balloons = level_balloons(&m.objects);
+        let manifest = zaria();
+        let balloons = level_balloons(&manifest.objects);
         // The one east of the three rolling stones, at (1542,272).
         let east = balloons
             .iter()
-            .find(|b| b.centre > 1500.0 && b.foot_line < 300.0)
+            .find(|balloon| balloon.centre > 1500.0 && balloon.foot_line < 300.0)
             .expect("the one past the rolling stones");
-        let picture = object_picture_box(&m, &m.objects[east.src_index]).expect("its picture");
+        let picture = object_picture_box(&manifest, &manifest.objects[east.src_index]).expect("its picture");
         assert_eq!((picture.2 - picture.0, picture.3 - picture.1), (24.0, 49.0), "a box he can be inside, not a point");
 
         // The level's ground, read at its columns, says the authored
@@ -2265,17 +2297,20 @@ mod tests {
         // within 60 px of it — the terrace is above it, the valley
         // floor 400 px below.
         let (px, py) = (east.centre + 10.0, east.foot_line + 10.0);
-        let at_point = ground_at(&m, px);
-        assert!(at_point.iter().all(|y| (y - py).abs() > 60.0), "nothing stands at the point: {at_point:?}");
+        let at_point = ground_at(&manifest, px);
+        assert!(
+            at_point.iter().all(|surface_line| (surface_line - py).abs() > 60.0),
+            "nothing stands at the point: {at_point:?}"
+        );
         // …and the surface the PICTURE hangs under ends one body's
         // height above its top: the ledge at (1402..1546, y≈231),
         // whose east end is 4 px inside the picture's own column.
         // Stepping off that ledge, he falls into the picture — that is
         // the meet the level placed, and the point asked past it.
-        let ledge = ground_at(&m, picture.0 + 4.0)
+        let ledge = ground_at(&manifest, picture.0 + 4.0)
             .into_iter()
-            .filter(|y| *y < picture.1)
-            .max_by(|a, b| a.total_cmp(b))
+            .filter(|surface_line| *surface_line < picture.1)
+            .max_by(|from_point, to_point| from_point.total_cmp(to_point))
             .expect("the ledge it hangs under");
         assert!(picture.1 - ledge <= 41.0, "the drop off the ledge lands inside the picture: ledge {ledge}");
     }
@@ -2284,19 +2319,20 @@ mod tests {
     /// column. Test-only on purpose: whether a placement can be
     /// reached is a fact about the cooked data, so it is asked of the
     /// cooked data, not of a hand-written pair of numbers.
-    fn ground_at(m: &Manifest, x: f32) -> Vec<f32> {
-        m.ground
+    fn ground_at(manifest: &Manifest, across: f32) -> Vec<f32> {
+        manifest
+            .ground
             .polylines
             .iter()
             .flat_map(|poly| poly.windows(2))
-            .filter_map(|s| {
-                let (a, b) = (s[0], s[1]);
-                let (lo, hi) = (a.left.min(b.left), a.left.max(b.left));
-                if x < lo as f32 || x > hi as f32 || a.left == b.left {
+            .filter_map(|segment| {
+                let (from_point, to_point) = (segment[0], segment[1]);
+                let (left_end, right_end) = (from_point.left.min(to_point.left), from_point.left.max(to_point.left));
+                if across < left_end as f32 || across > right_end as f32 || from_point.left == to_point.left {
                     return None;
                 }
-                let t = (x - a.left as f32) / (b.left - a.left) as f32;
-                Some(a.top as f32 + t * (b.top - a.top) as f32)
+                let fraction = (across - from_point.left as f32) / (to_point.left - from_point.left) as f32;
+                Some(from_point.top as f32 + fraction * (to_point.top - from_point.top) as f32)
             })
             .collect()
     }
@@ -2305,7 +2341,7 @@ mod tests {
         // The `palma_palm` rest frame: 94x104 anchored at (-6,-12),
         // and the `palml` placement at (965,335) drawn flipped.
         let pos = ll_cook::manifest::PointI32 { left: 965, top: 335 };
-        let f = ll_cook::manifest::SpriteFrame {
+        let frame = ll_cook::manifest::SpriteFrame {
             left: 0,
             top: 0,
             width: 94,
@@ -2314,13 +2350,13 @@ mod tests {
             source_anchor: ll_cook::manifest::PointI32 { left: -6, top: -12 },
             water_line: None,
         };
-        assert_eq!(frame_box(pos, &f, false), (971.0, 347.0, 1065.0, 451.0));
-        assert_eq!(frame_box(pos, &f, true), (865.0, 347.0, 959.0, 451.0));
+        assert_eq!(frame_box(pos, &frame, false), (971.0, 347.0, 1065.0, 451.0));
+        assert_eq!(frame_box(pos, &frame, true), (865.0, 347.0, 959.0, 451.0));
         // The authored crown line (885,380)-(947,380) for this
         // placement lies inside the MIRRORED box — physics that
         // ignored the flip missed the drawn palm by ~100 px, which
         // is why only the first, unmirrored palm ever reacted.
-        let flip = frame_box(pos, &f, true);
+        let flip = frame_box(pos, &frame, true);
         assert!(flip.0 < 885.0 && 947.0 < flip.2);
     }
 
@@ -2347,11 +2383,11 @@ mod tests {
         }
     }
 
-    fn palm_at(x: i32, crown: [(i32, i32); 2]) -> ll_cook::manifest::PlacedObject {
-        let pt = |p: (i32, i32)| ll_cook::manifest::PointI32 { left: p.0, top: p.1 };
+    fn palm_at(across: i32, crown: [(i32, i32); 2]) -> ll_cook::manifest::PlacedObject {
+        let pt = |point: (i32, i32)| ll_cook::manifest::PointI32 { left: point.0, top: point.1 };
         ll_cook::manifest::PlacedObject {
             kind: "PALMA".into(),
-            pos: ll_cook::manifest::PointI32 { left: x, top: 0 },
+            pos: ll_cook::manifest::PointI32 { left: across, top: 0 },
             raw: false,
             collision: crown.map(pt).to_vec(),
             anims: Vec::new(),
@@ -2380,34 +2416,34 @@ mod tests {
     /// hanging in the air above the rhino.
     #[test]
     fn the_background_animals_ride_the_plane_the_level_put_them_on() {
-        let m = zaria();
-        for x in [1613, 1280] {
-            let o = m
+        let manifest = zaria();
+        for across in [1613, 1280] {
+            let object = manifest
                 .objects
                 .iter()
-                .find(|o| o.kind == "ANIBACK" && o.pos.left == x)
+                .find(|object| object.kind == "ANIBACK" && object.pos.left == across)
                 .expect("ZARIA.01 places both background animals");
-            assert_eq!(rides_a_plane(&m.layers, o), Some(1), "ANI3.DES = cell 0 = the mid plan");
+            assert_eq!(rides_a_plane(&manifest.layers, object), Some(1), "ANI3.DES = cell 0 = the mid plan");
         }
         for kind in ["NOSOROG", "SEP2", "KORONA", "PALMA", "BAL"] {
-            let o = m.objects.iter().find(|o| o.kind == kind).expect("placed by the level");
-            assert_eq!(rides_a_plane(&m.layers, o), None, "{kind} rides the world");
+            let object = manifest.objects.iter().find(|object| object.kind == kind).expect("placed by the level");
+            assert_eq!(rides_a_plane(&manifest.layers, object), None, "{kind} rides the world");
         }
 
         // The drift itself, on the mid plan's authored 85/66.
-        let cam = FollowCam::new(1700.0, 640.0, 340.0, 250.0, 2240.0, 700.0, Tunables::default());
-        let (dx, dy) = plane_shift(&m.layers[1], &cam);
-        assert!((dx - cam.left * 0.15).abs() < 0.01, "the mid plan lags the camera by 15% sideways");
-        assert!((dy - cam.top * 0.34).abs() < 0.01, "and by 34% up and down");
+        let camera = FollowCam::new(1700.0, 640.0, 340.0, 250.0, 2240.0, 700.0, Tunables::default());
+        let (dx, dy) = plane_shift(&manifest.layers[1], &camera);
+        assert!((dx - camera.left * 0.15).abs() < 0.01, "the mid plan lags the camera by 15% sideways");
+        assert!((dy - camera.top * 0.34).abs() < 0.01, "and by 34% up and down");
         // Composed: screen position = authored - 0.85·camera, the law
         // the reference build reads off the film for this one object.
-        let screen_x = 1613.0 + dx - cam.left;
+        let screen_across = 1613.0 + dx - camera.left;
         assert!(
-            (screen_x - (1613.0 - 0.85 * cam.left)).abs() < 0.01,
+            (screen_across - (1613.0 - 0.85 * camera.left)).abs() < 0.01,
             "the snake stands where the level put it on its plane"
         );
         // The world plane adds nothing.
-        assert_eq!(plane_shift(&m.layers[2], &cam), (0.0, 0.0));
+        assert_eq!(plane_shift(&manifest.layers[2], &camera), (0.0, 0.0));
     }
     /// The one pass that sorts placements (P0 characterization for the
     /// classification pass P1 asks for): scenery kinds come FIRST, and
@@ -2415,23 +2451,23 @@ mod tests {
     /// the level's art is a property of the data, not of the sort.
     #[test]
     fn the_draw_order_puts_scenery_behind_and_keeps_authored_order() {
-        let m = zaria();
-        let back = m.objects.iter().filter(|o| is_backdrop(o)).count();
-        assert!(back > 0 && back < m.objects.len(), "the real bundle has scenery and actors both");
-        let order = draw_order(&m.objects);
+        let manifest = zaria();
+        let back = manifest.objects.iter().filter(|object| is_backdrop(object)).count();
+        assert!(back > 0 && back < manifest.objects.len(), "the real bundle has scenery and actors both");
+        let order = draw_order(&manifest.objects);
         let mut same = order.clone();
         same.sort();
-        assert_eq!(same, (0..m.objects.len()).collect::<Vec<usize>>(), "one entry per placement");
-        let flags: Vec<bool> = order.iter().map(|&i| is_backdrop(&m.objects[i])).collect();
-        let cut = flags.iter().position(|b| !*b).expect("an interactive placement");
+        assert_eq!(same, (0..manifest.objects.len()).collect::<Vec<usize>>(), "one entry per placement");
+        let flags: Vec<bool> = order.iter().map(|&i| is_backdrop(&manifest.objects[i])).collect();
+        let cut = flags.iter().position(|is_back| !*is_back).expect("an interactive placement");
         assert!(
-            flags[..cut].iter().all(|b| *b) && flags[cut..].iter().all(|b| !*b),
+            flags[..cut].iter().all(|is_back| *is_back) && flags[cut..].iter().all(|is_back| !*is_back),
             "backdrops keep the front; none slips in behind the actors"
         );
-        for w in order.windows(2) {
-            let (a, b) = (w[0], w[1]);
-            if is_backdrop(&m.objects[a]) == is_backdrop(&m.objects[b]) {
-                assert!(a < b, "inside a group the manifest's own order stands");
+        for pair in order.windows(2) {
+            let (first, is_back) = (pair[0], pair[1]);
+            if is_backdrop(&manifest.objects[first]) == is_backdrop(&manifest.objects[is_back]) {
+                assert!(first < is_back, "inside a group the manifest's own order stands");
             }
         }
     }
@@ -2616,31 +2652,32 @@ mod tests {
     /// column of its middle fall at (1270,460).
     #[test]
     fn the_balloons_under_the_lake_wait_for_the_supply_with_the_rest_of_its_water() {
-        let m = zaria();
+        let manifest = zaria();
         // The lake and its falls, built the way `init` builds them.
-        let water = m
+        let water = manifest
             .objects
             .iter()
             .enumerate()
-            .find(|(_, o)| Supply::is_water(o))
-            .and_then(|(i, o)| {
-                let sheet = m.sheets.iter().find(|s| s.name == o.anims[0].sheet)?;
-                let f = sheet.frames.first()?;
-                Supply::from_placed(i, o, (f.width, f.height))
+            .find(|(_, object)| Supply::is_water(object))
+            .and_then(|(object_index, object)| {
+                let sheet = manifest.sheets.iter().find(|sheet| sheet.name == object.anims[0].sheet)?;
+                let frame = sheet.frames.first()?;
+                Supply::from_placed(object_index, object, (frame.width, frame.height))
             })
             .expect("the level places its own supply");
-        let falls = level_falls(&m);
+        let falls = level_falls(&manifest);
         assert_eq!(falls.len(), 3, "the level's three falls are its water's heads");
         let mut hidden = Vec::new();
         let (dry, wet) = split_in_the_water(
-            level_balloons(&m.objects),
-            |b: &Balloon| b.src_index,
-            &m.objects,
+            level_balloons(&manifest.objects),
+            |balloon: &Balloon| balloon.src_index,
+            &manifest.objects,
             &water,
             &falls,
             &mut hidden,
         );
-        let waiting: Vec<(i32, i32)> = wet.iter().map(|b| (b.centre as i32, b.foot_line as i32)).collect();
+        let waiting: Vec<(i32, i32)> =
+            wet.iter().map(|balloon| (balloon.centre as i32, balloon.foot_line as i32)).collect();
         assert_eq!(waiting, vec![(1270, 460), (990, 608)], "in the water, they wait");
         assert_eq!(dry.len(), 4, "the four that hang in the air hang there");
         assert_eq!(hidden.len(), waiting.len(), "and the object pipeline is told to stop drawing them");
@@ -2652,6 +2689,6 @@ mod tests {
         assert_eq!(balloons.len(), 6, "all six are hanging again");
         assert!(waiting.is_empty(), "nothing is left waiting");
         assert!(hidden.is_empty(), "and nothing is left hidden");
-        assert!(balloons.windows(2).all(|w| w[0].src_index < w[1].src_index), "in the level's own order");
+        assert!(balloons.windows(2).all(|pair| pair[0].src_index < pair[1].src_index), "in the level's own order");
     }
 }
