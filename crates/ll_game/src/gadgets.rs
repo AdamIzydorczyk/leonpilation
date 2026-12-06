@@ -399,11 +399,11 @@ impl Gadget {
             return playback::held_frame(anim, 0);
         }
         let feed = self.row_feed(object);
-        let mut acc = 0.0;
+        let mut elapsed = 0.0;
         let mut entry = anim.timeline.len() - 1;
         for (entry_index, (_, duration, _)) in anim.timeline.iter().enumerate() {
-            acc += row_seconds(*duration, feed);
-            if self.clock < acc {
+            elapsed += row_seconds(*duration, feed);
+            if self.clock < elapsed {
                 entry = entry_index;
                 break;
             }

@@ -381,8 +381,8 @@ pub fn authored_pickups(objects: &Manifest) -> Vec<WorldItem> {
         } else {
             continue;
         };
-        if let Some(it) = WorldItem::at(kind, objects, object_index) {
-            out.push(it);
+        if let Some(item) = WorldItem::at(kind, objects, object_index) {
+            out.push(item);
         }
     }
     out
@@ -513,30 +513,30 @@ mod tests {
         // real art size — so the box is x ∈ [94,106], y ∈ [187,200].
         // (Up the screen is DOWN in y, so `BODY_TOP` up from the feet
         // is `y − 56`.)
-        let mut it = fruit(100.0, 200.0, 12.0, 13.0);
+        let mut picked = fruit(100.0, 200.0, 12.0, 13.0);
         // Walking past on the same surface — the model, 64 wide about
         // his x, meets the picture.
-        assert!(it.collect((118.0, 200.0), (120.0, 200.0)));
-        assert!(!it.collect((100.0, 200.0), (100.0, 200.0)), "never picked twice");
+        assert!(picked.collect((118.0, 200.0), (120.0, 200.0)));
+        assert!(!picked.collect((100.0, 200.0), (100.0, 200.0)), "never picked twice");
         // Brushing it mid-jump from the floor below — the head enters
         // the picture at its bottom edge, 200…
-        let mut it = fruit(100.0, 200.0, 12.0, 13.0);
-        assert!(it.collect((100.0, 250.0), (100.0, 245.0)));
+        let mut picked = fruit(100.0, 200.0, 12.0, 13.0);
+        assert!(picked.collect((100.0, 250.0), (100.0, 245.0)));
         // …but standing under it short of the picture, leaping clean
         // over it, or wide of it never does.
-        let mut it = fruit(100.0, 200.0, 12.0, 13.0);
-        assert!(!it.collect((100.0, 256.0), (100.0, 256.0)), "the head stops 6 px under the picture");
-        let mut it = fruit(100.0, 200.0, 12.0, 13.0);
-        assert!(!it.collect((100.0, 145.0), (100.0, 145.0)), "feet past the picture, a whole body over it");
+        let mut picked = fruit(100.0, 200.0, 12.0, 13.0);
+        assert!(!picked.collect((100.0, 256.0), (100.0, 256.0)), "the head stops 6 px under the picture");
+        let mut picked = fruit(100.0, 200.0, 12.0, 13.0);
+        assert!(!picked.collect((100.0, 145.0), (100.0, 145.0)), "feet past the picture, a whole body over it");
         assert!(
-            !it.collect((150.0, 200.0), (152.0, 200.0)),
+            !picked.collect((150.0, 200.0), (152.0, 200.0)),
             "a 44 px miss beside the picture — his flank, 32 off his x, still clears it"
         );
         // The step is swept, and that is not decoration: a jump's arc
         // crosses the picture between two ticks, and neither end of
         // that step stands in it.
-        let mut it = fruit(100.0, 200.0, 12.0, 13.0);
-        assert!(it.collect((75.0, 195.0), (125.0, 195.0)), "the step passes through the picture between the ticks");
+        let mut picked = fruit(100.0, 200.0, 12.0, 13.0);
+        assert!(picked.collect((75.0, 195.0), (125.0, 195.0)), "the step passes through the picture between the ticks");
     }
 
     /// ZARIA.02 is the level that hangs fruit under a branch, and one
@@ -557,10 +557,10 @@ mod tests {
     #[test]
     fn a_fruit_hanging_under_a_branch_is_not_collected_through_it() {
         let manifest = zaria02();
-        let (fx, fy, half_w, h) = picture_of(&manifest, 210, 503);
+        let (centre, foot_line, half_width, picture_height) = picture_of(&manifest, 210, 503);
         let branch_line = 391.0;
         assert!(
-            fy - h > branch_line + BODY_TOP,
+            foot_line - picture_height > branch_line + BODY_TOP,
             "the fruit's picture hangs under the branch the level draws as (117,384)…(456,399): its top is a whole body below the line at this x"
         );
         let pair = picture_of(&manifest, 186, 499);
@@ -569,19 +569,19 @@ mod tests {
         // Walking the branch above the fruit asks nothing — at the
         // fruit's x, past it, and 140 px up: his body never meets the
         // picture, it is a whole body above it.
-        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
+        let mut picture = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
         assert!(
-            !it.collect((fx, branch_line), (fx, branch_line)),
+            !picture.collect((centre, branch_line), (centre, branch_line)),
             "walking the branch above does not reach through it"
         );
-        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
+        let mut picture = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
         assert!(
-            !it.collect((fx, branch_line - 140.0), (fx, branch_line - 140.0)),
+            !picture.collect((centre, branch_line - 140.0), (centre, branch_line - 140.0)),
             "nor a walk 140 px above the branch"
         );
-        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
+        let mut picture = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
         assert!(
-            !it.collect((fx + half_w + 31.0, branch_line), (fx + half_w + 33.0, branch_line)),
+            !picture.collect((centre + half_width + 31.0, branch_line), (centre + half_width + 33.0, branch_line)),
             "nor a walk past it on the branch"
         );
 
@@ -592,18 +592,27 @@ mod tests {
         // px short of the pair's low edge, so what touches it is a body
         // dropping past on a jump off the branch — feet through the
         // 510s, the whole picture inside his body.
-        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
-        assert!(it.collect((fx, fy), (fx, fy)), "under the branch, at the fruit: touching it collects");
-        assert!(!it.collect((fx, fy), (fx, fy)), "…and it is his once, only");
-        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
+        let mut picture = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
         assert!(
-            !it.collect((fx, 690.0), (fx, 690.0)),
+            picture.collect((centre, foot_line), (centre, foot_line)),
+            "under the branch, at the fruit: touching it collects"
+        );
+        assert!(!picture.collect((centre, foot_line), (centre, foot_line)), "…and it is his once, only");
+        let mut picture = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
+        assert!(
+            !picture.collect((centre, 690.0), (centre, 690.0)),
             "the floor under the fruit asks nothing: his head stops at 634, the picture ends at 516"
         );
-        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
-        assert!(!it.collect((fx, 577.0), (fx, 577.0)), "the top of a jump from that floor: 9 px short, and no closer");
-        let mut it = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
-        assert!(it.collect((fx, 495.0), (fx, 515.0)), "a body dropping past on a jump off the branch is on it");
+        let mut picture = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
+        assert!(
+            !picture.collect((centre, 577.0), (centre, 577.0)),
+            "the top of a jump from that floor: 9 px short, and no closer"
+        );
+        let mut picture = picture_at(&manifest, &authored_pickups(&manifest), 210, 503);
+        assert!(
+            picture.collect((centre, 495.0), (centre, 515.0)),
+            "a body dropping past on a jump off the branch is on it"
+        );
 
         // And the open air: every fruit of this level with no ground
         // over it is still a thing the lion has to reach, and the ask
@@ -741,11 +750,11 @@ mod tests {
             })
             .expect("the record places the can");
         let picks = authored_pickups(&manifest);
-        let it = picks
+        let picked = picks
             .iter()
             .find(|item| item.src_index == Some(can))
             .expect("the can is pickable — no unknown-GRABOBJ warn, no skip");
-        assert_eq!(it.kind, ItemKind::WateringCan);
+        assert_eq!(picked.kind, ItemKind::WateringCan);
         assert_eq!((manifest.objects[can].pos.left, manifest.objects[can].pos.top), (1250, 670), "the authored spot");
         let mut joined = group_siblings(&manifest.objects, can);
         joined.sort();

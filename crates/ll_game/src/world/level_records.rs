@@ -379,12 +379,12 @@ pub(super) fn arm_the_levels_machines(world: &mut World, args: &Args, level: &Le
     if args.climbs_down.unwrap_or(level.manifest.gameplay.climbs_down) {
         let mut let_down = 0;
         for gadget in world.gadgets.iter_mut() {
-            let obj = match level.manifest.objects.get(gadget.src_index) {
+            let object = match level.manifest.objects.get(gadget.src_index) {
                 Some(object) => object,
                 None => continue,
             };
-            let climbable = obj.kind.eq_ignore_ascii_case("LINA") || obj.kind.eq_ignore_ascii_case("DRABINKA");
-            if climbable && gadget.park(obj) {
+            let climbable = object.kind.eq_ignore_ascii_case("LINA") || object.kind.eq_ignore_ascii_case("DRABINKA");
+            if climbable && gadget.park(object) {
                 let_down += 1;
             }
         }

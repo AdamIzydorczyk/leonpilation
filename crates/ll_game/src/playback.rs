@@ -192,12 +192,12 @@ impl Animator {
         };
         let step = self.uniform_step();
         let last = self.timeline.len() - 1;
-        let mut acc = 0.0;
+        let mut elapsed = 0.0;
         let mut entry = 0;
         for (index, (_, row_ms)) in self.timeline.iter().enumerate() {
-            acc += step.unwrap_or_else(|| self.row_seconds(*row_ms));
+            elapsed += step.unwrap_or_else(|| self.row_seconds(*row_ms));
             entry = index;
-            if self.clock < acc || index == last {
+            if self.clock < elapsed || index == last {
                 break;
             }
         }

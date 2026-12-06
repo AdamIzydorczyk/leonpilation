@@ -421,8 +421,11 @@ mod tests {
         assert_eq!(terrain.nearest_surface(50.0, 120.0, 25.0), Some((50.0, 100.0)));
         assert_eq!(terrain.nearest_surface(50.0, 120.0, 10.0), None);
         // A slope is measured to the line, not to its endpoints.
-        let (px, py) = terrain.nearest_surface(130.0, 78.0, 20.0).unwrap();
-        assert!((py - 86.0).abs() < 2.0, "nearest point on the slope: ({px:.1},{py:.1})");
+        let (surface_across, surface_line) = terrain.nearest_surface(130.0, 78.0, 20.0).unwrap();
+        assert!(
+            (surface_line - 86.0).abs() < 2.0,
+            "nearest point on the slope: ({surface_across:.1},{surface_line:.1})"
+        );
     }
 
     #[test]
