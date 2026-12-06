@@ -68,8 +68,8 @@ impl Catalog {
     pub const FILE: &'static str = "config/catalog.ron";
 
     pub fn load() -> Result<Self, String> {
-        let text = std::fs::read_to_string(Self::FILE).map_err(|e| format!("{}: {e}", Self::FILE))?;
-        let mut catalog: Self = ron::from_str(&text).map_err(|e| format!("{}: {}", Self::FILE, e))?;
+        let text = std::fs::read_to_string(Self::FILE).map_err(|cause| format!("{}: {cause}", Self::FILE))?;
+        let mut catalog: Self = ron::from_str(&text).map_err(|cause| format!("{}: {}", Self::FILE, cause))?;
         catalog.resolve(std::path::Path::new(""))?;
         Ok(catalog)
     }
@@ -95,9 +95,9 @@ impl Catalog {
             if level.name.is_empty() {
                 let manifest = root.join(&level.path).join("manifest.ron");
                 let text = std::fs::read_to_string(&manifest)
-                    .map_err(|e| format!("{}: {}: {e}", level.slug, manifest.display()))?;
-                let manifest: ll_cook::manifest::Manifest =
-                    ron::from_str(&text).map_err(|e| format!("{}: {}: {}", level.slug, manifest.display(), e))?;
+                    .map_err(|cause| format!("{}: {}: {cause}", level.slug, manifest.display()))?;
+                let manifest: ll_cook::manifest::Manifest = ron::from_str(&text)
+                    .map_err(|cause| format!("{}: {}: {}", level.slug, manifest.display(), cause))?;
                 level.name = manifest.level.name;
             }
         }
@@ -105,7 +105,7 @@ impl Catalog {
     }
 
     pub fn find(&self, slug: &str) -> Option<&Level> {
-        self.levels.iter().find(|l| l.slug == slug)
+        self.levels.iter().find(|level| level.slug == slug)
     }
 }
 
@@ -125,7 +125,7 @@ impl Catalog {
 /// and ZARIA.02 exist"). A run on a raw `--assets` bundle the
 /// catalog does not list carries no slug and so has no next either.
 pub fn next<'a>(catalog: &'a Catalog, current: &str) -> Option<&'a Level> {
-    let at = catalog.levels.iter().position(|l| l.slug == current)?;
+    let at = catalog.levels.iter().position(|level| level.slug == current)?;
     catalog.levels.get(at + 1)
 }
 
@@ -151,7 +151,7 @@ pub struct Resolved {
 /// catalog does not list is a raw bundle: it answers nothing here.
 pub fn slug_of<'a>(catalog: &'a Catalog, bundle: &Path) -> Option<&'a str> {
     let name = bundle.file_name().and_then(|name| name.to_str())?;
-    catalog.levels.iter().find(|l| l.slug == name).map(|l| l.slug.as_str())
+    catalog.levels.iter().find(|level| level.slug == name).map(|level| level.slug.as_str())
 }
 
 /// Which bundle a run loads and which level it stands on: an explicit
@@ -164,13 +164,15 @@ pub fn bundle(args: &crate::config::Args, catalog: &Catalog) -> Result<Resolved,
         return Ok(Resolved { path: path.clone(), slug: slug_of(catalog, path).map(str::to_owned) });
     }
     let slug = match &args.level {
-        Some(s) => s.clone(),
+        Some(requested) => requested.clone(),
         None => catalog.default.clone(),
     };
-    catalog.find(&slug).map(|l| Resolved { path: l.path.clone(), slug: Some(l.slug.clone()) }).ok_or_else(|| {
-        let known: Vec<&str> = catalog.levels.iter().map(|l| l.slug.as_str()).collect();
-        format!("no level '{slug}' — the catalog knows: {}", known.join(", "))
-    })
+    catalog.find(&slug).map(|level| Resolved { path: level.path.clone(), slug: Some(level.slug.clone()) }).ok_or_else(
+        || {
+            let known: Vec<&str> = catalog.levels.iter().map(|level| level.slug.as_str()).collect();
+            format!("no level '{slug}' — the catalog knows: {}", known.join(", "))
+        },
+    )
 }
 
 #[cfg(test)]
@@ -223,8 +225,8 @@ mod tests {
             );
         }
         catalog.resolve(&root).expect("every entry resolves from its slug and its bundle");
-        let dflt = catalog.find(&catalog.default).expect("the default is one of the listed levels");
-        assert!(root.join(&dflt.path).join("manifest.ron").is_file(), "the listed bundle is there");
+        let default = catalog.find(&catalog.default).expect("the default is one of the listed levels");
+        assert!(root.join(&default.path).join("manifest.ron").is_file(), "the listed bundle is there");
         let mut listed: Vec<&str> = Vec::new();
         for level in &catalog.levels {
             assert!(
@@ -254,9 +256,9 @@ mod tests {
             // disagrees with it is the one that is wrong.
             let manifest = root.join(&level.path).join("manifest.ron");
             let text = std::fs::read_to_string(&manifest)
-                .unwrap_or_else(|e| panic!("{}: its bundle's manifest reads: {e}", level.slug));
-            let manifest: ll_cook::manifest::Manifest =
-                ron::from_str(&text).unwrap_or_else(|e| panic!("{}: its bundle's manifest parses: {e}", level.slug));
+                .unwrap_or_else(|cause| panic!("{}: its bundle's manifest reads: {cause}", level.slug));
+            let manifest: ll_cook::manifest::Manifest = ron::from_str(&text)
+                .unwrap_or_else(|cause| panic!("{}: its bundle's manifest parses: {cause}", level.slug));
             assert_eq!(
                 manifest.level.name, level.name,
                 "{}: the catalog's name is the name the cooked bundle carries",
@@ -330,8 +332,9 @@ mod tests {
                         level.slug
                     ));
                 };
-                let number: u32 =
-                    digits.parse().map_err(|e| format!("{}: `{digits}` is no stage number: {e}", level.slug))?;
+                let number: u32 = digits
+                    .parse()
+                    .map_err(|cause| format!("{}: `{digits}` is no stage number: {cause}", level.slug))?;
                 if digits.len() != 2 {
                     return Err(format!("{}: the stage number is two digits, as the original wrote it", level.slug));
                 }
@@ -370,20 +373,20 @@ mod tests {
     /// was spelled; the level it stands on travels with it.
     #[test]
     fn a_level_is_asked_for_by_path_or_by_slug() {
-        let cat = catalog();
+        let catalog = catalog();
         let raw = Args::parse_from(["ll-game", "--assets", "/tmp/some-bundle"]);
-        let resolved = bundle(&raw, &cat).unwrap();
+        let resolved = bundle(&raw, &catalog).unwrap();
         assert_eq!(resolved.path, PathBuf::from("/tmp/some-bundle"));
         assert_eq!(resolved.slug, None, "a bundle the catalog does not list is no level of this game");
         let by_slug = Args::parse_from(["ll-game", "--level", "zaria-01"]);
         assert_eq!(
-            bundle(&by_slug, &cat).unwrap(),
+            bundle(&by_slug, &catalog).unwrap(),
             Resolved { path: PathBuf::from("assets_cooked/zaria-01"), slug: Some("zaria-01".into()) },
             "the ask by slug is the entry: its bundle AND its identity"
         );
         let quiet = Args::parse_from(["ll-game"]);
         assert_eq!(
-            bundle(&quiet, &cat).unwrap().path,
+            bundle(&quiet, &catalog).unwrap().path,
             PathBuf::from("assets_cooked/zaria-01"),
             "the default is the catalog's, not `Args`'"
         );
@@ -391,7 +394,7 @@ mod tests {
         // `zaria-02` was this example until the level was accepted and
         // joined the file (2026-12-03).
         let unknown = Args::parse_from(["ll-game", "--level", "zaria-03"]);
-        let err = bundle(&unknown, &cat).unwrap_err();
+        let err = bundle(&unknown, &catalog).unwrap_err();
         assert!(err.contains("zaria-03") && err.contains("zaria-01"), "refused, naming what exists: {err}");
     }
 
@@ -407,15 +410,15 @@ mod tests {
     #[test]
     fn a_level_entry_is_its_slug() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let mut cat: Catalog = ron::from_str(
+        let mut catalog: Catalog = ron::from_str(
             r#"Catalog(
                 default: "zaria-01",
                 levels: [Level(slug: "zaria-01")],
             )"#,
         )
         .expect("a slug-only entry parses");
-        cat.resolve(&root).expect("the entry resolves from its slug and the shipped bundle");
-        let level = cat.find("zaria-01").expect("the entry is there");
+        catalog.resolve(&root).expect("the entry resolves from its slug and the shipped bundle");
+        let level = catalog.find("zaria-01").expect("the entry is there");
         assert_eq!(level.path, PathBuf::from("assets_cooked/zaria-01"), "the path is the convention");
         assert_eq!(level.name, "ZARIA.01", "the name is the word the bundle's own manifest carries");
         let mut broken: Catalog =
@@ -437,8 +440,8 @@ mod tests {
     /// (fixed 2026-12-02).
     #[test]
     fn the_chain_follows_the_slug_not_the_spelling_of_the_path() {
-        let mut cat = catalog();
-        cat.levels.push(Level {
+        let mut catalog = catalog();
+        catalog.levels.push(Level {
             slug: "zaria-02".into(),
             name: "ZARIA.02".into(),
             path: "assets_cooked/zaria-02".into(),
@@ -452,11 +455,12 @@ mod tests {
             "/home/player/another-tree/assets_cooked/zaria-01",
         ] {
             let args = Args::parse_from(["ll-game", "--assets", spelling]);
-            let here = bundle(&args, &cat).expect("a raw bundle always loads");
+            let here = bundle(&args, &catalog).expect("a raw bundle always loads");
             assert_eq!(here.path, PathBuf::from(spelling), "the bundle opens exactly as the command spelled it");
             assert_eq!(here.slug.as_deref(), Some("zaria-01"), "{spelling} stands on the level its directory names");
             assert_eq!(
-                next(&cat, here.slug.as_deref().expect("a listed bundle has an identity")).map(|l| l.slug.as_str()),
+                next(&catalog, here.slug.as_deref().expect("a listed bundle has an identity"))
+                    .map(|level| level.slug.as_str()),
                 Some("zaria-02"),
                 "and the chain answers the same for every spelling of it"
             );
@@ -469,21 +473,21 @@ mod tests {
     /// (the raw `--assets` door).
     #[test]
     fn the_next_level_is_the_catalogs_order() {
-        let mut cat = catalog();
-        assert!(next(&cat, "zaria-01").is_none(), "one level: no next");
-        cat.levels.push(Level {
+        let mut catalog = catalog();
+        assert!(next(&catalog, "zaria-01").is_none(), "one level: no next");
+        catalog.levels.push(Level {
             slug: "zaria-02".into(),
             name: "ZARIA.02".into(),
             path: "assets_cooked/zaria-02".into(),
         });
         assert_eq!(
-            next(&cat, "zaria-01").map(|l| l.slug.as_str()),
+            next(&catalog, "zaria-01").map(|level| level.slug.as_str()),
             Some("zaria-02"),
             "the entry after the running one"
         );
-        assert!(next(&cat, "zaria-02").is_none(), "last has no next");
-        assert!(next(&cat, "zaria-03").is_none(), "a slug the file does not name has no next");
-        assert!(slug_of(&cat, Path::new("/tmp/raw-bundle")).is_none(), "a raw bundle is not in the order at all");
+        assert!(next(&catalog, "zaria-02").is_none(), "last has no next");
+        assert!(next(&catalog, "zaria-03").is_none(), "a slug the file does not name has no next");
+        assert!(slug_of(&catalog, Path::new("/tmp/raw-bundle")).is_none(), "a raw bundle is not in the order at all");
     }
 
     /// The boundary refuses at every level of the file: a name the
