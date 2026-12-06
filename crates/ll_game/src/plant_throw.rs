@@ -168,7 +168,8 @@ pub fn measure(manifest: &Manifest, pictures: &BTreeMap<usize, PlantArt>) -> BTr
         // Where his feet may be standing and this plant's throw still counts:
         // the run its own picture bends (`PlantArt::spring_span`), and where
         // no throw frames were measured, the whole surface it lays.
-        let Some((from, to)) = art.spring_span().or_else(|| Some((laid.first()?.x as f32, laid.last()?.x as f32)))
+        let Some((from, to)) =
+            art.spring_span().or_else(|| Some((laid.first()?.left as f32, laid.last()?.left as f32)))
         else {
             continue;
         };
@@ -237,23 +238,23 @@ fn best_toward(
     to: f32,
     buffer: f32,
 ) {
-    if surface.iter().any(|point| own_jump_reaches(laid, (point.x as f32, point.y as f32))) {
+    if surface.iter().any(|point| own_jump_reaches(laid, (point.left as f32, point.top as f32))) {
         return;
     }
     for point in surface {
-        let lx = (point.x as f32).clamp(from.min(to), from.max(to));
+        let lx = (point.left as f32).clamp(from.min(to), from.max(to));
         let Some(ly) = surface_y(laid, lx) else { continue };
-        if point.y as f32 > ly + REACH_DROP_PX {
+        if point.top as f32 > ly + REACH_DROP_PX {
             continue;
         }
-        let Some(let_go) = required_let_go(lx, ly, point.x as f32, point.y as f32, buffer) else {
+        let Some(let_go) = required_let_go(lx, ly, point.left as f32, point.top as f32, buffer) else {
             continue;
         };
         if let_go > REACH_LIMIT_PX_PER_S {
             continue;
         }
         let next = PlantThrow {
-            target: (point.x as f32, point.y as f32),
+            target: (point.left as f32, point.top as f32),
             extra_px_per_s: let_go - JUMP_VELOCITY,
             previous: None,
         };
@@ -276,14 +277,14 @@ fn stands_on(surface: &[PointI32], at: (f32, f32)) -> bool {
 /// surface answers `None`: there is no platform there to stand on.
 fn surface_y(surface: &[PointI32], x: f32) -> Option<f32> {
     let (first, last) = (surface.first()?, surface.last()?);
-    let x = x.clamp(first.x.min(last.x) as f32, first.x.max(last.x) as f32);
-    surface.windows(2).find(|w| x >= w[0].x.min(w[1].x) as f32 && x <= w[0].x.max(w[1].x) as f32).map(|w| {
-        let run = w[1].x as f32 - w[0].x as f32;
+    let x = x.clamp(first.left.min(last.left) as f32, first.left.max(last.left) as f32);
+    surface.windows(2).find(|w| x >= w[0].left.min(w[1].left) as f32 && x <= w[0].left.max(w[1].left) as f32).map(|w| {
+        let run = w[1].left as f32 - w[0].left as f32;
         if run.abs() < f32::EPSILON {
-            return w[0].y as f32;
+            return w[0].top as f32;
         }
-        let at = (x - w[0].x as f32) / run;
-        w[0].y as f32 + (w[1].y as f32 - w[0].y as f32) * at.clamp(0.0, 1.0)
+        let at = (x - w[0].left as f32) / run;
+        w[0].top as f32 + (w[1].top as f32 - w[0].top as f32) * at.clamp(0.0, 1.0)
     })
 }
 
@@ -298,7 +299,7 @@ fn surface_y(surface: &[PointI32], x: f32) -> Option<f32> {
 /// the user named.
 fn own_jump_reaches(laid: &[PointI32], at: (f32, f32)) -> bool {
     let (left, right) =
-        laid.iter().fold((f32::MAX, f32::MIN), |(left, right), p| (left.min(p.x as f32), right.max(p.x as f32)));
+        laid.iter().fold((f32::MAX, f32::MIN), |(left, right), p| (left.min(p.left as f32), right.max(p.left as f32)));
     let lx = at.0.clamp(left, right);
     let Some(ly) = surface_y(laid, lx) else { return false };
     required_let_go(lx, ly, at.0, at.1, 0.0).is_some_and(|let_go| let_go <= JUMP_VELOCITY)

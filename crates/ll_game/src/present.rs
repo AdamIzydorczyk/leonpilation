@@ -145,13 +145,13 @@ pub(crate) fn column_sprites(level: &LevelAssets, obj: &PlacedObject, scroll: f3
     let Some(f) = sheet.frames.first() else { return Vec::new() };
     // Where the placement puts the strip: its authored position minus the
     // frame's source anchor, exactly as every other placed object draws.
-    let (x, y) = (obj.pos.x as f32 - f.source_anchor.x as f32, obj.pos.y as f32 - f.source_anchor.y as f32);
-    column_pieces(f.h, mechanics::COLUMN_PATTERN_PX, scroll)
+    let (x, y) = (obj.pos.left as f32 - f.source_anchor.left as f32, obj.pos.top as f32 - f.source_anchor.top as f32);
+    column_pieces(f.height, mechanics::COLUMN_PATTERN_PX, scroll)
         .into_iter()
         .map(|(row, rows, dy)| Sprite {
             tex: *tex,
-            src: [f.x, f.y + row, f.w, rows],
-            dst: [x, y + dy, f.w as f32, rows as f32],
+            src: [f.left, f.top + row, f.width, rows],
+            dst: [x, y + dy, f.width as f32, rows as f32],
             mode: SpriteMode::Normal,
         })
         .collect()
@@ -167,7 +167,7 @@ pub(crate) fn object_state_sprite(
     frame_idx: usize,
     mirrored: bool,
 ) -> Option<Sprite> {
-    picture_at(level, obj, anim_idx, frame_idx, mirrored, (obj.pos.x as f32, obj.pos.y as f32))
+    picture_at(level, obj, anim_idx, frame_idx, mirrored, (obj.pos.left as f32, obj.pos.top as f32))
 }
 
 /// The same picture `object_state_sprite` draws, at a place this engine
@@ -186,7 +186,14 @@ pub(crate) fn picture_at(
     let tex = level.sheets.get(&sheet.name)?;
     let idx = frame_idx.min(sheet.frames.len().checked_sub(1)?);
     let f = sheet.frames.get(idx)?;
-    Some(Sprite::anchored(*tex, [f.x, f.y, f.w, f.h], [f.source_anchor.x, f.source_anchor.y], at.0, at.1, mirrored))
+    Some(Sprite::anchored(
+        *tex,
+        [f.left, f.top, f.width, f.height],
+        [f.source_anchor.left, f.source_anchor.top],
+        at.0,
+        at.1,
+        mirrored,
+    ))
 }
 
 /// Where the picture a defeated animal left lies. The animal's own
@@ -213,7 +220,7 @@ pub(crate) fn fallen_picture_place(
     facing: Facing,
 ) -> Option<(f32, f32, bool)> {
     let parent = pic.attached_to?;
-    let dx = (pic.pos.x - parent.x) as f32;
+    let dx = (pic.pos.left - parent.left) as f32;
     // Facing left draws the authored art as written and the offset
     // with it; facing right mirrors both, which keeps the authored
     // +20 and matches what was drawn there all along.
@@ -240,8 +247,8 @@ pub(crate) fn fallen_picture_sprite(
     let f = sheet_frame(level, sheet, 0)?;
     Some(Sprite::anchored(
         *level.sheets.get(sheet)?,
-        [f.x, f.y, f.w, f.h],
-        [f.source_anchor.x, f.h as i32],
+        [f.left, f.top, f.width, f.height],
+        [f.source_anchor.left, f.height as i32],
         x,
         y,
         flipped,
@@ -297,7 +304,7 @@ pub(crate) fn shown_state_sprite(
 /// Render of a living creature: same art as a placement, but anchored
 /// at the frame's BOTTOM line at the physics body — grounded art stands
 /// on the terrain whatever the element's own anchor says. At rest this
-/// reproduces the authored placement exactly (`pos.y + h - h`).
+/// reproduces the authored placement exactly (`pos.top + h - h`).
 pub(crate) fn actor_sprite(
     level: &LevelAssets,
     sheet_name: &str,
@@ -309,8 +316,8 @@ pub(crate) fn actor_sprite(
     let f = sheet_frame(level, sheet_name, frame_idx)?;
     Some(Sprite::anchored(
         *level.sheets.get(sheet_name)?,
-        [f.x, f.y, f.w, f.h],
-        [(f.w / 2) as i32, f.h as i32],
+        [f.left, f.top, f.width, f.height],
+        [(f.width / 2) as i32, f.height as i32],
         x,
         foot_y,
         mirrored,
@@ -346,7 +353,7 @@ pub(crate) fn build_water_tracks(level: &LevelAssets) -> BTreeMap<String, Vec<i3
 /// a sheet with no rings at all falls back to the foot line.
 pub(crate) fn water_track(frames: &[ll_cook::manifest::SpriteFrame]) -> Vec<i32> {
     let n = frames.len();
-    let nearest = |i: usize, from: usize| frames[from].water_line.unwrap_or(frames[i].h as i32 - 1);
+    let nearest = |i: usize, from: usize| frames[from].water_line.unwrap_or(frames[i].height as i32 - 1);
     let mut track = Vec::with_capacity(n);
     for i in 0..n {
         if let Some(wl) = frames[i].water_line {
@@ -364,7 +371,7 @@ pub(crate) fn water_track(frames: &[ll_cook::manifest::SpriteFrame]) -> Vec<i32>
             // Only one side (or neither): hold the ring level.
             (Some(p), None) => nearest(i, p),
             (None, Some(q)) => frames[q].water_line.unwrap(),
-            (None, None) => frames[i].h as i32 - 1,
+            (None, None) => frames[i].height as i32 - 1,
         };
         track.push(wl);
     }
@@ -425,12 +432,12 @@ pub(crate) fn swimmer_parts(
     water_y: f32,
     stretch: f32,
 ) -> Vec<SwimmerPart> {
-    let h = frame.h as i32;
+    let h = frame.height as i32;
     let lift = swimmer_lift_px(ring, stretch);
     if !(0..h).contains(&ring) {
         return vec![SwimmerPart {
-            src: [frame.x, frame.y, frame.w, frame.h],
-            anchor: [frame.source_anchor.x, ring],
+            src: [frame.left, frame.top, frame.width, frame.height],
+            anchor: [frame.source_anchor.left, ring],
             x,
             y: water_y - lift,
         }];
@@ -438,15 +445,15 @@ pub(crate) fn swimmer_parts(
     let mut parts = Vec::with_capacity(2);
     if ring > 0 {
         parts.push(SwimmerPart {
-            src: [frame.x, frame.y, frame.w, ring as u32],
-            anchor: [frame.source_anchor.x, ring],
+            src: [frame.left, frame.top, frame.width, ring as u32],
+            anchor: [frame.source_anchor.left, ring],
             x,
             y: water_y - lift,
         });
     }
     parts.push(SwimmerPart {
-        src: [frame.x, frame.y + ring as u32, frame.w, (h - ring) as u32],
-        anchor: [frame.source_anchor.x, 0],
+        src: [frame.left, frame.top + ring as u32, frame.width, (h - ring) as u32],
+        anchor: [frame.source_anchor.left, 0],
         x,
         y: water_y,
     });
@@ -568,8 +575,8 @@ pub(crate) fn hud_sprites(
         let (sx, sy) = place(x, y);
         Some(Sprite {
             tex,
-            src: [f.x, f.y, f.w, f.h],
-            dst: [sx + dx, sy, f.w as f32 * s, f.h as f32 * s],
+            src: [f.left, f.top, f.width, f.height],
+            dst: [sx + dx, sy, f.width as f32 * s, f.height as f32 * s],
             mode: SpriteMode::Normal,
         })
     };
@@ -582,7 +589,7 @@ pub(crate) fn hud_sprites(
             let d = usize::from(ch as u8 - b'0');
             if let Some(spr) = frame_sprite(sheet, d, dx, x, y) {
                 if let Some(f) = sheet_frame(level, sheet, d) {
-                    dx += f.w as f32 * s;
+                    dx += f.width as f32 * s;
                 }
                 row.push(spr);
             }
@@ -626,10 +633,10 @@ pub(crate) fn hud_sprites(
         let n = level.manifest.sheets.iter().find(|s| s.name == "hud_energia").map_or(10, |s| s.frames.len());
         let drained = (1.0 - energy / ENERGY_AT_START).clamp(0.0, 1.0);
         let frame = (drained * (n - 1) as f32).round() as usize;
-        out.extend(frame_sprite("hud_energia", frame, 0.0, p.x, p.y));
+        out.extend(frame_sprite("hud_energia", frame, 0.0, p.left, p.top));
     }
     if let Some(p) = belt_part(&["hud_cyfryd", "hud_litt"]) {
-        out.extend(digits(p.sheet.as_str(), &lives.to_string(), p.x, p.y));
+        out.extend(digits(p.sheet.as_str(), &lives.to_string(), p.left, p.top));
     }
 
     // THE CROWN, ASKED FOR BY THE LEVEL'S OWN WORD
@@ -682,12 +689,12 @@ pub(crate) fn hud_sprites(
         let blink = phys_steps % (2 * CROWN_BLINK_TICKS) >= CROWN_BLINK_TICKS;
         let frame = &sheet.frames[if blink { parts.saturating_sub(1) } else { parts }];
         // The middle of what the player sees, at the canvas' own scale —
-        // see the block above for why this is not `place(p.x, p.y)`.
+        // see the block above for why this is not `place(p.left, p.top)`.
         let vs = cam.view_w / SCREEN_W;
-        let (w, h) = (frame.w as f32 * vs, frame.h as f32 * vs);
+        let (w, h) = (frame.width as f32 * vs, frame.height as f32 * vs);
         out.push(Sprite {
             tex,
-            src: [frame.x, frame.y, frame.w, frame.h],
+            src: [frame.left, frame.top, frame.width, frame.height],
             dst: [cam.left + (cam.view_w - w) / 2.0, cam.top + (cam.view_h - h) / 2.0, w, h],
             mode: SpriteMode::Normal,
         });
@@ -706,15 +713,15 @@ pub(crate) fn hud_sprites(
         Some(ItemKind::Coconut) => {
             let fruit = inventory.count(ItemKind::Coconut);
             if let Some(p) = placed_of("hud_ikoko") {
-                out.extend(frame_sprite("hud_ikoko", 0, 0.0, p.x, p.y));
+                out.extend(frame_sprite("hud_ikoko", 0, 0.0, p.left, p.top));
             }
             if let Some(p) = belt_part(&["hud_cyfry_m", "hud_litm"]) {
-                out.extend(digits(p.sheet.as_str(), &format!("{fruit:02}"), p.x, p.y));
+                out.extend(digits(p.sheet.as_str(), &format!("{fruit:02}"), p.left, p.top));
             }
         }
         Some(tool) => {
             if let (Some(frame), Some(p)) = (tool.tools_frame(), placed_of("hud_tools")) {
-                out.extend(frame_sprite("hud_tools", frame, 0.0, p.x, p.y));
+                out.extend(frame_sprite("hud_tools", frame, 0.0, p.left, p.top));
             }
         }
         None => {}
@@ -838,7 +845,7 @@ pub(crate) fn death_screen_sprites(
         return out;
     };
     let dst = death_cut_placement(f, sheet, elapsed, view_w, view_h, t);
-    out.push(Sprite { tex, src: [f.x, f.y, f.w, f.h], dst, mode: SpriteMode::Normal });
+    out.push(Sprite { tex, src: [f.left, f.top, f.width, f.height], dst, mode: SpriteMode::Normal });
     out
 }
 
@@ -854,21 +861,21 @@ pub(crate) fn death_cut_placement(
     view_h: f32,
     t: &Tunables,
 ) -> [f32; 4] {
-    // One scale for every frame of the sheet — never `f.h`-relative.
+    // One scale for every frame of the sheet — never `f.height`-relative.
     let scale = view_h / 200.0;
     // The tallest body of the animation, centred on the screen; its
     // foot line is the baseline every frame stands on.
-    let tallest = sheet.frames.iter().map(|fr| fr.h).max().unwrap_or(1) as f32 * scale;
+    let tallest = sheet.frames.iter().map(|fr| fr.height).max().unwrap_or(1) as f32 * scale;
     let feet = view_h / 2.0 + tallest / 2.0;
     // The deflated half of the cut travels; the puffing half holds the
     // centre, exactly as the original framed it — `elapsed` is negative
     // until the air is out of him, and a negative carry is no carry.
     let carried = deflation_carry(elapsed, t) * view_w;
     [
-        view_w / 2.0 - f.anchor.x as f32 * scale + carried,
-        feet - f.anchor.y as f32 * scale,
-        f.w as f32 * scale,
-        f.h as f32 * scale,
+        view_w / 2.0 - f.anchor.left as f32 * scale + carried,
+        feet - f.anchor.top as f32 * scale,
+        f.width as f32 * scale,
+        f.height as f32 * scale,
     ]
 }
 
@@ -894,8 +901,8 @@ pub(crate) fn lion_sprite(
     Some(
         Sprite::anchored(
             *tex,
-            [f.x, f.y, f.w, f.h],
-            [f.anchor.x, f.anchor.y],
+            [f.left, f.top, f.width, f.height],
+            [f.anchor.left, f.anchor.top],
             lion.x,
             lion.y,
             lion_mirrored(&sheet.name, lion.facing),
@@ -1139,7 +1146,7 @@ impl Game {
         if self.app.show_bg {
             for (z, layer) in level.manifest.layers.iter().enumerate() {
                 let Some(tex) = level.layers.get(&layer.name) else { continue };
-                let (lw, lh) = (layer.size.w, layer.size.h);
+                let (lw, lh) = (layer.size.width, layer.size.height);
                 for [x, y] in backdrop_tiles(layer, cam, wh) {
                     sprites.push(Sprite {
                         tex: *tex,
@@ -1486,7 +1493,7 @@ impl Game {
 ///   jungle ever appears
 ///   (`reference/video/zax37/ZARIA.01.mkv`, the high-branch shots).
 pub(crate) fn backdrop_tiles(layer: &BakedLayer, cam: &FollowCam, wh: f32) -> Vec<[f32; 2]> {
-    let lw = layer.size.w as f32;
+    let lw = layer.size.width as f32;
     let (x0, y0) = backdrop_anchor(layer, cam, wh);
     let first = ((cam.left - x0) / lw).floor() as i64;
     let last = ((cam.left + cam.view_w - x0) / lw).floor() as i64;
@@ -1499,7 +1506,7 @@ pub(crate) fn backdrop_tiles(layer: &BakedLayer, cam: &FollowCam, wh: f32) -> Ve
 pub(crate) fn backdrop_anchor(layer: &BakedLayer, cam: &FollowCam, wh: f32) -> (f32, f32) {
     let [sx, sy] = layer.scroll;
     let (px, py) = (sx as f32 / 100.0, sy as f32 / 100.0);
-    (cam.left * (1.0 - px), (wh - layer.size.h as f32 + cam.top * (1.0 - py)).min(cam.top))
+    (cam.left * (1.0 - px), (wh - layer.size.height as f32 + cam.top * (1.0 - py)).min(cam.top))
 }
 
 /// Where a placement that RIDES one of the level's parallax planes
@@ -1617,8 +1624,8 @@ pub(crate) fn lion_sheet<'a>(
 /// drawn frame is the only box the level actually states.
 pub(crate) fn lion_body(level: &LevelAssets, lion: &Lion, held: Option<ItemKind>) -> Option<(f32, f32, f32, f32)> {
     let f = lion_sheet(level, lion, held)?.frames.first()?;
-    let (left, top) = (lion.x - f.anchor.x as f32, lion.y - f.anchor.y as f32);
-    Some((left + 8.0, top + 6.0, left + f.w as f32 - 8.0, top + f.h as f32 - 2.0))
+    let (left, top) = (lion.x - f.anchor.left as f32, lion.y - f.anchor.top as f32);
+    Some((left + 8.0, top + 6.0, left + f.width as f32 - 8.0, top + f.height as f32 - 2.0))
 }
 
 #[cfg(test)]
@@ -1672,7 +1679,7 @@ mod tests {
             let (frame, _) = rows[row];
             let f = &sheet.frames[frame];
             let d = death_cut_placement(f, sheet, clock(rows, row), w, h, &Tunables::default());
-            d[0] + f.anchor.x as f32 * (h / 200.0)
+            d[0] + f.anchor.left as f32 * (h / 200.0)
         };
         let first = rows
             .iter()
@@ -1787,7 +1794,7 @@ mod tests {
         );
         assert!(!flipped, "and unmirrored, exactly as those frames draw it");
         assert_eq!(y, feet, "bottom at the feet the body fell at, on any ground");
-        assert_ne!(x, pic.pos.x as f32, "not at the coordinates its line names — that post is 230 px away");
+        assert_ne!(x, pic.pos.left as f32, "not at the coordinates its line names — that post is 230 px away");
         let (x, _, flipped) = fallen_picture_place(pic, beaten_at, feet, Facing::Right).expect("the other face");
         assert_eq!(x, beaten_at + 20.0, "right-facing mirrors the whole of it");
         assert!(flipped, "and draws the armour mirrored, as the death frames do");
@@ -1848,12 +1855,12 @@ mod tests {
     }
     fn wf(water_line: Option<i32>, h: u32) -> ll_cook::manifest::SpriteFrame {
         ll_cook::manifest::SpriteFrame {
-            x: 0,
-            y: 0,
-            w: 10,
-            h,
-            anchor: ll_cook::manifest::PointI32 { x: 5, y: h as i32 },
-            source_anchor: ll_cook::manifest::PointI32 { x: 5, y: 5 },
+            left: 0,
+            top: 0,
+            width: 10,
+            height: h,
+            anchor: ll_cook::manifest::PointI32 { left: 5, top: h as i32 },
+            source_anchor: ll_cook::manifest::PointI32 { left: 5, top: 5 },
             water_line,
         }
     }
@@ -1979,15 +1986,15 @@ mod tests {
                     let parts = swimmer_parts(f, track[i], 0.0, 680.0, Tunables::default().swimmer_leap_stretch);
                     let mut rows: Vec<(u32, u32)> = parts.iter().map(|p| (p.src[1], p.src[3])).collect();
                     rows.sort();
-                    let mut at = f.y;
+                    let mut at = f.top;
                     for (start, len) in rows {
                         assert_eq!(start, at, "{} frame {i}: rows tiled once, no gap", sheet.name);
                         at += len;
                     }
-                    assert_eq!(at, f.y + f.h, "{} frame {i}: every row drawn once", sheet.name);
-                    if f.water_line == Some(track[i]) && track[i] < f.h as i32 {
+                    assert_eq!(at, f.top + f.height, "{} frame {i}: every row drawn once", sheet.name);
+                    if f.water_line == Some(track[i]) && track[i] < f.height as i32 {
                         assert!(
-                            parts.iter().any(|p| p.src[1] == f.y + f.water_line.unwrap() as u32
+                            parts.iter().any(|p| p.src[1] == f.top + f.water_line.unwrap() as u32
                                 && p.anchor[1] == 0
                                 && p.y == 680.0),
                             "{} frame {i}: its own surface row must not move",
@@ -2001,7 +2008,13 @@ mod tests {
         assert!(ringed >= 20, "the frames that paint the surface are checked: {ringed}");
     }
     fn plan(w: u32, h: u32, scroll: [u32; 2]) -> BakedLayer {
-        BakedLayer { name: "plan".into(), z: 0, png: String::new(), size: ll_cook::manifest::SizeU32 { w, h }, scroll }
+        BakedLayer {
+            name: "plan".into(),
+            depth: 0,
+            png: String::new(),
+            size: ll_cook::manifest::SizeU32 { width: w, height: h },
+            scroll,
+        }
     }
     /// ZARIA.01's own `speed=39,40;85,66;100,100`: every plan moves at
     /// its authored percent, so the backdrop drifts relative to the
@@ -2066,7 +2079,7 @@ mod tests {
                 let tiles = backdrop_tiles(layer, &cam, wh);
                 assert!(!tiles.is_empty(), "no tiles drawn for {}", layer.name);
                 let left = tiles.iter().map(|t| t[0]).fold(f32::MAX, f32::min);
-                let right = tiles.iter().map(|t| t[0] + layer.size.w as f32).fold(0.0, f32::max);
+                let right = tiles.iter().map(|t| t[0] + layer.size.width as f32).fold(0.0, f32::max);
                 let top = tiles.iter().map(|t| t[1]).fold(f32::MAX, f32::min);
                 assert!(
                     left <= cam.left + 0.01 && right >= cam.left + cam.view_w - 0.01,
@@ -2202,7 +2215,7 @@ mod tests {
             level.manifest.sheets.iter().find(|s| s.name == "hud_energia").expect("the belt names its head sheet");
         assert_eq!(
             sprites[0].src,
-            [energia.frames[0].x, energia.frames[0].y, energia.frames[0].w, energia.frames[0].h],
+            [energia.frames[0].left, energia.frames[0].top, energia.frames[0].width, energia.frames[0].height],
             "full energy is the sheet's first frame"
         );
         let drained = hud_sprites(
@@ -2213,7 +2226,11 @@ mod tests {
             config::DEFAULT_HUD_SCALE,
         );
         let last = energia.frames.last().expect("the meter has frames");
-        assert_eq!(drained[0].src, [last.x, last.y, last.w, last.h], "an empty lion is the meter's last frame");
+        assert_eq!(
+            drained[0].src,
+            [last.left, last.top, last.width, last.height],
+            "an empty lion is the meter's last frame"
+        );
         let twelve = hud_sprites(
             &inv,
             &level,
@@ -2293,14 +2310,14 @@ mod tests {
             };
             (sx, cam.top + cam.view_h - (200.0 - y as f32) * s)
         };
-        let (_, ly) = at(lives_sheet.x, lives_sheet.y);
+        let (_, ly) = at(lives_sheet.left, lives_sheet.top);
         let lives: Vec<&Sprite> = sprites.iter().filter(|sp| (sp.dst[1] - ly).abs() < 0.01).collect();
         assert_eq!(lives.len(), 1, "five lives is one digit of this level's own `litt` strip");
-        assert_eq!(lives[0].dst[0], at(lives_sheet.x, lives_sheet.y).0, "at the authored place");
+        assert_eq!(lives[0].dst[0], at(lives_sheet.left, lives_sheet.top).0, "at the authored place");
         let strip = level.manifest.sheets.iter().find(|sh| sh.name == "hud_litt").expect("the strip is cooked");
         let d5 = &strip.frames[5];
-        assert_eq!(lives[0].src, [d5.x, d5.y, d5.w, d5.h], "the digit is the fifth frame of the strip");
-        let (_, ey) = at(head.x, head.y);
+        assert_eq!(lives[0].src, [d5.left, d5.top, d5.width, d5.height], "the digit is the fifth frame of the strip");
+        let (_, ey) = at(head.left, head.top);
         assert!(sprites.iter().any(|sp| (sp.dst[1] - ey).abs() < 0.01), "the head draws at this belt's own y");
         let mut fruit = Inventory::starting();
         fruit.add(ItemKind::Coconut);
@@ -2319,7 +2336,7 @@ mod tests {
             config::DEFAULT_HUD_SCALE,
         );
         let count = placed("hud_litm").expect("this belt names its fruit digits `litm`");
-        let (_, cy) = at(count.x, count.y);
+        let (_, cy) = at(count.left, count.top);
         assert_eq!(
             with_fruit.iter().filter(|sp| (sp.dst[1] - cy).abs() < 0.01).count(),
             2,
@@ -2354,7 +2371,8 @@ mod tests {
         let crown =
             level.manifest.sheets.iter().find(|sh| sh.name == "hud_crown").expect("this belt lays its crown out");
         let (bare, part) = (&crown.frames[0], &crown.frames[1]);
-        let (bare_src, part_src) = ([bare.x, bare.y, bare.w, bare.h], [part.x, part.y, part.w, part.h]);
+        let (bare_src, part_src) =
+            ([bare.left, bare.top, bare.width, bare.height], [part.left, part.top, part.width, part.height]);
         let reads = |parts: u32, steps: u64| {
             hud_sprites(
                 &inv,
@@ -2379,7 +2397,7 @@ mod tests {
         // view, at the size the art holds in the 320x200 canvas the
         // records write in — not at the belt's share of it.
         let vs = cam.view_w / SCREEN_W;
-        let (w, h) = (part.w as f32 * vs, part.h as f32 * vs);
+        let (w, h) = (part.width as f32 * vs, part.height as f32 * vs);
         let (dx, dy) = (drawn[0].dst[0], drawn[0].dst[1]);
         assert!(
             (dx - (cam.left + (cam.view_w - w) / 2.0)).abs() < 0.01
@@ -2389,7 +2407,7 @@ mod tests {
             cam.view_h
         );
         let belt = placed("hud_crown").expect("this belt lays its crown out");
-        let (bx, by) = at(belt.x, belt.y);
+        let (bx, by) = at(belt.left, belt.top);
         assert!(
             dx != bx || dy != by,
             "the belt's own place ({bx},{by}) is not where it stands — the ask overrode it, and that is said here, not hidden"
@@ -2458,7 +2476,7 @@ mod tests {
         assert_eq!(out[0].dst, [0.0, 0.0, 640.0, 360.0], "black is the whole view");
         let death = level.manifest.sheets.iter().find(|s| s.name == "death").expect("the bundle carries the death cut");
         let f = death.frames.first().expect("the cut has frames");
-        assert_eq!(out[1].src, [f.x, f.y, f.w, f.h]);
+        assert_eq!(out[1].src, [f.left, f.top, f.width, f.height]);
         let palm = level
             .manifest
             .objects
@@ -2471,7 +2489,7 @@ mod tests {
         let rest = sheet.frames.first().expect("the sheet has a first frame");
         assert_eq!(
             spr.src,
-            [rest.x, rest.y, rest.w, rest.h],
+            [rest.left, rest.top, rest.width, rest.height],
             "the rest picture comes from the placement's own state sheet"
         );
     }

@@ -217,7 +217,7 @@ fn draw(
             }
         },
     }?;
-    let pane: Option<Drawn> = drawn.filter(|p| p.w > 0 && p.h > 0 && !p.frames.is_empty());
+    let pane: Option<Drawn> = drawn.filter(|p| p.width > 0 && p.height > 0 && !p.frames.is_empty());
     let Some(pane) = pane else {
         log::debug!("{}: unplaced {} draws nothing", opts.level, item.name);
         return Ok(None);
@@ -228,11 +228,11 @@ fn draw(
         ("unclaimed", &mut manifest.unclaimed, false)
     };
     let rel = format!("{dir}/{sheet_name}.png");
-    write_png(&level_dir.join(&rel), pane.w, pane.h, &pane.rgba)?;
+    write_png(&level_dir.join(&rel), pane.width, pane.height, &pane.rgba)?;
     into.push(SpriteSheet {
         name: sheet_name.to_owned(),
         png: rel,
-        size: SizeU32 { w: pane.w as u32, h: pane.h as u32 },
+        size: SizeU32 { width: pane.width as u32, height: pane.height as u32 },
         frames: pane.frames,
     });
     Ok(Some(claimed))

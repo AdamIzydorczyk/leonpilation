@@ -10,7 +10,7 @@ use std::path::Path;
 fn worm() -> PlacedObject {
     PlacedObject {
         kind: "LICHA".into(),
-        pos: PointI32 { x: 120, y: 650 },
+        pos: PointI32 { left: 120, top: 650 },
         raw: false,
         collision: Vec::new(),
         anims: vec![
@@ -140,8 +140,8 @@ const FRAME: (i32, i32) = (32, 31);
 fn perch() -> Terrain {
     Terrain::from_polylines(
         &[
-            vec![PointI32 { x: 280, y: 450 }, PointI32 { x: 460, y: 450 }],
-            vec![PointI32 { x: 0, y: 690 }, PointI32 { x: 2000, y: 690 }],
+            vec![PointI32 { left: 280, top: 450 }, PointI32 { left: 460, top: 450 }],
+            vec![PointI32 { left: 0, top: 690 }, PointI32 { left: 2000, top: 690 }],
         ],
         760.0,
     )
@@ -155,7 +155,7 @@ fn perch() -> Terrain {
 fn bird() -> PlacedObject {
     let mut o = worm();
     o.kind = "SEP".into();
-    o.pos = PointI32 { x: 300, y: 419 }; // foot line at 450, on its perch
+    o.pos = PointI32 { left: 300, top: 419 }; // foot line at 450, on its perch
     o.bounds = Some([290, 440]);
     o.scope = vec![300];
     o.damage = Some(10);
@@ -390,7 +390,7 @@ fn an_animal_meets_what_it_can_reach_and_throws_at_what_it_cannot() {
 fn a_bird_flying_over_a_lion_opens_its_attack_on_his_body() {
     let terrain = flat();
     let mut obj = bird();
-    obj.pos = PointI32 { x: 500, y: 380 };
+    obj.pos = PointI32 { left: 500, top: 380 };
     obj.bounds = Some([440, 580]);
     // The flying shape: `PARROT.MOV`'s `F 40,0 G 0,0` — no fall, a
     // height kept by its own record.
@@ -452,8 +452,8 @@ fn pacing_rows_hold_the_last_frame_never_an_index() {
 
 fn flat() -> Terrain {
     // The real ZARIA start ground sits at y≈681 for these placements
-    // (`pos.y + rest-frame height`): spawn exactly on the surface.
-    Terrain::from_polylines(&[vec![PointI32 { x: 0, y: 681 }, PointI32 { x: 900, y: 681 }]], 700.0)
+    // (`pos.top + rest-frame height`): spawn exactly on the surface.
+    Terrain::from_polylines(&[vec![PointI32 { left: 0, top: 681 }, PointI32 { left: 900, top: 681 }]], 700.0)
 }
 
 fn spawn() -> Creature {
@@ -975,7 +975,7 @@ fn statics_and_props_are_not_actors() {
 fn sentry() -> PlacedObject {
     let mut s = worm();
     s.kind = "SNAKE".into();
-    s.pos = PointI32 { x: 1190, y: 650 };
+    s.pos = PointI32 { left: 1190, top: 650 };
     // The authored physics: `F=0,0 T=0,0 G=0,100` — no locomotion.
     s.physics = Some(ObjectPhysics { accel: [0.0, 0.0], cap: [0.0, 0.0], gravity: [0.0, 100.0] });
     s.bounds = Some([1190, 1190]);
@@ -1191,7 +1191,8 @@ fn a_lion_in_his_arc_is_still_a_bite() {
 #[test]
 fn the_ground_catches_an_animal_the_placement_buried() {
     let o = worm(); // foot line as placed: 650 + 31 = 681
-    let buried = Terrain::from_polylines(&[vec![PointI32 { x: 0, y: 670 }, PointI32 { x: 900, y: 670 }]], 700.0);
+    let buried =
+        Terrain::from_polylines(&[vec![PointI32 { left: 0, top: 670 }, PointI32 { left: 900, top: 670 }]], 700.0);
     let mut c = Creature::from_placed(0, &o, FRAME, Tunables::default()).expect("the worm is placed");
     assert_eq!(c.y, 681.0, "as authored: the foot line stands 11 px under the surface");
     creatures::catch_in_the_ground(&mut c, &buried);
@@ -1205,13 +1206,15 @@ fn the_ground_catches_an_animal_the_placement_buried() {
     // A body the ground already holds: caught by nothing, because the
     // record's placement reads true — every ZARIA.01 animal is this
     // case, and the bundle pin below says so for all of them at once.
-    let held = Terrain::from_polylines(&[vec![PointI32 { x: 0, y: 681 }, PointI32 { x: 900, y: 681 }]], 700.0);
+    let held =
+        Terrain::from_polylines(&[vec![PointI32 { left: 0, top: 681 }, PointI32 { left: 900, top: 681 }]], 700.0);
     let mut standing = Creature::from_placed(0, &o, FRAME, Tunables::default()).expect("the worm is placed");
     creatures::catch_in_the_ground(&mut standing, &held);
     assert_eq!(standing.y, 681.0, "on its ground already: the authored place stands");
 
     // A body the ground is under: it falls its own way, as ever.
-    let free = Terrain::from_polylines(&[vec![PointI32 { x: 0, y: 690 }, PointI32 { x: 900, y: 690 }]], 700.0);
+    let free =
+        Terrain::from_polylines(&[vec![PointI32 { left: 0, top: 690 }, PointI32 { left: 900, top: 690 }]], 700.0);
     let mut falling = Creature::from_placed(0, &o, FRAME, Tunables::default()).expect("the worm is placed");
     creatures::catch_in_the_ground(&mut falling, &free);
     assert_eq!(falling.y, 681.0, "above its ground: nothing moves it at load");
@@ -1227,7 +1230,7 @@ fn the_ground_catches_an_animal_the_placement_buried() {
 #[test]
 fn zaria_01_s_animals_are_placed_on_their_ground_and_the_catch_touches_none() {
     let m = zaria();
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     let mut checked = 0;
     for (i, o) in m.objects.iter().enumerate() {
@@ -1237,7 +1240,7 @@ fn zaria_01_s_animals_are_placed_on_their_ground_and_the_catch_touches_none() {
         let run = o.anims.iter().position(|a| a.state == "A_RUN").expect("the animal has its moving state");
         let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).expect("its art is baked");
         let rest = &sheet.frames[creatures::rest_frame(o)];
-        let mut c = Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default())
+        let mut c = Creature::from_placed(i, o, (rest.width as i32, rest.height as i32), Tunables::default())
             .expect("the animal is placed");
         let born = (c.x, c.y);
         creatures::catch_in_the_ground(&mut c, &terrain);
@@ -1246,8 +1249,8 @@ fn zaria_01_s_animals_are_placed_on_their_ground_and_the_catch_touches_none() {
             born,
             "the {} at ({},{}) stands where ZARIA.01 placed it — the catch moves nothing here",
             o.kind,
-            o.pos.x,
-            o.pos.y
+            o.pos.left,
+            o.pos.top
         );
         checked += 1;
     }
@@ -1374,7 +1377,8 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
     // A perch with nothing under it: the level's bird dies on a ledge
     // whose ground line stops before the path under it does, and the
     // two do not meet over most of the bird's own bounds.
-    let terrain = Terrain::from_polylines(&[vec![PointI32 { x: 280, y: 450 }, PointI32 { x: 400, y: 450 }]], 700.0);
+    let terrain =
+        Terrain::from_polylines(&[vec![PointI32 { left: 280, top: 450 }, PointI32 { left: 400, top: 450 }]], 700.0);
     let obj = bird();
     let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the bird is placed");
     let perch_y = c.y;
@@ -1443,7 +1447,8 @@ fn a_dead_body_falls_out_of_the_level_instead_of_returning_to_its_post() {
 /// player has not beaten it).
 #[test]
 fn a_living_animal_that_falls_out_of_the_map_is_back_at_its_post() {
-    let terrain = Terrain::from_polylines(&[vec![PointI32 { x: 0, y: 450 }, PointI32 { x: 300, y: 450 }]], 700.0);
+    let terrain =
+        Terrain::from_polylines(&[vec![PointI32 { left: 0, top: 450 }, PointI32 { left: 300, top: 450 }]], 700.0);
     let obj = bird();
     let mut c = Creature::from_placed(0, &obj, FRAME, Tunables::default()).expect("the bird is placed");
     let perch_y = c.y;
@@ -1592,7 +1597,7 @@ fn zaria_02_places_twelve_animals_and_every_one_keeps_its_own_shape() {
     let counts = [("CROCODIL", 1), ("SEP", 1), ("LICHA", 2), ("SNAKE", 2), ("PAJAK", 1), ("PARROT", 4), ("NOSOROG", 1)];
     let total: usize = counts.iter().map(|(_, n)| n).sum();
     assert_eq!(total, 12, "the census names twelve");
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     let mut seen = 0;
     for (kind, want) in counts {
@@ -1600,11 +1605,11 @@ fn zaria_02_places_twelve_animals_and_every_one_keeps_its_own_shape() {
             m.objects.iter().enumerate().filter(|(_, o)| o.kind == kind).collect();
         assert_eq!(placed.len(), want, "ZARIA.02's ZWIERZ places {want} {kind}");
         for (i, o) in placed {
-            assert!(is_actor(o), "the {kind} at ({},{}) is an animal, not a prop", o.pos.x, o.pos.y);
+            assert!(is_actor(o), "the {kind} at ({},{}) is an animal, not a prop", o.pos.left, o.pos.top);
             let run = o.anims.iter().position(|a| a.state == "A_RUN").expect("the animal has its moving state");
             let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).expect("its art is baked");
             let rest = &sheet.frames[creatures::rest_frame(o)];
-            let mut c = Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default())
+            let mut c = Creature::from_placed(i, o, (rest.width as i32, rest.height as i32), Tunables::default())
                 .expect("the animal is placed");
             // The level's ground catches what its record placed under
             // it (`catch_in_the_ground`) — the game load does this at
@@ -1644,14 +1649,14 @@ fn zaria_02_places_twelve_animals_and_every_one_keeps_its_own_shape() {
 #[test]
 fn zaria_02_s_crocodile_answers_each_blow_with_the_reaction_it_named() {
     let m = zaria02();
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     let (i, obj) =
         m.objects.iter().enumerate().find(|(_, o)| o.kind == "CROCODIL").expect("ZARIA.02 places the crocodile");
     let run = obj.anims.iter().position(|a| a.state == "A_RUN").unwrap();
     let sheet = m.sheets.iter().find(|s| s.name == obj.anims[run].sheet).expect("its art is baked");
     let rest = &sheet.frames[creatures::rest_frame(obj)];
-    let mut c = Creature::from_placed(i, obj, (rest.w as i32, rest.h as i32), Tunables::default())
+    let mut c = Creature::from_placed(i, obj, (rest.width as i32, rest.height as i32), Tunables::default())
         .expect("the crocodile is placed");
     let idx = |state: &str| obj.anims.iter().position(|a| a.state == state).expect("the record names it");
 
@@ -1701,13 +1706,13 @@ fn zaria_02_s_crocodile_answers_each_blow_with_the_reaction_it_named() {
 #[test]
 fn the_snake_of_zaria_02_bites_where_its_own_head_is_out() {
     let m = zaria02();
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     let (i, snake) = m
         .objects
         .iter()
         .enumerate()
-        .find(|(_, o)| o.kind == "SNAKE" && o.pos.x == 1190)
+        .find(|(_, o)| o.kind == "SNAKE" && o.pos.left == 1190)
         .expect("ZARIA.02 places its snake at the post by the ladder");
     let run = snake.anims.iter().position(|a| a.state == "A_RUN").expect("and it moves");
     let sheet = m.sheets.iter().find(|s| s.name == snake.anims[run].sheet).expect("its art is baked");
@@ -1720,7 +1725,7 @@ fn the_snake_of_zaria_02_bites_where_its_own_head_is_out() {
          window its record arms (3…7) still bounds the answer"
     );
 
-    let mut c = Creature::from_placed(i, snake, (rest.w as i32, rest.h as i32), Tunables::default())
+    let mut c = Creature::from_placed(i, snake, (rest.width as i32, rest.height as i32), Tunables::default())
         .expect("the sentry is placed");
     creatures::catch_in_the_ground(&mut c, &terrain);
     // The lion stands inside the sentry's own reach, as in the rhino's
@@ -1763,7 +1768,7 @@ fn the_snake_of_zaria_02_bites_where_its_own_head_is_out() {
 #[test]
 fn a_second_blow_on_a_reeling_boss_costs_it_life_and_leaves_its_reel_running() {
     let m = zaria02();
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     let lion = (5000.0, 690.0); // nowhere near: this is about being hit
     let t = Tunables::default();
@@ -1842,7 +1847,7 @@ fn a_second_blow_on_a_reeling_boss_costs_it_life_and_leaves_its_reel_running() {
 #[test]
 fn a_blow_in_the_middle_of_an_animal_s_own_bite_does_not_take_the_bite_away() {
     let m = zaria02();
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     let mut c = built_animal(&m, "CROCODIL");
     let lion = (c.x - 40.0, c.y); // the fight the level places
@@ -1898,7 +1903,7 @@ fn a_blow_in_the_middle_of_an_animal_s_own_bite_does_not_take_the_bite_away() {
 fn the_crocodile_of_zaria_02_answers_a_fight_fought_at_the_levels_own_pace() {
     let m = zaria02();
     let mut c = built_animal(&m, "CROCODIL");
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     // Stand where the boss's own strip reaches the lion: this is the
     // fight the level places, not one the test walked him into.
@@ -1990,7 +1995,7 @@ fn zaria_02_s_crocodile_death_asks_to_change_the_level() {
         let run = o.anims.iter().position(|a| a.state == "A_RUN").expect("the animal has its moving state");
         let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).expect("its art is baked");
         let rest = &sheet.frames[creatures::rest_frame(o)];
-        let c = Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default())
+        let c = Creature::from_placed(i, o, (rest.width as i32, rest.height as i32), Tunables::default())
             .expect("the animal is placed");
         if c.death_asks_level_change() {
             askers.push(o.kind.clone());
@@ -2014,14 +2019,14 @@ fn zaria_02_s_crocodile_death_asks_to_change_the_level() {
 fn the_crocodile_s_death_asks_its_words_at_their_own_rows() {
     use crate::lion::LION_CONTACT_DAMAGE;
     let m = zaria02();
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     let (i, o) =
         m.objects.iter().enumerate().find(|(_, o)| o.kind == "CROCODIL").expect("ZARIA.02 places its crocodile");
     let run = o.anims.iter().position(|a| a.state == "A_RUN").unwrap();
     let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).unwrap();
     let rest = &sheet.frames[creatures::rest_frame(o)];
-    let mut c = Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default())
+    let mut c = Creature::from_placed(i, o, (rest.width as i32, rest.height as i32), Tunables::default())
         .expect("the crocodile is placed");
     creatures::catch_in_the_ground(&mut c, &terrain);
     // Beaten, the way the level's own life lets it be beaten: the record
@@ -2078,13 +2083,13 @@ fn the_crocodile_s_death_asks_its_words_at_their_own_rows() {
 fn a_shot_bird_falls_and_keeps_its_own_parachute() {
     use crate::lion::LION_CONTACT_DAMAGE;
     let m = zaria();
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     let (i, bird) = m.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
     let run = bird.anims.iter().position(|a| a.state == "A_RUN").unwrap();
     let sheet = m.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("its walk sheet is baked");
     let rest = &sheet.frames[creatures::rest_frame(bird)];
-    let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32), Tunables::default())
+    let mut c = Creature::from_placed(i, bird, (rest.width as i32, rest.height as i32), Tunables::default())
         .expect("the bird is placed");
     for _ in 0..120 {
         c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, world_h);
@@ -2199,7 +2204,8 @@ fn what_stands_on_the_level_is_a_body_and_what_swims_through_him_is_not() {
         let run = o.anims.iter().position(|a| a.state == "A_RUN").expect("the animal has its moving state");
         let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).expect("its art is baked");
         let rest = &sheet.frames[creatures::rest_frame(o)];
-        Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default()).expect("the animal is placed")
+        Creature::from_placed(i, o, (rest.width as i32, rest.height as i32), Tunables::default())
+            .expect("the animal is placed")
     };
     let words = |kind: &str| -> Vec<Option<String>> {
         let (_, o) = m.objects.iter().enumerate().find(|(_, o)| o.kind == kind).expect("placed");
@@ -2225,7 +2231,7 @@ fn what_stands_on_the_level_is_a_body_and_what_swims_through_him_is_not() {
         let run = swimmer.anims.iter().position(|a| a.state == "A_RUN").expect("the fish swims");
         let sheet = m.sheets.iter().find(|s| s.name == swimmer.anims[run].sheet).expect("its art is baked");
         let rest = &sheet.frames[creatures::rest_frame(swimmer)];
-        let c = Creature::from_placed(i, swimmer, (rest.w as i32, rest.h as i32), Tunables::default())
+        let c = Creature::from_placed(i, swimmer, (rest.width as i32, rest.height as i32), Tunables::default())
             .expect("the fish is placed");
         assert!(!c.is_body(), "the {o:?} reaches him through the water, and is not a wall");
     }
@@ -2241,13 +2247,13 @@ fn what_stands_on_the_level_is_a_body_and_what_swims_through_him_is_not() {
 #[test]
 fn a_struck_animal_s_immunity_is_the_grace_the_lion_keeps_too() {
     let m = zaria();
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     let (i, bird) = m.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
     let run = bird.anims.iter().position(|a| a.state == "A_RUN").unwrap();
     let sheet = m.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("its walk sheet is baked");
     let rest = &sheet.frames[creatures::rest_frame(bird)];
-    let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32), Tunables::default())
+    let mut c = Creature::from_placed(i, bird, (rest.width as i32, rest.height as i32), Tunables::default())
         .expect("the bird is placed");
     for _ in 0..120 {
         c.step(PHYS_DT, &terrain, (5000.0, 690.0), LionStance::Standing, world_h);
@@ -2280,7 +2286,7 @@ fn a_struck_animal_s_immunity_is_the_grace_the_lion_keeps_too() {
 /// own ground catches it — so a pin can ask what the engine makes of a
 /// record rather than what this file says about one.
 fn built_animal(m: &Manifest, kind: &str) -> Creature {
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     let (i, o) = m
         .objects
@@ -2291,7 +2297,7 @@ fn built_animal(m: &Manifest, kind: &str) -> Creature {
     let run = o.anims.iter().position(|a| a.state == "A_RUN").expect("the animal has its moving state");
     let sheet = m.sheets.iter().find(|s| s.name == o.anims[run].sheet).expect("its art is baked");
     let rest = &sheet.frames[rest_frame(o)];
-    let mut c = Creature::from_placed(i, o, (rest.w as i32, rest.h as i32), Tunables::default())
+    let mut c = Creature::from_placed(i, o, (rest.width as i32, rest.height as i32), Tunables::default())
         .expect("the animal is an actor");
     creatures::catch_in_the_ground(&mut c, &terrain);
     c
@@ -2340,7 +2346,7 @@ fn the_two_rhinos_of_the_two_levels_are_driven_by_one_law() {
     // the side and a hundred px above (the strip's edge, a ledge), and
     // neither sees one past the box.
     for (m, c) in [(&first, &a), (&second, &b)] {
-        let terrain = Terrain::from_polylines(&m.ground.polylines, m.level.world_size.h as f32);
+        let terrain = Terrain::from_polylines(&m.ground.polylines, m.level.world_size.height as f32);
         for (dx, dy, want) in [(100.0, 0.0, true), (100.0, 100.0, true), (-100.0, -100.0, true), (200.0, 0.0, false)] {
             let at = (c.x + dx, c.y + dy);
             assert_eq!(
@@ -2372,7 +2378,7 @@ fn the_two_rhinos_of_the_two_levels_are_driven_by_one_law() {
 #[test]
 fn a_patrol_turn_never_brakes_the_body_through_zero() {
     let m = zaria02();
-    let world_h = m.level.world_size.h as f32;
+    let world_h = m.level.world_size.height as f32;
     let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
     let mut c = built_animal(&m, "PARROT");
     let lion = (world_h * 30.0, world_h * 30.0); // nowhere near it: this is its patrol
@@ -2407,8 +2413,8 @@ fn the_rhino_s_armour_is_authored_inside_the_rhino() {
     assert_eq!(pics.len(), 1, "and it carries exactly its own armour");
     let pic = pics[0].1;
     assert_eq!(
-        (pic.pos.x, pic.pos.y),
-        (rhino.pos.x + 20, rhino.pos.y + 29),
+        (pic.pos.left, pic.pos.top),
+        (rhino.pos.left + 20, rhino.pos.top + 29),
         "at the authored offset from the animal, not at the world corner"
     );
     assert_eq!(pic.attached_to, Some(rhino.pos), "and it says whose it is");

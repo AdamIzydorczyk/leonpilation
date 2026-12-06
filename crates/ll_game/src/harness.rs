@@ -89,7 +89,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
         let shot_cam = FollowCam::new(ww * 0.5, wh * 0.5, ww, wh, ww, wh, Tunables::default());
         for layer in &level.manifest.layers {
             let Some(tex) = level.layers.get(&layer.name) else { continue };
-            let (lw, lh) = (layer.size.w, layer.size.h);
+            let (lw, lh) = (layer.size.width, layer.size.height);
             for [x, y] in backdrop_tiles(layer, &shot_cam, wh) {
                 sprites.push(Sprite {
                     tex: *tex,
@@ -108,7 +108,7 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
     ground.extend(palm_platforms(&level));
     ground.extend(branch_ground(&level));
     let terrain = {
-        let mut t = terrain::Terrain::from_polylines(&ground, level.manifest.level.world_size.h as f32);
+        let mut t = terrain::Terrain::from_polylines(&ground, level.manifest.level.world_size.height as f32);
         t.add_walls(&level_walls(&level));
         t
     };
@@ -180,19 +180,19 @@ pub(crate) fn run_shot(args: &Args, path: &std::path::Path) -> anyhow::Result<()
                 None => {
                     let anim_i = obj.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
                     let frame = creatures::rest_frame(obj);
-                    let h = sheet_frame(&level, &obj.anims[anim_i].sheet, frame).map_or(0, |f| f.h);
+                    let h = sheet_frame(&level, &obj.anims[anim_i].sheet, frame).map_or(0, |f| f.height);
                     // Rest pose faces left (the authored `-n` natural
                     // pose): drawn unflipped. Swimmers draw as
                     // authored, never flipped.
                     let mirrored = !creatures::is_swimmer(obj) && !obj.anims[anim_i].mirrored;
-                    let foot = obj.pos.y as f32 + h as f32;
-                    (anim_i, frame, mirrored, obj.pos.x as f32, foot)
+                    let foot = obj.pos.top as f32 + h as f32;
+                    (anim_i, frame, mirrored, obj.pos.left as f32, foot)
                 }
             };
             if creatures::is_swimmer(obj) {
                 // Swimmers are pinned to the pond line through their
-                // water track; `y` equals pos.y for a resting swimmer.
-                let origin_y = c.map_or(obj.pos.y as f32, |_| y);
+                // water track; `y` equals pos.top for a resting swimmer.
+                let origin_y = c.map_or(obj.pos.top as f32, |_| y);
                 let sheet = &obj.anims[anim_i].sheet;
                 let ring = water_tracks.get(sheet).and_then(|t| t.get(frame)).copied().unwrap_or(0);
                 sprites.extend(swimmer_sprites(

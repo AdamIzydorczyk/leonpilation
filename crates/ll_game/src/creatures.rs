@@ -15,7 +15,7 @@
 //!
 //! Physics body: `y` is the rest frame's bottom line (its foot). That
 //! makes the resting draw position byte-identical to the authored
-//! placement — `pos.y + h_rest - h_rest == pos.y` — while giving the
+//! placement — `pos.top + h_rest - h_rest == pos.top` — while giving the
 //! swept landing a true foot to land with.
 //!
 //! Facing: every walk frame in this game is authored `-n`, and play
@@ -264,10 +264,10 @@ pub fn rest_frame(obj: &PlacedObject) -> usize {
 }
 
 /// The actor spawn: physics `y` at the rest frame's bottom line, so
-/// the resting draw (`foot_y - frame.h`) lands exactly at the authored
-/// `pos.y` — props and actors share one placement semantics.
+/// the resting draw (`foot_y - frame.height`) lands exactly at the
+/// authored `pos.top` — props and actors share one placement semantics.
 pub fn spawn_pos(obj: &PlacedObject, rest_frame_h: i32) -> (f32, f32) {
-    (obj.pos.x as f32, obj.pos.y as f32 + rest_frame_h as f32)
+    (obj.pos.left as f32, obj.pos.top as f32 + rest_frame_h as f32)
 }
 
 /// The level's own ground catches an animal its placement buried: when
@@ -621,7 +621,7 @@ impl Creature {
         // source anchor at the placed position (see `swimmer_sprite`).
         let bounds = match obj.bounds {
             Some(b) => b,
-            None if swimmer => [obj.pos.x, obj.pos.x],
+            None if swimmer => [obj.pos.left, obj.pos.left],
             None => return None,
         };
         let phys = obj.physics?;
@@ -665,7 +665,7 @@ impl Creature {
             scope_x = scope_x.max(t.rhino_notice_px);
             scope_y = scope_y.max(t.rhino_notice_px);
         }
-        let spawn = if swimmer { (obj.pos.x as f32, obj.pos.y as f32) } else { spawn_pos(obj, rest_frame.1) };
+        let spawn = if swimmer { (obj.pos.left as f32, obj.pos.top as f32) } else { spawn_pos(obj, rest_frame.1) };
         Some(Self {
             src_index,
             x: spawn.0,

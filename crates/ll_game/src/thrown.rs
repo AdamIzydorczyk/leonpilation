@@ -643,7 +643,8 @@ pub(crate) fn thrown_box(level: &LevelAssets, t: &Thrown) -> (f32, f32, f32, f32
     let obj = &level.manifest.objects[t.src_index()];
     let (anim, frame, _) = t.frame_to_draw(obj);
     let (x, y) = t.pos();
-    let (w, h) = sheet_frame(level, &obj.anims[anim].sheet, frame).map_or((12.0, 13.0), |f| (f.w as f32, f.h as f32));
+    let (w, h) =
+        sheet_frame(level, &obj.anims[anim].sheet, frame).map_or((12.0, 13.0), |f| (f.width as f32, f.height as f32));
     (x - w / 2.0, y - h, x + w / 2.0, y)
 }
 
@@ -659,7 +660,7 @@ mod tests {
     use std::path::Path;
 
     fn pt(x: i32, y: i32) -> PointI32 {
-        PointI32 { x, y }
+        PointI32 { left: x, top: y }
     }
 
     fn ground() -> Terrain {

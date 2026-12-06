@@ -195,7 +195,7 @@ impl Supply {
             return None;
         }
         let (w, h) = frame;
-        let (x, y) = (obj.pos.x as f32, obj.pos.y as f32);
+        let (x, y) = (obj.pos.left as f32, obj.pos.top as f32);
         let flow = obj.anims.iter().position(|a| a.state == FLOW_STATE)?;
         Some(Self {
             src_index,
@@ -270,7 +270,7 @@ impl Supply {
     /// one thing the player changes at the head of the lake: stop the
     /// water and what lived under it comes out.
     pub fn lives_in_the_water(&self, pos: &Point, falls: &[Waterfall]) -> bool {
-        let (x, y) = (pos.x as f32, pos.y as f32);
+        let (x, y) = (pos.left as f32, pos.top as f32);
         let heads = falls.iter().map(|f| f.top).fold(f32::MAX, f32::min);
         x > self.left && x < self.right && y >= heads
     }
@@ -426,7 +426,7 @@ impl Waterfall {
             return false;
         }
         self.flowing = false;
-        log::info!("waterfall at ({},{}) closed: its column, flow and splash stop", self.header.x, self.header.y);
+        log::info!("waterfall at ({},{}) closed: its column, flow and splash stop", self.header.left, self.header.top);
         true
     }
 }
@@ -501,7 +501,7 @@ impl Boulder {
         let sheet = sheets.iter().find(|s| s.name == stand.sheet)?;
         let frame = frame_at(&stand.timeline, 0).unwrap_or((stand.frame as usize, false)).0;
         let frame = sheet.frames.get(frame)?;
-        Some((frame.w, frame.h))
+        Some((frame.width, frame.height))
     }
 
     pub fn from_placed(
@@ -519,8 +519,8 @@ impl Boulder {
         let floor = terrain.surface_below(target, 0.0, world_h).map_or(world_h, |(_, y)| y);
         let mut this = Self {
             src_index,
-            x: obj.pos.x as f32,
-            foot_y: obj.pos.y as f32,
+            x: obj.pos.left as f32,
+            foot_y: obj.pos.top as f32,
             w: frame.0 as f32,
             h: frame.1 as f32,
             target,
@@ -679,8 +679,8 @@ impl Boulder {
         self.seated.then(|| {
             let top = (self.foot_y - self.h).round() as i32;
             vec![
-                Point { x: (self.x - self.w / 2.0).round() as i32, y: top },
-                Point { x: (self.x + self.w / 2.0).round() as i32, y: top },
+                Point { left: (self.x - self.w / 2.0).round() as i32, top },
+                Point { left: (self.x + self.w / 2.0).round() as i32, top },
             ]
         })
     }
@@ -823,7 +823,7 @@ mod tests {
     use ll_cook::manifest::{ObjectAnim, SizeU32, SpriteFrame};
 
     fn pt(x: i32, y: i32) -> Point {
-        Point { x, y }
+        Point { left: x, top: y }
     }
 
     fn anim(state: &str, sheet: &str, by_x: bool, tl: Vec<(usize, u32, bool)>) -> ObjectAnim {
@@ -977,7 +977,7 @@ mod tests {
             FLOW_KIND => (74, 42),
             _ => (132, 85),
         };
-        (o.pos.x as f32 + 1.0, o.pos.y as f32 + 1.0, w as f32, h as f32)
+        (o.pos.left as f32 + 1.0, o.pos.top as f32 + 1.0, w as f32, h as f32)
     }
 
     /// The cliff head exactly as ZARIA.01 draws it: the steps down from
@@ -1040,7 +1040,7 @@ mod tests {
     fn the_creatures_of_the_water_wait_for_the_supply_to_be_cut() {
         let w = supply();
         let all = falls();
-        let at = |x: i32, y: i32| Point { x, y };
+        let at = |x: i32, y: i32| Point { left: x, top: y };
         // The level's own placements: two fish in its pool and a spider
         // on the rock at the foot of its falls.
         assert!(w.lives_in_the_water(&at(1090, 680), &all));
@@ -1145,7 +1145,7 @@ mod tests {
         assert!(b.seated);
         assert_eq!(b.current_frame(&obj).0, 0, "standing holds its rest frame");
         let platform = b.platform().expect("a standing boulder is solid (A_STAND)");
-        assert_eq!(platform[0].y, (b.foot_y - b.h) as i32, "its top, not its foot, is the platform");
+        assert_eq!(platform[0].top, (b.foot_y - b.h) as i32, "its top, not its foot, is the platform");
         assert_eq!(b.state, obj.anims.iter().position(|a| a.state == STAND_STATE).unwrap());
     }
 
@@ -1156,17 +1156,17 @@ mod tests {
         SpriteSheet {
             name: "kamien_k1".into(),
             png: "sheets/kamien_k1.png".into(),
-            size: SizeU32 { w: 478, h: 58 },
+            size: SizeU32 { width: 478, height: 58 },
             frames: boxes
                 .into_iter()
                 .enumerate()
                 .map(|(i, (w, h))| SpriteFrame {
-                    x: (i as u32) * w,
-                    y: 0,
-                    w,
-                    h,
-                    anchor: Point { x: (w / 2) as i32, y: h as i32 - 1 },
-                    source_anchor: Point { x: 0, y: 0 },
+                    left: (i as u32) * w,
+                    top: 0,
+                    width: w,
+                    height: h,
+                    anchor: Point { left: (w / 2) as i32, top: h as i32 - 1 },
+                    source_anchor: Point { left: 0, top: 0 },
                     water_line: None,
                 })
                 .collect(),
@@ -1189,12 +1189,12 @@ mod tests {
         let drawn = b.current_frame(&obj).0;
         assert_eq!(
             (b.w, b.h),
-            (sheets[0].frames[drawn].w as f32, sheets[0].frames[drawn].h as f32),
+            (sheets[0].frames[drawn].width as f32, sheets[0].frames[drawn].height as f32),
             "as big as the frame it stands and draws"
         );
         let platform = b.platform().expect("a standing boulder is solid (A_STAND)");
         assert_eq!(
-            platform[0].y,
+            platform[0].top,
             (b.foot_y - 48.0) as i32,
             "the top of the stone as it is drawn, not of a rolling pose 10 px taller"
         );

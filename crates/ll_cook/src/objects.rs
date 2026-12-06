@@ -56,8 +56,8 @@ pub struct Placement {
     pub seq_stem: Option<String>,
     /// Script whose first state selects the art (movable objects).
     pub mov: Option<String>,
-    pub x: i32,
-    pub y: i32,
+    pub left: i32,
+    pub top: i32,
     /// Per-entry property lines attached to this placement (bounds=,
     /// scope=, damage=, energy=), key and raw value verbatim.
     pub props: Vec<(String, String)>,
@@ -150,7 +150,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                     // object's property line, that object not being a
                     // bounded walker, keeps its own authored position.
                     let (px, py, attached_to) = match (after_props, out.last()) {
-                        (true, Some(p)) if is_patrol_actor(p) => (p.x + x, p.y + y, Some((p.x, p.y))),
+                        (true, Some(p)) if is_patrol_actor(p) => (p.left + x, p.top + y, Some((p.left, p.top))),
                         _ => (x, y, None),
                     };
                     after_props = false;
@@ -158,8 +158,8 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         kind: (*kind).to_owned(),
                         seq_stem: Some(art[..art.len() - 4].to_lowercase()),
                         mov: None,
-                        x: px,
-                        y: py,
+                        left: px,
+                        top: py,
                         props: Vec::new(),
                         group: None,
                         params: Vec::new(),
@@ -177,8 +177,8 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         kind: (*kind).to_owned(),
                         seq_stem: None,
                         mov: None,
-                        x,
-                        y,
+                        left: x,
+                        top: y,
                         props: Vec::new(),
                         group: Some(grp.to_lowercase()),
                         params: Vec::new(),
@@ -209,7 +209,7 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                     // numbers are an offset from the animal, and here that
                     // offset is nothing: the animal carries it.
                     let (px, py, attached_to) = match (after_props, x, y, out.last()) {
-                        (true, 0, 0, Some(p)) if is_patrol_actor(p) => (p.x, p.y, Some((p.x, p.y))),
+                        (true, 0, 0, Some(p)) if is_patrol_actor(p) => (p.left, p.top, Some((p.left, p.top))),
                         _ => (x, y, None),
                     };
                     let mut after_y = ys.split_whitespace();
@@ -223,8 +223,8 @@ pub fn parse_placements(text: &str) -> Vec<Placement> {
                         kind: (*kind).to_owned(),
                         seq_stem: None,
                         mov: Some(script.to_lowercase()),
-                        x: px,
-                        y: py,
+                        left: px,
+                        top: py,
                         props: Vec::new(),
                         group: None,
                         params,
@@ -333,11 +333,11 @@ mod tests {
         let armour = &p[1];
         assert_eq!(armour.kind, "PICT");
         assert_eq!(armour.attached_to, Some((1700, 600)));
-        assert_eq!((armour.x, armour.y), (1720, 629), "parent + authored offset");
+        assert_eq!((armour.left, armour.top), (1720, 629), "parent + authored offset");
         let sign = p.last().expect("the sign is placed");
         assert_eq!(sign.kind, "TABLICA");
         assert_eq!(sign.attached_to, None, "its own object is not a walker");
-        assert_eq!((sign.x, sign.y), (70, 480), "so its own authored place");
+        assert_eq!((sign.left, sign.top), (70, 480), "so its own authored place");
     }
 
     /// ZARIA.01's bird record from `ZWIERZ1.DES`, and the fruit lines
@@ -362,12 +362,12 @@ mod tests {
         assert_eq!(egg.kind, "POCISK");
         assert_eq!(egg.mov.as_deref(), Some("jajo.mov"), "the egg's own script");
         assert_eq!(egg.attached_to, Some((2120, 200)), "the SEP2's, not the world's");
-        assert_eq!((egg.x, egg.y), (2120, 200), "carried at the animal that has it");
+        assert_eq!((egg.left, egg.top), (2120, 200), "carried at the animal that has it");
         for placed in &p[2..] {
             assert_eq!(placed.attached_to, None, "a fruit the level places is placed");
         }
-        assert_eq!((p[2].x, p[2].y), (70, 523));
-        assert_eq!((p[3].x, p[3].y), (85, 532));
+        assert_eq!((p[2].left, p[2].top), (70, 523));
+        assert_eq!((p[3].left, p[3].top), (85, 532));
     }
 
     #[test]
@@ -413,7 +413,7 @@ mod tests {
             assert_eq!(got.kind, k);
             assert_eq!(got.seq_stem.as_deref(), s);
             assert_eq!(got.mov.as_deref(), m);
-            assert_eq!((got.x, got.y), (x, y));
+            assert_eq!((got.left, got.top), (x, y));
         }
         // Authored collision polylines ride along as `collide`;
         // single-point movement parameters (`1 33,-3`) do not.
@@ -462,7 +462,7 @@ mod tests {
         // KADMAR.07 writes them space-separated on the y field.
         let p = parse_placements("1\nKPALMA,xxx,kpal.mov,640,640  -37,-7 -1 100 0\n");
         assert_eq!(p.len(), 1);
-        assert_eq!((p[0].x, p[0].y), (640, 640));
+        assert_eq!((p[0].left, p[0].top), (640, 640));
         assert_eq!(p[0].params, [-37, -7, -1, 100, 0]);
     }
 
@@ -472,7 +472,7 @@ mod tests {
         assert_eq!(p.len(), 1);
         assert_eq!(p[0].kind, "GRABG");
         assert_eq!(p[0].group.as_deref(), Some("kij.grp"));
-        assert_eq!((p[0].x, p[0].y), (190, 210));
+        assert_eq!((p[0].left, p[0].top), (190, 210));
 
         // The .grp body is the same grammar: members are placements at
         // offsets from the header, their props (FKey=) bind to the member.

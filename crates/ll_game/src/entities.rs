@@ -208,7 +208,7 @@ pub(crate) fn level_balloons(objects: &[PlacedObject]) -> Vec<Balloon> {
         .iter()
         .enumerate()
         .filter(|(_, o)| o.kind.eq_ignore_ascii_case("BAL"))
-        .map(|(i, o)| Balloon { src_index: i, x: o.pos.x as f32, y: o.pos.y as f32, popped: None })
+        .map(|(i, o)| Balloon { src_index: i, x: o.pos.left as f32, y: o.pos.top as f32, popped: None })
         .collect()
 }
 
@@ -228,8 +228,8 @@ pub(crate) fn level_surprises(objects: &[PlacedObject], easy: bool) -> Vec<Surpr
             let authored = o.power.as_ref().map_or(0, |p| p.count.max(0) as u32);
             SurpriseBox {
                 src_index: i,
-                x: o.pos.x as f32,
-                y: o.pos.y as f32,
+                x: o.pos.left as f32,
+                y: o.pos.top as f32,
                 charges: if easy { authored * 2 } else { authored },
                 waiting: None,
             }
@@ -293,7 +293,7 @@ pub(crate) fn level_crowns(objects: &[PlacedObject]) -> Vec<Crown> {
         .iter()
         .enumerate()
         .filter(|(_, o)| is_crown(o))
-        .map(|(i, o)| Crown { src_index: i, x: o.pos.x as f32, y: o.pos.y as f32, turned: false })
+        .map(|(i, o)| Crown { src_index: i, x: o.pos.left as f32, y: o.pos.top as f32, turned: false })
         .collect()
 }
 

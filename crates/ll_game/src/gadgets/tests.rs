@@ -36,7 +36,7 @@ fn anim(state: &str, gate: Option<&str>, trans: &[(&str, &str)], tl: Vec<(usize,
 fn ladder() -> PlacedObject {
     PlacedObject {
         kind: "DRABINKA".into(),
-        pos: PointI32 { x: 180, y: 510 },
+        pos: PointI32 { left: 180, top: 510 },
         raw: false,
         collision: Vec::new(),
         anims: vec![
@@ -115,9 +115,12 @@ fn plant() -> PlacedObject {
         kind: "JBRANCH".into(),
         ..{
             let mut p = ladder();
-            p.pos = PointI32 { x: 1308, y: 575 };
-            p.collision =
-                vec![PointI32 { x: 1308, y: 575 }, PointI32 { x: 1353, y: 574 }, PointI32 { x: 1413, y: 605 }];
+            p.pos = PointI32 { left: 1308, top: 575 };
+            p.collision = vec![
+                PointI32 { left: 1308, top: 575 },
+                PointI32 { left: 1353, top: 574 },
+                PointI32 { left: 1413, top: 605 },
+            ];
             p.anims = vec![
                 anim("A_IDLE", None, &[("A_GROW", "K_GEN1")], vec![(0, 100, false)]),
                 anim("A_GROW", None, &[("A_WAIT", "AC_BREAK_NEXT")], (1..=5).map(|f| (f, 500, false)).collect()),
@@ -357,8 +360,8 @@ fn rope() -> PlacedObject {
         kind: "JROPE".into(),
         ..{
             let mut p = ladder();
-            p.pos = PointI32 { x: 490, y: 230 };
-            p.collision = vec![PointI32 { x: 490, y: 235 }, PointI32 { x: 695, y: 230 }];
+            p.pos = PointI32 { left: 490, top: 230 };
+            p.collision = vec![PointI32 { left: 490, top: 235 }, PointI32 { left: 695, top: 230 }];
             let rows = || (1..=6).map(|f| (f, if f <= 3 { 150 } else { 200 }, false)).collect();
             p.anims = vec![
                 anim(
@@ -469,11 +472,11 @@ fn rope_mid_throw(obj: &PlacedObject, t: &Tunables) -> (Gadget, Lion) {
 /// go falls onto. The level wrote it: `(520,433)…(682,446)`.
 fn floor_under_rope() -> Vec<PointI32> {
     vec![
-        PointI32 { x: 520, y: 433 },
-        PointI32 { x: 545, y: 430 },
-        PointI32 { x: 566, y: 434 },
-        PointI32 { x: 596, y: 444 },
-        PointI32 { x: 682, y: 446 },
+        PointI32 { left: 520, top: 433 },
+        PointI32 { left: 545, top: 430 },
+        PointI32 { left: 566, top: 434 },
+        PointI32 { left: 596, top: 444 },
+        PointI32 { left: 682, top: 446 },
     ]
 }
 
@@ -482,7 +485,7 @@ fn floor_under_rope() -> Vec<PointI32> {
 /// never typed: `the_ropes_spring_span_is_what_its_art_draws` below
 /// is what ties it to the picture.
 fn bouncable(obj: &PlacedObject, t: &Tunables) -> std::ops::RangeInclusive<f32> {
-    let (l, r) = (obj.collision[0].x as f32, obj.collision[1].x as f32);
+    let (l, r) = (obj.collision[0].left as f32, obj.collision[1].left as f32);
     (l + t.spring_start * (r - l))..=(l + t.spring_stop * (r - l))
 }
 
@@ -828,26 +831,26 @@ fn a_grown_plants_surface_is_the_branch_its_picture_draws() {
         assert_ne!(
             surface, obj.collision,
             "the plant at ({},{}) still lays the line its record wrote",
-            obj.pos.x, obj.pos.y
+            obj.pos.left, obj.pos.top
         );
-        let (from, to) = (surface.first().unwrap().x as f32, surface.last().unwrap().x as f32);
+        let (from, to) = (surface.first().unwrap().left as f32, surface.last().unwrap().left as f32);
         // Every vertex of the surface is within the reach of the plant's own
         // art: it never reaches past the picture on either side.
-        let (art_from, art_to) = (obj.pos.x as f32 - 200.0, obj.pos.x as f32 + 200.0);
+        let (art_from, art_to) = (obj.pos.left as f32 - 200.0, obj.pos.left as f32 + 200.0);
         assert!(from >= art_from && to <= art_to, "the surface runs {from}..{to}, outside the art's reach");
         // Where the branch meets the level's ground, the two must be one
         // surface: the joint is at the level's line's END, and the record's
         // line put a 20 px step there (the reports' "partly penetrable").
         let west = surface[0];
         if let Some((_, level_y)) =
-            authored.surface_below(west.x as f32 - 8.0, west.y as f32 - 40.0, west.y as f32 + 40.0)
+            authored.surface_below(west.left as f32 - 8.0, west.top as f32 - 40.0, west.top as f32 + 40.0)
         {
             assert!(
-                (level_y - west.y as f32).abs() <= t.step_tol,
+                (level_y - west.top as f32).abs() <= t.step_tol,
                 "the branch at ({},{}) starts {} px from the level's ground under its west end — no foot crosses that",
-                obj.pos.x,
-                obj.pos.y,
-                (level_y - west.y as f32).abs()
+                obj.pos.left,
+                obj.pos.top,
+                (level_y - west.top as f32).abs()
             );
         }
     }
@@ -858,7 +861,7 @@ fn a_grown_plants_surface_is_the_branch_its_picture_draws() {
     // terrain there is open air, which is what the report called
     // "penetrable".
     let (grown, _) = zaria02_grown_terrain(&level);
-    let first = zaria02_plants(&level).into_iter().find(|(_, o, _)| o.pos.x == 1308).expect("the first plant");
+    let first = zaria02_plants(&level).into_iter().find(|(_, o, _)| o.pos.left == 1308).expect("the first plant");
     let surface = plant_surface(first.1, Some(&first.2));
     for x in [1_220.0, 1_250.0, 1_275.0] {
         let drawn = edge_at(&surface, x).expect("the drawn arm reaches this far");
@@ -905,7 +908,7 @@ fn the_rhinos_tree_lays_the_crown_its_picture_draws_and_its_line_as_fallback() {
     let tree = level.objects.iter().find(|o| o.kind == "TREE").expect("the level places the tree by the rhino");
     assert_eq!(
         tree.collision,
-        vec![PointI32 { x: 750, y: 660 }, PointI32 { x: 810, y: 660 }],
+        vec![PointI32 { left: 750, top: 660 }, PointI32 { left: 810, top: 660 }],
         "the record's line lies inside the hill the level draws there"
     );
     let t = Tunables::default();
@@ -920,7 +923,7 @@ fn the_rhinos_tree_lays_the_crown_its_picture_draws_and_its_line_as_fallback() {
     let art = plant_picture(&level, tree).expect("the tree's grown crown is measurable");
     let crown = plant_surface(tree, Some(&art));
     assert_ne!(crown, tree.collision, "the crown its picture draws is not the line it was written with");
-    let (from, to) = (crown.first().unwrap().x, crown.last().unwrap().x);
+    let (from, to) = (crown.first().unwrap().left, crown.last().unwrap().left);
     assert!(from < 750 && to > 810, "the drawn crown runs {from}..{to} — it does not reach past the tree's own art");
 
     // Over the hill the crown is the surface above the level's own line: never
@@ -956,11 +959,11 @@ fn the_rhinos_tree_lays_the_crown_its_picture_draws_and_its_line_as_fallback() {
 fn edge_at(poly: &[PointI32], x: f32) -> Option<f32> {
     poly.windows(2).find_map(|w| {
         let (a, b) = (w[0], w[1]);
-        if a.x == b.x || x < a.x.min(b.x) as f32 || x > a.x.max(b.x) as f32 {
+        if a.left == b.left || x < a.left.min(b.left) as f32 || x > a.left.max(b.left) as f32 {
             return None;
         }
-        let k = (x - a.x as f32) / (b.x as f32 - a.x as f32);
-        Some(a.y as f32 + (b.y as f32 - a.y as f32) * k)
+        let k = (x - a.left as f32) / (b.left as f32 - a.left as f32);
+        Some(a.top as f32 + (b.top as f32 - a.top as f32) * k)
     })
 }
 
@@ -973,7 +976,7 @@ fn walking_onto_a_grown_branch_and_back_never_lets_his_feet_go() {
     let level = zaria02();
     let (mut ground, _) = zaria02_grown_terrain(&level);
     let t = Tunables::default();
-    let world_w = level.level.world_size.w as f32;
+    let world_w = level.level.world_size.width as f32;
     // The three joints, from the ground the level puts BESIDE each: the two
     // `jbranchl` plants out of the hill and top path they grew out of
     // (their reports both read "when lion walk from branch back to tree it
@@ -1061,7 +1064,7 @@ fn touched_branch_breaks_off_and_grows_back_taking_its_ground_with_it() {
     assert!(is_gadget(obj), "the rest state's `A_WAIT(1)=AC_START` is a wound machine");
     assert_eq!(
         obj.collision,
-        vec![PointI32 { x: 1532, y: 269 }, PointI32 { x: 1612, y: 269 }],
+        vec![PointI32 { left: 1532, top: 269 }, PointI32 { left: 1612, top: 269 }],
         "the ground is the line the record wrote, continued east from the hill's (1538,268)",
     );
     assert!(
@@ -1150,7 +1153,7 @@ fn the_bare_branch_holds_long_enough_to_walk_off_and_jump_to_the_berlo() {
     let level = zaria02();
     let obj = zaria02_branch(&level);
     let t = Tunables::default();
-    let world_w = level.level.world_size.w as f32;
+    let world_w = level.level.world_size.width as f32;
     let mut terrain = zaria02_terrain(&level);
     terrain.add_platforms(std::slice::from_ref(&obj.collision));
     let mut g = Gadget::from_placed(0, obj, t).expect("the branch is built");
@@ -1215,10 +1218,10 @@ fn the_bare_branch_holds_long_enough_to_walk_off_and_jump_to_the_berlo() {
          the BERLO stands on, ({},{})..({},{})",
         lion.x,
         lion.y,
-        berlo[0].x,
-        berlo[0].y,
-        berlo[1].x,
-        berlo[1].y
+        berlo[0].left,
+        berlo[0].top,
+        berlo[1].left,
+        berlo[1].top
     );
 }
 
@@ -1229,7 +1232,7 @@ fn berlo_branch(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::Poi
         .ground
         .polylines
         .iter()
-        .find(|p| p.first().is_some_and(|p0| p0.x == 1_718 && p0.y == 215))
+        .find(|p| p.first().is_some_and(|p0| p0.left == 1_718 && p0.top == 215))
         .expect("ZARIA.02 writes the branch under its BERLO from (1718,215)")
 }
 
@@ -1261,7 +1264,7 @@ fn a_body_leaving_a_waiting_branch_asks_it_to_hang_again() {
 /// ENDS and that is a question about the whole level, not about one
 /// hand-copied platform (`floor_under_rope`, which is that fixture).
 fn zaria02_terrain(level: &ll_cook::manifest::Manifest) -> Terrain {
-    let (w, h) = (level.level.world_size.w as f32, level.level.world_size.h as f32);
+    let (w, h) = (level.level.world_size.width as f32, level.level.world_size.height as f32);
     let ground = level.ground.polylines.clone();
     let walls = [Wall { x: 0.0, top: 0.0, bottom: h }, Wall { x: w, top: 0.0, bottom: h }];
     let mut t = Terrain::from_polylines(&ground, h);
@@ -1281,7 +1284,7 @@ fn chain_run(
 ) -> (Vec<f32>, f32, f32, bool) {
     let terrain = zaria02_terrain(level);
     let middle = {
-        let (l, r) = (obj.collision[0].x as f32, obj.collision[1].x as f32);
+        let (l, r) = (obj.collision[0].left as f32, obj.collision[1].left as f32);
         l + (t.spring_start + t.spring_stop) * 0.5 * (r - l)
     };
     // He starts in the air above the middle of the bend, as the user
@@ -1374,7 +1377,7 @@ fn the_ropes_bend_carries_him_across_to_the_ground_its_branch_stands_on() {
     // `JBRANCH` at (1138,275) laid during play (`Terrain::support`
     // §claims_at), which is what the branch is standing on. Not the
     // slope under it and not the valley floor.
-    let third = level.objects.iter().find(|o| o.kind == "JBRANCH" && o.pos.x == 1138).expect("its third branch");
+    let third = level.objects.iter().find(|o| o.kind == "JBRANCH" && o.pos.left == 1138).expect("its third branch");
     let on_branch_ground = feet_exactly_on(top_path(&level), x, y) || feet_exactly_on(&third.collision, x, y);
     assert!(
         on_branch_ground,
@@ -1391,7 +1394,7 @@ fn top_path(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::PointI3
         .ground
         .polylines
         .iter()
-        .find(|p| p.first().is_some_and(|p0| p0.x == 859))
+        .find(|p| p.first().is_some_and(|p0| p0.left == 859))
         .expect("ZARIA.02 writes its top path from (859,283)")
 }
 
@@ -1402,7 +1405,7 @@ fn walkway_ground(level: &ll_cook::manifest::Manifest) -> &[ll_cook::manifest::P
         .ground
         .polylines
         .iter()
-        .find(|p| p.first().is_some_and(|p0| p0.x == 1294))
+        .find(|p| p.first().is_some_and(|p0| p0.left == 1294))
         .expect("ZARIA.02 draws its walkway from (1294,569)")
 }
 
@@ -1442,10 +1445,10 @@ fn a_grown_branch_under_the_levels_ground_is_the_ground_a_body_stands_on() {
     let t = Tunables::default();
     let mut terrain = zaria02_terrain(&level);
     let plants: Vec<&PlacedObject> = level.objects.iter().filter(|o| o.kind == "JBRANCH").collect();
-    let world_w = level.level.world_size.w as f32;
+    let world_w = level.level.world_size.width as f32;
 
     // The first: under the level's own walkway.
-    let first = plants.iter().find(|o| o.pos.x == 1308 && o.pos.y == 575).expect("its first branch");
+    let first = plants.iter().find(|o| o.pos.left == 1308 && o.pos.top == 575).expect("its first branch");
     let mut g = Gadget::from_placed(index_of(&plants, first), first, t).expect("the plant is built");
     assert!(g.answer(first, "K_GEN1"), "the water answers `[A_IDLE] A_GROW(1)=K_GEN1`");
     grow_and_stand(&mut g, first, &mut terrain);
@@ -1495,7 +1498,7 @@ fn a_grown_branch_under_the_levels_ground_is_the_ground_a_body_stands_on() {
 
     // The third: the level's top path stops at x=1145 and only the
     // plant's line goes on — the ground past its edge is his.
-    let third = plants.iter().find(|o| o.pos.x == 1138 && o.pos.y == 275).expect("its third branch");
+    let third = plants.iter().find(|o| o.pos.left == 1138 && o.pos.top == 275).expect("its third branch");
     terrain.add_platforms(std::slice::from_ref(&third.collision));
     let (_, y) = terrain
         .support(1190.0, 269.0, crate::lion::STEP_TOL)
@@ -1533,9 +1536,10 @@ fn a_grown_branch_under_the_levels_ground_is_the_ground_a_body_stands_on() {
 fn walking_the_free_arm_of_a_grown_branch_and_pressing_is_thrown() {
     let level = zaria02();
     let t = Tunables::default();
-    let world_w = level.level.world_size.w as f32;
+    let world_w = level.level.world_size.width as f32;
     let plants = zaria02_plants(&level);
-    let (index, obj, art) = plants.iter().find(|(_, o, _)| o.pos.x == 1308 && o.pos.y == 575).expect("its first plant");
+    let (index, obj, art) =
+        plants.iter().find(|(_, o, _)| o.pos.left == 1308 && o.pos.top == 575).expect("its first plant");
     let mut terrain = zaria02_terrain(&level);
     terrain.add_platforms(&[art.surface()]);
     let mut g = Gadget::from_placed(*index, obj, t).expect("the plant is built");
@@ -1731,8 +1735,8 @@ fn the_level_writes_its_branch_stair() {
             "the branch at ({},{}) is sized at +{:.0} px/s over his own jump, not +{want:.0} — this is a \
              measured pin (2026-12-05): if it moved, re-measure with `cargo test -q -p ll_game --lib \
              branch_chain_probe -- --ignored --nocapture` and re-record",
-            level.objects[which].pos.x,
-            level.objects[which].pos.y,
+            level.objects[which].pos.left,
+            level.objects[which].pos.top,
             plans[&which].extra_px_per_s,
         );
     }
@@ -1753,7 +1757,7 @@ fn the_branch_chain_stairs_one_branch_at_a_time() {
     let level = zaria02();
     let t = Tunables::default();
     let (plans, [low, middle, top], _) = zaria02_stair(&level);
-    let names = |threw: &[usize]| -> Vec<i32> { threw.iter().map(|i| level.objects[*i].pos.y).collect() };
+    let names = |threw: &[usize]| -> Vec<i32> { threw.iter().map(|i| level.objects[*i].pos.top).collect() };
     let firsts = |threw: &[usize]| -> Vec<usize> {
         let mut seen: Vec<usize> = Vec::new();
         for i in threw {
@@ -1781,10 +1785,10 @@ fn the_branch_chain_stairs_one_branch_at_a_time() {
         assert!(
             asked_by.is_none_or(|from| threw[i - 1] == from || threw[i - 1] == *which),
             "the branch at ({},{}) threw a body whose last throw came from ({},{}): {:?}",
-            level.objects[*which].pos.x,
-            level.objects[*which].pos.y,
-            level.objects[threw[i - 1]].pos.x,
-            level.objects[threw[i - 1]].pos.y,
+            level.objects[*which].pos.left,
+            level.objects[*which].pos.top,
+            level.objects[threw[i - 1]].pos.left,
+            level.objects[threw[i - 1]].pos.top,
             names(&threw),
         );
     }
@@ -1866,7 +1870,7 @@ fn zaria02_stair(
             .objects
             .iter()
             .enumerate()
-            .find(|(_, o)| o.kind == "JBRANCH" && o.pos.y == y)
+            .find(|(_, o)| o.kind == "JBRANCH" && o.pos.top == y)
             .expect("the level stairs that branch")
             .0
     };
@@ -1889,7 +1893,7 @@ fn chain_fall(
     script: &str,
     plans: &std::collections::BTreeMap<usize, crate::plant_throw::PlantThrow>,
 ) -> (Vec<usize>, f32, (f32, f32), bool) {
-    let world_w = level.level.world_size.w as f32;
+    let world_w = level.level.world_size.width as f32;
     let mut terrain = zaria02_terrain(level);
     let plants = zaria02_plants(level);
     let arts: Vec<crate::plant_art::PlantArt> = plants.iter().map(|(_, _, a)| a.clone()).collect();
@@ -2027,7 +2031,7 @@ fn the_ropes_spring_span_is_what_its_art_draws() {
     // boundary of what bends.
     let obj = rope();
     let t = Tunables::default();
-    let (l, r) = (obj.collision[0].x as f32, obj.collision[1].x as f32);
+    let (l, r) = (obj.collision[0].left as f32, obj.collision[1].left as f32);
     let first_knot = world.iter().find(|(a, _)| *a > l + 20.0 && *a < r).copied().unwrap_or_else(|| {
         panic!(
             "no knot stands inside the line this level wrote ({l}..{r}): the picture reads {blobs:?} in {}",
@@ -2195,8 +2199,8 @@ fn tree() -> PlacedObject {
         kind: "TREE".into(),
         ..{
             let mut p = ladder();
-            p.pos = PointI32 { x: 750, y: 660 };
-            p.collision = vec![PointI32 { x: 750, y: 660 }, PointI32 { x: 810, y: 660 }];
+            p.pos = PointI32 { left: 750, top: 660 };
+            p.collision = vec![PointI32 { left: 750, top: 660 }, PointI32 { left: 810, top: 660 }];
             p.anims = vec![
                 anim("A_TO_GROW", None, &[("A_GROW", "K_GEN2")], vec![(0, 500, false)]),
                 anim("A_GROW", None, &[("A_WAIT", "AC_BREAK_NEXT")], (1..=8).map(|f| (f, 500, false)).collect()),
@@ -2350,7 +2354,7 @@ fn a_signs_number_answers_with_the_branch_it_stands_beside() {
     let at = |kind: &str, x: i32, y: i32| {
         m.objects
             .iter()
-            .position(|o| o.kind == kind && o.pos.x == x && o.pos.y == y)
+            .position(|o| o.kind == kind && o.pos.left == x && o.pos.top == y)
             .unwrap_or_else(|| panic!("the level lays {kind} at ({x},{y})"))
     };
     let (top, middle, lower) = (at("JBRANCH", 1138, 275), at("JBRANCH", 1140, 440), at("JBRANCH", 1308, 575));
@@ -2359,7 +2363,7 @@ fn a_signs_number_answers_with_the_branch_it_stands_beside() {
     let branches = [top, middle, lower];
     let distance = |a: usize, b: usize| {
         let (a, b) = (&m.objects[a], &m.objects[b]);
-        ((a.pos.x - b.pos.x) as f32).hypot((a.pos.y - b.pos.y) as f32)
+        ((a.pos.left - b.pos.left) as f32).hypot((a.pos.top - b.pos.top) as f32)
     };
 
     // The record's pairing, and the gap the bound sits in: every sign's own
@@ -2946,7 +2950,7 @@ fn the_palm_sway_starts_on_real_contact_not_near_it() {
 /// slope into a filled block instead.
 #[test]
 fn ground_lines_are_solid_along_a_slope() {
-    let pt = |x: i32, y: i32| ll_cook::manifest::PointI32 { x, y };
+    let pt = |x: i32, y: i32| ll_cook::manifest::PointI32 { left: x, top: y };
     let rects = ground_line_rects(&[vec![pt(0, 100), pt(40, 120), pt(40, 150)]]);
     // Every column of the slope has a cell, and that cell sits on the
     // line it belongs to.

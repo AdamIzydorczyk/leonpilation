@@ -221,7 +221,7 @@ fn read_art_cooked(bundle: &Path, catalog_len: usize) -> Option<Art> {
     if let (Some(img), Some(sheet)) = (image("options"), find("options")) {
         // `OPTIONS.PCX` is a whole plate with its own colours: one
         // frame, no anchor, no cutting-out.
-        art.options = Some((img.into_raw(), sheet.size.w as usize, sheet.size.h as usize));
+        art.options = Some((img.into_raw(), sheet.size.width as usize, sheet.size.height as usize));
     }
     if let (Some(img), Some(sheet)) = (image("mouse"), find("mouse")) {
         art.pointer = compose_frames(&img, &sheet.frames, |k| k == 0);
@@ -241,7 +241,7 @@ fn word_pair_sheets(img: &image::RgbaImage, frames: &[ll_cook::manifest::SpriteF
 /// − that frame's own anchor` — which is the raw path's law exactly:
 /// a `.SEQ`'s poses are authored to land at ONE place, each frame's
 /// anchor written to compensate its own canvas, so adding the strip's
-/// `frame.x` offset here (the offset the RENDERER needs to find a
+/// `frame.left` offset here (the offset the RENDERER needs to find a
 /// frame inside the PNG) would slide every pose after the first a
 /// canvas-width to the right. `the_cooked_sheets_are_the_same_pictures_
 /// the_records_decode` is what keeps that arithmetic pinned: anchors
@@ -257,13 +257,13 @@ fn compose_frames(
         if !take(i) {
             continue;
         }
-        for y in 0..f.h {
-            for x in 0..f.w {
-                let p = img.get_pixel(f.x + x, f.y + y);
+        for y in 0..f.height {
+            for x in 0..f.width {
+                let p = img.get_pixel(f.left + x, f.top + y);
                 if p[3] == 0 {
                     continue;
                 }
-                placed.push((x as i32 - f.source_anchor.x, y as i32 - f.source_anchor.y, p.0));
+                placed.push((x as i32 - f.source_anchor.left, y as i32 - f.source_anchor.top, p.0));
             }
         }
     }

@@ -17,29 +17,29 @@ fn sample() -> Manifest {
         format_version: FORMAT_VERSION,
         level: LevelInfo {
             name: "ZARIA.01".into(),
-            world_size: SizeU32 { w: 2240, h: 700 },
-            spawn: PointI32 { x: 50, y: 640 },
+            world_size: SizeU32 { width: 2240, height: 700 },
+            spawn: PointI32 { left: 50, top: 640 },
             death_line: 1200,
         },
         layers: vec![BakedLayer {
             name: "plan1".into(),
-            z: 2,
+            depth: 2,
             png: "layers/plan1.png".into(),
-            size: SizeU32 { w: 2240, h: 700 },
+            size: SizeU32 { width: 2240, height: 700 },
             scroll: [100, 100],
         }],
         props: vec![],
         sheets: vec![SpriteSheet {
             name: "walk".into(),
             png: "sheets/walk.png".into(),
-            size: SizeU32 { w: 668, h: 66 },
+            size: SizeU32 { width: 668, height: 66 },
             frames: vec![SpriteFrame {
-                x: 0,
-                y: 0,
-                w: 66,
-                h: 64,
-                anchor: PointI32 { x: 32, y: 63 },
-                source_anchor: PointI32 { x: 32, y: 31 },
+                left: 0,
+                top: 0,
+                width: 66,
+                height: 64,
+                anchor: PointI32 { left: 32, top: 63 },
+                source_anchor: PointI32 { left: 32, top: 31 },
                 water_line: None,
             }],
         }],
@@ -74,7 +74,7 @@ fn sample() -> Manifest {
         }],
         objects: vec![PlacedObject {
             kind: "LICHA".into(),
-            pos: PointI32 { x: 120, y: 650 },
+            pos: PointI32 { left: 120, top: 650 },
             raw: false,
             collision: Vec::new(),
             anims: vec![ObjectAnim {
@@ -125,17 +125,19 @@ fn sample() -> Manifest {
             // waterfalls) and the parameter after the coordinates
             // (its KAMIEN lines). And the parent of an image authored
             // inside another object's record (its rhino's armour).
-            group: Some(PointI32 { x: 992, y: 610 }),
-            attached_to: Some(PointI32 { x: 1700, y: 600 }),
+            group: Some(PointI32 { left: 992, top: 610 }),
+            attached_to: Some(PointI32 { left: 1700, top: 600 }),
             plane: None,
             params: vec![1308],
         }],
-        ground: Ground { polylines: vec![vec![PointI32 { x: -100, y: 1500 }, PointI32 { x: 3000, y: 1500 }]] },
-        hud: vec![HudItem { sheet: "hud_ikoko".into(), x: 285, y: 165 }],
+        ground: Ground {
+            polylines: vec![vec![PointI32 { left: -100, top: 1500 }, PointI32 { left: 3000, top: 1500 }]],
+        },
+        hud: vec![HudItem { sheet: "hud_ikoko".into(), left: 285, top: 165 }],
         // The level's own region line, verbatim (ZARIA.01 ANI2.DES).
         regions: vec![Region { kind: "DRECT".into(), rect: [988, 645, 1340, 750] }],
         // …and the walls of the `blokady=` file the level names (zar.blk).
-        walls: vec![Blockade { x: 1299, y: 341, len: 118 }],
+        walls: vec![Blockade { left: 1299, top: 341, length: 118 }],
         // …and the level's own sound list, one row of it as the cook
         // writes it: index, name, path, the rate the level asks for, and
         // what the file really is.
@@ -163,28 +165,28 @@ fn sample() -> Manifest {
         screens_art: vec![SpriteSheet {
             name: "pauza".into(),
             png: "screens/pauza.png".into(),
-            size: SizeU32 { w: 300, h: 20 },
+            size: SizeU32 { width: 300, height: 20 },
             frames: vec![SpriteFrame {
-                x: 0,
-                y: 0,
-                w: 10,
-                h: 20,
-                source_anchor: PointI32 { x: 5, y: 10 },
-                anchor: PointI32 { x: 5, y: 10 },
+                left: 0,
+                top: 0,
+                width: 10,
+                height: 20,
+                source_anchor: PointI32 { left: 5, top: 10 },
+                anchor: PointI32 { left: 5, top: 10 },
                 water_line: None,
             }],
         }],
         unclaimed: vec![SpriteSheet {
             name: "pocisk_test".into(),
             png: "unclaimed/pocisk_test.png".into(),
-            size: SizeU32 { w: 12, h: 8 },
+            size: SizeU32 { width: 12, height: 8 },
             frames: vec![SpriteFrame {
-                x: 0,
-                y: 0,
-                w: 12,
-                h: 8,
-                source_anchor: PointI32 { x: 6, y: 4 },
-                anchor: PointI32 { x: 6, y: 4 },
+                left: 0,
+                top: 0,
+                width: 12,
+                height: 8,
+                source_anchor: PointI32 { left: 6, top: 4 },
+                anchor: PointI32 { left: 6, top: 4 },
                 water_line: None,
             }],
         }],
@@ -203,12 +205,12 @@ fn sample() -> Manifest {
                 ScreenEntry {
                     kind: "anime".into(),
                     value: None,
-                    x: 0,
-                    y: 0,
+                    left: 0,
+                    top: 0,
                     file: Some("pauza.seq".into()),
                     arg: Some(2),
                 },
-                ScreenEntry { kind: "key".into(), value: None, x: 0, y: 1, file: None, arg: None },
+                ScreenEntry { kind: "key".into(), value: None, left: 0, top: 1, file: None, arg: None },
             ],
         }],
         // The per-level run law (docs/archive/REFACTOR-PLAN.md P4) —

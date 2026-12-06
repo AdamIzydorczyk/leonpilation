@@ -303,7 +303,7 @@ pub(crate) fn climb_pace_px_per_s(manifest: &Manifest, tl: &StateTimeline) -> Op
     }
     // The gripping hand's height above his feet, one frame of the cycle
     // at a time, the last row followed back round to the first.
-    let hand_above_feet = |frame: usize| sheet.frames.get(frame).map(|f| f.anchor.y as f32);
+    let hand_above_feet = |frame: usize| sheet.frames.get(frame).map(|f| f.anchor.top as f32);
     let mut pull = 0.0f32;
     let mut seconds = 0.0f64;
     let mut prev = hand_above_feet(last.0)?;

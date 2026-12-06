@@ -1488,14 +1488,14 @@ mod tests {
     #[test]
     fn the_rhino_s_blow_lands_where_its_horn_arrives() {
         let m = zaria();
-        let world_h = m.level.world_size.h as f32;
+        let world_h = m.level.world_size.height as f32;
         let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
         let (i, rhino) =
             m.objects.iter().enumerate().find(|(_, o)| o.kind == "NOSOROG").expect("ZARIA.01 places a rhinoceros");
         let run = rhino.anims.iter().position(|a| a.state == "A_RUN").expect("and it walks");
         let sheet = m.sheets.iter().find(|s| s.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(rhino)];
-        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32), Tunables::default())
+        let mut c = Creature::from_placed(i, rhino, (rest.width as i32, rest.height as i32), Tunables::default())
             .expect("the rhinoceros is placed");
 
         // Stand the lion right in front of it: the reach that opens the
@@ -1532,14 +1532,14 @@ mod tests {
     #[test]
     fn a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him() {
         let m = zaria();
-        let world_h = m.level.world_size.h as f32;
+        let world_h = m.level.world_size.height as f32;
         let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
         let (i, rhino) =
             m.objects.iter().enumerate().find(|(_, o)| o.kind == "NOSOROG").expect("ZARIA.01 places a rhinoceros");
         let run = rhino.anims.iter().position(|a| a.state == "A_RUN").expect("and it walks");
         let sheet = m.sheets.iter().find(|s| s.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(rhino)];
-        let mut c = Creature::from_placed(i, rhino, (rest.w as i32, rest.h as i32), Tunables::default())
+        let mut c = Creature::from_placed(i, rhino, (rest.width as i32, rest.height as i32), Tunables::default())
             .expect("the rhinoceros is placed");
         for _ in 0..120 {
             c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), LionStance::Standing, world_h);
@@ -1593,13 +1593,13 @@ mod tests {
     #[test]
     fn a_blow_his_grace_takes_is_spent_and_does_not_come_back() {
         let m = zaria();
-        let world_h = m.level.world_size.h as f32;
+        let world_h = m.level.world_size.height as f32;
         let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
         let (i, bird) = m.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
         let run = bird.anims.iter().position(|a| a.state == "A_RUN").unwrap();
         let sheet = m.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(bird)];
-        let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32), Tunables::default())
+        let mut c = Creature::from_placed(i, bird, (rest.width as i32, rest.height as i32), Tunables::default())
             .expect("the bird is placed");
         let mut lion = Lion::new(c.x + 30.0, c.y, Tunables::default());
         for _ in 0..300 {
@@ -1654,13 +1654,13 @@ mod tests {
     #[test]
     fn a_lion_walks_up_to_a_vulture_and_not_through_it() {
         let m = zaria();
-        let world_h = m.level.world_size.h as f32;
+        let world_h = m.level.world_size.height as f32;
         let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
         let (i, bird) = m.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
         let run = bird.anims.iter().position(|a| a.state == "A_RUN").expect("and it walks");
         let sheet = m.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(bird)];
-        let mut c = Creature::from_placed(i, bird, (rest.w as i32, rest.h as i32), Tunables::default())
+        let mut c = Creature::from_placed(i, bird, (rest.width as i32, rest.height as i32), Tunables::default())
             .expect("the bird is placed");
         for _ in 0..120 {
             c.step(PHYS_DT, &terrain, (c.x + 30.0, c.y), LionStance::Standing, world_h);
@@ -1693,8 +1693,10 @@ mod tests {
         // line, because what is under test is the meeting, not the
         // level's terrace.
         let floor = c.y as i32;
-        let flat =
-            Terrain::from_polylines(&[vec![PointI32 { x: 0, y: floor }, PointI32 { x: 2240, y: floor }]], world_h);
+        let flat = Terrain::from_polylines(
+            &[vec![PointI32 { left: 0, top: floor }, PointI32 { left: 2240, top: floor }]],
+            world_h,
+        );
         let still = crate::lion::StepInput::default();
         let mut walking = Lion::new(edge + 8.0, floor as f32 - 2.0, Tunables::default());
         for _ in 0..8 {

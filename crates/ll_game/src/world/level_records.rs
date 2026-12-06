@@ -350,8 +350,8 @@ pub(super) fn read_the_levels_animals(wd: &mut World, args: &Args, level: &Level
                 .map(|i| format!(
                     "{} at ({},{})",
                     kind_of(&level.manifest.objects, *i),
-                    level.manifest.objects[*i].pos.x,
-                    level.manifest.objects[*i].pos.y
+                    level.manifest.objects[*i].pos.left,
+                    level.manifest.objects[*i].pos.top
                 ))
                 .collect::<Vec<_>>()
                 .join(", ")
@@ -395,7 +395,7 @@ pub(super) fn build_the_ground_and_walls(wd: &mut World, level: &LevelAssets) ->
     // …and the branch the level's hill ends on, which its own record
     // breaks off and regrows (`level_build::branch_ground`).
     ground.extend(branch_ground(level));
-    let world_h = level.manifest.level.world_size.h as f32;
+    let world_h = level.manifest.level.world_size.height as f32;
     let mut terrain = Terrain::from_polylines(&ground, world_h);
     // The level's own walls: the records of the file its `blokady=`
     // entry names (ZARIA.01: `zar.blk`). The original asks them of
@@ -420,12 +420,12 @@ pub(super) fn build_the_ground_and_walls(wd: &mut World, level: &LevelAssets) ->
 /// bodies match the art: its lake, the boulders on its head, and the
 /// falls those boulders close.
 pub(super) fn build_the_levels_machinery(wd: &mut World, args: &Args, level: &LevelAssets, terrain: &Terrain) {
-    let world_h = level.manifest.level.world_size.h as f32;
+    let world_h = level.manifest.level.world_size.height as f32;
     // The lake and the boulders above it: the level's own
     // machinery, built from the placements' boxes so the physics
     // bodies match the art.
     wd.water = level.manifest.objects.iter().enumerate().find(|(_, o)| Supply::is_water(o)).and_then(|(i, o)| {
-        let (w, h) = sheet_frame(level, &o.anims[0].sheet, 0).map(|f| (f.w, f.h))?;
+        let (w, h) = sheet_frame(level, &o.anims[0].sheet, 0).map(|f| (f.width, f.height))?;
         Supply::from_placed(i, o, (w, h))
     });
     wd.boulders = level
@@ -581,8 +581,8 @@ pub(super) fn read_throw(wd: &mut World, level: &LevelAssets) {
             release,
             rows,
             o.kind,
-            o.pos.x,
-            o.pos.y,
+            o.pos.left,
+            o.pos.top,
             r.launch.0,
             r.launch.1,
             THROW_ARM,

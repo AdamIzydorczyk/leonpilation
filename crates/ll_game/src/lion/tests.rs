@@ -715,7 +715,7 @@ use ll_cook::manifest::PointI32;
 use std::path::Path;
 
 fn pt(x: i32, y: i32) -> PointI32 {
-    PointI32 { x, y }
+    PointI32 { left: x, top: y }
 }
 
 fn flat_terrain() -> Terrain {

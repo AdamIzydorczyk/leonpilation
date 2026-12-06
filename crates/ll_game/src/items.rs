@@ -153,10 +153,10 @@ impl WorldItem {
         let f = sheet.frames.get(a.frame as usize)?;
         // Objects draw at `pos - source_anchor`; foot = bottom edge.
         let an = f.source_anchor;
-        let top = o.pos.y as f32 - an.y as f32;
-        let x = o.pos.x as f32 - an.x as f32 + f.w as f32 / 2.0;
-        let y = top + f.h as f32;
-        let half_w = f.w as f32 / 2.0;
+        let top = o.pos.top as f32 - an.top as f32;
+        let x = o.pos.left as f32 - an.left as f32 + f.width as f32 / 2.0;
+        let y = top + f.height as f32;
+        let half_w = f.width as f32 / 2.0;
         Some(Self { kind, x, y, top, half_w, src_index: Some(index), taken: false })
     }
 
@@ -341,7 +341,7 @@ pub fn authored_pickups(objects: &Manifest) -> Vec<WorldItem> {
                 Some(k) => k,
                 None => {
                     if let Some(a) = o.anims.first() {
-                        log::warn!("unknown GRABOBJ art {} at ({},{}) — not pickable", a.sheet, o.pos.x, o.pos.y);
+                        log::warn!("unknown GRABOBJ art {} at ({},{}) — not pickable", a.sheet, o.pos.left, o.pos.top);
                     }
                     continue;
                 }
@@ -389,7 +389,7 @@ mod tests {
         let src = m
             .objects
             .iter()
-            .position(|o| o.pos == PointI32 { x, y })
+            .position(|o| o.pos == PointI32 { left: x, top: y })
             .unwrap_or_else(|| panic!("the level places an object at ({x},{y})"));
         assert!(items.iter().any(|i| i.src_index == Some(src)), "the fruit at ({x},{y}) is part of the collection");
         WorldItem::at(ItemKind::Coconut, m, src).expect("the placement derives a pickable")
@@ -410,13 +410,13 @@ mod tests {
         m.ground.polylines.iter().any(|poly| {
             poly.windows(2).any(|w| {
                 let (a, b) = (&w[0], &w[1]);
-                let lo = a.x.min(b.x) as f32;
-                let hi = a.x.max(b.x) as f32;
+                let lo = a.left.min(b.left) as f32;
+                let hi = a.left.max(b.left) as f32;
                 if x < lo || x > hi {
                     return false;
                 }
-                let t = if b.x == a.x { 0.0 } else { (x - a.x as f32) / (b.x - a.x) as f32 };
-                a.y as f32 + (b.y - a.y) as f32 * t < top
+                let t = if b.left == a.left { 0.0 } else { (x - a.left as f32) / (b.left - a.left) as f32 };
+                a.top as f32 + (b.top - a.top) as f32 * t < top
             })
         })
     }
@@ -452,15 +452,15 @@ mod tests {
         let i = stick.src_index.expect("items track their placement");
         let o = &m.objects[i];
         assert_eq!(o.kind, "GRABOBJ");
-        assert_eq!((o.pos.x, o.pos.y), (190, 210), "the authored position");
+        assert_eq!((o.pos.left, o.pos.top), (190, 210), "the authored position");
         let a = o.anims.first().unwrap();
         let sheet = m.sheets.iter().find(|s| s.name == a.sheet).unwrap();
         let f = &sheet.frames[a.frame as usize];
         assert_eq!(
             (stick.x, stick.y),
             (
-                o.pos.x as f32 - f.source_anchor.x as f32 + f.w as f32 / 2.0,
-                o.pos.y as f32 - f.source_anchor.y as f32 + f.h as f32,
+                o.pos.left as f32 - f.source_anchor.left as f32 + f.width as f32 / 2.0,
+                o.pos.top as f32 - f.source_anchor.top as f32 + f.height as f32,
             )
         );
     }
@@ -639,10 +639,10 @@ mod tests {
             let i = m
                 .objects
                 .iter()
-                .position(|o| o.kind == "GRABOBJ" && o.pos.x == x && o.pos.y == y)
+                .position(|o| o.kind == "GRABOBJ" && o.pos.left == x && o.pos.top == y)
                 .expect("authored pickable");
             let g = m.objects[i].group.expect("member knows its group header");
-            assert_eq!((g.x, g.y), (x, y), "the header IS at the authored spot");
+            assert_eq!((g.left, g.top), (x, y), "the header IS at the authored spot");
             let mut joined = group_siblings(&m.objects, i);
             assert_eq!(joined.len(), 2, "the two sparkles");
             joined.sort();
@@ -699,7 +699,7 @@ mod tests {
             .find(|p| p.src_index == Some(can))
             .expect("the can is pickable — no unknown-GRABOBJ warn, no skip");
         assert_eq!(it.kind, ItemKind::WateringCan);
-        assert_eq!((m.objects[can].pos.x, m.objects[can].pos.y), (1250, 670), "the authored spot");
+        assert_eq!((m.objects[can].pos.left, m.objects[can].pos.top), (1250, 670), "the authored spot");
         let mut joined = group_siblings(&m.objects, can);
         joined.sort();
         assert!(
@@ -747,15 +747,15 @@ mod tests {
         let it = items.iter().find(|i| i.kind == ItemKind::Berlo).expect("the level's own placement is a pickable");
         let src = it.src_index.expect("items track their placement");
         let o = &m.objects[src];
-        assert_eq!((o.pos.x, o.pos.y), (1920, 190), "the position the level writes");
+        assert_eq!((o.pos.left, o.pos.top), (1920, 190), "the position the level writes");
         let a = o.anims.first().expect("and it names its picture");
         let sheet = m.sheets.iter().find(|s| s.name == a.sheet).expect("the level carries that sheet");
         let f = sheet.frames.get(a.frame as usize).expect("the level names a frame its sheet holds").clone();
         assert_eq!(
             (it.x, it.y),
             (
-                o.pos.x as f32 - f.source_anchor.x as f32 + f.w as f32 / 2.0,
-                o.pos.y as f32 - f.source_anchor.y as f32 + f.h as f32
+                o.pos.left as f32 - f.source_anchor.left as f32 + f.width as f32 / 2.0,
+                o.pos.top as f32 - f.source_anchor.top as f32 + f.height as f32
             ),
             "its box is the picture, foot-centre and all"
         );

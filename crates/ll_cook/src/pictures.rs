@@ -19,8 +19,8 @@ use ll_format::seq;
 
 /// A picture, packed: its canvas and the frame boxes inside it.
 pub(crate) struct Drawn {
-    pub w: usize,
-    pub h: usize,
+    pub width: usize,
+    pub height: usize,
     pub rgba: Vec<u8>,
     pub frames: Vec<SpriteFrame>,
 }
@@ -53,18 +53,26 @@ pub(crate) fn seq_strip(blob: &seq::SeqBlob<'_>, name: &str, pal: &[[u8; 3]]) ->
         frames.push(one(x_off, 0, r.width, r.height, f.anchor));
         x_off += r.width;
     }
-    Ok(Drawn { w, h, rgba, frames })
+    Ok(Drawn { width: w, height: h, rgba, frames })
 }
 
 /// One indexed picture — a decoded `.PCX` or `.PCM` — as a one-frame sheet.
 pub(crate) fn whole(w: usize, h: usize, rgba: Vec<u8>) -> Drawn {
-    Drawn { w, h, rgba, frames: vec![one(0, 0, w, h, None)] }
+    Drawn { width: w, height: h, rgba, frames: vec![one(0, 0, w, h, None)] }
 }
 
 /// One frame box at its place in the packed canvas, carrying the anchor
 /// the record authored (`None` — a whole picture, or a frame that writes
 /// no anchor — is the origin).
 pub(crate) fn one(x: usize, y: usize, w: usize, h: usize, anchor: Option<[i32; 2]>) -> SpriteFrame {
-    let anchor = anchor.map_or(PointI32 { x: 0, y: 0 }, |a| PointI32 { x: a[0], y: a[1] });
-    SpriteFrame { x: x as u32, y: y as u32, w: w as u32, h: h as u32, source_anchor: anchor, anchor, water_line: None }
+    let anchor = anchor.map_or(PointI32 { left: 0, top: 0 }, |a| PointI32 { left: a[0], top: a[1] });
+    SpriteFrame {
+        left: x as u32,
+        top: y as u32,
+        width: w as u32,
+        height: h as u32,
+        source_anchor: anchor,
+        anchor,
+        water_line: None,
+    }
 }

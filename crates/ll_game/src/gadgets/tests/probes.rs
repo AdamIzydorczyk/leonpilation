@@ -53,7 +53,7 @@ fn chain_probe_prints_the_walk() {
     let terrain = zaria02_terrain(&level);
     let mut g = Gadget::from_placed(0, obj, t).expect("the rope is built");
     let middle = {
-        let (l, r) = (obj.collision[0].x as f32, obj.collision[1].x as f32);
+        let (l, r) = (obj.collision[0].left as f32, obj.collision[1].left as f32);
         l + (t.spring_start + t.spring_stop) * 0.5 * (r - l)
     };
     let mut lion = Lion::new(middle, 150.0, t);
@@ -212,17 +212,17 @@ pub(super) fn grown_chain<'a>(
         println!(
             "branch at ({},{}) laid {} points from ({},{}) to ({},{}) — record said ({},{})..({},{}) \
              — it throws {} — {} — state {}",
-            obj.pos.x,
-            obj.pos.y,
+            obj.pos.left,
+            obj.pos.top,
             laid.len(),
-            laid.first().expect("a surface").x,
-            laid.first().expect("a surface").y,
-            laid.last().expect("a surface").x,
-            laid.last().expect("a surface").y,
-            obj.collision.first().expect("two points").x,
-            obj.collision.first().expect("two points").y,
-            obj.collision.last().expect("two points").x,
-            obj.collision.last().expect("two points").y,
+            laid.first().expect("a surface").left,
+            laid.first().expect("a surface").top,
+            laid.last().expect("a surface").left,
+            laid.last().expect("a surface").top,
+            obj.collision.first().expect("two points").left,
+            obj.collision.first().expect("two points").top,
+            obj.collision.last().expect("two points").left,
+            obj.collision.last().expect("two points").top,
             // The gate every reach row below is asked inside: the part of this
             // surface its own throw art bends.
             match plant_throw_span(Some(art)) {
@@ -241,7 +241,7 @@ pub(super) fn grown_chain<'a>(
                     match plan.previous {
                         Some(from) => format!(
                             "and only after the branch at ({},{}) threw him ",
-                            level.objects[from].pos.x, level.objects[from].pos.y
+                            level.objects[from].pos.left, level.objects[from].pos.top
                         ),
                         None => "any arrival, it is the chain's ".into(),
                     }
@@ -328,10 +328,10 @@ fn pair(text: &str) -> [f32; 2] {
 /// The y of a grown shape at one x.
 fn surface_at(poly: &[ll_cook::manifest::PointI32], x: f32) -> f32 {
     poly.windows(2)
-        .find(|w| x >= w[0].x.min(w[1].x) as f32 && x <= w[0].x.max(w[1].x) as f32)
+        .find(|w| x >= w[0].left.min(w[1].left) as f32 && x <= w[0].left.max(w[1].left) as f32)
         .map(|w| {
-            let t = (x - w[0].x as f32) / (w[1].x as f32 - w[0].x as f32);
-            w[0].y as f32 + (w[1].y as f32 - w[0].y as f32) * t
+            let t = (x - w[0].left as f32) / (w[1].left as f32 - w[0].left as f32);
+            w[0].top as f32 + (w[1].top as f32 - w[0].top as f32) * t
         })
         .unwrap()
 }
@@ -360,16 +360,16 @@ fn stand_probe_asks(
     let surface = plant_surface(obj, arts.get(which));
     // A stand asked west of the shape begins on the level's ground there;
     // the height it steps down to is the shape's west end.
-    let at = f32::max(x, surface[0].x as f32);
+    let at = f32::max(x, surface[0].left as f32);
     let y = surface_at(&surface, at);
     println!(
         "branch {which} at ({},{}) laid ({},({}))..({},({})) — ask at x={x}",
-        obj.pos.x,
-        obj.pos.y,
-        surface.first().expect("a surface").x,
-        surface.first().expect("a surface").y,
-        surface.last().expect("a surface").x,
-        surface.last().expect("a surface").y,
+        obj.pos.left,
+        obj.pos.top,
+        surface.first().expect("a surface").left,
+        surface.first().expect("a surface").top,
+        surface.last().expect("a surface").left,
+        surface.last().expect("a surface").top,
     );
     let script: &str = match above {
         f if f > 0.0 => "i0.4,i0.4,i0.4",
@@ -449,7 +449,7 @@ fn stand_probe_asks(
 #[ignore]
 fn branch_chain_probe_prints_the_hops() {
     let level = zaria02();
-    let world_w = level.level.world_size.w as f32;
+    let world_w = level.level.world_size.width as f32;
     let mut terrain = zaria02_terrain(&level);
     let mut t = Tunables::default();
     if let Ok(s) = std::env::var("PROBE_SPRING") {
@@ -471,8 +471,8 @@ fn branch_chain_probe_prints_the_hops() {
             let (which, at) = spec.split_once('@').unwrap_or((spec, "0%"));
             let which = which.parse::<usize>().unwrap();
             let laid = plant_surface(plants[which], Some(&arts[which]));
-            let l = laid[0].x as f32;
-            let r = laid.last().unwrap().x as f32;
+            let l = laid[0].left as f32;
+            let r = laid.last().unwrap().left as f32;
             let x = match at.strip_suffix('%') {
                 Some(p) => l + (p.parse::<f32>().unwrap() / 100.0) * (r - l),
                 None => l + at.parse::<f32>().unwrap(),
@@ -494,8 +494,8 @@ fn branch_chain_probe_prints_the_hops() {
                 Some(p) => {
                     let f = p.parse::<f32>().unwrap() / 100.0;
                     let laid = plant_surface(plants[which], Some(&arts[which]));
-                    let l = laid[0].x as f32;
-                    let r = laid.last().unwrap().x as f32;
+                    let l = laid[0].left as f32;
+                    let r = laid.last().unwrap().left as f32;
                     l + f * (r - l)
                 }
                 None => at.parse().unwrap(),
@@ -568,14 +568,14 @@ fn plant_surface_probe_prints_every_plant() {
             Some(art) => println!(
                 "{} at ({},{}) lays its record's {:?} and its picture's {:?}",
                 obj.kind,
-                obj.pos.x,
-                obj.pos.y,
+                obj.pos.left,
+                obj.pos.top,
                 obj.collision,
                 art.surface()
             ),
             None => println!(
                 "{} at ({},{}) draws no surface: its record's {:?} is the ground",
-                obj.kind, obj.pos.x, obj.pos.y, obj.collision
+                obj.kind, obj.pos.left, obj.pos.top, obj.collision
             ),
         }
     }
@@ -597,19 +597,19 @@ fn bend_span_probe_prints_where_a_branch_bends() {
     let level = zaria02();
     for obj in level.objects.iter().filter(|o| o.kind == "JBRANCH") {
         let Some(rest) = super::plant_picture(&level, obj) else {
-            println!("{} at ({},{}): no settled picture to measure", obj.kind, obj.pos.x, obj.pos.y);
+            println!("{} at ({},{}): no settled picture to measure", obj.kind, obj.pos.left, obj.pos.top);
             continue;
         };
         let rest_edge = rest.surface();
         println!(
             "branch at ({},{}) rests on {} points ({},{})..({},{}) — the engine reads its throw span as {:?}",
-            obj.pos.x,
-            obj.pos.y,
+            obj.pos.left,
+            obj.pos.top,
             rest_edge.len(),
-            rest_edge.first().expect("an edge").x,
-            rest_edge.first().expect("an edge").y,
-            rest_edge.last().expect("an edge").x,
-            rest_edge.last().expect("an edge").y,
+            rest_edge.first().expect("an edge").left,
+            rest_edge.first().expect("an edge").top,
+            rest_edge.last().expect("an edge").left,
+            rest_edge.last().expect("an edge").top,
             rest.spring_span()
         );
         let pixels = plant_sheet_pixels(&level, obj);
@@ -669,14 +669,15 @@ fn edge_of_frame(
     img: &image::RgbaImage,
 ) -> Vec<(f32, f32)> {
     let _ = sheet;
-    let (ox, oy) = (obj.pos.x as f32 - frame.source_anchor.x as f32, obj.pos.y as f32 - frame.source_anchor.y as f32);
+    let (ox, oy) =
+        (obj.pos.left as f32 - frame.source_anchor.left as f32, obj.pos.top as f32 - frame.source_anchor.top as f32);
     let mut pts = Vec::new();
-    for col in 0..frame.w {
-        let (px, py) = (frame.x + col, frame.y);
+    for col in 0..frame.width {
+        let (px, py) = (frame.left + col, frame.top);
         if px >= img.width() || py >= img.height() {
             break;
         }
-        for row in 0..frame.h {
+        for row in 0..frame.height {
             if img.get_pixel(px, py + row).0[3] > 40 {
                 pts.push((ox + col as f32, oy + row as f32));
                 break;
@@ -690,11 +691,11 @@ fn edge_of_frame(
 fn y_at(poly: &[ll_cook::manifest::PointI32], x: f32) -> Option<f32> {
     poly.windows(2).find_map(|w| {
         let (a, b) = (w[0], w[1]);
-        if a.x == b.x || x < a.x.min(b.x) as f32 || x > a.x.max(b.x) as f32 {
+        if a.left == b.left || x < a.left.min(b.left) as f32 || x > a.left.max(b.left) as f32 {
             return None;
         }
-        let k = (x - a.x as f32) / (b.x as f32 - a.x as f32);
-        Some(a.y as f32 + (b.y as f32 - a.y as f32) * k)
+        let k = (x - a.left as f32) / (b.left as f32 - a.left as f32);
+        Some(a.top as f32 + (b.top as f32 - a.top as f32) * k)
     })
 }
 
@@ -773,8 +774,8 @@ pub(super) fn step_plants(
 #[ignore]
 fn reach_probe_prints_where_a_throw_lands() {
     let level = zaria02();
-    let world_w = level.level.world_size.w as f32;
-    let world_h = level.level.world_size.h as f32;
+    let world_w = level.level.world_size.width as f32;
+    let world_h = level.level.world_size.height as f32;
     let mut terrain = zaria02_terrain(&level);
     let mut t = Tunables::default();
     if let Ok(s) = std::env::var("PROBE_SPRING") {

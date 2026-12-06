@@ -798,12 +798,12 @@ pub(crate) const SIGN_BRANCH_PX: f32 = 96.0;
 /// laid the sign. A sign with no plant beside it answers nothing — the
 /// number of no branch is no branch's number.
 fn paired_branch(objects: &[PlacedObject], sign: &PlacedObject) -> Option<usize> {
-    let (sx, sy) = (sign.pos.x as f32, sign.pos.y as f32);
+    let (sx, sy) = (sign.pos.left as f32, sign.pos.top as f32);
     objects
         .iter()
         .enumerate()
         .filter(|(_, o)| is_plant(&o.kind))
-        .map(|(i, o)| ((o.pos.x as f32 - sx).hypot(o.pos.y as f32 - sy), i))
+        .map(|(i, o)| ((o.pos.left as f32 - sx).hypot(o.pos.top as f32 - sy), i))
         .filter(|(d, _)| *d <= SIGN_BRANCH_PX)
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, i)| i)
@@ -941,14 +941,15 @@ pub(crate) const ROPE_BOUNCE: f32 = 300.0;
 /// `feet_on_polyline` walks, so the surface a spring reads and the
 /// surface the terrain laid are the same line.
 fn line_under(poly: &[PointI32], x: f32, runs_to: f32) -> Option<(f32, f32)> {
-    let total: f32 = poly.windows(2).map(|w| ((w[1].x - w[0].x) as f32).hypot((w[1].y - w[0].y) as f32)).sum();
+    let total: f32 =
+        poly.windows(2).map(|w| ((w[1].left - w[0].left) as f32).hypot((w[1].top - w[0].top) as f32)).sum();
     if total <= 0.0 {
         return None;
     }
     let mut along = 0.0;
     for w in poly.windows(2) {
-        let (x1, y1) = (w[0].x as f32, w[0].y as f32);
-        let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+        let (x1, y1) = (w[0].left as f32, w[0].top as f32);
+        let (x2, y2) = (w[1].left as f32, w[1].top as f32);
         if x1 != x2 && x >= x1.min(x2) && x <= x1.max(x2) {
             let t = (x - x1) / (x2 - x1);
             return Some((y1 + (y2 - y1) * t, (along + t * (x2 - x1).hypot(y2 - y1)) / total));
@@ -961,8 +962,8 @@ fn line_under(poly: &[PointI32], x: f32, runs_to: f32) -> Option<(f32, f32)> {
     // what runs past it is above 1.0, which is exactly how `spring_stop`
     // names that part (see `SPRING_STOP`).
     let (prev, last) = (&poly[poly.len() - 2], &poly[poly.len() - 1]);
-    let (x1, y1) = (prev.x as f32, prev.y as f32);
-    let (x2, y2) = (last.x as f32, last.y as f32);
+    let (x1, y1) = (prev.left as f32, prev.top as f32);
+    let (x2, y2) = (last.left as f32, last.top as f32);
     let dir = (x2 - x1).signum();
     if dir == 0.0 || (x - x2) * dir <= 0.0 || (x - runs_to) * dir > 0.0 {
         return None;
@@ -978,7 +979,7 @@ fn line_under(poly: &[PointI32], x: f32, runs_to: f32) -> Option<(f32, f32)> {
 /// as the picture draws the bend (`SPRING_STOP` above 1.0 — the law and
 /// the record it overrides are on that constant).
 fn line_runs_to(poly: &[PointI32], stop: f32) -> f32 {
-    let (l, r) = (poly[0].x as f32, poly[poly.len() - 1].x as f32);
+    let (l, r) = (poly[0].left as f32, poly[poly.len() - 1].left as f32);
     l + stop * (r - l)
 }
 
@@ -1058,8 +1059,8 @@ const EXACT_PX: f32 = 2.0;
 
 fn feet_on_polyline(poly: &[PointI32], x: f32, feet_y: f32, tol: f32) -> bool {
     poly.windows(2).any(|w| {
-        let (x1, y1) = (w[0].x as f32, w[0].y as f32);
-        let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+        let (x1, y1) = (w[0].left as f32, w[0].top as f32);
+        let (x2, y2) = (w[1].left as f32, w[1].top as f32);
         x1 != x2 && x >= x1.min(x2) && x <= x1.max(x2) && {
             let t = (x - x1) / (x2 - x1);
             let surface = y1 + (y2 - y1) * t;
@@ -1298,16 +1299,16 @@ pub(crate) fn branch_cycle(
     let state = obj.anims[g.state_index()].state.clone();
     if was_state == "A_WAIT" && state == "A_BREAK" {
         terrain.remove_platforms(std::slice::from_ref(&obj.collision));
-        log::info!("the branch at ({},{}) breaks: its ground falls with it", obj.pos.x, obj.pos.y);
+        log::info!("the branch at ({},{}) breaks: its ground falls with it", obj.pos.left, obj.pos.top);
     } else if was_state == "A_GROW" && state == "A_IDLE" {
         terrain.add_platforms(std::slice::from_ref(&obj.collision));
-        log::info!("the branch at ({},{}) hangs again: its record's line is ground", obj.pos.x, obj.pos.y);
+        log::info!("the branch at ({},{}) hangs again: its record's line is ground", obj.pos.left, obj.pos.top);
     }
     if state == "A_BREAK" && g.held() {
         // Its rows ended and the hand-off found nothing to step into — the
         // parked state. Follow the record's chain one link further.
         if g.start_named(obj, "A_GROW") {
-            log::debug!("the branch at ({},{}) regrows: its `A_TO_GROW` carries no art", obj.pos.x, obj.pos.y);
+            log::debug!("the branch at ({},{}) regrows: its `A_TO_GROW` carries no art", obj.pos.left, obj.pos.top);
         }
         return;
     }
@@ -1430,7 +1431,7 @@ fn lay_grown_plant(
         is_plant(&obj.kind) && was_state == "A_GROW" && obj.anims[state].state != "A_GROW" && obj.collision.len() >= 2;
     if grown_up {
         terrain.add_platforms(&[plant_surface(obj, art)]);
-        log::info!("the plant at ({},{}) stands: its grown picture is ground", obj.pos.x, obj.pos.y);
+        log::info!("the plant at ({},{}) stands: its grown picture is ground", obj.pos.left, obj.pos.top);
     }
 }
 
@@ -1483,7 +1484,7 @@ fn the_water_lands_on(gadgets: &[Gadget], level: &LevelAssets, lion: &Lion, prop
             }
             let (frame, mirrored) = g.current_frame(obj);
             let b = gadget_box(level, obj, frame, mirrored)?;
-            if pour_reaches((lion.x, lion.y), b, obj.pos.y as f32, props.pour_reach, props.pour_up) {
+            if pour_reaches((lion.x, lion.y), b, obj.pos.top as f32, props.pour_reach, props.pour_up) {
                 Some(g.src_index)
             } else {
                 None
@@ -2140,8 +2141,8 @@ pub(crate) fn ground_line_rects(polylines: &[Vec<ll_cook::manifest::PointI32>]) 
     let mut out = Vec::new();
     for poly in polylines {
         for w in poly.windows(2) {
-            let (x1, y1) = (w[0].x as f32, w[0].y as f32);
-            let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+            let (x1, y1) = (w[0].left as f32, w[0].top as f32);
+            let (x2, y2) = (w[1].left as f32, w[1].top as f32);
             let (dx, dy) = (x2 - x1, y2 - y1);
             if dx == 0.0 || dy == 0.0 {
                 out.push([x1.min(x2), y1.min(y2), dx.abs().max(1.0), dy.abs().max(1.0)]);

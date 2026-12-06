@@ -193,8 +193,8 @@ fn read_ropes(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::rope_ar
             log::warn!(
                 "{} at ({},{}) draws no line this engine can stand on: its own record's line is the surface",
                 obj.kind,
-                obj.pos.x,
-                obj.pos.y
+                obj.pos.left,
+                obj.pos.top
             );
         }
     }
@@ -219,8 +219,8 @@ fn read_plants(manifest: &Manifest, dir: &Path) -> BTreeMap<usize, crate::plant_
             log::warn!(
                 "{} at ({},{}) draws no branch this engine can stand on: its own record's line is the surface",
                 obj.kind,
-                obj.pos.x,
-                obj.pos.y
+                obj.pos.left,
+                obj.pos.top
             );
         }
     }

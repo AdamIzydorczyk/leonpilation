@@ -212,20 +212,20 @@ fn drawn(
     // `pos - source_anchor`. Every world number here comes from that,
     // so the surface IS the picture, at the place the picture is drawn:
     // a re-cook that moves the art moves the surface with it.
-    let (ox, oy) = (obj.pos.x - f.source_anchor.x, obj.pos.y - f.source_anchor.y);
+    let (ox, oy) = (obj.pos.left - f.source_anchor.left, obj.pos.top - f.source_anchor.top);
     let mut pts: Vec<(f32, f32)> = Vec::new();
     let mut prev: Option<i32> = None;
-    for col in 0..f.w {
-        let (px, py) = (f.x + col, f.y);
+    for col in 0..f.width {
+        let (px, py) = (f.left + col, f.top);
         if px >= img.width() || py >= img.height() {
             break;
         }
         let mut runs: Vec<(i32, i32)> = Vec::new();
         let mut row = 0u32;
-        while row < f.h {
+        while row < f.height {
             if ink(img, px, py + row) {
                 let start = row;
-                while row + 1 < f.h && ink(img, px, py + row + 1) {
+                while row + 1 < f.height && ink(img, px, py + row + 1) {
                     row += 1;
                 }
                 runs.push((start as i32, row as i32));

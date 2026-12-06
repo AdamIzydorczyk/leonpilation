@@ -66,7 +66,7 @@ fn the_screens_bundle_carries_what_belongs_to_no_level() {
             .unwrap_or_else(|e| panic!("{}: the sheet the manifest names decodes: {e}", sheet.name));
         assert_eq!(
             (img.width(), img.height()),
-            (sheet.size.w, sheet.size.h),
+            (sheet.size.width, sheet.size.height),
             "{}: the size the manifest states is the picture's size",
             sheet.name
         );
@@ -183,7 +183,7 @@ fn the_screens_bundle_defines_the_screens_its_records_name() {
     let form = m.screens.iter().find(|s| s.name == "opcje").expect("the option form's own screen definition");
     let slider = |kind: &str| {
         let e = form.entries.iter().find(|e| e.kind == kind).unwrap();
-        (e.x, e.y, e.file.clone().unwrap(), e.arg.unwrap())
+        (e.left, e.top, e.file.clone().unwrap(), e.arg.unwrap())
     };
     assert_eq!(
         slider("_music_vol"),

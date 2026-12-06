@@ -62,8 +62,8 @@ impl Terrain {
         let mut segs = Vec::new();
         for poly in polys {
             for w in poly.windows(2) {
-                let (x1, y1) = (w[0].x as f32, w[0].y as f32);
-                let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+                let (x1, y1) = (w[0].left as f32, w[0].top as f32);
+                let (x2, y2) = (w[1].left as f32, w[1].top as f32);
                 if x1 == x2 {
                     continue;
                 }
@@ -86,8 +86,8 @@ impl Terrain {
     pub fn add_platforms(&mut self, polys: &[Vec<Point>]) {
         for poly in polys {
             for w in poly.windows(2) {
-                let (x1, y1) = (w[0].x as f32, w[0].y as f32);
-                let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+                let (x1, y1) = (w[0].left as f32, w[0].top as f32);
+                let (x2, y2) = (w[1].left as f32, w[1].top as f32);
                 if x1 != x2 {
                     self.segs.push(Segment { x1, y1, x2, y2, laid: true });
                 }
@@ -110,8 +110,8 @@ impl Terrain {
     pub fn remove_platforms(&mut self, polys: &[Vec<Point>]) {
         for poly in polys {
             for w in poly.windows(2) {
-                let (x1, y1) = (w[0].x as f32, w[0].y as f32);
-                let (x2, y2) = (w[1].x as f32, w[1].y as f32);
+                let (x1, y1) = (w[0].left as f32, w[0].top as f32);
+                let (x2, y2) = (w[1].left as f32, w[1].top as f32);
                 self.segs.retain(|s| !(s.x1 == x1 && s.y1 == y1 && s.x2 == x2 && s.y2 == y2));
             }
         }
@@ -294,7 +294,7 @@ mod tests {
     use super::*;
 
     fn pt(x: i32, y: i32) -> Point {
-        Point { x, y }
+        Point { left: x, top: y }
     }
 
     fn ground() -> Terrain {

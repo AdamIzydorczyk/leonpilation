@@ -93,7 +93,7 @@ pub(crate) fn actors(level: &assets::LevelAssets, owners: &[Owner], t: Tunables)
         .filter_map(|(i, o)| {
             let anim_i = o.anims.iter().position(|a| a.state == "A_RUN").unwrap_or(0);
             let frame = present::sheet_frame(level, &o.anims[anim_i].sheet, creatures::rest_frame(o))?;
-            Creature::from_placed(i, o, (frame.w as i32, frame.h as i32), t)
+            Creature::from_placed(i, o, (frame.width as i32, frame.height as i32), t)
         })
         .collect()
 }
@@ -138,7 +138,8 @@ pub(crate) fn level_walls(level: &LevelAssets) -> Vec<Wall> {
         .walls
         .iter()
         .map(|b| {
-            let (x, top, bottom) = ll_format::blk::face(&ll_format::blk::Blockade { x: b.x, y: b.y, len: b.len });
+            let (x, top, bottom) =
+                ll_format::blk::face(&ll_format::blk::Blockade { x: b.left, y: b.top, len: b.length });
             Wall { x: x as f32, top: top as f32, bottom: bottom as f32 }
         })
         .collect()
@@ -252,14 +253,14 @@ pub(crate) fn object_animator(obj: &PlacedObject, owner: Owner, fallback: f32) -
 pub(crate) fn level_falls(manifest: &Manifest) -> Vec<Waterfall> {
     let placed = &manifest.objects;
     let heads: BTreeSet<(i32, i32)> =
-        placed.iter().filter(|o| Waterfall::is_member(o)).filter_map(|o| o.group.map(|g| (g.x, g.y))).collect();
+        placed.iter().filter(|o| Waterfall::is_member(o)).filter_map(|o| o.group.map(|g| (g.left, g.top))).collect();
     heads
         .iter()
         .filter_map(|(hx, hy)| {
             let members: Vec<usize> = placed
                 .iter()
                 .enumerate()
-                .filter(|(_, o)| o.group.is_some_and(|g| (g.x, g.y) == (*hx, *hy)))
+                .filter(|(_, o)| o.group.is_some_and(|g| (g.left, g.top) == (*hx, *hy)))
                 .map(|(i, _)| i)
                 .collect();
             Waterfall::from_members(&members, placed, |i| {
@@ -270,10 +271,10 @@ pub(crate) fn level_falls(manifest: &Manifest) -> Vec<Waterfall> {
                 // the end of the sheet draws its last frame.
                 let f = sheet.frames.get(anim.frame as usize).or_else(|| sheet.frames.last())?;
                 Some((
-                    o.pos.x as f32 - f.source_anchor.x as f32,
-                    o.pos.y as f32 - f.source_anchor.y as f32,
-                    f.w as f32,
-                    f.h as f32,
+                    o.pos.left as f32 - f.source_anchor.left as f32,
+                    o.pos.top as f32 - f.source_anchor.top as f32,
+                    f.width as f32,
+                    f.height as f32,
                 ))
             })
         })
@@ -305,7 +306,7 @@ pub(crate) fn level_water(anims: &[StateTimeline], regions: &[Region]) -> Option
 }
 
 pub(crate) fn world_size(level: &LevelAssets) -> (f32, f32) {
-    (level.manifest.level.world_size.w as f32, level.manifest.level.world_size.h as f32)
+    (level.manifest.level.world_size.width as f32, level.manifest.level.world_size.height as f32)
 }
 
 /// The line a body has to fall past to be out of this level. The level's
@@ -405,7 +406,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("{kind}'s own record carries a POCISK line"));
             let obj = &m.objects[egg.src_index];
             assert_eq!(obj.attached_to, Some(bird.pos), "it belongs to that bird");
-            assert_eq!((obj.pos.x, obj.pos.y), (bird.pos.x, bird.pos.y), "…and stands with it");
+            assert_eq!((obj.pos.left, obj.pos.top), (bird.pos.left, bird.pos.top), "…and stands with it");
             assert!(
                 obj.anims.iter().any(|a| a.sheet == "pocisk_jajo"),
                 "drawn from the egg art its own line names, not the coconut's"
@@ -486,10 +487,10 @@ mod tests {
         );
     }
     fn palm_at(x: i32, crown: [(i32, i32); 2]) -> ll_cook::manifest::PlacedObject {
-        let pt = |p: (i32, i32)| ll_cook::manifest::PointI32 { x: p.0, y: p.1 };
+        let pt = |p: (i32, i32)| ll_cook::manifest::PointI32 { left: p.0, top: p.1 };
         ll_cook::manifest::PlacedObject {
             kind: "PALMA".into(),
-            pos: ll_cook::manifest::PointI32 { x, y: 0 },
+            pos: ll_cook::manifest::PointI32 { left: x, top: 0 },
             raw: false,
             collision: crown.map(pt).to_vec(),
             anims: Vec::new(),
@@ -519,8 +520,8 @@ mod tests {
         assert_eq!(
             branch_lines(std::slice::from_ref(&branch)),
             vec![vec![
-                ll_cook::manifest::PointI32 { x: 1_532, y: 269 },
-                ll_cook::manifest::PointI32 { x: 1_612, y: 269 },
+                ll_cook::manifest::PointI32 { left: 1_532, top: 269 },
+                ll_cook::manifest::PointI32 { left: 1_612, top: 269 },
             ]],
             "the line the record wrote, at the place the cook resolved it to"
         );
@@ -546,7 +547,10 @@ mod tests {
         assert_eq!(crowns.len(), 3, "every authored crown becomes terrain");
         assert_eq!(
             crowns[1],
-            vec![ll_cook::manifest::PointI32 { x: 885, y: 380 }, ll_cook::manifest::PointI32 { x: 947, y: 380 },]
+            vec![
+                ll_cook::manifest::PointI32 { left: 885, top: 380 },
+                ll_cook::manifest::PointI32 { left: 947, top: 380 },
+            ]
         );
         // A palm without an authored line contributes no platform.
         let mut bare = palm_at(700, [(1, 2), (3, 4)]);

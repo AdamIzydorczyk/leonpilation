@@ -327,7 +327,7 @@ pub(crate) fn spawn_point(args: &Args, level: &LevelAssets) -> (f32, f32) {
     args.spawn.map_or_else(
         || {
             let s = &level.manifest.level.spawn;
-            (s.x as f32, s.y as f32)
+            (s.left as f32, s.top as f32)
         },
         |(x, y)| (x as f32, y as f32),
     )

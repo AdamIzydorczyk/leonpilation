@@ -10,7 +10,7 @@
 //! The composition is the one law every other picture here uses: a
 //! record line places a frame at its offset and the frame's own
 //! `source_anchor` compensates its canvas, so a picture stands at
-//! `(entry.x − anchor.x, entry.y − anchor.y)` on the authored 320×200
+//! `(entry.left − anchor.left, entry.top − anchor.top)` on the authored 320×200
 //! canvas — the arithmetic of `frame_box` at the engine root and of
 //! `menu::read_art` for the map, on the map's own canvas constants
 //! (`menu::BACK_W`/`BACK_H`). Nothing here is measured off the pixels
@@ -306,7 +306,7 @@ fn compose(manifest: &Manifest, kind: ScreenKind, def: &ScreenDef, page_numbers:
                     buttons.push((to, stem(file).to_owned()));
                 }
             }
-            "key" => keys.push((e.x, e.y)),
+            "key" => keys.push((e.left, e.top)),
             // `cursor=` names this screen's drawn pointer: the mouse's
             // own picture, placed where the mouse stands (read since
             // the interactivity ask; the module doc says the law).
@@ -360,16 +360,22 @@ fn placed_picture(manifest: &Manifest, def: &ScreenDef, e: &ll_cook::manifest::S
             return None;
         }
         Some(Found::Plane(layer)) => {
-            let (l, t) = (e.x as f32, e.y as f32);
-            vec![(0, 0, layer.size.w, layer.size.h, [l, t, l + layer.size.w as f32, t + layer.size.h as f32])]
+            let (l, t) = (e.left as f32, e.top as f32);
+            vec![(
+                0,
+                0,
+                layer.size.width,
+                layer.size.height,
+                [l, t, l + layer.size.width as f32, t + layer.size.height as f32],
+            )]
         }
         Some(Found::Sheet(sheet)) => sheet
             .frames
             .iter()
             .map(|f| {
-                let l = f64::from(e.x - f.source_anchor.x) as f32;
-                let t = f64::from(e.y - f.source_anchor.y) as f32;
-                (f.x, f.y, f.w, f.h, [l, t, l + f.w as f32, t + f.h as f32])
+                let l = f64::from(e.left - f.source_anchor.left) as f32;
+                let t = f64::from(e.top - f.source_anchor.top) as f32;
+                (f.left, f.top, f.width, f.height, [l, t, l + f.width as f32, t + f.height as f32])
             })
             .collect(),
     };
@@ -492,16 +498,16 @@ fn count_digits(manifest: &Manifest, kept: u32) -> Vec<Picture> {
     let wanted: Vec<_> =
         kept.to_string().chars().filter_map(|ch| strip.frames.get(usize::from(ch as u8 - b'0'))).collect();
     let Some(first) = wanted.first() else { return Vec::new() };
-    let (origin, mut dx) = ((-first.source_anchor.x as f32, -first.source_anchor.y as f32), 0.0f32);
+    let (origin, mut dx) = ((-first.source_anchor.left as f32, -first.source_anchor.top as f32), 0.0f32);
     let mut out = Vec::new();
     for f in wanted {
         let (l, t) = (origin.0 + dx, origin.1);
         out.push(Picture {
             sheet: DIGIT_STRIP.to_owned(),
-            frames: vec![(f.x, f.y, f.w, f.h, [l, t, l + f.w as f32, t + f.h as f32])],
+            frames: vec![(f.left, f.top, f.width, f.height, [l, t, l + f.width as f32, t + f.height as f32])],
             every_ms: None,
         });
-        dx += f.w as f32;
+        dx += f.width as f32;
     }
     out
 }
@@ -1285,7 +1291,12 @@ mod tests {
             for screen in &manifest.screens {
                 for e in screen.entries.iter().filter(|e| e.kind == "key") {
                     seen += 1;
-                    assert!(e.x == 0 || record_key(e.x).is_some(), "{} keys {}, no word for it", screen.name, e.x);
+                    assert!(
+                        e.left == 0 || record_key(e.left).is_some(),
+                        "{} keys {}, no word for it",
+                        screen.name,
+                        e.left
+                    );
                 }
             }
         }
@@ -1564,7 +1575,7 @@ mod tests {
         let strip =
             m.sheets.iter().find(|s| s.name == DIGIT_STRIP).expect("the screens bundle carries its digit strip");
         assert_eq!(strip.frames.len(), 10, "one frame per digit");
-        assert!(strip.frames[1].w < strip.frames[0].w, "the second frame is the narrow one: a `1`");
+        assert!(strip.frames[1].width < strip.frames[0].width, "the second frame is the narrow one: a `1`");
 
         let one = continue_pages(&m, 7).expect("the ask stands");
         let mark = picture(&one[0], "x").frames[0];
@@ -1572,7 +1583,11 @@ mod tests {
         assert_eq!(digits.len(), 1, "a count of seven is one digit");
         let d = digits[0].frames[0];
         let seven = &strip.frames[7];
-        assert_eq!((d.0, d.1, d.2, d.3), (seven.x, seven.y, seven.w, seven.h), "and it is the seventh frame");
+        assert_eq!(
+            (d.0, d.1, d.2, d.3),
+            (seven.left, seven.top, seven.width, seven.height),
+            "and it is the seventh frame"
+        );
         assert!(
             d.4[0] >= mark.4[2] && d.4[0] <= mark.4[2] + 6.0,
             "the number begins at the mark's own right edge: {} vs {}",
@@ -1584,7 +1599,11 @@ mod tests {
         let two = continue_pages(&m, 12).expect("the ask stands");
         let ds: Vec<&Picture> = two[0].pictures.iter().filter(|p| p.sheet == DIGIT_STRIP).collect();
         assert_eq!(ds.len(), 2, "twelve is two digits");
-        assert_eq!((ds[0].frames[0].0, ds[1].frames[0].0), (strip.frames[1].x, strip.frames[2].x), "a one, then a two");
+        assert_eq!(
+            (ds[0].frames[0].0, ds[1].frames[0].0),
+            (strip.frames[1].left, strip.frames[2].left),
+            "a one, then a two"
+        );
         assert_eq!(
             ds[1].frames[0].4[0],
             ds[0].frames[0].4[0] + ds[0].frames[0].2 as f32,

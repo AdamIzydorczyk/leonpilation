@@ -251,7 +251,7 @@ fn bake_block(manifest: &mut Manifest, dir: &Path, c: &llrs::Container<'_>, bloc
             }
         };
         let pane = match drawn {
-            Ok(pane) if pane.w > 0 && pane.h > 0 => pane,
+            Ok(pane) if pane.width > 0 && pane.height > 0 => pane,
             Ok(_) => {
                 log::debug!("{block}/{record}: no canvas");
                 continue;
@@ -262,14 +262,14 @@ fn bake_block(manifest: &mut Manifest, dir: &Path, c: &llrs::Container<'_>, bloc
             }
         };
         let rel = format!("sheets/{stem}.png");
-        if let Err(e) = write_png(&dir.join(&rel), pane.w, pane.h, &pane.rgba) {
+        if let Err(e) = write_png(&dir.join(&rel), pane.width, pane.height, &pane.rgba) {
             log::warn!("{block}/{record}: writing the sheet failed ({e})");
             continue;
         }
         manifest.sheets.push(SpriteSheet {
             name: stem,
             png: rel,
-            size: SizeU32 { w: pane.w as u32, h: pane.h as u32 },
+            size: SizeU32 { width: pane.width as u32, height: pane.height as u32 },
             frames: pane.frames,
         });
     }

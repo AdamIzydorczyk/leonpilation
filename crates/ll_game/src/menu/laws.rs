@@ -283,11 +283,11 @@ mod tests {
                 })
         }
         fn stands(e: &ScreenEntry, f: &SpriteFrame) -> (i32, i32) {
-            (e.x - f.source_anchor.x, e.y - f.source_anchor.y)
+            (e.left - f.source_anchor.left, e.top - f.source_anchor.top)
         }
         fn middle(e: &ScreenEntry, f: &SpriteFrame) -> (i32, i32) {
             let at = Self::stands(e, f);
-            (at.0 + f.w as i32 / 2, at.1 + f.h as i32 / 2)
+            (at.0 + f.width as i32 / 2, at.1 + f.height as i32 / 2)
         }
     }
 
@@ -306,7 +306,7 @@ mod tests {
         // The record places the panel at 0,0; its own anchor stands it
         // at (39,4), exactly as the rows' reading says.
         let form = ask("opcje", "static", Some("opcjebk.seq"));
-        assert_eq!((form.x, form.y), (0, 0), "the panel is placed by its anchor alone");
+        assert_eq!((form.left, form.top), (0, 0), "the panel is placed by its anchor alone");
         assert_eq!(stands(form, frame("opcjebk", 0)), (39, 4), "and its anchor IS its place on the screen");
 
         // The value column: the difficulty word measures it — the
@@ -324,7 +324,7 @@ mod tests {
         assert!((middle(trudn, d).1 - OPTION_ROWS[0][1]).abs() <= 1, "and it stands on the difficulty row");
         let taknie = ask("opcje", "_joystick_select", Some("taknie.seq"));
         let n = frame("taknie", 0);
-        let col = |e: &ScreenEntry, f: &SpriteFrame| stands(e, f).0..stands(e, f).0 + f.w as i32;
+        let col = |e: &ScreenEntry, f: &SpriteFrame| stands(e, f).0..stands(e, f).0 + f.width as i32;
         assert!(
             col(taknie, n).start >= col(trudn, d).start && col(taknie, n).end <= col(trudn, d).end,
             "the yes/no pair stands inside the same column"
@@ -337,8 +337,8 @@ mod tests {
         // middle, and the record stands that middle on the bar.
         for (kind, track) in [("_music_vol", OPTION_TRACKS[0]), ("_sfx_vol", OPTION_TRACKS[1])] {
             let knob = ask("opcje", kind, Some("scroll.seq"));
-            assert!((knob.y - track[2]).abs() <= 1, "{kind} stands its knob on the bar centred at y={}", track[2]);
-            assert!((track[0]..=track[1]).contains(&knob.x), "and within the bar's length");
+            assert!((knob.top - track[2]).abs() <= 1, "{kind} stands its knob on the bar centred at y={}", track[2]);
+            assert!((track[0]..=track[1]).contains(&knob.left), "and within the bar's length");
         }
 
         // The two bottom words, one row each — the record places both

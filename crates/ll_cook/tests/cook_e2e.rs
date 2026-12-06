@@ -82,9 +82,9 @@ fn cook_zaria01_end_to_end() {
     let dir = out.join("zaria-01");
     let text = std::fs::read_to_string(dir.join("manifest.ron")).unwrap();
     let m: ll_cook::manifest::Manifest = ron::from_str(&text).unwrap();
-    assert_eq!(m.level.world_size.w, 2240);
-    assert_eq!(m.level.world_size.h, 700);
-    assert_eq!(m.level.spawn, ll_cook::manifest::PointI32 { x: 50, y: 640 });
+    assert_eq!(m.level.world_size.width, 2240);
+    assert_eq!(m.level.world_size.height, 700);
+    assert_eq!(m.level.spawn, ll_cook::manifest::PointI32 { left: 50, top: 640 });
 
     // The interface: ZARIA's `belka.des` belt, baked verbatim —
     // energy head + lives digits bottom-left, the framed item slot
@@ -98,7 +98,7 @@ fn cook_zaria01_end_to_end() {
         ("hud_ikoko", 285, 165),
     ] {
         let h = m.hud.iter().find(|h| h.sheet == sheet).expect("belt item cooked");
-        assert_eq!((h.x, h.y), (x, y), "belt position verbatim");
+        assert_eq!((h.left, h.top), (x, y), "belt position verbatim");
         let s = m.sheets.iter().find(|s| s.name == sheet).expect("belt art baked");
         assert!(!s.frames.is_empty());
         assert!(dir.join(&s.png).exists(), "belt PNG on disk");
@@ -124,12 +124,13 @@ fn cook_zaria01_end_to_end() {
         let o = m
             .objects
             .iter()
-            .find(|o| o.kind == kind && o.pos.x == x && o.pos.y == y)
+            .find(|o| o.kind == kind && o.pos.left == x && o.pos.top == y)
             .expect("group member placed at the authored spot");
         assert_eq!(o.anims[0].sheet, sheet);
         // The whole set shares its header, so the game can remove it
         // as one (tool collected → its sparkles go too).
-        let members = m.objects.iter().filter(|o| o.group == Some(ll_cook::manifest::PointI32 { x, y })).count();
+        let members =
+            m.objects.iter().filter(|o| o.group == Some(ll_cook::manifest::PointI32 { left: x, top: y })).count();
         assert_eq!(members, 3, "tool + two sparkles per group");
     }
     let sparkles: Vec<&ll_cook::manifest::PlacedObject> = m.objects.iter().filter(|o| o.kind == "GWIAZDKI").collect();
@@ -143,7 +144,7 @@ fn cook_zaria01_end_to_end() {
     for layer in &m.layers {
         let img =
             image::ImageReader::open(dir.join(&layer.png)).unwrap().with_guessed_format().unwrap().decode().unwrap();
-        assert_eq!((img.width(), img.height()), (layer.size.w, layer.size.h), "{}", layer.name);
+        assert_eq!((img.width(), img.height()), (layer.size.width, layer.size.height), "{}", layer.name);
     }
     let mut sheet_files = 0;
     for sheet in &m.sheets {
@@ -153,12 +154,12 @@ fn cook_zaria01_end_to_end() {
             .unwrap()
             .decode()
             .unwrap();
-        assert_eq!((img.width(), img.height()), (sheet.size.w, sheet.size.h), "{}", sheet.name);
+        assert_eq!((img.width(), img.height()), (sheet.size.width, sheet.size.height), "{}", sheet.name);
         sheet_files += 1;
     }
     let uniq: std::collections::HashSet<&str> = m.sheets.iter().map(|s| s.png.as_str()).collect();
     assert_eq!(uniq.len(), sheet_files, "sheet PNG paths must be unique per sheet");
-    assert!(m.layers.iter().any(|l| l.name == "plan1" && l.size.w == 2240));
+    assert!(m.layers.iter().any(|l| l.name == "plan1" && l.size.width == 2240));
 
     // The backdrop's parallax is the level's own: LEVELDES says
     // `tlo=plan3.pcx,plan2.pcm,plan1.pcm` and `speed=39,40;85,66;100,100`,
@@ -176,8 +177,8 @@ fn cook_zaria01_end_to_end() {
     // 2px of padding, so foot line = h - 1).
     let walk = m.sheets.iter().find(|s| s.name == "walk").expect("walk sheet cooked");
     assert_eq!(walk.frames.len(), 12);
-    assert!(walk.frames.iter().all(|f| f.anchor.x > 0 && f.anchor.x < f.w as i32));
-    assert!(walk.frames.iter().all(|f| f.anchor.y == f.h as i32 - 1), "anchors must land on the art foot line");
+    assert!(walk.frames.iter().all(|f| f.anchor.left > 0 && f.anchor.left < f.width as i32));
+    assert!(walk.frames.iter().all(|f| f.anchor.top == f.height as i32 - 1), "anchors must land on the art foot line");
     let walk_state = m.animations.iter().find(|a| a.state == "A_WALK").expect("A_WALK timeline");
     assert!(!walk_state.timeline.is_empty());
     assert!(walk_state.timeline.iter().all(|(i, _)| *i < walk.frames.len()));
@@ -188,8 +189,8 @@ fn cook_zaria01_end_to_end() {
     // SOURCE anchor (a body mid-point ~31), which puts feet on the
     // terrain — the normalized foot anchor is for physics actors only.
     let worms: Vec<&ll_cook::manifest::PlacedObject> =
-        m.objects.iter().filter(|o| o.kind == "LICHA" && o.pos.y == 650).collect();
-    assert!(worms.iter().any(|o| o.pos.x == 120) && worms.iter().any(|o| o.pos.x == 250));
+        m.objects.iter().filter(|o| o.kind == "LICHA" && o.pos.top == 650).collect();
+    assert!(worms.iter().any(|o| o.pos.left == 120) && worms.iter().any(|o| o.pos.left == 250));
     let worm = &worms[0];
     // All art states of the worm script are baked, rest state first:
     // A_RUN/`licha_move` (its walk cycle), plus A_ATAK for combat.
@@ -219,7 +220,7 @@ fn cook_zaria01_end_to_end() {
     // A real per-frame body anchor near its own centre — crucially the
     // LICHA leaf's art, not SEP's (the flat-scan bug).
     assert!(
-        anchor.y > 0 && anchor.y < move_sheet.frames[worm.anims[0].frame as usize].h as i32,
+        anchor.top > 0 && anchor.top < move_sheet.frames[worm.anims[0].frame as usize].height as i32,
         "bad anchor {anchor:?}"
     );
     assert!(m.objects.iter().any(|o| o.kind == "PICT" && o.anims[0].timeline.is_empty()));
@@ -261,7 +262,7 @@ fn cook_zaria01_end_to_end() {
     // A_DOWN (`WAIT K_NEVER`) once extended; the catapult and palms
     // gate their one-shot the same way but carry no transitions.
     let ladder = m.objects.iter().find(|o| o.kind == "DRABINKA").expect("ladder placed");
-    assert_eq!(ladder.pos, ll_cook::manifest::PointI32 { x: 180, y: 510 });
+    assert_eq!(ladder.pos, ll_cook::manifest::PointI32 { left: 180, top: 510 });
     assert_eq!(ladder.anims[0].state, "A_UP");
     assert_eq!(ladder.anims[0].gate.as_deref(), Some("K_GEN1"));
     assert!(ladder.anims[0].timeline.len() == 1); // stowed frame, duration 0
@@ -280,8 +281,8 @@ fn cook_zaria01_end_to_end() {
     let crown = |x: i32, y: i32| -> Vec<(i32, i32)> {
         m.objects
             .iter()
-            .find(|o| o.kind == "PALMA" && o.pos.x == x && o.pos.y == y)
-            .map(|o| o.collision.iter().map(|p| (p.x, p.y)).collect())
+            .find(|o| o.kind == "PALMA" && o.pos.left == x && o.pos.top == y)
+            .map(|o| o.collision.iter().map(|p| (p.left, p.top)).collect())
             .unwrap_or_default()
     };
     assert_eq!(crown(820, 435), vec![(838, 475), (900, 475)]);
@@ -291,7 +292,7 @@ fn cook_zaria01_end_to_end() {
         .objects
         .iter()
         .find(|o| o.kind == "KATAPULT")
-        .map(|o| o.collision.iter().map(|p| (p.x, p.y)).collect())
+        .map(|o| o.collision.iter().map(|p| (p.left, p.top)).collect())
         .unwrap_or_default();
     assert_eq!(cat_line, vec![(307, 633), (340, 633)]);
 
@@ -389,7 +390,7 @@ fn cook_zaria01_end_to_end() {
     let mut asked: Vec<(String, (i32, i32), u32, &str)> = m
         .objects
         .iter()
-        .filter_map(|o| o.sound.map(|s| (o.kind.clone(), (o.pos.x, o.pos.y), s, at(s).name.as_str())))
+        .filter_map(|o| o.sound.map(|s| (o.kind.clone(), (o.pos.left, o.pos.top), s, at(s).name.as_str())))
         .collect();
     asked.sort();
     assert_eq!(
@@ -832,7 +833,8 @@ fn zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout() {
     }
     // The level's own layout, untouched: every part stands where its
     // `belka.des` line put it, and the parts only it names are still its own.
-    let at = |m: &ll_cook::manifest::Manifest, sheet: &str| m.hud.iter().find(|h| h.sheet == sheet).map(|h| (h.x, h.y));
+    let at =
+        |m: &ll_cook::manifest::Manifest, sheet: &str| m.hud.iter().find(|h| h.sheet == sheet).map(|h| (h.left, h.top));
     for (sheet, want) in
         [("hud_energia", (3, 165)), ("hud_litt", (40, 175)), ("hud_litm", (291, 169)), ("hud_crown", (85, 55))]
     {
@@ -894,10 +896,10 @@ fn every_belt_draws_the_one_digit_font() {
                 continue;
             }
             digits += 1;
-            let want = if item.x >= 160 { fruit } else { lives };
+            let want = if item.left >= 160 { fruit } else { lives };
             let mine =
                 m.sheets.iter().find(|s| s.name == item.sheet).expect("the part names a sheet the bundle carries");
-            assert_eq!(mine.size, want.size, "{level}'s {stem} at x={} is the reference sheet", item.x);
+            assert_eq!(mine.size, want.size, "{level}'s {stem} at x={} is the reference sheet", item.left);
             assert_eq!(mine.frames, want.frames, "and its glyph boxes are the reference's, row for row");
         }
         assert!(digits >= 1, "{level}'s belt names its digits and this test would prove nothing");
@@ -980,7 +982,7 @@ fn an_animation_cell_that_declares_no_shape_is_an_art_hole() {
     };
     assert!(!m.sheets.is_empty(), "SADES.06 has real art to bake");
     assert!(
-        m.sheets.iter().all(|s| s.size.w > 0 && s.size.h > 0 && !s.frames.is_empty()),
+        m.sheets.iter().all(|s| s.size.width > 0 && s.size.height > 0 && !s.frames.is_empty()),
         "no canvas of no shape reaches a manifest"
     );
     for sheet in &m.sheets {
@@ -988,7 +990,7 @@ fn an_animation_cell_that_declares_no_shape_is_an_art_hole() {
             .unwrap_or_else(|e| panic!("{}: the sheet the manifest names decodes: {e}", sheet.name));
         assert_eq!(
             (img.width(), img.height()),
-            (sheet.size.w, sheet.size.h),
+            (sheet.size.width, sheet.size.height),
             "{}: the size the manifest states is the picture's size",
             sheet.name
         );
@@ -1035,7 +1037,7 @@ fn the_level_carries_the_interface_art_its_own_block_repeats() {
             .unwrap_or_else(|e| panic!("{}: the sheet the manifest names decodes: {e}", sheet.name));
         assert_eq!(
             (img.width(), img.height()),
-            (sheet.size.w, sheet.size.h),
+            (sheet.size.width, sheet.size.height),
             "{}: the size the manifest states is the picture's size",
             sheet.name
         );
@@ -1124,8 +1126,15 @@ fn the_screens_the_level_defines_ride_its_manifest() {
     assert_eq!(
         pauza.entries,
         [
-            ScreenEntry { kind: "anime".into(), value: None, x: 0, y: 0, file: Some("pauza.seq".into()), arg: Some(2) },
-            ScreenEntry { kind: "key".into(), value: None, x: 0, y: 1, file: None, arg: None },
+            ScreenEntry {
+                kind: "anime".into(),
+                value: None,
+                left: 0,
+                top: 0,
+                file: Some("pauza.seq".into()),
+                arg: Some(2)
+            },
+            ScreenEntry { kind: "key".into(), value: None, left: 0, top: 1, file: None, arg: None },
         ],
         "the pause plate, exactly as PAUZA.MNU writes it"
     );

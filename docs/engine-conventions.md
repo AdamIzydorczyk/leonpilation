@@ -188,7 +188,7 @@ Creature physics is the lion's physics: the same 120 Hz step, the same one-way s
 the same `STEP_TOL` ledge tolerance. Their body point is the rest frame's **bottom line**, which
 is why they land standing on the ground instead of floating by the source anchor.
 
-THE GROUND CATCHES A BODY ITS PLACEMENT BURIED (2026-12-03). That placement law — `pos.y` is the sprite's top line, the foot is `pos.y + h_rest` — meets records that do not hold it: ZARIA.02's
+THE GROUND CATCHES A BODY ITS PLACEMENT BURIED (2026-12-03). That placement law — `pos.top` is the sprite's top line, the foot is `pos.top + h_rest` — meets records that do not hold it: ZARIA.02's
 `ZWIERZ2.DES` gives the lizard, both snakes and the rhino one and the same y whatever their art's height, and those feet come 13..33 px UNDER that level's floor (690). A body under every surface in
 its column has nothing to land on: it only falls, and the pit law hauls it back forever — the user saw the rhino walking below the map. **ENGINE LAW**: `creatures::catch_in_the_ground` is the one
 rule, applied at load to every case that meets it — a body with nothing under its feet and its own art's ground above them is stood on that surface; a body the ground already holds, or stands above, is
@@ -216,7 +216,7 @@ contact with the art box starts exactly one sway cycle (`Gadget::contact`); stan
 never re-arms it.
 
 Physics boxes follow the renderer exactly, mirroring included: a flipped frame draws at
-`pos + anchor - w .. pos + anchor` (`frame_box`). The level's palms are mostly the mirrored
+`pos + anchor - width .. pos + anchor` (`frame_box`). The level's palms are mostly the mirrored
 `palml` variant — ignoring the flip leaves their physics one frame-width (~94 px) away from the
 art, and the palms "never react".
 

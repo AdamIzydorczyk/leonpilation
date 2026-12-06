@@ -108,7 +108,7 @@ impl PlantArt {
     /// The surface as the terrain wants it: the drawn edge's vertices, in
     /// whole px — the units the level's own ground lines are written in.
     pub fn surface(&self) -> Vec<PointI32> {
-        self.edge.iter().map(|(x, y)| PointI32 { x: x.round() as i32, y: y.round() as i32 }).collect()
+        self.edge.iter().map(|(x, y)| PointI32 { left: x.round() as i32, top: y.round() as i32 }).collect()
     }
 
     /// THE PART OF THE SURFACE THAT THROWS — `(west, east)` in world px,
@@ -225,14 +225,15 @@ fn top_edge(img: &RgbaImage, obj: &PlacedObject, frame: &SpriteFrame) -> Vec<(f3
     // the picture is drawn — a re-cook that moves the art moves the
     // surface with it, and the walkway the level puts under this plant's
     // first frame meets it without anyone typing a number.
-    let (ox, oy) = (obj.pos.x as f32 - frame.source_anchor.x as f32, obj.pos.y as f32 - frame.source_anchor.y as f32);
+    let (ox, oy) =
+        (obj.pos.left as f32 - frame.source_anchor.left as f32, obj.pos.top as f32 - frame.source_anchor.top as f32);
     let mut pts = Vec::new();
-    for col in 0..frame.w {
-        let (px, py) = (frame.x + col, frame.y);
+    for col in 0..frame.width {
+        let (px, py) = (frame.left + col, frame.top);
         if px >= img.width() || py >= img.height() {
             break;
         }
-        for row in 0..frame.h {
+        for row in 0..frame.height {
             if img.get_pixel(px, py + row).0[3] > INK {
                 pts.push((ox + col as f32, oy + row as f32));
                 break;

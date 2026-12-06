@@ -145,14 +145,18 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
         // docs/archive/REFACTOR-PLAN.md P4). Nothing in a `.DES` writes a line
         // of its own, so the shipped levels cook at the recorded default — this
         // reads it rather than keeping a second copy.
-        death_line: world.h + manifest.gameplay.death_line_below,
+        death_line: world.height + manifest.gameplay.death_line_below,
     };
 
     // Ground polylines.
     let ground_rec = find_record(&etapy_hd, opts.level, level_des.get("platformy").unwrap_or(""))?;
     let doc = plt::parse(&decode_text(payload(&etapy_hd, &ground_rec)?)).map_err(fmt_err("platformy"))?;
     manifest.ground = Ground {
-        polylines: doc.polylines.iter().map(|p| p.points.iter().map(|&[x, y]| PointI32 { x, y }).collect()).collect(),
+        polylines: doc
+            .polylines
+            .iter()
+            .map(|p| p.points.iter().map(|&[x, y]| PointI32 { left: x, top: y }).collect())
+            .collect(),
     };
     summary.polylines = manifest.ground.polylines.len();
 
@@ -233,8 +237,8 @@ pub fn run(opts: &CookOptions) -> Result<CookSummary, CookError> {
             log::warn!(
                 "{} at ({},{}) names sample={n}, but {}'s sound list has {last} rows",
                 o.kind,
-                o.pos.x,
-                o.pos.y,
+                o.pos.left,
+                o.pos.top,
                 opts.level
             );
         }
@@ -366,7 +370,7 @@ fn find_level_des(des_c: &Container<'_>, level: &str) -> Result<(String, des::Le
 
 fn parse_point(s: &str) -> Option<PointI32> {
     let (x, y) = s.trim().split_once(',')?;
-    Some(PointI32 { x: x.trim().parse().ok()?, y: y.trim().parse().ok()? })
+    Some(PointI32 { left: x.trim().parse().ok()?, top: y.trim().parse().ok()? })
 }
 
 /// The level's authored backdrop scroll speeds: LEVELDES `speed=` holds
@@ -410,7 +414,7 @@ fn bake_layers(
     let tlo = level_des.get("tlo").unwrap_or("");
     let main_back: usize = level_des.get("main_back").and_then(|v| v.trim().parse().ok()).unwrap_or(0);
     let scroll = parse_scroll(level_des.get("speed").unwrap_or(""));
-    let mut world = SizeU32 { w: 0, h: 0 };
+    let mut world = SizeU32 { width: 0, height: 0 };
 
     for (z, spec) in tlo.split(',').map(|s| s.trim()).filter(|s| !s.is_empty()).enumerate() {
         let found = find_record(etapy_cd, opts.level, spec).or_else(|_| find_record(etapy_hd, opts.level, spec))?;
@@ -439,16 +443,16 @@ fn bake_layers(
         write_png(&level_dir.join(&rel), w, h, &rgba)?;
         manifest.layers.push(BakedLayer {
             name: stem,
-            z: z as i32,
+            depth: z as i32,
             png: rel,
-            size: SizeU32 { w: w as u32, h: h as u32 },
+            size: SizeU32 { width: w as u32, height: h as u32 },
             scroll: scroll.get(z).copied().unwrap_or([100, 100]),
         });
         if z == main_back {
-            world = SizeU32 { w: w as u32, h: h as u32 };
+            world = SizeU32 { width: w as u32, height: h as u32 };
         }
     }
-    if world.w == 0 || world.h == 0 {
+    if world.width == 0 || world.height == 0 {
         return Err(CookError::Format {
             what: "main_back".into(),
             message: "main backdrop layer missing or empty".into(),
@@ -822,7 +826,7 @@ fn bake_walls(etapy_hd: &Container<'_>, level: &str, level_des: &des::LevelDes) 
     };
     let text = decode_text(payload(etapy_hd, &rec)?);
     let walls = blk::parse(&text).map_err(fmt_err("blokady"))?;
-    Ok(walls.into_iter().map(|b| Blockade { x: b.x, y: b.y, len: b.len }).collect())
+    Ok(walls.into_iter().map(|b| Blockade { left: b.x, top: b.y, length: b.len }).collect())
 }
 
 /// The module the level's `muzyka=` names, copied VERBATIM into the
@@ -1141,16 +1145,16 @@ fn bake_objects(
             .map(|r| (ctx.anim_hd, r))
             .or_else(|_| find_record(ctx.anim_cd, ctx.opts.level, &grp).map(|r| (ctx.anim_cd, r)));
         let Ok((cont, rec)) = found else {
-            log::warn!("group {grp} not found ({} at {},{})", p.kind, p.x, p.y);
+            log::warn!("group {grp} not found ({} at {},{})", p.kind, p.left, p.top);
             continue;
         };
         let text = decode_text(payload(cont, &rec)?);
         for mut m in objects::parse_placements(&text) {
-            m.x += p.x;
-            m.y += p.y;
+            m.left += p.left;
+            m.top += p.top;
             // Remember the header: the members of one group are one
             // authored set (the game removes the whole set together).
-            m.from_group = Some((p.x, p.y));
+            m.from_group = Some((p.left, p.top));
             expanded.push((plane, m));
         }
     }
@@ -1163,7 +1167,7 @@ fn bake_objects(
         // ammo slot, not an object at the world origin. The ones a bird's
         // record DID write come through as that animal's own — placed at
         // the animal, with `attached_to` set (`objects::parse_placements`).
-        if p.x == 0 && p.y == 0 && matches!(p.kind.as_str(), "POCISK" | "ZARROW") {
+        if p.left == 0 && p.top == 0 && matches!(p.kind.as_str(), "POCISK" | "ZARROW") {
             continue;
         }
         // Field 1 of a placement names the ANIMACJE leaf table; art and
@@ -1294,8 +1298,8 @@ fn bake_objects(
                     .filter_map(|pt| {
                         let (x, y) = pt.split_once(',')?;
                         Some(PointI32 {
-                            x: p.x + x.trim().parse::<i32>().ok()?,
-                            y: p.y + y.trim().parse::<i32>().ok()?,
+                            left: p.left + x.trim().parse::<i32>().ok()?,
+                            top: p.top + y.trim().parse::<i32>().ok()?,
                         })
                     })
                     .collect()
@@ -1303,7 +1307,7 @@ fn bake_objects(
             .unwrap_or_default();
         out.push(PlacedObject {
             kind: p.kind.clone(),
-            pos: PointI32 { x: p.x, y: p.y },
+            pos: PointI32 { left: p.left, top: p.top },
             raw: p.kind.eq_ignore_ascii_case("PICT"),
             collision,
             anims,
@@ -1314,8 +1318,8 @@ fn bake_objects(
             power,
             sound,
             physics: script.physics,
-            group: p.from_group.map(|(x, y)| PointI32 { x, y }),
-            attached_to: p.attached_to.map(|(x, y)| PointI32 { x, y }),
+            group: p.from_group.map(|(x, y)| PointI32 { left: x, top: y }),
+            attached_to: p.attached_to.map(|(x, y)| PointI32 { left: x, top: y }),
             plane: Some(plane),
             params: p.params,
         });
@@ -1884,12 +1888,12 @@ fn bake_hud(
                 }
             }
             frames.push(SpriteFrame {
-                x: x_off as u32,
-                y: 0,
-                w: r.width as u32,
-                h: r.height as u32,
-                anchor: PointI32 { x: 0, y: 0 },
-                source_anchor: PointI32 { x: 0, y: 0 },
+                left: x_off as u32,
+                top: 0,
+                width: r.width as u32,
+                height: r.height as u32,
+                anchor: PointI32 { left: 0, top: 0 },
+                source_anchor: PointI32 { left: 0, top: 0 },
                 water_line: None,
             });
             x_off += r.width;
@@ -1900,10 +1904,10 @@ fn bake_hud(
         manifest.sheets.push(SpriteSheet {
             name: sheet_name.clone(),
             png: rel,
-            size: SizeU32 { w: canvas_w as u32, h: height as u32 },
+            size: SizeU32 { width: canvas_w as u32, height: height as u32 },
             frames,
         });
-        manifest.hud.push(crate::manifest::HudItem { sheet: sheet_name, x: item.x, y: item.y });
+        manifest.hud.push(crate::manifest::HudItem { sheet: sheet_name, left: item.x, top: item.y });
         baked += 1;
     }
     Ok(baked)
@@ -1989,10 +1993,10 @@ fn bake_sheet(
                 rgba[dst..dst + 4].copy_from_slice(&[p, q, s, 255]);
             }
         }
-        // The source anchor.x (the body origin, used for centring and
-        // mirroring) is kept. The source anchor.y is a body-mid origin
+        // The source anchor.left (the body origin, used for centring and
+        // mirroring) is kept. The source anchor.top is a body-mid origin
         // (a constant ~31 in LEO data) while the art is packed to the
-        // feet, so we normalize anchor.y to the foot line: the last row
+        // feet, so we normalize anchor.top to the foot line: the last row
         // from the bottom that holds opaque pixels, +1 — drawing with
         // the feet at the ground line then places the lion exactly on
         // the terrain.
@@ -2047,12 +2051,12 @@ fn bake_sheet(
         }
         poses.insert(format!("{sheet_name}:{}", placed.len()), pose);
         placed.push(SpriteFrame {
-            x: x_off as u32,
-            y: 0,
-            w: r.width as u32,
-            h: r.height as u32,
-            anchor: PointI32 { x: anchor_x, y: foot_row as i32 + 1 },
-            source_anchor: f.anchor.map_or(PointI32 { x: 0, y: 0 }, |a| PointI32 { x: a[0], y: a[1] }),
+            left: x_off as u32,
+            top: 0,
+            width: r.width as u32,
+            height: r.height as u32,
+            anchor: PointI32 { left: anchor_x, top: foot_row as i32 + 1 },
+            source_anchor: f.anchor.map_or(PointI32 { left: 0, top: 0 }, |a| PointI32 { left: a[0], top: a[1] }),
             water_line,
         });
         x_off += r.width;
@@ -2065,7 +2069,7 @@ fn bake_sheet(
     Ok(SpriteSheet {
         name: sheet_name.to_owned(),
         png: rel,
-        size: SizeU32 { w: canvas_w as u32, h: height as u32 },
+        size: SizeU32 { width: canvas_w as u32, height: height as u32 },
         frames: placed,
     })
 }

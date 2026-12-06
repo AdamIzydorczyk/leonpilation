@@ -179,14 +179,18 @@ impl Default for Gameplay {
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct SizeU32 {
-    pub w: u32,
-    pub h: u32,
+    #[serde(rename = "w")]
+    pub width: u32,
+    #[serde(rename = "h")]
+    pub height: u32,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PointI32 {
-    pub x: i32,
-    pub y: i32,
+    #[serde(rename = "x")]
+    pub left: i32,
+    #[serde(rename = "y")]
+    pub top: i32,
 }
 
 /// Where and how the engine starts the level.
@@ -212,7 +216,8 @@ pub struct LevelInfo {
 pub struct BakedLayer {
     pub name: String,
     /// Relative draw order; higher draws on top. Backdrop is below props.
-    pub z: i32,
+    #[serde(rename = "z")]
+    pub depth: i32,
     /// Path relative to the manifest file.
     pub png: String,
     pub size: SizeU32,
@@ -229,10 +234,14 @@ pub struct BakedLayer {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PropRect {
     /// Rectangle inside the props PNG.
-    pub x: u32,
-    pub y: u32,
-    pub w: u32,
-    pub h: u32,
+    #[serde(rename = "x")]
+    pub left: u32,
+    #[serde(rename = "y")]
+    pub top: u32,
+    #[serde(rename = "w")]
+    pub width: u32,
+    #[serde(rename = "h")]
+    pub height: u32,
     /// World position of the sprite's top-left corner, y down.
     pub pos: PointI32,
 }
@@ -241,7 +250,8 @@ pub struct PropRect {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PropsSheet {
     pub name: String,
-    pub z: i32,
+    #[serde(rename = "z")]
+    pub depth: i32,
     pub png: String,
     pub size: SizeU32,
     pub props: Vec<PropRect>,
@@ -250,10 +260,14 @@ pub struct PropsSheet {
 /// One frame inside a sprite-sheet PNG.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SpriteFrame {
-    pub x: u32,
-    pub y: u32,
-    pub w: u32,
-    pub h: u32,
+    #[serde(rename = "x")]
+    pub left: u32,
+    #[serde(rename = "y")]
+    pub top: u32,
+    #[serde(rename = "w")]
+    pub width: u32,
+    #[serde(rename = "h")]
+    pub height: u32,
     /// Anchor inside the frame: the body's reference point. x is the
     /// source body origin (flipped frames mirror it across the frame
     /// width); y is normalized at cook time to the art's foot line (last
@@ -706,8 +720,10 @@ pub struct ScreenEntry {
     pub kind: String,
     #[serde(default)]
     pub value: Option<String>,
-    pub x: i32,
-    pub y: i32,
+    #[serde(rename = "x")]
+    pub left: i32,
+    #[serde(rename = "y")]
+    pub top: i32,
     #[serde(default)]
     pub file: Option<String>,
     #[serde(default)]
@@ -952,8 +968,10 @@ pub struct PlacedObject {
 pub struct HudItem {
     /// Sheet name in `sheets` (baked from the belt's SEQ art).
     pub sheet: String,
-    pub x: i32,
-    pub y: i32,
+    #[serde(rename = "x")]
+    pub left: i32,
+    #[serde(rename = "y")]
+    pub top: i32,
 }
 
 /// One authored region line from the level's object lists: an
@@ -979,9 +997,12 @@ pub struct Region {
 /// included (his own script answers with `A_ZABLOK(x)=AC_BLOK`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Blockade {
-    pub x: i32,
-    pub y: i32,
-    pub len: i32,
+    #[serde(rename = "x")]
+    pub left: i32,
+    #[serde(rename = "y")]
+    pub top: i32,
+    #[serde(rename = "len")]
+    pub length: i32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1115,8 +1136,8 @@ impl Manifest {
             format_version: FORMAT_VERSION,
             level: LevelInfo {
                 name: level_name.to_owned(),
-                world_size: SizeU32 { w: 0, h: 0 },
-                spawn: PointI32 { x: 0, y: 0 },
+                world_size: SizeU32 { width: 0, height: 0 },
+                spawn: PointI32 { left: 0, top: 0 },
                 death_line: 0,
             },
             layers: Vec::new(),

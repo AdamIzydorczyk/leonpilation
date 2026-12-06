@@ -1788,13 +1788,13 @@ fn frame_box(
     f: &ll_cook::manifest::SpriteFrame,
     mirrored: bool,
 ) -> (f32, f32, f32, f32) {
-    let (x, y) = (pos.x as f32, pos.y as f32);
-    let (ax, ay) = (f.source_anchor.x as f32, f.source_anchor.y as f32);
+    let (x, y) = (pos.left as f32, pos.top as f32);
+    let (ax, ay) = (f.source_anchor.left as f32, f.source_anchor.top as f32);
     // Mirroring follows `Sprite::anchored`: a flipped frame draws at
-    // `pos + anchor - w .. pos + anchor`. Ignoring it leaves a
+    // `pos + anchor - width .. pos + anchor`. Ignoring it leaves a
     // mirrored prop's physics ~one frame-width off its art.
-    let l = if mirrored { x + ax - f.w as f32 } else { x - ax };
-    (l, y - ay, l + f.w as f32, y - ay + f.h as f32)
+    let l = if mirrored { x + ax - f.width as f32 } else { x - ax };
+    (l, y - ay, l + f.width as f32, y - ay + f.height as f32)
 }
 
 /// One-line debug view of every live creature (kind @ x, foot y).
@@ -1887,8 +1887,9 @@ pub(crate) fn object_picture_box(manifest: &Manifest, obj: &PlacedObject) -> Opt
     let anim = obj.anims.first()?;
     let sheet = manifest.sheets.iter().find(|s| s.name == anim.sheet)?;
     let f = sheet.frames.get(anim.frame as usize)?;
-    let (left, top) = (obj.pos.x as f32 - f.source_anchor.x as f32, obj.pos.y as f32 - f.source_anchor.y as f32);
-    Some((left, top, left + f.w as f32, top + f.h as f32))
+    let (left, top) =
+        (obj.pos.left as f32 - f.source_anchor.left as f32, obj.pos.top as f32 - f.source_anchor.top as f32);
+    Some((left, top, left + f.width as f32, top + f.height as f32))
 }
 
 /// One physics tick of the one-shot keys: each is read AND cleared here,
@@ -2165,7 +2166,7 @@ mod tests {
     fn seating_a_stone_puts_its_faces_in_the_lion_s_way() {
         use lion::{BODY_HALF, BODY_TOP};
         let m = zaria();
-        let world_h = m.level.world_size.h as f32;
+        let world_h = m.level.world_size.height as f32;
         let mut terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
         let mut boulders: Vec<Boulder> = m
             .objects
@@ -2276,12 +2277,12 @@ mod tests {
             .flat_map(|poly| poly.windows(2))
             .filter_map(|s| {
                 let (a, b) = (s[0], s[1]);
-                let (lo, hi) = (a.x.min(b.x), a.x.max(b.x));
-                if x < lo as f32 || x > hi as f32 || a.x == b.x {
+                let (lo, hi) = (a.left.min(b.left), a.left.max(b.left));
+                if x < lo as f32 || x > hi as f32 || a.left == b.left {
                     return None;
                 }
-                let t = (x - a.x as f32) / (b.x - a.x) as f32;
-                Some(a.y as f32 + t * (b.y - a.y) as f32)
+                let t = (x - a.left as f32) / (b.left - a.left) as f32;
+                Some(a.top as f32 + t * (b.top - a.top) as f32)
             })
             .collect()
     }
@@ -2289,14 +2290,14 @@ mod tests {
     fn a_mirrored_frame_s_box_sits_on_the_other_side_of_its_position() {
         // The `palma_palm` rest frame: 94x104 anchored at (-6,-12),
         // and the `palml` placement at (965,335) drawn flipped.
-        let pos = ll_cook::manifest::PointI32 { x: 965, y: 335 };
+        let pos = ll_cook::manifest::PointI32 { left: 965, top: 335 };
         let f = ll_cook::manifest::SpriteFrame {
-            x: 0,
-            y: 0,
-            w: 94,
-            h: 104,
-            anchor: ll_cook::manifest::PointI32 { x: 47, y: 52 },
-            source_anchor: ll_cook::manifest::PointI32 { x: -6, y: -12 },
+            left: 0,
+            top: 0,
+            width: 94,
+            height: 104,
+            anchor: ll_cook::manifest::PointI32 { left: 47, top: 52 },
+            source_anchor: ll_cook::manifest::PointI32 { left: -6, top: -12 },
             water_line: None,
         };
         assert_eq!(frame_box(pos, &f, false), (971.0, 347.0, 1065.0, 451.0));
@@ -2333,10 +2334,10 @@ mod tests {
     }
 
     fn palm_at(x: i32, crown: [(i32, i32); 2]) -> ll_cook::manifest::PlacedObject {
-        let pt = |p: (i32, i32)| ll_cook::manifest::PointI32 { x: p.0, y: p.1 };
+        let pt = |p: (i32, i32)| ll_cook::manifest::PointI32 { left: p.0, top: p.1 };
         ll_cook::manifest::PlacedObject {
             kind: "PALMA".into(),
-            pos: ll_cook::manifest::PointI32 { x, y: 0 },
+            pos: ll_cook::manifest::PointI32 { left: x, top: 0 },
             raw: false,
             collision: crown.map(pt).to_vec(),
             anims: Vec::new(),
@@ -2370,7 +2371,7 @@ mod tests {
             let o = m
                 .objects
                 .iter()
-                .find(|o| o.kind == "ANIBACK" && o.pos.x == x)
+                .find(|o| o.kind == "ANIBACK" && o.pos.left == x)
                 .expect("ZARIA.01 places both background animals");
             assert_eq!(rides_a_plane(&m.layers, o), Some(1), "ANI3.DES = cell 0 = the mid plan");
         }
@@ -2611,7 +2612,7 @@ mod tests {
             .and_then(|(i, o)| {
                 let sheet = m.sheets.iter().find(|s| s.name == o.anims[0].sheet)?;
                 let f = sheet.frames.first()?;
-                Supply::from_placed(i, o, (f.w, f.h))
+                Supply::from_placed(i, o, (f.width, f.height))
             })
             .expect("the level places its own supply");
         let falls = level_falls(&m);
