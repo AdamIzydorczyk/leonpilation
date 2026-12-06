@@ -5,28 +5,42 @@
 
 use ll_render::{Camera, Renderer, Sprite, SpriteMode};
 
-const W: u32 = 64;
-const H: u32 = 32;
+const CANVAS_WIDTH: u32 = 64;
+const CANVAS_HEIGHT: u32 = 32;
 
 /// 4x4 checkerboard: top-left and bottom-right quarters opaque, others
 /// transparent, so both blend and layout are observable.
 fn checker() -> Vec<u8> {
-    let mut px = vec![0u8; 4 * 4 * 4];
-    for y in 0..4u32 {
-        for x in 0..4u32 {
-            let opaque = (x + y) % 2 == 0;
-            let i = ((y * 4 + x) as usize) * 4;
+    let mut pixels = vec![0u8; 4 * 4 * 4];
+    for row in 0..4u32 {
+        for col in 0..4u32 {
+            let opaque = (col + row) % 2 == 0;
+            let offset = ((row * 4 + col) as usize) * 4;
             if opaque {
-                px[i..i + 4].copy_from_slice(&[255, 0, 255, 255]);
+                pixels[offset..offset + 4].copy_from_slice(&[255, 0, 255, 255]);
             }
         }
     }
-    px
+    pixels
 }
 
-fn at(px: &[u8], x: u32, y: u32) -> [u8; 4] {
-    let i = ((y * W + x) as usize) * 4;
-    [px[i], px[i + 1], px[i + 2], px[i + 3]]
+fn at(pixels: &[u8], across: u32, line: u32) -> [u8; 4] {
+    let offset = ((line * CANVAS_WIDTH + across) as usize) * 4;
+    [pixels[offset], pixels[offset + 1], pixels[offset + 2], pixels[offset + 3]]
+}
+
+/// A solid `width x height` picture of one colour.
+fn solid_block(colour: [u8; 4], width: u32, height: u32) -> Vec<u8> {
+    let mut pixels = vec![0u8; (width * height * 4) as usize];
+    for chunk in pixels.chunks_mut(4) {
+        chunk.copy_from_slice(&colour);
+    }
+    pixels
+}
+
+/// A 2x2 solid picture — the smallest batchable texture.
+fn solid(colour: [u8; 4]) -> Vec<u8> {
+    solid_block(colour, 2, 2)
 }
 
 #[test]
@@ -36,7 +50,7 @@ fn renders_anchored_and_mirrored_sprites() {
         return;
     };
     let mut renderer = renderer_result;
-    let target = renderer.create_render_target("test", W, H);
+    let target = renderer.create_render_target("test", CANVAS_WIDTH, CANVAS_HEIGHT);
 
     let tex = renderer.upload_rgba("checker", 4, 4, &checker());
     let full = [0u32, 0, 4, 4];
@@ -46,7 +60,7 @@ fn renders_anchored_and_mirrored_sprites() {
     // Anchored at its center, placed at (40, 20), mirrored.
     let mirrored = Sprite::anchored(tex, full, [2, 2], 40.0, 20.0, true);
 
-    let camera = Camera::new(0.0, 0.0, W as f32, H as f32);
+    let camera = Camera::new(0.0, 0.0, CANVAS_WIDTH as f32, CANVAS_HEIGHT as f32);
     renderer.draw(&target, &camera, &[plain, mirrored]);
 
     let rgba = renderer.read_rgba(&target).unwrap();
@@ -70,7 +84,7 @@ fn renders_anchored_and_mirrored_sprites() {
 
     // Camera scroll: moving the camera right by 10 shifts world content
     // left on screen.
-    renderer.draw(&target, &Camera::new(10.0, 0.0, W as f32, H as f32), &[plain]);
+    renderer.draw(&target, &Camera::new(10.0, 0.0, CANVAS_WIDTH as f32, CANVAS_HEIGHT as f32), &[plain]);
     let rgba = renderer.read_rgba(&target).unwrap();
     assert_eq!(at(&rgba, 0, 5), [255, 0, 255, 255], "world (10,5) now at screen (0,5)");
     // Texel 0 spans world [10,12) at 2x → screen [0,2); texel 1 is the
@@ -86,29 +100,22 @@ fn outline_mode_keeps_the_edge_and_drops_the_inside() {
         return;
     };
     let mut renderer = renderer_result;
-    let target = renderer.create_render_target("outline", W, H);
-    let solid = |c: [u8; 4], w: u32, h: u32| {
-        let mut px = vec![0u8; (w * h * 4) as usize];
-        for p in px.chunks_mut(4) {
-            p.copy_from_slice(&c);
-        }
-        px
-    };
+    let target = renderer.create_render_target("outline", CANVAS_WIDTH, CANVAS_HEIGHT);
     // One solid block of art, and inside it an 8x8 square drawn as a
     // frame's source rect: the texel just past its right edge is OPAQUE
     // art of the same sheet, so a naive neighbour probe would see a
     // neighbouring frame and call the edge an interior.
-    let block = renderer.upload_rgba("block", 16, 16, &solid([255, 0, 255, 255], 16, 16));
+    let block = renderer.upload_rgba("block", 16, 16, &solid_block([255, 0, 255, 255], 16, 16));
     let frame = [4u32, 4, 8, 8];
     let at_frame = Sprite { tex: block, src: frame, dst: [0.0, 0.0, 8.0, 8.0], mode: SpriteMode::Normal };
-    renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &[at_frame]);
+    renderer.draw(&target, &Camera::new(0.0, 0.0, CANVAS_WIDTH as f32, CANVAS_HEIGHT as f32), &[at_frame]);
     let rgba = renderer.read_rgba(&target).unwrap();
     // The frame's texels 4..12 land on pixels 0..8.
     assert_eq!(at(&rgba, 0, 0), [255, 0, 255, 255], "normal mode paints the whole frame");
     assert_eq!(at(&rgba, 1, 1), [255, 0, 255, 255], "including its inside");
 
     let outline = Sprite { mode: SpriteMode::Outline, ..at_frame };
-    renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &[outline]);
+    renderer.draw(&target, &Camera::new(0.0, 0.0, CANVAS_WIDTH as f32, CANVAS_HEIGHT as f32), &[outline]);
     let rgba = renderer.read_rgba(&target).unwrap();
     assert_eq!(at(&rgba, 0, 0), [255, 0, 255, 255], "top-left corner of the shape");
     assert_eq!(at(&rgba, 0, 6), [255, 0, 255, 255], "its left edge");
@@ -125,15 +132,15 @@ fn outline_mode_keeps_the_edge_and_drops_the_inside() {
     // A body with transparent space around it: its own outline stands
     // where the body ends, and nothing appears out in the space.
     let mut body = vec![0u8; 8 * 8 * 4];
-    for y in 1..7u32 {
-        for x in 1..7u32 {
-            let i = ((y * 8 + x) as usize) * 4;
-            body[i..i + 4].copy_from_slice(&[0, 255, 0, 255]);
+    for row in 1..7u32 {
+        for col in 1..7u32 {
+            let offset = ((row * 8 + col) as usize) * 4;
+            body[offset..offset + 4].copy_from_slice(&[0, 255, 0, 255]);
         }
     }
     let blob = renderer.upload_rgba("blob", 8, 8, &body);
     let blob = Sprite { tex: blob, src: [0, 0, 8, 8], dst: [32.0, 0.0, 8.0, 8.0], mode: SpriteMode::Outline };
-    renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &[blob]);
+    renderer.draw(&target, &Camera::new(0.0, 0.0, CANVAS_WIDTH as f32, CANVAS_HEIGHT as f32), &[blob]);
     let rgba = renderer.read_rgba(&target).unwrap();
     assert_eq!(at(&rgba, 33, 4), [0, 255, 0, 255], "the body's own edge pixel");
     assert_eq!(at(&rgba, 34, 4), [0, 0, 0, 0], "its inside is not drawn");
@@ -147,14 +154,7 @@ fn batches_multiple_textures_without_artifacts() {
         return;
     };
     let mut renderer = renderer_result;
-    let target = renderer.create_render_target("test2", W, H);
-    let solid = |c: [u8; 4]| {
-        let mut px = vec![0u8; 2 * 2 * 4];
-        for p in px.chunks_mut(4) {
-            p.copy_from_slice(&c);
-        }
-        px
-    };
+    let target = renderer.create_render_target("test2", CANVAS_WIDTH, CANVAS_HEIGHT);
     let red = renderer.upload_rgba("red", 2, 2, &solid([255, 0, 0, 255]));
     let blue = renderer.upload_rgba("blue", 2, 2, &solid([0, 0, 255, 255]));
 
@@ -163,7 +163,7 @@ fn batches_multiple_textures_without_artifacts() {
         Sprite { tex: blue, src: [0, 0, 2, 2], dst: [4.0, 4.0, 16.0, 16.0], mode: SpriteMode::Normal }, // drawn over red
         Sprite { tex: red, src: [0, 0, 2, 2], dst: [48.0, 0.0, 16.0, 16.0], mode: SpriteMode::Normal }, // same tex again
     ];
-    renderer.draw(&target, &Camera::new(0.0, 0.0, W as f32, H as f32), &sprites);
+    renderer.draw(&target, &Camera::new(0.0, 0.0, CANVAS_WIDTH as f32, CANVAS_HEIGHT as f32), &sprites);
     let rgba = renderer.read_rgba(&target).unwrap();
     assert_eq!(at(&rgba, 1, 1), [255, 0, 0, 255], "red under the overlap");
     assert_eq!(at(&rgba, 8, 8), [0, 0, 255, 255], "blue on top (draw order kept)");
