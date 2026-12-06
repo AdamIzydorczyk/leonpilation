@@ -29,7 +29,7 @@ crates/ll_cook/tests/cook_e2e.rs	1203	310	32
 crates/ll_cook/tests/digit_font_census.rs	85	47	6
 crates/ll_cook/tests/fixtures_are_slices.rs	92	42	6
 crates/ll_cook/tests/schema.rs	283	160	6
-crates/ll_cook/tests/screens_e2e.rs	194	70	7
+crates/ll_cook/tests/screens_e2e.rs	196	70	7
 crates/ll_cook/tests/vendored_records.rs	93	34	7
 crates/ll_format/src/blk.rs	139	26	9
 crates/ll_format/src/byte.rs	82	10	2

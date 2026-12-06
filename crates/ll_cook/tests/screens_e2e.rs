@@ -50,46 +50,46 @@ fn the_screens_bundle_carries_what_belongs_to_no_level() {
     assert_eq!(summary.screens, 13, "the six screens the MENU block defines and the seven portraits' screens");
 
     let text = std::fs::read_to_string(bundle.join("manifest.ron")).expect("the manifest is written");
-    let m: ll_cook::manifest::Manifest = ron::from_str(&text).expect("the manifest reads back");
-    assert_eq!(m.level.name, ll_cook::screens::SCREENS, "the bundle names itself, not a level");
-    assert!(m.objects.is_empty() && m.ground.polylines.is_empty(), "no level stands in it");
+    let manifest: ll_cook::manifest::Manifest = ron::from_str(&text).expect("the manifest reads back");
+    assert_eq!(manifest.level.name, ll_cook::screens::SCREENS, "the bundle names itself, not a level");
+    assert!(manifest.objects.is_empty() && manifest.ground.polylines.is_empty(), "no level stands in it");
 
-    let names: std::collections::BTreeSet<&str> = m.sheets.iter().map(|s| s.name.as_str()).collect();
+    let names: std::collections::BTreeSet<&str> = manifest.sheets.iter().map(|sheet| sheet.name.as_str()).collect();
     for asked in [
         "back", "wyjscie", "restgry", "autorzy", "opcje", "level01", "level11", "options", "opcjebk", "mouse", "tomek",
         "doc", "balti",
     ] {
         assert!(names.contains(asked), "the screens carry {asked}");
     }
-    for sheet in &m.sheets {
-        let img = image::open(bundle.join(&sheet.png))
-            .unwrap_or_else(|e| panic!("{}: the sheet the manifest names decodes: {e}", sheet.name));
+    for sheet in &manifest.sheets {
+        let image = image::open(bundle.join(&sheet.png))
+            .unwrap_or_else(|cause| panic!("{}: the sheet the manifest names decodes: {cause}", sheet.name));
         assert_eq!(
-            (img.width(), img.height()),
+            (image.width(), image.height()),
             (sheet.size.width, sheet.size.height),
             "{}: the size the manifest states is the picture's size",
             sheet.name
         );
     }
 
-    let tunes: Vec<&str> = m.tunes.iter().map(|t| t.name.as_str()).collect();
+    let tunes: Vec<&str> = manifest.tunes.iter().map(|tune| tune.name.as_str()).collect();
     assert_eq!(tunes, ["mapka", "looser"], "the two tunes the SOUND archive holds for the screens");
-    for tune in &m.tunes {
+    for tune in &manifest.tunes {
         assert!(bundle.join(&tune.file).is_file(), "{} rides the bundle", tune.file);
     }
 
-    let films: Vec<(&str, &str)> = m.films.iter().map(|f| (f.name.as_str(), f.role.as_str())).collect();
+    let films: Vec<(&str, &str)> = manifest.films.iter().map(|film| (film.name.as_str(), film.role.as_str())).collect();
     assert_eq!(
         films,
         [("logo", FILM_BOOT), ("prawa", FILM_BOOT), ("intro_p", FILM_BOOT), ("autorzy", FILM_CREDITS)],
         "the launch walks its screens in the user's order and the original's, then the credits"
     );
-    for film in &m.films {
+    for film in &manifest.films {
         assert!(bundle.join(&film.file).is_file(), "{} rides the bundle verbatim", film.file);
     }
 
-    assert_eq!(m.authored.len(), 1);
-    let authored = &m.authored[0];
+    assert_eq!(manifest.authored.len(), 1);
+    let authored = &manifest.authored[0];
     assert_eq!(authored.name, "wszystkie-poziomy", "the row no record spells has the repository's own label");
     let bytes = std::fs::read(bundle.join(&authored.file)).expect("the authored label is in the bundle");
     assert_eq!(authored.sha256, ll_cook::sha256::hex(&bytes), "the hash the manifest states is the file's");
@@ -116,9 +116,9 @@ fn cooking_the_screens_twice_writes_the_same_bytes() {
             out,
         })
     };
-    let a = std::env::temp_dir().join("leo-cook-test-screens-a");
-    let b = std::env::temp_dir().join("leo-cook-test-screens-b");
-    for dir in [&a, &b] {
+    let first_dir = std::env::temp_dir().join("leo-cook-test-screens-a");
+    let second_dir = std::env::temp_dir().join("leo-cook-test-screens-b");
+    for dir in [&first_dir, &second_dir] {
         let _ = std::fs::remove_dir_all(dir);
         run(dir).expect("the screens cook runs");
     }
@@ -126,23 +126,23 @@ fn cooking_the_screens_twice_writes_the_same_bytes() {
         let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(dir.join("screens"))
             .expect("the bundle is written")
             .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.is_file())
+            .map(|entry| entry.path())
+            .filter(|path| path.is_file())
             .collect();
         files.sort();
         files
             .iter()
-            .map(|f| {
+            .map(|file| {
                 format!(
                     "{} {}",
-                    ll_cook::sha256::hex(&std::fs::read(f).unwrap()),
-                    f.file_name().unwrap().to_string_lossy()
+                    ll_cook::sha256::hex(&std::fs::read(file).unwrap()),
+                    file.file_name().unwrap().to_string_lossy()
                 )
             })
             .collect::<Vec<_>>()
             .join("\n")
     };
-    assert_eq!(digest(&a), digest(&b), "the same inputs write the same bundle");
+    assert_eq!(digest(&first_dir), digest(&second_dir), "the same inputs write the same bundle");
 }
 
 /// The screens the two blocks DEFINE, not just the pictures they carry:
@@ -168,22 +168,24 @@ fn the_screens_bundle_defines_the_screens_its_records_name() {
     })
     .expect("the screens cook runs");
     let text = std::fs::read_to_string(out.join("screens").join("manifest.ron")).expect("the manifest is written");
-    let m: ll_cook::manifest::Manifest = ron::from_str(&text).expect("the manifest reads back");
+    let manifest: ll_cook::manifest::Manifest = ron::from_str(&text).expect("the manifest reads back");
 
-    let screens: std::collections::BTreeSet<&str> = m.screens.iter().map(|s| s.name.as_str()).collect();
+    let screens: std::collections::BTreeSet<&str> =
+        manifest.screens.iter().map(|screen| screen.name.as_str()).collect();
     for asked in ["glowne", "opcje", "resetpl", "potw", "kontyn", "kalibruj", "cheat00", "cheat06"] {
         assert!(screens.contains(asked), "the screens define {asked}");
     }
-    let map = m.screens.iter().find(|s| s.name == "glowne").expect("the map's own screen definition");
-    let of = |kind: &str| map.entries.iter().filter(|e| e.kind == kind).collect::<Vec<_>>();
+    let map = manifest.screens.iter().find(|screen| screen.name == "glowne").expect("the map's own screen definition");
+    let of = |kind: &str| map.entries.iter().filter(|entry| entry.kind == kind).collect::<Vec<_>>();
     assert_eq!(of("background")[0].value.as_deref(), Some("back.pcx"), "the map stands on its own plate");
     assert_eq!(of("arrow").len(), 11, "one arrow per chapter the records carry");
     assert_eq!(of("arrow")[0].file.as_deref(), Some("level01.seq"), "the first arrow is the first chapter's chain");
     assert_eq!(of("button")[0].file.as_deref(), Some("wyjscie.seq"), "and its corners are the records' words");
-    let form = m.screens.iter().find(|s| s.name == "opcje").expect("the option form's own screen definition");
+    let form =
+        manifest.screens.iter().find(|screen| screen.name == "opcje").expect("the option form's own screen definition");
     let slider = |kind: &str| {
-        let e = form.entries.iter().find(|e| e.kind == kind).unwrap();
-        (e.left, e.top, e.file.clone().unwrap(), e.arg.unwrap())
+        let entry = form.entries.iter().find(|entry| entry.kind == kind).unwrap();
+        (entry.left, entry.top, entry.file.clone().unwrap(), entry.arg.unwrap())
     };
     assert_eq!(
         slider("_music_vol"),
