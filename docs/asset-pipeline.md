@@ -161,6 +161,21 @@ level (same roadmap) and no flow in the engine reaches it, so it is cooked
 and staged — every record the shipped data carries is carried here — and
 stays out of the catalog, which names accepted levels and nothing else.
 
+A level entry IS its slug: `Level(slug: "…")` is the whole line, and
+the path and display name arrive at load from the `assets_cooked/<slug>`
+convention and from the name that bundle's own `manifest.ron` carries
+(`levels.rs`, `Catalog::resolve`) — the same agreement
+`the_shipped_catalog_names_what_exists` already checked, stated once
+instead of hand-typed three ways. A `name:` or `path:` in the file
+parses only as an override for a staged tree that stands off the
+convention; the shipped file carries none. The catalog's schema is
+pinned to this crate and is NOT versioned like a bundle: it carries no
+`format_version` of its own, because nothing outside the crate reads
+it — an engine whose catalog shape changed would refuse its own file
+out loud at `load`, and no stale-bundle door exists to keep shut. What
+keeps an entry honest is the tests above and the level-seam, not a
+version number.
+
 ## Inspect the original data first
 
 Before cooking anything, read what the archives actually hold. These two

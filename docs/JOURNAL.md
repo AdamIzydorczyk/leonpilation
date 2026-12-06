@@ -82,6 +82,64 @@ recipe), and the `refactor[game][world]` split (e9c7804) is the
 shape these answers use — a new family gets a named part, not a
 condition in the old ones.
 
+## 2026-12-06 — both catalog boxes run: the authored files leave the generated tree, and an entry is its slug
+
+The user's chosen next work order (asked as the review round closed):
+the two catalog boxes docs/roadmap/v0.3-0.9.md §Owed work carries —
+whose own trigger the roadmap names: they run before a third
+`config/catalog.ron` entry, which is before any ENA.03 acceptance.
+Both were DECIDED 2026-12-01 and left unrun; nothing here re-decides
+them, so the only open choice was the new home, and it follows the
+invariant AGENTS.md already states — `config/` is the root of the
+engine's authored inputs (`game.ron`, `levels.ron`), so the moved
+files are `config/catalog.ron` and `config/bake_laws.ron`.
+
+**The move (`refactor[repo]`, 1b3da41).** `assets_cooked/levels.ron`
+and `assets_cooked/bake_laws.ron` were hand-authored inside the
+directory AGENTS.md says never to hand-edit — one of them a cook
+INPUT in the cook's OUTPUT tree. git moved them as renames, bytes
+unchanged; what moved with them was `levels.rs`'s `FILE`, the cook's
+`--bake-laws` default, the three test helpers that load the laws,
+the seam's staged-tree layout, and every LIVE sentence naming the
+old paths across AGENTS.md, asset-pipeline, testing-and-harness,
+audio, architecture, provenance and the live roadmap paragraphs.
+Dated records keep their words; dated sentences that stated the old
+location as present fact were rewritten truth-preservingly, never
+papered over with the refs-check marker. A move of data is proved as
+data is proved: goldens and both accept recipes byte-identical
+across it.
+
+**The entry shape (`feat[game][levels]`, b332296).** A level entry
+IS its slug: `Level(slug: "zaria-01")` is the whole line.
+`Catalog::resolve` fills `path` from the `assets_cooked/<slug>`
+convention and takes the display name from that bundle's own
+`manifest.ron` — the name the COOK wrote there from `--level` — and
+a slug whose bundle cannot answer is refused at the boundary naming
+the slug and the file. `name:`/`path:` parse on as overrides for a
+staged tree off the convention; the shipped file writes slugs only.
+The seam's proof got stricter with it: its copied catalog still
+lists the shipped levels, so the staged tree carries those bundles'
+manifests (nothing cooks or loads them — only the load's refusal of
+a silent entry asks them), while RAN.01 remains the one level
+cooked and the one slug added; the game, never hearing of ran-01,
+answers `--level ran-01` with RAN.01 named by its own manifest.
+`feat`, not `refactor`, for the one boundary the rules change
+crosses: a catalog listing a missing bundle now fails at load,
+where it once loaded and failed later as a game bug — said in its
+commit, per the invariant, with the verification recipe (suite,
+clippy, goldens and accept byte-identical, refs-check, ratchet rows
+re-recorded with their honest growth).
+
+The catalog's schema is now stated where it belongs
+(docs/asset-pipeline.md, in §Cook a level just after “A staged
+bundle is not a playable level”):
+pinned to this crate, NOT versioned like a bundle — no
+`format_version` of its own, because nothing outside the crate reads
+it; honesty is kept by the tests, not a version number. With these
+two boxes ✅ met, the road to a third entry — and so to any ENA.03
+acceptance — is clear of owed structure work; what stands before
+acceptance is the feature work the five census answers size.
+
 ## 2026-12-06 — the fight answers per family: step_fight named, bodies verbatim
 
 The user's word on the last standing hotspot (asked after the review

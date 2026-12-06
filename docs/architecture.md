@@ -292,7 +292,10 @@ The seams that matter, as the code states them:
   dispatch stays in `state_key`, with the window (2026-12-03).
 - `levels.rs` is the catalog (which levels exist, which one is the
   default — the file is `config/catalog.ron`, authored beside
-  `config/game.ron`, outside the generated tree it indexes); `assets.rs` loads one bundle into GPU textures behind the
+  `config/game.ron`, outside the generated tree it indexes; an entry
+  IS its slug, and `Catalog::resolve` fills the path from the
+  `assets_cooked/<slug>` convention and the display name from the
+  bundle's own `manifest.ron`); `assets.rs` loads one bundle into GPU textures behind the
   version gate; `level_build.rs` is the one classification pass that turns
   a manifest into owned entities.
 - `rows.rs` is the single home for turning authored row durations into
