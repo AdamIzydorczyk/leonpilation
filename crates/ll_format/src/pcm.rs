@@ -43,10 +43,10 @@ pub struct PcmLayer {
 
 impl PcmLayer {
     pub fn decode(payload: &[u8]) -> Result<Self> {
-        let mut cur = Cursor::new(payload);
-        let height = cur.u16()? as usize;
-        let strips = cur.u16()? as usize;
-        let tile_height = cur.u16()? as usize;
+        let mut cursor = Cursor::new(payload);
+        let height = cursor.u16()? as usize;
+        let strips = cursor.u16()? as usize;
+        let tile_height = cursor.u16()? as usize;
         if height == 0 || strips == 0 || tile_height == 0 {
             return Err(FormatError::Malformed {
                 what: "pcm header",
@@ -59,18 +59,18 @@ impl PcmLayer {
 
         let mut strip_off = Vec::with_capacity(strips);
         for _ in 0..strips {
-            strip_off.push(cur.u32()? as usize);
+            strip_off.push(cursor.u32()? as usize);
         }
         let mut tile_off: Vec<Vec<usize>> = Vec::with_capacity(strips);
         for _ in 0..strips {
             let mut offsets = Vec::with_capacity(groups.saturating_sub(1));
             for _ in 1..groups {
-                offsets.push(cur.u32()? as usize);
+                offsets.push(cursor.u32()? as usize);
             }
             tile_off.push(offsets);
         }
 
-        let data_start = cur.pos();
+        let data_start = cursor.pos();
         let mut indices = vec![0u8; width * height];
         let mut painted = vec![0u8; width * height];
         for strip in 0..strips {
@@ -97,7 +97,7 @@ impl PcmLayer {
     // drift is the level's own data").
     #[allow(clippy::too_many_lines)]
     fn decode_row(
-        cur: &mut Cursor<'_>,
+        cursor: &mut Cursor<'_>,
         indices: &mut [u8],
         painted: &mut [u8],
         canvas_width: usize,
@@ -116,8 +116,8 @@ impl PcmLayer {
             }};
         }
         loop {
-            let at = cur.pos();
-            let raw_opcode = cur.u8()?;
+            let at = cursor.pos();
+            let raw_opcode = cursor.u8()?;
             // Opcodes 0x11..0x1f are the ordinary codes with the row-end
             // bit set; the row must land on exactly 20 dwords at that opcode.
             let end = raw_opcode >= 0x11;
@@ -132,11 +132,11 @@ impl PcmLayer {
             let fail_at = |reason: String| -> FormatError { FormatError::Malformed { what: "pcm row", at, reason } };
             match opcode {
                 0 => {
-                    let skip = cur.u8()? as usize;
+                    let skip = cursor.u8()? as usize;
                     covered += skip;
                 }
                 1 => {
-                    let value = cur.u8()?;
+                    let value = cursor.u8()?;
                     paint!(3, value);
                     covered += 1;
                 }
@@ -146,21 +146,21 @@ impl PcmLayer {
                         4 => 1,
                         _ => 0,
                     };
-                    let value = cur.u8()?;
+                    let value = cursor.u8()?;
                     paint!(pixel, value);
                     covered += 1;
                 }
                 // Multi-pixel opcodes: bit 0..3 of `opcode` select p3,p2,p1,p0;
                 // which payload byte feeds each pixel is an explicit table.
                 0x3 => {
-                    let payload = cur.bytes(3)?;
+                    let payload = cursor.bytes(3)?;
                     let (second, third) = (payload[1], payload[2]);
                     paint!(2, second);
                     paint!(3, third);
                     covered += 1;
                 }
                 0x5 | 0x6 | 0x7 | 0x9 | 0xa | 0xb | 0xc | 0xd | 0xe => {
-                    let payload = cur.bytes(3)?;
+                    let payload = cursor.bytes(3)?;
                     let (first, second, third) = (payload[0], payload[1], payload[2]);
                     let pixel_table: &[(usize, u8)] = match opcode {
                         0x5 => &[(1, first), (3, third)],
@@ -180,10 +180,10 @@ impl PcmLayer {
                     covered += 1;
                 }
                 0xf => {
-                    let runs = cur.u8()? as usize;
+                    let runs = cursor.u8()? as usize;
                     for _ in 0..runs {
                         for pixel in 0..4 {
-                            let value = cur.u8()?;
+                            let value = cursor.u8()?;
                             let across = strip_left + covered * 4 + pixel;
                             if across < canvas_width {
                                 indices[row_index * canvas_width + across] = value;
@@ -194,9 +194,9 @@ impl PcmLayer {
                     }
                 }
                 0x10 => {
-                    let runs = cur.u8()? as usize;
-                    let first = cur.u8()?;
-                    let second = cur.u8()?;
+                    let runs = cursor.u8()? as usize;
+                    let first = cursor.u8()?;
+                    let second = cursor.u8()?;
                     for _ in 0..runs {
                         paint!(0, first);
                         paint!(1, second);

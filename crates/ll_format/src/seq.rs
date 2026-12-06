@@ -89,28 +89,28 @@ pub struct SeqBlob<'a> {
 
 impl<'a> SeqBlob<'a> {
     pub fn parse(blob: &'a [u8]) -> Result<Self> {
-        let mut cur = Cursor::new(blob);
-        let count = cur.u16()?;
+        let mut cursor = Cursor::new(blob);
+        let count = cursor.u16()?;
         let mut frames = Vec::with_capacity(count as usize);
         for index in 0..count {
-            let at = cur.pos();
-            let frame = Self::parse_element(&mut cur).map_err(|cause| annotate(cause, at, index as u32))?;
+            let at = cursor.pos();
+            let frame = Self::parse_element(&mut cursor).map_err(|cause| annotate(cause, at, index as u32))?;
             frames.push(frame);
         }
-        cur.expect_end().map_err(|cause| annotate(cause, cur.pos(), count as u32))?;
+        cursor.expect_end().map_err(|cause| annotate(cause, cursor.pos(), count as u32))?;
         Ok(Self { blob, frames })
     }
 
-    fn parse_element(cur: &mut Cursor<'a>) -> Result<SeqFrame> {
-        let flags = ElementFlags(cur.u16()?);
-        let chunk_count = cur.i16()?;
-        let tail_width = cur.i16()?;
-        let shape_rows = cur.i16()?;
-        let anchor_pos = [cur.i16()?, cur.i16()?];
-        let anchor2_pos = [cur.i16()?, cur.i16()?];
+    fn parse_element(cursor: &mut Cursor<'a>) -> Result<SeqFrame> {
+        let flags = ElementFlags(cursor.u16()?);
+        let chunk_count = cursor.i16()?;
+        let tail_width = cursor.i16()?;
+        let shape_rows = cursor.i16()?;
+        let anchor_pos = [cursor.i16()?, cursor.i16()?];
+        let anchor2_pos = [cursor.i16()?, cursor.i16()?];
         if flags.contains(ElementFlags::HAS_EXTRA) {
             for _ in 0..2 {
-                cur.u16()?;
+                cursor.u16()?;
             }
         }
 
@@ -121,17 +121,17 @@ impl<'a> SeqBlob<'a> {
         // art elements that also carry a collision shape.
         if flags.0 & (ElementFlags::HAS_PATCH | ElementFlags::HAS_SHAPE) != 0 && shape_rows > 0 {
             let row_count = shape_rows as usize;
-            left_margins = Some(cur.bytes(row_count)?.to_vec());
-            right_margins = Some(cur.bytes(row_count)?.to_vec());
+            left_margins = Some(cursor.bytes(row_count)?.to_vec());
+            right_margins = Some(cursor.bytes(row_count)?.to_vec());
         }
 
         let mut chunks = Vec::new();
         let carries_art = !(flags.contains(ElementFlags::HAS_SHAPE) && !flags.contains(ElementFlags::HAS_PATCH));
         if carries_art && chunk_count >= 0 {
             for _ in 0..=chunk_count {
-                let len = cur.u16()? as usize;
-                let off = cur.pos() as u32;
-                cur.bytes(len)?;
+                let len = cursor.u16()? as usize;
+                let off = cursor.pos() as u32;
+                cursor.bytes(len)?;
                 chunks.push((off, len as u32));
             }
         }
@@ -283,16 +283,16 @@ pub fn decode_rows(chunk: &[u8], codec: RowCodec) -> Result<Vec<DecodedRow>> {
 }
 
 fn decode_dc80(chunk: &[u8]) -> Result<Vec<DecodedRow>> {
-    let mut cur = Cursor::new(chunk);
+    let mut cursor = Cursor::new(chunk);
     let mut rows = Vec::new();
-    while !cur.is_empty() {
-        let at = cur.pos();
-        let header = cur.u8()?;
+    while !cursor.is_empty() {
+        let at = cursor.pos();
+        let header = cursor.u8()?;
         if header & 0x80 == 0 {
             return Err(FormatError::Malformed { what: "seq row header", at, reason: "missing high bit".into() });
         }
         let len = (header & 0x7F) as usize;
-        let content = cur.bytes(len).map_err(|cause| at_err(cause, at))?;
+        let content = cursor.bytes(len).map_err(|cause| at_err(cause, at))?;
         let mut row = DecodedRow { gap: None, ops: Vec::new() };
         if len > 0 {
             let mut rest = &content[1..];
@@ -381,16 +381,16 @@ fn decode_dc80(chunk: &[u8]) -> Result<Vec<DecodedRow>> {
 }
 
 fn decode_d9b8(chunk: &[u8]) -> Result<Vec<DecodedRow>> {
-    let mut cur = Cursor::new(chunk);
+    let mut cursor = Cursor::new(chunk);
     let mut rows = Vec::new();
-    while !cur.is_empty() {
-        let at = cur.pos();
-        let header = cur.u8()?;
+    while !cursor.is_empty() {
+        let at = cursor.pos();
+        let header = cursor.u8()?;
         if header & 0x80 == 0 {
             return Err(FormatError::Malformed { what: "seq row header", at, reason: "missing high bit".into() });
         }
         let len = (header & 0x7F) as usize;
-        let content = cur.bytes(len).map_err(|cause| at_err(cause, at))?;
+        let content = cursor.bytes(len).map_err(|cause| at_err(cause, at))?;
         let mut row = DecodedRow { gap: None, ops: Vec::new() };
         if len > 0 {
             let mut rest = &content[1..];

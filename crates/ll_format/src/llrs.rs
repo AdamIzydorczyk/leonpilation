@@ -39,13 +39,13 @@ pub struct Slot {
 }
 
 impl Slot {
-    fn parse(cur: &mut Cursor<'_>) -> Result<Slot> {
-        let key_bytes = cur.bytes(KEY_LEN)?;
+    fn parse(cursor: &mut Cursor<'_>) -> Result<Slot> {
+        let key_bytes = cursor.bytes(KEY_LEN)?;
         let mut key = [0u8; KEY_LEN];
         key.copy_from_slice(key_bytes);
-        let id = cur.u32()?;
-        let data_off = cur.u32()?;
-        let size = cur.u32()?;
+        let id = cursor.u32()?;
+        let data_off = cursor.u32()?;
+        let size = cursor.u32()?;
         Ok(Slot { key, name: printable_key(&key), id, data_off, size })
     }
 }
@@ -74,25 +74,25 @@ pub struct Container<'a> {
 
 impl<'a> Container<'a> {
     pub fn parse(bytes: &'a [u8]) -> Result<Self> {
-        let mut cur = Cursor::new(bytes);
-        let magic: [u8; 4] = cur.bytes(4)?.try_into().unwrap();
+        let mut cursor = Cursor::new(bytes);
+        let magic: [u8; 4] = cursor.bytes(4)?.try_into().unwrap();
         if magic != *b"llrs" {
             return Err(FormatError::BadMagic(magic));
         }
-        let version = cur.u32()?;
+        let version = cursor.u32()?;
         if version != 1 {
             return Err(FormatError::UnsupportedVersion(version));
         }
-        let capacity = cur.u32()?;
-        let _zero = cur.u32()?;
-        let actual = cur.u32()?;
+        let capacity = cursor.u32()?;
+        let _zero = cursor.u32()?;
+        let actual = cursor.u32()?;
         let data_start = HEADER_SIZE + SLOT_SIZE * capacity as usize;
         if data_start > bytes.len() {
             return Err(FormatError::OutOfRange { what: "data_start", at: 8, value: data_start as i64 });
         }
         let mut slots = Vec::new();
         for _ in 0..capacity {
-            let slot = Slot::parse(&mut cur)?;
+            let slot = Slot::parse(&mut cursor)?;
             if slot.id != 0 && slot.size != 0 {
                 let end = slot.data_off as usize + slot.size as usize;
                 if slot.data_off as usize >= data_start && end <= bytes.len() {
@@ -142,11 +142,11 @@ impl<'a> Container<'a> {
     /// callers should skip holes.
     pub fn block(&self, slot: &Slot) -> Result<Vec<Slot>> {
         let payload = self.payload(slot)?;
-        let mut cur = Cursor::new(payload);
-        let used = cur.u32()?;
+        let mut cursor = Cursor::new(payload);
+        let used = cursor.u32()?;
         let mut records = Vec::new();
-        while cur.remaining() >= SLOT_SIZE {
-            let record = Slot::parse(&mut cur)?;
+        while cursor.remaining() >= SLOT_SIZE {
+            let record = Slot::parse(&mut cursor)?;
             if record.id != 0 {
                 // Offsets are absolute in the container.
                 let end = record.data_off as usize + record.size as usize;

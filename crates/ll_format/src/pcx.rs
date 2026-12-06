@@ -28,8 +28,8 @@ impl PcxImage {
         if payload.len() < HEADER_LEN + PALETTE_LEN {
             return Err(FormatError::Truncated { want: HEADER_LEN + PALETTE_LEN, at: 0, have: payload.len() });
         }
-        let mut cur = Cursor::at(payload, 0);
-        let manufacturer = cur.u8()?;
+        let mut cursor = Cursor::at(payload, 0);
+        let manufacturer = cursor.u8()?;
         if manufacturer != 0x0A {
             return Err(FormatError::Malformed {
                 what: "pcx header",
@@ -37,9 +37,9 @@ impl PcxImage {
                 reason: format!("manufacturer byte {manufacturer:02x}, expected 0x0a"),
             });
         }
-        let _version = cur.u8()?;
-        let _encoding = cur.u8()?;
-        let bpp = cur.u8()?;
+        let _version = cursor.u8()?;
+        let _encoding = cursor.u8()?;
+        let bpp = cursor.u8()?;
         if bpp != 8 {
             return Err(FormatError::Malformed {
                 what: "pcx header",
@@ -47,17 +47,17 @@ impl PcxImage {
                 reason: format!("bits-per-pixel {bpp}, expected 8"),
             });
         }
-        let _x_min = cur.u16()?;
-        let _y_min = cur.u16()?;
-        let x_max = cur.u16()? as usize;
-        let y_max = cur.u16()? as usize;
+        let _x_min = cursor.u16()?;
+        let _y_min = cursor.u16()?;
+        let x_max = cursor.u16()? as usize;
+        let y_max = cursor.u16()? as usize;
         let width = x_max + 1;
         let height = y_max + 1;
         // @12..16 aspect, @16..64 colormap, @64 palette info,
         // @65 planes, @66..68 bytes-per-line (stride).
-        cur.bytes(53)?;
-        let planes = cur.u8()?;
-        let stride = cur.u16()? as usize;
+        cursor.bytes(53)?;
+        let planes = cursor.u8()?;
+        let stride = cursor.u16()? as usize;
         if planes != 1 {
             return Err(FormatError::Malformed {
                 what: "pcx header",
@@ -76,23 +76,23 @@ impl PcxImage {
 
         let rle_end = payload.len() - PALETTE_LEN;
         let mut indices = vec![0u8; width * height];
-        let mut cur = Cursor::at(payload, HEADER_LEN);
+        let mut cursor = Cursor::at(payload, HEADER_LEN);
         let mut column = 0usize;
         let mut row = 0usize;
         // Decode until the rows are full; junk after the stream is ignored.
-        while row < height && cur.pos() < rle_end {
-            let encoded = match cur.u8() {
+        while row < height && cursor.pos() < rle_end {
+            let encoded = match cursor.u8() {
                 Ok(byte) => byte,
                 Err(_) => break, // ran into the palette region without more data
             };
-            if cur.pos() > rle_end {
+            if cursor.pos() > rle_end {
                 break;
             }
             let (count, single) =
                 if encoded & 0xC0 == 0xC0 { (encoded as usize & 0x3F, None) } else { (1, Some(encoded)) };
             let shade = match single {
                 Some(one) => one,
-                None => cur.u8()?,
+                None => cursor.u8()?,
             };
             for _ in 0..count {
                 if column < width {
