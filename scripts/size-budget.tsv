@@ -52,7 +52,7 @@ crates/ll_format/tests/is.rs	95	12	2
 crates/ll_format/tests/zaria.rs	515	42	8
 crates/ll_game/src/answers.rs	795	61	18
 crates/ll_game/src/assets.rs	253	20	6
-crates/ll_game/src/combat.rs	1719	65	17
+crates/ll_game/src/combat.rs	1781	68	17
 crates/ll_game/src/config.rs	733	29	7
 crates/ll_game/src/creatures.rs	1876	98	16
 crates/ll_game/src/creatures/tests.rs	2530	97	16

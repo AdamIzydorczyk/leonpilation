@@ -107,7 +107,7 @@ impl FightKit {
     /// engine would rather do nothing than borrow the other weapon's
     /// art and call it the packa.
     pub(crate) fn spec(&self, held: ItemKind, variant: FightVariant) -> Option<&FightSpec> {
-        self.hands.iter().find(|(k, _)| *k == held).and_then(|(_, specs)| specs[variant.index()].as_ref())
+        self.hands.iter().find(|(kind, _)| *kind == held).and_then(|(_, specs)| specs[variant.index()].as_ref())
     }
 }
 
@@ -271,11 +271,13 @@ pub(crate) fn cycle_replay(tl: &StateTimeline) -> Option<Blow> {
 /// puts itself away (`own_hide`). A state naming none — the crouch poses,
 /// which stand back up through their own `A_DRAP(1)=K_GEN1` — ends at its
 /// last row.
-pub(crate) fn hands_off(tl: &StateTimeline) -> Option<&str> {
-    tl.transitions
+pub(crate) fn hands_off(timeline: &StateTimeline) -> Option<&str> {
+    timeline
+        .transitions
         .iter()
         .find(|(target, _, cond)| {
-            target.as_str() != tl.state.as_str() && cond.split(',').any(|c| c.trim() == "AC_BREAK_NEXT")
+            target.as_str() != timeline.state.as_str()
+                && cond.split(',').any(|condition| condition.trim() == "AC_BREAK_NEXT")
         })
         .map(|(target, _, _)| target.as_str())
 }
@@ -288,14 +290,14 @@ pub(crate) fn hands_off(tl: &StateTimeline) -> Option<&str> {
 /// the packa coming off his paw. `[A_FIGHT]` has no such art — the one row
 /// past its loop shows the frame it is already on — which is exactly why
 /// that record names a sheathe state of its own instead.
-pub(crate) fn own_hide(tl: &StateTimeline) -> Option<StateTimeline> {
-    let fork = tl.loops.iter().map(|(row, _)| *row).max()?;
-    let tail = tl.timeline.get(fork + 1..)?.to_vec();
-    let standing = tl.timeline.get(fork)?.0;
+pub(crate) fn own_hide(timeline: &StateTimeline) -> Option<StateTimeline> {
+    let fork = timeline.loops.iter().map(|(row, _)| *row).max()?;
+    let tail = timeline.timeline.get(fork + 1..)?.to_vec();
+    let standing = timeline.timeline.get(fork)?.0;
     if tail.is_empty() || tail.iter().all(|(frame, _)| *frame == standing) {
         return None; // no picture of its own: this state hides nothing
     }
-    let mut hidden = tl.clone();
+    let mut hidden = timeline.clone();
     hidden.timeline = tail;
     hidden.atc.clear();
     hidden.loops.clear();
@@ -329,8 +331,8 @@ pub(crate) fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
         (ItemKind::Machete, ["A_FIGHT", "A_FIGHT_DOWN", "A_FIGHT_UP"]),
         (ItemKind::Packa, ["A_FG_PACKA", "A_FG_PACKA_DN", "A_FG_PACKA_UP"]),
     ] {
-        let specs: [Option<FightSpec>; 3] = std::array::from_fn(|i| {
-            let tl = find_timeline(anims, states[i], "")?.clone();
+        let specs: [Option<FightSpec>; 3] = std::array::from_fn(|variant_index| {
+            let tl = find_timeline(anims, states[variant_index], "")?.clone();
             let blows = attack_blows(&tl);
             if blows.is_empty() {
                 return None;
@@ -363,7 +365,7 @@ pub(crate) fn load_fight(anims: &[StateTimeline]) -> Option<FightKit> {
             // answers one press per blow. ENGINE LAW, named as one.
             let chain_on_hold = chain_on_press && matches!(kind, ItemKind::Packa);
             Some(FightSpec {
-                variant: [FightVariant::Ground, FightVariant::Down, FightVariant::Up][i],
+                variant: [FightVariant::Ground, FightVariant::Down, FightVariant::Up][variant_index],
                 blows,
                 end_timeline,
                 end_ticks,
@@ -409,7 +411,7 @@ pub(crate) fn start_fight(
     } else {
         FightVariant::Ground
     };
-    let Some(spec) = kit.as_ref().and_then(|k| k.spec(held, variant)).cloned() else {
+    let Some(spec) = kit.as_ref().and_then(|kit| kit.spec(held, variant)).cloned() else {
         return false;
     };
     if !lion.start_fight(&spec) {
@@ -522,24 +524,24 @@ fn answer_the_lions_blow(lion: &mut Lion, state: &mut FightState<'_>) {
         && let Some(body) = lion_body(level, lion, held)
     {
         let strike = lion_strike_box(body, lion.facing);
-        for c in creatures.iter_mut() {
-            if c.phase() == Phase::Dying || !boxes_hit(strike, c.body_box()) {
+        for creature in creatures.iter_mut() {
+            if creature.phase() == Phase::Dying || !boxes_hit(strike, creature.body_box()) {
                 continue;
             }
-            let before = c.hp();
-            if !c.hit_by_lion(lion.fight_id(), LION_CONTACT_DAMAGE, LionBlow::Blade) {
+            let before = creature.hp();
+            if !creature.hit_by_lion(lion.fight_id(), LION_CONTACT_DAMAGE, LionBlow::Blade) {
                 continue; // this swing already spent its hit on this body
             }
             log::info!(
                 "the lion's blow lands on the {} at ({:.0},{:.0}): life {} -> {}{}",
-                kind_of(objects, c.src_index),
-                c.centre,
-                c.foot_line,
+                kind_of(objects, creature.src_index),
+                creature.centre,
+                creature.foot_line,
                 before,
-                c.hp(),
-                if c.phase() == Phase::Dying { ", it dies" } else { "" }
+                creature.hp(),
+                if creature.phase() == Phase::Dying { ", it dies" } else { "" }
             );
-            if c.phase() == Phase::Dying {
+            if creature.phase() == Phase::Dying {
                 // What the animal's own record carried comes down with
                 // the animal. The level writes the rhino's picture inside
                 // the rhino — `NOSOROG,…` then its properties then
@@ -548,7 +550,7 @@ fn answer_the_lions_blow(lion: &mut Lion, state: &mut FightState<'_>) {
                 // fell: its place, the level its feet stood on, and its
                 // facing, because that is the frame of art the picture
                 // takes the place of (`fallen_picture_place`).
-                animal_left_behind(&level.manifest, objects, c, left_behind);
+                animal_left_behind(&level.manifest, objects, creature, left_behind);
                 // What its death sounds like, if the level said, is asked
                 // by the dying state itself (`Creature::just_asked`).
             }
@@ -566,28 +568,28 @@ fn answer_the_lions_blow(lion: &mut Lion, state: &mut FightState<'_>) {
     if powers.active(Effect::Invincibility)
         && let Some(body) = lion_body(level, lion, held)
     {
-        for c in creatures.iter_mut() {
+        for creature in creatures.iter_mut() {
             // The meet is the one the animal itself uses against him: its
             // own reach box against his body (`Creature::attack_box`). A
             // body that is solid against his is pushed out of his, so
             // their bodies never overlap, and this is the only reach the
             // level's own geometry has for a touch — which is also why a
             // rhino can bite him and his armor can answer it.
-            if c.phase() != Phase::Alive || !boxes_hit(c.attack_box(), body) {
+            if creature.phase() != Phase::Alive || !boxes_hit(creature.attack_box(), body) {
                 continue;
             }
-            let life = c.hp().max(0.0);
-            if !c.hit_by_lion(ARMOR_TOUCH, life, LionBlow::Blade) {
+            let life = creature.hp().max(0.0);
+            if !creature.hit_by_lion(ARMOR_TOUCH, life, LionBlow::Blade) {
                 continue;
             }
             log::info!(
                 "the lion's armor ends the {} at ({:.0},{:.0}): it reached him",
-                kind_of(objects, c.src_index),
-                c.centre,
-                c.foot_line
+                kind_of(objects, creature.src_index),
+                creature.centre,
+                creature.foot_line
             );
-            if c.phase() == Phase::Dying {
-                animal_left_behind(&level.manifest, objects, c, left_behind);
+            if creature.phase() == Phase::Dying {
+                animal_left_behind(&level.manifest, objects, creature, left_behind);
             }
         }
     }
@@ -615,8 +617,8 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
     // never reach them. An animal the level said nothing about is silent
     // (its vultures have no death row: `no sepde` is the record, not an
     // oversight here).
-    for c in creatures.iter_mut() {
-        if let Some(row) = c.just_asked() {
+    for creature in creatures.iter_mut() {
+        if let Some(row) = creature.just_asked() {
             sound.play_index(row);
         }
         // THE SAME ROWS ALSO SPEAK TO THE GAME. A `GEN <word>` written on
@@ -633,8 +635,8 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
         // `AC_XCHG_LEVEL` on its LAST, the level's word that this death
         // ends the level. A word no part of this engine answers is said
         // out loud rather than kept: a clean run has no such line.
-        for word in c.just_asked_words() {
-            let animal = kind_of(objects, c.src_index);
+        for word in creature.just_asked_words() {
+            let animal = kind_of(objects, creature.src_index);
             match word.as_str() {
                 "AC_SHOW_CROWN" => {
                     *crown_parts += 1;
@@ -660,7 +662,7 @@ fn answer_the_animals_rows(state: &mut FightState<'_>) {
 /// /// out, and the bodies in his way.
 fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
     let level = state.level;
-    let hit_len = state.fight.map_or(1, |f| f.hit_len);
+    let hit_len = state.fight.map_or(1, |fight| fight.hit_len);
     let creatures = &mut *state.creatures;
     let powers = &mut *state.powers;
     let lives = &mut *state.lives;
@@ -684,18 +686,18 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
     // animal is in is its own (`Creature::may_bite_now`, 2026-12-05 —
     // the half of the crocodile's fight that lets it answer).
     if let Some(lion_box) = lion_body(level, lion, held) {
-        for c in creatures.iter_mut() {
-            if !c.may_bite_now() {
+        for creature in creatures.iter_mut() {
+            if !creature.may_bite_now() {
                 continue;
             }
-            let (from_rows, from_body) = (c.striking(), c.bites_on_contact());
+            let (from_rows, from_body) = (creature.striking(), creature.bites_on_contact());
             if !from_rows && !from_body {
                 continue;
             }
             // The attack box is the reach when the rows are what put the
             // blow out; with no rows, the reach is the body he walked
             // into.
-            let reach = if from_rows { c.attack_box() } else { c.body_box() };
+            let reach = if from_rows { creature.attack_box() } else { creature.body_box() };
             if !boxes_hit(reach, lion_box) {
                 // For a touch-biter the touching IS the attack: the
                 // blow is armed again when the touch ends, so one
@@ -704,7 +706,7 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
                 // attack, never mid-window (`Creature::open_touch_
                 // window`).
                 if from_body {
-                    c.open_touch_window();
+                    creature.open_touch_window();
                 }
                 continue;
             }
@@ -714,10 +716,10 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
             // a single strike window, and where the window outlasts
             // his reaction the same attack hit him twice: "spiders
             // and sep can do double hit" (the user, 2026-11-30).
-            if c.lion_bitten() {
+            if creature.lion_bitten() {
                 continue;
             }
-            let dmg = c.attack_damage();
+            let dmg = creature.attack_damage();
             if !powers.takes_damage() {
                 // Invisibility ("Enemies don't damage us with their
                 // attacks or on contact") and the armor both answer here:
@@ -726,13 +728,13 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
                 // and no effect keeps those off him.
                 log::debug!(
                     "the {} bites at the lion at ({:.0},{:.0}) and takes nothing",
-                    kind_of(objects, c.src_index),
-                    c.centre,
-                    c.foot_line
+                    kind_of(objects, creature.src_index),
+                    creature.centre,
+                    creature.foot_line
                 );
                 continue;
             }
-            let landed = answer_blow(c, lion, dmg, hit_len);
+            let landed = answer_blow(creature, lion, dmg, hit_len);
             if landed {
                 // Row 12 of the level's list is `au.wav` — the lion's own
                 // cry, and the only row in it that is a cry. It answers
@@ -740,17 +742,17 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
                 sound.play("au.wav");
                 log::info!(
                     "the {} hits the lion for {dmg:.0} at ({:.0},{:.0}): energy {:.0}",
-                    kind_of(objects, c.src_index),
-                    c.centre,
-                    c.foot_line,
+                    kind_of(objects, creature.src_index),
+                    creature.centre,
+                    creature.foot_line,
                     lion.energy(),
                 );
             } else {
                 log::debug!(
                     "the {} bites at the lion at ({:.0},{:.0}) and his grace takes the blow",
-                    kind_of(objects, c.src_index),
-                    c.centre,
-                    c.foot_line
+                    kind_of(objects, creature.src_index),
+                    creature.centre,
+                    creature.foot_line
                 );
             }
         }
@@ -766,14 +768,14 @@ fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
         // Bodies in the lion's way: what a meeting does is said in
         // `push_lion_off_bodies`, and his box is the one the bites
         // above already needed.
-        push_lion_off_bodies(lion, creatures, objects, &|l| lion_body(level, l, held));
+        push_lion_off_bodies(lion, creatures, objects, &|lion| lion_body(level, lion, held));
     }
 }
 
 /// /// The balloons: his box against the picture the placement draws, the
 /// /// heal, the pop and its state.
 fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
-    let t = state.props;
+    let props = state.props;
     let level = state.level;
     let balloons = &mut *state.balloons;
     let hidden = &mut *state.hidden;
@@ -797,13 +799,13 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
     // the platform beside it, and no walk, jump or drop from that
     // platform ever put that one point inside the lion. The level
     // placed a balloon that could not be reached.
-    for b in balloons {
-        if let Some(left) = &mut b.popped {
+    for balloon in balloons {
+        if let Some(left) = &mut balloon.popped {
             *left = (*left - PHYS_DT).max(0.0);
-            if *left <= 0.0 && !hidden.contains(&b.src_index) {
+            if *left <= 0.0 && !hidden.contains(&balloon.src_index) {
                 // The pop has played out: the placement is gone, the
                 // way a picked-up fruit's is.
-                hidden.push(b.src_index);
+                hidden.push(balloon.src_index);
             }
             continue;
         }
@@ -813,16 +815,16 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
             continue;
         }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
-        let Some(picture) = object_picture_box(&level.manifest, &objects[b.src_index]) else {
+        let Some(picture) = object_picture_box(&level.manifest, &objects[balloon.src_index]) else {
             continue;
         };
         if !boxes_hit(picture, lion_box) {
             continue;
         }
-        if !lion.heal(t.balloon_energy) {
+        if !lion.heal(props.balloon_energy) {
             continue;
         }
-        b.popped = Some(balloon_pop_seconds(objects, b.src_index, t.fallback_state_seconds));
+        balloon.popped = Some(balloon_pop_seconds(objects, balloon.src_index, props.fallback_state_seconds));
         // Row 14 is `balon.wav`. The class here is `BAL` and its art is
         // `balonik.ani` — `balonik`, "little balloon" — and the row is the
         // level's own word for the same thing: this is the one act a balloon
@@ -830,19 +832,19 @@ fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
         sound.play("balon.wav");
         // The pop is the level's own state: its `A_DEAD` (`bal_dym`),
         // played once and held while its rows run out.
-        let tl = object_state_timeline(&objects[b.src_index], "A_DEAD");
-        if let (Some(tl), Some(Some(a))) = (tl.as_ref(), object_anims.get_mut(b.src_index)) {
-            a.set_timeline(tl, Tempo::LegacyHold);
-            a.restart();
+        let tl = object_state_timeline(&objects[balloon.src_index], "A_DEAD");
+        if let (Some(tl), Some(Some(anim))) = (tl.as_ref(), object_anims.get_mut(balloon.src_index)) {
+            anim.set_timeline(tl, Tempo::LegacyHold);
+            anim.restart();
         }
-        log::info!("the balloon at ({:.0},{:.0}) pops: energy {:.0}", b.centre, b.foot_line, lion.energy());
+        log::info!("the balloon at ({:.0},{:.0}) pops: energy {:.0}", balloon.centre, balloon.foot_line, lion.energy());
     }
 }
 
 /// /// The question-mark boxes: their charges, the authored pop, and the
 /// /// effect drawn from what this level can honour.
 fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
-    let t = state.props;
+    let props = state.props;
     let level = state.level;
     let surprises = &mut *state.surprises;
     let hidden = &mut *state.hidden;
@@ -862,55 +864,68 @@ fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
     // spends itself anyway and says so. The meet is the one every other
     // pickup on this verb uses: his box against the box of the picture
     // the level placed (see the balloons above).
-    for s in surprises {
-        if s.tick(PHYS_DT) && !hidden.contains(&s.src_index) {
+    for surprise in surprises {
+        if surprise.tick(PHYS_DT) && !hidden.contains(&surprise.src_index) {
             // The last pick's pop has played out: the original wrote
             // `-1` into the box's own energy when it spent that charge,
             // and an object with no energy is gone.
-            log::info!("the question-mark box at ({:.0},{:.0}) is out of picks and goes", s.centre, s.foot_line);
-            hidden.push(s.src_index);
+            log::info!(
+                "the question-mark box at ({:.0},{:.0}) is out of picks and goes",
+                surprise.centre,
+                surprise.foot_line
+            );
+            hidden.push(surprise.src_index);
         }
-        if s.popping() {
+        if surprise.popping() {
             continue;
         }
-        if s.charges == 0 {
+        if surprise.charges == 0 {
             continue; // `0x3e6b6`: an empty box does nothing
         }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
-        let Some(picture) = object_picture_box(&level.manifest, &objects[s.src_index]) else {
+        let Some(picture) = object_picture_box(&level.manifest, &objects[surprise.src_index]) else {
             continue;
         };
         if !boxes_hit(picture, lion_box) {
             continue;
         }
-        s.spend(box_pop_seconds(objects, s.src_index));
+        surprise.spend(box_pop_seconds(objects, surprise.src_index));
         // The box's sound is the one its OWN placement authored — both of
         // this level's `SURPRISE` lines write `sample=19`, and its row is
         // `surprise.wav`. It plays whether or not the box had anything to
         // hand over: the word is on the opening, not on the gift.
-        if let Some(n) = objects[s.src_index].sound {
-            sound.play_index(n);
+        if let Some(sample) = objects[surprise.src_index].sound {
+            sound.play_index(sample);
         }
         let pool = power_effects(objects);
-        let given = draw.give(&pool, |e| grant(e, lion, powers, lives, t));
+        let given = draw.give(&pool, |effect| grant(effect, lion, powers, lives, props));
         match given {
-            Some(e) => {
+            Some(effect) => {
                 log::info!(
                     "the question-mark box at ({:.0},{:.0}) opens: {} — energy {:.0}, {} lives",
-                    s.centre,
-                    s.foot_line,
-                    e.label(),
+                    surprise.centre,
+                    surprise.foot_line,
+                    effect.label(),
                     lion.energy(),
                     *lives
                 );
                 // What runs for a while says how long, so a scenario can
                 // ask for the moment it stops.
-                if let Some(secs) = e.duration(t) {
-                    log::info!("the lion is under {} for {} steps ({:.1} s)", e.label(), powers.steps_left(e), secs);
+                if let Some(secs) = effect.duration(props) {
+                    log::info!(
+                        "the lion is under {} for {} steps ({:.1} s)",
+                        effect.label(),
+                        powers.steps_left(effect),
+                        secs
+                    );
                 }
             }
             None => {
-                log::info!("the question-mark box at ({:.0},{:.0}) opens on nothing it can give", s.centre, s.foot_line)
+                log::info!(
+                    "the question-mark box at ({:.0},{:.0}) opens on nothing it can give",
+                    surprise.centre,
+                    surprise.foot_line
+                )
             }
         }
     }
@@ -919,7 +934,7 @@ fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
 /// /// The crowns: `K_GEN1` answered with `A_TWIST`, and the marked spot
 /// /// that becomes the checkpoint.
 fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
-    let t = state.props;
+    let props = state.props;
     let level = state.level;
     let crowns = &mut *state.crowns;
     let checkpoint = &mut *state.checkpoint;
@@ -933,29 +948,29 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
     // names no frame. So the touch plays its rows and marks the spot
     // (see `Crown` for why that is a checkpoint here) — and since those
     // rows lead nowhere else, the marked crown goes on turning.
-    for c in crowns {
+    for crown in crowns {
         // A crown he has reached is finished with: `A_TWIST` writes no
         // gate and no transition of its own, so it IS the state the
         // placement is in now — its rows cycle for as long as the level
         // runs — and the spot it marked is marked. Nothing puts it back
         // and nothing re-arms it.
-        if c.turned {
+        if crown.turned {
             continue;
         }
         let Some(lion_box) = lion_body(level, lion, held) else { continue };
-        let Some(crown_box) = object_picture_box(&level.manifest, &objects[c.src_index]) else {
+        let Some(crown_box) = object_picture_box(&level.manifest, &objects[crown.src_index]) else {
             continue;
         };
         if !boxes_hit(crown_box, lion_box) {
             continue;
         }
-        c.turned = true;
-        *checkpoint = (c.centre, c.foot_line);
+        crown.turned = true;
+        *checkpoint = (crown.centre, crown.foot_line);
         // And the sound its placement authored: this level's `KORONA`
         // line writes `sample=18`, whose row is `korona.wav` — the file
         // is named for the thing, exactly as the placement is.
-        if let Some(n) = objects[c.src_index].sound {
-            sound.play_index(n);
+        if let Some(sample) = objects[crown.src_index].sound {
+            sound.play_index(sample);
         }
         // His state, at its own row clock: the authored rows are ticks
         // of the original's 100-unit clock, not milliseconds (see
@@ -963,13 +978,13 @@ fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
         // the length those rows come to — and `Tempo::Cycle` LOOPS,
         // which is what the record says to do here: the state names no
         // way out of itself, so the crown keeps turning.
-        let seconds = crown_twist_seconds(objects, c.src_index, t.fallback_state_seconds);
-        let tl = object_state_timeline(&objects[c.src_index], "A_TWIST");
-        if let (Some(tl), Some(Some(a))) = (tl.as_ref(), object_anims.get_mut(c.src_index)) {
-            a.set_timeline(tl, Tempo::Cycle(seconds));
-            a.restart();
+        let seconds = crown_twist_seconds(objects, crown.src_index, props.fallback_state_seconds);
+        let tl = object_state_timeline(&objects[crown.src_index], "A_TWIST");
+        if let (Some(tl), Some(Some(anim))) = (tl.as_ref(), object_anims.get_mut(crown.src_index)) {
+            anim.set_timeline(tl, Tempo::Cycle(seconds));
+            anim.restart();
         }
-        log::info!("the crown at ({:.0},{:.0}) turns: a lost life comes back there", c.centre, c.foot_line);
+        log::info!("the crown at ({:.0},{:.0}) turns: a lost life comes back there", crown.centre, crown.foot_line);
     }
 }
 
@@ -991,13 +1006,13 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
     // animal taking him and going off with him. Its frames ARE the two
     // of them together, so the animal's own placement stops being drawn
     // here — one picture of one event.
-    if let Some(c) = creatures.iter().find(|c| c.phase() == Phase::Dying && c.death_holds())
+    if let Some(creature) = creatures.iter().find(|creature| creature.phase() == Phase::Dying && creature.death_holds())
         && lion.start_departure(departure_ticks)
     {
-        hidden.push(c.src_index);
+        hidden.push(creature.src_index);
         log::info!(
             "the lion has beaten the level's last {}: it takes him and flies away",
-            kind_of(objects, c.src_index),
+            kind_of(objects, creature.src_index),
         );
     }
 
@@ -1009,24 +1024,27 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
     // than have it blink out in mid-air (`Creature::dying_finished`,
     // `Creature::left_the_level`).
     let wh = world_size(level).1;
-    for c in creatures.iter().filter(|c| c.left_the_level(wh)) {
+    for creature in creatures.iter().filter(|creature| creature.left_the_level(wh)) {
         log::info!(
             "the {} is out of the level at ({:.0},{:.0}): the map's bottom edge took it",
-            kind_of(objects, c.src_index),
-            c.centre,
-            c.foot_line
+            kind_of(objects, creature.src_index),
+            creature.centre,
+            creature.foot_line
         );
     }
-    for c in creatures.iter().filter(|c| c.dying_finished() && c.death_left_the_ground()) {
+    for creature in creatures.iter().filter(|creature| creature.dying_finished() && creature.death_left_the_ground()) {
         log::info!(
             "the {} comes down at ({:.0},{:.0}): its own death record took it off its perch",
-            kind_of(objects, c.src_index),
-            c.centre,
-            c.foot_line
+            kind_of(objects, creature.src_index),
+            creature.centre,
+            creature.foot_line
         );
     }
-    let gone: Vec<usize> =
-        creatures.iter().filter(|c| c.dying_finished() || c.left_the_level(wh)).map(|c| c.src_index).collect();
+    let gone: Vec<usize> = creatures
+        .iter()
+        .filter(|creature| creature.dying_finished() || creature.left_the_level(wh))
+        .map(|creature| creature.src_index)
+        .collect();
     // The other ending, said by the animal's own record: a death whose
     // rows write `GEN AC_XCHG_LEVEL` is the level's word that beating
     // this animal ENDS the level — no departure, no lion carried off
@@ -1039,19 +1057,19 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
     // ending asks the door too. The run-state mirror and the ending's
     // walk answer this as they answer a departure: one ending state, two
     // ways a level can say it has one.
-    if let Some(c) =
-        creatures.iter().find(|c| c.death_asks_level_change() && (c.dying_finished() || c.left_the_level(wh)))
-    {
+    if let Some(creature) = creatures.iter().find(|creature| {
+        creature.death_asks_level_change() && (creature.dying_finished() || creature.left_the_level(wh))
+    }) {
         if !*level_change_asked {
             log::info!(
                 "the lion has beaten the level's last {}: its own death's rows write AC_XCHG_LEVEL — the level's word to change the level",
-                kind_of(objects, c.src_index),
+                kind_of(objects, creature.src_index),
             );
         }
         *level_change_asked = true;
     }
     if !gone.is_empty() {
-        creatures.retain(|c| !c.dying_finished() && !c.left_the_level(wh));
+        creatures.retain(|creature| !creature.dying_finished() && !creature.left_the_level(wh));
         hidden.extend(gone);
     }
 }
@@ -1063,9 +1081,9 @@ fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
 /// `docs/gameplay-mechanics.md` §Animals; the user, 2026-12-02:
 /// "hitling lion during blinking(iframe) still invoke animation of
 /// getting hit and lion is pushable").
-pub(crate) fn answer_blow(c: &mut Creature, lion: &mut Lion, dmg: f32, hit_len: i64) -> bool {
-    let landed = lion.hit_from(c.centre, dmg, hit_len);
-    c.note_lion_bite();
+pub(crate) fn answer_blow(creature: &mut Creature, lion: &mut Lion, damage: f32, hit_len: i64) -> bool {
+    let landed = lion.hit_from(creature.centre, damage, hit_len);
+    creature.note_lion_bite();
     landed
 }
 
@@ -1100,8 +1118,8 @@ pub(crate) fn push_lion_off_bodies(
     if lion.in_hit_window() {
         return;
     }
-    for c in creatures.iter_mut() {
-        if c.phase() == Phase::Dying {
+    for creature in creatures.iter_mut() {
+        if creature.phase() == Phase::Dying {
             continue;
         }
         // WHICH kind of body the state says it is, as the record's
@@ -1112,30 +1130,31 @@ pub(crate) fn push_lion_off_bodies(
         // whatever its record wrote, of the giving-way kind
         // (`Creature::is_body`, where the why is written).
         let authored = objects
-            .get(c.src_index)
-            .and_then(|o| o.anims.get(c.active_anim()))
-            .and_then(|a| solid_word(a.solid.as_deref()));
-        let Some(is_solid) = authored.or_else(|| c.is_body().then_some(false)) else {
+            .get(creature.src_index)
+            .and_then(|object| object.anims.get(creature.active_anim()))
+            .and_then(|anim| solid_word(anim.solid.as_deref()));
+        let Some(is_solid) = authored.or_else(|| creature.is_body().then_some(false)) else {
             continue;
         };
-        let body = c.body_box();
+        let body = creature.body_box();
         if lion.foot_line <= body.1 {
             continue;
         }
         let here = match body_of(lion) {
-            Some(b) => b,
+            Some(body) => body,
             None => break,
         };
-        let (over_x, over_y) = ((here.2 - body.0).min(body.2 - here.0), (here.3 - body.1).min(body.3 - here.1));
-        if over_x <= 0.0 || over_y <= 0.0 || over_x >= over_y {
+        let (overlap_across, overlap_line) =
+            ((here.2 - body.0).min(body.2 - here.0), (here.3 - body.1).min(body.3 - here.1));
+        if overlap_across <= 0.0 || overlap_line <= 0.0 || overlap_across >= overlap_line {
             continue;
         }
-        let r = if lion.centre < c.centre { -1.0 } else { 1.0 } * body_push(is_solid, over_x);
-        if r == 0.0 {
+        let shove = if lion.centre < creature.centre { -1.0 } else { 1.0 } * body_push(is_solid, overlap_across);
+        if shove == 0.0 {
             continue;
         }
-        lion.centre += r;
-        if is_solid && (lion.speed_across > 0.0 && r < 0.0 || lion.speed_across < 0.0 && r > 0.0) {
+        lion.centre += shove;
+        if is_solid && (lion.speed_across > 0.0 && shove < 0.0 || lion.speed_across < 0.0 && shove > 0.0) {
             lion.speed_across = 0.0;
         }
     }
@@ -1148,8 +1167,8 @@ pub(crate) fn push_lion_off_bodies(
 /// his box and the box of the picture the level placed, no smaller and
 /// no larger (see the balloons for why a single point is not a thing a
 /// player can aim at).
-pub(crate) fn boxes_hit(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> bool {
-    a.0 < b.2 && a.2 > b.0 && a.1 < b.3 && a.3 > b.1
+pub(crate) fn boxes_hit(from_box: (f32, f32, f32, f32), to_box: (f32, f32, f32, f32)) -> bool {
+    from_box.0 < to_box.2 && from_box.2 > to_box.0 && from_box.1 < to_box.3 && from_box.3 > to_box.1
 }
 
 #[cfg(test)]
@@ -1194,12 +1213,12 @@ mod tests {
         // 3,200 2,200` — the rows it walks when the cycle is NOT taken,
         // which are the packa coming off his paw.
         let mut packa = attack_rows(21, &[(8, 14)], &[(15, 7)]);
-        for (i, frame) in [5usize, 4, 3, 2, 1].iter().enumerate() {
-            packa.timeline[16 + i].0 = *frame;
+        for (index, frame) in [5usize, 4, 3, 2, 1].iter().enumerate() {
+            packa.timeline[16 + index].0 = *frame;
         }
         let hidden = own_hide(&packa).expect("rows of their own art past the loop");
         assert_eq!(
-            hidden.timeline.iter().map(|(f, _)| *f).collect::<Vec<_>>(),
+            hidden.timeline.iter().map(|(frame, _)| *frame).collect::<Vec<_>>(),
             vec![5, 4, 3, 2, 1],
             "its own rows, in the order its record wrote them"
         );
@@ -1238,8 +1257,8 @@ mod tests {
 
         let mut packa = attack_rows(21, &[(8, 14)], &[(15, 7)]);
         packa.state = "A_FG_PACKA".to_string();
-        for (i, frame) in [5usize, 4, 3, 2, 1].iter().enumerate() {
-            packa.timeline[16 + i].0 = *frame;
+        for (index, frame) in [5usize, 4, 3, 2, 1].iter().enumerate() {
+            packa.timeline[16 + index].0 = *frame;
         }
         packa = hands_off_rows(packa, "A_DRAP");
         let (end, _) = fight_end(&packa, &anims).expect("its own put-away");
@@ -1257,12 +1276,12 @@ mod tests {
         // the authority: the packa ends with rows of its own sheet, the
         // machete with the state its line names, the crouch and air poses
         // with nothing at all.
-        let m = zaria();
-        let kit = load_fight(&m.animations).expect("the level's lion writes fight states");
-        let sheathe = find_timeline(&m.animations, "A_FIGHT_END", "fight").expect("its sheathe");
+        let manifest = zaria();
+        let kit = load_fight(&manifest.animations).expect("the level's lion writes fight states");
+        let sheathe = find_timeline(&manifest.animations, "A_FIGHT_END", "fight").expect("its sheathe");
         let machete = kit.spec(ItemKind::Machete, FightVariant::Ground).expect("the machete's ground blow");
         assert_eq!(
-            machete.end_timeline.as_ref().map(|t| &t.timeline),
+            machete.end_timeline.as_ref().map(|timeline| &timeline.timeline),
             Some(&sheathe.timeline),
             "the machete's own line names `A_FIGHT_END(1)=AC_BREAK_NEXT`"
         );
@@ -1271,7 +1290,7 @@ mod tests {
         let hidden = packa.end_timeline.as_ref().expect("the packa hides itself");
         assert_eq!(hidden.sheet, "fight2", "with art of the hand it is holding");
         assert_eq!(
-            hidden.timeline.iter().map(|(f, _)| *f).collect::<Vec<_>>(),
+            hidden.timeline.iter().map(|(frame, _)| *frame).collect::<Vec<_>>(),
             vec![5, 4, 3, 2, 1],
             "the rows past its own `GOTO`, walked back down the thrust"
         );
@@ -1302,13 +1321,13 @@ mod tests {
         // instead — the same rows cut to begin at the state's own
         // first `ATC_ON`, the one marker that says the strike has
         // begun.
-        let m = zaria();
-        let kit = load_fight(&m.animations).expect("the level's lion writes fight states");
+        let manifest = zaria();
+        let kit = load_fight(&manifest.animations).expect("the level's lion writes fight states");
         for (kind, states) in
             [(ItemKind::Machete, ["A_FIGHT", "A_FIGHT_DOWN"]), (ItemKind::Packa, ["A_FG_PACKA", "A_FG_PACKA_DN"])]
         {
             for (variant, state) in [FightVariant::Ground, FightVariant::Down].into_iter().zip(states) {
-                let tl = find_timeline(&m.animations, state, "").expect("the state the level writes");
+                let tl = find_timeline(&manifest.animations, state, "").expect("the state the level writes");
                 let armed = tl.atc.first().expect("the state arms its strike").0;
                 assert!(armed > 0, "{state} opens with rows before its strike");
                 let spec = kit.spec(kind, variant).expect("the pose the level writes");
@@ -1324,7 +1343,7 @@ mod tests {
                      `ATC_ON` arms — not at the reach into the backpack"
                 );
                 assert_eq!(
-                    cycle.windows.first().map(|w| w.0),
+                    cycle.windows.first().map(|window| window.0),
                     Some(0),
                     "the cycle's strike is open from its first tick"
                 );
@@ -1374,11 +1393,11 @@ mod tests {
     /// A state's row list of `n` rows of 400 ms (exactly 5 ticks each),
     /// arming `atc` and writing `loops` — the shapes the lion's own
     /// attack states write, without their art.
-    fn attack_rows(n: usize, atc: &[(usize, usize)], loops: &[(usize, usize)]) -> StateTimeline {
+    fn attack_rows(row_count: usize, atc: &[(usize, usize)], loops: &[(usize, usize)]) -> StateTimeline {
         StateTimeline {
             state: "A_TEST".to_string(),
             sheet: "fight".to_string(),
-            timeline: (0..n).map(|i| (i % 8, 400)).collect(),
+            timeline: (0..row_count).map(|frame_number| (frame_number % 8, 400)).collect(),
             art: Vec::new(),
             commands: Vec::new(),
             moves: Vec::new(),
@@ -1413,13 +1432,17 @@ mod tests {
     /// before its attack art".)
     #[test]
     fn every_attack_of_this_level_names_the_row_its_art_reaches_on() {
-        let m = zaria();
+        let manifest = zaria();
         for kind in ["NOSOROG", "PAJAK", "LICHA", "SEP", "SEP2"] {
-            let obj = m.objects.iter().find(|o| o.kind == kind).unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
+            let obj = manifest
+                .objects
+                .iter()
+                .find(|object| object.kind == kind)
+                .unwrap_or_else(|| panic!("ZARIA.01 places a {kind}"));
             let atk = obj
                 .anims
                 .iter()
-                .find(|a| a.state == "A_ATAK")
+                .find(|anim| anim.state == "A_ATAK")
                 .unwrap_or_else(|| panic!("and {kind} attacks with its own state"));
             let (on, off) = *atk.atc.first().unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
             let row = atk.contact.expect("{kind}'s art moves: it names a row");
@@ -1453,13 +1476,17 @@ mod tests {
     fn every_attack_of_the_census_level_names_the_row_its_art_reaches_on() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets_cooked/zaria-02");
         let text = std::fs::read_to_string(dir.join("manifest.ron")).expect("cooked ZARIA.02 manifest (test needs it)");
-        let m: Manifest = ron::from_str(&text).expect("parse manifest.ron");
+        let manifest: Manifest = ron::from_str(&text).expect("parse manifest.ron");
         for kind in ["CROCODIL", "SNAKE", "PARROT", "SEP", "PAJAK", "LICHA", "NOSOROG"] {
-            let obj = m.objects.iter().find(|o| o.kind == kind).unwrap_or_else(|| panic!("ZARIA.02 places a {kind}"));
+            let obj = manifest
+                .objects
+                .iter()
+                .find(|object| object.kind == kind)
+                .unwrap_or_else(|| panic!("ZARIA.02 places a {kind}"));
             let atk = obj
                 .anims
                 .iter()
-                .find(|a| a.state == "A_ATAK")
+                .find(|anim| anim.state == "A_ATAK")
                 .unwrap_or_else(|| panic!("and {kind} attacks with its own state"));
             let (on, off) = *atk.atc.first().unwrap_or_else(|| panic!("{kind}'s record arms its own window"));
             let row = atk.contact.expect("{kind}'s art moves: it names a row");
@@ -1489,30 +1516,36 @@ mod tests {
     /// between the lion being hurt and then watching a horn arrive.
     #[test]
     fn the_rhino_s_blow_lands_where_its_horn_arrives() {
-        let m = zaria();
-        let world_h = m.level.world_size.height as f32;
-        let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
-        let (i, rhino) =
-            m.objects.iter().enumerate().find(|(_, o)| o.kind == "NOSOROG").expect("ZARIA.01 places a rhinoceros");
-        let run = rhino.anims.iter().position(|a| a.state == "A_RUN").expect("and it walks");
-        let sheet = m.sheets.iter().find(|s| s.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
+        let manifest = zaria();
+        let world_height = manifest.level.world_size.height as f32;
+        let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+        let (object_index, rhino) = manifest
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, o)| o.kind == "NOSOROG")
+            .expect("ZARIA.01 places a rhinoceros");
+        let run = rhino.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it walks");
+        let sheet =
+            manifest.sheets.iter().find(|sheet| sheet.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(rhino)];
-        let mut c = Creature::from_placed(i, rhino, (rest.width as i32, rest.height as i32), Tunables::default())
-            .expect("the rhinoceros is placed");
+        let mut creature =
+            Creature::from_placed(object_index, rhino, (rest.width as i32, rest.height as i32), Tunables::default())
+                .expect("the rhinoceros is placed");
 
         // Stand the lion right in front of it: the reach that opens the
         // gesture is the rhino's own, and it is already covering him.
-        let lion = (c.centre + 30.0, c.foot_line);
+        let lion = (creature.centre + 30.0, creature.foot_line);
         let mut began = None;
         let mut bit = None;
         for tick in 0..200 {
-            if c.attacking {
+            if creature.attacking {
                 let began = *began.get_or_insert(tick);
-                if c.striking() && bit.is_none() {
+                if creature.striking() && bit.is_none() {
                     bit = Some(tick - began);
                 }
             }
-            c.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_h);
+            creature.step(PHYS_DT, &terrain, lion, LionStance::Standing, world_height);
         }
         let began = began.expect("it attacks what stands in its reach");
         let bit = bit.expect("and its blow goes out inside its own window");
@@ -1520,8 +1553,8 @@ mod tests {
         assert!(
             (into - 0.40).abs() < 0.02,
             "the blow is out 0.40 s into the state — row 4, where the \
-             horn is down at the lion's legs — not the 0.30 s its \
-             ATC_ON row alone would say: {into:.3} s"
+             horn is down at the lion'sheet legs — not the 0.30 sheet its \
+             ATC_ON row alone would say: {into:.3} sheet"
         );
     }
     /// The blink is not only "no damage": while it runs the animals'
@@ -1533,21 +1566,33 @@ mod tests {
     /// running exactly where he stands.
     #[test]
     fn a_blinking_lion_is_not_shoved_by_a_body_that_cannot_hurt_him() {
-        let m = zaria();
-        let world_h = m.level.world_size.height as f32;
-        let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
-        let (i, rhino) =
-            m.objects.iter().enumerate().find(|(_, o)| o.kind == "NOSOROG").expect("ZARIA.01 places a rhinoceros");
-        let run = rhino.anims.iter().position(|a| a.state == "A_RUN").expect("and it walks");
-        let sheet = m.sheets.iter().find(|s| s.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
+        let manifest = zaria();
+        let world_height = manifest.level.world_size.height as f32;
+        let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+        let (object_index, rhino) = manifest
+            .objects
+            .iter()
+            .enumerate()
+            .find(|(_, o)| o.kind == "NOSOROG")
+            .expect("ZARIA.01 places a rhinoceros");
+        let run = rhino.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it walks");
+        let sheet =
+            manifest.sheets.iter().find(|sheet| sheet.name == rhino.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(rhino)];
-        let mut c = Creature::from_placed(i, rhino, (rest.width as i32, rest.height as i32), Tunables::default())
-            .expect("the rhinoceros is placed");
+        let mut creature =
+            Creature::from_placed(object_index, rhino, (rest.width as i32, rest.height as i32), Tunables::default())
+                .expect("the rhinoceros is placed");
         for _ in 0..120 {
-            c.step(PHYS_DT, &terrain, (c.centre + 30.0, c.foot_line), LionStance::Standing, world_h);
+            creature.step(
+                PHYS_DT,
+                &terrain,
+                (creature.centre + 30.0, creature.foot_line),
+                LionStance::Standing,
+                world_height,
+            );
         }
-        assert_eq!(c.phase(), Phase::Alive, "it stands there, alive");
-        let is_body = rhino.anims.get(c.active_anim()).and_then(|a| solid_word(a.solid.as_deref()));
+        assert_eq!(creature.phase(), Phase::Alive, "it stands there, alive");
+        let is_body = rhino.anims.get(creature.active_anim()).and_then(|anim| solid_word(anim.solid.as_deref()));
         assert_eq!(
             is_body,
             Some(false),
@@ -1558,32 +1603,33 @@ mod tests {
         // Stand him inside that body: 14 px of side overlap, his feet
         // on its floor line. The boxes overlap on both axes and the
         // shallower side is x — the one meeting that pushes at all.
-        let body = c.body_box();
-        let (x, y) = (body.2 - 4.0, body.3);
-        let his_box = |l: &Lion| Some((l.centre - 10.0, l.foot_line - 30.0, l.centre + 10.0, l.foot_line));
+        let body = creature.body_box();
+        let (across, line) = (body.2 - 4.0, body.3);
+        let his_box =
+            |lion: &Lion| Some((lion.centre - 10.0, lion.foot_line - 30.0, lion.centre + 10.0, lion.foot_line));
 
         // A lion who can be hurt is moved out of it, away from the
         // animal he is pressed against.
-        let mut free = Lion::new(x, y, Tunables::default());
+        let mut free = Lion::new(across, line, Tunables::default());
         assert!(!free.blinking(), "nothing is running yet");
-        push_lion_off_bodies(&mut free, std::slice::from_mut(&mut c), &m.objects, &his_box);
-        let moved = free.centre - x;
+        push_lion_off_bodies(&mut free, std::slice::from_mut(&mut creature), &manifest.objects, &his_box);
+        let moved = free.centre - across;
         assert!(
-            moved.abs() > 0.0 && moved.signum() == (x - c.centre).signum(),
-            "a body that gives way still moves a lion who can be hurt: {x} → {}",
+            moved.abs() > 0.0 && moved.signum() == (across - creature.centre).signum(),
+            "a body that gives way still moves a lion who can be hurt: {across} → {}",
             free.centre,
         );
 
         // The same meeting, the same step, with his reaction's rows
         // running: he stays exactly where the blow left him.
-        let mut blind = Lion::new(x, y, Tunables::default());
-        assert!(blind.hit_from(c.centre, 10.0, 4), "the first blow lands");
+        let mut blind = Lion::new(across, line, Tunables::default());
+        assert!(blind.hit_from(creature.centre, 10.0, 4), "the first blow lands");
         assert!(blind.blinking(), "and its rows ARE the window");
         // The blow's own knockback is not what is asked of here: put
         // him back inside the body and ask only the meeting.
-        blind.centre = x;
-        push_lion_off_bodies(&mut blind, std::slice::from_mut(&mut c), &m.objects, &his_box);
-        assert_eq!(blind.centre, x, "the blink keeps the bodies off him, not just the bites");
+        blind.centre = across;
+        push_lion_off_bodies(&mut blind, std::slice::from_mut(&mut creature), &manifest.objects, &his_box);
+        assert_eq!(blind.centre, across, "the blink keeps the bodies off him, not just the bites");
     }
     /// A blow his grace takes is spent on the grace. Asked on the
     /// level's bird mid-strike, with his window armed by another blow:
@@ -1594,34 +1640,40 @@ mod tests {
     /// is pushable", the user, 2026-12-02).
     #[test]
     fn a_blow_his_grace_takes_is_spent_and_does_not_come_back() {
-        let m = zaria();
-        let world_h = m.level.world_size.height as f32;
-        let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
-        let (i, bird) = m.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
-        let run = bird.anims.iter().position(|a| a.state == "A_RUN").unwrap();
-        let sheet = m.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("its walk sheet is baked");
+        let manifest = zaria();
+        let world_height = manifest.level.world_size.height as f32;
+        let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+        let (object_index, bird) =
+            manifest.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
+        let run = bird.anims.iter().position(|anim| anim.state == "A_RUN").unwrap();
+        let sheet =
+            manifest.sheets.iter().find(|sheet| sheet.name == bird.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(bird)];
-        let mut c = Creature::from_placed(i, bird, (rest.width as i32, rest.height as i32), Tunables::default())
-            .expect("the bird is placed");
-        let mut lion = Lion::new(c.centre + 30.0, c.foot_line, Tunables::default());
+        let mut creature =
+            Creature::from_placed(object_index, bird, (rest.width as i32, rest.height as i32), Tunables::default())
+                .expect("the bird is placed");
+        let mut lion = Lion::new(creature.centre + 30.0, creature.foot_line, Tunables::default());
         for _ in 0..300 {
-            c.step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_h);
-            if c.striking() {
+            creature.step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_height);
+            if creature.striking() {
                 break;
             }
         }
-        assert!(c.attacking && c.striking(), "the bird is mid-strike, its blow out");
-        assert!(!c.lion_bitten(), "and its gesture has not been spent yet");
+        assert!(creature.attacking && creature.striking(), "the bird is mid-strike, its blow out");
+        assert!(!creature.lion_bitten(), "and its gesture has not been spent yet");
 
         // His window is running — another blow armed it, which is not
         // this loop's business.
         assert!(lion.hit_from(lion.centre - 40.0, 1.0, 40), "some other blow took its energy and armed the grace");
         let energy = lion.energy();
         assert!(lion.in_hit_window(), "and the grace is what the blink shows");
-        assert!(!answer_blow(&mut c, &mut lion, 10.0, 8), "the bite reaches a body that is not there to take it");
+        assert!(
+            !answer_blow(&mut creature, &mut lion, 10.0, 8),
+            "the bite reaches a body that is not there to take it"
+        );
         assert_eq!(lion.energy(), energy, "and takes nothing");
-        assert!(c.striking(), "the bird's own strike window is still open");
-        assert!(c.lion_bitten(), "and the gesture is spent WITH the grace, not kept for later");
+        assert!(creature.striking(), "the bird's own strike window is still open");
+        assert!(creature.lion_bitten(), "and the gesture is spent WITH the grace, not kept for later");
 
         // Out of the window the same attack still cannot reach him: what
         // keeps him clear is the spent gesture, which is exactly the
@@ -1632,17 +1684,17 @@ mod tests {
             steps += 1;
             assert!(steps < 200, "the grace ends");
         }
-        assert!(c.lion_bitten(), "and out of it, the attack he already answered is still answered");
+        assert!(creature.lion_bitten(), "and out of it, the attack he already answered is still answered");
 
         // A NEW attack is a new gesture, and it reaches him again.
         for _ in 0..600 {
-            c.step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_h);
-            if !c.lion_bitten() && c.striking() {
+            creature.step(PHYS_DT, &terrain, (lion.centre, lion.foot_line), LionStance::Standing, world_height);
+            if !creature.lion_bitten() && creature.striking() {
                 break;
             }
         }
-        assert!(!c.lion_bitten(), "its next attack asks again, as the window law has always meant");
-        assert!(answer_blow(&mut c, &mut lion, 10.0, 8), "and this one lands");
+        assert!(!creature.lion_bitten(), "its next attack asks again, as the window law has always meant");
+        assert!(answer_blow(&mut creature, &mut lion, 10.0, 8), "and this one lands");
         assert_eq!(lion.energy(), energy - 10.0, "for the first time from this bird");
     }
     /// The other half of the same meeting, asked of the level's bird:
@@ -1655,36 +1707,46 @@ mod tests {
     /// the lion through the bird now stops at it.
     #[test]
     fn a_lion_walks_up_to_a_vulture_and_not_through_it() {
-        let m = zaria();
-        let world_h = m.level.world_size.height as f32;
-        let terrain = Terrain::from_polylines(&m.ground.polylines, world_h);
-        let (i, bird) = m.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
-        let run = bird.anims.iter().position(|a| a.state == "A_RUN").expect("and it walks");
-        let sheet = m.sheets.iter().find(|s| s.name == bird.anims[run].sheet).expect("its walk sheet is baked");
+        let manifest = zaria();
+        let world_height = manifest.level.world_size.height as f32;
+        let terrain = Terrain::from_polylines(&manifest.ground.polylines, world_height);
+        let (object_index, bird) =
+            manifest.objects.iter().enumerate().find(|(_, o)| o.kind == "SEP").expect("ZARIA.01 places a bird");
+        let run = bird.anims.iter().position(|anim| anim.state == "A_RUN").expect("and it walks");
+        let sheet =
+            manifest.sheets.iter().find(|sheet| sheet.name == bird.anims[run].sheet).expect("its walk sheet is baked");
         let rest = &sheet.frames[creatures::rest_frame(bird)];
-        let mut c = Creature::from_placed(i, bird, (rest.width as i32, rest.height as i32), Tunables::default())
-            .expect("the bird is placed");
+        let mut creature =
+            Creature::from_placed(object_index, bird, (rest.width as i32, rest.height as i32), Tunables::default())
+                .expect("the bird is placed");
         for _ in 0..120 {
-            c.step(PHYS_DT, &terrain, (c.centre + 30.0, c.foot_line), LionStance::Standing, world_h);
+            creature.step(
+                PHYS_DT,
+                &terrain,
+                (creature.centre + 30.0, creature.foot_line),
+                LionStance::Standing,
+                world_height,
+            );
         }
-        assert_eq!(c.phase(), Phase::Alive, "it stands there, alive");
+        assert_eq!(creature.phase(), Phase::Alive, "it stands there, alive");
         // The record's own answer first, so what runs below is known to
         // be the engine's: no word, and `solid_word` has nothing to say.
-        let authored = bird.anims.get(c.active_anim()).and_then(|a| solid_word(a.solid.as_deref()));
+        let authored = bird.anims.get(creature.active_anim()).and_then(|anim| solid_word(anim.solid.as_deref()));
         assert_eq!(authored, None, "the state it shows writes no SOLID-family word at all");
 
         // Stand him inside that body, exactly as the rhino case does.
-        let body = c.body_box();
+        let body = creature.body_box();
         let edge = body.2;
-        let (x, y) = (body.2 - 4.0, body.3);
-        let his_box = |l: &Lion| Some((l.centre - 10.0, l.foot_line - 30.0, l.centre + 10.0, l.foot_line));
-        let mut lion = Lion::new(x, y, Tunables::default());
-        push_lion_off_bodies(&mut lion, std::slice::from_mut(&mut c), &m.objects, &his_box);
-        let moved = lion.centre - x;
+        let (across, line) = (body.2 - 4.0, body.3);
+        let his_box =
+            |lion: &Lion| Some((lion.centre - 10.0, lion.foot_line - 30.0, lion.centre + 10.0, lion.foot_line));
+        let mut lion = Lion::new(across, line, Tunables::default());
+        push_lion_off_bodies(&mut lion, std::slice::from_mut(&mut creature), &manifest.objects, &his_box);
+        let moved = lion.centre - across;
         assert!(
-            moved.abs() > 0.0 && moved.signum() == (x - c.centre).signum(),
+            moved.abs() > 0.0 && moved.signum() == (across - creature.centre).signum(),
             "the bird holds the lion out of its body, away from the animal he is \
-             pressed against: {x} → {}",
+             pressed against: {across} → {}",
             lion.centre,
         );
 
@@ -1694,10 +1756,10 @@ mod tests {
         // walking can buy. Asked on a flat floor at the bird's foot
         // line, because what is under test is the meeting, not the
         // level's terrace.
-        let floor = c.foot_line as i32;
+        let floor = creature.foot_line as i32;
         let flat = Terrain::from_polylines(
             &[vec![PointI32 { left: 0, top: floor }, PointI32 { left: 2240, top: floor }]],
-            world_h,
+            world_height,
         );
         let still = crate::lion::StepInput::default();
         let mut walking = Lion::new(edge + 8.0, floor as f32 - 2.0, Tunables::default());
@@ -1708,7 +1770,7 @@ mod tests {
         let walking_left = crate::lion::StepInput { dir: -1, push: -1, ..Default::default() };
         for _ in 0..120 {
             walking.step(&walking_left, &flat, 2240.0);
-            push_lion_off_bodies(&mut walking, std::slice::from_mut(&mut c), &m.objects, &his_box);
+            push_lion_off_bodies(&mut walking, std::slice::from_mut(&mut creature), &manifest.objects, &his_box);
         }
         assert!(
             walking.centre > edge - 12.0,
