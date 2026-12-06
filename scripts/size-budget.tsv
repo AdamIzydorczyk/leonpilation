@@ -71,7 +71,7 @@ crates/ll_game/src/level_build.rs	560	28	9
 crates/ll_game/src/level_screens.rs	1713	49	16
 crates/ll_game/src/levels.rs	502	46	9
 crates/ll_game/src/lib.rs	2654	71	17
-crates/ll_game/src/lion.rs	3553	76	28
+crates/ll_game/src/lion.rs	3574	76	28
 crates/ll_game/src/lion/tests.rs	2937	79	16
 crates/ll_game/src/main.rs	9	3	1
 crates/ll_game/src/map_memory.rs	190	41	3

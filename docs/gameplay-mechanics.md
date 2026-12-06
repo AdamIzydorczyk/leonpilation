@@ -368,7 +368,7 @@ long `A_ATAK` answer him twice, a bite at the opening of his window and a second
 while he was still visibly blinking, which reads as an i-frame that does not hold. A touch-biter re-arms at its next contact (`open_touch_window`).
 
 THE IMMUNITY A BLOW ARMS IS THE GRACE FLOOR, AND ONE LAW RUNS BOTH SIDES OF A HIT. After a blow lands, no second reaches the body for `lion::HIT_GRACE_TICKS` (the property
-`hit_grace_ticks`, 90 steps = 0.75 s) — the same window the lion's body keeps over his own reaction (`hit_from` counts the same `len_ticks` its art plays on). It used to be
+`hit_grace_ticks`, 90 steps = 0.75 s) — the same window the lion's body keeps over his own reaction (`hit_from` counts the same `for_ticks` its art plays on). It used to be
 `max(the reaction's rows, the grace)`, and the rows half is what this engine dropped (2026-12-05, at ZARIA.02's boss: "fight with crocodile should be tuned, currently it is possible to spam
 machete attack and crocodile have no chance to answer by his attack and take damage"). ZARIA.02 names its boss a 23-row blade reaction (`[A_DOSTAL_MIECZEM]`, 4 600 source ms = 1.15 s of this
 engine's clock) and his machete swing runs 108 steps = 0.90 s, so under the rows reading the next blow was kept off the boss for LONGER than its own reel: a pressed key reached it only after the
