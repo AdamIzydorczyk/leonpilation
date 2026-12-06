@@ -1022,47 +1022,47 @@ fn level_of(value: OptionValue) -> u32 {
 
 /// The rectangle an anchored picture covers on the map: the record's
 /// own place, exactly as `place` draws it.
-pub(crate) fn art_rect(p: &Paint) -> (f32, f32, f32, f32) {
-    (-p.anchor[0] as f32, -p.anchor[1] as f32, p.w as f32, p.h as f32)
+pub(crate) fn art_rect(piece: &Paint) -> (f32, f32, f32, f32) {
+    (-piece.anchor[0] as f32, -piece.anchor[1] as f32, piece.w as f32, piece.h as f32)
 }
 
 /// The rectangle a sheet label covers in a missing picture's place —
 /// centred on its fallback spot, `below` standing it one line under,
 /// exactly as `place_label` draws it.
-fn sheet_rect(l: &Paint, spot: [i32; 2], below: bool) -> (f32, f32, f32, f32) {
+fn sheet_rect(piece: &Paint, spot: [i32; 2], below: bool) -> (f32, f32, f32, f32) {
     let top = if below { spot[1] as f32 + 6.0 } else { spot[1] as f32 };
-    (spot[0] as f32 - l.w as f32 * 0.5, top, l.w as f32, l.h as f32)
+    (spot[0] as f32 - piece.w as f32 * 0.5, top, piece.w as f32, piece.h as f32)
 }
 
 /// The rectangle a screen word's ART covers, exactly as
 /// `Game::draw_word_pair` draws it: the record's own place moved so the
 /// word's middle stands on the row's spot. A screen's hit test and its
 /// picture come from one place.
-pub(crate) fn word_rect(p: &Paint, spot: [i32; 2]) -> (f32, f32, f32, f32) {
-    let dy = spot[1] - (-p.anchor[1] + p.h as i32 / 2);
-    (-p.anchor[0] as f32, (-p.anchor[1] + dy) as f32, p.w as f32, p.h as f32)
+pub(crate) fn word_rect(piece: &Paint, spot: [i32; 2]) -> (f32, f32, f32, f32) {
+    let dy = spot[1] - (-piece.anchor[1] + piece.h as i32 / 2);
+    (-piece.anchor[0] as f32, (-piece.anchor[1] + dy) as f32, piece.w as f32, piece.h as f32)
 }
 
 /// …and the rectangle a SHEET word covers where a record does not —
 /// centred on the same spot, as the same drawer stands it.
-fn sheet_word_rect(l: &Paint, spot: [i32; 2]) -> (f32, f32, f32, f32) {
-    (spot[0] as f32 - l.w as f32 * 0.5, spot[1] as f32 - l.h as f32 * 0.5, l.w as f32, l.h as f32)
+fn sheet_word_rect(piece: &Paint, spot: [i32; 2]) -> (f32, f32, f32, f32) {
+    (spot[0] as f32 - piece.w as f32 * 0.5, spot[1] as f32 - piece.h as f32 * 0.5, piece.w as f32, piece.h as f32)
 }
 
 /// Place one uploaded picture at a spot on the map's 320×200 band,
 /// scaled to it, minus the picture's own anchor — the same subtraction
 /// every placed picture obeys (`menu::Composed::anchor`). The records
 /// put their pictures on the map through this; `spot` is their place.
-fn place(sprites: &mut Vec<Sprite>, p: &Paint, band: &Band, spot: [i32; 2]) {
+fn place(sprites: &mut Vec<Sprite>, piece: &Paint, band: &Band, spot: [i32; 2]) {
     let (sx, sy) = (band.x0 + spot[0] as f32 * band.s, band.y0 + spot[1] as f32 * band.s);
     sprites.push(Sprite {
-        tex: p.tex,
-        src: [0, 0, p.w, p.h],
+        tex: piece.tex,
+        src: [0, 0, piece.w, piece.h],
         dst: [
-            sx - p.anchor[0] as f32 * band.s,
-            sy - p.anchor[1] as f32 * band.s,
-            p.w as f32 * band.s,
-            p.h as f32 * band.s,
+            sx - piece.anchor[0] as f32 * band.s,
+            sy - piece.anchor[1] as f32 * band.s,
+            piece.w as f32 * band.s,
+            piece.h as f32 * band.s,
         ],
         mode: SpriteMode::Normal,
     });
@@ -1071,13 +1071,13 @@ fn place(sprites: &mut Vec<Sprite>, p: &Paint, band: &Band, spot: [i32; 2]) {
 /// A sheet label CENTRED on its fallback spot, so no word hangs off the
 /// map whatever its length. `below` stands it one line under the spot —
 /// under an arrow — else at it, as a corner word does.
-fn place_label(sprites: &mut Vec<Sprite>, l: &Paint, band: &Band, spot: [i32; 2], below: bool) {
+fn place_label(sprites: &mut Vec<Sprite>, piece: &Paint, band: &Band, spot: [i32; 2], below: bool) {
     let (sx, sy) = (band.x0 + spot[0] as f32 * band.s, band.y0 + spot[1] as f32 * band.s);
     let top = if below { sy + 6.0 * band.s } else { sy };
     sprites.push(Sprite {
-        tex: l.tex,
-        src: [0, 0, l.w, l.h],
-        dst: [sx - l.w as f32 * band.s * 0.5, top, l.w as f32 * band.s, l.h as f32 * band.s],
+        tex: piece.tex,
+        src: [0, 0, piece.w, piece.h],
+        dst: [sx - piece.w as f32 * band.s * 0.5, top, piece.w as f32 * band.s, piece.h as f32 * band.s],
         mode: SpriteMode::Normal,
     });
 }
