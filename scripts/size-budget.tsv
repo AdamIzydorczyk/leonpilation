@@ -82,7 +82,7 @@ crates/ll_game/src/menu/laws.rs	429	48	5
 crates/ll_game/src/menu/records.rs	1046	87	16
 crates/ll_game/src/menu.rs	120	0	0
 crates/ll_game/src/plant_art.rs	284	44	15
-crates/ll_game/src/plant_throw.rs	369	43	18
+crates/ll_game/src/plant_throw.rs	379	45	18
 crates/ll_game/src/playback.rs	620	29	9
 crates/ll_game/src/powerups.rs	789	61	6
 crates/ll_game/src/present.rs	2600	133	33

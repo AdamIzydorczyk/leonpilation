@@ -207,7 +207,9 @@ pub fn measure(manifest: &Manifest, pictures: &BTreeMap<usize, PlantArt>) -> BTr
         }
     }
     for (from, to, cost) in links {
-        let current = plans.get(&to).is_some_and(|p| p.previous.is_some_and(|p| plans[&p].extra_px_per_s <= cost));
+        let current = plans
+            .get(&to)
+            .is_some_and(|plan| plan.previous.is_some_and(|previous| plans[&previous].extra_px_per_s <= cost));
         if !current && let Some(plan) = plans.get_mut(&to) {
             plan.previous = Some(from);
         }
@@ -242,12 +244,13 @@ fn best_toward(
         return;
     }
     for point in surface {
-        let lx = (point.left as f32).clamp(from.min(to), from.max(to));
-        let Some(ly) = surface_y(laid, lx) else { continue };
-        if point.top as f32 > ly + REACH_DROP_PX {
+        let stand_across = (point.left as f32).clamp(from.min(to), from.max(to));
+        let Some(stand_line) = surface_line(laid, stand_across) else { continue };
+        if point.top as f32 > stand_line + REACH_DROP_PX {
             continue;
         }
-        let Some(let_go) = required_let_go(lx, ly, point.left as f32, point.top as f32, buffer) else {
+        let Some(let_go) = required_let_go(stand_across, stand_line, point.left as f32, point.top as f32, buffer)
+        else {
             continue;
         };
         if let_go > REACH_LIMIT_PX_PER_S {
@@ -258,7 +261,7 @@ fn best_toward(
             extra_px_per_s: let_go - JUMP_VELOCITY,
             previous: None,
         };
-        if best.is_none_or(|b| next.extra_px_per_s < b.extra_px_per_s) {
+        if best.is_none_or(|held| next.extra_px_per_s < held.extra_px_per_s) {
             *best = Some(next);
         }
     }
@@ -269,23 +272,29 @@ fn best_toward(
 /// this answers were taken from these same polylines and the arc's aim is
 /// rounded with them.
 fn stands_on(surface: &[PointI32], at: (f32, f32)) -> bool {
-    surface_y(surface, at.0).is_some_and(|y| (y - at.1).abs() <= 1.0)
+    surface_line(surface, at.0).is_some_and(|line| (line - at.1).abs() <= 1.0)
 }
 
-/// The y of a drawn surface at one x — the same polyline the terrain was
-/// built from, read the way `Terrain` reads it. Outside its own points a
+/// The line of a drawn surface at one across — the same polyline the terrain
+/// was built from, read the way `Terrain` reads it. Outside its own points a
 /// surface answers `None`: there is no platform there to stand on.
-fn surface_y(surface: &[PointI32], x: f32) -> Option<f32> {
+fn surface_line(surface: &[PointI32], at_across: f32) -> Option<f32> {
     let (first, last) = (surface.first()?, surface.last()?);
-    let x = x.clamp(first.left.min(last.left) as f32, first.left.max(last.left) as f32);
-    surface.windows(2).find(|w| x >= w[0].left.min(w[1].left) as f32 && x <= w[0].left.max(w[1].left) as f32).map(|w| {
-        let run = w[1].left as f32 - w[0].left as f32;
-        if run.abs() < f32::EPSILON {
-            return w[0].top as f32;
-        }
-        let at = (x - w[0].left as f32) / run;
-        w[0].top as f32 + (w[1].top as f32 - w[0].top as f32) * at.clamp(0.0, 1.0)
-    })
+    let at_across = at_across.clamp(first.left.min(last.left) as f32, first.left.max(last.left) as f32);
+    surface
+        .windows(2)
+        .find(|segment| {
+            at_across >= segment[0].left.min(segment[1].left) as f32
+                && at_across <= segment[0].left.max(segment[1].left) as f32
+        })
+        .map(|segment| {
+            let run = segment[1].left as f32 - segment[0].left as f32;
+            if run.abs() < f32::EPSILON {
+                return segment[0].top as f32;
+            }
+            let along = (at_across - segment[0].left as f32) / run;
+            segment[0].top as f32 + (segment[1].top as f32 - segment[0].top as f32) * along.clamp(0.0, 1.0)
+        })
 }
 
 /// HIS OWN LEGS, ASKED OVER THE WHOLE SURFACE HE STANDS ON — the point of it
@@ -298,11 +307,12 @@ fn surface_y(surface: &[PointI32], x: f32) -> Option<f32> {
 /// his own jump takes — and sizing it for the parrots' hill, which is the step
 /// the user named.
 fn own_jump_reaches(laid: &[PointI32], at: (f32, f32)) -> bool {
-    let (left, right) =
-        laid.iter().fold((f32::MAX, f32::MIN), |(left, right), p| (left.min(p.left as f32), right.max(p.left as f32)));
-    let lx = at.0.clamp(left, right);
-    let Some(ly) = surface_y(laid, lx) else { return false };
-    required_let_go(lx, ly, at.0, at.1, 0.0).is_some_and(|let_go| let_go <= JUMP_VELOCITY)
+    let (left, right) = laid
+        .iter()
+        .fold((f32::MAX, f32::MIN), |(left, right), point| (left.min(point.left as f32), right.max(point.left as f32)));
+    let stand_across = at.0.clamp(left, right);
+    let Some(stand_line) = surface_line(laid, stand_across) else { return false };
+    required_let_go(stand_across, stand_line, at.0, at.1, 0.0).is_some_and(|let_go| let_go <= JUMP_VELOCITY)
 }
 
 /// The least let-go, straight up from `(lx, ly)`, whose arc comes down through
