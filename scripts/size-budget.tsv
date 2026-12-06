@@ -103,9 +103,9 @@ crates/ll_game/tests/boot_sound.rs	38	24	3
 crates/ll_game/tests/common/mod.rs	220	28	7
 crates/ll_game/tests/level_seam.rs	110	52	3
 crates/ll_game/tests/opening_flow.rs	506	59	10
-crates/ll_render/src/camera.rs	69	8	1
+crates/ll_render/src/camera.rs	70	8	1
 crates/ll_render/src/error.rs	25	0	0
 crates/ll_render/src/lib.rs	20	0	0
-crates/ll_render/src/renderer.rs	1162	158	7
+crates/ll_render/src/renderer.rs	1166	158	7
 crates/ll_render/src/surface.rs	109	32	5
 crates/ll_render/tests/offscreen.rs	171	43	4

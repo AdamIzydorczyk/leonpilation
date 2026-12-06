@@ -1071,8 +1071,8 @@ mod tests {
     /// sign: the mask uv has to run backwards with it, not flip.
     #[test]
     fn the_lens_rect_follows_the_camera_and_the_mirror() {
-        let cam = Camera::new(100.0, 50.0, 640.0, 360.0);
-        let (pos, size) = lens_rect_px(&cam, (0.0, 0.0, 1280.0, 720.0), [120.0, 60.0, -30.0, 50.0]);
+        let camera = Camera::new(100.0, 50.0, 640.0, 360.0);
+        let (pos, size) = lens_rect_px(&camera, (0.0, 0.0, 1280.0, 720.0), [120.0, 60.0, -30.0, 50.0]);
         assert_eq!(pos, [40.0, 20.0], "world (120,60) is target (40,20) at 2×");
         assert_eq!(size, [-60.0, 100.0], "the mirror is kept");
     }
@@ -1083,10 +1083,10 @@ mod tests {
     /// world that was drawn there instead of drifting to a corner.
     #[test]
     fn the_lens_stands_in_the_letterboxed_picture_not_the_surface() {
-        let cam = Camera::new(100.0, 50.0, 800.0, 450.0);
+        let camera = Camera::new(100.0, 50.0, 800.0, 450.0);
         let fit = aspect_fit(1920, 1200, 16, 9);
         assert_eq!((fit.left, fit.top, fit.width, fit.height), (0, 60, 1920, 1080));
-        let (pos, size) = lens_rect_px(&cam, picture_map_of(&fit), [500.0, 300.0, 40.0, 60.0]);
+        let (pos, size) = lens_rect_px(&camera, picture_map_of(&fit), [500.0, 300.0, 40.0, 60.0]);
         // (500-100)/800 of the picture's width, inside the rect.
         let near = |got: f32, want: f32| (got - want).abs() < 0.001;
         assert!(near(pos[0], 960.0) && near(pos[1], 660.0), "the figure sits inside the bars: {pos:?}");
@@ -1119,31 +1119,35 @@ mod tests {
         let block: Vec<u8> = (0..mask_width * mask_height).flat_map(|_| [0u8, 0, 0, 255]).collect();
         let mask = renderer.upload_rgba("block", mask_width, mask_height, &block);
 
-        let cam = Camera::new(0.0, 0.0, width as f32, height as f32);
+        let camera = Camera::new(0.0, 0.0, width as f32, height as f32);
         let world = [Sprite::anchored(pat, [0, 0, width, height], [0, 0], 0.0, 0.0, false)];
         let plain = renderer.create_render_target("plain", width, height);
         let through = renderer.create_render_target("through", width, height);
-        renderer.draw(&plain, &cam, &world);
+        renderer.draw(&plain, &camera, &world);
         let lens = Lens {
             mask: Sprite::anchored(mask, [0, 0, mask_width, mask_height], [0, 0], 22.0, 22.0, false),
             strength: 6.0,
             band: 8.0,
         };
-        renderer.draw_with_lens(&through, &cam, &world, &lens);
+        renderer.draw_with_lens(&through, &camera, &world, &lens);
 
-        let a = renderer.read_rgba(&plain).expect("the plain world");
-        let b = renderer.read_rgba(&through).expect("the world through the lens");
-        let at = |px: &[u8], column: u32, row: u32| {
-            (px[((row * width + column) * 4) as usize], px[((row * width + column) * 4 + 1) as usize])
+        let plain_pixels = renderer.read_rgba(&plain).expect("the plain world");
+        let lens_pixels = renderer.read_rgba(&through).expect("the world through the lens");
+        let at = |pixels: &[u8], column: u32, row: u32| {
+            (pixels[((row * width + column) * 4) as usize], pixels[((row * width + column) * 4 + 1) as usize])
         };
         for (column, row) in [(0, 0), (63, 0), (0, 63), (63, 63), (5, 32), (40, 4)] {
-            assert_eq!(at(&a, column, row), at(&b, column, row), "outside the shape at ({column},{row})");
+            assert_eq!(
+                at(&plain_pixels, column, row),
+                at(&lens_pixels, column, row),
+                "outside the shape at ({column},{row})"
+            );
         }
-        assert_eq!(at(&b, 32, 32), (32, 32), "the middle shows the world itself");
-        assert_eq!(at(&b, 32, 31), (32, 31), "and keeps showing it, undisturbed");
+        assert_eq!(at(&lens_pixels, 32, 32), (32, 32), "the middle shows the world itself");
+        assert_eq!(at(&lens_pixels, 32, 31), (32, 31), "and keeps showing it, undisturbed");
         // The block's top edge stands at row=22; one pixel in, the picture
         // is the world from six pixels deeper — pulled in along the edge.
-        assert_eq!(at(&b, 32, 23), (32, 29), "the edge shows what was deeper in");
+        assert_eq!(at(&lens_pixels, 32, 23), (32, 29), "the edge shows what was deeper in");
     }
 
     fn sprite(tex: u32) -> Sprite {

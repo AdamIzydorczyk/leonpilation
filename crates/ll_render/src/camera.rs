@@ -27,12 +27,13 @@ impl Camera {
         self.top = self.top.clamp(0.0, (world_height - self.view_height).max(0.0));
     }
 
-    /// Column-major matrix: world → NDC. Y flips (world y-down → clip y-up).
+    /// Column-major world→clip matrix, the view the uniform carries.
+    /// Y flips (world y-down → clip y-up).
     pub fn uniform(&self) -> CameraUniform {
-        let m = Mat4::from_translation(Vec3::new(-1.0, 1.0, 0.0))
+        let world_to_clip = Mat4::from_translation(Vec3::new(-1.0, 1.0, 0.0))
             * Mat4::from_scale(Vec3::new(2.0 / self.view_width, -2.0 / self.view_height, 1.0))
             * Mat4::from_translation(Vec3::new(-self.left, -self.top, 0.0));
-        CameraUniform { view: m.to_cols_array_2d() }
+        CameraUniform { view: world_to_clip.to_cols_array_2d() }
     }
 }
 
@@ -49,8 +50,8 @@ mod tests {
 
     #[test]
     fn maps_world_corners_to_clip_corners() {
-        let cam = Camera::new(0.0, 0.0, 100.0, 50.0);
-        let matrix = Mat4::from_cols_array_2d(&cam.uniform().view);
+        let camera = Camera::new(0.0, 0.0, 100.0, 50.0);
+        let matrix = Mat4::from_cols_array_2d(&camera.uniform().view);
         let top_left = matrix.project_point3(Vec3::new(0.0, 0.0, 0.0));
         let bottom_right = matrix.project_point3(Vec3::new(100.0, 50.0, 0.0));
         assert_eq!(top_left, Vec3::new(-1.0, 1.0, 0.0));
@@ -59,8 +60,8 @@ mod tests {
 
     #[test]
     fn world_scrolls_left_moves_world_right_on_screen() {
-        let cam = Camera::new(10.0, 0.0, 100.0, 50.0);
-        let matrix = Mat4::from_cols_array_2d(&cam.uniform().view);
+        let camera = Camera::new(10.0, 0.0, 100.0, 50.0);
+        let matrix = Mat4::from_cols_array_2d(&camera.uniform().view);
         // x=10 is the new left edge → clip -1.
         let point = matrix.project_point3(Vec3::new(10.0, 0.0, 0.0));
         assert_eq!(point.x, -1.0);
