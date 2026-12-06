@@ -4,8 +4,13 @@
 //! RAN.01 (its data), writes a CATALOG COPY with one entry added (the one
 //! catalog entry), and runs the real game binary from that staged tree — the
 //! game answers `--level ran-01` with the level, having never heard of it. No
-//! engine code changed for it. RAN.01 stands in for any not-yet-accepted level:
-//! it is the next one the records carry, and ZARIA.02 — this seam's first
+//! engine code changed for it. RAN.01 stands in for any not-yet-accepted
+//! level — and deliberately NOT for the next one the game carries: by the
+//! authored `.NN` reading that is ENA.03, while RAN.01 has no confirmed
+//! stage (docs/roadmap/v0.3-0.9.md: its table groups work; the flow is the
+//! authored order). A level the
+//! records carry and no catalog entry claims is exactly what this seam
+//! proves, and ZARIA.02 — this seam's first
 //! subject — joined the shipped catalog on its acceptance (2026-12-03); the
 //! menu lists only what has been accepted, and RAN.01's animals wait their
 //! own version.
