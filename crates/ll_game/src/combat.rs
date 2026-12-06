@@ -489,34 +489,34 @@ pub(crate) struct FightState<'a> {
 // the record gives each of them (docs/gameplay-mechanics.md, "Combat
 // — one press, one blow, and the hands keep their own endings").
 // The 2026-12-02 argument split left these branches here on purpose:
-// the state machine IS this sequence of row checks.
-#[allow(clippy::too_many_lines)]
+// the state machine IS this sequence of row checks. The 2026-12-06
+// split kept that sequence and named its families: one `answer_the_*`
+// part per family below, called in the order its rows were asked,
+// every branch verbatim.
 pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
-    // The fields keep the names the parameters had, so every branch
-    // below is the code that ran when they were nineteen arguments.
-    let t = state.t;
-    let fight = state.fight;
-    let (sound, level) = (state.sound, state.level);
-    let (departure_ticks, death_ticks) = (state.departure_ticks, state.death_ticks);
-    let creatures = &mut *state.creatures;
-    let active = &mut *state.active;
-    let balloons = &mut *state.balloons;
-    let surprises = &mut *state.surprises;
-    let draw = &mut *state.draw;
-    let powers = &mut *state.powers;
-    let crowns = &mut *state.crowns;
-    let inventory = &mut *state.inventory;
-    let object_anims = &mut *state.object_anims;
-    let hidden = &mut *state.hidden;
-    let left_behind = &mut *state.left_behind;
-    let lives = &mut *state.lives;
-    let checkpoint = &mut *state.checkpoint;
-    let level_change_asked = &mut *state.level_change_asked;
-    let crown_parts = &mut *state.crown_parts;
-    let held = inventory.selected();
-    let hit_len = fight.map_or(1, |f| f.hit_len);
-    let objects = &level.manifest.objects;
+    // One part per family, in the order the rows are asked.
+    answer_the_lions_blow(lion, state);
+    answer_the_animals_rows(state);
+    answer_their_blows(lion, state);
+    answer_the_balloons(lion, state);
+    answer_the_question_boxes(lion, state);
+    answer_the_crowns(lion, state);
+    answer_the_levels_endings(lion, state);
+}
 
+/// /// The lion's own blow, only at the rows his state armed it, the
+/// /// armor's touch while it runs, and the hand-off that drops the
+/// /// running swing when he is out of a fight.
+fn answer_the_lions_blow(lion: &mut Lion, state: &mut FightState<'_>) {
+    // The fields keep the names they had in one body, so every line
+    // below is verbatim from it.
+    let level = state.level;
+    let creatures = &mut *state.creatures;
+    let powers = &mut *state.powers;
+    let left_behind = &mut *state.left_behind;
+    let active = &mut *state.active;
+    let held = state.inventory.selected();
+    let objects = &level.manifest.objects;
     // His blow, only at the rows his own state armed it.
     if lion.fight_hit_open()
         && let Some(body) = lion_body(level, lion, held)
@@ -594,7 +594,17 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
     if !lion.fighting() {
         *active = None;
     }
+}
 
+/// /// What an animal sounds like and what its rows signal: asked on the
+/// /// clock its own art plays, the `GEN` words answered by name here.
+fn answer_the_animals_rows(state: &mut FightState<'_>) {
+    let creatures = &mut *state.creatures;
+    let sound = state.sound;
+    let level = state.level;
+    let objects = &level.manifest.objects;
+    let crown_parts = &mut *state.crown_parts;
+    let level_change_asked = &mut *state.level_change_asked;
     // What an animal sounds like is written on its own state: `sample=`
     // names a row of the level's list and `smpauto` on one of the state's
     // rows says where in the state to ask it. So the animal ASKS, on the
@@ -644,7 +654,21 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
             }
         }
     }
+}
 
+/// /// The animals' blows against him, the life spent when his energy is
+/// /// out, and the bodies in his way.
+fn answer_their_blows(lion: &mut Lion, state: &mut FightState<'_>) {
+    let level = state.level;
+    let hit_len = state.fight.map_or(1, |f| f.hit_len);
+    let creatures = &mut *state.creatures;
+    let powers = &mut *state.powers;
+    let lives = &mut *state.lives;
+    let checkpoint = &mut *state.checkpoint;
+    let death_ticks = state.death_ticks;
+    let sound = state.sound;
+    let held = state.inventory.selected();
+    let objects = &level.manifest.objects;
     // Their blows. An animal with an attack state bites at the strike of
     // its own rows — the wind-up before it and the pull-back after it
     // reach nobody, whatever the animal's box says (see
@@ -744,7 +768,19 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
         // above already needed.
         push_lion_off_bodies(lion, creatures, objects, &|l| lion_body(level, l, held));
     }
+}
 
+/// /// The balloons: his box against the picture the placement draws, the
+/// /// heal, the pop and its state.
+fn answer_the_balloons(lion: &mut Lion, state: &mut FightState<'_>) {
+    let t = state.t;
+    let level = state.level;
+    let balloons = &mut *state.balloons;
+    let hidden = &mut *state.hidden;
+    let sound = state.sound;
+    let object_anims = &mut *state.object_anims;
+    let held = state.inventory.selected();
+    let objects = &level.manifest.objects;
     // Balloons. The reference build's shipped pickup path (PR-536) is
     // exact about these: at full energy the pickup is skipped outright,
     // it gives +32 and never past 100, and it is taken once. What it
@@ -801,7 +837,21 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
         }
         log::info!("the balloon at ({:.0},{:.0}) pops: energy {:.0}", b.x, b.y, lion.energy());
     }
+}
 
+/// /// The question-mark boxes: their charges, the authored pop, and the
+/// /// effect drawn from what this level can honour.
+fn answer_the_question_boxes(lion: &mut Lion, state: &mut FightState<'_>) {
+    let t = state.t;
+    let level = state.level;
+    let surprises = &mut *state.surprises;
+    let hidden = &mut *state.hidden;
+    let sound = state.sound;
+    let draw = &mut *state.draw;
+    let powers = &mut *state.powers;
+    let lives = &mut *state.lives;
+    let held = state.inventory.selected();
+    let objects = &level.manifest.objects;
     // Question-mark boxes: the level placed the box, authored what it
     // holds (`count=`, `effects=`) and authored the pop that follows a
     // pick (`A_WAIT`, `time=350`) — see `SurpriseBox`. A pick spends one
@@ -862,7 +912,19 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
             None => log::info!("the question-mark box at ({:.0},{:.0}) opens on nothing it can give", s.x, s.y),
         }
     }
+}
 
+/// /// The crowns: `K_GEN1` answered with `A_TWIST`, and the marked spot
+/// /// that becomes the checkpoint.
+fn answer_the_crowns(lion: &mut Lion, state: &mut FightState<'_>) {
+    let t = state.t;
+    let level = state.level;
+    let crowns = &mut *state.crowns;
+    let checkpoint = &mut *state.checkpoint;
+    let sound = state.sound;
+    let object_anims = &mut *state.object_anims;
+    let held = state.inventory.selected();
+    let objects = &level.manifest.objects;
     // Crowns. Their own record says a crown answers `K_GEN1` — the
     // meet signal, raised when his box meets the crown's picture — with
     // `A_TWIST`, 31 rows of 200 ms, and takes nothing: its `A_DEAD`
@@ -907,7 +969,18 @@ pub(crate) fn step_fight(lion: &mut Lion, state: &mut FightState<'_>) {
         }
         log::info!("the crown at ({:.0},{:.0}) turns: a lost life comes back there", c.x, c.y);
     }
+}
 
+/// /// The level's endings: the departure a held death asks, the two
+/// /// endings for a dead animal, its `AC_XCHG_LEVEL` word, and the
+/// /// removal that follows.
+fn answer_the_levels_endings(lion: &mut Lion, state: &mut FightState<'_>) {
+    let level = state.level;
+    let creatures = &mut *state.creatures;
+    let departure_ticks = state.departure_ticks;
+    let hidden = &mut *state.hidden;
+    let level_change_asked = &mut *state.level_change_asked;
+    let objects = &level.manifest.objects;
     // The level's ending. An animal whose own death state is a hold is
     // never taken out (see `Creature::death_holds`: its `A_DEAD` waits
     // on a condition that never fires), so beating it is not a kill — it
