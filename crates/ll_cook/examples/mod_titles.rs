@@ -17,9 +17,9 @@ fn main() {
     let path = args.next().expect("usage: mod_titles <SOUND> [filter]");
     let filter = args.next().unwrap_or_default();
     let bytes = std::fs::read(&path).unwrap();
-    let c = Container::parse(&bytes).unwrap();
+    let container = Container::parse(&bytes).unwrap();
     let mut rows = Vec::new();
-    for slot in c.slots() {
+    for slot in container.slots() {
         let name = slot.name.clone().unwrap_or_default();
         if !name.to_ascii_lowercase().ends_with(".mod") {
             continue;
@@ -27,15 +27,15 @@ fn main() {
         if !filter.is_empty() && !name.to_ascii_lowercase().contains(&filter.to_lowercase()) {
             continue;
         }
-        let raw = c.payload(slot).unwrap();
+        let raw = container.payload(slot).unwrap();
         match modmusic::Module::parse(raw) {
-            Ok(m) => rows.push((name, m.title.trim().to_string(), m.channels, m.positions.len())),
-            Err(e) => rows.push((name, format!("<not a module this player reads: {e}>"), 0, 0)),
+            Ok(module) => rows.push((name, module.title.trim().to_string(), module.channels, module.positions.len())),
+            Err(cause) => rows.push((name, format!("<not a module this player reads: {cause}>"), 0, 0)),
         }
     }
     rows.sort();
     println!("name             channels  song rows  title as written in the file");
-    for (name, title, ch, pos) in rows {
-        println!("{name:<16} {ch:<9} {pos:<10} {title}");
+    for (name, title, channels, song_rows) in rows {
+        println!("{name:<16} {channels:<9} {song_rows:<10} {title}");
     }
 }

@@ -39,7 +39,7 @@ crates/ll_format/src/is.rs	569	130	53
 crates/ll_format/src/lib.rs	34	0	0
 crates/ll_format/src/llrs.rs	189	35	16
 crates/ll_format/src/mnu.rs	181	43	18
-crates/ll_format/src/modmusic.rs	1114	103	44
+crates/ll_format/src/modmusic.rs	1115	103	44
 crates/ll_format/src/mov.rs	211	84	24
 crates/ll_format/src/pal.rs	35	14	5
 crates/ll_format/src/pcm.rs	232	119	41
@@ -98,7 +98,7 @@ crates/ll_game/src/view.rs	288	36	18
 crates/ll_game/src/world/every_level.rs	65	12	2
 crates/ll_game/src/world/level_records.rs	623	69	8
 crates/ll_game/src/world.rs	595	94	6
-crates/ll_game/tests/animals_off.rs	78	15	4
+crates/ll_game/tests/animals_off.rs	83	17	4
 crates/ll_game/tests/boot_sound.rs	38	24	3
 crates/ll_game/tests/common/mod.rs	220	28	7
 crates/ll_game/tests/level_seam.rs	110	52	3

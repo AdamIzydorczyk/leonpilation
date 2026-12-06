@@ -140,16 +140,16 @@ impl<'a> Module<'a> {
         let mut at = HEADER + pattern_bytes;
         let mut samples = Vec::with_capacity(31);
         for sample_number in 0..31 {
-            let rec = &bytes[SMP_START + sample_number * SMP_REC..SMP_START + (sample_number + 1) * SMP_REC];
-            let declared = usize::from(be_u16(&rec[22..24])) * WORD;
+            let sample_record = &bytes[SMP_START + sample_number * SMP_REC..SMP_START + (sample_number + 1) * SMP_REC];
+            let declared = usize::from(be_u16(&sample_record[22..24])) * WORD;
             // The next sample sits at the declared distance, not the one
             // that exists: a file that stops early has only what fits for
             // this sample and nothing for the ones after it.
             let end = at.saturating_add(declared).min(bytes.len());
             let data = bytes.get(at..end).unwrap_or(&[]);
             at += declared;
-            let mut loop_start = usize::from(be_u16(&rec[26..28])) * WORD;
-            let mut loop_len = usize::from(be_u16(&rec[28..30])) * WORD;
+            let mut loop_start = usize::from(be_u16(&sample_record[26..28])) * WORD;
+            let mut loop_len = usize::from(be_u16(&sample_record[28..30])) * WORD;
             // A loop that does not fit the bytes that exist ends at the
             // end of them — or not at all.
             if loop_start >= data.len() {
@@ -164,8 +164,8 @@ impl<'a> Module<'a> {
             samples.push(Sample {
                 declared,
                 data,
-                fine: rec[24] & 0x0F,
-                volume: rec[25].min(64),
+                fine: sample_record[24] & 0x0F,
+                volume: sample_record[25].min(64),
                 loop_start,
                 loop_len,
             });
@@ -876,11 +876,11 @@ mod tests {
             ];
         bytes[..20].copy_from_slice(b"tiny test\0\0\0\0\0\0\0\0\0\0\0");
         for (sample_number, sample) in samples.iter().enumerate() {
-            let rec = SMP_START + sample_number * SMP_REC;
+            let record_at = SMP_START + sample_number * SMP_REC;
             let words = u16::try_from(sample.len() / WORD).unwrap().to_be_bytes();
-            bytes[rec + 22..rec + 24].copy_from_slice(&words);
-            bytes[rec + 25] = 64;
-            bytes[rec + 28..rec + 30].copy_from_slice(&words); // loop the whole thing
+            bytes[record_at + 22..record_at + 24].copy_from_slice(&words);
+            bytes[record_at + 25] = 64;
+            bytes[record_at + 28..record_at + 30].copy_from_slice(&words); // loop the whole thing
             let off = HEADER
                 + pattern_count * channels * 256
                 + samples[..sample_number].iter().map(|sample| sample.len()).sum::<usize>();
@@ -914,8 +914,8 @@ mod tests {
     fn a_module_shipped_shorter_than_it_claims_keeps_only_what_exists() {
         // One 20-byte sample declared, 12 bytes shipped.
         let mut bytes = module(4, 1, &[&[7u8; 12]], "M!K!");
-        let rec = SMP_START; // the directory said 20 bytes
-        bytes[rec + 22..rec + 24].copy_from_slice(&10u16.to_be_bytes());
+        let record_at = SMP_START; // the directory said 20 bytes
+        bytes[record_at + 22..record_at + 24].copy_from_slice(&10u16.to_be_bytes());
         let module = Module::parse(&bytes).unwrap();
         assert_eq!(module.samples[0].declared, 20);
         assert_eq!(module.samples[0].data.len(), 12, "min(declared, what the file holds)");
@@ -926,8 +926,8 @@ mod tests {
     #[test]
     fn a_loop_past_the_sample_is_no_loop_at_all() {
         let mut bytes = module(4, 1, &[&[7u8; 12]], "M.K.");
-        let rec = SMP_START;
-        bytes[rec + 26..rec + 28].copy_from_slice(&20u16.to_be_bytes()); // start past the end
+        let record_at = SMP_START;
+        bytes[record_at + 26..record_at + 28].copy_from_slice(&20u16.to_be_bytes()); // start past the end
         let module = Module::parse(&bytes).unwrap();
         assert_eq!((module.samples[0].loop_start, module.samples[0].loop_len), (0, 0));
     }
@@ -992,11 +992,12 @@ mod tests {
         }
         let mut off = HEADER + pattern_count * 4 * 256;
         for (list_index, (sample, loop_len)) in samples.iter().enumerate() {
-            let rec = SMP_START + list_index * SMP_REC;
+            let record_at = SMP_START + list_index * SMP_REC;
             let words = u16::try_from(sample.len() / WORD).unwrap().to_be_bytes();
-            bytes[rec + 22..rec + 24].copy_from_slice(&words);
-            bytes[rec + 25] = 64;
-            bytes[rec + 28..rec + 30].copy_from_slice(&u16::try_from(loop_len / WORD).unwrap().to_be_bytes());
+            bytes[record_at + 22..record_at + 24].copy_from_slice(&words);
+            bytes[record_at + 25] = 64;
+            bytes[record_at + 28..record_at + 30]
+                .copy_from_slice(&u16::try_from(loop_len / WORD).unwrap().to_be_bytes());
             bytes[off..off + sample.len()].copy_from_slice(sample);
             off += sample.len();
         }
