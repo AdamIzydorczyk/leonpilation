@@ -8390,15 +8390,15 @@
             name: "hud_cyfry_d",
             png: "hud/cyfry_d.png",
             size: (
-                w: 120,
-                h: 22,
+                w: 130,
+                h: 29,
             ),
             frames: [
                 (
                     x: 0,
                     y: 0,
-                    w: 14,
-                    h: 18,
+                    w: 24,
+                    h: 29,
                     anchor: (
                         x: 0,
                         y: 0,
@@ -8410,7 +8410,7 @@
                     water_line: None,
                 ),
                 (
-                    x: 14,
+                    x: 24,
                     y: 0,
                     w: 6,
                     h: 19,
@@ -8425,7 +8425,7 @@
                     water_line: None,
                 ),
                 (
-                    x: 20,
+                    x: 30,
                     y: 0,
                     w: 14,
                     h: 20,
@@ -8440,7 +8440,7 @@
                     water_line: None,
                 ),
                 (
-                    x: 34,
+                    x: 44,
                     y: 0,
                     w: 10,
                     h: 19,
@@ -8455,7 +8455,7 @@
                     water_line: None,
                 ),
                 (
-                    x: 44,
+                    x: 54,
                     y: 0,
                     w: 12,
                     h: 18,
@@ -8470,7 +8470,7 @@
                     water_line: None,
                 ),
                 (
-                    x: 56,
+                    x: 66,
                     y: 0,
                     w: 14,
                     h: 20,
@@ -8485,7 +8485,7 @@
                     water_line: None,
                 ),
                 (
-                    x: 70,
+                    x: 80,
                     y: 0,
                     w: 14,
                     h: 19,
@@ -8500,7 +8500,7 @@
                     water_line: None,
                 ),
                 (
-                    x: 84,
+                    x: 94,
                     y: 0,
                     w: 12,
                     h: 19,
@@ -8515,7 +8515,7 @@
                     water_line: None,
                 ),
                 (
-                    x: 96,
+                    x: 106,
                     y: 0,
                     w: 12,
                     h: 20,
@@ -8530,10 +8530,10 @@
                     water_line: None,
                 ),
                 (
-                    x: 108,
+                    x: 118,
                     y: 0,
                     w: 12,
-                    h: 22,
+                    h: 21,
                     anchor: (
                         x: 0,
                         y: 0,

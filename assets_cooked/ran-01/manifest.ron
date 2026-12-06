@@ -11655,15 +11655,15 @@
             name: "hud_lit",
             png: "hud/lit.png",
             size: (
-                w: 114,
-                h: 16,
+                w: 130,
+                h: 29,
             ),
             frames: [
                 (
                     x: 0,
                     y: 0,
-                    w: 12,
-                    h: 16,
+                    w: 24,
+                    h: 29,
                     anchor: (
                         x: 0,
                         y: 0,
@@ -11675,25 +11675,10 @@
                     water_line: None,
                 ),
                 (
-                    x: 12,
+                    x: 24,
                     y: 0,
-                    w: 8,
-                    h: 16,
-                    anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    source_anchor: (
-                        x: 0,
-                        y: 0,
-                    ),
-                    water_line: None,
-                ),
-                (
-                    x: 20,
-                    y: 0,
-                    w: 10,
-                    h: 16,
+                    w: 6,
+                    h: 19,
                     anchor: (
                         x: 0,
                         y: 0,
@@ -11707,8 +11692,8 @@
                 (
                     x: 30,
                     y: 0,
-                    w: 12,
-                    h: 16,
+                    w: 14,
+                    h: 20,
                     anchor: (
                         x: 0,
                         y: 0,
@@ -11720,10 +11705,10 @@
                     water_line: None,
                 ),
                 (
-                    x: 42,
+                    x: 44,
                     y: 0,
-                    w: 12,
-                    h: 16,
+                    w: 10,
+                    h: 19,
                     anchor: (
                         x: 0,
                         y: 0,
@@ -11738,7 +11723,7 @@
                     x: 54,
                     y: 0,
                     w: 12,
-                    h: 16,
+                    h: 18,
                     anchor: (
                         x: 0,
                         y: 0,
@@ -11752,8 +11737,8 @@
                 (
                     x: 66,
                     y: 0,
-                    w: 12,
-                    h: 16,
+                    w: 14,
+                    h: 20,
                     anchor: (
                         x: 0,
                         y: 0,
@@ -11765,10 +11750,10 @@
                     water_line: None,
                 ),
                 (
-                    x: 78,
+                    x: 80,
                     y: 0,
-                    w: 12,
-                    h: 16,
+                    w: 14,
+                    h: 19,
                     anchor: (
                         x: 0,
                         y: 0,
@@ -11780,10 +11765,10 @@
                     water_line: None,
                 ),
                 (
-                    x: 90,
+                    x: 94,
                     y: 0,
                     w: 12,
-                    h: 16,
+                    h: 19,
                     anchor: (
                         x: 0,
                         y: 0,
@@ -11795,10 +11780,25 @@
                     water_line: None,
                 ),
                 (
-                    x: 102,
+                    x: 106,
                     y: 0,
                     w: 12,
-                    h: 16,
+                    h: 20,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 118,
+                    y: 0,
+                    w: 12,
+                    h: 21,
                     anchor: (
                         x: 0,
                         y: 0,
@@ -11839,6 +11839,166 @@
                     y: 0,
                     w: 148,
                     h: 93,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+            ],
+        ),
+        (
+            name: "hud_litm",
+            png: "hud/litm.png",
+            size: (
+                w: 102,
+                h: 15,
+            ),
+            frames: [
+                (
+                    x: 0,
+                    y: 0,
+                    w: 12,
+                    h: 13,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 12,
+                    y: 0,
+                    w: 6,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 18,
+                    y: 0,
+                    w: 12,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 30,
+                    y: 0,
+                    w: 10,
+                    h: 13,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 40,
+                    y: 0,
+                    w: 12,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 52,
+                    y: 0,
+                    w: 10,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 62,
+                    y: 0,
+                    w: 10,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 72,
+                    y: 0,
+                    w: 10,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 82,
+                    y: 0,
+                    w: 10,
+                    h: 14,
+                    anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    source_anchor: (
+                        x: 0,
+                        y: 0,
+                    ),
+                    water_line: None,
+                ),
+                (
+                    x: 92,
+                    y: 0,
+                    w: 10,
+                    h: 15,
                     anchor: (
                         x: 0,
                         y: 0,
@@ -43660,6 +43820,11 @@
             sheet: "hud_korona",
             x: 80,
             y: 30,
+        ),
+        (
+            sheet: "hud_litm",
+            x: 291,
+            y: 169,
         ),
     ],
     sounds: [

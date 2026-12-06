@@ -792,14 +792,129 @@ fn cooked(level: &str) -> Option<(ll_cook::manifest::Manifest, PathBuf)> {
     Some((ron::from_str(&text).ok()?, dir))
 }
 
+/// ONE INTERFACE, ONE FONT, end to end: ZARIA.02's belt line writes the
+/// small spellings — `litt.seq`, `litm.seq` — and its bundle now carries
+/// the SAME digit sheets ZARIA.01's does, byte for byte, because the digits
+/// are one interface and one font (`pipeline::INTERFACE_DIGITS`) and these
+/// two levels share a palette; where a level's palette differs its sheet is
+/// the reference's geometry in its own colours, which is what
+/// `every_belt_draws_the_one_digit_font` pins. What stays ZARIA.02's own is
+/// everything the level authored: where each part stands, which parts it has
+/// at all (its `crown.seq`), and the name each sheet is asked by. (The
+/// user, 2026-12-06: "hud in zaria 1 have other font of lives and coconut
+/// counter that zaria 2, zaria 2 should have like zaria 1".)
+#[test]
+fn zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout() {
+    let Some((z1, dir1)) = cooked("ZARIA.01") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    let Some((z2, dir2)) = cooked("ZARIA.02") else {
+        eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+        return;
+    };
+    for (small, canonical) in [("hud_litt", "hud_cyfryd"), ("hud_litm", "hud_cyfry_m")] {
+        let mine = z2.sheets.iter().find(|s| s.name == small).expect("ZARIA.02's belt names its digits `litt`/`litm`");
+        let reference = z1.sheets.iter().find(|s| s.name == canonical).expect("ZARIA.01 carries the canonical digits");
+        let (a, b) = (dir1.join(&reference.png), dir2.join(&mine.png));
+        assert_eq!(
+            std::fs::read(&a).expect("the reference sheet is in the bundle"),
+            std::fs::read(&b).expect("the level's digit sheet is in the bundle"),
+            "{small} draws {canonical}'s glyphs, not the small strip its own block carries"
+        );
+        assert_eq!(mine.frames, reference.frames, "and the glyph boxes are the reference's, row for row");
+    }
+    // The level's own layout, untouched: every part stands where its
+    // `belka.des` line put it, and the parts only it names are still its own.
+    let at = |m: &ll_cook::manifest::Manifest, sheet: &str| m.hud.iter().find(|h| h.sheet == sheet).map(|h| (h.x, h.y));
+    for (sheet, want) in
+        [("hud_energia", (3, 165)), ("hud_litt", (40, 175)), ("hud_litm", (291, 169)), ("hud_crown", (85, 55))]
+    {
+        assert_eq!(at(&z2, sheet), Some(want), "ZARIA.02's belt still lays {sheet} at its own place");
+    }
+    assert!(at(&z1, "hud_crown").is_none(), "the crown is ZARIA.02's own belt line, not a borrowed part");
+    for sheet in ["hud_energia", "hud_ikoko"] {
+        assert_eq!(
+            std::fs::read(dir1.join(format!("hud/{}.png", sheet.trim_start_matches("hud_")))).ok(),
+            std::fs::read(dir2.join(format!("hud/{}.png", sheet.trim_start_matches("hud_")))).ok(),
+            "{sheet} is the records' own shared art — the digit law changes nothing that is not a digit"
+        );
+    }
+    assert_ne!(
+        std::fs::read(dir1.join("hud/tools.png")).unwrap(),
+        std::fs::read(dir2.join("hud/tools.png")).unwrap(),
+        "`tools.png` is each level's own belt art and stays so: the third slot is the level's"
+    );
+}
+
+/// ONE INTERFACE, ONE FONT, over the belts the records carry. Each of
+/// these levels spells its digits with its own word — `cyfryd`/`cyfry_m`
+/// (ZARIA.01), `litt`/`litm` (ZARIA.02), `cyfry-d`/`litm` (ENA.03),
+/// `litm`/`litmm` (KADMAR.07, whose LIVES strip is the word another level
+/// uses for its fruit), `lit`/`litm` (RAN.01), `cyfry_d`/`cyfry_m`
+/// (KADMAR2, TUNGA.11) — and the records are not even one picture per
+/// name: the CD carries two renderings of `CYFRY_M.SEQ`, ZARIA.01's and
+/// another seven blocks'. Every one of those sheets is now the reference
+/// block's record, glyph box for glyph box, standing where the level
+/// authored it; nothing else in the bundle moves
+/// (`ll_cook::pipeline::{INTERFACE_DIGITS, digit_kind, CANONICAL_BELT_FONT}`).
+/// The PIXELS stay the level's own, and that is a different law: every
+/// sheet is baked through the level's own palette, so ENA.03 draws
+/// ZARIA.01's shapes in ENA.03's colours. The pin is the geometry — the
+/// sheet size and its ten glyph boxes — which is what a font is. The
+/// byte-for-byte case, where two levels' palettes agree, is
+/// `zaria_02_belt_digits_are_zaria_01s_picture_and_keeps_its_own_layout`.
+#[test]
+fn every_belt_draws_the_one_digit_font() {
+    let skip = || eprintln!("skip: the CD containers cannot be read from data/ or from $LL_CD");
+    let Some((z1, _dir1)) = cooked("ZARIA.01") else {
+        skip();
+        return;
+    };
+    let lives = z1.sheets.iter().find(|s| s.name == "hud_cyfryd").expect("ZARIA.01 carries the lives digits");
+    let fruit = z1.sheets.iter().find(|s| s.name == "hud_cyfry_m").expect("ZARIA.01 carries the fruit digits");
+    for level in ["ZARIA.02", "ENA.03", "KADMAR.07", "RAN.01", "KADMAR2", "TUNGA.11"] {
+        let Some((m, _dir)) = cooked(level) else {
+            skip();
+            return;
+        };
+        let mut digits = 0;
+        for item in &m.hud {
+            // The cook's own rule, read here from the shipped manifest:
+            // the digit FAMILY by name, the COUNTER by the belt half the
+            // part stands in (`pipeline::digit_kind`, `BELT_HALF_X`).
+            let stem = item.sheet.trim_start_matches("hud_");
+            if !(stem.starts_with("cyfr") || stem.starts_with("lit")) {
+                continue;
+            }
+            digits += 1;
+            let want = if item.x >= 160 { fruit } else { lives };
+            let mine =
+                m.sheets.iter().find(|s| s.name == item.sheet).expect("the part names a sheet the bundle carries");
+            assert_eq!(mine.size, want.size, "{level}'s {stem} at x={} is the reference sheet", item.x);
+            assert_eq!(mine.frames, want.frames, "and its glyph boxes are the reference's, row for row");
+        }
+        assert!(digits >= 1, "{level}'s belt names its digits and this test would prove nothing");
+    }
+}
+
 /// A belt names its interface parts one by one, and the CD is not whole:
 /// RAN.01's `belka1.des` lays out six parts while its `ETAPY` block
 /// carries three of them — `LITM.SEQ`, `IKOKO.SEQ` and `CROWN.SEQ` are
-/// in other levels' blocks, never in its own. A part the level does not
-/// carry is said at `warn` and passed over, the same answer a film or a
-/// title card the data does not hold gets; the belt keeps what the level
-/// has and the level cooks. Before 2026-12-03 that hole ended the cook
-/// with an error, and RAN.01 could not be cooked at all.
+/// in other levels' blocks, never in its own. A part no block carries is
+/// said at `warn` and passed over, the same answer a film or a title card
+/// the data does not hold gets; the belt keeps what the data has and the
+/// level cooks. Before 2026-12-03 that hole ended the cook with an error,
+/// and RAN.01 could not be cooked at all.
+///
+/// The interface DIGITS are the one exception, and this is where it shows:
+/// the same interface spelled `LIT`/`LITM` is drawn with the canonical
+/// `CYFRYD`/`CYFRY_M` art read from the block that carries it (2026-12-06,
+/// the user: "hud in zaria 1 have other font of lives and coconut counter
+/// that zaria 2, zaria 2 should have like zaria 1"). So RAN.01's fruit
+/// counter stands with its big digits — `pipeline::INTERFACE_DIGITS` —
+/// while `IKOKO` and `CROWN`, which are not digits, stay the honest holes
+/// their block leaves.
 #[test]
 fn a_belt_part_the_level_does_not_carry_is_passed_over() {
     let Some((m, _dir)) = cooked("RAN.01") else {
@@ -808,9 +923,13 @@ fn a_belt_part_the_level_does_not_carry_is_passed_over() {
     };
     let mut held: Vec<&str> = m.hud.iter().map(|item| item.sheet.as_str()).collect();
     held.sort_unstable();
-    assert_eq!(held, ["hud_gotowe", "hud_korona", "hud_lit"], "the belt keeps the three parts its own block holds");
-    for absent in ["hud_litm", "hud_ikoko", "hud_crown"] {
-        assert!(!held.contains(&absent), "{absent} is not in RAN.01's block, and the cook invents no art for it");
+    assert_eq!(
+        held,
+        ["hud_gotowe", "hud_korona", "hud_lit", "hud_litm"],
+        "the belt keeps its own three parts and its digits, which are one font"
+    );
+    for absent in ["hud_ikoko", "hud_crown"] {
+        assert!(!held.contains(&absent), "{absent} is not a digit and no block lends its art: the hole stands");
     }
     assert!(
         m.hud.iter().all(|item| m.sheets.iter().any(|s| s.name == item.sheet)),

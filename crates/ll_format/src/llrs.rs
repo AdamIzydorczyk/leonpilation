@@ -171,4 +171,16 @@ impl<'a> Container<'a> {
     pub fn block_find(&self, slot: &Slot, name: &str) -> Result<Option<Slot>> {
         Ok(self.block(slot)?.into_iter().find(|r| r.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name))))
     }
+
+    /// The nested index block that carries a printable record, searching
+    /// every block in the container. Iteration is the container's own slot
+    /// order, so the answer is the same on every run of the same bytes.
+    pub fn record_block(&self, name: &str) -> Result<Option<(Slot, Slot)>> {
+        for block in self.slots.iter().filter(|s| s.id == 2) {
+            if let Some(rec) = self.block_find(block, name)? {
+                return Ok(Some((block.clone(), rec)));
+            }
+        }
+        Ok(None)
+    }
 }

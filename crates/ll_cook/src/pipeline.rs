@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 
 use crate::screens_def;
 use crate::unplaced;
-use ll_format::llrs::Container;
+use ll_format::llrs::{Container, Slot};
 use ll_format::{blk, des, is, modmusic, mov, pal, pcm, pcx, plt, seq, wav};
 
 use crate::cook::{
@@ -1695,6 +1695,106 @@ fn parse_object_script(ctx: &BakeCtx<'_>, kind_leaf: &str, mov_name: &str) -> Op
 /// the belt layout, bake each named SEQ (records inside the level's
 /// ETAPY block, CD first then HD) into a strip PNG, and record the
 /// placements. A level without a belt simply gets no HUD.
+/// The interface digits, and the ONE record each of them is drawn from:
+/// `CYFRYD.SEQ` counts the lives, `CYFRY_M.SEQ` counts the fruit.
+/// ENGINE LAW (2026-12-06, at ZARIA.02: "hud in zaria 1 have other font
+/// of lives and coconut counter that zaria 2, zaria 2 should have like
+/// zaria 1", and the answer to it, "every level, one rule"). A level's
+/// `belka.des` names its digit strips by the name its own `ETAPY` block
+/// carries, and those names carry no meaning: seven names spell the two
+/// counters across twelve blocks (`CYFRYD` once at 130×29, `CYFRY_D` eight
+/// times at 120×21, `LITT`/`LIT`/`LITM`/`LITMM` — "little" in Polish — in
+/// four more), the same name holds different bytes in every block that
+/// uses it (seven `CYFRY_M.SEQ` records, seven payloads), and one name is
+/// not even drawn at one size: `LITM.SEQ` is an 80×11 strip in ZARIA.02's
+/// and ENA.03's blocks and a 140×23 one in KADMAR.07's. The census is a
+/// test, not a story: `tests/digit_font_census.rs`. One interface, one
+/// font: the digits come from the reference block's records
+/// (`CANONICAL_BELT_FONT`), wherever its art lives. The name the level's
+/// belt line wrote is kept as the sheet's name — the level's layout and
+/// the game's role-ask of it (docs/gameplay-mechanics.md §the belt) are
+/// the level's own — and the record this stands in the place of is said
+/// in the log by name and by block.
+const INTERFACE_DIGITS: [&str; 2] = ["CYFRYD.SEQ", "CYFRY_M.SEQ"];
+
+/// The belt is authored on the original 320-px screen and `place()` in
+/// `ll_game::present` already reads that screen's middle as the belt's
+/// two ends — the parts left of it hug the left corner, the rest the
+/// right. The same line is what says which counter a digit strip counts
+/// (`digit_kind`).
+const BELT_HALF_X: i32 = 160;
+
+/// Which counter a digit strip counts, and `None` for anything that is
+/// not a digit strip. The FAMILY is the name: `CYFR*` (the big
+/// spellings) and `LIT*` (the small ones, "little" in Polish) are the
+/// interface's digits, and no other belt word is one — `ENERGIA`,
+/// `TOOLS`, `IKOKO`, `CROWN`, a head, a crown are never reached. WHICH
+/// counter is the PLACE, not the name: every belt this repository has
+/// read stands the lives digits at the left end (x = 40..50) and the
+/// fruit count at the right (x = 285..291), while the words for the same
+/// counter differ again and again — KADMAR.07 spells its LIVES strip
+/// `LITM` and its fruit strip `LITMM`, ZARIA.01 spells them `CYFRYD`
+/// and `CYFRY_M`, and eight blocks spell the lives `CYFRY_D`.
+fn digit_kind(stem: &str, x: i32) -> Option<usize> {
+    let stem = stem.to_ascii_lowercase();
+    if !(stem.starts_with("cyfr") || stem.starts_with("lit")) {
+        return None;
+    }
+    Some(usize::from(x >= BELT_HALF_X))
+}
+
+/// The one font the interface digits are drawn in — the block whose
+/// spelling of them the whole game reads by. Named because the user
+/// asked for the belt to look like ZARIA.01's; the name is the level's
+/// own `belka.des` line for it (`10 energia.seq … cyfryd.seq …`).
+const CANONICAL_BELT_FONT: &str = "ZARIA.01";
+
+/// The block that carries one of the interface digit records, with its
+/// payload: the reference block first, so one font is one record in every
+/// bundle (what stays the level's own is its palette, applied by the
+/// caller); then the level's own, then any block in the container's own
+/// slot order. The second and third answers only reach for a tree the
+/// reference block is not in, and every answer is the same on every run
+/// of the same bytes. `None` is the honest hole: no block holds it.
+fn digit_art<'c>(tree: &'c Container<'_>, level: &str, name: &str) -> Option<(&'c Container<'c>, Slot, String)> {
+    for block in [CANONICAL_BELT_FONT, level] {
+        let Some(top) = tree.find(block).filter(|s| s.id == 2) else { continue };
+        if let Ok(Some(record)) = tree.block_find(top, name) {
+            return Some((tree, record, top.name.clone().unwrap_or_else(|| block.to_string())));
+        }
+    }
+    tree.record_block(name).ok().flatten().and_then(|(block, record)| Some((tree, record, block.name?)))
+}
+
+/// The belt art of one part, and where it came from. For the interface
+/// digits that is the canonical record (`digit_art`); every other part is
+/// its own record's art, and its level's own block answers first for it,
+/// as it always has. Both ask the CD's `ETAPY` before the HD twin.
+/// `None` is the honest hole: a part whose art no block holds, which is
+/// said out loud and passed over.
+fn belt_art<'a>(
+    stem: &str,
+    x: i32,
+    etapy_cd: &'a Container<'_>,
+    etapy_hd: &'a Container<'_>,
+    level: &str,
+) -> Option<(&'a Container<'a>, Slot, Option<String>)> {
+    let own = format!("{stem}.seq");
+    if let Some(kind) = digit_kind(stem, x) {
+        for tree in [etapy_cd, etapy_hd] {
+            if let Some((tree, record, from)) = digit_art(tree, level, INTERFACE_DIGITS[kind]) {
+                return Some((tree, record, Some(from)));
+            }
+        }
+    }
+    for tree in [etapy_cd, etapy_hd] {
+        if let Ok(record) = find_record(tree, level, &own) {
+            return Some((tree, record, None));
+        }
+    }
+    None
+}
+
 fn bake_hud(
     opts: &CookOptions,
     level_dir: &Path,
@@ -1731,21 +1831,31 @@ fn bake_hud(
     let pal = pal_rgb(palette);
     let mut baked = 0;
     for item in &belt.items {
-        // A belt part whose art the level's own block does not carry is
-        // the CD's hole, said out loud and passed over — the same law as
-        // a film or a title card the data does not hold. RAN.01 is the
-        // level that meets it: its `belka1.des` lays out six parts, and
-        // its `ETAPY` block carries three of them (LIT, GOTOWE, KORONA);
-        // `LITM.SEQ`, `IKOKO.SEQ` and `CROWN.SEQ` are in other levels'
-        // blocks, never in its own. The belt keeps what it has.
-        let Ok(found) = find_record(etapy_cd, opts.level, &item.name)
-            .map(|r| (etapy_cd, r))
-            .or_else(|_| find_record(etapy_hd, opts.level, &item.name).map(|r| (etapy_hd, r)))
-        else {
+        let stem = item.name.rsplit_once('.').map_or(item.name.as_str(), |(s, _)| s);
+        // A belt part whose art no ETAPY tree carries is the CD's hole,
+        // said out loud and passed over — the same law as a film or a
+        // title card the data does not hold. RAN.01 is the level that
+        // meets it: its `belka1.des` lays out six parts, and its `ETAPY`
+        // block carries three of them. The belt keeps what it has. The
+        // interface DIGITS are the one part no longer left to a hole:
+        // whatever a level's belt line spells them as, they are drawn
+        // from the reference block's records (`belt_art`,
+        // `INTERFACE_DIGITS`), which is what RAN.01's `litm.seq` line
+        // asked for on 2026-12-06.
+        let Some((tree, record, borrow)) = belt_art(stem, item.x, etapy_cd, etapy_hd, opts.level) else {
             log::warn!("{}'s belt names {} — no such art in either ETAPY tree", opts.level, item.name);
             continue;
         };
-        let blob = seq::SeqBlob::parse(payload(found.0, &found.1)?)
+        if let Some(from) = borrow.filter(|from| *from != opts.level) {
+            log::info!(
+                "{}'s belt names {} — the interface digits are one font, taking {} from {}",
+                opts.level,
+                item.name,
+                INTERFACE_DIGITS[digit_kind(stem, item.x).unwrap_or(0)],
+                from
+            );
+        }
+        let blob = seq::SeqBlob::parse(payload(tree, &record)?)
             .map_err(|e| CookError::Format { what: item.name.clone(), message: e.to_string() })?;
         // Flat strip, one source canvas per frame: HUD art has no
         // foot anchor and no water ring — the game draws frame boxes
@@ -1784,7 +1894,6 @@ fn bake_hud(
             });
             x_off += r.width;
         }
-        let stem = item.name.rsplit_once('.').map_or(item.name.as_str(), |(s, _)| s);
         let rel = format!("hud/{stem}.png");
         write_png(&level_dir.join(&rel), canvas_w, height, &rgba)?;
         let sheet_name = format!("hud_{stem}");
@@ -2442,6 +2551,79 @@ mod tests {
             gate: None,
             transitions: Vec::new(),
             physics: None,
+        }
+    }
+
+    /// THE NAME RULE AND THE PLACE RULE, on words this repository's belts
+    /// really write. The FAMILY is the name — `CYFR*`/`LIT*` is the
+    /// interface's digits, nothing else is — and WHICH counter a strip
+    /// counts is its authored place, never its spelling: KADMAR.07 writes
+    /// `LITM` for its lives and `LITMM` for its fruit, ZARIA.01 writes
+    /// `CYFRYD` and `CYFRY_M`, and ZARIA.02, ENA.03, RAN.01, KADMAR2 and
+    /// SADES.06 each spell a counter differently again. The end-to-end half
+    /// of the law — every one of them drawing the reference block's
+    /// geometry — is `cook_e2e::every_belt_draws_the_one_digit_font`, and
+    /// the records themselves are counted by `tests/digit_font_census.rs`.
+    /// (The user, 2026-12-06: "hud in zaria 1 have other font of lives and
+    /// coconut counter that zaria 2, zaria 2 should have like zaria 1".)
+    #[test]
+    fn the_digit_rule_reads_the_family_in_the_name_and_the_counter_in_the_place() {
+        // The lives end of every belt this repository has read is x=40..50;
+        // the fruit end is x=285..291. Half the authored screen is the line.
+        for stem in ["cyfryd", "cyfry-d", "cyfry_d", "litt", "lit", "litm", "CYFRY_M", "litmm"] {
+            assert_eq!(digit_kind(stem, 40), Some(0), "{stem} at the lives end counts the lives");
+            assert_eq!(digit_kind(stem, 50), Some(0), "{stem} at KADMAR.07's lives end counts the lives");
+            assert_eq!(digit_kind(stem, 291), Some(1), "{stem} at the fruit end counts the fruit");
+        }
+        // Not digits, at either end: the meter, the slot, the bowl, the crown.
+        for stem in ["energia", "tools", "ikoko", "crown", "glowa1", "korona", "gotowe", "igwiaz"] {
+            assert_eq!(digit_kind(stem, 40), None, "{stem} is not a digit strip");
+            assert_eq!(digit_kind(stem, 291), None, "{stem} is not a digit strip");
+        }
+    }
+
+    /// The digit records of the reference block answer for every block
+    /// this repository has read, and no other belt part is reached.
+    #[test]
+    fn the_digits_answer_from_the_reference_block_whatever_the_level_names() {
+        let Some(root) = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data").canonicalize().ok() else {
+            eprintln!("skip: the CD's ETAPY is not here, and `data/` is a local copy of the originals");
+            return;
+        };
+        let cd = std::fs::read(root.join("ETAPY")).expect("the CD's ETAPY reads");
+        let cd = ll_format::llrs::Container::parse(&cd).expect("the CD's ETAPY parses");
+        let hd = std::fs::read(root.join("original/hd/ETAPY")).expect("the HD ETAPY is carried here");
+        let hd = ll_format::llrs::Container::parse(&hd).expect("the HD ETAPY parses");
+        // Every spelling the staged belts write, at both ends of the belt.
+        for (level, stems) in [
+            ("ZARIA.01", ["cyfryd", "cyfry_m"]),
+            ("ZARIA.02", ["litt", "litm"]),
+            ("ENA.03", ["cyfry_d", "litm"]),
+            ("KADMAR.07", ["litm", "litmm"]),
+            ("RAN.01", ["lit", "litm"]),
+            ("KADMAR2", ["cyfry_d", "cyfry_m"]),
+            ("SADES.06", ["cyfry_d", "cyfry_m"]),
+        ] {
+            for (x, kind) in [(40usize, 0usize), (291, 1)] {
+                for stem in stems {
+                    let (_, record, from) = belt_art(stem, i32::try_from(x).unwrap(), &cd, &hd, level)
+                        .expect("the interface digits answer from some block: the CD carries them");
+                    assert_eq!(
+                        record.name.as_deref(),
+                        Some(INTERFACE_DIGITS[kind]),
+                        "{level}'s {stem} at x={x} draws the one digit font"
+                    );
+                    assert_eq!(from.as_deref(), Some(CANONICAL_BELT_FONT), "from the reference block, every level");
+                }
+            }
+        }
+        // The parts that are not digits keep their own record's art.
+        for level in ["ZARIA.02", "ENA.03"] {
+            for stem in ["energia", "ikoko", "tools"] {
+                let (_, record, from) = belt_art(stem, 3, &cd, &hd, level).expect("the level carries its own part");
+                assert_eq!(record.name.as_deref(), Some(format!("{}.SEQ", stem.to_uppercase()).as_str()));
+                assert_eq!(from, None, "{level}'s {stem} is its own record's art, digit law or no digit law");
+            }
         }
     }
 

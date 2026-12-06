@@ -496,7 +496,9 @@ pub(crate) fn sheet_frame<'a>(
 /// (`energia` — 10 frames, the lion's face fading to a bald head
 /// as energy drains) and the lives digits bottom-left (`cyfryd` on
 /// ZARIA.01, `litt` on ZARIA.02 — one ten-glyph strip under two
-/// names, see `belt_part` below); bottom-right, ONE framed slot
+/// names, see `belt_part` below; since 2026-12-06 the glyphs are the
+/// same big strip in every bundle, whatever a level's belt line
+/// spells: `ll_cook::pipeline::INTERFACE_DIGITS`); bottom-right, ONE framed slot
 /// picture: `ikoko` is the whole panel with its red fruit bowl, the
 /// count digits are a separate digit-per-frame sheet (`cyfry_m`,
 /// `litm`), and `tools` carries framed
@@ -604,6 +606,15 @@ pub(crate) fn hud_sprites(
     // belt places, is asked by its own name because it IS the crown part —
     // one role, one name, and the level's word `AC_SHOW_CROWN` is what
     // asks it to draw (see the crown block below).
+    // A FOLLOW-UP AT THE SAME BELT (2026-12-06, the user: "hud in zaria 1
+    // have other font of lives and coconut counter that zaria 2, zaria 2
+    // should have like zaria 1"): this role list stays exactly as it is,
+    // because every level still names its digit sheets with its own word.
+    // What moved is the art behind those names — the cook now bakes the
+    // canonical big `CYFRYD`/`CYFRY_M` glyphs for every level's digits,
+    // whatever its `belka.des` spells
+    // (`ll_cook::pipeline::INTERFACE_DIGITS`). Nothing here needs to know:
+    // the sheet keeps its name, and the level keeps its authored place.
     let belt_part = |roles: &[&str]| roles.iter().find_map(|n| placed_of(n));
 
     // Bottom-left: the energy head and the lives number. The head is
@@ -2246,8 +2257,12 @@ mod tests {
     /// ZARIA.01 names `CYFRYD`/`CYFRY_M` (both "digits", the same
     /// ten-glyph strips). The roles are the level-constant law, so the
     /// lives number and the fruit count draw here exactly as they do
-    /// there — one digit per frame at the authored place — from the
-    /// art this level carries. The belt's crown part — the one part this
+    /// there — one digit per frame at the authored place. Since 2026-12-06
+    /// the glyphs are the same too: the cook bakes the canonical big
+    /// digits for every level (`ll_cook::pipeline::INTERFACE_DIGITS`,
+    /// "zaria 2 should have like zaria 1"), and this test reads whatever
+    /// frames the bundle carries, so it pins the drawing law either way.
+    /// The belt's crown part — the one part this
     /// level alone places — is another law and another test,
     /// `the_crown_a_level_word_wins_stands_in_the_middle_and_blinks`.
     #[test]
