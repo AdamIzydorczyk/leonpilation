@@ -82,6 +82,36 @@ recipe), and the `refactor[game][world]` split (e9c7804) is the
 shape these answers use — a new family gets a named part, not a
 condition in the old ones.
 
+## 2026-12-06 — the fight answers per family: step_fight named, bodies verbatim
+
+The user's word on the last standing hotspot (asked after the review
+round closed): "measure and propose the split now". The measurement:
+`step_fight` (291 NLOC, CCN 77, `combat.rs:494-982`) was not one
+argument — seven family blocks read one after another through `Lion`
+and the `FightState` kit, sized 24–53 NLOC each, none sharing locals
+except through that kit. That is the 2026-12-02 argument merge's own
+design; the in-code note ("the state machine IS this sequence of row
+checks") argued against deleting the sequence, not against naming it —
+and `Lion::step` is this repo's precedent for exactly that: a named
+dispatch of `step_*` verbs, bodies verbatim. Asked which shape, the
+user chose: **seven named parts, in-file**. The parts (each
+re-deriving its own fields from the kit, every branch and law comment
+moved verbatim, the parts private — the finding was the function, not
+the file): `answer_the_lions_blow`, `answer_the_animals_rows`,
+`answer_their_blows`, `answer_the_balloons`, `answer_the_question_boxes`,
+`answer_the_crowns`, `answer_the_levels_endings`; `step_fight` is now
+the nine-line answer in the order the rows are asked. The shape is
+stated at docs/architecture.md, where the scheduler's modules are
+described (the same placement the load's per-family law got).
+
+Proved pure, not asserted: full suite green, clippy silent, goldens
+and both accept recipes byte-identical. The ratchet row moved
+1642/291/77 → 1715/65/17 — the file grows by the signatures, field
+derives and doc headers. Honestly recorded: the tree's largest
+function is now 282 NLOC in `cook_e2e.rs` (a test) and the highest
+CCN 82 sits in `tunables.rs` at 90 NLOC; neither is carried as work —
+the ratchet holds, and each would move only when a feature edits it.
+
 ## 2026-12-06 — the code names its roles too: the naming law and the first pass
 
 The review round's naming pass measured a real pattern, not a style

@@ -191,7 +191,13 @@ The seams that matter, as the code states them:
   What the scheduler calls lives in the simulation modules — the
   lion's steps at `lion.rs`'s side, the throw at `thrown.rs`, the
   machines at `gadgets.rs`, the pushes at `combat.rs`, the supplies
-  and water at `mechanics.rs` (the 2026-12-01 engine-root split). The root keeps
+  and water at `mechanics.rs` (the 2026-12-01 engine-root split). The
+   fight's tick answers per family in named parts too — `step_fight`
+   is a nine-line answer, one `answer_the_*` part per family (his
+   blow, the animals' rows, their blows, balloons, question boxes,
+   crowns, the endings), and the order asked IS the law, the branches
+   verbatim as the 2026-12-02 argument split left them (2026-12-06,
+   the function measured 291 NLOC / CCN 77 before this). The root keeps
   the scheduler itself (`physics_tick`, `tick_input`, `step_bodies`,
   `step_machines`, `step_animal_throws`, `step_machinery`,
   `lake_answers_what_it_held`, `lose_a_life`) because the loop's
